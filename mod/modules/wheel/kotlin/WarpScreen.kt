@@ -2,6 +2,7 @@ package dev.omega24.geode.module.wheel
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Warps
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen

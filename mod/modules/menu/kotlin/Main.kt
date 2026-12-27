@@ -4,7 +4,9 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Menus
@@ -40,21 +42,60 @@ class Main : Module() {
             Kind.Choice(listOf("game", "light", "dark")),
         )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
+        val details = setting("details", "Menus with the whole text at the side of the list", "", Kind.Text)
+        val rewards by setting(
+            "rewards",
+            "Rewards of a commission: in the chat when you claim it, or beside the list",
+            "chat",
+            Kind.Choice(listOf("chat", "beside", "both", "off")),
+        )
+        val list by setting(
+            "itemList",
+            "The item list of REI: only where you handle items, or in all menus",
+            "items",
+            Kind.Choice(listOf("items", "all")),
+        )
         val where by switch("where", "Where you have more of the item that you point at")
+        val warps by setting("warps", "Warps in your inventory, as you type them behind /warp", WARPS, Kind.Text)
         val links by setting("buttons", "Buttons in your inventory: name = command", BUTTONS, Kind.Text)
         val cursor by switch("cursor", "The mouse stays where it is from one menu to the next")
-        val style = Style({ panes }, { sky }, { shops }, { lists }, { where }, { craft }, { links })
+        val style = Style(
+            { panes },
+            { sky },
+            { shops },
+            { lists },
+            details,
+            { rewards == "beside" || rewards == "both" },
+            { where },
+            { craft },
+            { warps },
+            { links },
+        )
 
         Menus.skin(this, any = true) { menu, inventory, title ->
             if (look) GeodeMenu(style, menu, inventory, title) else null
         }
         Menus.skinBag(this) { player -> if (bag == "game") null else Bag(style, bag == "light", player) }
+        Menus.listBeside(this) { list == "all" || WITH_ITEMS.matches(it) }
+        val claims = Claims()
+        Menus.slotUsed.listen(claims::used)
+        Menus.filled.listen { menu ->
+            claims.filled(menu)?.takeIf { rewards == "chat" || rewards == "both" }?.let(Chats::tell)
+        }
         Menus.filled.listen { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed() }
         Menus.slotUsed.listen { if (cursor && Boards.place.inSkyBlock) Menus.keepCursor() }
     }
 
     private companion object {
-        const val BUTTONS = "Craft = /craft, Storage = /storage, Sacks = /sacks, Pets = /pets"
+        const val WARPS = "home, hub, garden, dwarves, forge, crystals, nucleus, nether, dungeon_hub"
+        const val BUTTONS = "Craft = /craft, Storage = /storage, Sacks = /sacks, Pets = /pets, " +
+            "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
+
+        /** Your inventory, what holds items, and what makes new ones of them. */
+        val WITH_ITEMS = Regex(
+            """^(?:Crafting|Storage|Ender Chest.*|(?:Large )?Chest|.*Backpack.*|.*Sacks?|.*Accessory Bag|.*Quiver""" +
+                """|.*Compactor.*|.*Minion .*|View Stash|Craft Item|Anvil|Reforge.*|Enchant.*|.*Forge.*|.* Recipes?)$""",
+        )
     }
 }
 
@@ -64,7 +105,22 @@ class Style(
     val hasSky: () -> Boolean,
     val hasShops: () -> Boolean,
     val hasLists: () -> Boolean,
+    private val details: Setting<String>,
+    val hasRewards: () -> Boolean,
     val hasWhere: () -> Boolean,
     val hasCraft: () -> Boolean,
+    val warps: () -> String,
     val buttons: () -> String,
-)
+) {
+    private val withDetails get() = details.value
+        .split(',')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+
+    fun hasDetails(kind: String) = kind in withDetails
+
+    fun turnDetails(kind: String) {
+        val old = withDetails
+        details.value = (if (kind in old) old - kind else old + kind).joinToString(", ")
+    }
+}

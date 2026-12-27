@@ -94,6 +94,17 @@ object Menus {
         scope.onStop { skins -= make }
     }
 
+    private var needsList: (String) -> Boolean = { true }
+
+    /** Whether the item list of the recipe viewer stands beside the menu with this title. */
+    fun listBeside(scope: Scope, isNeeded: (String) -> Boolean) {
+        needsList = isNeeded
+        scope.onStop { needsList = { true } }
+    }
+
+    fun hasList(screen: AbstractContainerScreen<*>) =
+        (screen as? OwnSlots)?.isWide != true && (!isActive || needsList(screen.title.plain))
+
     private var bags = emptyList<(LocalPlayer) -> Screen?>()
 
     /** The same for your own inventory. */

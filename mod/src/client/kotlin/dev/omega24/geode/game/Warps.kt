@@ -1,4 +1,4 @@
-package dev.omega24.geode.module.wheel
+package dev.omega24.geode.game
 
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items

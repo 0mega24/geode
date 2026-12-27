@@ -11,6 +11,7 @@ import net.minecraft.world.item.Items
 object Cards {
     private val CODES = Regex("§.")
     private val PET = Regex("""\[Lvl (\d+)] (.+)""")
+    private val XP = Regex("""([\d,.]+)([kM]?)/([\d,.]+)([kM]?) XP""")
     private val SKILL = Regex("""^\s*(\w[\w ]*?) \d+: """)
     private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
 
@@ -63,6 +64,26 @@ object Cards {
         val progress = section.lines.drop(1).map(String::trim)
         val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", "max")
         return listOf(head("Pet", "level $level"), Row(name, first)) + progress.drop(1).map(Row::of)
+    }
+
+    /** Your pet with little room: its level, and how far the next one is. */
+    fun shortPet(tab: TabList): List<Row> {
+        val lines = tab.section("Pet")?.lines ?: return emptyList()
+        val (level, name) = lines.firstNotNullOfOrNull { PET.find(keepName(it)) }?.destructured ?: return emptyList()
+        val share = lines.firstNotNullOfOrNull { XP.find(plain(it)) }?.let {
+            val (now, nowUnit, next, nextUnit) = it.destructured
+            (number(now, nowUnit) / number(next, nextUnit)).toFloat().coerceIn(0f, 1f)
+        } ?: return listOf(Row(name, "§blevel $level"))
+        return listOf(
+            Row(name, "§7level $level", Row.LINE + 4, meter = share),
+            Row("§7to level ${level.toInt() + 1}", "§f${(share * 100).toInt()}%"),
+        )
+    }
+
+    private fun number(text: String, unit: String) = text.replace(",", "").toDouble() * when (unit) {
+        "k" -> 1e3
+        "M" -> 1e6
+        else -> 1.0
     }
 
     /** Takes the colours out of `[Lvl 100]`, but not out of the name behind it. */

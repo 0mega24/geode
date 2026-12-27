@@ -2,9 +2,11 @@ package dev.omega24.geode
 
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.State
+import dev.omega24.geode.module.menu.Cell
 import dev.omega24.geode.module.menu.Costs
 import dev.omega24.geode.module.menu.Entry
 import dev.omega24.geode.module.menu.Notes
+import dev.omega24.geode.module.menu.flow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -51,7 +53,7 @@ class MenuTextTest {
         val open = Entry.of("Commission #3 NEW", lore + listOf("", "§9Progress", "§9§l§m      §f 40%"))
         assertEquals("§9Royal Mines Titanium", open.title)
         assertEquals(0.4f, open.share)
-        assertEquals(listOf("§7Mine §a10", "", "§9Rewards", "§7- x"), open.details)
+        assertEquals(listOf("§7Mine §a10") to listOf("§7- x"), open.details to open.rewards)
         val done = Entry.of("Commission #1", lore + listOf("", "§a§lCOMPLETED", "", "§eClick to claim rewards!"))
         assertEquals(State.CLAIM to 1f, done.state to done.share)
     }
@@ -64,6 +66,13 @@ class MenuTextTest {
         assertEquals(3, skill.details.size)
         assertNull(Entry.of("§aTalk to Marco", listOf("§c✖ Talk to Marco.")).share)
         assertEquals("Commission #2", Entry.of("Commission #2", listOf("§7Tasks", "", "§9Progress", "§b0%")).title)
+    }
+
+    @Test
+    fun `buttons that do not fit go into the next line`() {
+        assertEquals(listOf(Cell(0, 0, 100)), flow(listOf(30), 100, 2))
+        assertEquals(listOf(Cell(0, 0, 53), Cell(55, 0, 45), Cell(0, 1, 100)), flow(listOf(48, 40, 60), 100, 2))
+        assertEquals(emptyList(), flow(emptyList(), 100, 2))
     }
 
     @Test

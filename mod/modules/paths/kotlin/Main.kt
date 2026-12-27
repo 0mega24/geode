@@ -5,11 +5,13 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Follow
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.PathLook
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Waypoints
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -25,11 +27,24 @@ class Main : Module() {
         val width by setting("width", "Width of the line", 7, Kind.Number(1..10))
         val moves by switch("moves", "Light that runs along it")
         val through by switch("through", "See the line through blocks", false)
+        val next by setting("next", "Key for the way to your nearest commission", "", Kind.Key)
+        val goesOn by switch("goesOn", "After a commission show the way to the next one", false)
         val follow = Follow()
 
+        command(
+            "commission",
+            "the way to the nearest place for one of your commissions",
+            { if (it.isEmpty()) Stats.tab.commissions.map { work -> work.name } else emptyList() },
+            Work::next,
+        )
+        Incoming.key.listen { if (it == next && Boards.place.inSkyBlock) Chats.tell(Work.next("")) }
+        var waits = -1
+        Chats.heard.listen { if (goesOn && "Commission Complete!" in it.plain) waits = LATER }
         command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
         Incoming.world.listen { follow.forget() }
         Incoming.tick.listen { game ->
+            // The tab list tells it a little later than the chat.
+            if (waits >= 0 && waits-- == 0) Work.next("").takeUnless { it.startsWith("§c") }?.let(Chats::tell)
             val goal = Waypoints.goal
             if (goal?.untilThere == true && game.player?.position()?.closerThan(goal.middle, ARRIVED) == true) {
                 Waypoints.clear()
@@ -93,6 +108,7 @@ class Main : Module() {
     private companion object {
         val CODES = Regex("§.")
         const val ARRIVED = 3.0
+        const val LATER = 60
         val TAGS =
             setOf("npc", "area", "small_area", "poi", "warp", "slayer", "crimson_miniboss", "grind_mobs", "grind_ores")
     }

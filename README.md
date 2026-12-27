@@ -18,6 +18,9 @@ Early work. What runs now:
 - **Craft helper**: `C` on an item shows what it takes, how many you own, where they are and what to make first.
 - **Paths**: `/geode go Bank` or `/geode go 10 70 -20` draws the way there on the ground: around walls, up ladders, over
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
+- **Mining**: `/geode commission` or a key shows the way to the nearest place for one of your commissions, then to an
+  emissary. What Fetchur wants and how much you own, and the block that Puzzler means.
+- **Chance**: `/geode chance 1/500 300 mf 150` tells how likely a drop is by now, and the tries for 50%, 90% and 95%.
 - **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from Skyblocker,
   Skytils or Coleweight and use `/geode waypoint import`; `export` puts yours in the clipboard.
 - **HUD extras**: vitality, air, pressure and speed when they matter, your equipment (`/geode gear on`), and the song

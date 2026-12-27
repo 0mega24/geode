@@ -1,9 +1,9 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.Warps
 import dev.omega24.geode.module.keys.Bind
 import dev.omega24.geode.module.keys.Binds
 import dev.omega24.geode.module.wheel.Memory
-import dev.omega24.geode.module.wheel.Warps
 import dev.omega24.geode.module.wheel.Wheel
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test

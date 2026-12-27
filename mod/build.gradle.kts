@@ -108,7 +108,8 @@ tasks.register<ClientProductionRunTask>("runPack") {
     val pack = fileTree(file("${System.getProperty("user.home")}/.cache/geode/mods")) { include("*.jar") }
     mods.from(pack.filter { jar -> only == null || only.any { jar.name.startsWith(it, ignoreCase = true) } })
     mods.from(gametestJar, configurations["productionRuntimeMods"])
-    if (!hasProperty("withoutGeode")) mods.from(tasks.jar)
+    // Loom always adds the Geode jar, so the baseline has the loader skip it.
+    if (project.hasProperty("withoutGeode")) jvmArgs.add("-Dfabric.debug.disableModIds=geode")
     jvmArgs.addAll(gameLimits)
     // Without a window for errors, a broken mod set ends the run at once instead of waiting for a click.
     jvmArgs.addAll("-Djava.awt.headless=true")

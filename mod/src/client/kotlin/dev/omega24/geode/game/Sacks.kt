@@ -29,6 +29,12 @@ object Sacks {
 
     internal fun start(scope: Scope) = with(scope) {
         Chats.heard.listen { message ->
+            MOVED.matchEntire(message.plain)?.let {
+                val (count, name) = it.destructured
+                val id = SkyItems.catalog?.idOf(name) ?: return@listen
+                counts.computeIfPresent(id) { _, old -> (old - count.replace(",", "").toLong()).coerceAtLeast(0) }
+                return@listen changed()
+            }
             val gains = Gains.sacks(message.text)
             if (gains.isEmpty()) return@listen
             // The line sums up some seconds. What a menu showed in that time has most of it already.
@@ -45,6 +51,9 @@ object Sacks {
             changed()
         }
     }
+
+    /** Asks Hypixel for [count] of it, as SkyHanni does (LGPL-2.1). Only while you press something. */
+    fun pull(id: String, count: Long) = count > 0 && Chats.send("/gfs ${id.replace('-', ':')} $count")
 
     internal fun read(slots: List<ItemStack>) {
         val now = System.currentTimeMillis()
@@ -96,6 +105,7 @@ object Sacks {
         Stock.changed.send(Unit)
     }
 
+    private val MOVED = Regex("""^Moved ([\d,]+) (.+) from your Sacks to your inventory\.$""")
     private const val LONGEST = 60L
     private val LAST = Regex("""\(Last (\d+)s\.\)""")
     private val STORED = Regex("""^Stored: ([\d,]+)/""")

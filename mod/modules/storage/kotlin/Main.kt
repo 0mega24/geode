@@ -4,13 +4,12 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Stock
-import dev.omega24.geode.game.Waypoint
-import dev.omega24.geode.game.Waypoints.waypoints
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.game.Waypoints
 import net.minecraft.client.Minecraft
 
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
@@ -25,9 +24,8 @@ class Main : Module() {
         val lore by switch("lore", "Search the text below the name too", false)
         val ideas by switch("ideas", "Sort ideas")
         val pages by setting("pages", "Size of the pages", "fit", Kind.Choice(listOf("fit", "small", "full")))
-        var marked: Waypoint? = null
         val view = View({ lore }, { ideas }, { pages }) { shelf ->
-            marked = Waypoint("Chest", shelf.at!!, Theme.aqua)
+            Waypoints.mark("Chest", shelf.at!!, Stock.ISLAND)
             Minecraft.getInstance().gui.setScreen(null)
         }
 
@@ -50,9 +48,6 @@ class Main : Module() {
             }
         }
         Incoming.key.listen { if (key.isNotEmpty() && it == key && Boards.place.inSkyBlock) open("") }
-        // The mark has done its work when you open the chest.
-        Incoming.usedBlock.listen { at -> if (marked?.at?.closerThan(at, 2.0) == true) marked = null }
-        waypoints { if (Boards.place.area == Stock.ISLAND) listOfNotNull(marked) else emptyList() }
         command("find", "all that you own on one screen, and where the words behind it are") { words ->
             open(words)
             ""

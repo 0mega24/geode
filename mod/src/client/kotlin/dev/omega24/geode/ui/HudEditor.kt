@@ -240,7 +240,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             "Crystal Hollows",
             "Mineshaft",
             "The Park",
-            "Galatea",
+            "Moonglade Marsh",
             "The Farming Islands",
             "Spider's Den",
             "The End",

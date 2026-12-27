@@ -35,6 +35,6 @@ class Main : Module() {
     }
 
     private companion object {
-        val FORESTS = setOf("The Park", "Galatea")
+        val FORESTS = setOf("The Park", "Moonglade Marsh")
     }
 }

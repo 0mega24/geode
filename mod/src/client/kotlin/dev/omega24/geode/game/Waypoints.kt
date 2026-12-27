@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.hud.Theme
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -14,6 +15,20 @@ class Waypoint(val name: String, val at: BlockPos, val color: Int) {
 
 /** Boxes with a name and the distance, in the world. Each module hands out its own. */
 object Waypoints {
+    private var marked: Waypoint? = null
+    private var island = ""
+
+    /** Shows the way to this place on the island where you are, until you use the block there or mark another. */
+    fun mark(name: String, at: BlockPos, area: String = Boards.place.area) {
+        marked = Waypoint(name, at, Theme.aqua)
+        island = area
+    }
+
+    internal fun start(scope: Scope) = with(scope) {
+        Incoming.usedBlock.listen { at -> if (marked?.at?.closerThan(at, 2.0) == true) marked = null }
+        waypoints { listOfNotNull(marked.takeIf { Boards.place.area == island }) }
+    }
+
     /** [list] is asked in every frame, so it should only hand out what is known. */
     fun Scope.waypoints(list: () -> List<Waypoint>) = scenery { list().forEach { draw(it) } }
 

@@ -6,10 +6,14 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
+import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
+import me.shedaniel.rei.api.client.REIRuntime
+import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
@@ -22,6 +26,8 @@ import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
 import me.shedaniel.rei.api.common.util.EntryStacks
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -41,6 +47,19 @@ class ReiPlugin : REIClientPlugin {
 
     init {
         SkyItems.showRecipe = { ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(it)).open() }
+        SkyItems.listed = {
+            val screen = Minecraft.getInstance().gui.screen()
+            // While you type in REI's search box the keys are letters.
+            if (screen == null || REIRuntime.getInstance().searchTextField?.isFocused == true) {
+                null
+            } else {
+                ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())?.value as? ItemStack
+            }
+        }
+        ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+            if (screen !is DisplayScreen) return@register
+            ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !Menus.press(event, null) }
+        }
         SkyItems.changed.listen(Scope("rei") { log.error("REI did not take the items", it) }) {
             // Before you join a world there is nothing to fill; REI starts by itself then.
             if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)

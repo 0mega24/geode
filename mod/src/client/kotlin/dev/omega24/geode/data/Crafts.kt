@@ -1,0 +1,56 @@
+package dev.omega24.geode.data
+
+/** An item that a craft takes. [parts] are what the missing ones are made of; empty when nothing is missing. */
+class Need(val id: String, val wanted: Long, val have: Long, val parts: List<Need>) {
+    val missing get() = (wanted - have).coerceAtLeast(0)
+}
+
+/** Works out what you need for a craft, down to what cannot be crafted. [have] says how many you own of an id. */
+class Crafts(private val catalog: Catalog, private val have: (String) -> Long) {
+    /** The way to make it, or null. Taking apart what is made of it, such as a block, is no way. */
+    fun recipe(id: String) = catalog.recipesFor(id).firstOrNull { recipe ->
+        val parts = inputs(recipe)
+        (recipe.kind == Recipe.Kind.CRAFTING || recipe.kind == Recipe.Kind.FORGE) && parts.isNotEmpty() &&
+            id !in parts && (made(recipe, id) <= parts.values.sum() || parts.keys.none { isMadeOf(it, id) })
+    }
+
+    private fun isMadeOf(id: String, part: String) =
+        catalog.recipesFor(id).any { recipe -> recipe.inputs.any { it?.id == part } }
+
+    private fun made(recipe: Recipe, id: String) = recipe.outputs.first { it.id == id }.count
+
+    private fun inputs(recipe: Recipe) = recipe.inputs
+        .filterNotNull()
+        .filter { it.id != Catalog.COINS }
+        .groupBy { it.id }
+        .mapValues { (_, same) -> same.sumOf { it.count } }
+
+    /** For [amount] new ones; those that you have do not count. What one part uses is gone for the next. */
+    fun plan(id: String, amount: Long): Need {
+        val left = HashMap<String, Long>()
+
+        fun parts(id: String, count: Long, above: Set<String>): List<Need> {
+            val recipe = recipe(id)?.takeIf { count > 0 && id !in above && above.size < DEEPEST } ?: return emptyList()
+            val made = made(recipe, id)
+            val times = (count + made - 1) / made
+            return inputs(recipe).map { (part, each) ->
+                val own = left.getOrPut(part) { have(part) }
+                val wanted = each * times
+                left[part] = (own - wanted).coerceAtLeast(0)
+                Need(part, wanted, own, parts(part, wanted - own, above + id))
+            }
+        }
+        return Need(id, amount, 0, parts(id, amount, emptySet()))
+    }
+
+    /** How many you can make now without making any part first. */
+    fun most(id: String): Long {
+        val recipe = recipe(id) ?: return 0
+        return made(recipe, id) * inputs(recipe).minOf { (part, each) -> have(part) / each }
+    }
+
+    private companion object {
+        /** As deep as the deepest drill; more would only be a mistake in the data. */
+        const val DEEPEST = 12
+    }
+}

@@ -41,6 +41,9 @@ object SkyItems {
     /** Opens the recipes of an item; null without a recipe viewer. */
     var showRecipe: ((ItemStack) -> Unit)? = null
 
+    /** What the mouse points at in the item list; null without a recipe viewer. */
+    var listed: (() -> ItemStack?)? = null
+
     private val stacks = ConcurrentHashMap<String, ItemStack>()
     private var round = 0
     private var hadPack = false
@@ -83,6 +86,14 @@ object SkyItems {
         stacks.clear()
         changed.send(Unit)
     }
+
+    /** Without colours and without the sign in front of a gem, which only Hypixel's own font has. */
+    fun name(id: String) = catalog
+        ?.items
+        ?.get(id)
+        ?.name
+        ?.replace(CODES, "")
+        ?.replace(SIGN, "") ?: id
 
     /** Give each user its own copy. */
     fun stack(id: String): ItemStack = stacks.computeIfAbsent(id) { make(it) }
@@ -181,6 +192,8 @@ object SkyItems {
 
     private const val MOST = 9999L
     private val TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
+    private val CODES = Regex("§.")
+    private val SIGN = Regex("""^[^\p{L}\d\[]+""")
     private val MODEL = Regex("""ItemModel:"([^"]+)"""")
     private val COLOR = Regex("""[{,]color:(\d+)""")
     private val TEXTURE = Regex("""Value:"([A-Za-z0-9+/=]+)"""")

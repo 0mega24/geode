@@ -1,0 +1,99 @@
+package dev.omega24.geode.module.paths
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Follow
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.PathLook
+import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.Waypoints
+import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
+
+/** The way to the place that you marked, as a line on the ground. */
+class Main : Module() {
+    override val page = Page.WAYPOINTS
+    override val title = "Paths"
+    override val help = "A line that shows how to get to a waypoint. /geode go <place> or <x y z>"
+
+    override fun Scope.start() {
+        val ahead by setting("ahead", "How much of the way you see", 64, Kind.Number(16..128, 16, " blocks"))
+        val width by setting("width", "Width of the line", 7, Kind.Number(1..10))
+        val moves by switch("moves", "Light that runs along it")
+        val through by switch("through", "See the line through blocks", false)
+        val follow = Follow()
+
+        command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
+        Incoming.world.listen { follow.forget() }
+        Incoming.tick.listen { game ->
+            val goal = Waypoints.goal
+            if (goal?.untilThere == true && game.player?.position()?.closerThan(goal.middle, ARRIVED) == true) {
+                Waypoints.clear()
+            }
+            follow.tick(game, Waypoints.goal?.at, ahead)
+            Waypoints.walk = follow.left
+        }
+        onStop { Waypoints.walk = null }
+        scenery {
+            val route = follow.route ?: return@scenery
+            val color = Waypoints.goal?.color ?: return@scenery
+            path(
+                follow.here,
+                route.points,
+                follow.next,
+                PathLook(color, ahead.toDouble(), width.toFloat(), moves, through),
+            )
+        }
+    }
+
+    private fun known() = Routes.spots().filter { it.name.isNotEmpty() && it.tags.any(TAGS::contains) }
+
+    /** Words are typed one by one, so only what can come next is offered. */
+    private fun names(typed: List<String>): List<String> {
+        val start = typed.joinToString("") { "$it " }
+        return known()
+            .map { it.name.replace(CODES, "") }
+            .filter { it.startsWith(start, ignoreCase = true) }
+            .map { it.drop(start.length).substringBefore(' ') }
+            .distinct() + if (typed.isEmpty()) listOf("stop") else emptyList()
+    }
+
+    private fun go(text: String): String {
+        if (text == "stop" || text.isEmpty()) {
+            Waypoints.clear()
+            return "§7No way shown"
+        }
+        if (Boards.place.island.isEmpty()) return "§cOnly in SkyBlock"
+        val (name, at) = coordinates(text)?.let { "${it.x} ${it.y} ${it.z}" to it }
+            ?: search(text)
+            ?: return "§cNo place like that on this island. §7Coordinates work too: /geode go 10 70 -20"
+        Waypoints.mark(name, at, untilThere = true)
+        return "§7To §f$name§7. /geode go stop ends it"
+    }
+
+    private fun coordinates(text: String): BlockPos? {
+        val numbers = text.split(' ', ',').filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: return null }
+        return if (numbers.size == 3) BlockPos(numbers[0], numbers[1], numbers[2]) else null
+    }
+
+    /** The whole name first, then a part of it; of more than one, the one that is the least to walk. */
+    private fun search(text: String): Pair<String, BlockPos>? {
+        val named = known().map { it.name.replace(CODES, "") to it.at }
+        val found = named
+            .filter { it.first.equals(text, ignoreCase = true) }
+            .ifEmpty { named.filter { it.first.contains(text, ignoreCase = true) } }
+        val here = Minecraft.getInstance().player?.position() ?: return null
+        return found.minByOrNull { it.second.distToCenterSqr(here) }?.let { (name, at) -> name to at.below() }
+    }
+
+    private companion object {
+        val CODES = Regex("§.")
+        const val ARRIVED = 3.0
+        val TAGS =
+            setOf("npc", "area", "small_area", "poi", "warp", "slayer", "crimson_miniboss", "grind_mobs", "grind_ores")
+    }
+}

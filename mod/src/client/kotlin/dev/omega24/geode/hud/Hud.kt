@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
@@ -208,6 +209,9 @@ object Hud {
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
+    /** Where each part of the last frame stands, for tests. Null while nobody asks. */
+    var drawn: MutableMap<String, ScreenRectangle>? = null
+
     private class Entry(val part: HudPart, val scope: Scope)
 
     private var parts = emptyMap<Zone, List<Entry>>()
@@ -268,6 +272,7 @@ object Hud {
         lastFrame = now
         leftBottom = 0
         lowBottom = STRIP_HEIGHT
+        drawn?.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
@@ -340,6 +345,7 @@ object Hud {
                         zone in UPWARD -> y - height
                         else -> y
                     }
+                    drawn?.put("${entry.scope.name}.${part.name}", ScreenRectangle(x, top, part.width, height))
                     if (zone == Zone.LEFT) leftBottom = top + height
                     if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }

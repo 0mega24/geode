@@ -20,6 +20,10 @@ object Modules {
     private lateinit var settings: Settings
     private lateinit var folders: List<Path>
 
+    /** The only module that may run now; null for all. */
+    private var alone: String? = null
+    private var blocked = emptyMap<String, String>()
+
     fun scopes() = entries.values.mapNotNull { it.scope }
 
     fun isRunning(id: String) = entries[id]?.scope != null
@@ -71,6 +75,32 @@ object Modules {
         }
     }
 
+    /** Stops all modules but [id] until this is called with null. Their switches stay as they are. */
+    fun runOnly(id: String?) {
+        alone = id
+        entries.values.toList().forEach {
+            if (id == null) {
+                startIfOn(it)
+            } else if (it.module.id != id) {
+                stop(it)
+            }
+        }
+    }
+
+    /** Modules that must not run, with the reason. The player cannot start them. */
+    fun block(reasons: Map<String, String>) {
+        val changed = (blocked.keys + reasons.keys).mapNotNull(entries::get)
+        blocked = reasons
+        for (entry in changed) {
+            if (entry.module.id in reasons) stop(entry)
+            startIfOn(entry)
+        }
+    }
+
+    private fun startIfOn(entry: Entry) {
+        if (entry.switch.value) start(entry)
+    }
+
     private fun add(module: Module, hash: Int) {
         module.settings = settings
         val entry = Entry(module, hash)
@@ -80,7 +110,7 @@ object Modules {
             }
         Commands.add(module.id, module.help, { complete(entry, it) }) { command(entry, it) }
         entries[module.id] = entry
-        if (entry.switch.value) start(entry)
+        startIfOn(entry)
     }
 
     private fun remove(id: String) {
@@ -91,7 +121,11 @@ object Modules {
     }
 
     private fun start(entry: Entry) {
-        if (entry.scope != null) return
+        if (entry.scope != null || (alone != null && alone != entry.module.id)) return
+        blocked[entry.module.id]?.let {
+            entry.error = IllegalStateException("switched off for everyone, $it")
+            return
+        }
         // A module that throws is stopped by itself; the game and the other modules go on.
         val scope = Scope(entry.module.id) { e ->
             log.error("The module {} failed and was stopped", entry.module.id, e)

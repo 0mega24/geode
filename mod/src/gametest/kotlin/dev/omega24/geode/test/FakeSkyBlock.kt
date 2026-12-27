@@ -12,7 +12,10 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerBossEvent
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.BossEvent.BossBarColor
+import net.minecraft.world.BossEvent.BossBarOverlay
 import net.minecraft.world.SimpleContainer
 import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.inventory.ChestMenu
@@ -29,7 +32,14 @@ import java.util.UUID
 
 /** Sends the same kind of data as Hypixel from a local world, so no account and no server is needed. */
 class FakeSkyBlock(private val context: ClientGameTestContext, private val world: TestSingleplayerContext) {
-    fun sidebar(vararg lines: String) =
+    /** Ticks that pass after each thing that is sent. */
+    var wait = 3
+    private val bossBar =
+        ServerBossEvent(UUID(0, 1), Component.empty(), BossBarColor.PINK, BossBarOverlay.PROGRESS)
+
+    fun sidebar(vararg lines: String) = sidebar(lines.map(Component::literal))
+
+    fun sidebar(lines: List<Component>) =
         server { server ->
             val board = server.scoreboard
             board.getObjective(SIDEBAR)?.let(board::removeObjective)
@@ -46,17 +56,19 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             lines.forEachIndexed { i, line ->
                 val score = board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("line$i"), shown)
                 score.set(lines.size - i)
-                score.display(Component.literal(line))
+                score.display(line)
             }
             board.setDisplayObjective(DisplaySlot.SIDEBAR, shown)
         }
 
     /** Fills the whole list, as Hypixel does. */
-    fun tab(vararg lines: String) {
+    fun tab(vararg lines: String) = tab(lines.map(Component::literal))
+
+    fun tab(lines: List<Component>) {
         val actions = EnumSet.allOf(ClientboundPlayerInfoUpdatePacket.Action::class.java)
         actions -= ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT
         val entries =
-            List(80) { lines.getOrElse(it) { "" } }.mapIndexed { i, line ->
+            List(80) { lines.getOrElse(it) { Component.empty() } }.mapIndexed { i, line ->
                 val name = "!A-%02d".format(i)
                 val id = UUID.nameUUIDFromBytes(name.toByteArray())
                 ClientboundPlayerInfoUpdatePacket
@@ -66,7 +78,7 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
                         true,
                         1,
                         GameType.SURVIVAL,
-                        Component.literal(line),
+                        line,
                         true,
                         1000 - i,
                         null,
@@ -81,9 +93,21 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
         send(packet)
     }
 
-    fun chat(line: String) = player { it.sendSystemMessage(Component.literal(line)) }
+    fun chat(line: String) = chat(Component.literal(line))
 
-    fun actionBar(line: String) = player { it.sendOverlayMessage(Component.literal(line)) }
+    fun chat(line: Component) = player { it.sendSystemMessage(line) }
+
+    fun actionBar(line: String) = actionBar(Component.literal(line))
+
+    fun actionBar(line: Component) = player { it.sendOverlayMessage(line) }
+
+    fun boss(line: Component) =
+        player {
+            bossBar.setName(line)
+            bossBar.addPlayer(it)
+        }
+
+    fun closeMenu() = player { it.closeContainer() }
 
     fun menu(title: String, items: Map<Int, ItemStack>) =
         player {
@@ -111,7 +135,7 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     private fun server(run: (MinecraftServer) -> Unit) {
         world.server.runOnServer<RuntimeException>(run)
-        context.waitTicks(3)
+        if (wait > 0) context.waitTicks(wait)
     }
 
     companion object {

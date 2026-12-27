@@ -1,10 +1,13 @@
 package dev.omega24.geode.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.omega24.geode.game.Look;
+import dev.omega24.geode.game.Press;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,10 +16,24 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While zoomed in, the wheel changes the zoom and the view turns slower by as much. */
+/** Clicks count as a press. While zoomed in, the wheel changes the zoom and the view turns slower by as much. */
 @Mixin(MouseHandler.class)
 abstract class MouseMixin {
     @Shadow @Final private Minecraft minecraft;
+
+    @WrapMethod(method = "onButton")
+    private void geode$press(long handle, MouseButtonInfo button, int action, Operation<Void> vanilla) {
+        if (action != 1) {
+            vanilla.call(handle, button, action);
+            return;
+        }
+        Press.INSTANCE.begin();
+        try {
+            vanilla.call(handle, button, action);
+        } finally {
+            Press.INSTANCE.end();
+        }
+    }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void geode$wheel(long handle, double x, double y, CallbackInfo info) {

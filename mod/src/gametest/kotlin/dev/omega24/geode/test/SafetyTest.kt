@@ -1,0 +1,58 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.game.Chats
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+
+/** Nothing is sent without a press, one key stops all of Geode, and a module can be blocked for everyone. */
+class SafetyTest : FabricClientGameTest {
+    private val sent = ArrayList<String>()
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        ClientSendMessageEvents.COMMAND.register { sent += it }
+        context.worldBuilder().create().use { world ->
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            sending(context)
+            offKey(context)
+            blocked(context)
+        }
+    }
+
+    private fun sending(context: ClientGameTestContext) {
+        val refused =
+            context.computeOnClient<Boolean, RuntimeException> { runCatching { Chats.send("/me hi") }.isFailure }
+        check(refused && sent.isEmpty()) { "sent without a press: $sent" }
+        context.runOnClient<RuntimeException> { Commands.run("keys hotkeys h me hello") }
+        context.input.pressKey(InputConstants.KEY_H)
+        context.waitTicks(2)
+        check(sent == listOf("me hello")) { "the hotkey sent $sent" }
+        context.runOnClient<RuntimeException> { Commands.run("keys hotkeys reset") }
+    }
+
+    private fun offKey(context: ClientGameTestContext) {
+        val before = running()
+        context.input.pressKey(InputConstants.KEY_F12)
+        context.waitTicks(3)
+        check(running() == listOf("off")) { "still running: ${running()}" }
+        context.takeScreenshot("all-off")
+        context.input.pressKey(InputConstants.KEY_F12)
+        context.waitTicks(3)
+        check(running() == before) { "back are only ${running()}" }
+    }
+
+    private fun blocked(context: ClientGameTestContext) =
+        context.runOnClient<RuntimeException> {
+            Modules.block(mapOf("beams" to "to test it"))
+            check(!Modules.isRunning("beams"))
+            check("to test it" in Commands.run("beams on")) { Commands.run("beams") }
+            Modules.block(emptyMap())
+            check(Modules.isRunning("beams")) { "beams did not come back" }
+        }
+
+    private fun running() = Modules.all().map { it.module.id }.filter(Modules::isRunning)
+}

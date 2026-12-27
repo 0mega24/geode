@@ -107,6 +107,8 @@ class StorageTest : FabricClientGameTest {
 
             layout(context, fake)
 
+            usual(context, fake)
+
             // Without the module the page is a menu like all others.
             context.runOnClient<RuntimeException> { Modules.set("storage", false) }
             fake.menu("Ender Chest (2/9)", page(2))
@@ -123,6 +125,22 @@ class StorageTest : FabricClientGameTest {
     }
 
     /** Three pages under a name of your own, and one of them dragged to the front. */
+    /** The same page as Hypixel shows it: all slots have a place again. */
+    private fun usual(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.menu("Ender Chest (3/9)", page(3))
+        context.waitTicks(3)
+        val right = context.on { it.gui.screen()!!.width - 45 }
+        context.at(right, 19)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.takeScreenshot("storage-usual")
+        val placed = context.on { game ->
+            (game.gui.screen() as AbstractContainerScreen<*>).menu.slots.count { it.x > -100 }
+        }
+        check(placed > 80) { "only $placed slots have a place" }
+        context.setScreen { null }
+    }
+
     private fun layout(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun press(x: Int, y: Int) {
             context.at(x, y)

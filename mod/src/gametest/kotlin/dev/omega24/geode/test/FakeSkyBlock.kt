@@ -125,6 +125,31 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
                 )
         }
 
+    /** As Hypixel does it: the menu opens empty, and what is in it comes [late] ticks after. [each] runs every tick. */
+    fun lateMenu(title: String, items: Map<Int, ItemStack>, late: Int, each: () -> Unit) {
+        val chest = SimpleContainer(54)
+        val before = wait
+        wait = 0
+        player {
+            it.openMenu(
+                SimpleMenuProvider(
+                    { id, inventory, _ -> ChestMenu(TYPES[5], id, inventory, chest, 6) },
+                    Component.literal(title),
+                ),
+            )
+        }
+        repeat(late) {
+            context.waitTick()
+            each()
+        }
+        server { items.forEach(chest::setItem) }
+        repeat(8) {
+            context.waitTick()
+            each()
+        }
+        wait = before
+    }
+
     /** Puts it into the chest two blocks south of the player. */
     fun fillChest(stack: ItemStack) = player {
         val chest = it.level().getBlockEntity(it.blockPosition().south(2)) as ChestBlockEntity

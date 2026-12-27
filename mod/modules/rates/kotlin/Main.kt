@@ -8,6 +8,7 @@ import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.game.short
@@ -23,19 +24,21 @@ import dev.omega24.geode.hud.show
 class Main : Module() {
     override val page = Page.TRACKERS
     override val title = "Rates"
-    override val help = "Items, coins, powder and skill XP. Time without any gain does not count"
+    override val help = "Items, coins, powder, skill XP and kills. Time without any gain does not count"
 
     override fun Scope.start() {
         lateinit var rates: Rates
         val items = setting("items", "Most items to show", 3, Kind.Number(0..8)) { rates.read() }
         val view = setting("view", "What the numbers are", "hour", VIEWS) { rates.read() }
         val coins = setting("coins", "Coins from NPC prices or the purse", "npc", COINS) { rates.read() }
+        val kills = setting("kills", "Most kinds of kills to show", 1, Kind.Number(0..5)) { rates.read() }
         val next by setting("next", "Key for the next view", "key.keyboard.k", Kind.Key)
         rates = Rates(
             object : Options {
                 override val items by items
                 override val view by view
                 override val coins by coins
+                override val kills by kills
             },
         )
         NpcPrices.open()
@@ -86,6 +89,13 @@ class Main : Module() {
                     "§cOne of: ${WORDS.joinToString()}"
                 }
             }
+        }
+        val slain = Slain()
+        Kills.killed.listen(slain::add)
+        Incoming.tick.listen { if (ticks % MINUTE == 0) slain.save() }
+        onStop(slain::save)
+        command("kills", "the mobs you killed on this profile since Geode counts; a name shows only those") {
+            slain.list(it)
         }
         show(rates)
     }
@@ -139,6 +149,7 @@ private interface Options {
     val items: Int
     val view: String
     val coins: String
+    val kills: Int
 }
 
 private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES, 1) {
@@ -153,7 +164,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
 
     fun read() {
         val now = System.currentTimeMillis()
-        val all = listOf(Session.items, Session.coins, Session.points)
+        val all = Session.all
         if (!Session.isPaused && all.all { it.isIdle(now) }) {
             rows = null
             return
@@ -174,6 +185,8 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         for (name in Session.points.names()) {
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
+        val kills = Session.kills
+        for (name in kills.names().take(options.kills)) add("§7$name", kills, kills.total(name), "§c")
         if (lines.isEmpty()) return
         val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines

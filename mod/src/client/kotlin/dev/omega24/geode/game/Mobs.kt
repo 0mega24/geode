@@ -75,6 +75,18 @@ object Mobs {
             .minByOrNull { it.distanceToSqr(stand) } as? LivingEntity
     }
 
+    /** What the text over it calls it; null without one. */
+    fun name(entity: LivingEntity): String? {
+        val level = entity.level()
+        val own = level.getEntity(entity.id + 1) as? ArmorStand
+        val near = level.getEntitiesOfClass(ArmorStand::class.java, entity.boundingBox.inflate(0.3, 2.0, 0.3))
+        return (listOfNotNull(own) + near)
+            .filter { it.isCustomNameVisible && it.distanceToSqr(entity) < CLOSE }
+            .mapNotNull { stand -> stand.customName?.coded?.let { Mob(entity, stand, it) } }
+            .firstOrNull { '❤' in it.text && it.name.isNotEmpty() }
+            ?.name
+    }
+
     private val Entity.isMob get() = this is LivingEntity && this !is ArmorStand && !(this is Player && isLocalPlayer)
     private const val CLOSE = 16.0
 

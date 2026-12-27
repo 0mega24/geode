@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -23,6 +24,7 @@ class SightTest : FabricClientGameTest {
             titanium(context, world, fake)
             slayer(context, world)
             menu(context, fake)
+            chests(context, world, fake)
             for (line in listOf("highlights titanium reset", "highlights off", "outline off")) run(context, line)
         }
     }
@@ -67,6 +69,28 @@ class SightTest : FabricClientGameTest {
         }
         context.waitTicks(15)
         context.takeScreenshot("slayer-bar")
+    }
+
+    private fun chests(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.tab("Area: §bCrystal Hollows")
+        for (line in listOf("chests on", "chests lead on")) run(context, line)
+        at(world, "kill @e[type=!player]")
+        at(world, "setblock ~1 ~ ~4 minecraft:chest[facing=north]")
+        context.waitTicks(30)
+        at(world, "setblock ~-1 ~1 ~4 minecraft:chest[facing=north]")
+        context.waitTicks(10)
+        context.takeScreenshot("powder-chests")
+        val goal =
+            context.computeOnClient<String, RuntimeException> { "${Waypoints.goal?.name} ${Waypoints.goal?.at?.y}" }
+        at(world, "setblock ~1 ~ ~4 minecraft:air")
+        context.waitTicks(10)
+        val next =
+            context.computeOnClient<String, RuntimeException> { "${Waypoints.goal?.name} ${Waypoints.goal?.at?.y}" }
+        check(goal != next && goal.startsWith("Chest") && next.startsWith("Chest")) { "$goal, then $next" }
+        at(world, "setblock ~-1 ~1 ~4 minecraft:air")
+        context.waitTicks(10)
+        context.runOnClient<RuntimeException> { check(Waypoints.goal == null) { "it still leads to a chest" } }
+        for (line in listOf("chests lead reset", "chests off")) run(context, line)
     }
 
     private fun menu(context: ClientGameTestContext, fake: FakeSkyBlock) {

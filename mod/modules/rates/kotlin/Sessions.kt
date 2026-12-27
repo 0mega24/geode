@@ -78,7 +78,7 @@ class Sessions {
     fun now() = Run(
         start,
         name,
-        listOf(Session.items, Session.coins, Session.points)
+        Session.all
             .flatMap { tally -> tally.names().map { it to Run.Total(tally.total(it), tally.busy) } }
             .toMap(),
     )

@@ -1,0 +1,131 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
+import dev.omega24.geode.mixin.BossBarsAccessor
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.PlayerInfo
+import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundResetScorePacket
+import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket
+import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket
+import net.minecraft.world.level.GameType
+import net.minecraft.world.scores.DisplaySlot
+import net.minecraft.world.scores.PlayerScoreEntry
+import net.minecraft.world.scores.PlayerTeam
+
+/** Where you are: the island from the tab list and the area from the sidebar. Both are empty outside SkyBlock. */
+data class Place(val island: String = "", val area: String = "") {
+    val inSkyBlock get() = island.isNotEmpty() || area.isNotEmpty()
+
+    companion object {
+        // The Rift has its own sign in front of the area.
+        private val AREA = Regex("""^\s*[⏣ф]\s*(.+?)\s*$""")
+        private val ISLAND = Regex("""^\s*(?:Area|Dungeon): (.+?)\s*$""")
+
+        fun read(sidebar: List<String>, tab: List<String>) =
+            Place(
+                island = tab.firstNotNullOfOrNull { ISLAND.find(it)?.groupValues?.get(1) }.orEmpty(),
+                area = sidebar.firstNotNullOfOrNull { AREA.find(it)?.groupValues?.get(1) }.orEmpty(),
+            )
+    }
+}
+
+/** Reads the sidebar and the tab list, at most once a tick and only when the server changed them. */
+object Boards {
+    val sidebarChanged = Signal<List<Component>>()
+    val tabChanged = Signal<List<Component>>()
+    val placeChanged = Signal<Place>()
+
+    /** The title is the first line. */
+    var sidebar = emptyList<Component>()
+        private set
+    var tab = emptyList<Component>()
+        private set
+    var place = Place()
+        private set
+
+    private var sidebarDirty = false
+    private var tabDirty = false
+
+    private val scoreOrder =
+        compareByDescending<PlayerScoreEntry> { it.value() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.owner() }
+    private val tabOrder =
+        compareByDescending<PlayerInfo> { it.tabListOrder }
+            .thenBy { it.gameMode == GameType.SPECTATOR }
+            .thenBy { it.team?.name.orEmpty() }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.profile.name() }
+
+    fun start(scope: Scope) =
+        with(scope) {
+            Incoming.packet.listen {
+                when (it) {
+                    is ClientboundSetScorePacket, is ClientboundResetScorePacket, is ClientboundSetObjectivePacket,
+                    is ClientboundSetDisplayObjectivePacket, is ClientboundSetPlayerTeamPacket,
+                    -> sidebarDirty = true
+
+                    is ClientboundPlayerInfoUpdatePacket, is ClientboundPlayerInfoRemovePacket -> tabDirty = true
+                }
+            }
+            Incoming.world.listen {
+                sidebarDirty = true
+                tabDirty = true
+            }
+            Incoming.tick.listen(::update)
+        }
+
+    private fun update(game: Minecraft) {
+        if (!sidebarDirty && !tabDirty) return
+        if (sidebarDirty) {
+            sidebarDirty = false
+            val new = readSidebar(game)
+            if (new != sidebar) {
+                sidebar = new
+                sidebarChanged.send(new)
+            }
+        }
+        if (tabDirty) {
+            tabDirty = false
+            val new = readTab(game)
+            if (new != tab) {
+                tab = new
+                tabChanged.send(new)
+            }
+        }
+        val now = Place.read(sidebar.map { it.plain }, tab.map { it.plain })
+        if (now != place) {
+            place = now
+            placeChanged.send(now)
+        }
+    }
+
+    private fun readSidebar(game: Minecraft): List<Component> {
+        val board = game.level?.scoreboard ?: return emptyList()
+        val shown = board.getDisplayObjective(DisplaySlot.SIDEBAR) ?: return emptyList()
+        return listOf(shown.displayName) +
+            board
+                .listPlayerScores(shown)
+                .filterNot { it.isHidden }
+                .sortedWith(scoreOrder)
+                .take(15)
+                .map { PlayerTeam.formatNameForTeam(board.getPlayersTeam(it.owner()), it.ownerName()) }
+    }
+
+    private fun readTab(game: Minecraft): List<Component> {
+        val list = game.player?.connection?.listedOnlinePlayers ?: return emptyList()
+        return list.sortedWith(tabOrder).take(80).map(game.gui.hud.tabList::getNameForDisplay)
+    }
+}
+
+/** The text without colours, also without the old `§` codes that Hypixel still puts inside it. */
+val Component.plain: String get() = string.replace(OLD_CODE, "")
+private val OLD_CODE = Regex("§.")
+
+/** The boss bars on screen, in the order the game draws them. */
+val Minecraft.bossBars: List<Component> get() = (gui.hud.bossOverlay as BossBarsAccessor).`geode$bars`().values.map {
+    it.name
+}

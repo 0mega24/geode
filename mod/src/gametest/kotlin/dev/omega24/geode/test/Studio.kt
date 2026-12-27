@@ -1,9 +1,11 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
@@ -81,6 +83,18 @@ class Studio : FabricClientGameTest {
                 context.input.pressKey { it.keyInventory }
             }
 
+            "sketch" -> {
+                return sketch(context, replay, Path.of(rest))
+            }
+
+            "widths" -> {
+                // For whoever lays out sketches: how wide each letter is.
+                val widths = context.computeOnClient<List<Int>, RuntimeException> { game ->
+                    (32..126).map { game.font.width(it.toChar().toString()) }
+                }
+                return widths.joinToString(",")
+            }
+
             "close" -> {
                 fake.closeMenu()
                 context.setScreen { null }
@@ -117,6 +131,17 @@ class Studio : FabricClientGameTest {
         }
         context.waitTicks(4)
         return "ok"
+    }
+
+    private fun sketch(context: ClientGameTestContext, replay: Replay, file: Path): String {
+        val pages = JsonParser.parseString(file.readText()).asJsonObject
+        for ((name, page) in pages.entrySet()) {
+            val ops = page.asJsonObject
+            context.setScreen { Sketch(ops.getAsJsonArray("ops"), ops.get("dim")?.asBoolean ?: true, replay::item) }
+            context.waitTicks(2)
+            context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix())
+        }
+        return "${pages.size()} pictures"
     }
 
     private fun looks(context: ClientGameTestContext, zip: Path) {

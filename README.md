@@ -8,7 +8,9 @@ Early work. What runs now:
 - **HUD**: item grid, bars, a scoreboard card for each place, tab list, info strip, gear, pickups,
   goal line and rates per hour with NPC prices.
 - **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
-- **Chat** box with spam as small lines; each kind of message is full, small or hidden.
+- **Chat** box with spam as small lines; each kind of message is full, small or hidden. Your own rules,
+  links, pictures, and a key to look back.
+- **Party**: coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
 - **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs.

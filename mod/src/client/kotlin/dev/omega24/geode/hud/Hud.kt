@@ -281,11 +281,8 @@ object Hud {
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
             // You need the left side for the chat while you write, and the line that you write is on the strip.
-            if (ChatBox.isOpen &&
-                (zone == Zone.STRIP || (ChatBox.isOurs && (zone == Zone.LEFT || zone == Zone.LOW)))
-            ) {
-                continue
-            }
+            if (ChatBox.isOpen && (zone == Zone.STRIP || (ChatBox.isOurs && zone == Zone.LOW))) continue
+            if (ChatBox.isOurs && ChatBox.isTall && zone == Zone.LEFT) continue
             parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
         }
     }

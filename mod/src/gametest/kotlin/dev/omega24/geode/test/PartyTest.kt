@@ -1,0 +1,77 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.hud.ChatBox
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+
+/** Coordinates in chat stand in the world, a click on a button sends one command, and old lines show while you hold a key. */
+class PartyTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        val sent = ArrayList<String>()
+        ClientSendMessageEvents.COMMAND.register { sent += it }
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+            fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
+            context.runOnClient<RuntimeException> {
+                Commands.run("party buttons on")
+                Commands.run("rule add slain by > hide")
+                Commands.run("rule add /^(\\w+) wants to trade/ > note &e$1 wants to trade")
+                val at = it.player!!.blockPosition()
+                it.player!!.setYRot(0f)
+                it.player!!.setXRot(0f)
+                fakeAt = "x: ${at.x + 3}, y: ${at.y + 2}, z: ${at.z + 14}" to
+                    "x: ${at.x - 90}, y: ${at.y + 20}, z: ${at.z + 400}"
+            }
+            repeat(12) { fake.chat("§7An older line, number $it") }
+            fake.chat("§7Stranger was slain by a Goblin")
+            fake.chat("§eStranger wants to trade")
+            fake.chat("§8[§b201§8] §b[MVP§c+§b] Digger§f: ${fakeAt.first} | Mines of Divan")
+            fake.chat("§9Party §8> §a[VIP] Friend§f: ${fakeAt.second}")
+            fake.chat("§9Party §8> §a[VIP] Friend§f: see https://i.imgur.com/abc.png")
+            fake.chat("§9Party §8> §a[VIP] Friend§f: !coords")
+            context.waitTicks(5)
+            context.takeScreenshot("party-waypoints")
+            val lines =
+                context.computeOnClient<List<String>, RuntimeException> { List(6) { ChatBox.line(it).orEmpty() } }
+            check(lines.none { "slain" in it }) { "the rule hid nothing: $lines" }
+            check("[send coordinates]" in lines[0]) { "no button in ${lines[0]}" }
+
+            context.input.holdKey(InputConstants.KEY_Z)
+            context.waitTicks(3)
+            context.takeScreenshot("party-peek")
+            context.input.releaseKey(InputConstants.KEY_Z)
+
+            context.input.pressKey { it.keyChat }
+            context.waitTicks(3)
+            val spot = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+                val scale = it.window.guiScale
+                val x = 4 + it.font.width(ChatBox.line(0)!!) - 20
+                val y = it.window.guiScaledHeight - ChatBox.bottom() - 4
+                x * scale.toDouble() to y * scale.toDouble()
+            }
+            context.input.setCursorPos(spot.first, spot.second)
+            context.waitTicks(2)
+            context.takeScreenshot("party-chat")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click sent $sent" }
+            context.setScreen { null }
+            context.runOnClient<RuntimeException> {
+                Commands.run("party buttons reset")
+                Commands.run("rule remove 2")
+                Commands.run("rule remove 1")
+            }
+        }
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.input.resizeWindow(1920, 1056)
+    }
+
+    private var fakeAt = "" to ""
+}

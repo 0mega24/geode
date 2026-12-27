@@ -42,7 +42,7 @@ class Main : Module() {
 
 private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
     override val width get() = 188
-    override val height get() = 13
+    override val height get() = 12
 
     private var health = Bar("", 1f)
     private var defense = Bar("", 1f)
@@ -58,19 +58,20 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
     }
 
     override fun Canvas.draw() {
-        bar(0, 74, health, Theme.health, Theme.healthText)
-        bar(77, 34, defense, Theme.defense, Theme.defenseText)
-        bar(114, 74, mana, Theme.mana, Theme.manaText)
+        bar(0, 74, health, Theme.health)
+        bar(77, 34, defense, Theme.defense)
+        bar(114, 74, mana, Theme.mana)
     }
 
-    private fun Canvas.bar(x: Int, width: Int, bar: Bar, color: Int, textColor: Int) {
-        fill(x, 7, width, 6, Theme.barEdge)
-        fill(x + 1, 8, width - 2, 4, Theme.bar)
-        val filled = ((width - 2) * bar.share).toInt()
-        fill(x + 1, 8, filled, 2, color)
-        fill(x + 1, 10, filled, 2, darker(color))
-        text(bar.text, x + (width - font.width(bar.text)) / 2, 2, textColor)
-    }
+    /** The value stands inside in white, so it reads the same on the full and the empty part. */
+    private fun Canvas.bar(x: Int, width: Int, bar: Bar, color: Int) =
+        at(x.toFloat(), 0f) {
+            tile(width, height, Theme.bar, Theme.barEdge, cut = 1)
+            val filled = ((width - 2) * bar.share).toInt()
+            fill(1, 1, filled, 5, color)
+            fill(1, 6, filled, height - 7, darker(color))
+            text(bar.text, (width - font.width(bar.text)) / 2, 2)
+        }
 }
 
 private class SkillGain : HudPart("skill", Zone.MIDDLE, 1) {
@@ -100,7 +101,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 1) {
     override fun Canvas.draw() {
         val full = font.width(gain) + font.width(skillName) + font.width(percent)
         var x = (width - full) / 2
-        text(gain, x, 0, Theme.manaText)
+        text(gain, x, 0, Theme.aqua)
         x += font.width(gain)
         text(skillName, x, 0, Theme.quiet)
         x += font.width(skillName)

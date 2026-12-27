@@ -6,6 +6,10 @@ data class ActionBar(
     val defense: Int? = null,
     val mana: Amount? = null,
     val skill: Skill? = null,
+    /** The full amount says nothing, so it is null then. */
+    val vitality: Amount? = null,
+    /** Known text that has no place of its own yet, as it came. */
+    val notes: List<String> = emptyList(),
     /** The pieces that no pattern knows, as they came. */
     val rest: List<String> = emptyList(),
 ) {
@@ -17,9 +21,14 @@ data class ActionBar(
 
     companion object {
         private const val N = """(\d[\d,]*)"""
-        private val HEALTH = Regex("""^$N/$N❤.*""")
-        private val DEFENSE = Regex("""^$N❈ Defense.*""")
-        private val MANA = Regex("""^$N/$N✎.*""")
+        private val HEALTH = Regex("""^$N/$N[\uE010❤].*""")
+        private val DEFENSE = Regex("""^$N(?:\uE008|❈ Defense).*""")
+        private val MANA = Regex("""^$N/$N[\uE003✎].*""")
+        private val VITALITY = Regex("""^$N/$N\uE028.*""")
+
+        // The area is on the strip already.
+        private val AREA = Regex("""^[\uE067⏣].*""")
+        private val NOTE = Regex("""^-[\d,]+ Mana \(.+\)$|^[\d,.]+/[\d,.]+[kM]? Drill Fuel$""")
         private val SKILL = Regex("""^\+(\d[\d,.]*) (\w[\w ]*?) \((?:([\d.]+)%|(\d[\d,.]*)/(\d[\d,.]*[kKmM]?))\)$""")
         private val GAP = Regex(" {3,}")
         private val CODE = Regex("§.")
@@ -33,6 +42,9 @@ data class ActionBar(
                     ?: DEFENSE.find(plain)?.let { bar.copy(defense = number(it.groupValues[1])) }
                     ?: MANA.find(plain)?.let { bar.copy(mana = amount(it)) }
                     ?: SKILL.find(plain)?.let { bar.copy(skill = skill(it)) }
+                    ?: VITALITY.find(plain)?.let { bar.copy(vitality = amount(it).takeIf { v -> v.share < 1 }) }
+                    ?: AREA.find(plain)?.let { bar }
+                    ?: NOTE.find(plain)?.let { bar.copy(notes = bar.notes + piece.trim()) }
                     ?: bar.copy(rest = bar.rest + piece.trim())
             }
             return bar

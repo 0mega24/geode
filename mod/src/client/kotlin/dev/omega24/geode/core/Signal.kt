@@ -24,7 +24,7 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
             val start = System.nanoTime()
             try {
                 listener.run(value)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 listener.scope.fail(e)
             }
             listener.scope.meter.add(cost, System.nanoTime() - start)

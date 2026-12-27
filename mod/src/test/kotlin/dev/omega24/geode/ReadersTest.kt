@@ -3,9 +3,12 @@ package dev.omega24.geode
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.Amount
 import dev.omega24.geode.game.ActionBar.Skill
+import dev.omega24.geode.game.Place
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.SidebarLine.Kind
+import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.TabList.Commission
 import dev.omega24.geode.hud.Theme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,8 +26,20 @@ class ReadersTest {
         assertEquals(50f, ActionBar.read("§3+10 Farming (1,000,000/2M)").skill?.percent)
         assertEquals(
             listOf("§b-50 Mana (§6Instant Transmission§b)"),
-            ActionBar.read("§c1/1❤     §b-50 Mana (§6Instant Transmission§b)").rest,
+            ActionBar.read("§c1/1❤     §b-50 Mana (§6Instant Transmission§b)").notes,
         )
+    }
+
+    @Test
+    fun `reads what Hypixel really sends`() {
+        val bar = ActionBar.read("§65,635/5,260\uE010     §a300\uE008     §b607/610\uE003     §4105/105\uE028     ")
+        assertEquals(ActionBar(Amount(5635, 5260), 300, Amount(607, 610)), bar)
+        val area = ActionBar.read("§65,635/5,260\uE010     §7\uE067 §bUpper Mines     §b-50 Mana (§6Maniac Miner§b)")
+        assertEquals(emptyList(), area.rest)
+        assertEquals(listOf("§b-50 Mana (§6Maniac Miner§b)"), area.notes)
+        assertEquals(listOf("§21,250/3k Drill Fuel"), ActionBar.read("§21,250/3k Drill Fuel     §a300\uE008").notes)
+        assertEquals(Kind.AREA, SidebarLine.read(listOf("SKYBLOCK ♲", " §7\uE067 §bForge Basin"))[1].kind)
+        assertEquals("Forge Basin", Place.read(listOf(" \uE067 Forge Basin"), emptyList()).area)
     }
 
     @Test
@@ -66,5 +81,27 @@ class ReadersTest {
         assertEquals("#12121670", Theme.write(0x70121216))
         assertEquals(0xFFFFB84D.toInt(), Theme.parse("#FFB84D"))
         assertEquals(null, Theme.parse("orange"))
+    }
+
+    @Test
+    fun `reads commissions and lobby size from the tab list`() {
+        val tab =
+            listOf(
+                "Players (19)",
+                "Area: Hub",
+                " Server: m1",
+                "Commissions:",
+                " Ruby Collector: 64.5%",
+                " Hard Stone: DONE",
+                "",
+                " Other: 5%",
+            )
+        assertEquals(
+            listOf(Commission("Ruby Collector", 64.5f), Commission("Hard Stone", 100f)),
+            TabList.commissions(tab),
+        )
+        assertEquals("19/26", TabList.players(tab, "Hub"))
+        assertEquals("19/24", TabList.players(tab, "Crystal Hollows"))
+        assertEquals("19/60", TabList.players(listOf("Players (19)", " Server: mega12A"), "Hub"))
     }
 }

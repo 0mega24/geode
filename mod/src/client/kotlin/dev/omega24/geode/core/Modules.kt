@@ -13,7 +13,7 @@ object Modules {
     private class Entry(val module: Module, val hash: Int) {
         lateinit var switch: Setting<Boolean>
         var scope: Scope? = null
-        var error: Exception? = null
+        var error: Throwable? = null
     }
 
     private val entries = sortedMapOf<String, Entry>()
@@ -99,7 +99,7 @@ object Modules {
         entry.scope = scope
         try {
             with(entry.module) { scope.start() }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             scope.fail(e)
         }
     }

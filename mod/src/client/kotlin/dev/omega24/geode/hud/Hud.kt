@@ -81,15 +81,41 @@ class Canvas(val graphics: GuiGraphicsExtractor, val font: Font, val guiScale: I
         graphics.pose().popMatrix()
     }
 
-    /** The one tile: flat, with a thin edge and cut corners. */
-    fun tile(width: Int, height: Int, fill: Int = Theme.card, edge: Int = Theme.cardEdge, lowEdge: Int = edge) {
-        fill(1, 1, width - 2, height - 2, fill)
-        fill(1, 0, width - 2, 1, edge)
-        fill(1, height - 1, width - 2, 1, lowEdge)
-        fill(0, 1, 1, height / 2 - 1, edge)
-        fill(width - 1, 1, 1, height / 2 - 1, edge)
-        fill(0, height / 2, 1, height - height / 2 - 1, lowEdge)
-        fill(width - 1, height / 2, 1, height - height / 2 - 1, lowEdge)
+    /** The one tile: flat, with a thin edge. Its corners are cut in [cut] steps. */
+    fun tile(
+        width: Int,
+        height: Int,
+        fill: Int = Theme.card,
+        edge: Int = Theme.cardEdge,
+        lowEdge: Int = edge,
+        cut: Int = 2,
+    ) {
+        for (y in 1 until cut) {
+            val x = cut - y
+            fill(x + 1, y, width - 2 * x - 2, 1, fill)
+            fill(x + 1, height - 1 - y, width - 2 * x - 2, 1, fill)
+            fill(x, y, 1, 1, edge)
+            fill(width - 1 - x, y, 1, 1, edge)
+            fill(x, height - 1 - y, 1, 1, lowEdge)
+            fill(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
+        }
+        fill(1, cut, width - 2, height - 2 * cut, fill)
+        fill(cut, 0, width - 2 * cut, 1, edge)
+        fill(cut, height - 1, width - 2 * cut, 1, lowEdge)
+        val half = height / 2
+        for (x in intArrayOf(0, width - 1)) {
+            fill(x, cut, 1, half - cut, edge)
+            fill(x, half, 1, height - half - cut, lowEdge)
+        }
+    }
+
+    /** A thin line that is filled up to [share]. */
+    fun meter(x: Int, y: Int, width: Int, share: Float, color: Int) {
+        // A bit thicker than one game pixel, so it is counted in screen pixels.
+        at(x.toFloat(), y.toFloat(), 1f / guiScale) {
+            fill(0, 0, width * guiScale, guiScale + 1, Theme.meter)
+            fill(0, 0, (width * guiScale * share).toInt(), guiScale + 1, color)
+        }
     }
 }
 
@@ -180,7 +206,7 @@ object Hud {
                         canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
                         y += if (zone == Zone.LEFT) height + GAP else -height - GAP
                     }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     entry.scope.fail(e)
                 }
                 entry.scope.meter.add(Cost.FRAME, System.nanoTime() - start)

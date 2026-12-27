@@ -110,31 +110,27 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
     }
 
     private fun Canvas.module(info: Modules.Info, top: Int): Int {
-        val height = ROW + info.settings.size * OPTION + if (info.settings.isEmpty()) 0 else 3
+        val help = info.error?.let { "It stopped: $it" } ?: info.module.help
+        val lines = font.split(Component.literal(help), listWidth - 34)
+        val head = ROW + (lines.size - 1) * 9
+        val height = head + info.settings.sumOf(::height) + if (info.settings.isEmpty()) 0 else 3
         if (info.settings.isNotEmpty()) fill(listX - 3, top - 1, listWidth + 6, height - 3, Theme.selected)
         text(info.module.title, listX, top + 3)
-        val help = info.error?.let { "It stopped: $it" } ?: info.module.help
-        val lines = font.splitIgnoringLanguage(Component.literal(help), listWidth - 34)
-        text(
-            font.plainSubstrByWidth(help, listWidth - 34).let { if (lines.size > 1) "$it.." else it },
-            listX,
-            top + 13,
-            if (info.error == null) Theme.dark else Theme.red,
-        )
-        toggle(listX + listWidth - 22, top + 7, info.isOn)
-        spot(listX, top, listWidth, ROW - 4) { Modules.set(info.module.id, !info.isOn) }
-        if (lines.size > 1 &&
-            over(listX, top, listWidth, ROW - 4)
-        ) {
-            graphics.setTooltipForNextFrame(font, font.split(Component.literal(help), 200), mouseX, mouseY)
+        lines.forEachIndexed { i, line ->
+            text(line, listX, top + 13 + i * 9, if (info.error == null) Theme.quiet else Theme.red)
         }
-        var y = top + ROW - 2
+        toggle(listX + listWidth - 22, top + 7, info.isOn)
+        spot(listX, top, listWidth, head - 4) { Modules.set(info.module.id, !info.isOn) }
+        var y = top + head - 2
         for (setting in info.settings) {
             option(info.module.id, setting, y)
-            y += OPTION
+            y += height(setting)
         }
         return top + height
     }
+
+    /** A text has its own line below its name, or there is no room for either. */
+    private fun height(setting: Setting<*>) = if (setting.kind is Kind.Text) 2 * OPTION else OPTION
 
     private fun <T : Any> Canvas.option(module: String, setting: Setting<T>, y: Int) {
         text(setting.title, listX + 6, y + 4, Theme.quiet)
@@ -173,10 +169,10 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
             }
 
             is Kind.Text -> {
-                val room = listWidth / 2
+                val room = listWidth - 6
                 val value = font.plainSubstrByWidth(setting.shown.ifEmpty { "write.." }, room - 8)
                 // The chat line has history, copy and paste already.
-                button(value, right - room - 2, y + 1, room, 14, false) {
+                button(value, right - room - 2, y + OPTION, room, 14, false) {
                     minecraft.gui.setScreen(ChatScreen("/geode $module ${setting.name} ${setting.shown}", false))
                 }
             }

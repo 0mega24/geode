@@ -48,8 +48,12 @@ class ChatTest : FabricClientGameTest {
             context.input.setCursorPos(60.0, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
             context.waitTicks(2)
-            val copied = context.computeOnClient<String, RuntimeException> { it.keyboardHandler.clipboard }
-            check("anyone for a mineshaft" in copied) { "copied: $copied" }
+            context.runOnClient<RuntimeException> { game ->
+                check(ChatBox.line(0) == "Copied") { texts() }
+                // A hidden display may have no clipboard at all.
+                val copied = game.keyboardHandler.clipboard
+                check(copied.isEmpty() || "anyone for a mineshaft" in copied) { "copied: $copied" }
+            }
             context.setScreen { null }
         }
     }

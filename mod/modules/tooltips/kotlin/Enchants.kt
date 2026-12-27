@@ -42,7 +42,7 @@ class Enchants private constructor(private val data: Data) {
     }
 
     /** What fits on [type], such as `SWORD`, is not on it and does not exclude something that is. */
-    fun missing(type: String, has: Set<String>): List<String> {
+    fun missing(type: String, has: Set<String>, lore: List<String> = emptyList()): List<String> {
         val hasUltimate = has.any { data.enchants[it]?.kind == "ultimate" }
         val excluded = data.pools
             .filter { pool -> pool.any(has::contains) }
@@ -52,6 +52,8 @@ class Enchants private constructor(private val data: Data) {
             .filter { (id, enchant) ->
                 type in enchant.items && id !in has && id !in excluded && !(hasUltimate && enchant.kind == "ultimate")
             }.map { it.value.name }
+            // The data does not have the right id for each enchant, but what you can read is on the item.
+            .filter { name -> lore.none { "$name " in it } }
             .sorted()
     }
 

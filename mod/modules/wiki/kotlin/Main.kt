@@ -26,8 +26,8 @@ class Main : Module() {
             press.isUsed = true
             open(name(stack))
         }
-        command("wiki", "opens the wiki page of what you write") { words ->
-            if (words.isEmpty()) return@command "§cWrite what to look for, such as /geode wiki Hyperion"
+        command("wiki-page", "opens the wiki page of what you write") { words ->
+            if (words.isEmpty()) return@command "§cWrite what to look for, such as /geode wiki-page Hyperion"
             open(words)
             "§7Opened in your browser"
         }

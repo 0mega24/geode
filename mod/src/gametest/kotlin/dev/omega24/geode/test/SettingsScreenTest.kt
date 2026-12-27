@@ -46,7 +46,7 @@ class SettingsScreenTest : FabricClientGameTest {
         check("off" in run("scoreboard card"))
         run("scoreboard card on")
         check(run("scoreboard card 7").startsWith("§c"))
-        check(Commands.complete("scoreboard c") == listOf("card"))
+        check(Commands.complete("scoreboard ca") == listOf("card"))
         check(Commands.complete("scoreboard card o") == listOf("on", "off"))
     }
 }

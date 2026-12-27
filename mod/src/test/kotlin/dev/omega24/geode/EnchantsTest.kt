@@ -25,6 +25,12 @@ class EnchantsTest {
     }
 
     @Test
+    fun `an enchant with another id in the data is not missing`() {
+        assertFalse("Looting" in enchants.missing("SWORD", setOf("looting"), listOf("Chimera V, Looting III")))
+        assertTrue("Looting" in enchants.missing("SWORD", setOf("critical"), listOf("Critical VI")))
+    }
+
+    @Test
     fun `growing enchants tell the next level`() {
         assertEquals(
             listOf("§7Expertise 3: §f70§7/100"),

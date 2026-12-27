@@ -1,5 +1,6 @@
 package dev.omega24.geode.hud
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -29,7 +30,7 @@ object ChatBox {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen !is ChatScreen) return@register
             ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
-                val message = if (isOurs && click.button() == RIGHT) at(click.y()) else null
+                val message = if (isOurs && click.button() == InputConstants.MOUSE_BUTTON_RIGHT) at(click.y()) else null
                 if (message != null) {
                     game.keyboardHandler.clipboard = message.string
                     Chats.tell("§8Copied")
@@ -52,7 +53,7 @@ object ChatBox {
     }
 
     /** Never as far as the middle, where the bars and the crosshair are. */
-    fun width(vanilla: Int) = minOf(vanilla, game.window.guiScaledWidth * 9 / 20)
+    fun width(vanilla: Int) = minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2)
 
     /** Takes the line away that shows [content]. */
     fun remove(content: Component) {
@@ -78,7 +79,7 @@ object ChatBox {
             ?.parent()
             ?.content()
 
-    private const val RIGHT = 1
+    private const val MIDDLE = 132
     private const val APART = 6
     private const val OPEN_BOTTOM = 40
     private const val OPEN_TOP = 6

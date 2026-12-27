@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
+import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
@@ -55,6 +56,7 @@ class Main : Module() {
             val on = data.getCompoundOrEmpty("enchantments").let { all ->
                 all.keySet().associateWith { all.getIntOr(it, 0) }
             }
+            // The game mixes its own colour into the lines of a tooltip, so only their text is the same.
             val colored = if (on.isEmpty()) {
                 emptyMap()
             } else {
@@ -62,9 +64,7 @@ class Main : Module() {
                     .get(DataComponents.LORE)
                     ?.lines()
                     .orEmpty()
-                    .map { it.coded }
-                    .distinct()
-                    .mapNotNull { line -> enchants.color(line)?.let { line to Theme.paint(it) } }
+                    .mapNotNull { line -> enchants.color(line.coded)?.let { line.plain to Theme.paint(it) } }
                     .toMap()
             }
             val more = buildList {
@@ -78,7 +78,11 @@ class Main : Module() {
                 }
                 if (id) data.getStringOr("id", "").takeIf { it.isNotEmpty() }?.let { add("§8$it") }
             }
-            val without = type(tip.stack)?.takeIf { on.isNotEmpty() }?.let { enchants.missing(it, on.keys) }.orEmpty()
+            val without =
+                type(tip.stack)
+                    ?.takeIf { on.isNotEmpty() }
+                    ?.let { enchants.missing(it, on.keys, tip.stack.lore) }
+                    .orEmpty()
             return Read(
                 tip.stack,
                 colored,
@@ -91,7 +95,7 @@ class Main : Module() {
         Theme.changed.listen { last = null }
         Menus.tooltip.listen { tip ->
             val read = last?.takeIf { it.stack === tip.stack } ?: read(tip).also { last = it }
-            if (colors && read.colored.isNotEmpty()) tip.lines.replaceAll { read.colored[it.coded] ?: it }
+            if (colors && read.colored.isNotEmpty()) tip.lines.replaceAll { read.colored[it.plain] ?: it }
             tip.lines += read.more
             if (missing && Minecraft.getInstance().hasShiftDown()) tip.lines += read.missing
         }

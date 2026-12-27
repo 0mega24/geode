@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
@@ -154,7 +155,13 @@ class Canvas(
     }
 }
 
+// One picture is one draw call; the three rectangles below made the item grid three times as slow.
+private val SLOTS =
+    mapOf(18 to "slot_18", 16 to "slot_16").mapValues { Identifier.fromNamespaceAndPath("geode", it.value) }
+
 fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
+    val picture = if (height == 16) SLOTS[width] else null
+    if (picture != null) return blitSprite(RenderPipelines.GUI_TEXTURED, picture, x, y, width, height, color)
     fill(x + 1, y, x + width - 1, y + 1, color)
     fill(x, y + 1, x + width, y + height - 1, color)
     fill(x + 1, y + height - 1, x + width - 1, y + height, color)
@@ -240,8 +247,12 @@ object Hud {
         val covered = parts[Zone.OVER]?.any { it.part.visible } == true
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
-            // You need the left side for the chat while you write.
-            if (ChatBox.isOurs && ChatBox.isOpen && (zone == Zone.LEFT || zone == Zone.LOW)) continue
+            // You need the left side for the chat while you write, and the line that you write is on the strip.
+            if (ChatBox.isOpen &&
+                (zone == Zone.STRIP || (ChatBox.isOurs && (zone == Zone.LEFT || zone == Zone.LOW)))
+            ) {
+                continue
+            }
             parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
         }
     }
@@ -249,7 +260,8 @@ object Hud {
     private fun stack(canvas: Canvas, zone: Zone, entries: List<Entry>, inMenu: Boolean, covered: Boolean) {
         val width = canvas.graphics.guiWidth()
         val screenBottom = canvas.graphics.guiHeight()
-        val strip = parts[Zone.STRIP]?.firstOrNull()?.part
+        val hasStrip = Zone.STRIP in parts
+        val strip = if (ChatBox.isOpen) null else parts[Zone.STRIP]?.firstOrNull()?.part
         val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
         var y = when (zone) {
             Zone.LEFT -> LEFT_TOP
@@ -257,7 +269,7 @@ object Hud {
             Zone.ALERT -> screenBottom / 4
             Zone.OVER -> 0
             Zone.STRIP -> screenBottom - STRIP_HEIGHT
-            else -> screenBottom - if (strip != null) STRIP_HEIGHT + 3 else MARGIN
+            else -> screenBottom - if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT + 3 else MARGIN
         }
         for (entry in entries) {
             val start = System.nanoTime()
@@ -301,7 +313,7 @@ object Hud {
                         else -> y
                     }
                     if (zone == Zone.LEFT) leftBottom = top + height
-                    if (zone == Zone.LOW) lowBottom = screenBottom - top
+                    if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
                     if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }

@@ -84,30 +84,33 @@ class MenuTest : FabricClientGameTest {
     }
 
     private companion object {
-        val SWORD = FakeSkyBlock.item(
-            Items.DIAMOND_SWORD,
-            "ASPECT_OF_THE_DRAGON",
-            "§6Aspect of the Dragons",
-            "§7Damage: §c+225",
-            "",
-            "§9Sharpness VII, Critical VI, Smite II",
-            "§9§d§lChimera V§9, Looting III",
-            "",
-            "§6§lLEGENDARY SWORD",
-        ) {
-            putString("uuid", "00000000-0000-0000-0000-000000000001")
-            putLong("timestamp", 1_700_000_000_000)
-            put(
-                "enchantments",
-                CompoundTag().apply {
-                    putInt("sharpness", 7)
-                    putInt("critical", 6)
-                    putInt("looting", 3)
-                    putInt("ultimate_chimera", 5)
-                    putInt("champion", 4)
-                },
-            )
-            putInt("champion_combat_xp", 312_000)
+        // Items do not exist yet when the test class loads.
+        val SWORD by lazy {
+            FakeSkyBlock.item(
+                Items.DIAMOND_SWORD,
+                "ASPECT_OF_THE_DRAGON",
+                "§6Aspect of the Dragons",
+                "§7Damage: §c+225",
+                "",
+                "§9Sharpness VII, Critical VI, Smite II",
+                "§9§d§lChimera V§9, Looting III",
+                "",
+                "§6§lLEGENDARY SWORD",
+            ) {
+                putString("uuid", "00000000-0000-0000-0000-000000000001")
+                putLong("timestamp", 1_700_000_000_000)
+                put(
+                    "enchantments",
+                    CompoundTag().apply {
+                        putInt("sharpness", 7)
+                        putInt("critical", 6)
+                        putInt("looting", 3)
+                        putInt("ultimate_chimera", 5)
+                        putInt("champion", 4)
+                    },
+                )
+                putInt("champion_combat_xp", 312_000)
+            }
         }
     }
 }

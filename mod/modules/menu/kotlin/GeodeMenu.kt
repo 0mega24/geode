@@ -150,7 +150,7 @@ class GeodeMenu(
     fun edit(isOn: Boolean, column: Int = lastPicked) {
         isEdited = isOn
         lastPicked = column
-        changed()
+        changed(isSure = true)
     }
 
     override val order get() = plan.order
@@ -204,10 +204,14 @@ class GeodeMenu(
     /** The black panes with no name, which only fill the room. */
     fun isHidden(slot: Int) = slot < size && style.hidesPanes() && isFiller(stack(slot))
 
-    fun changed() {
+    /** Ticks until a card that no longer fits gives way to the chest. */
+    private var doubt = 0
+
+    /** [isSure]: what is there now counts, also when it is only the chest. */
+    fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        plan = listOfNotNull(
+        val found = listOfNotNull(
             if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
             if (style.hasShops()) Shop.of(this) else null,
             if (style.hasLists()) Lines.of(this) else null,
@@ -219,7 +223,14 @@ class GeodeMenu(
             if (style.hasMinions()) Minion.of(this) else null,
             if (style.hasAnvil()) Anvil.of(this) else null,
             if (style.hasStash()) Stash.of(this) else null,
-        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
+        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
+        // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
+        if (found == null && plan !is Plain && !isSure) {
+            if (doubt == 0) doubt = DOUBT
+            return
+        }
+        doubt = 0
+        plan = found ?: Plain(this)
         rail = rail(plan)
         side.changed()
         arrange()
@@ -229,12 +240,13 @@ class GeodeMenu(
         super.init()
         // Turning a page is a new menu at once; one that you open later is there to be used.
         if (Util.getMillis() - closedAt > SOON || name.substringAfter(") ") != closed) isEdited = false
-        changed()
+        changed(isSure = true)
     }
 
     override fun containerTick() {
         super.containerTick()
         if (isWaiting && menu.carried.isEmpty) changed()
+        if (doubt > 0 && --doubt == 0) changed(isSure = true)
     }
 
     private fun rail(plan: Plan) = Rail(this, plan.buttons, plan.own, plan.height)
@@ -353,6 +365,7 @@ class GeodeMenu(
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
+        private const val DOUBT = 6
 
         /** The server has this many milliseconds to take a click back; then you see what the game knows. */
         private const val ANSWER = 600

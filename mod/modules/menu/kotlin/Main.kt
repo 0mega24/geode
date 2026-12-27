@@ -52,7 +52,7 @@ class Main : Module() {
         )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
-        val empty by switch("emptySets", "Empty slots of the wardrobe too, each in its place", false)
+        val empty = setting("emptySets", "Empty slots of the wardrobe too, each in its place", false, Kind.Switch)
         val view = setting("sets", "Sets and loadouts that show first", "pinned", Kind.Choice(listOf("pinned", "all")))
         val edit by setting(
             "edit",
@@ -120,7 +120,7 @@ class Main : Module() {
             { warps },
             { links },
             view,
-            { empty },
+            empty,
             { edit },
             { pen },
             { other },
@@ -182,7 +182,7 @@ class Style(
     val warps: () -> String,
     val buttons: () -> String,
     val view: Setting<String>,
-    val hasEmpty: () -> Boolean,
+    val empty: Setting<Boolean>,
     val edit: () -> String,
     val hasPen: () -> Boolean,
     val otherSets: () -> String,

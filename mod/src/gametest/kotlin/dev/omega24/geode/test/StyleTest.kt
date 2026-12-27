@@ -82,9 +82,14 @@ class StyleTest : FabricClientGameTest {
     private fun late(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun menu(name: String) = (0..53).associateWith { SKY[it] ?: item(Items.PAPER, "", "$name $it") }
         val seen = ArrayList<String>()
+
         fun look() = context.runOnClient<RuntimeException> { game ->
             val screen = game.gui.screen() as? AbstractContainerScreen<*>
-            val items = screen?.menu?.slots?.take(54)?.count { !it.item.isEmpty } ?: 0
+            val items = screen
+                ?.menu
+                ?.slots
+                ?.take(54)
+                ?.count { !it.item.isEmpty } ?: 0
             seen += "${screen?.title?.string} ${if (items == 0) "empty" else "full"}"
         }
         fake.menu("SkyBlock Menu", menu("a"))

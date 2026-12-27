@@ -9,8 +9,8 @@ import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 
 /**
- * What you saw stays until the next menu of the server has its items. Hypixel opens a menu empty and fills it later, so
- * otherwise an empty chest flashes up in between.
+ * What you saw stays until the next menu of the server has all its items. Hypixel opens a menu empty, then come the panes
+ * and the rest, over several ticks. Otherwise the plain chest flashes up before our card.
  */
 object Opening {
     private var next: ContainerScreen? = null
@@ -31,14 +31,13 @@ object Opening {
             val menu = next?.menu ?: return@listen
             if (id != menu.containerId) return@listen
             isQuiet = false
-            // The last slot is filled last; most menus have a pane there.
-            if (!menu.container.getItem(menu.container.containerSize - 1).isEmpty) show()
         }
         Incoming.tick.listen { game ->
             sinceUse++
             if (closing >= 0 && --closing < 0) game.player?.clientSideCloseContainer()
             val menu = next?.menu ?: return@listen
             val hasItems = (0 until menu.container.containerSize).any { !menu.container.getItem(it).isEmpty }
+            // A whole tick without a change: it is complete.
             if (--wait <= 0 || (isQuiet && hasItems)) show()
             isQuiet = true
         }

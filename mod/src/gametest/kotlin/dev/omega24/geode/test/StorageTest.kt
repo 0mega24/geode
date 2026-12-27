@@ -124,7 +124,6 @@ class StorageTest : FabricClientGameTest {
         }
     }
 
-    /** Three pages under a name of your own, and one of them dragged to the front. */
     /** The same page as Hypixel shows it: all slots have a place again. */
     private fun usual(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fake.menu("Ender Chest (3/9)", page(3))
@@ -141,6 +140,7 @@ class StorageTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
+    /** Three pages under a name of your own, and one of them dragged to the front. */
     private fun layout(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun press(x: Int, y: Int) {
             context.at(x, y)

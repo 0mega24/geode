@@ -47,7 +47,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             outfits.pages(kind).toSortedMap().flatMap { (page, items) ->
                 List(COLUMNS) { column -> List(4) { items.getOrElse(column + COLUMNS * it) { ItemStack.EMPTY } } }
                     .mapIndexed { column, set -> Card(kind, page, column, set) }
-                    .filter { card -> style.hasEmpty() || card.items.any { !it.isEmpty } }
+                    .filter { card -> style.empty.value || card.items.any { !it.isEmpty } }
             }
         }
         private val hasPins = all.any { it.isPinned && it.kind == kind }
@@ -80,8 +80,22 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private var first = 0
         private var pointed: ItemStack? = null
 
-        /** Only a page that you had open is known. */
-        private val unseen = (1..(PAGES.find(screen.name)?.groupValues?.get(1)?.toInt() ?: 1)) - outfits.pages(kind).keys
+        /** What was never open is not known, so there is a button that leads to it. */
+        private val missing = buildList {
+            val other = if (kind == Outfits.ARMOR) Outfits.EQUIPMENT else Outfits.ARMOR
+            turn(screen, outfits, kind, page)?.let(::add)
+            if (outfits.pages(other).isEmpty()) {
+                add(Tab("Open ${TITLES.getValue(other).lowercase()}", false) { Chats.send(style.otherSets()) })
+            }
+            if (!isShort) {
+                add(
+                    Tab("Empty", style.empty.value) {
+                        style.empty.value = !style.empty.value
+                        screen.changed()
+                    },
+                )
+            }
+        }
         private val age = outfits.age(if (kind == Outfits.ARMOR) Outfits.EQUIPMENT else Outfits.ARMOR)
 
         override val buttons = listOf(BACK, BEFORE, NEXT)
@@ -122,11 +136,19 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             text(title, PAD, PAD)
             inSight().forEach { card -> if (card.doll == null) line(card) else model(card) }
             val left = PAD + font.width(title) + 6
-            val right = tabs(style, screen, kind, all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } }, hasPins, isShort)
+            val right =
+                missing +
+                    tabs(
+                        style,
+                        screen,
+                        kind,
+                        all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } },
+                        hasPins,
+                        isShort,
+                    )
             tabs(screen, width - PAD, right)
             val note =
                 pointed?.hoverName?.string
-                    ?: unseen.firstOrNull()?.let { "open page $it once" }
                     ?: age?.takeIf { it > OLD && lines.isNotEmpty() && dolls.isNotEmpty() }?.let {
                         (if (kind == Outfits.ARMOR) "equipment" else "armor") +
                             " seen ${Times.write(it).substringBefore(' ')} ago"
@@ -215,12 +237,23 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val PITCH = 22
             private const val LEAST_CARD = 220
             private const val FAR = 0x70101014
-            private val PAGES = Regex("""/(\d+)\)""")
+            private val PAGES = Regex("""^\(\d+/(\d+)\)""")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",
                 Outfits.EQUIPMENT to "Equipment",
                 Outfits.LOADOUTS to "Loadouts",
             )
+
+            /** `Open page 3` while you have never seen it. One click turns one page. */
+            fun turn(screen: GeodeMenu, outfits: Outfits, kind: String, page: Int): Tab? {
+                val last = PAGES
+                    .find(screen.name)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toInt() ?: return null
+                val wanted = (1..last).firstOrNull { it != page && it !in outfits.pages(kind) } ?: return null
+                return Tab("Open page $wanted", false) { Menus.click(if (wanted > page) NEXT else BEFORE) }
+            }
 
             /** `Pinned`, `All 8` and `Edit`, for sets and loadouts alike. */
             fun tabs(style: Style, screen: GeodeMenu, kind: String, count: Int, hasPins: Boolean, isShort: Boolean) =

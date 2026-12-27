@@ -1,6 +1,266 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/BBEConfig.json"
+hash = "947e493317b5f073a1d2065129aa7e8659e39f18229e82a86e237c511c45ac5a"
+
+[[files]]
+file = "config/asynclogger.toml"
+hash = "b9c172ad2e5bfcd14ea96421a6c38844bee7aad97485956fb771d176ccda13fc"
+
+[[files]]
+file = "config/asynclogger/default.toml"
+hash = "dee286337f4d870b63bb0a4c8d9add6385b363f1edd04209e6a74ff9fd7d9d6e"
+
+[[files]]
+file = "config/badoptimizations.txt"
+hash = "9a78f6fee180ae4d08ea99f9eaba3ec00ee06887f1d171152b44f4de3596ee34"
+
+[[files]]
+file = "config/capes.json5"
+hash = "affbf096bc7768bd508039d381774676bc9bbf463c8332f34cb021b0641041e0"
+
+[[files]]
+file = "config/chatanimation.json"
+hash = "b0fa9ec5d41f666fa2c770bb2bde4753cbeeef76909f4765d6ebbf5683c4ae58"
+
+[[files]]
+file = "config/continuity.json"
+hash = "28eaff624c99a24e49882e5f56496a9e0f55e9a25e583e9313b0360494810b65"
+
+[[files]]
+file = "config/crash_assistant/config.toml"
+hash = "6707739c011662bd565007eb85537a5b63ee7a98a02dfea2f51e3423033aec45"
+
+[[files]]
+file = "config/dynamic_fps.json"
+hash = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+
+[[files]]
+file = "config/entity_model_features.json"
+hash = "ef102bcff4a5c2c45023cf858a8196a57e1e692d9859c0e6039ff1cd2136faab"
+
+[[files]]
+file = "config/entity_sound_features.json"
+hash = "20c00e0c6271d6162c7a9ea668a04cf8bca538f40d0daf28638a7d0210020501"
+
+[[files]]
+file = "config/entity_texture_features.json"
+hash = "bd66edf9d1a72cd717bbe9b17b41ffd16963b089493e5ddae3d3ad69153105ba"
+
+[[files]]
+file = "config/entityculling.json"
+hash = "4a6d510b7e0157027b1cf2022184567fd5387aa09d08db108cb0369ba371ddbe"
+
+[[files]]
+file = "config/etf_warnings.json"
+hash = "a5ba22e63061c1fb67f0f895f17681351eaeccc225faef966c29ee630593275e"
+
+[[files]]
+file = "config/ferritecore.mixin.properties"
+hash = "fc4d7a195210fb6d32cdfc5a255b6d555ab0225da1a929b61d17dd6b5648c2ba"
+
+[[files]]
+file = "config/forgeconfigapiport.toml"
+hash = "647ad92f7bdc5e0ccef37d6e7386b08f2a19715b77742202f2f9048fb14e0dec"
+
+[[files]]
+file = "config/fzzy_config/keybinds.toml"
+hash = "26ac5810c9b5dc5c1968827357f0a58c58ac2b6f7b082630960228e16585062f"
+
+[[files]]
+file = "config/geode/settings.json"
+hash = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+
+[[files]]
+file = "config/geode/theme.json"
+hash = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+
+[[files]]
+file = "config/immediatelyfast.json"
+hash = "671c439b0f2930638a6558cff571a00af34a9de32f126378befbdca67be28649"
+
+[[files]]
+file = "config/immersiveui-common.json5"
+hash = "6b28e4227c6beb4f0f2c837d539244d7ba4e02d80eafb3ac72d6c6a8fb512931"
+
+[[files]]
+file = "config/inventory_particles.json5"
+hash = "a089841dc73f1c31b04539fcd443a4dc8918af804108fafa004761319894c08e"
+
+[[files]]
+file = "config/iris-excluded.json"
+hash = "4d3264b58c502afaeca3f44e8d2db0843c54b8ba957afd21a2d450fe10dafefb"
+
+[[files]]
+file = "config/iris.properties"
+hash = "e6194c748882659c50f60125ed36d278907a938c0cf43f926bf5e91a9f930d23"
+
+[[files]]
+file = "config/libjf-config-core-v2.json5"
+hash = "c1894c52b296fb7ee7aad6701ccddd5419d21405a3e6d40a5e5b2f8afe2e85b4"
+
+[[files]]
+file = "config/libjf-translate-v1.json5"
+hash = "d0fec97b89fee5e93df256afb8776ad332506303c811cf1b0022a033e9d691f2"
+
+[[files]]
+file = "config/libjf-web-v1.json5"
+hash = "8d27c069a7eda5645111dffb2d61d480b18ea8c51a286fc8468d5b23a26403b9"
+
+[[files]]
+file = "config/lithium.properties"
+hash = "6cf6f83720071fd1657c8e79b357caf68d40f410ae123e5f922483eb1d1d25be"
+
+[[files]]
+file = "config/malilib.json"
+hash = "8d93589378a3ea2b64f6c1d3d3a5e9ec26ecb152f9479d7b01c6e985c15f9462"
+
+[[files]]
+file = "config/modernfix-mixins.properties"
+hash = "5f7e25d5e3fba8731aa2765db4c161b78f411ffefb20864bb0afde4ffe6cfeac"
+
+[[files]]
+file = "config/modmenu.json"
+hash = "e8f1becee4d20e11702910e0d3eedbe35175922c6ba1a98b52efeb8c9ab3a11d"
+
+[[files]]
+file = "config/moreculling.toml"
+hash = "976a76d9aeb5c7e9c2a2293dfd1b38a850c20948ffaf813221868089e2fa0953"
+
+[[files]]
+file = "config/mossylib.json5"
+hash = "b60404f9ceec6b402a1fe4de714361209df90595bee190704d22fac8d6688a34"
+
+[[files]]
+file = "config/notenoughcrashes.json"
+hash = "58c658c2a9b619062ed8c1ffe8a4551a91e8aab0eac0caa843a46ccd35e222bf"
+
+[[files]]
+file = "config/packed_packs/__version.json"
+hash = "53d0bd0d7dcc4f7d177829026f9f473fd8a5b5cd328c483a883de9a70ba33f1f"
+
+[[files]]
+file = "config/packed_packs/config.json"
+hash = "51aa413875a0094f04b0236b43dae9768a80d82376564a18a1ba169db2fe4acd"
+
+[[files]]
+file = "config/particlerain/config.json"
+hash = "1dca100725ea1e8c75a982f088c4aa6d64cede474e585330eef45e14633b890c"
+
+[[files]]
+file = "config/particular-common.toml"
+hash = "a8f084cb0ef9eb9d8225cc7fc621aa7d4bdaccc2b593735eedacf1528c54ed3d"
+
+[[files]]
+file = "config/replaymod.json"
+hash = "30c953e4a631b33a1a26b409a4bca5e6aac9567cd175e97dd494e98e847e46d2"
+
+[[files]]
+file = "config/respackopts/_respackopts.conf"
+hash = "8e42c76481421e2b3f3c83481e3920319b78b69c6c987e02e4c52bc7ea4e1be4"
+
+[[files]]
+file = "config/roughlyenoughitems/collapsible.json5"
+hash = "a59667baa54738c1b294393a9b3652bcf7d392cdb8cba1c08a8006885b18e919"
+
+[[files]]
+file = "config/roughlyenoughitems/config.json5"
+hash = "5ac06c66dec4eccd72847b76722ee12b3ffd370a592c783222af9645782fd8b1"
+
+[[files]]
+file = "config/roughlyenoughitems/favorites.json5"
+hash = "589c13e9ebbb9ae1b868d73be8c4e30323dcb03efacf59d75b9d614f1b069b47"
+
+[[files]]
+file = "config/roughlyenoughitems/pinyin.properties"
+hash = "d9f884ac2d1559bfda6ad2e002a58c0f35ccbe0fccec59ebbfe7a0923b7e8f0d"
+
+[[files]]
+file = "config/roughlyenoughitems/pinyin_double.properties"
+hash = "9dfad0828d4cb56bc8b820a20ab7a2fccd4108c62fbc16478ab01d3c3b98c8ce"
+
+[[files]]
+file = "config/screencopy.toml"
+hash = "0e85f23c61d2bc805ac50b5c3065f221a335083ffaa5f00f98be91e574c71597"
+
+[[files]]
+file = "config/serilum/collective.json"
+hash = "cc532a44cfb6b888b151d6fe59856f63876f8d0d02a9bff7d0ea0af7ddfe8552"
+
+[[files]]
+file = "config/serilum/simplemenu.json"
+hash = "06772f65a65f64615942d065a7d5d6fe0299d7b66c4744e023021ee336134d55"
+
+[[files]]
+file = "config/skinlayers.json"
+hash = "45162f45aa2db525a0edc483959f35b6d958ba2e54066a4f87e7f3c3f0f99166"
+
+[[files]]
+file = "config/smoothscroll.json"
+hash = "c009540653ad4e6caf34ada0ee6e0b768992bdc6533a9ab8f80e9f2e1a297943"
+
+[[files]]
+file = "config/sodium-extra-options.json"
+hash = "b81b9a22b98cd46bb7db60d089499709797158939cb7149c2829f30298b8e41f"
+
+[[files]]
+file = "config/sodium-extra.properties"
+hash = "a2f1b47c1eaa119ab34727f1d43c2506cb3d7f17ba8fb4efb49e20c8e0b58e70"
+
+[[files]]
+file = "config/sodium-mixins.properties"
+hash = "b627c4456e6fa0bc4b5f85e2f1cd949faedae3cb9afdaf2a5f52e6f3b6ae1f01"
+
+[[files]]
+file = "config/sodium-options.json"
+hash = "816f18a367a083556cb0156532b2ffeac2b1df3f570a8d1462ba48c7d5fd70e5"
+
+[[files]]
+file = "config/stfu.json5"
+hash = "a25d6589481d928d3ec025ed6ee1e417c3c2a720409f6ecd447666485321cfa5"
+
+[[files]]
+file = "config/subtle_effects/blocks.toml"
+hash = "10d0c342cf8325e5a9dbafaf0a923a852c8f069edbf302fc7935b41c88bd9693"
+
+[[files]]
+file = "config/subtle_effects/entities.toml"
+hash = "89c065312f4ed0148d9b505e7e0c922bd79b5809f1b58d0d2277b5908f63b918"
+
+[[files]]
+file = "config/subtle_effects/environment.toml"
+hash = "c9590ef4b1d42e6c7b5dc6feb83450f5aeabc562e9d3af68291b4c8af2e89841"
+
+[[files]]
+file = "config/subtle_effects/general.toml"
+hash = "74bd8b71e20adc84cd23cdd59d6b239c8b19ebcabe99f9725ea098bb65f0c87f"
+
+[[files]]
+file = "config/subtle_effects/items.toml"
+hash = "20fb36eebeb21c9c94746da542234dda7af5d438dcecd1957b32d925d02b622e"
+
+[[files]]
+file = "config/transition.json"
+hash = "60420a41571a4658b91babfa2b47d6fefb7c1766eeea969f51ff98ab34c2431c"
+
+[[files]]
+file = "config/trender.json"
+hash = "0a282f3623f7f9443a1d10b5768865f69e58b74e000dcfb4f40399626b7a6124"
+
+[[files]]
+file = "config/visuality.json"
+hash = "c885141eb19a0c9009de01db6e595ef4d5be5e0987024e82a512501db9cedc8d"
+
+[[files]]
+file = "config/waveycapes.json"
+hash = "1da99d26f48e54631db80aecf731bd0e107a4e6e92db46964491bf0bb104f13e"
+
+[[files]]
+file = "config/yacl.json5"
+hash = "121b93764159be6fb7dab523b29a844e2bb78400ce8c48f52135a097e9b0006e"
+
+[[files]]
 file = "mods/3dskinlayers.pw.toml"
 hash = "059937ac8fc830d100a45b0315c61b74d0ee1f10f210e61dd8af68be03a774c6"
 metafile = true

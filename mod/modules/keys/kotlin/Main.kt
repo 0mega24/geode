@@ -42,6 +42,7 @@ class Main : Module() {
             if (bind.isWritten) Chats.write(line) else Chats.send(line)
         }
         Chats.words(this) { binds.words }
+        completion()
         val picks by setting("picks", "Keys for the first, second and so on pet, set or loadout", PICKS, Kind.Text)
         val pages by setting("pages", "Keys for the page before and the next one", "left right", Kind.Text)
         val off by setting("takeOff", "Key that takes off the set or puts the pet away", "backspace", Kind.Text)

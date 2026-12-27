@@ -27,6 +27,8 @@ Early work. What runs now:
   and island chests, sums in the same box, and ideas that free slots. `/geode find ruby` works anywhere.
 - **Keys**: hold G for a small wheel, move the mouse a little, let go: sacks, storage, pets, loadouts, warps. Any key, or
   Alt and a key, can send a command, and `/h` can stand for `/warp hub`. One press is always one command.
+  Tab finishes `/warp`, `/gfs`, `/viewrecipe`, `/bz`, `/ahs` and `/joindungeon`: `/warp hollows` finds `crystals`.
+- **Sounds**: mute single sounds or make them quieter, `entity.phantom, block.anvil.land 30%`.
 - **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs, a line or a flat colour on
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line

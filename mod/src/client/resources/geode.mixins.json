@@ -9,6 +9,7 @@
     "CameraMixin",
     "ChatAccessor",
     "ChatMixin",
+    "CommandsAccessor",
     "DimMixin",
     "DropMixin",
     "DyeMixin",

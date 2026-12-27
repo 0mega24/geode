@@ -1,8 +1,12 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.Hint
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.module.keys.Bind
 import dev.omega24.geode.module.keys.Binds
+import dev.omega24.geode.module.keys.DUNGEONS
+import dev.omega24.geode.module.keys.fit
+import dev.omega24.geode.module.sounds.Loudness
 import dev.omega24.geode.module.wheel.Memory
 import dev.omega24.geode.module.wheel.Wheel
 import kotlin.io.path.createTempDirectory
@@ -115,5 +119,22 @@ class KeysTest {
             listOf("b", "d"),
             Memory.often(listOf("a", "b", "c", "d"), 2) { mapOf("d" to 5, "b" to 1)[it] ?: 0 },
         )
+    }
+
+    @Test
+    fun `tab finds a place by its title and puts the exact start first`() {
+        val hints = listOf(Hint("crystals", "Crystal Hollows"), Hint("hub", "Hub"), Hint("dungeon_hub", "Dungeon Hub"))
+        assertEquals(listOf("crystals"), hints.fit("hollows").map { it.text })
+        assertEquals(listOf("hub", "dungeon_hub"), hints.fit("hub").map { it.text })
+        assertEquals(listOf("MASTER_CATACOMBS_FLOOR_FIVE"), DUNGEONS.fit("m5").map { it.text })
+    }
+
+    @Test
+    fun `a sound follows the longest name that fits`() {
+        val list = Loudness("entity.phantom, minecraft:entity.phantom.bite 30%, block.anvil 500")
+        assertEquals(0f, list.of("entity.phantom.ambient"))
+        assertEquals(.3f, list.of("entity.phantom.bite"))
+        assertEquals(2f, list.of("block.anvil.land"))
+        assertEquals(1f, list.of("entity.phantomer"))
     }
 }

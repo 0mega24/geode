@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SlotView
+import dev.omega24.geode.game.State
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.spot
 import net.minecraft.client.Minecraft

@@ -34,6 +34,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
     abstract fun place(move: (slot: Int, x: Int, y: Int) -> Unit)
 
     abstract fun Canvas.draw()
+
+    /** Whether it says by itself what the tooltip says, and draws its slots alone. */
+    open val isWhole get() = false
 }
 
 /** Every slot where it was. */
@@ -72,7 +75,7 @@ class GeodeMenu(
     /** The server takes most clicks back; until then the item hangs on the mouse and the menu has a hole. */
     private var isWaiting = false
 
-    override val isWide get() = plan !is Plain
+    override val isWide get() = plan is SkyMenu || plan is Shop
     val left get() = leftPos
     val top get() = topPos
     val hovered: Slot? get() = hoveredSlot
@@ -88,6 +91,7 @@ class GeodeMenu(
         plan = listOfNotNull(
             if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
             if (style.hasShops()) Shop.of(this) else null,
+            if (style.hasLists()) Lines.of(this) else null,
         ).firstOrNull { it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
         side.changed()
         arrange()
@@ -137,7 +141,12 @@ class GeodeMenu(
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
+    override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        if (!plan.isWhole) super.extractTooltip(graphics, mouseX, mouseY)
+    }
+
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        if (plan.isWhole) return
         for (slot in menu.slots) if (slot.x >= 0) extractSlot(graphics, slot, mouseX, mouseY)
         val slot = hoveredSlot ?: return
         if (tile(slot.x, slot.y) == null) Canvas(graphics, font, 1, 0f).chosen(slot, 0)

@@ -1,7 +1,5 @@
-package dev.omega24.geode.module.slots
+package dev.omega24.geode.game
 
-import dev.omega24.geode.game.lore
-import dev.omega24.geode.game.plainName
 import net.minecraft.world.item.ItemStack
 
 /** What the text of a thing in a menu says about it. The first that fits wins, so what waits for you comes first. */

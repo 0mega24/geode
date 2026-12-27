@@ -95,8 +95,15 @@ class StyleTest : FabricClientGameTest {
             4,
         )
         context.waitTicks(5)
-        hover(context, 31)
+        // The right end of the row: all of it takes the click.
+        hover(context, 12, 150.0)
         context.takeScreenshot("style-commissions")
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            val taken = game.player!!.containerMenu.carried
+            check("Commission #2" in taken.plainName) { "the click on a commission reached ${taken.plainName}" }
+        }
         fake.closeMenu()
         context.waitTicks(3)
     }
@@ -111,8 +118,8 @@ class StyleTest : FabricClientGameTest {
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
         val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
             val scale = game.window.guiScale
-            val top = (game.window.guiScaledHeight - 238) / 2 + 238 - 16
-            (game.window.guiScaledWidth / 2 - 100.0) * scale to top.toDouble() * scale
+            val top = (game.window.guiScaledHeight - 166) / 2 + 166 + 10
+            (game.window.guiScaledWidth / 2 - 76.0) * scale to top.toDouble() * scale
         }
         context.input.setCursorPos(x, y)
         context.waitTicks(1)

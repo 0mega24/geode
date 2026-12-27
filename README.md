@@ -32,7 +32,9 @@ Early work. What runs now:
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
 - **Menus**: chests, shops, the SkyBlock menu and your inventory in one look, with what is new, done or ready to claim
-  marked on the item. A shop is a list with prices; your inventory has your equipment, stats and own buttons.
+  marked on the item. A shop is a list with prices. Commissions, slayers, skills and quests are a
+  list with bars and the full text beside it, and all of a row takes the click. Your inventory keeps its places and
+  adds your equipment, stats and own buttons.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 

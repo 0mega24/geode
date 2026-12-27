@@ -721,5 +721,21 @@
     "overrideOutputId": "ENCHANTED_LEATHER"
    }
   ]
+ },
+ "constants/museum.json": {
+  "items": {
+   "combat": [
+    "ASPECT_OF_THE_END"
+   ],
+   "farming": [
+    "ANGLER"
+   ]
+  },
+  "sets_to_items": {
+   "ANGLER": [
+    "ANGLER_BELT",
+    "ANGLER_BOOTS"
+   ]
+  }
  }
 }

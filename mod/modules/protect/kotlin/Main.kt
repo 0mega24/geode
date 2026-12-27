@@ -37,6 +37,20 @@ class Main : Module() {
         )
         val inDungeons by switch("dungeons", "Let the drop key work in dungeons, for class abilities")
 
+        val coop by switch("coop", "/coopadd needs a second time, so nobody talks you into it")
+        var asked = ""
+        var until = 0L
+        Chats.commanding.listen { command ->
+            if (!coop || !command.line.startsWith("coopadd ", ignoreCase = true)) return@listen
+            val now = System.currentTimeMillis()
+            if (command.line == asked && now < until) return@listen
+            asked = command.line
+            until = now + SURE
+            command.isStopped = true
+            Chats
+                .tell("§cThis gives §f${command.line.substringAfter(' ')}§c all that you own. §7Send it again to do it")
+        }
+
         // Before the locks, which look at the swap as well.
         pairs { pairKey }
         Incoming.key.listen { key ->
@@ -104,6 +118,8 @@ class Main : Module() {
     private fun lock(slot: Int) = Chats.tell(if (Kept.toggleSlot(slot)) "§aSlot locked" else "§7Slot open")
 
     private companion object {
+        const val SURE = 15_000L
+
         /** `You  ` with two spaces is the trade menu. */
         val SELLING = Regex("""^Salvage Items$|^You  |Auction House$|^Create (?:BIN )?Auction$""")
         val STORAGE =

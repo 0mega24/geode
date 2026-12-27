@@ -46,8 +46,11 @@ class Main : Module() {
         val quality by switch("quality", "Quality of dungeon items")
         val date by switch("date", "The day you got it")
         val color by switch("color", "Colour of dyed armor")
+        val museum by switch("museum", "What you have not given to the museum", false)
         val id by switch("id", "SkyBlock id", false)
         val scroll by switch("scroll", "Tall tooltips start at the top and scroll")
+        val given = Museum()
+        Menus.filled.listen { if (museum) given.see(it.slots) }
         TallTooltip.own(this) { scroll }
         var last: Read? = null
 
@@ -75,6 +78,10 @@ class Main : Module() {
                     tip.stack.get(DataComponents.DYED_COLOR)?.let {
                         add("§7Colour §f#%06X".format(it.rgb() and 0xFFFFFF))
                     }
+                }
+                if (museum) {
+                    given.see(listOf(tip.stack))
+                    if (given.isMissing(tip.stack)) add("§7Not in your museum")
                 }
                 if (id) data.getStringOr("id", "").takeIf { it.isNotEmpty() }?.let { add("§8$it") }
             }

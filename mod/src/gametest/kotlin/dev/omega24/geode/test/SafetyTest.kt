@@ -19,6 +19,7 @@ class SafetyTest : FabricClientGameTest {
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
             sending(context)
             wheel(context)
+            coop(context)
             offKey(context)
             blocked(context)
         }
@@ -65,6 +66,18 @@ class SafetyTest : FabricClientGameTest {
         }
         check(other.isEmpty()) { "after Escape it sent $other" }
         context.runOnClient<RuntimeException> { Commands.run("wheel entries reset") }
+        sent.clear()
+    }
+
+    /** A stranger who gets you to type this owns all that is yours. */
+    private fun coop(context: ClientGameTestContext) {
+        fun type(line: String) = context.runOnClient<RuntimeException> { it.connection!!.sendCommand(line) }
+        type("coopadd Stranger")
+        check(sent.isEmpty()) { "sent at once: $sent" }
+        type("coopadd Other")
+        check(sent.isEmpty()) { "another name was sent at once: $sent" }
+        type("coopadd Other")
+        check(sent == listOf("coopadd Other")) { "the second time sent $sent" }
         sent.clear()
     }
 

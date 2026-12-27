@@ -13,7 +13,8 @@ Early work. What runs now:
 - **Chat** box with spam as small lines; each kind of message is full, small or hidden. Your own rules,
   links, pictures, and a key to look back.
 - **Party**: `/geode ping` or a key sends the place you look at. Coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
-- **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
+- **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants,
+  and with `/geode tooltips museum on` what you have not donated. `/coopadd` needs a second time.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
 - **Craft helper**: `C` on an item shows what it takes, how many you own, where they are and what to make first.
 - **Paths**: `/geode go Bank` or `/geode go 10 70 -20` draws the way there on the ground: around walls, up ladders, over
@@ -44,6 +45,9 @@ Early work. What runs now:
   one that is gone first if you like.
 - **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.
 - **Kills**: the mob you kill most, per hour, and `/geode kills` for all of them.
+- **Rates in your unit**: `/geode rates unit raw` counts 5 enchanted diamonds as 800; `enchanted` and `coins` work too. A
+  collection in your tab list tells how long it is to the next level. `/geode times` says where the session went.
+- **Daily quests**: `/geode timer` lists those of your tab list that are open, with an alert when one opens again.
 - **Luck**: `/geode chance 1/500 Ghost mf 150 got 2` takes your kills and tells how many players have fewer or more.
 - **Menus**: chests, shops, the SkyBlock menu and your inventory in one look, with what is new, done or ready to claim
   marked on the item. A shop is a list with prices. Commissions, slayers, skills and quests are a

@@ -27,6 +27,8 @@ class Main : Module() {
 
     private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
 
+    /** The daily quests that you can still do, as far as the tab list has told. */
+    private var open = emptyList<String>()
     private val kinds = HashMap<String, Told>()
 
     override fun Scope.start() {
@@ -49,6 +51,7 @@ class Main : Module() {
             Weight.KIND,
         )
         val buffs by setting("buffs", "God Potion or Booster Cookie runs out", Weight.SMALL.word, Weight.KIND)
+        val daily by setting("daily", "A daily quest of the tab list is open again", Weight.SMALL.word, Weight.KIND)
         val mining by setting("mining", "A mining event ends, as with Don Expresso", Weight.SMALL.word, Weight.KIND)
         val seconds by setting("seconds", "So long before it ends", 30, Kind.Number(10..120, 10, " s"))
         val minutes by setting("minutes", "Events: so long before they start", 5, Kind.Number(0..30, 1, " min"))
@@ -72,6 +75,7 @@ class Main : Module() {
         kinds[Buffs.COOKIE] = Told({ buffs }) { DAY }
         // Its time stands still while you are away, so only what the server says now counts.
         kinds[Buffs.POTION] = Told({ buffs }) { if (isFresh) MEAL else -DAY * 365 }
+        kinds[Daily.KIND] = Told({ daily })
         kinds[MINING] = Told({ mining }) { seconds * 1000L }
         for ((event, weight) in events) kinds[event.key] = Told({ weight.value }) { minutes * 60_000L }
 
@@ -94,6 +98,13 @@ class Main : Module() {
             if (Boards.place.island == "Private Island") {
                 Dues.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, "/warp home"))
             }
+        }
+        Stats.tabRead.listen { tab ->
+            open = tab.section("Daily Quests")?.let { list ->
+                val read = Daily.read(list.lines, System.currentTimeMillis(), Dues::find)
+                read.waiting.forEach(Dues::put)
+                read.open
+            } ?: open
         }
         Stats.tabRead.listen { tab ->
             val lines = tab.section("Forges")?.lines ?: return@listen
@@ -141,6 +152,7 @@ class Main : Module() {
             Minions.FULL -> "§e${due.name} §fis full"
             Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
             MINING, Buffs.POTION, Buffs.COOKIE -> "§b${due.name} §eends in $left"
+            Daily.KIND -> "§b${due.name} §eis open again"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
             else -> "§e${due.name}"
         }
@@ -177,7 +189,8 @@ class Main : Module() {
 
     private fun list(now: Long): String {
         val due = Dues.all.filter { it.at > now || it.kind in LASTING }
-        if (due.isEmpty()) return "§7Nothing is due. §f/geode timer 30m Tea§7 starts one"
+        val today = if (open.isEmpty()) "" else "\n§7Open today: §f${open.joinToString()}"
+        if (due.isEmpty()) return today.trim().ifEmpty { NOTHING }
         return due
             .groupBy { Triple(it.kind, it.name, if (it.at > now) Times.write(it.at - now) else "ready") }
             .entries
@@ -185,10 +198,11 @@ class Main : Module() {
                 val (kind, name, left) = what
                 val count = if (same.size > 1) " x${same.size}" else ""
                 "§b$left §f$name$count" + if (kind in LASTING) " §8$kind" else ""
-            }
+            } + today
     }
 
     private companion object {
+        const val NOTHING = "§7Nothing is due. §f/geode timer 30m Tea§7 starts one"
         const val OWN = "own"
         const val CAKES = "cakes"
         const val MINIONS = "minions"

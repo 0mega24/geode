@@ -5,12 +5,16 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.NpcPrices
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Kills
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Tally
+import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -30,6 +34,9 @@ class Main : Module() {
         lateinit var rates: Rates
         val items = setting("items", "Most items to show", 3, Kind.Number(0..8)) { rates.read() }
         val view = setting("view", "What the numbers are", "hour", VIEWS) { rates.read() }
+        val unit =
+            setting("unit", "Items as you get them, raw, enchanted or in coins", "received", UNITS) { rates.read() }
+        val levels = switch("levels", "Time to the next level of a collection in your tab list") { rates.read() }
         val coins = setting("coins", "Coins from NPC prices or the purse", "npc", COINS) { rates.read() }
         val kills = setting("kills", "Most kinds of kills to show", 1, Kind.Number(0..5)) { rates.read() }
         val next by setting("next", "Key for the next view", "key.keyboard.k", Kind.Key)
@@ -39,6 +46,8 @@ class Main : Module() {
                 override val view by view
                 override val coins by coins
                 override val kills by kills
+                override val unit by unit
+                override val levels by levels
             },
         )
         NpcPrices.open()
@@ -50,6 +59,16 @@ class Main : Module() {
                 view.value = VIEWS.choices[(VIEWS.choices.indexOf(view.value) + 1) % VIEWS.choices.size]
             }
         }
+        Stats.tabRead.listen { tab ->
+            tab.section("Collection")?.let { rates.collections = Collected.read(it.lines) }
+        }
+        val spent = Spent()
+        Incoming.tick.listen {
+            if (ticks % 20 == 0 && Boards.place.inSkyBlock && !Session.isPaused) {
+                spent.add(if (Menus.title.isEmpty()) Boards.place.area else Spent.MENUS)
+            }
+        }
+        command("times", "where the time of this session went") { spent.list() }
         val sessions = Sessions()
         val pause by setting("pause", "Key that pauses the session", "", Kind.Key)
         Incoming.key.listen { if (it == pause && Boards.place.inSkyBlock) Chats.tell(pause(rates)) }
@@ -73,6 +92,7 @@ class Main : Module() {
                 "new" -> {
                     "§7A new session. The old one is kept".also {
                         sessions.renew()
+                        spent.clear()
                         rates.read()
                     }
                 }
@@ -148,6 +168,7 @@ private fun time(ms: Long): String {
 }
 
 private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
+private val UNITS = Kind.Choice(listOf("received", "raw", "enchanted", "coins"))
 private val COINS = Kind.Choice(listOf("npc", "purse", "both", "off"))
 
 private interface Options {
@@ -155,10 +176,13 @@ private interface Options {
     val view: String
     val coins: String
     val kills: Int
+    val unit: String
+    val levels: Boolean
 }
 
 private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES, 1) {
     private var rows: Rows? = null
+    var collections = emptyList<Collected>()
 
     override val hasCard get() = true
     override val hasMenuChoice get() = true
@@ -180,7 +204,10 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
             if (total > 0) show(tally, total)?.let { lines += Row(name, color + it) }
         }
         val items = Session.items
-        for (name in items.names().take(options.items)) add(name, items, items.total(name), "§f")
+        val units = Units(SkyItems.catalog)
+        val color = if (options.unit == "coins") "§6" else "§f"
+        for ((name, total) in units.read(items, options.unit).take(options.items)) add(name, items, total, color)
+        if (options.levels) lines += levels(units)
         if (options.coins == "npc" || options.coins == "both") {
             add("§7NPC value", items, items.names().sumOf { items.total(it) * NpcPrices.of(it) }, "§6")
         }
@@ -196,6 +223,20 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
         rows = Rows(shown, Rows.wish(shown).coerceIn(NARROW, WIDE))
+    }
+
+    private fun levels(units: Units): List<Row> {
+        if (collections.isEmpty()) return emptyList()
+        val got = HashMap<String, Double>()
+        for (name in Session.items.names()) {
+            val (raw, count) = units.raw(name, Session.items.total(name))
+            got.merge(raw.replace(CODE, ""), count, Double::plus)
+        }
+        return collections.mapNotNull { one ->
+            val hourly = got[one.name]?.let(Session.items::perHour)?.takeIf { it > 0 } ?: return@mapNotNull null
+            val level = (roman(one.level) ?: 0) + 1
+            Row("§7to ${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
+        }
     }
 
     /** Null while there is too little time to say it. */
@@ -215,6 +256,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     }
 
     private companion object {
+        val CODE = Regex("§.")
         const val NARROW = 100
         const val WIDE = 158
         const val SIDE = 6

@@ -20,6 +20,7 @@
     "ItemModelMixin",
     "ItemStackMixin",
     "KeyboardMixin",
+    "LayerMixin",
     "LightMixin",
     "MenuMixin",
     "MouseMixin",

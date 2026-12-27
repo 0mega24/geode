@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonParser
-import dev.omega24.geode.module.recorder.Privacy
+import dev.omega24.geode.game.Privacy
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals

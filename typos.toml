@@ -1,2 +1,5 @@
 [files]
 extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE"]
+
+[default.extend-words]
+nd = "nd" # as in 2nd

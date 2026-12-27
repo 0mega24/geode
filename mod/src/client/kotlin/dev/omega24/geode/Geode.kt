@@ -8,14 +8,22 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
+import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Stats
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Theme
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 
 object Geode : ClientModInitializer {
@@ -27,16 +35,28 @@ object Geode : ClientModInitializer {
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register { _, level -> Incoming.world.send(level) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, game -> game.execute { Incoming.world.send(null) } }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("geode", "hud")) { graphics, _ ->
-            Incoming.hud.send(graphics)
+            Hud.draw(graphics)
             Perf.count(Cost.FRAME)
         }
+        ResourceLoader.registerBuiltinPack(
+            Identifier.fromNamespaceAndPath("geode", "smooth-font"),
+            FabricLoader.getInstance().getModContainer("geode").orElseThrow(),
+            Component.literal("Geode smooth font"),
+            PackActivationType.DEFAULT_ENABLED,
+        )
         Commands.register()
-        Boards.start(Scope("core"))
+        val core = Scope("core") { log.error("A reader failed", it) }
+        Boards.start(core)
+        Stats.start(core)
 
         val watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
         val settings = Settings(file)
         watcher.watch(file, settings::load)
+        val theme = configDir.resolve("theme.json")
+        Theme.load(theme)
+        watcher.watch(theme) { Theme.load(theme) }
+        Hud.start(settings)
         Modules.open(settings, watcher)
     }
 }

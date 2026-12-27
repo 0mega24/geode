@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Privacy
 import dev.omega24.geode.game.bossBars
 import dev.omega24.geode.game.plain
 import net.minecraft.client.Minecraft

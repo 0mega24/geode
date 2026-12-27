@@ -3,9 +3,12 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.mixin.BossBarsAccessor
+import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import net.minecraft.network.chat.TextColor
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket
@@ -17,6 +20,7 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
+import java.util.Optional
 
 /** Where you are: the island from the tab list and the area from the sidebar. Both are empty outside SkyBlock. */
 data class Place(val island: String = "", val area: String = "") {
@@ -40,6 +44,9 @@ object Boards {
     val sidebarChanged = Signal<List<Component>>()
     val tabChanged = Signal<List<Component>>()
     val placeChanged = Signal<Place>()
+
+    /** After an update, when the sidebar, the tab list and the place all fit together. */
+    val settled = Signal<Place>()
 
     /** The title is the first line. */
     var sidebar = emptyList<Component>()
@@ -101,6 +108,7 @@ object Boards {
             place = now
             placeChanged.send(now)
         }
+        settled.send(place)
     }
 
     private fun readSidebar(game: Minecraft): List<Component> {
@@ -124,6 +132,25 @@ object Boards {
 /** The text without colours, also without the old `§` codes that Hypixel still puts inside it. */
 val Component.plain: String get() = string.replace(OLD_CODE, "")
 private val OLD_CODE = Regex("§.")
+
+/** The text with a `§` code at each change of colour, whether it came as a code or as a style. */
+val Component.coded: String get() {
+    val out = StringBuilder()
+    var last: TextColor? = null
+    visit(
+        { style, text ->
+            if (text.isNotBlank() && style.color != last) {
+                last = style.color
+                out.append('§').append(CODES[style.color] ?: 'r')
+            }
+            out.append(text)
+            Optional.empty<Unit>()
+        },
+        Style.EMPTY,
+    )
+    return out.toString()
+}
+private val CODES = ("0123456789abcdef").associateBy { TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!) }
 
 /** The boss bars on screen, in the order the game draws them. */
 val Minecraft.bossBars: List<Component> get() = (gui.hud.bossOverlay as BossBarsAccessor).`geode$bars`().values.map {

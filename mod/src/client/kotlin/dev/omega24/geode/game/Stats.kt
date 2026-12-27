@@ -1,0 +1,84 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.dataDir
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+
+/** Reads the sidebar lines and the action bar into values, and logs what it does not know. */
+object Stats {
+    val actionBarChanged = Signal<ActionBar>()
+    val sidebarRead = Signal<List<SidebarLine>>()
+
+    var sidebar = emptyList<SidebarLine>()
+        private set
+
+    /** How many modules show health, defense, mana and skill XP themselves. */
+    private var barOwners = 0
+    private lateinit var unknown: Unknown
+
+    fun ownBars(scope: Scope) {
+        barOwners++
+        scope.onStop { barOwners-- }
+    }
+
+    fun start(scope: Scope) {
+        val privacy = Privacy(Minecraft.getInstance().user.name)
+        val version = FabricLoader
+            .getInstance()
+            .getModContainer("geode")
+            .orElseThrow()
+            .metadata.version.friendlyString
+        unknown = Unknown(dataDir.resolve("unknown.json"), version, privacy)
+        Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
+        with(scope) {
+            Boards.tabChanged.listen {
+                Minecraft
+                    .getInstance()
+                    .player
+                    ?.connection
+                    ?.onlinePlayers
+                    ?.forEach { privacy.online(it.profile.name()) }
+            }
+            Boards.sidebarChanged.listen { lines ->
+                lines.forEach { privacy.learn(it.plain) }
+                sidebar = SidebarLine.read(lines.map { it.coded })
+                sidebarRead.send(sidebar)
+            }
+            // The place is known only after the sidebar was read, and outside SkyBlock all lines are strange.
+            Boards.settled.listen { place ->
+                if (place.inSkyBlock) {
+                    sidebar
+                        .filter {
+                            it.kind == SidebarLine.Kind.UNKNOWN
+                        }.forEach { unknown.add("sidebar", it.text.replace(CODE, ""), place.area) }
+                }
+            }
+            var ticks = 0
+            Incoming.tick.listen { if (++ticks % SAVE_TICKS == 0) save() }
+            Incoming.world.listen { save() }
+        }
+        ClientReceiveMessageEvents.MODIFY_GAME.register { message, overlay ->
+            if (overlay) actionBar(message) else message
+        }
+    }
+
+    fun save() = unknown.save()
+
+    /** Returns what is left for the vanilla line. */
+    private fun actionBar(message: Component): Component {
+        if (!Boards.place.inSkyBlock) return message
+        val bar = ActionBar.read(message.coded)
+        bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
+        actionBarChanged.send(bar)
+        val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null
+        return if (barOwners > 0 && known) Component.literal(bar.rest.joinToString("     ")) else message
+    }
+
+    private const val SAVE_TICKS = 20 * 60
+    private val CODE = Regex("§.")
+}

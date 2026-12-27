@@ -1,0 +1,164 @@
+package dev.omega24.geode.hud
+
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.log
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+/**
+ * Every colour that Geode draws with. They come from one file, as `#RRGGBB` or `#RRGGBBAA`, and a save
+ * in an editor shows in the running game. No module has a colour of its own.
+ */
+object Theme {
+    private class Color(val name: String, val default: Long) {
+        var argb = default.toInt()
+    }
+
+    private val colors = mutableListOf<Color>()
+
+    private fun color(name: String, default: Long) = Color(name, default).also(colors::add)
+
+    private val cardColor = color("card", 0x70121216)
+    private val cardEdgeColor = color("cardEdge", 0x3ACECED6)
+    private val stripColor = color("strip", 0xA80C0C10)
+    private val slotColor = color("slot", 0x6116161C)
+    private val selectedColor = color("selected", 0x1AFFFFFF)
+    private val selectedTopColor = color("selectedTop", 0xFFF0F0F0)
+    private val selectedBottomColor = color("selectedBottom", 0xFFB8B8BC)
+    private val barColor = color("bar", 0xE61C1C20)
+    private val barEdgeColor = color("barEdge", 0xFF000000)
+    private val textColor = color("text", 0xFFFFFFFF)
+    private val quietColor = color("quiet", 0xFFB4B4BA)
+    private val titleColor = color("title", 0xFFFFE97A)
+    private val healthColor = color("health", 0xFFFF4B4B)
+    private val healthTextColor = color("healthText", 0xFFFF9A9A)
+    private val defenseColor = color("defense", 0xFF7BE06A)
+    private val defenseTextColor = color("defenseText", 0xFF8EF08E)
+    private val manaColor = color("mana", 0xFF54DCEC)
+    private val manaTextColor = color("manaText", 0xFF7FE8FF)
+    private val coinsColor = color("coins", 0xFFFFB84D)
+
+    private val greenColor = color("green", 0xFF8EF08E)
+    private val aquaColor = color("aqua", 0xFF7FE8FF)
+    private val redColor = color("red", 0xFFFF7474)
+    private val pinkColor = color("pink", 0xFFFF8CF5)
+    private val yellowColor = color("yellow", 0xFFFFE97A)
+    private val darkColor = color("dark", 0xFF85858D)
+
+    /** What Hypixel's own colour codes look like. The rest stay as in the game. */
+    private val codes =
+        mapOf(
+            '2' to greenColor,
+            '6' to coinsColor,
+            '7' to quietColor,
+            '8' to darkColor,
+            'a' to greenColor,
+            'b' to aquaColor,
+            'c' to redColor,
+            'd' to pinkColor,
+            'e' to yellowColor,
+            'f' to textColor,
+        )
+
+    /** Text that was made with [paint] has to be made again. */
+    val changed = Signal<Unit>()
+
+    /** Turns `§` codes into the colours of the theme. */
+    fun paint(coded: String): Component {
+        val out = Component.empty()
+        var style = Style.EMPTY
+        var from = 0
+
+        fun add(to: Int) {
+            if (to > from) out.append(Component.literal(coded.substring(from, to)).withStyle(style))
+        }
+        for (i in 0 until coded.length - 1) {
+            if (coded[i] != '§') continue
+            add(i)
+            from = i + 2
+            val code = coded[i + 1].lowercaseChar()
+            val color = codes[code]
+            style =
+                if (color != null) {
+                    Style.EMPTY.withColor(color.argb and 0xFFFFFF)
+                } else {
+                    ChatFormatting.getByCode(code)?.let(style::applyLegacyFormat) ?: style
+                }
+        }
+        add(coded.length)
+        return out
+    }
+
+    val card get() = cardColor.argb
+    val cardEdge get() = cardEdgeColor.argb
+    val strip get() = stripColor.argb
+    val slot get() = slotColor.argb
+    val selected get() = selectedColor.argb
+    val selectedTop get() = selectedTopColor.argb
+    val selectedBottom get() = selectedBottomColor.argb
+    val bar get() = barColor.argb
+    val barEdge get() = barEdgeColor.argb
+    val text get() = textColor.argb
+    val quiet get() = quietColor.argb
+    val title get() = titleColor.argb
+    val health get() = healthColor.argb
+    val healthText get() = healthTextColor.argb
+    val defense get() = defenseColor.argb
+    val defenseText get() = defenseTextColor.argb
+    val mana get() = manaColor.argb
+    val manaText get() = manaTextColor.argb
+    val coins get() = coinsColor.argb
+
+    /** Reads the file, or writes one with all defaults so there is something to edit. */
+    fun load(file: Path) {
+        if (!file.exists()) {
+            val all =
+                JsonObject().also { out -> colors.forEach { out.addProperty(it.name, write(it.default.toInt())) } }
+            file.parent.createDirectories()
+            file.writeText(GsonBuilder().setPrettyPrinting().create().toJson(all) + "\n")
+        }
+        val json =
+            try {
+                JsonParser.parseString(file.readText()).asJsonObject
+            } catch (e: RuntimeException) {
+                log.error("{} is not valid JSON; the old colours stay", file, e)
+                return
+            }
+        for (color in colors) {
+            val text = json.get(color.name)?.takeIf { it.isJsonPrimitive }?.asString
+            color.argb =
+                text?.let { parse(it) ?: log.warn("{} is not a colour: {}", color.name, it).let { null } }
+                    ?: color.default.toInt()
+        }
+        changed.send(Unit)
+        (json.keySet() - colors.map { it.name }.toSet()).forEach { log.warn("The theme has no colour called {}", it) }
+    }
+
+    fun parse(text: String): Int? {
+        val digits = text.removePrefix("#")
+        val value = digits.toLongOrNull(16) ?: return null
+        return when (digits.length) {
+            6 -> (0xFF000000 or value).toInt()
+            8 -> ((value and 0xFF shl 24) or (value ushr 8)).toInt()
+            else -> null
+        }
+    }
+
+    fun write(argb: Int): String {
+        val rgb = "#%06X".format(argb and 0xFFFFFF)
+        val alpha = argb ushr 24
+        return if (alpha == 0xFF) rgb else rgb + "%02X".format(alpha)
+    }
+}
+
+/** Three quarters as bright, for the lower half of a bar. */
+fun darker(argb: Int) = (argb and 0xFF000000.toInt()) or (argb ushr 1 and 0x7F7F7F) + (argb ushr 2 and 0x3F3F3F)

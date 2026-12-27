@@ -3,7 +3,6 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
@@ -13,7 +12,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.exists
@@ -55,7 +53,7 @@ class StorageTest : FabricClientGameTest {
             fake.menu("Ender Chest (2/9)", page(2))
             context.waitTicks(3)
             context.takeScreenshot("storage-page")
-            speed(context)
+            speed(context, "STORAGE", 1.0)
             // The first item of the page goes into the first free slot of the inventory, as in any other menu.
             val moved = context.on { slot(9).item.copy() }
             context.click(9)
@@ -109,10 +107,16 @@ class StorageTest : FabricClientGameTest {
 
             layout(context, fake)
 
-            // Without the module the menu is Hypixel's.
+            // Without the module the page is a menu like all others.
             context.runOnClient<RuntimeException> { Modules.set("storage", false) }
             fake.menu("Ender Chest (2/9)", page(2))
-            check(context.on { it.gui.screen()!!.javaClass == ContainerScreen::class.java })
+            check(
+                context.on {
+                    it.gui
+                        .screen()!!
+                        .javaClass.simpleName == "GeodeMenu"
+                },
+            )
             context.setScreen { null }
             context.runOnClient<RuntimeException> { Modules.set("storage", true) }
         }
@@ -191,23 +195,7 @@ class StorageTest : FabricClientGameTest {
     private fun <T> ClientGameTestContext.on(run: (net.minecraft.client.Minecraft) -> T): T =
         computeOnClient<T, RuntimeException> { run(it) }
 
-    /** All pages in sight, for some seconds. */
-    private fun speed(context: ClientGameTestContext) {
-        context.waitTicks(40)
-        context.runOnClient<RuntimeException> { Perf.restart() }
-        val end = System.nanoTime() + 4_000_000_000
-        while (System.nanoTime() < end) context.waitTick()
-        println(
-            context.on {
-                "STORAGE %.3f ms a frame, 1 of 100 %.3f".format(Perf.geode.millis(0.5), Perf.geode.millis(0.99))
-            },
-        )
-        check(context.on { Perf.geode.millis(0.5) } < MOST_MS) { "the storage is too slow" }
-    }
-
     private companion object {
-        const val MOST_MS = 1.0
-
         /** The first slot behind the six rows of the menu. */
         const val INVENTORY = 54
     }

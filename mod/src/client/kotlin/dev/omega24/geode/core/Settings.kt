@@ -176,3 +176,10 @@ class Setting<T : Any> internal constructor(
         return value ?: default
     }
 }
+
+/** What you wrote as `Name = /command, Other = /other`. */
+fun pairs(text: String) = text
+    .split(',')
+    .filter { '=' in it }
+    .map { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+    .filter { (name, what) -> name.isNotEmpty() && what.isNotEmpty() }

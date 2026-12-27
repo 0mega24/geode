@@ -24,6 +24,7 @@
     "LayerMixin",
     "LightMixin",
     "MenuMixin",
+    "MenuSizeAccessor",
     "MouseMixin",
     "NameTagMixin",
     "OutlineMixin",

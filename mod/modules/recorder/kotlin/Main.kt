@@ -17,7 +17,6 @@ import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
@@ -38,6 +37,7 @@ import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
@@ -202,7 +202,7 @@ class Main : Module() {
     private fun menu(game: Minecraft) {
         val player = game.player ?: return
         val screen = game.gui.screen() as? AbstractContainerScreen<*>
-        if (screen != null && screen !is InventoryScreen) {
+        if (screen != null && screen.menu !is InventoryMenu) {
             val title = privacy.hide(screen.title.plain)
             val items = screen.menu.slots
                 .filter { it.container !is Inventory }

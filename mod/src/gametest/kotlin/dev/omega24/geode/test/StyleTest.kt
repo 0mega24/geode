@@ -1,0 +1,238 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.plainName
+import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.ItemLike
+
+/** Menus of the server and the inventory in our look. A click must reach the slot that it reached before. */
+class StyleTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742", "Bits: §b26,923")
+            fake.tab("Area: §bHub", " ", "§6§lStats:", *STATS, " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+            OWN.forEach(fake::give)
+            fake.select(0)
+            context.waitTicks(5)
+            skyBlockMenu(context, fake)
+            shop(context, fake)
+            commissions(context, fake)
+            bag(context)
+        }
+    }
+
+    private fun skyBlockMenu(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        val pane = item(Items.STAINED_GLASS_PANE.black(), "", " ")
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
+        context.waitTicks(5)
+        hover(context, 30)
+        context.takeScreenshot("style-skyblock-menu")
+        speed(context, "SKYBLOCK MENU", 0.6)
+        // The right edge of the button "Bags", far from its picture.
+        context.runOnClient<RuntimeException> { game ->
+            val screen = game.gui.screen() as AbstractContainerScreen<*>
+            check(screen.menu.slots.count { it.x >= 0 } == SKY.size - 1) { "slots are missing" }
+        }
+        hover(context, 29, 95.0)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            val taken = game.player!!.containerMenu.carried
+            check(taken.plainName == "Your Bags") { "the click on Bags reached ${taken.plainName}" }
+        }
+        // The next menu would come as here: the server closes this one with the item still on the mouse.
+        fake.closeMenu()
+        context.waitTicks(3)
+    }
+
+    private fun shop(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.menu(
+            "Gemstone Trader",
+            mapOf(
+                10 to offer(Items.DYE.green(), "§aDrill Fuel", "25,000"),
+                11 to offer(Items.COMPASS, "§9Wishing Compass", "50,000", "WISHING_COMPASS"),
+                12 to offer(Items.TRIPWIRE_HOOK, "§aJungle Key", "120,000"),
+                13 to offer(Items.BARREL, "§5Oil Barrel", "18,000"),
+                14 to offer(Items.IRON_BLOCK, "§5Superlite Motor", "850,000"),
+                15 to offer(Items.FISHING_ROD, "§aGrappling Hook", "5,000"),
+                49 to item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory to sell"),
+            ),
+        )
+        context.waitTicks(5)
+        hover(context, 11, 80.0)
+        context.takeScreenshot("style-shop")
+        fake.closeMenu()
+        context.waitTicks(3)
+    }
+
+    private fun commissions(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun commission(name: String, vararg end: String) =
+            item(Items.WRITABLE_BOOK, "", name, "§7Commissions are tasks", "", *end)
+        val pane = item(Items.STAINED_GLASS_PANE.black(), "", " ")
+        fake.menu(
+            "Commissions",
+            (0..35).associateWith { pane } +
+                mapOf(
+                    11 to commission("§aCommission #1", "§a§lCOMPLETED", "", "§eClick to claim rewards!"),
+                    12 to commission("§6Commission #2 §e§lNEW", "§9Progress", "§b0%"),
+                    14 to commission("§6Commission #3", "§9Progress", "§b40%"),
+                    15 to item(Items.DIAMOND_PICKAXE, "", "§aMining LX", "§7Max Skill level reached!"),
+                    22 to item(Items.WOOL.lime(), "", "§aSlot 2", "§aSlot 2: Equipped"),
+                    23 to item(Items.PAPER, "", "§cMilestone", "§cLocked"),
+                    31 to item(Items.BARRIER, "", "§cClose"),
+                ),
+            4,
+        )
+        context.waitTicks(5)
+        hover(context, 31)
+        context.takeScreenshot("style-commissions")
+        fake.closeMenu()
+        context.waitTicks(3)
+    }
+
+    private fun bag(context: ClientGameTestContext) {
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        hover(context, 9)
+        context.takeScreenshot("style-inventory")
+        speed(context, "INVENTORY", 0.6)
+        val sent = mutableListOf<String>()
+        ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
+        val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
+            val scale = game.window.guiScale
+            val top = (game.window.guiScaledHeight - 238) / 2 + 238 - 16
+            (game.window.guiScaledWidth / 2 - 100.0) * scale to top.toDouble() * scale
+        }
+        context.input.setCursorPos(x, y)
+        context.waitTicks(1)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(sent == listOf("craft")) { "the button sent $sent" }
+        // The first slot of the bag: the real item must be in the hand after a click.
+        hover(context, 9)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            check(
+                game.player!!
+                    .containerMenu.carried.item == Items.COMPASS,
+            ) { "the click took something else" }
+        }
+        // Another slot, or it counts as a double click.
+        hover(context, 10)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            check(
+                game.player!!
+                    .inventory
+                    .getItem(10)
+                    .item == Items.COMPASS,
+            ) { "it was not put down" }
+        }
+        context.setScreen { null }
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("menu craft on") }
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        context.takeScreenshot("style-inventory-craft")
+        context.setScreen { null }
+        context.runOnClient<RuntimeException> { Commands.run("menu craft reset") }
+    }
+
+    private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0) {
+        val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
+            val screen = game.gui.screen() as AbstractContainerScreen<*>
+            val at = screen.menu.slots[slot]
+            val left = field(screen, "leftPos")
+            val top = field(screen, "topPos")
+            val scale = game.window.guiScale
+            (left + at.x + right) * scale to (top + at.y + 8.0) * scale
+        }
+        context.input.setCursorPos(x, y)
+        context.waitTicks(2)
+    }
+
+    private companion object {
+        fun field(screen: AbstractContainerScreen<*>, name: String) =
+            AbstractContainerScreen::class.java
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .getInt(screen)
+
+        val STATS = arrayOf(
+            " Speed: §f✦363",
+            " Strength: §c❁370",
+            " Crit Chance: §9☣171",
+            " Crit Damage: §9☠277",
+            " Attack Speed: §e⚔40",
+        )
+
+        fun offer(base: ItemLike, name: String, coins: String, id: String = "") =
+            item(base, id, name, "", "§7Cost", "§6$coins Coins", "", "§eClick to trade!", "§eRight-click for more!")
+
+        val OWN: Map<Int, ItemStack> by lazy {
+            mapOf(
+                0 to item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_DRAGON", "§6Dragon Sword", "§6§lLEGENDARY SWORD"),
+                1 to item(Items.PRISMARINE_SHARD, "DIVAN_DRILL", "§dDivan's Drill", "§d§lMYTHIC DRILL"),
+                9 to item(Items.COMPASS, "WISHING_COMPASS", "§9Wishing Compass", "§9§lRARE").copyWithCount(3),
+                12 to item(Items.TRIPWIRE_HOOK, "JUNGLE_KEY", "§aJungle Key", "§a§lUNCOMMON").copyWithCount(2),
+                22 to item(Items.EMERALD, "FINE_JADE_GEM", "§9Fine Jade", "§9§lRARE GEMSTONE").copyWithCount(41),
+                30 to item(Items.GOLDEN_APPLE, "GOLDEN_APPLE", "§5Apple", "§5§lEPIC").copyWithCount(16),
+                36 to item(Items.DIAMOND_BOOTS, "B", "§6Boots", "§6§lLEGENDARY BOOTS"),
+                37 to item(Items.DIAMOND_LEGGINGS, "L", "§6Leggings", "§6§lLEGENDARY LEGGINGS"),
+                38 to item(Items.DIAMOND_CHESTPLATE, "C", "§6Chestplate", "§6§lLEGENDARY CHESTPLATE"),
+                39 to item(Items.DIAMOND_HELMET, "H", "§6Helmet", "§6§lLEGENDARY HELMET"),
+            )
+        }
+
+        /** The menu as it was recorded, without most of the text. */
+        val SKY: Map<Int, ItemStack> by lazy {
+            mapOf(
+                13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", "  §cHealth 2,156.5"),
+                19 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§632.2 Skill Avg. §8(non-cosmetic)"),
+                20 to item(Items.PAINTING, "", "§aCollections", "§7Collections Unlocked: §e81.3%", "      §e74§6/§e91"),
+                21 to item(Items.BOOK, "", "§aRecipe Book", "§7Recipes Unlocked: §e71.1%", "       §e786§6/§e1.1k"),
+                22 to item(
+                    Items.PLAYER_HEAD,
+                    "",
+                    "§aSkyBlock Leveling",
+                    "§7Your SkyBlock Level: §8[§b151§8]",
+                    "",
+                    "§7Progress to Level 152:",
+                    "      §b52§3/§b100 §bXP",
+                ),
+                23 to item(Items.WRITABLE_BOOK, "", "§aQuests & Chapters", "§7Each island"),
+                24 to item(
+                    Items.CLOCK,
+                    "",
+                    "§aCalendar and Events",
+                    "§7Next Event: §e447th Election Booth Opens",
+                    "§7Starting in: §e18h 10m 10s",
+                ),
+                29 to item(Items.BUNDLE, "", "§aYour Bags", "§7Different bags"),
+                30 to item(Items.BONE, "", "§aPets", "§7Selected pet: §6Sheep", "", "§eClick to view!"),
+                31 to item(Items.CRAFTING_TABLE, "", "§aCrafting Table", "§7Opens the crafting grid."),
+                32 to item(Items.BARREL, "", "§aLoadouts", "§7View and edit"),
+                33 to item(Items.PLAYER_HEAD, "", "§aPersonal Bank", "§7Interest in: §b19 Hours"),
+                45 to item(Items.PLAYER_HEAD, "", "§cAdvent Calendar 2026", "§7Unlock cool rewards"),
+                47 to item(Items.ENDER_EYE, "", "§bFast Travel", "§eRight-click to warp home!"),
+                48 to item(Items.NAME_TAG, "", "§aProfile Management", "§7Playing on: §aApple"),
+                49 to item(Items.BARRIER, "", "§cClose"),
+                50 to item(Items.REDSTONE_TORCH, "", "§aSettings", "§7View and edit"),
+                51 to item(Items.COOKIE, "", "§6Booster Cookie", "§7Status: §cNot active!"),
+            )
+        }
+    }
+}

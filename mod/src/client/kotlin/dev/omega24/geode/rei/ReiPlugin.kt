@@ -7,6 +7,7 @@ import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
@@ -125,9 +126,11 @@ class ReiPlugin : REIClientPlugin {
 
     /** Our own screens over the whole window have no room for the list. */
     override fun registerScreens(registry: ScreenRegistry) = registry.registerDecider(object : OverlayDecider {
-        override fun <R : Screen> isHandingScreen(screen: Class<R>) = CoversHud::class.java.isAssignableFrom(screen)
+        override fun <R : Screen> isHandingScreen(screen: Class<R>) =
+            CoversHud::class.java.isAssignableFrom(screen) || OwnSlots::class.java.isAssignableFrom(screen)
 
-        override fun <R : Screen> shouldScreenBeOverlaid(screen: R): InteractionResult = InteractionResult.FAIL
+        override fun <R : Screen> shouldScreenBeOverlaid(screen: R): InteractionResult =
+            if (screen is OwnSlots && !screen.isWide) InteractionResult.PASS else InteractionResult.FAIL
 
         override fun getPriority() = 100.0
     })

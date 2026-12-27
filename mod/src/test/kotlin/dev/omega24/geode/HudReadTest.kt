@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.module.gear.Worn
+import dev.omega24.geode.game.Worn
 import dev.omega24.geode.module.music.Song
 import kotlin.test.Test
 import kotlin.test.assertEquals

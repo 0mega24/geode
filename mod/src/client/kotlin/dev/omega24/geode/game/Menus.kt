@@ -13,7 +13,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Inventory
@@ -23,7 +25,21 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
 /** A slot while it is drawn. Its corner is at 0,0 of the menu plus [slot]'s own place. */
-class SlotView(val graphics: GuiGraphicsExtractor, val slot: Slot, val menu: String)
+class SlotView(
+    val graphics: GuiGraphicsExtractor,
+    val slot: Slot,
+    val menu: String,
+    /** How far the box around the item goes past its 16 pixels. */
+    val pad: Int,
+)
+
+/** A menu that shows by itself which slot the mouse is on. */
+interface OwnSlots {
+    val pad: Int get() = 0
+
+    /** Whether it needs the room at its sides, so that the item list has to go. */
+    val isWide: Boolean get() = false
+}
 
 /** A click or a key on a slot, before the server hears of it. [slot] is null outside the window. */
 class SlotUse(
@@ -69,14 +85,29 @@ object Menus {
 
     private var skins = emptyList<(ChestMenu, Inventory, Component) -> ContainerScreen?>()
 
-    /** [make] may hand out a screen of our own for a chest menu; null leaves it as it is. */
-    fun skin(scope: Scope, make: (ChestMenu, Inventory, Component) -> ContainerScreen?) {
-        skins += make
+    /**
+     * [make] may hand out a screen of our own for a chest menu; null leaves it as it is. One that takes [any] menu
+     * comes after those for a certain one.
+     */
+    fun skin(scope: Scope, any: Boolean = false, make: (ChestMenu, Inventory, Component) -> ContainerScreen?) {
+        skins = if (any) skins + make else listOf(make) + skins
         scope.onStop { skins -= make }
+    }
+
+    private var bags = emptyList<(LocalPlayer) -> Screen?>()
+
+    /** The same for your own inventory. */
+    fun skinBag(scope: Scope, make: (LocalPlayer) -> Screen?) {
+        bags += make
+        scope.onStop { bags -= make }
     }
 
     /** Called with each screen that is about to open. */
     fun dress(screen: Screen?): Screen? {
+        if (isActive && screen?.javaClass == InventoryScreen::class.java) {
+            val player = Minecraft.getInstance().player?.takeIf { !it.hasInfiniteMaterials() } ?: return screen
+            return bags.firstNotNullOfOrNull { it(player) } ?: screen
+        }
         if (skins.isEmpty() || !isActive || screen?.javaClass != ContainerScreen::class.java) return screen
         val inventory = Minecraft.getInstance().player?.inventory ?: return screen
         return try {
@@ -109,12 +140,15 @@ object Menus {
         }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive) behindItem.send(SlotView(graphics, slot, title))
+        if (isActive) behindItem.send(view(graphics, slot))
     }
 
     fun drawOver(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive) overItem.send(SlotView(graphics, slot, title))
+        if (isActive) overItem.send(view(graphics, slot))
     }
+
+    private fun view(graphics: GuiGraphicsExtractor, slot: Slot) =
+        SlotView(graphics, slot, title, (Minecraft.getInstance().gui.screen() as? OwnSlots)?.pad ?: 0)
 
     private val motion = UseMotion()
 

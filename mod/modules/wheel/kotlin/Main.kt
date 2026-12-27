@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.pairs
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -53,7 +54,7 @@ class Main : Module() {
             if (it != key || !Boards.place.inSkyBlock) return@listen
             Incoming.takeKey()
             Press.keep(it)
-            wheel.open(parse(entries).take(Wheel.MOST).map { (name, what) -> entry(name, what, pick) })
+            wheel.open(pairs(entries).take(Wheel.MOST).map { (name, what) -> entry(name, what, pick) })
         }
         Incoming.letGo.listen { if (it == key) wheel.take()?.run?.invoke() }
         Incoming.tick.listen {
@@ -153,13 +154,6 @@ class Main : Module() {
             "sbmenu" to Items.NETHER_STAR,
             "quests" to Items.WRITABLE_BOOK,
         )
-
-        /** `Sacks = /sacks, Pets = pets` */
-        fun parse(text: String) = text
-            .split(',')
-            .filter { '=' in it }
-            .map { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
-            .filter { (name, what) -> name.isNotEmpty() && what.isNotEmpty() }
     }
 }
 

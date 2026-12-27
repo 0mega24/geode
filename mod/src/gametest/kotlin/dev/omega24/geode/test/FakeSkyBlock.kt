@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.SimpleContainer
@@ -15,6 +16,7 @@ import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
+import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.scores.DisplaySlot
@@ -47,12 +49,13 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             board.setDisplayObjective(DisplaySlot.SIDEBAR, shown)
         }
 
+    /** Fills the whole list, as Hypixel does. */
     fun tab(vararg lines: String) {
         val actions = EnumSet.allOf(ClientboundPlayerInfoUpdatePacket.Action::class.java)
         actions -= ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT
         val entries =
-            lines.mapIndexed { i, line ->
-                val name = "!A-${'a' + i}"
+            List(80) { lines.getOrElse(it) { "" } }.mapIndexed { i, line ->
+                val name = "!A-%02d".format(i)
                 val id = UUID.nameUUIDFromBytes(name.toByteArray())
                 ClientboundPlayerInfoUpdatePacket
                     .Entry(
@@ -95,6 +98,9 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     fun give(slot: Int, stack: ItemStack) = player { it.inventory.setItem(slot, stack) }
 
+    /** Holds the item in this hotbar slot. */
+    fun select(slot: Int) = send(ClientboundSetHeldSlotPacket(slot))
+
     fun send(packet: Packet<*>) = player { it.connection.send(packet) }
 
     private fun player(run: (ServerPlayer) -> Unit) = server { run(it.playerList.players.first()) }
@@ -108,8 +114,9 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
         private const val SIDEBAR = "SBScoreboard"
 
         /** An item with the hidden data that Hypixel puts on it. */
-        fun item(base: ItemLike, id: String, name: String, more: CompoundTag.() -> Unit = {}) =
+        fun item(base: ItemLike, id: String, name: String, vararg lore: String, more: CompoundTag.() -> Unit = {}) =
             ItemStack(base).apply {
+                if (lore.isNotEmpty()) set(DataComponents.LORE, ItemLore(lore.map(Component::literal)))
                 set(DataComponents.CUSTOM_NAME, Component.literal(name))
                 set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply { putString("id", id) }.apply(more)))
             }

@@ -1,4 +1,4 @@
-package dev.omega24.geode.module.recorder
+package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement

@@ -71,9 +71,9 @@ class ModulesTest : FabricClientGameTest {
         listOf("Stranger", "my island", "m123AB").forEach { check(it !in text) { "$it is in the recording" } }
     }
 
-    /** A jar in the modules folder replaces the running module, and taking it away brings the old one back. */
+    /** Only a dev build has loose jars to swap. A jar in the modules folder replaces the running module, and taking it away brings the old one back. */
     private fun swap(context: ClientGameTestContext) {
-        val source = Path.of(System.getProperty("geode.modules")).resolve("recorder.jar")
+        val source = Path.of(System.getProperty("geode.modules") ?: return).resolve("recorder.jar")
         val target = dataDir.resolve("modules/recorder.jar")
         context.runOnClient<RuntimeException> { Commands.run("on recorder") }
         val old = running()

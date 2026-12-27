@@ -112,6 +112,14 @@ class Replay(
     private fun items(event: JsonObject): List<ItemStack> {
         val ops = registries.createSerializationContext(JsonOps.INSTANCE)
         return event.getAsJsonArray("items").map {
+            // The pictures of Hypixel's own resource pack are not here.
+            (it as? JsonObject)?.getAsJsonObject("components")?.run {
+                if (get("minecraft:item_model")?.asString?.startsWith("minecraft:") ==
+                    false
+                ) {
+                    remove("minecraft:item_model")
+                }
+            }
             if (it.isJsonNull) {
                 ItemStack.EMPTY
             } else {

@@ -32,16 +32,24 @@ class ReplayTest : FabricClientGameTest {
     }
 
     private fun busy(context: ClientGameTestContext, replay: Replay) {
-        context.runOnClient<RuntimeException> { Hud.drawn = HashMap() }
+        context.runOnClient<RuntimeException> {
+            Hud.drawn = HashMap()
+            ALL_ON.forEach(Commands::run)
+        }
         replay.play()
         for ((width, height, scale) in SIZES) {
             context.input.resizeWindow(width, height)
             context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            // The world of the test unlocks recipes; SkyBlock does not.
+            context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
             context.waitTicks(3)
             context.takeScreenshot("busy-$width-$scale")
             context.runOnClient<RuntimeException>(::overlaps)
         }
-        context.runOnClient<RuntimeException> { Hud.drawn = null }
+        context.runOnClient<RuntimeException> {
+            Hud.drawn = null
+            listOf("info off", "gear off", "goal goal reset").forEach(Commands::run)
+        }
     }
 
     private fun overlaps(game: Minecraft) {
@@ -49,7 +57,7 @@ class ReplayTest : FabricClientGameTest {
         val screen = ScreenRectangle(0, 0, window.guiScaledWidth, window.guiScaledHeight)
         val chatBottom = screen.height() - ChatBox.bottom()
         val chatHeight = ChatBox.height(90)
-        val parts = Hud.drawn!! +
+        val parts = Hud.drawn!!.filterValues { it.width() > 0 } +
             ("chat" to ScreenRectangle(0, chatBottom - chatHeight, ChatBox.width(320), chatHeight))
         val names = parts.keys.sorted()
         check(names.size > 8) { "the scene shows only $names" }
@@ -86,6 +94,7 @@ class ReplayTest : FabricClientGameTest {
 
     private companion object {
         const val PICTURES = 12
+        val ALL_ON = listOf("info on", "gear on", "goal goal 80 Flawless Ruby")
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1415, 4), Triple(3840, 2160, 5))
     }
 }

@@ -21,6 +21,7 @@
     "SkyTimeMixin",
     "SoundsMixin",
     "SwingMixin",
+    "TitleMixin",
     "TooltipMixin",
     "UseMixin",
     "ViewMixin"

@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Privacy
 import dev.omega24.geode.game.bossBars
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -31,7 +32,10 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
+import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
@@ -232,11 +236,12 @@ class Main : Module() {
     private fun mobs(game: Minecraft) {
         val player = game.player ?: return
         for (entity in (game.level ?: return).entitiesForRendering()) {
-            if (entity !is LivingEntity || entity === player ||
-                entity.distanceToSqr(player) > MOB_RANGE * MOB_RANGE
-            ) {
-                continue
+            if (entity === player || entity.distanceToSqr(player) > MOB_RANGE * MOB_RANGE) continue
+            when (entity) {
+                is ItemEntity -> thing("ground", entity.item)
+                is ArmorStand -> EquipmentSlot.entries.forEach { thing("stand", entity.getItemBySlot(it)) }
             }
+            if (entity !is LivingEntity) continue
             // Hypixel's own NPCs have an id of version 2; people have version 4.
             if (entity is Player && entity.uuid.version() == 4) continue
             val name = entity.customName?.let { privacy.hide(it.plain) }.orEmpty()
@@ -251,6 +256,20 @@ class Main : Module() {
                 addProperty("inView", player.hasLineOfSight(entity))
                 addProperty("area", Boards.place.area)
             }
+        }
+    }
+
+    /** An item that lies around, or that an armor stand shows. */
+    private fun thing(where: String, stack: ItemStack) {
+        if (stack.isEmpty) return
+        val name = privacy.hide(stack.hoverName.plain)
+        if (!tape.wants("thing", "$where $name ${stack.skyId}", 2)) return
+        tape.write("thing") {
+            addProperty("where", where)
+            addProperty("name", name)
+            addProperty("id", stack.skyId)
+            addProperty("item", BuiltInRegistries.ITEM.getKey(stack.item).toString())
+            addProperty("area", Boards.place.area)
         }
     }
 

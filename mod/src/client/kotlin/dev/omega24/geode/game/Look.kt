@@ -27,6 +27,11 @@ object Look {
     /** The field of view is divided by it. */
     var zoom: () -> Float = ONE
 
+    /** How large the big texts of the server are; 0 hides them. */
+    var titleSize: () -> Float = ONE
+
+    fun titles() = if (Boards.place.inSkyBlock) titleSize() else 1f
+
     /** Returns true when the wheel moved something of ours. */
     var wheel: (Double) -> Boolean = { false }
     var hand: Hand? = null

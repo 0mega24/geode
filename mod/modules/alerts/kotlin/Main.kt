@@ -7,12 +7,16 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -21,22 +25,36 @@ import net.minecraft.network.chat.Component
 class Main : Module() {
     override val page = Page.ALERTS
     override val title = "Alerts"
-    override val help = "A short text above the crosshair and one sound when something needs you"
+    override val help = "Big has a sound and is for what you must do now; small is a quiet card at the top right"
 
     override fun Scope.start() {
-        val sound by switch("sound", "Play a sound")
+        val sound by switch("sound", "Big ones have a sound")
         val seconds by setting("seconds", "Time on the screen", 3, Kind.Number(1..10, unit = " s"))
-        // One switch for each kind, in the order of the patterns.
-        val wanted = Triggers.CHAT.associateWith { setting(it.key, it.title, it.isOn, Kind.Switch) }
-        val forge by switch("forge", "A forge is ready")
+        val titles by setting("titles", "Big texts of Hypixel, as in raffles", "small", TITLES)
+        look(Look::titleSize) {
+            if (titles == "normal") {
+                1f
+            } else if (titles == "small") {
+                SMALL_TITLE
+            } else {
+                0f
+            }
+        }
+        // In the order of the patterns.
+        val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        val forge by setting("forge", "A forge is ready", Weight.SMALL.word, Weight.KIND)
         val banner = Banner { seconds * 1000L }
+        val notes = Notes { seconds * 1000L }
         Alerts.raised.listen {
-            banner.add(it)
-            if (sound && it.isLoud) Alerts.ding()
+            if (it.weight == Weight.BIG) banner.add(it) else notes.add(it)
+            if (sound && it.weight == Weight.BIG) Alerts.ding()
         }
         Chats.heard.listen { message ->
-            for ((trigger, setting) in wanted) {
-                if (setting.value) trigger.read(message.coded, message.plain)?.let(Alerts::raise)
+            for ((trigger, setting) in weights) {
+                val weight = Weight.of(setting.value)
+                if (weight != Weight.OFF) {
+                    trigger.read(message.coded, message.plain)?.let { Alerts.raise(it, weight) }
+                }
             }
         }
         var ready = -1
@@ -44,18 +62,21 @@ class Main : Module() {
             val lines = tab.section("Forges")?.lines ?: return@listen
             val now = lines.count { "Ready!" in it }
             // The first look only tells how it was before you came.
-            if (forge && ready in 0 until now) {
-                Alerts
-                    .raise(
-                        "§aForge ready: ${lines.first { "Ready!" in it }.substringAfter(") ").substringBefore("§7:")}",
-                    )
+            if (ready in 0 until now) {
+                val item = lines.first { "Ready!" in it }.substringAfter(") ").substringBefore("§7:")
+                Alerts.raise("§aForge ready: $item", Weight.of(forge))
             }
             ready = now
         }
         show(banner)
+        show(notes)
     }
 }
 
+private const val SMALL_TITLE = 0.4f
+private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
+
+/** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
     private class Line(val text: Component, val end: Long) {
         val size = Spring(0.6f)
@@ -89,5 +110,44 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     private companion object {
         const val LINE = 20
         const val MOST = 3
+    }
+}
+
+/** The small ones: cards at the top right, as on the look board. They slide in and out and make no sound. */
+private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
+    private class Note(val text: Component, val end: Long) {
+        var slide = 1f
+    }
+
+    private val notes = mutableListOf<Note>()
+
+    override val width = 118
+    override val height get() = notes.size * (HEIGHT + 3) - 3
+    override val visible: Boolean get() {
+        val now = System.currentTimeMillis()
+        notes.removeIf { it.end < now && it.slide > 0.98f }
+        return notes.isNotEmpty()
+    }
+
+    fun add(alert: Alert) {
+        notes += Note(Theme.paint(alert.text), System.currentTimeMillis() + lifetime())
+        if (notes.size > MOST) notes.removeFirst()
+    }
+
+    override fun Canvas.draw() {
+        val now = System.currentTimeMillis()
+        notes.forEachIndexed { i, note ->
+            note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
+            at(note.slide * (width + 8), i * (HEIGHT + 3f)) {
+                tile(width, HEIGHT)
+                val size = minOf(1f, (width - 12f) / font.width(note.text))
+                at(6f, (HEIGHT - 8 * size) / 2, size) { text(note.text, 0, 0) }
+            }
+        }
+    }
+
+    private companion object {
+        const val HEIGHT = 18
+        const val MOST = 4
     }
 }

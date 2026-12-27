@@ -1,0 +1,109 @@
+package dev.omega24.geode.rei
+
+import dev.architectury.event.EventResult
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.log
+import dev.omega24.geode.data.Recipe
+import dev.omega24.geode.data.SkyItem
+import dev.omega24.geode.data.SkyItems
+import me.shedaniel.math.Rectangle
+import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
+import me.shedaniel.rei.api.client.plugins.REIClientPlugin
+import me.shedaniel.rei.api.client.registry.category.CategoryRegistry
+import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
+import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator
+import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry
+import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
+import me.shedaniel.rei.api.common.entry.EntryStack
+import me.shedaniel.rei.api.common.util.EntryStacks
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
+import net.minecraft.world.item.ItemStack
+import java.util.Optional
+
+/**
+ * Puts the SkyBlock items and recipes in REI. REI itself finds this class, so the game also runs without REI.
+ * While there is no item data, REI stays as it is.
+ */
+class ReiPlugin : REIClientPlugin {
+    private val catalog get() = SkyItems.catalog
+    private val categories = Recipe.Kind.entries.map(::RecipeCategory)
+
+    init {
+        SkyItems.changed.listen(Scope("rei") { log.error("REI did not take the items", it) }) {
+            // Before you join a world there is nothing to fill; REI starts by itself then.
+            if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
+        }
+    }
+
+    // After REI's own plugin, whose vanilla items we take out.
+    override fun getPriority() = 100.0
+
+    override fun registerEntries(registry: EntryRegistry) {
+        val catalog = catalog ?: return
+        registry.removeEntryIf { true }
+        val order =
+            compareBy<SkyItem> { it.isBeing }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name.replace(CODES, "") }
+        registry.addEntries(
+            catalog.items.values
+                .sortedWith(order)
+                .map { entry(it.id) },
+        )
+    }
+
+    override fun registerCollapsibleEntries(registry: CollapsibleEntryRegistry) {
+        val catalog = catalog ?: return
+        for ((parent, children) in catalog.groups) {
+            val all = (listOf(parent) + children).filter { it in catalog.items }
+            if (all.size < 2) continue
+            val path = parent.lowercase().replace(NOT_IN_PATH, "_")
+            registry.group(
+                Identifier.fromNamespaceAndPath("geode", "group/$path"),
+                Component.literal(catalog.items.getValue(all[0]).name),
+                all.map(::entry),
+            )
+        }
+    }
+
+    override fun registerCategories(registry: CategoryRegistry) {
+        if (catalog == null) return
+        for (category in categories) {
+            registry.add(category)
+            // You cannot craft from here, and REI would show a "!" for that. It has no way to leave it out.
+            registry.setPlusButtonArea(category.categoryIdentifier) { Rectangle(-99, -99, 10, 10) }
+        }
+        // Vanilla recipes are wrong on SkyBlock.
+        registry.registerVisibilityPredicate {
+            if (it is RecipeCategory) EventResult.pass() else EventResult.interruptFalse()
+        }
+    }
+
+    override fun registerDisplays(registry: DisplayRegistry) {
+        if (catalog == null) return
+        for (category in categories) {
+            registry
+                .registerDisplayGenerator(category.categoryIdentifier, Finder(category.kind))
+        }
+    }
+
+    /** Looks recipes up when you ask, so opening the game does not build thousands of them. */
+    private class Finder(private val kind: Recipe.Kind) : DynamicDisplayGenerator<RecipeDisplay> {
+        override fun getRecipeFor(entry: EntryStack<*>) = find(entry) { SkyItems.catalog?.recipesFor(it) }
+
+        override fun getUsageFor(entry: EntryStack<*>) = find(entry) { SkyItems.catalog?.usesOf(it) }
+
+        private fun find(entry: EntryStack<*>, look: (String) -> List<Recipe>?): Optional<List<RecipeDisplay>> {
+            val stack = entry.value as? ItemStack ?: return Optional.empty()
+            val found = look(SkyItems.id(stack))?.filter { it.kind == kind }.orEmpty()
+            return if (found.isEmpty()) Optional.empty() else Optional.of(found.map(::RecipeDisplay))
+        }
+    }
+
+    private companion object {
+        val CODES = Regex("§.")
+        val NOT_IN_PATH = Regex("[^a-z0-9/._-]")
+
+        fun entry(id: String): EntryStack<ItemStack> = EntryStacks.of(SkyItems.stack(id))
+    }
+}

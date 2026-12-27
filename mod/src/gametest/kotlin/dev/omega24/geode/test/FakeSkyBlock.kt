@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.authlib.GameProfile
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.core.component.DataComponents
@@ -125,3 +126,18 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             }
     }
 }
+
+/** Waits by the clock too, because ticks run faster than files and other threads. */
+fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
+    repeat(100) {
+        context.waitTick()
+        if (context.computeOnClient<Boolean, RuntimeException> { done() }) return
+        Thread.sleep(100)
+    }
+    error("nothing changed in 10 seconds")
+}
+
+/** False in a speed run, and when `-Ponly=<test>` asks for another test. */
+fun FabricClientGameTest.isWanted() =
+    System.getProperty("geode.bench") == null &&
+        System.getProperty("geode.only").let { it == null || it == javaClass.simpleName }

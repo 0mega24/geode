@@ -24,6 +24,13 @@ loom {
     runs.configureEach {
         vmArgs(gameLimits)
         // `make modules` in a second terminal then updates the running game.
+        if (name == "clientGameTest") {
+            // Tests bring their own item data. -Pneu=<zip> tries the full data instead.
+            vmArgs("-Dgeode.offline=true")
+            (findProperty("neu") as String?)?.let { vmArgs("-Dgeode.neu=$it") }
+            // -Ponly=RecipesTest runs one test class.
+            (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
+        }
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }
 }
@@ -37,11 +44,31 @@ fabricApi {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeGroup("maven.modrinth") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me") }
+        filter { includeGroup("me.shedaniel.cloth") }
+    }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
     implementation("net.fabricmc:fabric-loader:${property("loader_version")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${property("kotlin_loader_version")}")
+
+    // The same files as in the pack. The mod also runs without them.
+    for (mod in listOf("rei:26.3.825+fabric", "architectury-api:22.1.9+fabric", "cloth-config:26.3.172+fabric")) {
+        "clientCompileOnly"("maven.modrinth:$mod")
+        "clientRuntimeOnly"("maven.modrinth:$mod")
+        "gametestCompileOnly"("maven.modrinth:$mod")
+    }
+    // Points and rectangles of REI; the cloth-config jar has it inside.
+    "clientCompileOnly"("me.shedaniel.cloth:basic-math:0.6.1")
 
     // The released Fabric API leaves the test module out, so a full-pack run needs it by name.
     "productionRuntimeMods"(fabricApi.module("fabric-client-gametest-api-v1", property("fabric_api_version") as String))
@@ -166,6 +193,16 @@ tasks.jar {
 
 // Both read the module jars from the build folder, so old jars there would mean testing old code.
 tasks.matching { it.name == "runClient" || it.name == "runClientGameTest" }.configureEach { dependsOn(moduleJars) }
+
+// Tests show REI as it looks in the pack.
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+    val from = file("../pack/config/roughlyenoughitems")
+    val to = layout.buildDirectory
+        .dir("run/clientGameTest/config/roughlyenoughitems")
+        .get()
+        .asFile
+    doFirst { from.copyRecursively(to, overwrite = true) }
+}
 
 val gametestJar by tasks.registering(Jar::class) {
     archiveClassifier = "test"

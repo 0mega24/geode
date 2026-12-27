@@ -26,6 +26,7 @@ class PathTest : FabricClientGameTest {
             blocks(context, world, fake)
             souls(context, world, fake)
             rift(context, world, fake)
+            mines(context, world, fake)
             own(context, world, fake)
         }
     }
@@ -118,6 +119,32 @@ class PathTest : FabricClientGameTest {
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context) { "§f1§7/§f52" in Commands.run("soul") }
         run(context, "souls off")
+    }
+
+    /** The nearest place for a commission, and the block that Puzzler means. */
+    private fun mines(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §bDwarven Village", "Purse: §6189,155")
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bDwarven Mines",
+            "",
+            "§9§lCommissions:",
+            " §fRoyal Mines Titanium: §c0%",
+            " §fLucky Raffle: §c0%",
+        )
+        waitFor(context) { Routes.map == "dwarven_mines" && Routes.graph != null }
+        world.server.runCommand("tp @p 181.5 198 130.5 0 50")
+        context.waitTicks(30)
+        world.server.runCommand("fill 176 194 130 186 194 140 stone")
+        world.server.runCommand("fill 176 195 130 186 195 140 spruce_planks")
+        context.waitTicks(10)
+        val answer = context.computeOnClient<String, RuntimeException> { Commands.run("commission") }
+        check("§fRoyal Mines §7for §fRoyal Mines Titanium" in answer) { answer }
+        fake.chat("§e[NPC] §dPuzzler§f: §b◀▲◀▲▲▶▶◀▲▼")
+        fake.chat("§e[NPC] Fetchur§f: theyre red and soft")
+        context.waitTicks(5)
+        context.takeScreenshot("puzzler")
+        run(context, "go stop")
     }
 
     /** Your own places: near ones with their name, two that touch, one in another colour, and out and in again. */

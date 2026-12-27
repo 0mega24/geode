@@ -1,0 +1,56 @@
+package dev.omega24.geode
+
+import dev.omega24.geode.data.Spot
+import dev.omega24.geode.module.luck.Chance
+import dev.omega24.geode.module.paths.Work
+import dev.omega24.geode.module.puzzles.Arrows
+import dev.omega24.geode.module.puzzles.Riddle
+import net.minecraft.core.BlockPos
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Answers that somebody acts on. */
+class MiningTest {
+    @Test
+    fun `chances as worked out by hand`() {
+        val chance = Chance(1 / 500.0)
+        assertEquals(.002, chance.after(1), 1e-9)
+        assertEquals(.095253, chance.after(50), 1e-6)
+        assertEquals(.632489, chance.after(500), 1e-6)
+        assertEquals(listOf(347L, 1151L, 1497L), listOf(.5, .9, .95).map(chance::tries))
+        // 60% with 100 Magic Find is one for sure and another one in five tries.
+        val sure = Chance(.6, 100)
+        assertEquals(1.0, sure.after(1))
+        assertEquals(12.0, sure.expected(10), 1e-9)
+        assertEquals("§f0.5% §7for each try", Chance.answer("1/500 mf 150")?.lines()?.first())
+        for (wrong in listOf("", "1/0", "200%", "1/500 many")) assertNull(Chance.answer(wrong), wrong)
+    }
+
+    @Test
+    fun `the riddles of the Dwarven Mines`() {
+        assertEquals(BlockPos(182, 195, 138), Arrows.read("[NPC] Puzzler: ◀▲◀▲▲▶▶◀▲▼"))
+        assertNull(Arrows.read("[NPC] Puzzler: ▲▲"))
+        val riddle = Riddle.read("[NPC] Fetchur: theyre green and some dudes trade stuff for it")
+        assertEquals("§eFetchur §7wants §f50 Emerald §7you have §c3", riddle?.answer(3))
+        assertNull(Riddle.read("[NPC] Fetchur: thanks thats probably what i needed"))
+    }
+
+    @Test
+    fun `a commission goes to the place that it names`() {
+        val spots = listOf(
+            Spot("Royal Mines", setOf("area"), BlockPos(1, 0, 0)),
+            Spot("Goblin", setOf("grind_mobs"), BlockPos(2, 0, 0)),
+            Spot("Goblin Burrows", setOf("area"), BlockPos(3, 0, 0)),
+            Spot("§8Onyx Gemstone", setOf("grind_ores"), BlockPos(4, 0, 0)),
+            Spot("Royal", setOf("npc"), BlockPos(5, 0, 0)),
+        )
+
+        fun place(name: String) = Work.spots(name, spots).map { it.at.x }
+        assertEquals(listOf(1), place("Royal Mines Titanium"))
+        assertEquals(listOf(2), place("Goblin Slayer"))
+        assertEquals(listOf(3), place("Goblin Burrows Mithril"))
+        assertEquals(listOf(4), place("Onyx Gemstone Collector"))
+        assertEquals(emptyList(), place("Lucky Raffle"))
+    }
+}

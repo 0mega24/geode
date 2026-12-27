@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -66,6 +67,8 @@ class PartyTest : FabricClientGameTest {
             context.waitTicks(3)
             check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click sent $sent" }
             context.setScreen { null }
+            pings(context, fake, sent)
+            timers(context, fake)
             context.runOnClient<RuntimeException> {
                 Commands.run("party buttons reset")
                 Commands.run("rule remove 2")
@@ -74,6 +77,72 @@ class PartyTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** One press sends the block you look at; a place from a friend has its word and goes away by itself. */
+    private fun pings(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList<String>) {
+        sent.clear()
+        context.runOnClient<RuntimeException> {
+            it.player!!.xRot = 40f
+            Commands.run("party ping key.keyboard.n")
+        }
+        // Not faster than a person could send two lines.
+        context.waitTicks(10)
+        context.input.pressKey(InputConstants.KEY_N)
+        context.waitTicks(2)
+        check(sent.singleOrNull()?.matches(Regex("pc x: -?\\d+, y: -?\\d+, z: -?\\d+ look here")) == true) {
+            "the key sent $sent"
+        }
+        fake.chat("§9Party §8> §a[VIP] Friend§f: ${fakeAt.first} look here")
+        context.waitTicks(2)
+
+        fun goal() = context.computeOnClient<String?, RuntimeException> { Waypoints.goal?.name }
+        check(goal() == "Friend: look here") { "the goal is ${goal()}" }
+        context.takeScreenshot("party-ping")
+        context.runOnClient<RuntimeException> {
+            Commands.run("coords clear")
+            Commands.run("party ping reset")
+        }
+    }
+
+    /** Two sources in one list, each told once, and the list is still there after the module comes back. */
+    private fun timers(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bCrystal Hollows",
+            "",
+            "§9§lForges:",
+            " 1) §9Refined Mithril§7: §e3h",
+            " 2) §9Refined Mithril§7: §e3h",
+        )
+        fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
+        run("timer 1s Tea")
+        run("timer 2h Bread")
+        context.waitTicks(45)
+        val list = run("timer")
+        for (word in listOf("Refined Mithril x2", "Mithril Gourmand", "Bread", "Cult of the Fallen Star")) {
+            check(word in list) { "$word is not in $list" }
+        }
+        check("Tea" !in list) { "Tea is over, but still in $list" }
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bCrystal Hollows",
+            "",
+            "§9§lForges:",
+            " 1) §9Refined Mithril§7: §aReady!",
+            " 2) §9Refined Mithril§7: §aReady!",
+        )
+        context.waitTicks(25)
+        context.takeScreenshot("timers")
+        val line = context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) }
+        check(line != null && "Forge ready: Refined Mithril x2 [/warp forge]" in line) { "the chat says $line" }
+        run("timers off")
+        run("timers on")
+        context.waitTicks(22)
+        check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
+        check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
+        run("timer stop Bread")
     }
 
     private var fakeAt = "" to ""

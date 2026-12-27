@@ -8,9 +8,11 @@ Early work. What runs now:
 - **HUD**: item grid, bars, a scoreboard card for each place, tab list, info strip, gear, pickups,
   goal line and rates per hour with NPC prices.
 - **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
+- **Timers**: forge, events of the calendar, cakes, minions and your own (`/geode timer 30m Tea`) in one list that stays
+  when you leave. `/geode timer` tells what is next, and a message has a button for the way there.
 - **Chat** box with spam as small lines; each kind of message is full, small or hidden. Your own rules,
   links, pictures, and a key to look back.
-- **Party**: coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
+- **Party**: `/geode ping` or a key sends the place you look at. Coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
 - **Craft helper**: `C` on an item shows what it takes, how many you own, where they are and what to make first.

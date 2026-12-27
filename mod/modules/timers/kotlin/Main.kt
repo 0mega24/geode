@@ -1,0 +1,173 @@
+package dev.omega24.geode.module.timers
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Alerts
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Due
+import dev.omega24.geode.game.Dues
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Times
+import dev.omega24.geode.game.Weight
+import dev.omega24.geode.hud.Theme
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
+
+/** Fills the list of what is due, and tells you when it is time. */
+class Main : Module() {
+    override val page = Page.ALERTS
+    override val title = "Timers"
+    override val help = "Forge, events, cakes, minions and your own: /geode timer 30m Tea. They stay when you leave"
+
+    private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
+
+    private val kinds = HashMap<String, Told>()
+
+    override fun Scope.start() {
+        val own by setting("own", "Your own timers", Weight.BIG.word, Weight.KIND)
+        val forge by setting("forge", "A forge is ready", Weight.SMALL.word, Weight.KIND)
+        val cakes by setting("cakes", "Century Cakes run out", Weight.SMALL.word, Weight.KIND)
+        val minions by setting("minions", "Look after your minions", Weight.SMALL.word, Weight.KIND)
+        val hours by setting("hours", "So long after you left your island", 12, Kind.Number(2..72, 2, " h"))
+        val mining by setting("mining", "A mining event ends, as with Don Expresso", Weight.SMALL.word, Weight.KIND)
+        val seconds by setting("seconds", "So long before it ends", 30, Kind.Number(10..120, 10, " s"))
+        val minutes by setting("minutes", "Events: so long before they start", 5, Kind.Number(0..30, 1, " min"))
+        val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        kinds.clear()
+        kinds[OWN] = Told({ own })
+        kinds[Forge.KIND] = Told({ forge })
+        kinds[CAKES] = Told({ cakes })
+        kinds[MINIONS] = Told({ minions })
+        kinds[MINING] = Told({ mining }) { seconds * 1000L }
+        for ((event, weight) in events) kinds[event.key] = Told({ weight.value }) { minutes * 60_000L }
+
+        var ticks = 0
+        Incoming.tick.listen {
+            if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
+            val now = System.currentTimeMillis()
+            tell(Dues.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
+            for ((event, weight) in events) {
+                if (weight.value == Weight.OFF.word) {
+                    Dues.remove(event.key)
+                } else if ((Dues.find(event.key)?.at ?: 0) <= now) {
+                    Dues.put(Due(event.key, event.title, event.next(now), event.command))
+                }
+            }
+            // The whole minute is enough, so the file is not written each second.
+            if (Boards.place.island == "Private Island") {
+                Dues.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, "/warp home"))
+            }
+        }
+        Stats.tabRead.listen { tab ->
+            val lines = tab.section("Forges")?.lines ?: return@listen
+            val seen = Forge.read(lines, System.currentTimeMillis(), Dues::find)
+            for (due in Dues.all) if (due.kind == Forge.KIND && seen.none { it.id == due.id }) Dues.remove(due.id)
+            seen.forEach(Dues::put)
+        }
+        Chats.heard.listen { read(it.plain, System.currentTimeMillis()) }
+        command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
+    }
+
+    private fun read(line: String, now: Long) {
+        if (CAKE.containsMatchIn(line)) {
+            // All cakes of one meal end together, and the first of them is the one that counts.
+            val at = now + CAKE_LASTS
+            if ((Dues.find(CAKES)?.at ?: 0) < at - MEAL) Dues.put(Due(CAKES, "Century Cakes", at))
+        }
+        ACTIVE.find(line)?.destructured?.let { (name, minutes) ->
+            val command = "/tptodonexpresso".takeIf { name == "Mithril Gourmand" }
+            Dues.put(Due(MINING, name, now + minutes.toLong() * 60_000, command))
+        }
+    }
+
+    /** One line for all that are the same, and in chat a button for the way there. */
+    private fun tell(due: List<Due>, now: Long) {
+        for ((what, same) in due.groupBy { it.kind to it.name }) {
+            val (kind, name) = what
+            if (kind != Forge.KIND) same.forEach { if (it.at <= now || it.kind !in EVENTS) Dues.remove(it.id) }
+            // An event that began while you were away is over or known.
+            if (kind in EVENTS && now - same[0].at > LATE) continue
+            val weight = Weight.of(kinds[kind]?.weight?.invoke() ?: Weight.SMALL.word)
+            if (weight == Weight.OFF) continue
+            val text = text(same[0], now) + if (same.size > 1) " §7x${same.size}" else ""
+            Alerts.raise(text, weight)
+            same[0].command?.let { Chats.tell(Theme.paint(text).copy().append(button(it))) }
+        }
+    }
+
+    private fun text(due: Due, now: Long): String {
+        val left = Times.write((due.at - now + 999) / 1000 * 1000)
+        return when (due.kind) {
+            Forge.KIND -> "§aForge ready: §f${due.name}"
+            CAKES -> "§d${due.name} §eran out"
+            MINIONS -> "§eLook after your minions"
+            MINING -> "§b${due.name} §eends in $left"
+            in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
+            else -> "§e${due.name}"
+        }
+    }
+
+    private fun button(command: String) = Theme.paint(" §8[§a$command§8]").copy().withStyle {
+        it
+            .withClickEvent(ClickEvent.RunCommand(command))
+            .withHoverEvent(HoverEvent.ShowText(Component.literal("One click sends it")))
+    }
+
+    private fun next(typed: List<String>) = when (typed.firstOrNull()) {
+        null -> listOf("stop", "5m", "30m", "1h")
+        "stop" -> Dues.all.filter { it.kind == OWN && typed.size == 1 }.map { it.name }
+        else -> emptyList()
+    }
+
+    private fun run(line: String): String {
+        val now = System.currentTimeMillis()
+        if (line.isEmpty()) return list(now)
+        if (line.substringBefore(' ') == "stop") {
+            val name = line.substringAfter(' ', "").trim()
+            val due = Dues.all.firstOrNull { it.kind == OWN && it.name.equals(name, ignoreCase = true) }
+                ?: return "§cNo timer $name of yours"
+            Dues.remove(due.id)
+            return "§f${due.name} §7is off"
+        }
+        val (time, name) = START.matchEntire(line)?.destructured ?: return "§cSuch as: /geode timer 30m Tea"
+        val length = Times.read(time)?.takeIf { it in 1000..LONGEST } ?: return "§cFrom 1s to 30d"
+        val title = name.trim().ifEmpty { "Timer of $time" }
+        Dues.put(Due("$OWN.${title.lowercase()}", title, now + length))
+        return "§f$title §7in ${Times.write(length)}"
+    }
+
+    private fun list(now: Long): String {
+        val due = Dues.all.filter { it.at > now || it.kind == Forge.KIND }
+        if (due.isEmpty()) return "§7Nothing is due. §f/geode timer 30m Tea§7 starts one"
+        return due
+            .groupBy { Triple(it.kind, it.name, if (it.at > now) Times.write(it.at - now) else "ready") }
+            .entries
+            .joinToString("\n") { (what, same) ->
+                val (kind, name, left) = what
+                val count = if (same.size > 1) " x${same.size}" else ""
+                "§b$left §f$name$count" + if (kind == Forge.KIND) " §8forge" else ""
+            }
+    }
+
+    private companion object {
+        const val OWN = "own"
+        const val CAKES = "cakes"
+        const val MINIONS = "minions"
+        const val MINING = "mining"
+        val EVENTS = Event.entries.map { it.key }.toSet()
+
+        // NotEnoughUpdates (LGPL-3.0), TimersOverlay.
+        val CAKE = Regex("""^(?:Big )?Yum! You (?:refresh|gain) .+ for 48 hours!""")
+        val ACTIVE = Regex("""^\W*The (.+) (?:festival|event) is active for (\d+) minutes!""")
+        val START = Regex("""((?:\d+ ?[dhms]\s*)+)(?:\s(.*)|$)""", RegexOption.IGNORE_CASE)
+        const val CAKE_LASTS = 48 * 3_600_000L
+        const val MEAL = 600_000L
+        const val LATE = 60_000L
+        const val LONGEST = 30 * 86_400_000L
+    }
+}

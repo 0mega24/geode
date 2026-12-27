@@ -10,7 +10,6 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
@@ -53,7 +52,6 @@ class Main : Module() {
         }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
-        val forge by setting("forge", "A forge is ready", Weight.SMALL.word, Weight.KIND)
         val banner = Banner { seconds * 1000L }
         val notes = Notes { seconds * 1000L }
         Alerts.raised.listen {
@@ -67,17 +65,6 @@ class Main : Module() {
                     trigger.read(message.coded, message.plain)?.let { Alerts.raise(it, weight) }
                 }
             }
-        }
-        var ready = -1
-        Stats.tabRead.listen { tab ->
-            val lines = tab.section("Forges")?.lines ?: return@listen
-            val now = lines.count { "Ready!" in it }
-            // The first look only tells how it was before you came.
-            if (ready in 0 until now) {
-                val item = lines.first { "Ready!" in it }.substringAfter(") ").substringBefore("§7:")
-                Alerts.raise("§aForge ready: $item", Weight.of(forge))
-            }
-            ready = now
         }
         show(banner)
         show(notes)

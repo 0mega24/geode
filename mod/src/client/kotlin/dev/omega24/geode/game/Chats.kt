@@ -1,10 +1,14 @@
 package dev.omega24.geode.game
 
+import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
+import com.mojang.brigadier.tree.CommandNode
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.mixin.CommandsAccessor
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.loader.api.FabricLoader
@@ -23,6 +27,9 @@ class Message(val text: Component) {
     var isHidden = false
     var shown = text
 }
+
+/** One thing that Tab offers, with a note beside it. */
+class Hint(val text: String, val note: String? = null)
 
 /** Chat in both directions. */
 object Chats {
@@ -80,6 +87,55 @@ object Chats {
             root.addChild(LiteralArgumentBuilder.literal<ClientSuggestionProvider>(word).executes { 0 }.build())
             completed += word
         }
+    }
+
+    private val hints = HashMap<String, (String) -> List<Hint>>()
+    private val servers = HashMap<String, CommandNode<*>?>()
+
+    /** Tab offers what [find] gives for the text behind the command [word]. The server still gets it as you write it. */
+    fun hint(scope: Scope, word: String, find: (String) -> List<Hint>) {
+        hints[word] = find
+        hint(word)
+        scope.onStop {
+            hints -= word
+            if (word in servers) put(word, servers.remove(word))
+        }
+        Incoming.packet.listen(scope) {
+            if (it is ClientboundCommandsPacket) {
+                servers -= word
+                hint(word)
+            }
+        }
+    }
+
+    private fun hint(word: String) {
+        val old = root()?.getChild(word)
+        val what = RequiredArgumentBuilder
+            .argument<ClientSuggestionProvider, String>("what", StringArgumentType.greedyString())
+            .suggests { _, builder ->
+                for (hint in hints[word]?.invoke(builder.remaining).orEmpty()) {
+                    builder.suggest(hint.text, hint.note?.let(Component::literal))
+                }
+                builder.buildFuture()
+            }.executes { 0 }
+        put(
+            word,
+            LiteralArgumentBuilder
+                .literal<ClientSuggestionProvider>(word)
+                .executes { 0 }
+                .then(what)
+                .build(),
+        )
+        servers[word] = old
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun put(word: String, node: CommandNode<*>?) {
+        val root = root() ?: return
+        root as CommandsAccessor
+        root.`geode$children`().remove(word)
+        root.`geode$literals`().remove(word)
+        if (node != null) root.addChild(node as CommandNode<ClientSuggestionProvider>)
     }
 
     /** Whether the server has a command with this name, which a short word would hide. */

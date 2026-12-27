@@ -1,5 +1,6 @@
 package dev.omega24.geode.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.omega24.geode.game.Look;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
@@ -15,5 +16,14 @@ abstract class SoundsMixin {
         if (Look.INSTANCE.mutes(sound)) {
             info.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
         }
+    }
+
+    /** At the start, and again while a sound goes on. */
+    @ModifyExpressionValue(
+            method = {"play", "calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getVolume()F"))
+    private float geode$quieter(
+            float volume, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) SoundInstance sound) {
+        return volume * Look.INSTANCE.loudness(sound);
     }
 }

@@ -19,6 +19,7 @@ object Look {
     private val REAL_TIME = { -1L }
     private val YES = { true }
     private val ONE = { 1f }
+    private val AS_IT_IS: (String) -> Float = { 1f }
     private val NOTHING: (Any) -> Boolean = { false }
     private val NO_COLOR: (Entity) -> Int = { 0 }
     private val STAY: (Vec3) -> Vec3 = { it }
@@ -49,8 +50,8 @@ object Look {
     var hidesEntity: (Entity) -> Boolean = NOTHING
     var hidesParticle: (String) -> Boolean = NOTHING
 
-    /** The name of the sound, such as `entity.phantom.ambient`. */
-    var mutes: (String) -> Boolean = NOTHING
+    /** How loud a sound such as `entity.phantom.ambient` is: 0 is silent, 1 is as the game has it. */
+    var loudness: (String) -> Float = AS_IT_IS
 
     /** An outline around the entity in this colour; 0 for none. */
     var glow: (Entity) -> Int = NO_COLOR
@@ -124,6 +125,8 @@ object Look {
         lastSounds.remove(name)
         lastSounds += name
         if (lastSounds.size > 12) lastSounds.remove(lastSounds.first())
-        return mutes(name)
+        return loudness(name) <= 0
     }
+
+    fun loudness(sound: SoundInstance) = if (Boards.place.inSkyBlock) loudness(sound.identifier.path) else 1f
 }

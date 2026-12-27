@@ -7,6 +7,7 @@ import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.world.item.Items
 
 /** The wheel learns pets and loadouts from their menus, marks your pick there, and the keys screen takes new keys. */
@@ -125,11 +126,38 @@ class WheelTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
+    /** The server of the test has no `/warp`, and its own `/time` must stay as it is. */
+    private fun completes(context: ClientGameTestContext) {
+        fun offers(line: String) = context.computeOnClient<List<String>?, RuntimeException> { game ->
+            val connection = checkNotNull(game.connection)
+            connection.commands
+                .getCompletionSuggestions(connection.commands.parse(line, connection.suggestionsProvider))
+                .getNow(null)
+                ?.list
+                ?.map { it.text }
+        }
+        check(offers("warp hollows") == listOf("crystals")) { "Tab offers ${offers("warp hollows")}" }
+        check(offers("joindungeon m7") == listOf("MASTER_CATACOMBS_FLOOR_SEVEN")) {
+            "Tab offers ${offers("joindungeon m7")}"
+        }
+        context.setScreen { ChatScreen("/warp ", false) }
+        context.input.typeChars("d")
+        context.waitTicks(4)
+        context.takeScreenshot("keys-tab")
+        context.setScreen { null }
+        run(context, "keys off")
+        context.waitTicks(2)
+        check(offers("warp hollows").isNullOrEmpty()) { "Without the module Tab still offers places" }
+        run(context, "keys on")
+        context.waitTicks(2)
+    }
+
     private fun keys(context: ClientGameTestContext) {
         run(context, "hotkey add c /craft")
         run(context, "hotkey add alt+e /ec")
         run(context, "hotkey add q /pets")
         run(context, "short add h /warp hub")
+        completes(context)
         context.setScreen {
             checkNotNull(
                 Modules

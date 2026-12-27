@@ -10,20 +10,23 @@ import dev.omega24.geode.game.Look.look
 
 class Main : Module() {
     override val page = Page.ALERTS
-    override val title = "Mute sounds"
-    override val help = "Mutes single sounds. /geode last-sounds names what you just heard"
+    override val title = "Sounds"
+    override val help = "Mutes sounds or makes them quieter. /geode last-sounds names what you just heard"
 
     override fun Scope.start() {
-        val foraging by switch("foraging", "Mute phantoms on foraging islands", false)
-        var muted = emptyList<String>()
-
-        fun read(text: String) {
-            muted = text.split(',').map { it.trim().removePrefix("minecraft:") }.filter { it.isNotEmpty() }
+        val foraging by switch("foraging", "Mute phantoms and breaking trees on foraging islands", false)
+        var list = Loudness("")
+        val text by setting(
+            "muted",
+            "Mute these or give them a loudness: entity.phantom, block.anvil.land 30%",
+            "",
+            Kind.Text,
+        ) {
+            list = Loudness(it)
         }
-        val list by setting("muted", "Mute these, with commas between", "", Kind.Text, ::read)
-        read(list)
-        look(Look::mutes) { name: String ->
-            name in muted || (foraging && name.startsWith("entity.phantom") && Boards.place.island in FORESTS)
+        list = Loudness(text)
+        look(Look::loudness) { name: String ->
+            if (foraging && Boards.place.island in FORESTS && NOISE.any(name::startsWith)) 0f else list.of(name)
         }
         command("last-sounds", "names of the sounds you just heard") {
             Look.lastSounds
@@ -35,6 +38,9 @@ class Main : Module() {
     }
 
     private companion object {
-        val FORESTS = setOf("The Park", "Moonglade Marsh")
+        val FORESTS = setOf("The Park", "Moonglade Marsh", "Torrhus Canyon")
+
+        // The falling tree is the sound of a creaking (SkyHanni, MuteTreeSounds).
+        val NOISE = listOf("entity.phantom.", "entity.creaking.death")
     }
 }

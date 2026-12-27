@@ -28,6 +28,19 @@ class MiningTest {
     }
 
     @Test
+    fun `how lucky you are`() {
+        // Two coins, one head: a quarter has none, a quarter has both.
+        assertEquals(.25 to .25, Chance(.5).luck(2, 1))
+        // 150% is one for sure, and half of all tries give two.
+        assertEquals(.25 to .25, Chance(1.5).luck(2, 3))
+        // 100,000 tries with one drop: far too unlikely for a plain product.
+        assertEquals(1.0, Chance(1 / 50.0).luck(100_000, 1).second, 1e-9)
+        val answer = Chance.answer("1/500 Ghost meter 50% got 2") { if (it == "ghost") 500 else null }!!.lines()
+        assertEquals("§f0.4% §7for each try", answer[0])
+        assertEquals("§7With §f2§7: §a40.546% §7have fewer, §c32.332% §7have more", answer[2])
+    }
+
+    @Test
     fun `the riddles of the Dwarven Mines`() {
         assertEquals(BlockPos(182, 195, 138), Arrows.read("[NPC] Puzzler: ◀▲◀▲▲▶▶◀▲▼"))
         assertNull(Arrows.read("[NPC] Puzzler: ▲▲"))

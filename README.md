@@ -28,7 +28,10 @@ Early work. What runs now:
 - **Keys**: hold G for a small wheel, move the mouse a little, let go: sacks, storage, pets, loadouts, warps. Any key, or
   Alt and a key, can send a command, and `/h` can stand for `/warp hub`. One press is always one command.
 - **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs, a line or a flat colour on
-  the mobs you hunt while you can see them, block outline and where an etherwarp goes.
+  the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
+  builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
+  when you can see them, and your slayer boss a bar with its health and time.
+- **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 
 ## Modules that swap while you play
@@ -119,6 +122,8 @@ downloads while you play. NPC prices come from Hypixel's public item list. Wiki 
 Much of Geode is ported from other open mods, and the file that has it says so:
 [Skyblocker](https://github.com/SkyblockerMod/Skyblocker) (LGPL-3.0),
 [SkyHanni](https://github.com/hannibal002/SkyHanni) (LGPL-2.1),
+[NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates) (LGPL-3.0),
+[Firmament](https://github.com/FirmamentMC/Firmament) (GPL-3.0),
 [CommandKeys](https://github.com/TerminalMC/CommandKeys) (Apache-2.0),
 [SkyblockAddons](https://github.com/Fix3dll/SkyblockAddons) (LGPL-3.0),
 [Odin](https://github.com/odtheking/Odin) (BSD-3-Clause) and

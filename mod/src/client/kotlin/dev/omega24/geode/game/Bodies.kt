@@ -24,7 +24,8 @@ object Bodies {
         set(new) {
             if (new == field) return
             field = new
-            plain.values.filterNotNull().forEach(Minecraft.getInstance().textureManager::release)
+            // Modules start before the game has textures; then there is nothing to give back.
+            plain.values.filterNotNull().forEach { Minecraft.getInstance().textureManager.release(it) }
             plain.clear()
         }
 

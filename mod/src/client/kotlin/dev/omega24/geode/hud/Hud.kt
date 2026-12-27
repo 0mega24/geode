@@ -112,6 +112,9 @@ class Canvas(
         graphics.pose().popMatrix()
     }
 
+    /** A flat area with its corners taken off, such as a slot. */
+    fun spot(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.spot(x, y, width, height, color)
+
     /** The one tile: flat, with a thin edge. Its corners are cut in [cut] steps. */
     fun tile(
         width: Int,
@@ -119,7 +122,7 @@ class Canvas(
         fill: Int = Theme.card,
         edge: Int = Theme.cardEdge,
         lowEdge: Int = edge,
-        cut: Int = 2,
+        cut: Int = 3,
     ) {
         for (y in 1 until cut) {
             val x = cut - y
@@ -144,10 +147,17 @@ class Canvas(
     fun meter(x: Int, y: Int, width: Int, share: Float, color: Int) {
         // A bit thicker than one game pixel, so it is counted in screen pixels.
         at(x.toFloat(), y.toFloat(), 1f / guiScale) {
-            fill(0, 0, width * guiScale, guiScale + 1, Theme.meter)
-            fill(0, 0, (width * guiScale * share).toInt(), guiScale + 1, color)
+            spot(0, 0, width * guiScale, guiScale + 1, Theme.meter)
+            val full = (width * guiScale * share).toInt()
+            if (full > 2) spot(0, 0, full, guiScale + 1, color)
         }
     }
+}
+
+fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
+    fill(x + 1, y, x + width - 1, y + 1, color)
+    fill(x, y + 1, x + width, y + height - 1, color)
+    fill(x + 1, y + height - 1, x + width - 1, y + height, color)
 }
 
 object Hud {

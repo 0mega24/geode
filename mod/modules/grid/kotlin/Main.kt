@@ -3,12 +3,14 @@ package dev.omega24.geode.module.grid
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Wiggle
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
@@ -26,7 +28,9 @@ class Main : Module() {
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
-        show(Grid())
+        val grid = Grid()
+        Incoming.used.listen(grid.wiggle::start)
+        show(grid)
     }
 }
 
@@ -46,6 +50,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val size = Spring(OTHER_SCALE)
     }
 
+    val wiggle = Wiggle()
     private val slots = List(36) { Slot() }
     private val frame = Spring(-1f, stiffness = 700f, damping = 38f)
 
@@ -92,8 +97,8 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
     }
 
     private fun Canvas.back(slot: Slot, x: Int, y: Int) {
-        fill(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
-        slot.rarity?.let { fill(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
+        spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
+        slot.rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
     }
 
     private fun Canvas.item(player: LocalPlayer, index: Int, cell: Int) {
@@ -105,7 +110,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val size = slot.size.value
         at(x + SLOT_WIDTH / 2f, y + SLOT_HEIGHT / 2f, size) {
             // Leans into the movement and comes to rest with it.
-            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN))
+            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN) + wiggle.angle(index))
             graphics.pose().translate(-8f, -8f)
             graphics.item(player, stack, 0, 0, index)
             if (stack.isBarVisible) {

@@ -1,9 +1,11 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
@@ -36,9 +38,18 @@ object Chats {
                     }.let { !it.isHidden }
             }
         }
+        ClientSendMessageEvents.MODIFY_COMMAND.register { line -> rewrite(line) }
         ClientReceiveMessageEvents.MODIFY_GAME.register { text, isOverlay ->
             last?.takeIf { !isOverlay && it.text === text }?.shown ?: text
         }
+    }
+
+    private var rewrite: (String) -> String = { it }
+
+    /** Changes a command, without its `/`, before it goes to the server. */
+    fun command(scope: Scope, change: (String) -> String) {
+        rewrite = change
+        scope.onStop { rewrite = { it } }
     }
 
     /** A line that only you see. */

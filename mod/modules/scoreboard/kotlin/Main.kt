@@ -18,6 +18,7 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import dev.omega24.geode.core.Kind as SettingKind
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
 class Main : Module() {
@@ -26,7 +27,8 @@ class Main : Module() {
     override val help = "Island, powder, commissions and quests at the left"
 
     override fun Scope.start() {
-        val board = Board()
+        val lines by setting("lines", "Most lines", 18, SettingKind.Number(6..40))
+        val board = Board { lines }
         hide(VanillaHudElements.SCOREBOARD)
         Stats.sidebarRead.listen { board.changed() }
         Stats.tabRead.listen { board.changed() }
@@ -36,7 +38,7 @@ class Main : Module() {
     }
 }
 
-private class Board : HudPart("scoreboard", Zone.LEFT, 0) {
+private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LEFT, 0) {
     override val hasCard get() = true
     override val width get() = refresh().width + 2 * SIDE
     override val height get() = refresh().height + 2 * TOP - 3
@@ -64,16 +66,32 @@ private class Board : HudPart("scoreboard", Zone.LEFT, 0) {
         val group = mutableListOf<Row>()
         for (line in Stats.sidebar) {
             if (line.kind == Kind.BLANK) {
-                groups += group.toList()
+                groups += short(group)
                 group.clear()
             } else if (line.kind !in NEVER && !Sidebars.isOwned(line.kind) && Cards.powder(line.text) == null) {
                 group += if (": " in line.text) Row.of(line.text) else Row(line.text.trim())
             }
         }
-        groups += group
+        groups += short(group)
         groups += PINNED[island].orEmpty().mapNotNull { pinned(tab, it) }
-        return groups.filter { it.isNotEmpty() }.flatMap { listOf(Row.SPACE) + it }.drop(1)
+        val rows = groups.filter { it.isNotEmpty() }.flatMap { listOf(Row.SPACE) + it }.drop(1)
+        val hidden = rows.count { it !== Row.SPACE } - most()
+        if (hidden <= 0) return rows
+        // The last blocks are what the tab list has too.
+        var left = most()
+        val shown = rows.takeWhile { it === Row.SPACE || left-- > 0 }.dropLastWhile { it === Row.SPACE }
+        return shown + Row("§8$hidden more in the tab list")
     }
+
+    /** `Slayer Quest`, the boss and how far it is, in one line. */
+    private fun short(group: List<Row>) =
+        if (group.size == 3 &&
+            group[0].left.endsWith("Slayer Quest")
+        ) {
+            listOf(Row(group[1].left, group[2].left))
+        } else {
+            group.toList()
+        }
 
     /** The island in its own colour, how full the lobby is, and what goes on there. */
     private fun header(tab: TabList, island: String): List<Row> {

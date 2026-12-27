@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.spot
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
@@ -43,7 +44,7 @@ class Main : Module() {
             if (!rarity || slot.item.isEmpty) return@listen
             look(slot.item, view.menu).rarity?.let {
                 val color = ARGB.color(strength * 255 / 100, it.color)
-                view.graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, color)
+                view.graphics.spot(slot.x, slot.y, 16, 16, color)
             }
         }
         Menus.overItem.listen { view ->

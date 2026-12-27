@@ -1,5 +1,7 @@
 package dev.omega24.geode.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.omega24.geode.game.Menus;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,13 +24,18 @@ abstract class MenuMixin {
     @Shadow @Final protected AbstractContainerMenu menu;
     @Shadow protected @Nullable Slot hoveredSlot;
 
-    @Inject(method = "extractSlot", at = @At("HEAD"))
-    private void geode$behind(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo info) {
+    @WrapMethod(method = "extractSlot")
+    private void geode$slot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, Operation<Void> draw) {
         Menus.INSTANCE.drawBehind(graphics, slot);
-    }
-
-    @Inject(method = "extractSlot", at = @At("TAIL"))
-    private void geode$over(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo info) {
+        float angle = Menus.INSTANCE.angle(slot);
+        if (angle != 0) {
+            graphics.pose().pushMatrix();
+            graphics.pose().rotateAbout(angle, slot.x + 8, slot.y + 8);
+        }
+        draw.call(graphics, slot, mouseX, mouseY);
+        if (angle != 0) {
+            graphics.pose().popMatrix();
+        }
         Menus.INSTANCE.drawOver(graphics, slot);
     }
 

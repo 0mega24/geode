@@ -1,0 +1,97 @@
+package dev.omega24.geode.module.mobs
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Look.look
+import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.ExperienceOrb
+import net.minecraft.world.entity.LightningBolt
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.item.FallingBlockEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.projectile.FishingHook
+
+/** After HidePlayers and RenderOptimizer of Odin (BSD-3-Clause). Hidden things are still there and can be hit. */
+class Main : Module() {
+    override val page = Page.LOOK
+    override val title = "Mobs and players"
+    override val help = "Takes away what is in your view: players around NPCs, other fishing rods, dying mobs"
+    override val onByDefault get() = false
+
+    override fun Scope.start() {
+        val nearNpcs by switch("nearNpcs", "Hide players who stand at an NPC")
+        val near by setting("near", "Hide players closer than", 0, Kind.Number(0..32, unit = " blocks"))
+        val rods by switch("rods", "Hide the bobbers of others")
+        val dying by switch("dying", "Hide dying mobs", false)
+        val lightning by switch("lightning", "Hide lightning")
+        val orbs by switch("orbs", "Hide experience orbs", false)
+        val blocks by switch("blocks", "Hide falling blocks", false)
+        var atNpcs = emptySet<Int>()
+        var ticks = 0
+        Incoming.tick.listen { game ->
+            if (++ticks % 10 != 0) return@listen
+            val people = if (nearNpcs) game.level?.players().orEmpty() else emptyList()
+            val npcs = people.filter { it.uuid.version() == NPC }
+            atNpcs = if (npcs.isEmpty()) {
+                emptySet()
+            } else {
+                people
+                    .filter { isOther(it) && npcs.any { npc -> npc.distanceToSqr(it) < AT_NPC } }
+                    .mapTo(HashSet()) { it.id }
+            }
+        }
+        look(Look::hidesEntity) { entity: Entity ->
+            when (entity) {
+                is Player -> {
+                    val isInTheWay = entity.id in atNpcs || isWithin(entity, near)
+                    (isInTheWay && isOther(entity)) || (dying && entity.deathTime > 0 && isNotMe(entity))
+                }
+
+                is FishingHook -> {
+                    rods && entity.playerOwner?.let(::isNotMe) == true
+                }
+
+                is LivingEntity -> {
+                    dying && entity.deathTime > 0
+                }
+
+                is LightningBolt -> {
+                    lightning
+                }
+
+                is ExperienceOrb -> {
+                    orbs
+                }
+
+                is FallingBlockEntity -> {
+                    blocks
+                }
+
+                else -> {
+                    false
+                }
+            }
+        }
+    }
+
+    private fun isNotMe(player: Player) = player !== Minecraft.getInstance().player
+
+    /** Real players have a random id; NPCs and mobs made of players do not. */
+    private fun isOther(player: Player) = isNotMe(player) && player.uuid.version() == REAL
+
+    private fun isWithin(player: Player, blocks: Int): Boolean {
+        val me = Minecraft.getInstance().player ?: return false
+        return blocks > 0 && player.distanceToSqr(me) < blocks * blocks
+    }
+
+    private companion object {
+        const val REAL = 4
+        const val NPC = 2
+        const val AT_NPC = 4.0
+    }
+}

@@ -29,7 +29,7 @@ object Cards {
             "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull(::powder)
             "Pet" -> pet(section)
             "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
-            else -> listOf(head(section.title, section.value)) + section.lines.map(Row::of)
+            else -> listOf(head(section.title, section.value)) + Row.merge(section.lines.map(Row::of))
         }
 
     fun commissions(tab: TabList): List<Row> {
@@ -39,7 +39,12 @@ object Cards {
         return listOf(head("Commissions", "${done.size} of ${all.size}")) +
             open.map {
                 val percent = "%.1f".format(it.percent).removeSuffix(".0")
-                Row("§f${it.name}", "§f$percent%", Row.LINE + 5, meter = it.percent / 100)
+                if (it.percent <= 0) {
+                    // An empty line would only take room.
+                    Row("§f${it.name}", "§70%")
+                } else {
+                    Row("§f${it.name}", "§f$percent%", Row.LINE + 5, meter = it.percent / 100)
+                }
             } +
             done.map { Row("§f${it.name}", "§adone") }
     }

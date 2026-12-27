@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.Amount
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.ManaGuess
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
@@ -19,8 +20,11 @@ import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.lighter
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.Minecraft
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.util.ARGB
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
@@ -46,7 +50,10 @@ class Main : Module() {
             bars.read(it)
             skill.read(it)
         }
-        Incoming.tick.listen { skill.tick() }
+        Incoming.tick.listen {
+            bars.tick(it.player)
+            skill.tick()
+        }
         show(bars)
         show(skill)
     }
@@ -60,12 +67,42 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
 
     private val health = Bar(Icon.HEART) { Theme.health }
     private val mana = Bar(Icon.DROP) { Theme.mana }
+    private val guess = ManaGuess()
     private var defense = ""
 
+    // What Hypixel said last, and the health that the game had then.
+    private var said: Amount? = null
+    private var saidAt = 0f
+
     fun read(bar: ActionBar) {
-        bar.health?.let { health.set(it, "%,d".format(it.now)) }
-        bar.mana?.let { mana.set(it, "%,d/%,d".format(it.now, it.max)) }
+        bar.health?.let {
+            said = it
+            saidAt = Minecraft.getInstance().player?.health ?: 0f
+            showHealth(it)
+        }
+        guess.read(bar, System.currentTimeMillis())
+        showMana()
         bar.defense?.let { defense = "%,d".format(it) }
+    }
+
+    /** The action bar comes twice a second at best, and not always with everything. */
+    fun tick(player: LocalPlayer?) {
+        guess.tick(System.currentTimeMillis())
+        if (guess.isGuess) showMana()
+        val said = said ?: return
+        if (player == null || player.maxHealth <= 0) return
+        val change = (player.health - saidAt) / player.maxHealth * said.max
+        showHealth(said.copy(now = (said.now + change).roundToInt().coerceAtLeast(0)))
+    }
+
+    private fun showHealth(new: Amount) {
+        if (new != health.amount) health.set(new, "%,d".format(new.now))
+    }
+
+    private fun showMana() {
+        val new = guess.amount ?: return
+        val sign = if (guess.isGuess && new.now < new.max) "~" else ""
+        mana.set(new, "$sign%,d/%,d".format(new.now, new.max))
     }
 
     override fun Canvas.draw() {

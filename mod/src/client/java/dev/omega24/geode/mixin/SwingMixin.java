@@ -1,0 +1,17 @@
+package dev.omega24.geode.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.omega24.geode.game.Look;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(LivingEntity.class)
+abstract class SwingMixin {
+    @ModifyReturnValue(method = "getModifiedSwingDuration", at = @At("RETURN"))
+    private int geode$swing(int ticks) {
+        Look.Hand look = Look.INSTANCE.getHand();
+        return look != null && look.getSwingTicks() > 0 && (Object) this instanceof LocalPlayer ? look.getSwingTicks() : ticks;
+    }
+}

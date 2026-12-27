@@ -177,7 +177,7 @@ class SettingsScreen :
         fill(knob + 3, y + 3, 2, 2, if (on) Theme.defense else darker(Theme.dark))
     }
 
-    override fun reaches(spot: Spot, y: Int) = spot.x < listX || y < bottom - 4
+    override fun reaches(x: Int, y: Int) = x < listX || y < bottom - 4
 
     /** Escape takes the key away. */
     override fun keyPressed(event: KeyEvent): Boolean {

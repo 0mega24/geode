@@ -10,13 +10,20 @@ import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
+import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** One thing of a menu in words. The texts have `§` colours. */
-class Entry(val title: String, val details: List<String>, val share: Float?, val state: State?) {
+class Entry(
+    val title: String,
+    val details: List<String>,
+    val share: Float?,
+    val state: State?,
+    val rewards: List<String> = emptyList(),
+) {
     val note get() = when {
         state == State.CLAIM -> "§6claim"
         state == State.DONE -> "§adone"
@@ -42,7 +49,10 @@ class Entry(val title: String, val details: List<String>, val share: Float?, val
             if (first == 0 || first >= bar || !COMMISSION.matches(name.replace(CODES, ""))) {
                 return Entry(name, lore, share, state)
             }
-            return Entry(lore[first], lore.subList(first + 1, bar).dropLastWhile(String::isBlank), share, state)
+            val from = plain.indexOf("Rewards").takeIf { it in first + 1 until bar } ?: bar
+            val rewards = lore.subList(from, bar).drop(1).takeWhile { it.isNotBlank() }
+            val rest = lore.subList(first + 1, from) + lore.subList(from, bar).drop(1 + rewards.size)
+            return Entry(lore[first], rest.dropLastWhile(String::isBlank), share, state, rewards)
         }
 
         fun of(stack: ItemStack) =
@@ -58,18 +68,27 @@ class Entry(val title: String, val details: List<String>, val share: Float?, val
 }
 
 /**
- * A menu in which you read and click: a list, and beside it the whole text of the thing under the mouse. All of a row
- * takes the click. What waits for you comes first; the last row of the chest becomes the buttons at the bottom.
+ * A menu in which you read and click: a list, and if you want the whole text of the thing under the mouse beside it.
+ * All of a row takes the click. What waits for you comes first; the last row of the chest becomes the buttons at the
+ * bottom. Nothing of the chest is left out.
  */
 class Lines private constructor(
     screen: GeodeMenu,
+    private val kind: String,
     private val rows: List<Line>,
     private val buttons: List<Line>,
 ) : Plan(screen) {
-    private class Line(val slot: Int, val stack: ItemStack) {
+    private class Line(val slot: Int, val stack: ItemStack, hasRewards: Boolean) {
         val entry = Entry.of(stack)
         val picture = ItemPicture()
-        val text = entry.details.map(Theme::paint)
+        private val rewards = if (hasRewards &&
+            entry.rewards.isNotEmpty()
+        ) {
+            listOf("", REWARDS) + entry.rewards
+        } else {
+            null
+        }
+        val text = (entry.details + rewards.orEmpty()).map(Theme::paint)
         lateinit var tile: Tile
         var row: Rows? = null
 
@@ -85,7 +104,7 @@ class Lines private constructor(
     private val head = screen
         .stack(TITLE_SLOT)
         .takeIf { stack -> !stack.isEmpty && !GeodeMenu.isFiller(stack) && rows.none { it.slot == TITLE_SLOT } }
-        ?.let { Line(TITLE_SLOT, it) }
+        ?.let { Line(TITLE_SLOT, it, false) }
     private val all = rows + buttons + listOfNotNull(head)
     private val hasIcons = rows.size == 1 || rows.distinctBy { it.stack.item }.size > 1
     private val columns = if (rows.size > LONG) 2 else 1
@@ -93,16 +112,25 @@ class Lines private constructor(
     private val pitch = if (rows.any { it.entry.share != null }) HIGH else LOW
     private val rowWidth = if (columns == 2) NARROW else WIDE
     private val listWidth = columns * (rowWidth + GAP) - GAP
+    private val hasDetails = screen.style.hasDetails(kind)
     private val textWidth = ceil(all.maxOf { it.wish() } * small).toInt().coerceIn(LEAST, MOST)
     private val textX = PAD + listWidth + 2 * PAD
-    private val bodyHeight =
-        maxOf(perColumn * pitch - GAP, HEAD + ceil(all.maxOf { it.text.size } * LINE * small).toInt())
+    private val listHeight = perColumn * pitch - GAP
+    private val bodyHeight = if (hasDetails) {
+        maxOf(listHeight, HEAD + ceil(all.maxOf { it.text.size } * LINE * small).toInt())
             .coerceAtMost(screen.height - EDGE)
+    } else {
+        listHeight
+    }
     private var shown = head ?: rows.first()
 
     override val isWhole get() = true
-    override val width = textX + textWidth + PAD
-    override val height = TOP + bodyHeight + PAD + if (buttons.isEmpty()) 0 else BUTTON + PAD - 2
+    override val saysAll get() = hasDetails
+    override val width = if (hasDetails) textX + textWidth + PAD else listWidth + 2 * PAD
+    private val cells = flow(buttons.map { font.width(label(it)) + ICON + 6 }, width - 2 * PAD, GAP)
+    private val buttonLines = (cells.lastOrNull()?.line ?: -1) + 1
+    override val height =
+        TOP + bodyHeight + PAD + if (buttons.isEmpty()) 0 else buttonLines * (BUTTON + GAP) - GAP + PAD - 2
 
     override fun place(move: (Int, Int, Int) -> Unit) {
         rows.forEachIndexed { i, line ->
@@ -113,17 +141,13 @@ class Lines private constructor(
             val note = if (columns == 2 && line.entry.state != State.CLAIM) "" else line.entry.note
             line.row = Rows(listOf(Row(line.entry.title, note)), rowWidth - icon - 5)
         }
-        // Many buttons share the width of the menu; a long name is cut then.
-        val wishes = buttons.map { font.width(label(it)) + ICON + 6 }
-        val room = width - 2 * PAD - GAP * (buttons.size - 1)
-        val part = minOf(1f, room / wishes.sum().coerceAtLeast(1).toFloat())
-        var x = PAD
-        buttons.forEachIndexed { i, line ->
-            val wide = (wishes[i] * part).toInt()
-            line.put(Tile(x + 2, 0, x, height - PAD - BUTTON, wide, BUTTON), move)
-            line.row = Rows(listOf(Row("§7${label(line)}")), wide - ICON - 3)
-            x += wide + GAP
+        buttons.zip(cells).forEach { (line, cell) ->
+            val y = TOP + bodyHeight + PAD - 2 + cell.line * (BUTTON + GAP)
+            line.put(Tile(PAD + cell.x + 2, 0, PAD + cell.x, y, cell.width, BUTTON), move)
+            line.row = Rows(listOf(Row("§7${label(line)}")), cell.width - ICON - 3)
         }
+        // It tells about the menu, so the title stands for it.
+        head?.put(Tile(PAD, 0, PAD - 3, 3, font.width(screen.name) + 6, 14), move)
     }
 
     /** The place of the picture only tells the menu which row a slot belongs to. */
@@ -143,14 +167,35 @@ class Lines private constructor(
 
     override fun Canvas.draw() {
         tile(width, height, Theme.panel)
+        head?.tile?.takeIf(screen::isOver)?.let { spot(it.x, it.y, it.width, it.height, Theme.cardEdge) }
         text(screen.name, PAD, PAD)
         val waiting = rows.count { it.entry.state == State.CLAIM }
-        if (waiting > 0) textRight(Theme.paint("§6$waiting to claim"), PAD + listWidth, PAD)
-        all.firstOrNull { it !== head && screen.isOver(it.tile) }?.let { shown = it }
+        val end = if (hasDetails) PAD + listWidth else width - PAD - SWITCH - 5
+        if (waiting > 0) textRight(Theme.paint("§6$waiting to claim"), end, PAD)
+        switch()
         for (line in rows) row(line)
         for (line in buttons) button(line)
+        if (!hasDetails) return
+        all.firstOrNull { screen.isOver(it.tile) }?.let { shown = it }
         fill(textX - PAD, TOP, 1, bodyHeight, Theme.cardEdge)
         details(shown)
+    }
+
+    /** A small window with a part at its side, which is what it turns on and off for this kind of menu. */
+    private fun Canvas.switch() {
+        val (x, y) = width - PAD - SWITCH to PAD - 1
+        val isOver = screen.over(screen.left + x - 2, screen.top + y - 2, SWITCH + 4, SWITCH + 2)
+        val color = if (isOver) Theme.selectedTop else Theme.quiet
+        fill(x, y, SWITCH, 1, color)
+        fill(x, y + 8, SWITCH, 1, color)
+        fill(x, y + 1, 1, 7, color)
+        fill(x + SWITCH - 1, y + 1, 1, 7, color)
+        fill(x + 7, y + 1, if (hasDetails) SWITCH - 8 else 1, 7, color)
+        if (isOver) graphics.setTooltipForNextFrame(font, Component.literal(SAYS), screen.mouseX, screen.mouseY)
+        screen.spot(screen.left + x - 2, screen.top + y - 2, SWITCH + 4, SWITCH + 2) {
+            screen.style.turnDetails(kind)
+            screen.changed()
+        }
     }
 
     private fun Canvas.row(line: Line) = at(line.tile.x.toFloat(), line.tile.y.toFloat()) {
@@ -217,24 +262,39 @@ class Lines private constructor(
         private const val SMALL = 0.8f
         private const val LONG = 9
         private const val TITLE_SLOT = 4
+        private const val SWITCH = 11
+        private const val REWARDS = "§9Rewards"
+        private const val SAYS = "The whole text at the side"
 
-        private val TITLES = Regex(
-            """^(?:Commissions|Commission Milestones|Slayer|Quest Log|Quests & Chapters|Chapters|Claim Reward""" +
-                """|Collections|.+ Collections?|Your Skills|Dungeoneering|Crystal Nucleus Guide|Gifts - .+|.+ Rewards)$""",
-        )
+        /** Menus of one kind share what you chose for them. */
+        private val KINDS = listOf(
+            "Commissions" to "Commissions",
+            "Commission Milestones" to "Commission Milestones",
+            "Slayer" to "Slayer",
+            "Quests" to "Quest Log|Quests & Chapters|Chapters",
+            "Claim Reward" to "Claim Reward",
+            "Collections" to "Collections|.+ Collections?|.+ Rewards",
+            "Skills" to "Your Skills",
+            "Dungeoneering" to "Dungeoneering",
+            "Crystal Nucleus" to "Crystal Nucleus Guide",
+            "Gifts" to "Gifts - .+",
+        ).map { (kind, titles) -> kind to Regex(titles) }
 
         /** Null for menus that we do not know, or that have too much for a list. */
         fun of(screen: GeodeMenu): Lines? {
-            if (!TITLES.matches(screen.name)) return null
+            val kind = KINDS.firstOrNull { (_, titles) -> titles.matches(screen.name) }?.first ?: return null
             val slots = (0 until screen.size).filter { slot ->
                 val stack = screen.stack(slot)
                 !stack.isEmpty && !GeodeMenu.isFiller(stack) && stack.plainName != "Close"
             }
-            val (above, below) = slots.map { Line(it, screen.stack(it)) }.partition { it.slot < screen.size - 9 }
+            val (above, below) = slots
+                .map {
+                    Line(it, screen.stack(it), screen.style.hasRewards())
+                }.partition { it.slot < screen.size - 9 }
             // The thing at the top in the middle tells about the menu itself.
             val rows = above.filter { it.slot != TITLE_SLOT }.ifEmpty { above }
             if (rows.isEmpty() || rows.size > 2 * LONG) return null
-            return Lines(screen, rows.sortedByDescending { it.entry.state == State.CLAIM }, below)
+            return Lines(screen, kind, rows.sortedByDescending { it.entry.state == State.CLAIM }, below)
         }
     }
 }

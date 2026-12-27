@@ -35,8 +35,11 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     abstract fun Canvas.draw()
 
-    /** Whether it says by itself what the tooltip says, and draws its slots alone. */
+    /** Whether it draws its slots by itself. */
     open val isWhole get() = false
+
+    /** Whether it says by itself what the tooltip says. */
+    open val saysAll get() = false
 }
 
 /** Every slot where it was. */
@@ -142,7 +145,11 @@ class GeodeMenu(
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        if (!plan.isWhole) super.extractTooltip(graphics, mouseX, mouseY)
+        // Beside a list, so that it does not lie on the next rows.
+        if (!plan.saysAll) {
+            super
+                .extractTooltip(graphics, if (plan.isWhole) leftPos + plan.width - 6 else mouseX, mouseY)
+        }
     }
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {

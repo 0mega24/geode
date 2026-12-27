@@ -6,6 +6,7 @@ import dev.omega24.geode.game.plainName
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
@@ -106,6 +107,31 @@ class StyleTest : FabricClientGameTest {
         }
         fake.closeMenu()
         context.waitTicks(3)
+        claim(context, fake)
+    }
+
+    /** The rewards are told once the server has put the next commission in the place of the one you claimed. */
+    private fun claim(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun menu(vararg end: String) = fake.menu(
+            "Commissions",
+            mapOf(11 to item(Items.WRITABLE_BOOK, "", "§aCommission #1", "§7Tasks", "", "§9Titanium", *end)),
+            4,
+        )
+        val heard = mutableListOf<String>()
+        ClientReceiveMessageEvents.GAME.register { text, _ -> heard += text.string }
+        menu("§7Mine 10", "", "§9Rewards", "§7- §a1,000 Mithril Powder", "", "§eClick to claim rewards!")
+        context.waitTicks(3)
+        hover(context, 11)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+
+        fun told() = heard.count { "Titanium: 1,000 Mithril Powder" in it }
+        check(told() == 0) { "told before the server answered" }
+        menu("§7Mine 20", "", "§9Progress", "§b0%")
+        context.waitTicks(3)
+        check(told() == 1) { "the rewards were not told: $heard" }
+        fake.closeMenu()
+        context.waitTicks(3)
     }
 
     private fun bag(context: ClientGameTestContext) {
@@ -116,16 +142,16 @@ class StyleTest : FabricClientGameTest {
         speed(context, "INVENTORY", 0.6)
         val sent = mutableListOf<String>()
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
-        val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
-            val scale = game.window.guiScale
-            val top = (game.window.guiScaledHeight - 166) / 2 + 166 + 10
-            (game.window.guiScaledWidth / 2 - 76.0) * scale to top.toDouble() * scale
-        }
-        context.input.setCursorPos(x, y)
-        context.waitTicks(1)
+        // The second warp is below the second slot of the hotbar, the first button below the first one.
+        hover(context, 37, down = 33.0)
+        context.takeScreenshot("style-inventory-warp")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
-        check(sent == listOf("craft")) { "the button sent $sent" }
+        Thread.sleep(300)
+        hover(context, 36, down = 56.0)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(sent == listOf("warp hub", "craft")) { "the buttons sent $sent" }
         // The first slot of the bag: the real item must be in the hand after a click.
         hover(context, 9)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -158,14 +184,14 @@ class StyleTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { Commands.run("menu craft reset") }
     }
 
-    private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0) {
+    private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) {
         val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
             val at = screen.menu.slots[slot]
             val left = field(screen, "leftPos")
             val top = field(screen, "topPos")
             val scale = game.window.guiScale
-            (left + at.x + right) * scale to (top + at.y + 8.0) * scale
+            (left + at.x + right) * scale to (top + at.y + down) * scale
         }
         context.input.setCursorPos(x, y)
         context.waitTicks(2)

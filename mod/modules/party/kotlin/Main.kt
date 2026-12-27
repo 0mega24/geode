@@ -41,12 +41,17 @@ class Main : Module() {
             val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
             return if (Chats.send("/${COMMANDS.getValue(to)} ${Coordinates.write(at)}")) "" else "§cNot sent"
         }
-        command("coords", "sends where you are to the $to chat") { send() }
-        command("waypoints-clear", "takes the waypoints from chat away") {
+
+        fun clear(): String {
             shared = emptyList()
             Waypoints.clear()
-            "§7No waypoints"
+            return "§7No places from chat"
         }
+        command(
+            "coords",
+            "sends where you are to the $to chat; clear takes the places from chat away",
+            { if (it.isEmpty()) listOf("clear") else emptyList() },
+        ) { if (it == "clear") clear() else send() }
         Incoming.key.listen { if (it == key && Boards.place.inSkyBlock) send() }
         Incoming.world.listen { shared = emptyList() }
         Incoming.tick.listen { game ->

@@ -19,6 +19,7 @@ import net.minecraft.world.BossEvent.BossBarOverlay
 import net.minecraft.world.SimpleContainer
 import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.inventory.ChestMenu
+import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemLore
@@ -109,14 +110,14 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     fun closeMenu() = player { it.closeContainer() }
 
-    fun menu(title: String, items: Map<Int, ItemStack>) =
+    fun menu(title: String, items: Map<Int, ItemStack>, rows: Int = 6) =
         player {
-            val chest = SimpleContainer(54)
+            val chest = SimpleContainer(rows * 9)
             items.forEach(chest::setItem)
             it
                 .openMenu(
                     SimpleMenuProvider(
-                        { id, inventory, _ -> ChestMenu.sixRows(id, inventory, chest) },
+                        { id, inventory, _ -> ChestMenu(TYPES[rows - 1], id, inventory, chest, rows) },
                         Component.literal(title),
                     ),
                 )
@@ -140,6 +141,14 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     companion object {
         private const val SIDEBAR = "SBScoreboard"
+        private val TYPES = listOf(
+            MenuType.GENERIC_9x1,
+            MenuType.GENERIC_9x2,
+            MenuType.GENERIC_9x3,
+            MenuType.GENERIC_9x4,
+            MenuType.GENERIC_9x5,
+            MenuType.GENERIC_9x6,
+        )
 
         /** An item with the hidden data that Hypixel puts on it. */
         fun item(base: ItemLike, id: String, name: String, vararg lore: String, more: CompoundTag.() -> Unit = {}) =

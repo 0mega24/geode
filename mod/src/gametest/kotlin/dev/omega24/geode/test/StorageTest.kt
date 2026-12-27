@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 
 /** Pages are remembered for each profile, all stand on one screen, and the open one works as any menu. */
 class StorageTest : FabricClientGameTest {
@@ -39,15 +41,18 @@ class StorageTest : FabricClientGameTest {
             fake.menu("Storage", overview())
             context.waitTicks(3)
             context.takeScreenshot("storage-new")
-            check(context.on { Stock.shelves.size } == 7) { "not all pages of the storage menu are known" }
+            check(context.on { Stock.shelves.size } == 22) { "not all pages of the storage menu are known" }
 
-            for (page in 1..4) fake.menu("Ender Chest ($page/4)", page(page))
-            for (page in 1..2) fake.menu("Jumbo Backpack (Slot #$page)", page(page + 4))
+            for (page in 1..9) fake.menu("Ender Chest ($page/9)", page(page))
+            for (page in 1..13) {
+                val slots = page(page + 9).filterKeys { it < 9 + backpack(page) && (it < 9 || it % 5 != page % 5) }
+                fake.menu("${kind(page)} Backpack (Slot #$page)", slots, 1 + backpack(page) / 9)
+            }
             fake.menu("Large Gemstone Sack", mapOf(10 to sack("ruby"), 11 to sack("jade")))
             context.waitTicks(3)
             check(context.on { Sacks.count("ROUGH_RUBY_GEM") } == 12_480L) { "the sack was not read" }
 
-            fake.menu("Ender Chest (2/4)", page(2))
+            fake.menu("Ender Chest (2/9)", page(2))
             context.waitTicks(3)
             context.takeScreenshot("storage-page")
             speed(context)
@@ -67,10 +72,16 @@ class StorageTest : FabricClientGameTest {
 
             // A click on another page asks for it, once.
             sent.clear()
-            context.at(40, 45)
+            context.at(40, 70)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(2)
             check(sent == listOf("enderchest 1")) { "a click on the first page sent $sent" }
+
+            // The next page puts the cursor where it was. The test cannot see where: it holds the real mouse back.
+            context.setScreen { null }
+            fake.menu("Ender Chest (1/9)", page(1))
+            context.waitTicks(3)
+            check(context.on { Menus.keptCursor() } == null) { "the next page did not take the cursor over" }
 
             context.at(40, 18)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -88,13 +99,54 @@ class StorageTest : FabricClientGameTest {
             context.takeScreenshot("storage-anywhere")
             context.setScreen { null }
 
+            // In full size they do not fit, so they scroll.
+            context.runOnClient<RuntimeException> { Commands.run("storage pages full") }
+            fake.menu("Large Backpack (Slot #13)", page(22).filterKeys { it < 36 }, 4)
+            context.waitTicks(3)
+            context.takeScreenshot("storage-full")
+            context.runOnClient<RuntimeException> { Commands.run("storage pages fit") }
+            context.setScreen { null }
+
+            layout(context, fake)
+
             // Without the module the menu is Hypixel's.
             context.runOnClient<RuntimeException> { Modules.set("storage", false) }
-            fake.menu("Ender Chest (2/4)", page(2))
+            fake.menu("Ender Chest (2/9)", page(2))
             check(context.on { it.gui.screen()!!.javaClass == ContainerScreen::class.java })
             context.setScreen { null }
             context.runOnClient<RuntimeException> { Modules.set("storage", true) }
         }
+    }
+
+    /** Three pages under a name of your own, and one of them dragged to the front. */
+    private fun layout(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun press(x: Int, y: Int) {
+            context.at(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+        }
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        press(49, 37)
+        context.input.typeChars("Mining")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitTicks(2)
+        // The tenth in the list is the first backpack.
+        press(480, 154)
+        press(480, 55)
+        press(480, 55)
+        context.at(60, 230)
+        context.takeScreenshot("storage-arrange")
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.at(60, 80)
+        context.takeScreenshot("storage-drag")
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        press(425, 37)
+        context.takeScreenshot("storage-layout")
+        val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
+        check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
+        context.setScreen { null }
     }
 
     /** The pages of one profile are gone on the other one, and come back from the disk. */
@@ -160,16 +212,31 @@ class StorageTest : FabricClientGameTest {
         const val INVENTORY = 54
     }
 
+    /** As many slots as a real player has: some large ones, more small ones. */
+    private fun backpack(page: Int) = if (page <= 2) {
+        45
+    } else if (page <= 8) {
+        36
+    } else {
+        27
+    }
+
+    private fun kind(page: Int) = when (backpack(page)) {
+        45 -> "Jumbo"
+        36 -> "Greater"
+        else -> "Large"
+    }
+
     private fun overview() = buildMap {
-        for (page in 1..4) {
+        for (page in 1..9) {
             val lore = arrayOf("", "§7Also accessible via §e/enderchest $page", "", "§eLeft-click to open!")
             put(8 + page, FakeSkyBlock.item(Items.PAPER, "", "§aEnder Chest Page $page", *lore))
         }
-        for (page in 1..3) {
-            val lore = arrayOf("§6Jumbo Backpack", "§7This backpack has §a45 §7slots.")
+        for (page in 1..13) {
+            val lore = arrayOf("§6${kind(page)} Backpack", "§7This backpack has §a${backpack(page)} §7slots.")
             put(26 + page, FakeSkyBlock.item(Items.PLAYER_HEAD, "", "§aBackpack Slot $page", *lore))
         }
-        put(30, FakeSkyBlock.item(Items.GUNPOWDER, "", "§cLocked Backpack Slot 4", "§7Talk to Tia the Fairy"))
+        put(40, FakeSkyBlock.item(Items.GUNPOWDER, "", "§cLocked Backpack Slot 14", "§7Talk to Tia the Fairy"))
     }
 
     /** The buttons of Hypixel in the first row, and below them a mix that is the same in each run. */

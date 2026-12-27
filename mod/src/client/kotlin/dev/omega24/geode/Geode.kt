@@ -16,6 +16,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Gains
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
@@ -94,6 +95,7 @@ object Geode : ClientModInitializer {
         Mobs.start(core)
         Scenery.start()
         Gains.start(core)
+        Kills.start(core)
         Session.start(core)
         Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)

@@ -65,6 +65,23 @@ class GainsTest : FabricClientGameTest {
             fake.give(9, gem(31))
             val compared = run("session compare 0 0")
             check("Rubies" in compared && "§a+0%" in compared) { compared }
+
+            fun ghost() = listOf(
+                "summon zombie ~2 ~ ~4 {NoAI:1b,Silent:1b}",
+                "summon armor_stand ~2 ~1 ~4 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b," +
+                    "CustomName:\"[Lv250] Ghost 12k/1M❤\"}",
+            ).forEach { world.server.runCommand("execute at @p run $it") }
+            ghost()
+            context.waitTicks(10)
+            world.server.runCommand("kill @e[type=zombie]")
+            fake.actionBar("§c500/500❤     §3+44.6 Combat (52.76%)     §b100/100✎ Mana")
+            context.waitTicks(5)
+            ghost()
+            context.waitTicks(30)
+            // Somebody else's: no hit of yours, and no line about combat.
+            world.server.runCommand("kill @e[type=zombie]")
+            context.waitTicks(40)
+            check(run("kills") == "§fGhost §71") { run("kills") }
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))

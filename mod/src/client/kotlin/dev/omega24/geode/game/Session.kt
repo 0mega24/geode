@@ -55,18 +55,22 @@ object Session {
 
     /** Powder and skill XP, by name. */
     val points = Tally()
+
+    /** The mobs you killed, such as `Ghost kills`. */
+    val kills = Tally()
+    val all = listOf(items, coins, points, kills)
     val changed = Signal<Unit>()
 
     var isPaused = false
         set(new) {
             field = new
-            listOf(items, coins, points).forEach(Tally::rest)
+            all.forEach(Tally::rest)
         }
 
     private val last = HashMap<String, Double>()
 
     fun clear() {
-        listOf(items, coins, points).forEach(Tally::clear)
+        all.forEach(Tally::clear)
         changed.send(Unit)
     }
 
@@ -96,6 +100,7 @@ object Session {
                         ?.let { add(points, "${skill.name} XP", it) }
                 }
             }
+            Kills.killed.listen { add(kills, "$it kills", 1.0) }
             // Another profile or island may show other numbers.
             Incoming.world.listen { last.clear() }
         }

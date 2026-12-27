@@ -1,0 +1,70 @@
+package dev.omega24.geode
+
+import com.google.gson.JsonObject
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Settings
+import dev.omega24.geode.game.Words
+import dev.omega24.geode.module.backup.Copies
+import dev.omega24.geode.module.backup.Shared
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** A mistake here loses what somebody has set up. */
+class SharingTest {
+    @Test
+    fun `broken settings of a friend change nothing`() {
+        val file = createTempDirectory().resolve("settings.json")
+        val settings = Settings(file)
+        val size = settings.add("wheel.size", "Size", 5, Kind.Number(1..9))
+        settings.add("privacy.name", "Name", "Me", Kind.Text).value = "Somebody"
+        size.value = 7
+        val before = file.readText()
+        assertFalse("Somebody" in Shared.write(settings.all()))
+        for (text in listOf("", "{", "[]", """{"geode":2,"settings":{}}""", """{"geode":1,"settings":{"a":[1]}}""")) {
+            assertNull(Shared.read(text), text)
+        }
+        val wrong = Shared.read("""{"geode":1,"settings":{"wheel.size":70,"other":true}}""")!!
+        assertFalse(settings.replace(wrong))
+        assertEquals(before, file.readText())
+        val right = Shared.read("""{"geode":1,"settings":{"wheel.size":3,"other":true}}""")!!
+        assertTrue(settings.replace(right))
+        assertEquals(3, size.value)
+        // What this version does not know stays, for the module that comes later.
+        assertTrue("other" in file.readText())
+        assertTrue(settings.replace(JsonObject()))
+        assertEquals(5, size.value)
+    }
+
+    @Test
+    fun `old copies go, and nothing else does`() {
+        val home = createTempDirectory()
+        val config = home.resolve("config").createDirectories()
+        val folder = home.resolve("backups")
+        config.resolve("settings.json").writeText("""{"a":1}""")
+        folder.resolve("my own").createDirectories()
+        val copies = Copies(folder, mapOf("config" to config))
+        for (day in 1..4) copies.make("2026-01-0$day", 2)
+        assertEquals(listOf("2026-01-03", "2026-01-04"), copies.names())
+        assertTrue(folder.resolve("my own").exists())
+        assertEquals("1", copies.settings("2026-01-04")!!["a"].asString)
+        assertNull(copies.settings("../config"))
+    }
+
+    @Test
+    fun `only whole words are changed`() {
+        val scope = Scope("test")
+        Words.replace(scope) { mapOf("Gold" to "Player1", "m12AB" to "lobby")[it] }
+        assertEquals("§bPlayer1§f: Golden Gold_ore lobby", Words.change("§bGold§f: Golden Gold_ore m12AB"))
+        scope.stop()
+        assertEquals("Gold", Words.change("Gold"))
+    }
+}

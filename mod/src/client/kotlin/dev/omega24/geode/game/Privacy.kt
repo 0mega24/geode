@@ -27,8 +27,7 @@ class Privacy(ownName: String) {
         return level.isNotEmpty() || rank.isNotEmpty() || names.containsKey(name.lowercase())
     }
 
-    /** Learns names that stand behind a rank, such as in "[MVP+] Name found a chest". */
-    fun learn(line: String) = RANKED.findAll(line).forEach { online(it.groupValues[1]) }
+    fun learn(line: String) = ranked(line).forEach(::online)
 
     fun hide(text: String): String {
         if (text.length > 200 && BASE64.matches(text)) return hideSkin(text)
@@ -70,18 +69,27 @@ class Privacy(ownName: String) {
             "signature"
         }
 
-    private companion object {
+    companion object {
+        /** The names behind a rank or a level, such as in "[MVP+] Name found a chest". */
+        fun ranked(line: String) = RANKED.findAll(line).map { it.groupValues[1] }
+
+        fun isName(text: String) = NAME.matches(text)
+
+        fun isLobby(word: String) = LOBBY.matches(word)
+
         // A word may stand right behind an old colour code: in "§bName" the b is not part of the name.
-        const val START = """(?:(?<=§.)|(?<![\w§]))"""
-        val NAME = Regex("""\w{3,16}""")
-        val WORD = Regex("""$START\w{3,16}\b""")
-        val ID = Regex("""$START[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\b""")
-        val LOBBY = Regex("""$START(?:m|M|L|mini|mega)\d+[A-Z]{1,3}\b""")
-        val BASE64 = Regex("""[A-Za-z0-9+/]+=*""")
-        const val RANK = """\[(?:VIP|MVP|YOUTUBE|YT|ADMIN|GM|MOD|HELPER|OWNER|MOJANG|EVENTS|MCP|PIG|INNIT)\+*]"""
-        val RANKED = Regex("""(?:$RANK|\[\d{1,3}]) (?:\S )?(\w{3,16})\b""")
-        val CHANNEL =
+        private const val START = """(?:(?<=§.)|(?<![\w§]))"""
+        private val NAME = Regex("""\w{3,16}""")
+        private val WORD = Regex("""$START\w{3,16}\b""")
+        private val ID =
+            Regex("""$START[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\b""")
+        private val LOBBY = Regex("""$START(?:m|M|L|mini|mega)\d+[A-Z]{1,3}\b""")
+        private val BASE64 = Regex("""[A-Za-z0-9+/]+=*""")
+        private const val RANK =
+            """\[(?:VIP|MVP|YOUTUBE|YT|ADMIN|GM|MOD|HELPER|OWNER|MOJANG|EVENTS|MCP|PIG|INNIT)\+*]"""
+        private val RANKED = Regex("""(?:$RANK|\[\d{1,3}]) (?:\S )?(\w{3,16})\b""")
+        private val CHANNEL =
             Regex("""^(?:From|To) (?:$RANK )?\w{3,16}: |^(?:Party|P|Guild|G|Officer|O|Co-op|Friend|Staff) > """)
-        val SAID = Regex("""^(\[\d{1,3}] )?(?:\S )?($RANK )?(\w{3,16})(?: \[[^]]{1,6}]| \S)?: """)
+        private val SAID = Regex("""^(\[\d{1,3}] )?(?:\S )?($RANK )?(\w{3,16})(?: \[[^]]{1,6}]| \S)?: """)
     }
 }

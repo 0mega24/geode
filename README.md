@@ -46,6 +46,9 @@ Early work. What runs now:
   inventory makes a pair that a shift click swaps.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
+- **Streamer mode**: names and the lobby are other words in all text on the screen (`/geode privacy on`). Skins stay.
+- **Backup and sharing**: a copy of all you set, once a day (`/geode restore`), and your settings in the clipboard for a
+  friend (`/geode share`). `/geode copy` puts an item, menu or tab list there, to make rules with.
 
 ## Modules that swap while you play
 

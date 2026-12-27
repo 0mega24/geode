@@ -190,7 +190,9 @@ object Modules {
     /** What the settings screen shows of a module. */
     class Info(val module: Module, val isOn: Boolean, val error: String?, val settings: List<Setting<*>>)
 
-    fun all() = entries.values.map { Info(it.module, it.switch.value, it.error?.message, settings.of(it.module.id)) }
+    fun all() = entries.values.map {
+        Info(it.module, it.switch.value, it.error?.message, settings.of(it.module.id).filterNot { s -> s.isLayout })
+    }
 
     fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }
 

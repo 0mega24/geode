@@ -1,7 +1,6 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Cost
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
@@ -17,48 +16,53 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
+import kotlin.math.ceil
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
-enum class Zone {
+enum class Zone(val title: String) {
     /** Top to bottom in the top left corner, for things that come and go. There is room for three lines. */
-    CORNER,
+    CORNER("top left corner"),
 
     /** Top to bottom at the left edge, below the corner. */
-    LEFT,
+    LEFT("left column"),
 
     /** Bottom to top in the middle. */
-    MIDDLE,
+    MIDDLE("middle, at the bottom"),
 
     /** Bottom to top at the right edge. */
-    RIGHT,
+    RIGHT("bottom right"),
 
     /** One line at the bottom left, under the chat. */
-    LOW,
+    LOW("bottom left"),
 
-    /** Top to bottom at the top right. */
-    NOTES,
+    /** Top to bottom at the right edge, down to what stands at the bottom right. */
+    NOTES("right column"),
+
+    /** Top to bottom in the middle, for boss bars. */
+    TOP("top"),
 
     /** In the middle, well above the crosshair. */
-    ALERT,
+    ALERT("middle"),
 
     /** One line over the full width, at the very bottom. */
-    STRIP,
+    STRIP("bottom line"),
 
     /** The whole screen. While such a part shows, only it and the strip are drawn. */
-    OVER,
+    OVER("whole screen"),
 }
 
 /**
  * One thing on the HUD. It says how big it is and draws itself from 0,0; the zone decides where that is.
  * Text and widths belong in fields that change when the data does, not in [draw].
  */
-abstract class HudPart(val name: String, zone: Zone, val order: Int) {
-    /** Another zone moves the part at once. */
-    var zone = zone
-        set(new) {
-            field = new
-            Hud.sort()
-        }
+abstract class HudPart(val name: String, internal val home: Zone, val order: Int) {
+    /** What you chose for it in the Move HUD screen; there from the moment that the part shows. */
+    lateinit var layout: Layout
+        internal set
+    val zone: Zone get() = if (::layout.isInitialized) layout.zone(home) else home
+
+    /** Its name in the Move HUD screen. */
+    open val title get() = name.replaceFirstChar(Char::uppercase)
 
     abstract val width: Int
     abstract val height: Int
@@ -66,11 +70,13 @@ abstract class HudPart(val name: String, zone: Zone, val order: Int) {
 
     /** Whether "text only" makes sense for this part. */
     open val hasCard get() = false
-    var card = true
-        internal set
+    val card: Boolean get() = layout.card?.value != false
 
-    /** Whether the part stays while a menu with items is open. */
+    /** Whether the part stays while a menu with items is open, as long as you did not choose. */
     open val inMenus get() = true
+
+    /** Whether you can choose that. */
+    open val hasMenuChoice get() = false
 
     /** Whether a part of the middle moves into the strip when there is room. */
     open val inStrip get() = false
@@ -209,14 +215,23 @@ object Hud {
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
-    /** Where each part of the last frame stands, for tests. Null while nobody asks. */
-    var drawn: MutableMap<String, ScreenRectangle>? = null
+    /** Where each part of the last frame stands. Null while nobody asks. */
+    var drawn: MutableMap<HudPart, ScreenRectangle>? = null
+
+    /** Where the parts of the lower right start, from the top. */
+    private var rightTop = 0
 
     private class Entry(val part: HudPart, val scope: Scope)
 
     private var parts = emptyMap<Zone, List<Entry>>()
     private val hidden = HashMap<Identifier, Int>()
     private lateinit var settings: Settings
+
+    /** Everything that the Move HUD screen can change. */
+    val movable get() = parts.values
+        .flatten()
+        .map { it.part }
+        .filter { it.zone != Zone.STRIP && it.zone != Zone.OVER }
     private var lastFrame = 0L
 
     internal fun start(settings: Settings) {
@@ -237,16 +252,7 @@ object Hud {
     /** Shows [part] while the module runs, in SkyBlock only. */
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
-        if (part.hasCard) {
-            val card = settings.add(
-                "${scope.name}.${if (part.name == scope.name) "card" else "${part.name}Card"}",
-                "Dark card behind the text",
-                true,
-                Kind.Switch,
-            ) { part.card = it }
-            part.card = card.value
-            scope.onStop(card::forget)
-        }
+        part.layout = Layout(settings, scope, part)
         val all = parts.values.flatten()
 
         put(all + entry)
@@ -254,7 +260,12 @@ object Hud {
     }
 
     private fun put(entries: List<Entry>) {
-        parts = entries.sortedBy { it.part.order }.groupBy { it.part.zone }
+        parts =
+            entries
+                .sortedBy {
+                    it.part.layout.row.value
+                        .takeIf { row -> row >= 0 } ?: it.part.order
+                }.groupBy { it.part.zone }
     }
 
     internal fun sort() = put(parts.values.flatten())
@@ -272,6 +283,7 @@ object Hud {
         lastFrame = now
         leftBottom = 0
         lowBottom = STRIP_HEIGHT
+        rightTop = graphics.guiHeight() - STRIP_HEIGHT
         drawn?.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
@@ -292,45 +304,54 @@ object Hud {
         val screenBottom = canvas.graphics.guiHeight()
         val hasStrip = Zone.STRIP in parts
         val strip = if (ChatBox.isOpen) null else parts[Zone.STRIP]?.firstOrNull()?.part
-        val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
+        val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { size(it.part, it.part.width, canvas) + GAP } ?: 0)
         var y = when (zone) {
             Zone.LEFT -> LEFT_TOP
-            Zone.CORNER, Zone.NOTES -> MARGIN
+            Zone.CORNER, Zone.NOTES, Zone.TOP -> MARGIN
             Zone.ALERT -> screenBottom / 4
             Zone.OVER -> 0
             Zone.STRIP -> screenBottom - STRIP_HEIGHT
             else -> screenBottom - if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT + 3 else MARGIN
         }
+        // The first of a column always shows; the others only while there is room for them.
+        val end = when (zone) {
+            Zone.LEFT -> screenBottom - LEAST_CHAT
+            Zone.NOTES -> rightTop
+            else -> Int.MAX_VALUE
+        }
+        val top0 = y
         for (entry in entries) {
             val start = System.nanoTime()
             try {
                 val part = entry.part
                 val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
+                val scale = if (nested) 1f else part.layout.scale(canvas.guiScale)
                 val shown = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
-                    !(inMenu && !part.inMenus) && part.visible
-                if (shown) {
-                    val height = part.height
-                    val middle = (width - part.width) / 2
+                    !(inMenu && !(part.layout.menus?.value ?: part.inMenus)) && part.layout.isHere && part.visible
+                val height = if (shown) ceil(part.height * scale).toInt() else 0
+                if (shown && (y == top0 || y + height <= end)) {
+                    val partWidth = ceil(part.width * scale).toInt()
+                    val middle = (width - partWidth) / 2
                     val x = when (zone) {
                         Zone.LEFT, Zone.CORNER, Zone.LOW -> {
                             MARGIN
                         }
 
-                        Zone.ALERT -> {
+                        Zone.ALERT, Zone.TOP -> {
                             middle
                         }
 
                         // On a narrow screen the middle gives way to the others.
                         Zone.MIDDLE -> {
                             if (nested) {
-                                middle.coerceIn(strip.gapStart, strip.gapEnd - part.width)
+                                middle.coerceIn(strip.gapStart, strip.gapEnd - partWidth)
                             } else {
-                                minOf(middle, right - part.width)
+                                minOf(middle, right - partWidth)
                             }
                         }
 
                         Zone.RIGHT, Zone.NOTES -> {
-                            width - part.width - MARGIN
+                            width - partWidth - MARGIN
                         }
 
                         else -> {
@@ -342,10 +363,11 @@ object Hud {
                         zone in UPWARD -> y - height
                         else -> y
                     }
-                    drawn?.put("${entry.scope.name}.${part.name}", ScreenRectangle(x, top, part.width, height))
+                    drawn?.put(part, ScreenRectangle(x, top, partWidth, height))
                     if (zone == Zone.LEFT) leftBottom = top + height
                     if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
-                    canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
+                    if (zone == Zone.RIGHT) rightTop = top - GAP
+                    canvas.at(x.toFloat(), top.toFloat(), scale) { with(part) { canvas.draw() } }
                     if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }
             } catch (e: Throwable) {
@@ -355,6 +377,11 @@ object Hud {
         }
     }
 
+    private fun size(part: HudPart, length: Int, canvas: Canvas) =
+        ceil(length * part.layout.scale(canvas.guiScale)).toInt()
+
+    // Four lines of chat, the goal line and the strip.
+    private const val LEAST_CHAT = 74
     private const val LONGEST_FRAME = 0.1f
     private val DRAW_ORDER = listOf(
         Zone.STRIP,
@@ -364,6 +391,7 @@ object Hud {
         Zone.MIDDLE,
         Zone.RIGHT,
         Zone.NOTES,
+        Zone.TOP,
         Zone.ALERT,
         Zone.OVER,
     )

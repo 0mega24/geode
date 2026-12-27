@@ -9,33 +9,17 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.darker
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
-import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
 /** All modules by page, each with its switch and, while it is on, its settings. There is no second place for any of them. */
 class SettingsScreen :
-    Screen(Component.literal("Geode")),
+    CanvasScreen("Geode"),
     CoversHud {
-    private class Spot(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
-        fun has(
-            mouseX: Double,
-            mouseY: Double,
-        ) = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height
-    }
-
-    // Filled while drawing, so what you see is always what you can click.
-    private val spots = mutableListOf<Spot>()
-    private var mouseX = 0
-    private var mouseY = 0
     private var scroll = 0
     private var waitsFor: Setting<*>? = null
     private var contentHeight = 0
@@ -48,7 +32,7 @@ class SettingsScreen :
 
     override fun init() {
         val old = if (::search.isInitialized) search.value else ""
-        search = EditBox(font, listX, EDGE + 8, listWidth - 48, 16, Component.literal("Find a setting"))
+        search = EditBox(font, listX, EDGE + 8, listWidth - 100, 16, Component.literal("Find a setting"))
         search.setHint(Component.literal("Find a setting"))
         search.value = old
         search.setResponder { scroll = 0 }
@@ -56,23 +40,18 @@ class SettingsScreen :
         setInitialFocus(search)
     }
 
-    override fun isPauseScreen() = false
-
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        spots.clear()
-        this.mouseX = mouseX
-        this.mouseY = mouseY
-        val canvas = Canvas(graphics, font, minecraft.window.guiScale, 0f)
-        with(canvas) {
-            at(EDGE.toFloat(), EDGE.toFloat()) { tile(panelWidth, bottom - EDGE, Theme.panel) }
-            at(EDGE + 8f, EDGE + 8f, 2f) { text("Geode", 0, 0) }
-            button("Done", EDGE + panelWidth - 48, EDGE + 8, 40, 16, false) { onClose() }
-            pages()
-            fill(listX - 6, EDGE + 30, 1, bottom - EDGE - 36, Theme.cardEdge)
-            graphics.enableScissor(listX - 4, LIST_TOP, EDGE + panelWidth - 2, bottom - 4)
-            list()
-            graphics.disableScissor()
+    override fun Canvas.draw() {
+        at(EDGE.toFloat(), EDGE.toFloat()) { tile(panelWidth, bottom - EDGE, Theme.panel) }
+        at(EDGE + 8f, EDGE + 8f, 2f) { text("Geode", 0, 0) }
+        button("Move HUD", EDGE + panelWidth - 100, EDGE + 8, 50, 16) {
+            minecraft.gui.setScreen(HudEditor(this@SettingsScreen))
         }
+        button("Done", EDGE + panelWidth - 48, EDGE + 8, 40, 16, false) { onClose() }
+        pages()
+        fill(listX - 6, EDGE + 30, 1, bottom - EDGE - 36, Theme.cardEdge)
+        graphics.enableScissor(listX - 4, LIST_TOP, EDGE + panelWidth - 2, bottom - 4)
+        list()
+        graphics.disableScissor()
     }
 
     private fun Canvas.pages() {
@@ -198,45 +177,7 @@ class SettingsScreen :
         fill(knob + 3, y + 3, 2, 2, if (on) Theme.defense else darker(Theme.dark))
     }
 
-    private fun Canvas.button(
-        text: String,
-        x: Int,
-        y: Int,
-        width: Int,
-        height: Int,
-        chosen: Boolean,
-        click: () -> Unit,
-    ) {
-        val bright = chosen || over(x, y, width, height)
-        at(x.toFloat(), y.toFloat()) {
-            tile(
-                width,
-                height,
-                if (chosen) Theme.cardEdge else Theme.slot,
-                if (bright) Theme.selectedTop else Theme.cardEdge,
-                cut = 1,
-            )
-            text(text, (width - font.width(text) + 1) / 2, (height - 8) / 2, if (bright) Theme.text else Theme.quiet)
-        }
-        spot(x, y, width, height, click)
-    }
-
-    private fun over(x: Int, y: Int, width: Int, height: Int) =
-        mouseX in x until x + width && mouseY in y until y + height
-
-    private fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
-        spots += Spot(x, y, width, height, click)
-    }
-
-    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        if (super.mouseClicked(event, isDouble)) return true
-        // What was drawn last lies on top. Rows that were scrolled out of the list do not count.
-        val spot = spots.lastOrNull { it.has(event.x(), event.y()) } ?: return false
-        if (spot.x >= listX && event.y() >= bottom - 4) return false
-        minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
-        spot.click()
-        return true
-    }
+    override fun reaches(spot: Spot, y: Int) = spot.x < listX || y < bottom - 4
 
     /** Escape takes the key away. */
     override fun keyPressed(event: KeyEvent): Boolean {

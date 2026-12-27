@@ -7,10 +7,12 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
@@ -39,6 +41,15 @@ class Main : Module() {
             } else {
                 0f
             }
+        }
+        val fuel by setting("fuel", "Drill has less than 10% fuel", Weight.SMALL.word, Weight.KIND)
+        var ticks = 0
+        var isLow = false
+        Incoming.tick.listen { game ->
+            if (++ticks % 20 != 0) return@listen
+            val left = game.player?.mainHandItem?.fuel ?: return@listen
+            if (left < LOW_FUEL && !isLow) Alerts.raise("§eDrill fuel at §c${(left * 100).toInt()}%", Weight.of(fuel))
+            isLow = left < LOW_FUEL
         }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
@@ -74,10 +85,13 @@ class Main : Module() {
 }
 
 private const val SMALL_TITLE = 0.4f
+private const val LOW_FUEL = 0.1f
 private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
+    override val title get() = "Big alerts"
+
     private class Line(val text: Component, val end: Long) {
         val size = Spring(0.6f)
     }
@@ -115,6 +129,8 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 
 /** The small ones: cards at the top right, as on the look board. They slide in and out and make no sound. */
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
+    override val title get() = "Small alerts"
+
     private class Note(val text: Component, val end: Long) {
         var slide = 1f
     }

@@ -7,7 +7,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
-import net.minecraft.client.gui.GuiGraphicsExtractor
+import dev.omega24.geode.ui.CanvasScreen
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
@@ -23,7 +23,7 @@ import java.net.URI
  * at the right. [parent] comes back after it.
  */
 class WikiScreen(private var wanted: String, private val parent: Screen?) :
-    Screen(Component.literal("Wiki")),
+    CanvasScreen("Wiki"),
     CoversHud {
     /** One thing in a column, [y] from its top. */
     private class Item(
@@ -40,11 +40,6 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         var height = 0
     }
 
-    /** A button or a row of the list. Filled while drawing, so what you see is what you can click. */
-    private class Spot(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
-        fun has(mouseX: Int, mouseY: Int) = mouseX in x until x + width && mouseY in y until y + height
-    }
-
     private var page: WikiPage? = null
     private var picture = ItemStack.EMPTY
     private var message = ""
@@ -54,7 +49,6 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
     private var factsScroll = 0
     private var found = emptyList<Pair<String, ItemStack>>()
     private val history = ArrayDeque<String>()
-    private val spots = mutableListOf<Spot>()
     private lateinit var search: EditBox
 
     private val panelWidth get() = minOf(width - 2 * EDGE, WIDEST)
@@ -72,8 +66,6 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         addRenderableWidget(search)
         if (page == null) load(wanted) else layout()
     }
-
-    override fun isPauseScreen() = false
 
     override fun onClose() = minecraft.gui.setScreen(parent)
 
@@ -168,38 +160,35 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         }
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        spots.clear()
-        with(Canvas(graphics, font, minecraft.window.guiScale, 0f)) {
-            at(panelX.toFloat(), EDGE.toFloat()) { tile(panelWidth, height - 2 * EDGE, Theme.panel) }
-            list(mouseX, mouseY)
-            text(
-                "Text: SkyBlock Wiki, CC BY-NC-SA. Press W on any item to open its page.",
-                panelX + PAD,
-                bottom + 2,
-                Theme.quiet,
-            )
-            val page = page
-            if (page == null) {
-                text(message, textX, EDGE + PAD + 4, Theme.quiet)
-                return
-            }
-            val size = minOf(2f, this@WikiScreen.text.width.toFloat() / font.width(page.title))
-            at(textX.toFloat(), EDGE + PAD.toFloat(), size) { text(page.title, 0, 0) }
-            scroll =
-                scroll.coerceIn(0, (this@WikiScreen.text.height - (bottom - TOP)).coerceAtLeast(0))
-            graphics.enableScissor(textX - 2, TOP, factsX - 4, bottom - 2)
-            draw(this@WikiScreen.text, textX, TOP - scroll, mouseX, mouseY)
-            graphics.disableScissor()
-            side(mouseX, mouseY)
+    override fun Canvas.draw() {
+        at(panelX.toFloat(), EDGE.toFloat()) { tile(panelWidth, height - 2 * EDGE, Theme.panel) }
+        list()
+        text(
+            "Text: SkyBlock Wiki, CC BY-NC-SA. Press W on any item to open its page.",
+            panelX + PAD,
+            bottom + 2,
+            Theme.quiet,
+        )
+        val page = page
+        if (page == null) {
+            text(message, textX, EDGE + PAD + 4, Theme.quiet)
+            return
         }
+        val size = minOf(2f, this@WikiScreen.text.width.toFloat() / font.width(page.title))
+        at(textX.toFloat(), EDGE + PAD.toFloat(), size) { text(page.title, 0, 0) }
+        scroll =
+            scroll.coerceIn(0, (this@WikiScreen.text.height - (bottom - TOP)).coerceAtLeast(0))
+        graphics.enableScissor(textX - 2, TOP, factsX - 4, bottom - 2)
+        draw(this@WikiScreen.text, textX, TOP - scroll)
+        graphics.disableScissor()
+        side()
     }
 
     /** What you search for, and below it what you read before. */
-    private fun Canvas.list(mouseX: Int, mouseY: Int) {
+    private fun Canvas.list() {
         var y = EDGE + PAD + 22
         for ((name, stack) in found) {
-            row(name, panelX + PAD, y, LIST, 17, mouseX, mouseY, stack)
+            row(name, panelX + PAD, y, LIST, 17, stack)
             y += 17
         }
         val lately = Wiki.lately
@@ -208,7 +197,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         text("Opened lately", panelX + PAD, y, Theme.title)
         y += 11
         for (name in lately) {
-            row(name, panelX + PAD, y, LIST, 12, mouseX, mouseY)
+            row(name, panelX + PAD, y, LIST, 12)
             y += 12
         }
     }
@@ -219,12 +208,10 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         y: Int,
         width: Int,
         height: Int,
-        mouseX: Int,
-        mouseY: Int,
         stack: ItemStack? = null,
     ) {
-        val spot = Spot(x, y, width, height) { open(name) }.also(spots::add)
-        val isOver = spot.has(mouseX, mouseY)
+        spot(x, y, width, height) { open(name) }
+        val isOver = over(x, y, width, height)
         val isOpen = name == page?.title
         if (isOver || isOpen) spot(x, y, width, height, Theme.selected)
         stack?.let { graphics.item(it, x + 3, y) }
@@ -240,7 +227,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
     }
 
     /** The picture, the facts and what you can do with the thing. */
-    private fun Canvas.side(mouseX: Int, mouseY: Int) {
+    private fun Canvas.side() {
         var top = EDGE + PAD
         if (!picture.isEmpty) {
             at(factsX + (FACTS - 40) / 2f, top.toFloat(), 2.5f) { graphics.item(picture, 0, 0) }
@@ -255,19 +242,14 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         val end = bottom - buttons.size * 17 - 4
         graphics.enableScissor(factsX, top, factsX + FACTS, end)
         factsScroll = factsScroll.coerceIn(0, (facts.height - (end - top)).coerceAtLeast(0))
-        draw(facts, factsX, top - factsScroll, mouseX, mouseY)
+        draw(facts, factsX, top - factsScroll)
         graphics.disableScissor()
         buttons.forEachIndexed { i, (name, click) ->
-            val spot = Spot(factsX, end + 4 + i * 17, FACTS, 14, click).also(spots::add)
-            val isOver = spot.has(mouseX, mouseY)
-            at(spot.x.toFloat(), spot.y.toFloat()) {
-                tile(FACTS, 14, Theme.slot, if (isOver) Theme.selectedTop else Theme.cardEdge, cut = 1)
-                text(name, (FACTS - font.width(name)) / 2, 3)
-            }
+            button(name, factsX, end + 4 + i * 17, FACTS, 14, click = click)
         }
     }
 
-    private fun Canvas.draw(column: Column, x: Int, top: Int, mouseX: Int, mouseY: Int) {
+    private fun Canvas.draw(column: Column, x: Int, top: Int) {
         for (item in column.items) {
             val y = top + item.y
             if (y > bottom || y < -SLOT) continue
@@ -318,11 +300,6 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         if (super.mouseClicked(event, isDouble)) return true
         val x = event.x().toInt()
         val y = event.y().toInt()
-        val spot = spots.lastOrNull { it.has(x, y) }
-        if (spot != null) {
-            spot.click()
-            return true
-        }
         if (page == null || y < EDGE + PAD || y > bottom) return false
         val factsTop = EDGE + PAD + if (picture.isEmpty) 0 else 46
         val name =

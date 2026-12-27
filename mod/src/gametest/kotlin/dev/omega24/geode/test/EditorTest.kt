@@ -1,0 +1,80 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.ui.HudEditor
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Items
+
+/** A part is dragged to the other column and back with Undo, and the tool shows its fuel and its wait. */
+class EditorTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+            fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
+            fake.give(
+                0,
+                FakeSkyBlock.item(
+                    Items.PRISMARINE_SHARD,
+                    "DIVAN_DRILL",
+                    "§6Divan's Drill",
+                    "§7Fuel: §29,280§8/25k",
+                    "§6Ability: Maniac Miner  §e§lRIGHT CLICK",
+                    "§8Cooldown: §a115s",
+                ) { putInt("drill_fuel", 9280) },
+            )
+            fake.chat("§aYou used your §r§6Maniac Miner §r§aPickaxe Ability!")
+            context.waitTicks(5)
+            context.takeScreenshot("tool-wait")
+
+            context.setScreen { HudEditor(null) }
+            context.waitTicks(3)
+            context.takeScreenshot("editor")
+            val board =
+                context.computeOnClient<HudPart, RuntimeException> { Hud.movable.first { it.name == "scoreboard" } }
+            click(context, board)
+            context.takeScreenshot("editor-part")
+            drag(context, board)
+            context.waitTicks(3)
+            context.takeScreenshot("editor-moved")
+            check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
+            // Undo is the middle one of the buttons at the bottom of the panel.
+            context.input.setCursorPos(960.0, (1056 / 3 / 4 + 154 - 13) * 3.0)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
+            context.setScreen { null }
+        }
+    }
+
+    private fun middle(context: ClientGameTestContext, part: HudPart) =
+        context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+            val rect = Hud.drawn!!.getValue(part)
+            (rect.left() + rect.width() / 2) * 3.0 to (rect.top() + rect.height() / 2) * 3.0
+        }
+
+    private fun click(context: ClientGameTestContext, part: HudPart) {
+        val (x, y) = middle(context, part)
+        context.input.setCursorPos(x, y)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+    }
+
+    private fun drag(context: ClientGameTestContext, part: HudPart) {
+        val (x, y) = middle(context, part)
+        context.input.setCursorPos(x, y)
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        for (step in 1..10) {
+            context.input.setCursorPos(x + step * 150, y)
+            context.waitTick()
+        }
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+    }
+}

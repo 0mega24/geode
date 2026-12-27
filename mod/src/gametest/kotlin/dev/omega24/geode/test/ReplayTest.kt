@@ -57,7 +57,7 @@ class ReplayTest : FabricClientGameTest {
         val screen = ScreenRectangle(0, 0, window.guiScaledWidth, window.guiScaledHeight)
         val chatBottom = screen.height() - ChatBox.bottom()
         val chatHeight = ChatBox.height(90)
-        val parts = Hud.drawn!!.filterValues { it.width() > 0 } +
+        val parts = Hud.drawn!!.filterValues { it.width() > 0 }.mapKeys { it.key.name } +
             ("chat" to ScreenRectangle(0, chatBottom - chatHeight, ChatBox.width(320), chatHeight))
         val names = parts.keys.sorted()
         check(names.size > 8) { "the scene shows only $names" }

@@ -3,9 +3,11 @@ package dev.omega24.geode.module.grid
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
@@ -29,7 +31,9 @@ class Main : Module() {
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
-        val grid = Grid()
+        val fuel by switch("fuel", "Fuel of a drill as a bar under it")
+        val ability by switch("ability", "Wait of the pickaxe ability on the tool")
+        val grid = Grid({ fuel }, { ability })
         val use = setting("use", "When you use an item, here and in menus", "press", UseMotion.STYLES) {
             UseMotion.style = it
         }
@@ -40,7 +44,9 @@ class Main : Module() {
     }
 }
 
-private class Grid : HudPart("grid", Zone.RIGHT, 0) {
+private class Grid(private val showsFuel: () -> Boolean, private val showsAbility: () -> Boolean) :
+    HudPart("grid", Zone.RIGHT, 0) {
+    override val title get() = "Item grid"
     override val width get() = 9 * (SLOT_WIDTH + 1) - 1
     override val height get() = 4 * (SLOT_HEIGHT + 1) - 1
 
@@ -53,6 +59,8 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
 
         // The rarity stands in the lore, so it is read again only when another stack is in the slot.
         var rarity: Rarity? = null
+        var ability = ""
+        var fuel: Float? = null
         val size = Spring(OTHER_SCALE)
     }
 
@@ -88,7 +96,11 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         // Hypixel sends the same item again all the time; only something new makes it hop.
         val isNew = !stack.isEmpty && (!ItemStack.isSameItem(slot.stack, stack) || stack.count > slot.count)
         if (isNew) slot.size.speed += HOP
-        if (slot.stack !== stack) slot.rarity = if (stack.isEmpty) null else Rarity.of(stack)
+        if (slot.stack !== stack) {
+            slot.rarity = if (stack.isEmpty) null else Rarity.of(stack)
+            slot.ability = Ability.on(stack)
+            slot.fuel = stack.fuel
+        }
         slot.stack = stack
         slot.count = stack.count
     }
@@ -113,9 +125,11 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             UseMotion.move(graphics.pose(), 0f, 0f, time)
             graphics.pose().translate(-8f, -8f)
             graphics.item(player, stack, 0, 0, index)
-            if (stack.isBarVisible) {
-                fill(2, 13, 13, 2, Theme.barEdge)
-                fill(2, 13, stack.barWidth, 1, ARGB.opaque(stack.barColor))
+            val fuel = slot.fuel
+            if (fuel != null && showsFuel()) {
+                bar((13 * fuel).toInt(), if (fuel < LOW) Theme.red else Theme.green)
+            } else if (stack.isBarVisible) {
+                bar(stack.barWidth, ARGB.opaque(stack.barColor))
             }
             // The same place on the item as in every other menu, so it grows with it.
             if (stack.count > 1) textRight(stack.count.toString(), 17, 9)
@@ -128,6 +142,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             null
         }
         if (mark != null) graphics.mark(mark, x + 1, y + 1, 0.5f)
+        if (slot.ability.isNotEmpty() && slot.ability == Ability.name && showsAbility()) wait(x, y)
         val wait = player.cooldowns.getCooldownPercent(stack, 0f)
         if (wait > 0) {
             val part = (SLOT_HEIGHT * wait).toInt().coerceAtLeast(1)
@@ -135,7 +150,25 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         }
     }
 
+    private fun Canvas.bar(width: Int, color: Int) {
+        fill(2, 13, 13, 2, Theme.barEdge)
+        fill(2, 13, width, 1, color)
+    }
+
+    /** The slot fills up from below, with the seconds that are left. */
+    private fun Canvas.wait(x: Int, y: Int) {
+        val now = System.currentTimeMillis()
+        val seconds = Ability.seconds(now)
+        if (seconds == 0) return
+        val part = (SLOT_HEIGHT * Ability.share(now)).toInt()
+        fill(x, y, SLOT_WIDTH, part, DARK)
+        val text = "$seconds"
+        text(text, x + (SLOT_WIDTH - font.width(text) + 1) / 2, y + 4, Theme.aqua)
+    }
+
     private companion object {
+        const val LOW = 0.1f
+        const val DARK = 0x73000000
         const val SLOT_WIDTH = 18
         const val SLOT_HEIGHT = 16
         const val OTHER_SCALE = 0.625f

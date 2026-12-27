@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := format full game pack
+NOUNS := code format full game pack words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -68,7 +68,7 @@ clean: ## Remove build output
 	$(GRADLE) clean
 
 ##@ Quality
-.PHONY: fmt lint quick check/format
+.PHONY: fmt lint quick check/format check/words
 fmt: ## Format Kotlin and Nix files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
@@ -77,13 +77,18 @@ check/format: ## Fail on unformatted files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt --check
 
+check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the workflows
+	$(DEV) scripts/tools check
+	$(DEV) typos
+	$(DEV) gitleaks git --no-banner --redact .
+	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
+
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
 
-quick: check/format ## Format, spelling, secrets and workflow checks; no compile
-	$(DEV) typos
-	$(DEV) gitleaks git --no-banner --redact .
-	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
+quick: ## Format, spelling, secrets and workflow checks; no compile
+	@# One shell for all of them: each start of the dev shell costs time.
+	$(DEV) $(MAKE) DEV= -j3 --output-sync=target check/format check/words
 
 ##@ Tests
 .PHONY: test test/game test/pack
@@ -119,13 +124,15 @@ refresh: ## List every mod and config file in the packwiz index; run it before a
 	cd pack && $(DEV) packwiz refresh
 
 ##@ Aggregate
-.PHONY: check check/full fix
+.PHONY: check check/code check/full fix
 ifeq ($(NOUN),)
-check: quick ## Merge gate: quick, lint, unit tests, jar
-	$(GRADLE) classes testClasses gametestClasses test assemble -PwarningsAsErrors
+check: quick check/code ## Merge gate: quick, lint, unit tests, jar
 else
 check: check/$(NOUN)
 endif
+
+check/code: ## Lint, unit tests and jar in one Gradle run
+	$(GRADLE) classes testClasses gametestClasses test assemble -PwarningsAsErrors
 
 check/full: check ## check plus the game tests (needs a graphics card)
 	$(MAKE) test/game

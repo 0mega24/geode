@@ -8,15 +8,19 @@ on:
 
 permissions: {}
 
+env:
+  # Run the tools as they are, without the Nix dev shell.
+  DEV: ""
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push has all of the older one, on main too.
+  cancel-in-progress: true
 
 jobs:
-  # The game tests need a graphics card and run on the owner's PC.
-  check:
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -24,18 +28,35 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+      # The same versions as in the dev shell. Nix itself would take half a minute to restore.
+      - run: |
+          scripts/tools fetch "$RUNNER_TEMP/tools"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - run: make quick
+
+  # The game tests need a graphics card and run on the owner's PC.
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      # main writes the cache, with the compiled modules in it; pull requests read it.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: make check
+      - run: make check code
 
   ci-passed:
-    needs: check
+    needs: [quick, code]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
     steps:
-      - run: test "${{ needs.check.result }}" = success
+      - run: test "${{ needs.quick.result }} ${{ needs.code.result }}" = "success success"

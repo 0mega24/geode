@@ -1,0 +1,145 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Perf
+import dev.omega24.geode.data.Graph
+import dev.omega24.geode.data.Steps
+import dev.omega24.geode.game.Blocks
+import dev.omega24.geode.game.Route
+import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.Waypoints
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.core.BlockPos
+
+/** The way to a waypoint: around walls over real blocks, and over the map of an island to a soul. */
+class PathTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            world.server.runCommand("time set noon")
+            blocks(context, world, fake)
+            souls(context, world, fake)
+        }
+    }
+
+    private fun blocks(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §aYour Island", "Purse: §6189,155")
+        fake.tab("§b§lInfo", "Area: §aPrivate Island")
+        // Two walls to go around, then a step and a tower with a ladder.
+        for (line in BUILD) world.server.runCommand(line)
+        world.server.runCommand("tp @p 0.5 -60 -6.5 0 25")
+        context.waitTicks(20)
+        run(context, "go 0 -55 24")
+        waitFor(context) { Waypoints.walk != null }
+        val walk = context.computeOnClient<Int, RuntimeException> { Waypoints.walk!! }
+        check(walk in 40..80) { "the walk is $walk blocks" }
+        context.waitTicks(3)
+        context.takeScreenshot("path-start")
+        // From above, the whole way is in one picture.
+        world.server.runCommand("gamemode spectator @p")
+        world.server.runCommand("gamerule spectators_generate_chunks true")
+        world.server.runCommand("tp @p 0.5 -60 -6.5 0 25")
+        world.server.runCommand("summon armor_stand -13 -42 5 {NoGravity:1b,Rotation:[-90f,50f],Tags:[\"eye\"]}")
+        context.waitTicks(5)
+        context.runOnClient<RuntimeException> { game ->
+            game.level!!
+                .entitiesForRendering()
+                .firstOrNull { it.y > -45 && it !== game.player }
+                ?.let(game::setCameraEntity)
+        }
+        context.waitTicks(5)
+        context.takeScreenshot("path-above")
+        context.film("path", 2.6)
+        context.runOnClient<RuntimeException> { it.setCameraEntity(it.player!!) }
+        world.server.runCommand("gamemode creative @p")
+        run(context, "go stop")
+        context.waitTicks(3)
+        check(context.computeOnClient<Boolean, RuntimeException> { Waypoints.walk == null }) { "the way stayed" }
+    }
+
+    private fun souls(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §bVillage", "Purse: §6189,155")
+        fake.tab("§b§lInfo", "Area: §bHub")
+        waitFor(context) { Routes.graph != null }
+        val start = context.computeOnClient<String, RuntimeException> {
+            Routes
+                .spots("npc")
+                .first { it.name.isNotEmpty() }
+                .at
+                .below()
+                .let { "${it.x} ${it.y} ${it.z}" }
+        }
+        world.server.runCommand("gamemode creative @p")
+        world.server.runCommand("tp @p $start 0 20")
+        context.waitTicks(10)
+        world.server.runCommand("execute at @p run fill ~-20 ~-1 ~-20 ~20 ~-1 ~20 grass_block")
+        context.waitTicks(20)
+        run(context, "souls on")
+        waitFor(context) { Waypoints.goal?.name == "Fairy Soul" && Waypoints.walk != null }
+        context.waitTicks(3)
+        context.takeScreenshot("path-soul")
+        val (first, where) = context.computeOnClient<Pair<Int, String>, RuntimeException> {
+            val at = Waypoints.goal!!.at
+            Waypoints.walk!! to "${at.x} ${at.y - 1} ${at.z}"
+        }
+        check(first > 0) { "no way to the soul" }
+        // A floor, so you do not fall past it.
+        val (x, y, z) = where.split(' ').map { it.toInt() }
+        world.server.runCommand("forceload add $x $z")
+        world.server.runCommand("setblock $x ${y - 1} $z stone")
+        world.server.runCommand("tp @p $where")
+        context.waitTicks(20)
+        fake.chat("SOUL! You found a Fairy Soul!")
+        waitFor(context) { Waypoints.goal.let { it != null && "${it.at.x} ${it.at.y - 1} ${it.at.z}" != where } }
+        val told = context.computeOnClient<String, RuntimeException> { Commands.run("soul") }
+        check("§f1§7/§f81" in told) { told }
+        search(context)
+        run(context, "souls off")
+        context.waitTicks(2)
+        println("PATH ${context.computeOnClient<String, RuntimeException> { Perf.report() }}")
+    }
+
+    /** From here to the soul with the longest way, and over blocks to a place that no way leads to. */
+    private fun search(context: ClientGameTestContext) = context.runOnClient<RuntimeException> { game ->
+        val from = game.player!!.position()
+        val far = Routes.distances(from)!!
+        val spots = Routes.graph!!.spots
+        val to = spots.indices.filter { "fairy_soul" in spots[it].tags }.maxBy { far[it] }
+
+        fun time(graph: Graph?, to: BlockPos): String {
+            var route: Route? = null
+            val times = List(8) {
+                val start = System.nanoTime()
+                route = Routes.find(Steps(Blocks(game.level!!)), graph, from, to, 64)
+                (System.nanoTime() - start) / 1e6
+            }
+            check(times.last() < MOST_MS) { "a search takes ${times.last()} ms" }
+            return "%.1f ms first, %.1f then, %.0f blocks".format(times[0], times.last(), route!!.left)
+        }
+        println("PATH search on the map: ${time(Routes.graph, spots[to].at)}")
+        println("PATH search without a way: ${time(null, BlockPos.containing(from.add(20.0, 30.0, 20.0)))}")
+    }
+
+    private fun run(context: ClientGameTestContext, line: String) = context.runOnClient<RuntimeException> {
+        val answer = Commands.run(line)
+        check(!answer.startsWith("§c")) { answer }
+    }
+
+    private companion object {
+        const val MOST_MS = 100
+        val BUILD = listOf(
+            "fill -12 -60 0 4 -57 0 stone_bricks",
+            "fill -4 -60 8 12 -57 8 stone_bricks",
+            "fill 12 -60 0 12 -57 8 stone_bricks",
+            "fill -12 -60 0 -12 -57 20 stone_bricks",
+            "fill -4 -60 14 4 -60 26 smooth_stone",
+            "fill -2 -59 20 2 -56 26 polished_andesite",
+            "fill 0 -59 19 0 -56 19 ladder[facing=north]",
+        )
+    }
+}

@@ -11,6 +11,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.Waypoint
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -33,6 +34,7 @@ class Main : Module() {
         val key by setting("key", "Key that sends where you are", "", Kind.Key)
         val to by setting("to", "Send it to", "party", Kind.Choice(COMMANDS.keys.toList()))
         val buttons by switch("buttons", "Buttons for !warp, !inv and more", false)
+        val way by switch("way", "Show the way to a place from party chat")
         var shared = emptyList<Shared>()
 
         fun send(): String {
@@ -42,6 +44,7 @@ class Main : Module() {
         command("coords", "sends where you are to the $to chat") { send() }
         command("waypoints-clear", "takes the waypoints from chat away") {
             shared = emptyList()
+            Waypoints.clear()
             "§7No waypoints"
         }
         Incoming.key.listen { if (it == key && Boards.place.inSkyBlock) send() }
@@ -60,6 +63,11 @@ class Main : Module() {
             val isMe = talk.name == Minecraft.getInstance().user.name
             val at = if (from == "all" || (from == "party" && isParty)) Coordinates.read(talk.text) else null
             if (at != null && !isMe) {
+                if (way && isParty) {
+                    shared = shared.filter { it.point.name != talk.name }
+                    Waypoints.mark(talk.name, at, color = Theme.pink, untilThere = true)
+                    return@listen
+                }
                 val until = System.currentTimeMillis() + time * 1000L
                 shared = shared.filter { it.point.name != talk.name } +
                     Shared(Waypoint(talk.name, at, if (isParty) Theme.pink else Theme.aqua), until)

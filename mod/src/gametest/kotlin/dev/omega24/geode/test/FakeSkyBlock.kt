@@ -180,7 +180,7 @@ fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
 /** False in a speed run, and when `-Ponly=<test>` asks for another test. */
 fun FabricClientGameTest.isWanted() =
     System.getProperty("geode.bench") == null &&
-        System.getProperty("geode.only").let { it == null || it == javaClass.simpleName }
+        System.getProperty("geode.only").let { it == null || javaClass.simpleName in it.split(",") }
 
 /**
  * With `-Pfilm`, takes pictures for this many seconds of real time, for things that move. [each] runs before every

@@ -31,7 +31,7 @@ class StorageMenu(
 ) : ContainerScreen(menu, inventory, title),
     Clickable by clicks,
     CoversHud {
-    private val board = Board(view, clicks, this, live)
+    private val board = Board(view, clicks, this, live, true)
     private val places = menu.slots.map { it.x to it.y }
     private val pageSize = menu.container.containerSize
 
@@ -88,17 +88,12 @@ class StorageMenu(
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val canvas = Canvas(graphics, font, minecraft.window.guiScale, 0f)
-        graphics.enableScissor(0, Board.TOP_OF_PAGES, width, board.bottom)
         for (slot in menu.slots) {
             if (slot.x < 0) continue
             extractSlot(graphics, slot, mouseX, mouseY)
             with(board) { canvas.shade(slot.x, slot.y, slot.item) }
         }
-        graphics.disableScissor()
     }
-
-    override fun isHovering(left: Int, top: Int, width: Int, height: Int, x: Double, y: Double) =
-        board.isInSight(x, y) && super.isHovering(left, top, width, height, x, y)
 
     /** Beside the panels is not outside: a wrong click there would throw the item away. */
     override fun hasClickedOutside(x: Double, y: Double, left: Int, top: Int) = false
@@ -110,6 +105,9 @@ class StorageMenu(
         if (event.button() == LEFT && clicks.click(x, y)) return true
         return super.mouseClicked(event, isDouble)
     }
+
+    override fun mouseReleased(event: MouseButtonEvent) =
+        board.drop(event.x().toInt(), event.y().toInt()) || super.mouseReleased(event)
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         if (!super.mouseScrolled(x, y, sideways, amount)) board.scroll((amount * STEP).toInt())
@@ -130,7 +128,7 @@ class StorageMenu(
 class StorageScreen(private val view: View) :
     CanvasScreen("Storage"),
     CoversHud {
-    private val board = Board(view, clicks, this, null)
+    private val board = Board(view, clicks, this, null, false)
 
     override fun init() {
         val box = addRenderableWidget(board.open())
@@ -149,6 +147,9 @@ class StorageScreen(private val view: View) :
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
         (event.button() == 3 && board.rename(event.x().toInt(), event.y().toInt())) ||
             super.mouseClicked(event, isDouble)
+
+    override fun mouseReleased(event: MouseButtonEvent) =
+        board.drop(event.x().toInt(), event.y().toInt()) || super.mouseReleased(event)
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         board.scroll((amount * 36).toInt())

@@ -24,8 +24,9 @@ class Main : Module() {
         val key by setting("key", "Key that opens it anywhere", "", Kind.Key)
         val lore by switch("lore", "Search the text below the name too", false)
         val ideas by switch("ideas", "Sort ideas")
+        val pages by setting("pages", "Size of the pages", "fit", Kind.Choice(listOf("fit", "small", "full")))
         var marked: Waypoint? = null
-        val view = View({ lore }, { ideas }) { shelf ->
+        val view = View({ lore }, { ideas }, { pages }) { shelf ->
             marked = Waypoint("Chest", shelf.at!!, Theme.aqua)
             Minecraft.getInstance().gui.setScreen(null)
         }

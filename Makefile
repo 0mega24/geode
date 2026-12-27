@@ -108,6 +108,11 @@ test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for 
 	python3 pack/sync.py $(MODS)
 	$(MAKE) LOWPRIO=0 bench
 
+.PHONY: map
+map: ## What the core offers and who uses it, in docs/map.md
+	mkdir -p docs
+	python3 -I scripts/map > docs/map.md
+
 # The recording is mod/build/profile.jfr; TEST=<Test> profiles another test.
 TEST ?= SpeedTest
 .PHONY: profile

@@ -3,7 +3,9 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.platform.Window;
 import dev.omega24.geode.game.Look;
+import dev.omega24.geode.game.Menus;
 import dev.omega24.geode.game.Press;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -20,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MouseHandler.class)
 abstract class MouseMixin {
     @Shadow @Final private Minecraft minecraft;
+    @Shadow private double xpos;
+    @Shadow private double ypos;
 
     @WrapMethod(method = "onButton")
     private void geode$press(long handle, MouseButtonInfo button, int action, Operation<Void> vanilla) {
@@ -40,6 +44,17 @@ abstract class MouseMixin {
         if (this.minecraft.gui.screen() == null && Look.INSTANCE.getWheel().invoke(y)) {
             info.cancel();
         }
+    }
+
+    /** The game puts the cursor in the middle for each new screen, also when one page of the storage follows another. */
+    @WrapOperation(method = "releaseMouse", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/InputConstants;releaseMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
+    private void geode$cursor(Window window, double x, double y, Operation<Void> release) {
+        double[] kept = Menus.INSTANCE.keptCursor();
+        if (kept != null) {
+            this.xpos = kept[0];
+            this.ypos = kept[1];
+        }
+        release.call(window, this.xpos, this.ypos);
     }
 
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))

@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Prints what each part of the core offers and who uses it, so that nothing is built twice."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent / "mod"
+CORE = ROOT / "src/client/kotlin/dev/omega24/geode"
+MANY = 8
+
+# Only what starts a line: members are for the file itself to tell.
+NAMED = re.compile(
+    r"^(?:/\*\*(?P<doc>(?:(?!\*/).)*)\*/\s*)?(?:@\S+\s+)*"
+    r"(?P<marks>(?:(?:data|sealed|abstract|open|enum|value|fun|inline|const|lateinit|internal|private)\s+)*)"
+    r"(?:class|object|interface|fun|val|var)\s+(?:<[^>]+>\s*)?(?:[\w<>?*]+\.)?(?P<name>\w+)",
+    re.M | re.S,
+)
+
+
+def first_sentence(doc):
+    text = " ".join(line.strip().lstrip("*").strip() for line in doc.splitlines()).strip()
+    return re.split(r"(?<=\.)\s", text)[0].replace("|", "\\|")
+
+
+def main():
+    modules = {}
+    for file in sorted((ROOT / "modules").glob("*/kotlin/**/*.kt")):
+        name = file.relative_to(ROOT / "modules").parts[0]
+        modules[name] = modules.get(name, "") + file.read_text()
+    print("# Core map\n\nMade by `make map`: what the core offers, and the modules that use it.")
+    folder = None
+    for file in sorted(CORE.rglob("*.kt"), key=lambda it: (it.parent, it.name)):
+        code = file.read_text()
+        found = [it for it in NAMED.finditer(code) if not re.search("private|internal", it["marks"])]
+        if not found:
+            continue
+        if file.parent != folder:
+            folder = file.parent
+            print(f"\n## {folder.relative_to(CORE)}\n\n| File | What | Names | Used by |\n|---|---|---|---|")
+        package = re.search(r"^package (\S+)", code, re.M)[1]
+        names = list(dict.fromkeys(it["name"] for it in found))
+        imported = re.compile(rf"^import {re.escape(package)}\.(?:{'|'.join(names)})\b", re.M)
+        users = [name for name, text in modules.items() if imported.search(text)]
+        what = next((first_sentence(it["doc"]) for it in found if it["doc"]), "")
+        used = f"{len(users)} modules" if len(users) > MANY else ", ".join(users) or "core only"
+        print(f"| {file.stem} | {what} | {', '.join(names)} | {used} |")
+
+
+main()

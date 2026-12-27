@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.ContainerInput
@@ -78,6 +79,20 @@ object Menus {
             screen
         }
     }
+
+    private var cursor: DoubleArray? = null
+    private var cursorUntil = 0L
+
+    /** The next menu, if it comes soon, finds the cursor where it is now. */
+    fun keepCursor() {
+        val mouse = Minecraft.getInstance().mouseHandler
+        cursor = doubleArrayOf(mouse.xpos(), mouse.ypos())
+        cursorUntil = Util.getMillis() + CURSOR_MS
+    }
+
+    fun keptCursor() = cursor.also { cursor = null }?.takeIf { Util.getMillis() < cursorUntil }
+
+    private const val CURSOR_MS = 2000
 
     private val isActive get() = Boards.place.inSkyBlock
 

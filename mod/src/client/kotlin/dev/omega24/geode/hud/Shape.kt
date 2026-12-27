@@ -164,6 +164,26 @@ internal object Texts {
     private const val MOST = 2000
 }
 
+object Layers {
+    @JvmField
+    internal var isFlat = false
+
+    /**
+     * All that [draw] adds goes into one new layer, above what is there. The order inside is not fixed, so nothing in
+     * it may overlap. For hundreds of items this saves most of the time: the game looks at each pair of them.
+     */
+    fun flat(graphics: GuiGraphicsExtractor, draw: () -> Unit) {
+        graphics.guiRenderState.nextStratum()
+        isFlat = true
+        try {
+            draw()
+        } finally {
+            isFlat = false
+            graphics.guiRenderState.nextStratum()
+        }
+    }
+}
+
 /** How long a finished picture or text may be used again. */
 private object Kept {
     const val TICKS = 20L

@@ -5,6 +5,8 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.NpcPrices
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
@@ -45,13 +47,89 @@ class Main : Module() {
                 view.value = VIEWS.choices[(VIEWS.choices.indexOf(view.value) + 1) % VIEWS.choices.size]
             }
         }
-        command("rates-reset", "start to count the rates from zero") {
-            Session.clear()
-            rates.read()
-            "§fThe rates start from zero"
+        val sessions = Sessions()
+        val pause by setting("pause", "Key that pauses the session", "", Kind.Key)
+        Incoming.key.listen { if (it == pause && Boards.place.inSkyBlock) Chats.tell(pause(rates)) }
+        Incoming.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
+        onStop(sessions::save)
+        command("session", "what you got; pause, name Rubies, new, compare 1 2, remove 3", ::next) { line ->
+            val rest = line.substringAfter(' ', "").trim()
+            when (line.substringBefore(' ')) {
+                "" -> {
+                    list(sessions.all())
+                }
+
+                "pause" -> {
+                    pause(rates)
+                }
+
+                "name" -> {
+                    if (rest.isEmpty()) "§cWhich name?" else "§7It is §f$rest§7 now".also { sessions.call(rest) }
+                }
+
+                "new" -> {
+                    "§7A new session. The old one is kept".also {
+                        sessions.renew()
+                        rates.read()
+                    }
+                }
+
+                "compare" -> {
+                    compare(sessions.all(), rest)
+                }
+
+                "remove" -> {
+                    remove(sessions, rest)
+                }
+
+                else -> {
+                    "§cOne of: ${WORDS.joinToString()}"
+                }
+            }
         }
         show(rates)
     }
+
+    private fun next(typed: List<String>) = if (typed.isEmpty()) WORDS else emptyList()
+
+    private fun pause(rates: Rates): String {
+        Session.isPaused = !Session.isPaused
+        rates.read()
+        return if (Session.isPaused) "§7The session is paused" else "§7The session goes on"
+    }
+
+    private fun list(all: List<Run>) = all.take(LISTED).withIndex().joinToString("\n") { (i, run) ->
+        val most = run.totals.entries
+            .maxByOrNull { it.value.hour ?: 0.0 }
+            ?.let { " §8${it.key} ${it.value.hour?.let(::short) ?: "-"}/h" }
+        "§b$i §f${run.title} §7${time(run.busy)}${most.orEmpty()}" + if (i == 0) " §8runs" else ""
+    }
+
+    private fun compare(all: List<Run>, typed: String): String {
+        val numbers = typed.split(' ').filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: -1 }
+        val old = all.getOrNull(numbers.firstOrNull() ?: 1)
+        val new = all.getOrNull(numbers.getOrNull(1) ?: 0)
+        if (old == null || new == null) return "§cWhich? §f/geode session§7 has the numbers; 0 is the one that runs"
+        return "§f${old.title} §8> §f${new.title}\n" +
+            Run.compare(old, new).joinToString("\n").ifEmpty { "§7Nothing yet" }
+    }
+
+    private fun remove(sessions: Sessions, typed: String): String {
+        val run = typed.toIntOrNull()?.takeIf { it > 0 }?.let(sessions.all()::getOrNull) ?: return "§cWhich number?"
+        sessions.remove(run)
+        return "§f${run.title} §7is gone"
+    }
+
+    private companion object {
+        val WORDS = listOf("pause", "name", "new", "compare", "remove")
+        const val MINUTE = 1200
+        const val LISTED = 12
+    }
+}
+
+private fun time(ms: Long): String {
+    val minutes = ms / 60_000
+    return if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
 }
 
 private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
@@ -76,7 +154,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     fun read() {
         val now = System.currentTimeMillis()
         val all = listOf(Session.items, Session.coins, Session.points)
-        if (all.all { it.isIdle(now) }) {
+        if (!Session.isPaused && all.all { it.isIdle(now) }) {
             rows = null
             return
         }
@@ -97,7 +175,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
         if (lines.isEmpty()) return
-        val head = Row("§eSession", "§7" + time(all.maxOf { it.busy }))
+        val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
         rows = Rows(shown, Rows.wish(shown).coerceIn(NARROW, WIDE))
     }
@@ -111,11 +189,6 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
             "both" -> short(total) + hour?.let { " §8${short(it)}/h" }.orEmpty()
             else -> hour?.let { "${short(it)}/h" }
         }
-    }
-
-    private fun time(ms: Long): String {
-        val minutes = ms / 60_000
-        return if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
     }
 
     override fun Canvas.draw() {

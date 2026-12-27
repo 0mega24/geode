@@ -20,6 +20,8 @@ Early work. What runs now:
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
 - **Mining**: `/geode commission` or a key shows the way to the nearest place for one of your commissions, then to an
   emissary. What Fetchur wants and how much you own, and the block that Puzzler means.
+- **Sessions**: `/geode session` keeps what you got each time; `name`, `pause` and `new` it, and `compare 1 2` puts two
+  side by side by the hour.
 - **Chance**: `/geode chance 1/500 300 mf 150` tells how likely a drop is by now, and the tries for 50%, 90% and 95%.
 - **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from Skyblocker,
   Skytils or Coleweight and use `/geode waypoint import`; `export` puts yours in the clipboard.

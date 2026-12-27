@@ -54,6 +54,17 @@ class GainsTest : FabricClientGameTest {
                 check(Session.coins.total("Coins") == 30_000.0) { Session.coins.total("Coins") }
                 check(Session.points.total("Gemstone powder") == 2_000.0) { Session.points.names() }
             }
+            check("compare" !in run("session name Rubies")) { "no name" }
+            run("session pause")
+            fake.give(9, gem(41))
+            context.waitTicks(5)
+            check(run("session pause") == "§7The session goes on") { "it did not pause" }
+            context.runOnClient<RuntimeException> {
+                check(Session.items.total("§5Flawless Ruby") == 2.0) { "it counts while it is paused" }
+            }
+            fake.give(9, gem(31))
+            val compared = run("session compare 0 0")
+            check("Rubies" in compared && "§a+0%" in compared) { compared }
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))

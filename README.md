@@ -45,10 +45,12 @@ A folder in `mod/modules/<id>` with a class `dev.omega24.geode.module.<id>.Main`
 
 ```kotlin
 class Main : Module() {
-    override val help = "shows where you are"
+    override val page = Page.HUD
+    override val title = "Where am I"
+    override val help = "Shows the area"
 
     override fun Scope.start() {
-        val color by text("color", "aqua")
+        val color by setting("color", "Colour", "aqua", Kind.Text)
         Incoming.hud.listen { /* draw */ }
         command("where", "prints the area") { Boards.place.area }
     }
@@ -77,4 +79,13 @@ and no server.
 Code: [GPL-3.0-or-later](LICENSE), Sean Lidy (0mega24/omega24). Textures: all rights reserved, see
 [textures/LICENSE](textures/LICENSE). Items and recipes come from the
 [NotEnoughUpdates data](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT), which the mod
-downloads while you play. Geode is not made or approved by Hypixel; use it at your own risk.
+downloads while you play.
+
+Much of Geode is ported from other open mods, and the file that has it says so:
+[Skyblocker](https://github.com/SkyblockerMod/Skyblocker) (LGPL-3.0),
+[SkyHanni](https://github.com/hannibal002/SkyHanni) (LGPL-2.1),
+[SkyblockAddons](https://github.com/Fix3dll/SkyblockAddons) (LGPL-3.0),
+[Odin](https://github.com/odtheking/Odin) (BSD-3-Clause) and
+[Compact Chat](https://github.com/caoimhebyrne/compact-chat) (MIT).
+
+Geode is not made or approved by Hypixel; use it at your own risk.

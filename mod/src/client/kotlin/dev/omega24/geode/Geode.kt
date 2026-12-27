@@ -16,6 +16,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
@@ -58,6 +59,7 @@ object Geode : ClientModInitializer {
         Stats.start(core)
         Chats.start()
         Menus.start()
+        TallTooltip.start()
         Gains.start(core)
         Session.start(core)
 

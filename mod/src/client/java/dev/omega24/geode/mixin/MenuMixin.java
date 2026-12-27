@@ -37,7 +37,7 @@ abstract class MenuMixin {
             at = @At("HEAD"),
             cancellable = true)
     private void geode$use(@Nullable Slot slot, int id, int button, ContainerInput input, CallbackInfo info) {
-        if (Menus.INSTANCE.use(slot, this.menu.getCarried(), input)) {
+        if (Menus.INSTANCE.use(slot, this.menu.getCarried(), input, button)) {
             info.cancel();
         }
     }

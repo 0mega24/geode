@@ -17,7 +17,14 @@ import net.minecraft.world.item.ItemStack
 class SlotView(val graphics: GuiGraphicsExtractor, val slot: Slot, val menu: String)
 
 /** A click or a key on a slot, before the server hears of it. [slot] is null outside the window. */
-class SlotUse(val slot: Slot?, val held: ItemStack, val input: ContainerInput, val menu: String) {
+class SlotUse(
+    val slot: Slot?,
+    val held: ItemStack,
+    val input: ContainerInput,
+    /** The mouse button, or for a swap the slot of the hotbar. */
+    val button: Int,
+    val menu: String,
+) {
     var isStopped = false
 
     /** What would move. */
@@ -61,8 +68,8 @@ object Menus {
     }
 
     /** Returns true when the click must not go on. */
-    fun use(slot: Slot?, held: ItemStack, input: ContainerInput): Boolean =
-        isActive && SlotUse(slot, held, input, title).also(slotUsed::send).isStopped
+    fun use(slot: Slot?, held: ItemStack, input: ContainerInput, button: Int): Boolean =
+        isActive && SlotUse(slot, held, input, button, title).also(slotUsed::send).isStopped
 
     fun press(event: KeyEvent, slot: Slot?): Boolean =
         isActive && MenuKey(InputConstants.getKey(event).name, slot, title).also(key::send).isUsed

@@ -3,6 +3,7 @@ package dev.omega24.geode.module.grid
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -58,6 +59,15 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             update(slot, player.inventory.getItem(index))
             slot.size.step(if (index == selected) 1f else OTHER_SCALE, seconds)
             back(slot, cell % 9 * (SLOT_WIDTH + 1), cell / 9 * (SLOT_HEIGHT + 1))
+            if (Kept.hasSlot(index)) {
+                fill(
+                    cell % 9 * (SLOT_WIDTH + 1),
+                    cell / 9 * (SLOT_HEIGHT + 1) + SLOT_HEIGHT - 1,
+                    SLOT_WIDTH,
+                    1,
+                    Theme.red,
+                )
+            }
         }
         if (frame.value < 0) frame.value = selected.toFloat()
         at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1) - 1, 3f * (SLOT_HEIGHT + 1) - 1) {

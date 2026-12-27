@@ -53,6 +53,21 @@ class Settings(private val file: Path) {
     /** The settings of a module that runs, in the order in which it made them. */
     fun of(module: String) = known.values.filter { it.key.startsWith("$module.") }
 
+    /** All that differs from the default. */
+    fun all(): JsonObject = values.deepCopy()
+
+    /** Takes [new] for all that is there. False when one value does not fit; nothing changes then. */
+    fun replace(new: JsonObject): Boolean {
+        val isRight = new.entrySet().all { (key, value) ->
+            value.isJsonPrimitive && known[key].let { it == null || it.kind.parse(value.asString) != null }
+        }
+        if (!isRight) return false
+        values = new.deepCopy()
+        save()
+        known.values.toList().forEach { it.reload() }
+        return true
+    }
+
     internal fun forget(key: String) {
         known.remove(key)
     }
@@ -61,6 +76,10 @@ class Settings(private val file: Path) {
 
     internal fun write(key: String, value: JsonElement?) {
         if (value == null) values.remove(key) else values.add(key, value)
+        save()
+    }
+
+    private fun save() {
         val sorted =
             JsonObject().also { out -> values.entrySet().sortedBy { it.key }.forEach { out.add(it.key, it.value) } }
         file.parent.createDirectories()

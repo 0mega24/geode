@@ -27,6 +27,9 @@ object ChatBox {
     private val chat get() = game.gui.hud.chat
     private val lines get() = chat as ChatAccessor
 
+    /** Every message that can still be scrolled to. */
+    val all: List<Component> get() = lines.`geode$all`().map { it.content }
+
     val isOpen get() = game.gui.screen() is ChatScreen
 
     /** Says whether you look at old lines without opening the chat. */

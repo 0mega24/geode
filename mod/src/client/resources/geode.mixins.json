@@ -16,6 +16,7 @@
     "EffectsMixin",
     "EntitiesMixin",
     "EntityRendererMixin",
+    "FontMixin",
     "GuiScaleMixin",
     "HandMixin",
     "HeldNameMixin",

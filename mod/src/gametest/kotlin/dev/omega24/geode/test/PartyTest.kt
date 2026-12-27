@@ -69,6 +69,7 @@ class PartyTest : FabricClientGameTest {
             context.setScreen { null }
             pings(context, fake, sent)
             timers(context, fake)
+            streams(context, fake)
             context.runOnClient<RuntimeException> {
                 Commands.run("party buttons reset")
                 Commands.run("rule remove 2")
@@ -103,6 +104,48 @@ class PartyTest : FabricClientGameTest {
             Commands.run("coords clear")
             Commands.run("party ping reset")
         }
+    }
+
+    /** Names go from the screen, and only from there. */
+    private fun streams(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        run("privacy on")
+        fake.tab(
+            "         §aPlayers §f(1)",
+            "§8[§b209§8] §bNeighbour §6ᛝ",
+            "",
+            "               §3Info",
+            "§bArea: §7Crystal Hollows",
+            " Server: §8m12AB",
+        )
+        fake.sidebar("§701/02/26 §8m12AB", " §7⏣ §bJungle Temple", "Purse: §61,204,551")
+        fake.chat("§8[§b201§8] §b[MVP§c+§b] Digger§f: hello Neighbour, are you in m12AB?")
+        context.waitTicks(5)
+        context.input.holdKey(InputConstants.KEY_TAB)
+        context.waitTicks(3)
+        context.takeScreenshot("privacy")
+        context.input.releaseKey(InputConstants.KEY_TAB)
+        val (names, hidden) = context.computeOnClient<Pair<List<Int>, List<Int>>, RuntimeException> { game ->
+            listOf("Digger", "Friend", "Neighbour").map(game.font::width) to
+                (1..9).map { game.font.width("Player$it") }
+        }
+        // Friend spoke before it was on, Neighbour only stands in the tab list.
+        check(names.all { it in hidden }) { "a name is still drawn: $names, not $hidden" }
+        val line = context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) }
+        check(line != null && "Digger" in line) { "the text itself changed: $line" }
+        run("privacy off")
+        check(context.computeOnClient<Int, RuntimeException> { it.font.width("Neighbour") } !in hidden) {
+            "it stays on"
+        }
+
+        run("clipboard on")
+        val copied = run("copy tab")
+        check("Copied" in copied) { "copy says $copied" }
+        run("clipboard reset")
+        val day = Regex("""\d{4}-\d\d-\d\d""").find(run("restore"))?.value ?: error("no copy: ${run("restore")}")
+        val back = run("restore $day")
+        check("Settings are from" in back) { "restore says $back" }
+        check("clipboard" in run("share")) { "share says ${run("share")}" }
     }
 
     /** Two sources in one list, each told once, and the list is still there after the module comes back. */

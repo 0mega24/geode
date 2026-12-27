@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.hud.UseMotion
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
@@ -39,8 +40,8 @@ class SlotUse(
     val stack: ItemStack get() = slot?.item ?: held
 }
 
-/** A key in a menu with items. [slot] is what the mouse points at. */
-class MenuKey(val key: String, val slot: Slot?, val menu: String) {
+/** A key in a menu with items. [stack] is what the mouse points at, in a slot or in the item list. */
+class MenuKey(val key: String, val stack: ItemStack, val slot: Slot?, val menu: String) {
     /** The game does not get the key then. */
     var isUsed = false
 }
@@ -122,5 +123,10 @@ object Menus {
             .isStopped
 
     fun press(event: KeyEvent, slot: Slot?): Boolean =
-        isActive && MenuKey(InputConstants.getKey(event).name, slot, title).also(key::send).isUsed
+        isActive && MenuKey(
+            InputConstants.getKey(event).name,
+            slot?.item?.takeIf { !it.isEmpty } ?: SkyItems.listed?.invoke() ?: ItemStack.EMPTY,
+            slot,
+            title,
+        ).also(key::send).isUsed
 }

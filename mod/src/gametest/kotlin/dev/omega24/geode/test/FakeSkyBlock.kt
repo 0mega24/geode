@@ -25,6 +25,7 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.ItemLike
+import net.minecraft.world.level.block.entity.ChestBlockEntity
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.ScoreHolder
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
@@ -122,6 +123,12 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
                     ),
                 )
         }
+
+    /** Puts it into the chest two blocks south of the player. */
+    fun fillChest(stack: ItemStack) = player {
+        val chest = it.level().getBlockEntity(it.blockPosition().south(2)) as ChestBlockEntity
+        chest.setItem(0, stack)
+    }
 
     fun give(slot: Int, stack: ItemStack) = player { it.inventory.setItem(slot, stack) }
 

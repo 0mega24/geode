@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
@@ -47,14 +48,9 @@ class Finder(text: String, private val readsLore: Boolean) {
             .sortedByDescending { it.count }
     }
 
-    private fun name(id: String) = SkyItems.catalog
-        ?.items
-        ?.get(id)
-        ?.name
-        ?.replace(CODES, "") ?: id.replace('_', ' ')
+    private fun name(id: String) = SkyItems.name(id).replace('_', ' ')
 
     companion object {
-        private val CODES = Regex("§.")
         private val ENDER = ItemStack(Items.ENDER_CHEST)
         private val BACKPACK = ItemStack(Items.BUNDLE)
         private val CHEST = ItemStack(Items.CHEST)

@@ -1,4 +1,4 @@
-package dev.omega24.geode.module.storage
+package dev.omega24.geode.data
 
 import kotlin.math.pow
 

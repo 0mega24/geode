@@ -24,9 +24,7 @@ import kotlin.io.path.outputStream
 class RecipesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
-        val zip = dataDir.createDirectories().resolve("neu.zip")
-        val full = System.getProperty("geode.neu")
-        if (full != null) Path.of(full).copyTo(zip, overwrite = true) else write(zip)
+        writeItemData()
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
@@ -79,14 +77,20 @@ class RecipesTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
     }
+}
 
-    private fun write(zip: Path) {
-        val files = JsonParser.parseString(javaClass.getResource("/neu.json")!!.readText()).asJsonObject
-        ZipOutputStream(zip.outputStream()).use { out ->
-            for ((name, json) in files.entrySet()) {
-                out.putNextEntry(ZipEntry("repo/$name"))
-                out.write(json.toString().toByteArray())
-            }
+/** A few real files of the item data, or with -Pneu all of it. */
+internal fun writeItemData() {
+    val zip = dataDir.createDirectories().resolve("neu.zip")
+    System.getProperty("geode.neu")?.let {
+        Path.of(it).copyTo(zip, overwrite = true)
+        return
+    }
+    val files = JsonParser.parseString(RecipesTest::class.java.getResource("/neu.json")!!.readText()).asJsonObject
+    ZipOutputStream(zip.outputStream()).use { out ->
+        for ((name, json) in files.entrySet()) {
+            out.putNextEntry(ZipEntry("repo/$name"))
+            out.write(json.toString().toByteArray())
         }
     }
 }

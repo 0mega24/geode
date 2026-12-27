@@ -35,7 +35,7 @@ class Main : Module() {
             }
         }
         Menus.key.listen { press ->
-            val stack = press.slot?.item ?: return@listen
+            val stack = press.stack
             if (press.key != key || stack.skyId.isEmpty()) return@listen
             press.isUsed = true
             open(name(stack))

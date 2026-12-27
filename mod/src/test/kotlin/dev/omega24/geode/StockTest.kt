@@ -1,9 +1,9 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
-import dev.omega24.geode.module.storage.Sums
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

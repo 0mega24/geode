@@ -14,15 +14,18 @@ import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Gains
+import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Scenery
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
@@ -77,6 +80,9 @@ object Geode : ClientModInitializer {
         Chats.start()
         Menus.start()
         Stock.start(core)
+        Owned.start(core)
+        Goals.start(core)
+        Waypoints.start(core)
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)

@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.Ability
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Zone
@@ -31,8 +32,27 @@ class EditorTest : FabricClientGameTest {
                 ) { putInt("drill_fuel", 9280) },
             )
             fake.chat("§aYou used your §r§6Maniac Miner §r§aPickaxe Ability!")
-            context.waitTicks(5)
+            fake.give(
+                1,
+                FakeSkyBlock.item(
+                    Items.GOLDEN_SWORD,
+                    "ROGUE_SWORD",
+                    "§aRogue Sword",
+                    "§6Ability: Speed Boost §e§lRIGHT CLICK",
+                    "§8Cooldown: §a5s",
+                ),
+            )
+            fake.select(1)
+            fake.actionBar("§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana")
+            world.server.runCommand(
+                "execute at @p run summon armor_stand ~ ~ ~3 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Radiant 4s\"}",
+            )
+            context.waitTicks(10)
             context.takeScreenshot("tool-wait")
+            val left = context.computeOnClient<Int, RuntimeException> {
+                Ability.seconds(System.currentTimeMillis(), "Speed Boost")
+            }
+            check(left > 0) { "no wait for the sword" }
 
             context.setScreen { HudEditor(null) }
             context.waitTicks(3)

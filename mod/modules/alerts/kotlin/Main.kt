@@ -58,6 +58,8 @@ class Main : Module() {
         }
         val bite by switch("bite", "A sound when a fish bites", false)
         bites { bite }
+        val orb by setting("orb", "A power orb or lantern near you runs out", Weight.SMALL.word, Weight.KIND)
+        orbs { Weight.of(orb) }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
         val banner = Banner { seconds * 1000L }

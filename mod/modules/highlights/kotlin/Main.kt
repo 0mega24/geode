@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
@@ -11,9 +12,12 @@ import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
 import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.decoration.ArmorStand
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
@@ -35,6 +39,7 @@ class Main : Module() {
         val titanium by setting("titanium", "Titanium in the Dwarven Mines", "off", COLOR)
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure in the Glacial Cave", "aqua", COLOR)
+        val corpses by setting("corpses", "Corpses in a Mineshaft", "aqua", COLOR)
         val finds = Finds()
 
         fun color(what: Finds.What) = color(
@@ -91,6 +96,7 @@ class Main : Module() {
                 // The boss, its health, its timer and its owner stand in this order.
                 if (plain == "Spawned by: $me") Mobs.under(stand, 3)?.let { add(now, it, boss) }
             }
+            if (Boards.place.island == "Mineshaft") corpses().forEach { add(now, it, corpses) }
             lit = now
         }
 
@@ -99,7 +105,17 @@ class Main : Module() {
         look(Bodies::color) { if (body == "own") 0 else now(it) }
     }
 
+    private fun corpses() = Minecraft
+        .getInstance()
+        .level
+        ?.entitiesForRendering()
+        ?.filter { it is ArmorStand && it.getItemBySlot(EquipmentSlot.HEAD).skyId in CORPSES }
+        .orEmpty()
+
     private companion object {
+        /** What they wear on the head: Lapis, Umber, Tungsten, Vanguard. From CorpseType of Skyblocker (LGPL-3.0). */
+        val CORPSES = setOf("LAPIS_ARMOR_HELMET", "ARMOR_OF_YOG_HELMET", "MINERAL_HELMET", "VANGUARD_HELMET")
+
         /** Not a colour that anyone would write. */
         const val RAINBOW = 1
 

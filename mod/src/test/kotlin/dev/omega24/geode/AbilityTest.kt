@@ -23,4 +23,22 @@ class AbilityTest {
         Ability.tab(" Pickobulus: Available", now)
         assertEquals("Pickobulus" to 0, Ability.name to Ability.seconds(now))
     }
+
+    /** A recorded sword, and a gauntlet with three abilities. */
+    @Test
+    fun `other items tell their wait by the mana they cost`() {
+        val sword = listOf("Ability: Speed Boost RIGHT CLICK", "Mana Cost: 49", "Cooldown: 5s")
+        Ability.used("-49 Mana (Speed Boost)", sword, 0)
+        assertEquals(5, Ability.seconds(0, "Speed Boost"))
+        // The line is still there when the wait is over: no new use.
+        Ability.used("-49 Mana (Speed Boost)", sword, 5_000)
+        assertEquals(0, Ability.seconds(5_000, "Speed Boost"))
+        Ability.used("", sword, 5_500)
+        Ability.used("-49 Mana (Speed Boost)", sword, 6_000)
+        assertEquals(5, Ability.seconds(6_000, "Speed Boost"))
+        val gauntlet = listOf("Ability: Reduced To Atoms", "Cooldown: 2s", "Ability: Kinetic", "Cooldown: 1s") +
+            listOf("Ability: Pickobulus RIGHT CLICK", "Cooldown: 50s")
+        Ability.heard("You used your Pickobulus Pickaxe Ability!", gauntlet, 0)
+        assertEquals(50, Ability.seconds(0))
+    }
 }

@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.world.item.Items
+import net.minecraft.world.phys.Vec3
+import java.util.Locale
 
 /** What a tool will take, titanium that you can see, your slayer boss, and larger menus. Look at the pictures. */
 class SightTest : FabricClientGameTest {
@@ -25,6 +27,7 @@ class SightTest : FabricClientGameTest {
             slayer(context, world)
             menu(context, fake)
             chests(context, world, fake)
+            nucleus(context, world, fake)
             for (line in listOf("highlights titanium reset", "highlights off", "outline off")) run(context, line)
         }
     }
@@ -91,6 +94,31 @@ class SightTest : FabricClientGameTest {
         context.waitTicks(10)
         context.runOnClient<RuntimeException> { check(Waypoints.goal == null) { "it still leads to a chest" } }
         for (line in listOf("chests lead reset", "chests off")) run(context, line)
+    }
+
+    /** One look at the metal detector is enough here, and a corpse in plain sight. */
+    private fun nucleus(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §bMines of Divan")
+        run(context, "nucleus on")
+        at(world, "summon armor_stand ~ ~ ~5 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Keeper of Gold\"}")
+        world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 45")
+        context.waitTicks(20)
+        val metres = context.computeOnClient<Double, RuntimeException> { game ->
+            val player = game.player!!
+            player.position().distanceTo(Vec3.atLowerCornerOf(player.blockPosition().offset(-11, -20, 15)))
+        }
+        fake.actionBar("§3§lTREASURE: §b${"%.1f".format(Locale.ROOT, metres)}m")
+        context.waitTicks(5)
+        context.takeScreenshot("metal-detector")
+        fake.chat("You found §bJade Crystal §7with your Metal Detector!")
+        run(context, "nucleus off")
+        at(world, "kill @e[type=!player]")
+        fake.tab("Area: §bMineshaft")
+        val lapis = "{id:\"minecraft:lapis_block\",components:{\"minecraft:custom_data\":{id:\"LAPIS_ARMOR_HELMET\"}}}"
+        at(world, "summon armor_stand ~ ~ ~4 {NoGravity:1b,equipment:{head:$lapis}}")
+        context.waitTicks(20)
+        context.takeScreenshot("corpse")
+        at(world, "kill @e[type=!player]")
     }
 
     private fun menu(context: ClientGameTestContext, fake: FakeSkyBlock) {

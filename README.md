@@ -13,6 +13,9 @@ Early work. What runs now:
 - **Party**: coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
+- **Craft helper**: `C` on an item shows what it takes, how many you own, where they are and what to make first.
+- **Goals and sacks**: `/geode goals add 80 Flawless Ruby` counts all that you own. `/geode pull` takes the parts
+  out of your sacks, one click for one `/gfs`; the items you mark stay on the HUD.
 - **Storage**: every ender chest page and backpack in sight at once, the open one large above your own items,
   your own layouts of pages that belong together, a search over all that you own with sacks
   and island chests, sums in the same box, and ideas that free slots. `/geode find ruby` works anywhere.

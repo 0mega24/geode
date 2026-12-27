@@ -1,0 +1,84 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Scope
+import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.player.Player
+
+/** A mob with the text that Hypixel hangs over it. The text is a stand of its own that floats there. */
+class Mob(val entity: LivingEntity, val stand: ArmorStand, val coded: String) {
+    val text = coded.replace(CODE, "")
+
+    /** Between the level and the health: `[Lv55] ✯ Zealot 12k/13k❤` is `Zealot`. */
+    val name = NAME.replace(text, "").trim()
+
+    private companion object {
+        val CODE = Regex("§.")
+        val NAME = Regex("""^(?:﴾ )?\[Lv\d+]\s*|[✯☠⚔♨☮✰⊙♣⛨]+|(?: [\d.,]+[kMB]?/?[\d.,]*[kMB]?❤.*| [\d.,]+ Hits?.*)$""")
+    }
+}
+
+/** Who is around. Nothing is looked up while no module asks. */
+object Mobs {
+    private const val EVERY = 4
+    private var askers = 0
+    private var ticks = 0
+
+    /** All mobs with a text, as of the last look. */
+    var all = emptyList<Mob>()
+        private set
+
+    /** Texts that float, such as `Spawned by: you`, and what holds them. */
+    var stands = emptyList<Pair<ArmorStand, String>>()
+        private set
+
+    /** Runs [seen] after each look, five times a second. */
+    fun Scope.mobs(seen: () -> Unit) {
+        askers++
+        onStop { askers-- }
+        Incoming.tick.listen { if (ticks % EVERY == 0) seen() }
+    }
+
+    internal fun start(scope: Scope) = with(scope) {
+        Incoming.tick.listen { game ->
+            if (++ticks % EVERY == 0) {
+                if (askers > 0 && Boards.place.inSkyBlock) look(game) else clear()
+            }
+        }
+        Incoming.world.listen { clear() }
+    }
+
+    private fun clear() {
+        all = emptyList()
+        stands = emptyList()
+    }
+
+    private fun look(game: Minecraft) {
+        val level = game.level ?: return clear()
+        stands = level
+            .entitiesForRendering()
+            .filterIsInstance<ArmorStand>()
+            .mapNotNull { stand -> stand.customName?.takeIf { stand.isCustomNameVisible }?.let { stand to it.coded } }
+        all = stands.mapNotNull { (stand, text) -> under(stand)?.let { Mob(it, stand, text) } }
+    }
+
+    /** The server makes the text right after the mob, so its number is one higher. After Skyblocker (LGPL-3.0). */
+    fun under(stand: ArmorStand, distance: Int = 1): LivingEntity? {
+        val level = stand.level()
+        level.getEntity(stand.id - distance)?.let {
+            if (it.isMob && it.distanceToSqr(stand) < CLOSE) return it as LivingEntity
+        }
+        return level
+            .getEntities(stand, stand.boundingBox.inflate(0.3, 2.0, 0.3)) { it.isMob }
+            .minByOrNull { it.distanceToSqr(stand) } as? LivingEntity
+    }
+
+    private val Entity.isMob get() = this is LivingEntity && this !is ArmorStand && !(this is Player && isLocalPlayer)
+    private const val CLOSE = 16.0
+
+    /** Nothing that Geode marks may tell you more than your eyes do. */
+    fun canSee(entity: Entity) =
+        Minecraft.getInstance().player?.hasLineOfSight(entity) == true && !entity.isInvisible
+}

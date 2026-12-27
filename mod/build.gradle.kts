@@ -31,7 +31,7 @@ loom {
             // -Ponly=RecipesTest runs one test class.
             (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
             // -Ponly=ReplayTest -Preplay=<recording> -Pfrom=60 -Pto=120 plays a part of a recording.
-            for (name in listOf("replay", "from", "to")) {
+            for (name in listOf("replay", "from", "to", "film")) {
                 (findProperty(name) as String?)?.let { vmArgs("-Dgeode.$name=$it") }
             }
         }

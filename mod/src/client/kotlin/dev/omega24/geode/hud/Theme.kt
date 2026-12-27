@@ -104,6 +104,32 @@ object Theme {
         return out
     }
 
+    /** The colours that a setting can name. */
+    private val named =
+        linkedMapOf(
+            "pink" to pinkColor,
+            "aqua" to aquaColor,
+            "green" to greenColor,
+            "yellow" to yellowColor,
+            "gold" to coinsColor,
+            "red" to redColor,
+            "blue" to blueColor,
+            "purple" to purpleColor,
+            "white" to textColor,
+        )
+    val names get() = named.keys.toList()
+
+    /** The colour with this name, or of a text such as `#FF88CC`; null for anything else. */
+    fun named(name: String) = named[name]?.argb ?: if (name.startsWith("#")) parse(name) else null
+
+    /** All colours after each other, slow and pale, so it does not flicker. */
+    fun rainbow(): Int {
+        val turn = System.currentTimeMillis() % RAINBOW_MILLIS / RAINBOW_MILLIS.toFloat()
+        return java.awt.Color.HSBtoRGB(turn, 0.45f, 1f)
+    }
+
+    private const val RAINBOW_MILLIS = 9000L
+
     val card get() = cardColor.argb
     val panel get() = panelColor.argb
     val cardEdge get() = cardEdgeColor.argb

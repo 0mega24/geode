@@ -186,6 +186,8 @@ object SkyItems {
     private fun line(text: String): Component = Component.literal(text).withStyle { it.withItalic(false) }
 
     private fun hasModel(id: Identifier): Boolean {
+        // The saved data can be there before the game has any model; asking then is a crash.
+        if (!Minecraft.getInstance().isGameLoadFinished) return false
         val models = Minecraft.getInstance().modelManager
         return models.getItemModel(id) !== models.getItemModel(NO_MODEL)
     }

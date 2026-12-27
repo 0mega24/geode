@@ -5,17 +5,23 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 
 /**
- * The pickaxe ability and how long you have to wait for it. The chat says when you use it and the tool says how long
- * it takes; the tab list has the seconds too, a bit late, and puts right what the tool does not know.
+ * How long you have to wait for each ability. What it costs over the hotbar says that you used one, the item says how
+ * long it takes. For the pickaxe ability the chat says it, and the tab list has the seconds too, a bit late, and puts
+ * right what the tool does not know.
  */
 object Ability {
+    /** The pickaxe ability. */
     var name = ""
         private set
-    private var readyAt = 0L
-    private var whole = 1L
+
+    private class Wait(val readyAt: Long, val whole: Long)
+
+    private val waits = HashMap<String, Wait>()
+    private var lastUse = ""
 
     private val ON_TOOL = Regex("""^Ability: (.+?) +RIGHT CLICK$""")
-    private val WAIT = Regex("""^Cooldown: ([\d,]+)s$""")
+    private val WAIT = Regex("""^Cooldown: ([\d,.]+)s""")
+    private val MANA = Regex("""\((.+)\)""")
     private val USED = Regex("""^You used your (.+) Pickaxe Ability!$""")
     private val READY = Regex("""^(.+) is now available!$""")
     private val TAB = Regex("""^ *(.+): (?:(\d+)s|Available)$""")
@@ -23,10 +29,12 @@ object Ability {
     /** What the tab list may be behind or ahead, in seconds. */
     private const val SLACK = 4
 
-    fun seconds(now: Long) = ((readyAt - now + 999) / 1000).coerceAtLeast(0).toInt()
+    fun seconds(now: Long, of: String = name) =
+        (((waits[of]?.readyAt ?: 0) - now + 999) / 1000).coerceAtLeast(0).toInt()
 
     /** 1 right after you used it, 0 when it is ready. */
-    fun share(now: Long) = ((readyAt - now).toFloat() / whole).coerceIn(0f, 1f)
+    fun share(now: Long, of: String = name) =
+        waits[of]?.let { ((it.readyAt - now).toFloat() / it.whole).coerceIn(0f, 1f) } ?: 0f
 
     /** The name of the ability that this item has; empty for none. */
     fun on(stack: ItemStack) = stack.lore
@@ -41,6 +49,10 @@ object Ability {
                 val tool = Minecraft.getInstance().player?.mainHandItem
                 heard(message.plain.trim(), tool?.lore.orEmpty(), System.currentTimeMillis())
             }
+            Stats.actionBarChanged.listen { bar ->
+                val tool = Minecraft.getInstance().player?.mainHandItem
+                used(bar.manaUse?.text.orEmpty(), tool?.lore.orEmpty(), System.currentTimeMillis())
+            }
             Stats.tabRead.listen { tab ->
                 val line = tab.section("Pickaxe Ability")?.lines?.firstOrNull() ?: return@listen
                 tab(line.replace(CODE, ""), System.currentTimeMillis())
@@ -50,11 +62,29 @@ object Ability {
     fun heard(line: String, tool: List<String>, now: Long) {
         USED.find(line)?.let {
             name = it.groupValues[1]
-            val wait = tool.firstNotNullOfOrNull { text -> WAIT.find(text) }?.groupValues?.get(1) ?: return
-            begin(wait.replace(",", "").toInt(), now)
+            begin(name, wait(tool, name) ?: return, now)
         }
-        READY.find(line)?.let { if (it.groupValues[1] == name) readyAt = 0 }
+        READY.find(line)?.let { waits.remove(it.groupValues[1]) }
     }
+
+    /** [line] is such as `-49 Mana (Speed Boost)`. It stays for a while, and that is one use. */
+    fun used(line: String, tool: List<String>, now: Long) {
+        if (line == lastUse) return
+        lastUse = line
+        val ability = MANA.find(line)?.groupValues?.get(1) ?: return
+        // Each block costs mana while a pickaxe ability is on.
+        if (ability == name || seconds(now, ability) > 0) return
+        begin(ability, wait(tool, ability) ?: return, now)
+    }
+
+    /** An item may have more than one; the time stands below the name of each. */
+    private fun wait(tool: List<String>, ability: String) = tool
+        .dropWhile { !it.startsWith("Ability: $ability") }
+        .drop(1)
+        .takeWhile { !it.startsWith("Ability: ") }
+        .firstNotNullOfOrNull { WAIT.find(it) }
+        ?.let { it.groupValues[1].replace(",", "").toDouble() * 1000 }
+        ?.toLong()
 
     fun tab(line: String, now: Long) {
         val (ability, left) = TAB.find(line)?.destructured ?: return
@@ -62,12 +92,12 @@ object Ability {
         val seconds = left.toIntOrNull() ?: 0
         if (kotlin.math.abs(seconds - seconds(now)) <= SLACK) return
         // More than before is a new wait, which the bar should show in full.
-        if (seconds > seconds(now)) begin(seconds, now) else readyAt = now + seconds * 1000L
+        val whole = waits[name]?.whole?.takeIf { seconds <= seconds(now) } ?: (seconds * 1000L)
+        waits[name] = Wait(now + seconds * 1000L, whole)
     }
 
-    private fun begin(seconds: Int, now: Long) {
-        whole = seconds * 1000L
-        readyAt = now + whole
+    private fun begin(ability: String, length: Long, now: Long) {
+        waits[ability] = Wait(now + length, length)
     }
 
     private val CODE = Regex("§.")

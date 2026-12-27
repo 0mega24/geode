@@ -237,8 +237,8 @@ object Hud {
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
-    /** Where each part of the last frame stands. Null while nobody asks. */
-    var drawn: MutableMap<HudPart, ScreenRectangle>? = null
+    /** Where each part of the last frame stands. */
+    val drawn = HashMap<HudPart, ScreenRectangle>()
 
     /** Where the parts of the lower right start, from the top. */
     private var rightTop = 0
@@ -306,7 +306,7 @@ object Hud {
         leftBottom = 0
         lowBottom = STRIP_HEIGHT
         rightTop = graphics.guiHeight() - STRIP_HEIGHT
-        drawn?.clear()
+        drawn.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
@@ -384,7 +384,7 @@ object Hud {
                         zone in UPWARD -> y - height
                         else -> y
                     }
-                    drawn?.put(part, ScreenRectangle(x, top, partWidth, height))
+                    drawn[part] = ScreenRectangle(x, top, partWidth, height)
                     if (zone == Zone.LEFT) leftBottom = top + height
                     if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     if (zone == Zone.RIGHT) rightTop = top - GAP

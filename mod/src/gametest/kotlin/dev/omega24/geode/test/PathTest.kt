@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Perf
 import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Steps
 import dev.omega24.geode.game.Blocks
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Route
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoints
@@ -24,6 +25,8 @@ class PathTest : FabricClientGameTest {
             world.server.runCommand("time set noon")
             blocks(context, world, fake)
             souls(context, world, fake)
+            rift(context, world, fake)
+            own(context, world, fake)
         }
     }
 
@@ -102,6 +105,56 @@ class PathTest : FabricClientGameTest {
         run(context, "souls off")
         context.waitTicks(2)
         println("PATH ${context.computeOnClient<String, RuntimeException> { Perf.report() }}")
+    }
+
+    private fun rift(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7ф §dWyld Woods")
+        fake.tab("§b§lInfo", "Area: §dThe Rift")
+        waitFor(context) { Routes.map == "the_rift" && Routes.graph != null }
+        run(context, "souls on")
+        waitFor(context) { Waypoints.goal != null }
+        fly(world, "-15 91 94")
+        context.waitTicks(10)
+        fake.chat("SOUL! You unlocked an Enigma Soul!")
+        waitFor(context) { "§f1§7/§f52" in Commands.run("soul") }
+        run(context, "souls off")
+    }
+
+    /** Your own places: near ones with their name, two that touch, one in another colour, and out and in again. */
+    private fun own(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6189,155")
+        fake.tab("§b§lInfo", "Area: §bDwarven Mines")
+        waitFor(context) { Boards.place.island == "Dwarven Mines" }
+        for ((name, at) in listOf("Forge" to "4 -60 20", "Puzzler" to "-6 -60 11", "Emissary" to "5 -60 26")) {
+            fly(world, at)
+            context.waitTicks(4)
+            run(context, "waypoint add $name")
+        }
+        run(context, "waypoint group Rubies")
+        for (at in listOf("12 -59 14", "-12 -59 40")) {
+            fly(world, at)
+            context.waitTicks(4)
+            run(context, "waypoint add")
+        }
+        run(context, "waypoint color Rubies pink")
+        fly(world, "0 -60 0")
+        context.waitTicks(8)
+        context.takeScreenshot("waypoints")
+        run(context, "waypoint export")
+        val before = context.computeOnClient<String, RuntimeException> { Commands.run("waypoint") }
+        run(context, "waypoint delete Rubies")
+        run(context, "waypoint import")
+        val after = context.computeOnClient<String, RuntimeException> { Commands.run("waypoint") }
+        check(before.substringAfter("Rubies") == after.substringAfter("Rubies")) { "$before\n$after" }
+        run(context, "waypoint order Rubies")
+        context.waitTicks(8)
+        context.takeScreenshot("waypoints-order")
+        println("PATH ${context.computeOnClient<String, RuntimeException> { Perf.report() }}")
+    }
+
+    private fun fly(world: TestSingleplayerContext, at: String) {
+        world.server.runCommand("gamemode spectator @p")
+        world.server.runCommand("tp @p $at 0 0")
     }
 
     /** From here to the soul with the longest way, and over blocks to a place that no way leads to. */

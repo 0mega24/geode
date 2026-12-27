@@ -16,6 +16,8 @@ Early work. What runs now:
 - **Craft helper**: `C` on an item shows what it takes, how many you own, where they are and what to make first.
 - **Paths**: `/geode go Bank` or `/geode go 10 70 -20` draws the way there on the ground: around walls, up ladders, over
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
+- **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from Skyblocker,
+  Skytils or Coleweight and use `/geode waypoint import`; `export` puts yours in the clipboard.
 - **Goals and sacks**: `/geode goals add 80 Flawless Ruby` counts all that you own. `/geode pull` takes the parts
   out of your sacks, one click for one `/gfs`; the items you mark stay on the HUD.
 - **Storage**: every ender chest page and backpack in sight at once, the open one large above your own items,

@@ -33,6 +33,7 @@
     "ScreenMixin",
     "SkyTimeMixin",
     "SlotAccessor",
+    "SwayInvoker",
     "SoundsMixin",
     "SwingMixin",
     "TitleMixin",

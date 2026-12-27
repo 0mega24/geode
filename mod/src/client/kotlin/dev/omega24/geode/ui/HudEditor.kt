@@ -29,17 +29,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private val panelX get() = (width - WIDTH) / 2
     private val panelY get() = height / 4
 
-    override fun init() {
-        if (Hud.drawn == null) Hud.drawn = HashMap()
-    }
-
-    override fun removed() {
-        Hud.drawn = null
-    }
-
     override fun onClose() = minecraft.gui.setScreen(parent)
 
-    private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn?.get(part)
+    private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn[part]
 
     override fun Canvas.draw() {
         for (part in Hud.movable) outline(part)

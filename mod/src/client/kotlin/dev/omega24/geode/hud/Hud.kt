@@ -48,7 +48,7 @@ enum class Zone(val title: String) {
     /** One line over the full width, at the very bottom. */
     STRIP("bottom line"),
 
-    /** The whole screen. While such a part shows, only it and the strip are drawn. */
+    /** The whole screen. While such a part shows, only it and the strip are drawn, unless it says otherwise. */
     OVER("whole screen"),
 }
 
@@ -85,6 +85,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** Where the strip has room, from the left to the right end. */
     open val gapStart get() = 0
     open val gapEnd get() = 0
+
+    /** Whether a part for the whole screen takes the place of the others. */
+    open val isAlone get() = true
 
     abstract fun Canvas.draw()
 }
@@ -269,7 +272,12 @@ object Hud {
         }
     }
 
-    private fun covers(vanilla: Identifier) = Boards.place.inSkyBlock && vanilla in hidden
+    private fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
+        (vanilla in hidden || (vanilla == VanillaHudElements.CROSSHAIR && isCovered()))
+
+    /** Whether something of ours takes the middle of the screen. */
+    private fun isCovered() =
+        Minecraft.getInstance().gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible } == true
 
     /** Shows [part] while the module runs, in SkyBlock only. */
     fun show(scope: Scope, part: HudPart) {
@@ -311,7 +319,8 @@ object Hud {
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
         val inMenu = game.gui.screen() is AbstractContainerScreen<*>
-        val covered = game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible } == true
+        val covered =
+            game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible && it.part.isAlone } == true
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
             // You need the left side for the chat while you write, and the line that you write is on the strip.

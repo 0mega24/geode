@@ -40,9 +40,11 @@ class Main : Module() {
             press.isUsed = true
             open(name(stack))
         }
-        command("wiki-page", "opens the wiki page of what you write") { words ->
-            if (words.isEmpty()) return@command "§cWrite what to look for, such as /geode wiki-page Hyperion"
-            open(words)
+        command("wiki-page", "opens the wiki page of what you write, or of the item in your hand") { words ->
+            val held = Minecraft.getInstance().player?.mainHandItem
+            val what = words.ifEmpty { held?.takeIf { it.skyId.isNotEmpty() }?.let(::name) }
+                ?: return@command "§cWrite what to look for, such as /geode wiki-page Hyperion, or hold an item"
+            open(what)
             "§7Opening the wiki"
         }
     }

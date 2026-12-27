@@ -1,44 +1,144 @@
 package dev.omega24.geode.module.keys
 
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readText
 
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
     override val page = Page.KEYS
-    override val title = "Hotkeys and short commands"
-    override val help = "Write them with commas between, such as: h warp hub, j pets"
+    override val title = "Keys and commands"
+    override val help = "A key for any command, also with Alt, Shift or another key held, and short words such as /h"
+    override val screen = { parent: Screen? -> KeysScreen(binds, parent) }
+
+    private val binds by lazy { Binds(configDir.resolve("keys.json")) }
 
     override fun Scope.start() {
-        var keys = emptyMap<String, String>()
-        var words = emptyMap<String, String>()
-        val hotkeys by setting("hotkeys", "Key, then command", "", Kind.Text) { keys = Pairs.read(it, Pairs::key) }
-        val short by setting("short", "Short word, then command", "", Kind.Text) { words = Pairs.read(it) }
-        keys = Pairs.read(hotkeys, Pairs::key)
-        words = Pairs.read(short)
+        binds.load()
+        val turns = HashMap<Bind, Int>()
         Incoming.key.listen { key ->
-            if (Boards.place.inSkyBlock) keys[key]?.let { Chats.send("/$it") }
+            if (!Boards.place.inSkyBlock) return@listen
+            val bind = binds.find(key, Boards.place.island.contains("Catacombs"), Incoming::isHeld) ?: return@listen
+            val isShared = conflicts(key).isNotEmpty()
+            if (isShared && bind.winner == Bind.Winner.GAME) return@listen
+            if (!isShared || bind.winner == Bind.Winner.MINE || bind.isWritten) Incoming.takeKey()
+            val turn = turns.merge(bind, 1, Int::plus)!! - 1
+            val line = bind.lines[turn % bind.lines.size]
+            if (bind.isWritten) Chats.write(line) else Chats.send(line)
         }
-        Chats.command(this) { line ->
-            val word = line.substringBefore(' ')
-            words[word]?.let { it + line.removePrefix(word) } ?: line
+        Chats.words(this) { binds.words }
+        command("hotkey", "add alt+c /craft, or remove alt+c", ::next) { change(it) }
+        command("short", "add h /warp hub, or remove h", { typed ->
+            if (typed.isEmpty()) {
+                listOf("add", "remove")
+            } else if (typed == listOf("remove")) {
+                binds.words.keys.toList()
+            } else {
+                emptyList()
+            }
+        }) { short(it) }
+    }
+
+    private fun next(typed: List<String>) = if (typed.isEmpty()) listOf("add", "remove", "import") else emptyList()
+
+    private fun change(text: String): String {
+        val (what, keys, line) = (text.split(' ', limit = 3) + listOf("", "")).take(3)
+        val (key, with) = Binds.keys(keys)
+        val others = binds.keys.filterNot { it.key == key && it.with == with }
+        return when {
+            what == "import" -> {
+                import(binds)
+            }
+
+            what == "add" && line.isNotBlank() -> {
+                // With a second key held it is no longer the key of the game.
+                val winner = if (with.isEmpty()) Bind.Winner.GAME else Bind.Winner.MINE
+                binds.set(others + Bind(key, with, line, winner = winner))
+                "§a$keys §7sends §b$line"
+            }
+
+            what == "remove" && others.size < binds.keys.size -> {
+                binds.set(others)
+                "§7$keys sends nothing now"
+            }
+
+            else -> {
+                "§cSuch as /geode hotkey add alt+c /craft"
+            }
         }
     }
-}
 
-object Pairs {
-    /** `h warp hub, j pets` */
-    fun read(text: String, name: (String) -> String = { it.removePrefix("/") }) = text
-        .split(',')
-        .map { it.trim() }
-        .filter { ' ' in it }
-        .associate { name(it.substringBefore(' ')) to it.substringAfter(' ').trim().removePrefix("/") }
+    private fun short(text: String): String {
+        val (what, word, line) = (text.split(' ', limit = 3) + listOf("", "")).take(3)
+        val name = word.removePrefix("/")
+        return when {
+            what == "add" && Chats.isTaken(name) -> {
+                "§cThe server has a command /$name already"
+            }
 
-    /** As the game calls it; `h` is `key.keyboard.h`. */
-    fun key(name: String) = if ('.' in name) name else "key.keyboard.${name.lowercase()}"
+            what == "add" && line.isNotBlank() -> {
+                binds.set(words = binds.words + (name to line.removePrefix("/")))
+                Chats.complete()
+                "§a/$name §7runs §b/${line.removePrefix("/")}"
+            }
+
+            what == "remove" && name in binds.words -> {
+                binds.set(words = binds.words - name)
+                "§7/$name is gone"
+            }
+
+            else -> {
+                "§cSuch as /geode short add h /warp hub"
+            }
+        }
+    }
+
+    companion object {
+        /** What the game does with [key]. Keys for creative mode and debugging do nothing on a server. */
+        fun conflicts(key: String) = Minecraft.getInstance().options.keyMappings.filter {
+            it.saveString() == key && it.category != KeyMapping.Category.CREATIVE &&
+                it.category != KeyMapping.Category.DEBUG
+        }
+
+        /** The newest `commandkeys.json` of this instance or of the others beside it. */
+        val commandKeys: Path? by lazy {
+            val game = FabricLoader
+                .getInstance()
+                .gameDir
+                .toAbsolutePath()
+                .normalize()
+            val instances = game.parent?.parent?.takeIf {
+                it.isDirectory() && game.parent.resolve("instance.cfg").exists()
+            }
+            val games = instances?.listDirectoryEntries().orEmpty().map { it.resolve(game.fileName) } + game
+            games.map { it.resolve("config/commandkeys.json") }.filter { it.exists() }.maxByOrNull {
+                it.getLastModifiedTime()
+            }
+        }
+
+        fun import(binds: Binds): String {
+            val file = commandKeys ?: return "§cThere is no commandkeys.json in your instances"
+            val new = try {
+                Binds.commandKeys(file.readText())
+            } catch (e: RuntimeException) {
+                return "§c$file cannot be read: ${e.message}"
+            }.filter { one -> binds.keys.none { it.key == one.key && it.with == one.with } }
+            binds.set(binds.keys + new)
+            return "§aAdded ${new.size} keys of CommandKeys"
+        }
+    }
 }

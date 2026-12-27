@@ -1,11 +1,10 @@
 package dev.omega24.geode.module.gear
 
 import com.google.gson.JsonArray
-import com.mojang.serialization.JsonOps
-import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.ProfileFile
+import dev.omega24.geode.game.SavedItems
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -43,33 +42,18 @@ class Worn {
 
     private fun isPane(stack: ItemStack) = "glass_pane" in stack.item.descriptionId
 
-    private fun ops() = Minecraft
-        .getInstance()
-        .level
-        ?.registryAccess()
-        ?.createSerializationContext(JsonOps.INSTANCE)
-
-    private fun load(): List<ItemStack> {
-        val ops = ops() ?: return emptyList()
-        val saved = file.json[set]?.asJsonArray ?: return emptyList()
-        return saved.map {
-            ItemStack.OPTIONAL_CODEC
-                .parse(ops, it)
-                .resultOrPartial(log::warn)
-                .orElse(ItemStack.EMPTY)
-        }
+    private fun load() = if (Minecraft.getInstance().level == null) {
+        emptyList()
+    } else {
+        file.json[set]
+            ?.asJsonArray
+            ?.map(SavedItems::read)
+            .orEmpty()
     }
 
     private fun save(new: List<ItemStack>) {
-        val ops = ops() ?: return
-        val json = JsonArray()
-        for (stack in new) {
-            ItemStack.OPTIONAL_CODEC
-                .encodeStart(ops, stack)
-                .resultOrPartial(log::warn)
-                .ifPresent(json::add)
-        }
-        file.change { add(set, json) }
+        if (Minecraft.getInstance().level == null) return
+        file.change { add(set, JsonArray().also { new.map(SavedItems::write).forEach(it::add) }) }
         readFrom = file.json
     }
 

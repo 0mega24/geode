@@ -1,0 +1,203 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.world.item.Items
+
+/** The wheel learns pets and loadouts from their menus, marks your pick there, and the keys screen takes new keys. */
+class WheelTest : FabricClientGameTest {
+    private val sent = ArrayList<String>()
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        ClientSendMessageEvents.COMMAND.register { sent += it }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bDwarven Village", "Purse: §61,204,551")
+            // The game ignores the first move of the mouse after a menu.
+            context.input.moveCursor(1.0, 0.0)
+            menus(context, fake)
+            wheels(context, fake)
+            warps(context)
+            keys(context)
+        }
+    }
+
+    private fun menus(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.menu("(1/2) Pets", pets(0) + (53 to item(Items.ARROW, "", "Next Page")))
+        context.waitTicks(3)
+        fake.menu("(2/2) Pets", pets(6) + (45 to item(Items.ARROW, "", "Previous Page")))
+        context.waitTicks(3)
+        val sets =
+            listOf(
+                "Ruby mining" to Items.DIAMOND_HELMET,
+                "Powder" to Items.GOLDEN_HELMET,
+                "Foraging" to Items.LEATHER_HELMET,
+            )
+        val slots = sets.mapIndexed { i, (name, icon) ->
+            14 + i to item(icon, "", name, "Helmet: Some Helmet", "Pet: [Lvl 100] Bal", "HOTM: Heart of the Mountain 1")
+        }
+        fake.menu("(1/3) Loadouts", slots.toMap())
+        context.waitTicks(3)
+        val barn =
+            item(
+                Items.WHEAT,
+                "",
+                "The Barn - Spawn",
+                "/warp barn",
+                "",
+                "Collection: Potato VI",
+                "",
+                "Warp not unlocked!",
+            )
+        fake.menu("Fast Travel", mapOf(13 to barn))
+        context.waitTicks(3)
+        fake.closeMenu()
+        context.waitTicks(3)
+        context.input.moveCursor(1.0, 0.0)
+    }
+
+    private fun pets(from: Int) = NAMES
+        .drop(from)
+        .take(6)
+        .mapIndexed { i, name ->
+            10 + i to
+                item(listOf(Items.BONE, Items.EGG, Items.FEATHER)[i % 3], "PET", "[Lvl ${100 - i}] $name", "Mining Pet")
+        }.toMap()
+
+    private fun point(context: ClientGameTestContext, right: Double, down: Double) {
+        context.input.moveCursor(right, down)
+        context.waitTicks(2)
+    }
+
+    private fun wheels(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.input.holdKey(InputConstants.KEY_G)
+        context.waitTicks(3)
+        context.takeScreenshot("wheel-open")
+        point(context, 14.0, -14.0)
+        context.takeScreenshot("wheel-storage")
+        // From the fourth entry its own wheel opens: the pets.
+        point(context, 3.0, 31.0)
+        waitFor(context) { true }
+        Thread.sleep(500)
+        context.waitTicks(3)
+        context.takeScreenshot("wheel-pets")
+        point(context, 0.0, 40.0)
+        context.takeScreenshot("wheel-pet")
+        sent.clear()
+        context.input.releaseKey(InputConstants.KEY_G)
+        context.waitTicks(3)
+        check(sent == listOf("pets")) { "the wheel sent $sent" }
+        fake.menu("(1/2) Pets", pets(0) + (53 to item(Items.ARROW, "", "Next Page")))
+        context.waitTicks(3)
+        context.takeScreenshot("wheel-marked")
+        context.setScreen { null }
+        context.waitTicks(3)
+        context.input.moveCursor(1.0, 0.0)
+        context.waitTicks(3)
+        context.input.holdKey(InputConstants.KEY_G)
+        context.film("wheel", 5.0) { FILM.removeFirstOrNull()?.let { (x, y) -> context.input.moveCursor(x, y) } }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.input.releaseKey(InputConstants.KEY_G)
+        context.setScreen { null }
+        context.waitTicks(3)
+    }
+
+    private fun warps(context: ClientGameTestContext) {
+        run(context, "warp")
+        context.takeScreenshot("warp-list")
+        context.input.typeChars("cry")
+        context.waitTicks(2)
+        context.takeScreenshot("warp-typed")
+        sent.clear()
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitTicks(3)
+        check(sent == listOf("warp crystals")) { "Enter sent $sent" }
+        run(context, "warp")
+        context.takeScreenshot("warp-often")
+        context.setScreen { null }
+    }
+
+    private fun keys(context: ClientGameTestContext) {
+        run(context, "hotkey add c /craft")
+        run(context, "hotkey add alt+e /ec")
+        run(context, "hotkey add q /pets")
+        run(context, "short add h /warp hub")
+        context.setScreen {
+            checkNotNull(
+                Modules
+                    .all()
+                    .first { it.module.id == "keys" }
+                    .module.screen,
+            )(null)
+        }
+        context.waitTicks(3)
+        context.takeScreenshot("keys")
+        // "Add a key", then Alt and S, then the command.
+        click(context)
+        context.takeScreenshot("keys-waits")
+        context.input.holdKey(InputConstants.KEY_LALT)
+        context.waitTick()
+        context.input.pressKey(InputConstants.KEY_S)
+        context.waitTick()
+        context.input.releaseKey(InputConstants.KEY_LALT)
+        context.input.typeChars("/sacks")
+        context.waitTicks(2)
+        context.takeScreenshot("keys-added")
+        context.setScreen { null }
+        context.waitTicks(3)
+        sent.clear()
+        context.input.holdKey(InputConstants.KEY_LALT)
+        context.waitTick()
+        context.input.pressKey(InputConstants.KEY_S)
+        context.input.releaseKey(InputConstants.KEY_LALT)
+        context.waitTicks(3)
+        check(sent == listOf("sacks")) { "Alt and S sent $sent" }
+        for (key in listOf("c", "alt+e", "q", "alt+s")) run(context, "hotkey remove $key")
+        run(context, "short remove h")
+    }
+
+    /** On "Add a key", at the right end of the list. */
+    private fun click(context: ClientGameTestContext) {
+        val (scale, middle) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+            it.window.guiScale to it.window.guiScaledWidth / 2
+        }
+        context.input.setCursorPos((middle + 180.0) * scale, 23.0 * scale)
+        context.waitTicks(2)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+    }
+
+    private fun run(context: ClientGameTestContext, line: String) {
+        val answer = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        check(!answer.startsWith("§c")) { "$line: $answer" }
+        context.waitTicks(3)
+    }
+
+    private companion object {
+        val NAMES =
+            listOf(
+                "Bal",
+                "Mole",
+                "Ocelot",
+                "Tiger",
+                "Armadillo",
+                "Ammonite",
+                "Mithril Golem",
+                "Enderman",
+                "Elephant",
+                "Bee",
+            )
+        val FILM = ArrayDeque(
+            List(3) { 0.0 to 0.0 } + List(2) { 8.0 to -8.0 } + List(3) { 0.0 to 0.0 } + List(3) { 3.0 to 11.0 } +
+                List(5) { 0.0 to 0.0 } + List(2) { 8.0 to 8.0 } + List(2) { 0.0 to 0.0 } + List(3) { -9.0 to 2.0 },
+        )
+    }
+}

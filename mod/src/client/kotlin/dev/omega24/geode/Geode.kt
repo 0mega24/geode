@@ -20,6 +20,7 @@ import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Scenery
 import dev.omega24.geode.game.Session
@@ -94,6 +95,7 @@ object Geode : ClientModInitializer {
         Scenery.start()
         Gains.start(core)
         Session.start(core)
+        Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)
 
         val watcher = Watcher(Minecraft.getInstance())

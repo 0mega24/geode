@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Canvas
@@ -21,7 +22,9 @@ import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
+import java.util.Locale
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
 class Main : Module() {
@@ -30,17 +33,48 @@ class Main : Module() {
     override val help = "Players, pet, skills and more while you hold Tab"
 
     override fun Scope.start() {
-        val panel = Panel()
+        val pace = Pace()
+        val panel = Panel(pace)
         hide(VanillaHudElements.PLAYER_LIST)
         Stats.tabRead.listen { panel.changed() }
         Boards.placeChanged.listen { panel.changed() }
         Theme.changed.listen { panel.changed() }
-        Incoming.packet.listen { if (it is ClientboundTabListPacket) panel.footer(it.footer().string) }
+        Incoming.world.listen { pace.clear() }
+        Incoming.packet.listen {
+            if (it is ClientboundTabListPacket) panel.footer(it.footer().string)
+            if (it is ClientboundSetTimePacket) {
+                pace.tell(System.nanoTime() / 1_000_000)
+                if (panel.visible) panel.changed()
+            }
+        }
         show(panel)
     }
 }
 
-private class Panel : HudPart("tablist", Zone.OVER, 0) {
+/** How fast the server runs: it tells the time once in 20 of its ticks. */
+class Pace {
+    private val times = ArrayDeque<Long>()
+
+    /** Null until there is enough to say it. */
+    val ticks: Double? get() {
+        if (times.size < LEAST) return null
+        return ((times.size - 1) * 20_000.0 / (times.last() - times.first())).coerceAtMost(20.0)
+    }
+
+    fun tell(now: Long) {
+        times += now
+        if (times.size > MOST) times.removeFirst()
+    }
+
+    fun clear() = times.clear()
+
+    private companion object {
+        const val LEAST = 4
+        const val MOST = 11
+    }
+}
+
+private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
     override val width get() = 0
     override val height get() = 0
 
@@ -106,7 +140,9 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         val lobby = tab.lobby(island).replace("/", " of ")
         facts =
             Theme.paint(
-                listOf(if (lobby.isEmpty()) "" else "§7$lobby players", "§8${tab.info("Server")}").joinToString("   "),
+                listOf(if (lobby.isEmpty()) "" else "§7$lobby players", ping(), ticks(), "§8${tab.info("Server")}")
+                    .filter { it.isNotEmpty() }
+                    .joinToString("   "),
             )
         val out = mutableListOf(Placed(Rows(players(tab), PLAYERS), SIDE + 5, TOP, true))
         val sections = tab.sections.sortedBy { ORDER.indexOf(it.title).let { at -> if (at < 0) ORDER.size else at } }
@@ -136,11 +172,37 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         return out
     }
 
+    /** Hypixel says 1 where it does not want to tell. */
+    private fun ping(): String {
+        val game = Minecraft.getInstance()
+        val ms = game.connection?.getPlayerInfo(game.user.profileId)?.latency ?: 0
+        return if (ms <= 1) "" else "§7$ms ms"
+    }
+
+    private fun ticks() = pace.ticks
+        ?.let {
+            val color = if (it > 19) {
+                "§7"
+            } else if (it > 15) {
+                "§e"
+            } else {
+                "§c"
+            }
+            "$color${"%.1f".format(Locale.ROOT, it)} TPS"
+        }.orEmpty()
+
     private fun players(tab: TabList): List<Row> {
         val me = Minecraft.getInstance().user.name
         val rows = tab.groups.filter { it.count > 0 }.flatMap { group ->
-            val lines = group.players.map {
-                val name = "${if (it.name == me) "§e" else "§f"}${it.name}"
+            val lines = group.players.sortedByDescending { it.name == me || it.name in Party.names }.map {
+                val color = if (it.name == me) {
+                    "§e"
+                } else if (it.name in Party.names) {
+                    "§d"
+                } else {
+                    "§f"
+                }
+                val name = "$color${it.name}"
                 Row(if (it.level.isEmpty()) name else "${it.level} $name", "§8${it.note}", 10)
             }
             // A full hub has more players than the panel has lines.

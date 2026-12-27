@@ -6,6 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
@@ -16,13 +17,17 @@ import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator
 import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.registry.screen.ExclusionZones
+import me.shedaniel.rei.api.client.registry.screen.OverlayDecider
+import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
 import me.shedaniel.rei.api.common.util.EntryStacks
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.ItemStack
 import java.util.Optional
 
@@ -98,6 +103,15 @@ class ReiPlugin : REIClientPlugin {
             val height = Hud.STRIP_HEIGHT
             if (Hud.hasStrip) listOf(Rectangle(0, screen.height - height, screen.width, height)) else emptyList()
         }
+
+    /** Our own screens over the whole window have no room for the list. */
+    override fun registerScreens(registry: ScreenRegistry) = registry.registerDecider(object : OverlayDecider {
+        override fun <R : Screen> isHandingScreen(screen: Class<R>) = CoversHud::class.java.isAssignableFrom(screen)
+
+        override fun <R : Screen> shouldScreenBeOverlaid(screen: R): InteractionResult = InteractionResult.FAIL
+
+        override fun getPriority() = 100.0
+    })
 
     /** Looks recipes up when you ask, so opening the game does not build thousands of them. */
     private class Finder(private val kind: Recipe.Kind) : DynamicDisplayGenerator<RecipeDisplay> {

@@ -21,7 +21,8 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PartyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SpeedTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldLookTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" }
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.StorageTest" }
     ]
   },
   "depends": { "fabric-api": "*", "fabric-language-kotlin": "*" }

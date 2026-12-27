@@ -21,10 +21,12 @@ import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Scenery
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.api.ClientModInitializer
@@ -69,10 +71,12 @@ object Geode : ClientModInitializer {
         }
         val core = Scope("core") { log.error("A reader failed", it) }
         Perf.watch(core)
+        Perf.watch(Clicks.screens)
         Boards.start(core)
         Stats.start(core)
         Chats.start()
         Menus.start()
+        Stock.start(core)
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)

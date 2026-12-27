@@ -22,6 +22,9 @@ abstract class UseMixin {
 
     @Inject(method = "useItemOn", at = @At("RETURN"))
     private void geode$useOn(LocalPlayer player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> info) {
+        if (hand == InteractionHand.MAIN_HAND) {
+            Incoming.INSTANCE.getUsedBlock().send(hit.getBlockPos());
+        }
         Incoming.INSTANCE.used(player, hand);
     }
 }

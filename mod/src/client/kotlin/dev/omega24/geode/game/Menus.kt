@@ -2,14 +2,20 @@ package dev.omega24.geode.game
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.log
 import dev.omega24.geode.hud.UseMotion
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
@@ -52,6 +58,26 @@ object Menus {
     /** The title of the open menu, or empty. */
     val title: String get() =
         (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.title?.plain.orEmpty()
+
+    private var skins = emptyList<(ChestMenu, Inventory, Component) -> ContainerScreen?>()
+
+    /** [make] may hand out a screen of our own for a chest menu; null leaves it as it is. */
+    fun skin(scope: Scope, make: (ChestMenu, Inventory, Component) -> ContainerScreen?) {
+        skins += make
+        scope.onStop { skins -= make }
+    }
+
+    /** Called with each screen that is about to open. */
+    fun dress(screen: Screen?): Screen? {
+        if (skins.isEmpty() || !isActive || screen?.javaClass != ContainerScreen::class.java) return screen
+        val inventory = Minecraft.getInstance().player?.inventory ?: return screen
+        return try {
+            skins.firstNotNullOfOrNull { it((screen as ContainerScreen).menu, inventory, screen.title) } ?: screen
+        } catch (e: RuntimeException) {
+            log.error("The menu {} stays as it is", screen.title.string, e)
+            screen
+        }
+    }
 
     private val isActive get() = Boards.place.inSkyBlock
 

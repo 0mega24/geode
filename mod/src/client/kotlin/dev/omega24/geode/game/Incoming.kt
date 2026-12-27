@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.BundlePacket
 import net.minecraft.network.protocol.Packet
 import net.minecraft.world.InteractionHand
@@ -22,6 +23,9 @@ object Incoming {
 
     /** The hotbar slot of the item that you just used with a right click. */
     val used = Signal<Int>()
+
+    /** The block that you just clicked with the right button. */
+    val usedBlock = Signal<BlockPos>()
     val tick = Signal<Minecraft>()
 
     /** The world changed; null when you left the server. */

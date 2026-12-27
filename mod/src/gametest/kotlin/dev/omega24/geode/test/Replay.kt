@@ -48,6 +48,15 @@ class Replay(
         context.waitTicks(3)
     }
 
+    /** Sends the last [kind] with [text] in it again; a menu needs exactly this title. False when there is none. */
+    fun show(kind: String, text: String = ""): Boolean {
+        val event = events.lastOrNull {
+            it.kind == kind && if (kind == "menu") it.get("title").asString == text else text in it.toString()
+        }
+        event?.let(::send)
+        return event != null
+    }
+
     private fun send(event: JsonObject) {
         when (event.kind) {
             "sidebar" -> {
@@ -91,10 +100,12 @@ class Replay(
             }
 
             "menu" -> {
+                val items = items(event).take(54)
                 fake
                     .menu(
                         event.get("title").asString,
-                        items(event).take(54).withIndex().associate { it.index to it.value },
+                        items.withIndex().associate { it.index to it.value },
+                        items.size / 9,
                     )
                 menuCloses = ticks + MENU_TICKS
             }
@@ -112,11 +123,10 @@ class Replay(
     private fun items(event: JsonObject): List<ItemStack> {
         val ops = registries.createSerializationContext(JsonOps.INSTANCE)
         return event.getAsJsonArray("items").map {
-            // The pictures of Hypixel's own resource pack are not here.
+            // The pictures of Hypixel's own resource pack are only here with -Plooks.
             (it as? JsonObject)?.getAsJsonObject("components")?.run {
-                if (get("minecraft:item_model")?.asString?.startsWith("minecraft:") ==
-                    false
-                ) {
+                val model = get("minecraft:item_model")?.asString ?: return@run
+                if (System.getProperty("geode.looks") == null && !model.startsWith("minecraft:")) {
                     remove("minecraft:item_model")
                 }
             }

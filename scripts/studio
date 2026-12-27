@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# A hidden game that stays open and shows recorded menus with REI, for pictures while you change a module.
+#   scripts/studio start    opens it, with the recordings, items and server pack of the Prism instance
+#   scripts/studio reload   rebuilds the modules; the open game swaps them
+#   scripts/studio do       sends the lines from stdin, such as "menu Commissions", "hover 12", "shot name", "quit"
+set -euo pipefail
+cd "$(dirname "$0")/../mod"
+self=../scripts/${0##*/}
+work=$HOME/.cache/geode/studio
+game=${GEODE_INSTANCE:-$HOME/.local/share/PrismLauncher/instances/Geode/minecraft}
+case ${1:-} in
+start)
+  mkdir -p "$work"
+  rm -f "$work/do" "$work/done" build/modules/*.jar
+  flags=(-Ponly=Studio "-Pstudio=$work" "-Precords=$game/geode/recordings" "-Pneu=$game/geode/neu.zip")
+  for looks in "$game"/downloads/*/*; do [ -f "$looks" ] && flags+=("-Plooks=$looks") && break; done
+  # shellcheck disable=SC2016
+  exec nix develop .. -c bash -c 'export LD_LIBRARY_PATH=$GAME_LIBS; exec "$@"' game \
+    ../scripts/headless "${2:-14400}" ./gradlew --console=plain runClientGameTest "${flags[@]}"
+  ;;
+reload) nix develop .. -c ./gradlew --console=plain -q bundleModules ;;
+do)
+  rm -f "$work/done"
+  cat >"$work/part"
+  mv "$work/part" "$work/do"
+  for _ in $(seq 500); do
+    [ -e "$work/done" ] && exec cat "$work/done"
+    sleep 0.2
+  done
+  echo "the studio does not answer; is it open?" >&2
+  exit 1
+  ;;
+*) sed -n '2,5s/^# *//p' "$self" ;;
+esac

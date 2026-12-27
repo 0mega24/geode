@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
@@ -32,6 +34,7 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
     private var mouseX = 0
     private var mouseY = 0
     private var scroll = 0
+    private var waitsFor: Setting<*>? = null
     private var contentHeight = 0
     private lateinit var search: EditBox
 
@@ -159,6 +162,16 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
                 button("-", right - 78, y + 1, 14, 14, false) { change(-kind.step) }
             }
 
+            is Kind.Key -> {
+                val name = when {
+                    waitsFor === setting -> "press a key"
+                    setting.shown.isEmpty() -> "none"
+                    else -> InputConstants.getKey(setting.shown).displayName.string
+                }
+                val width = maxOf(50, font.width(name) + 10)
+                button(name, right - width - 2, y + 1, width, 14, waitsFor === setting) { waitsFor = setting }
+            }
+
             is Kind.Text -> {
                 val room = listWidth / 2
                 val value = font.plainSubstrByWidth(setting.shown.ifEmpty { "write.." }, room - 8)
@@ -215,6 +228,14 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
         if (spot.x >= listX && event.y() >= bottom - 4) return false
         minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
         spot.click()
+        return true
+    }
+
+    /** Escape takes the key away. */
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val setting = waitsFor ?: return super.keyPressed(event)
+        waitsFor = null
+        setting.set(if (event.isEscape) "" else InputConstants.getKey(event).name)
         return true
     }
 

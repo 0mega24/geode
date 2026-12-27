@@ -18,7 +18,10 @@ import net.minecraft.util.FormattedCharSequence
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
 enum class Zone {
-    /** Top to bottom at the left edge. */
+    /** Top to bottom in the top left corner, for things that come and go. There is room for three lines. */
+    CORNER,
+
+    /** Top to bottom at the left edge, below the corner. */
     LEFT,
 
     /** Bottom to top in the middle. */
@@ -26,6 +29,15 @@ enum class Zone {
 
     /** Bottom to top at the right edge. */
     RIGHT,
+
+    /** One line at the bottom left, under the chat. */
+    LOW,
+
+    /** Top to bottom at the top right. */
+    NOTES,
+
+    /** In the middle, well above the crosshair. */
+    ALERT,
 
     /** One line over the full width, at the very bottom. */
     STRIP,
@@ -146,6 +158,14 @@ object Hud {
     // The pickups stand above the left column.
     private const val LEFT_TOP = 42
 
+    /** Where the left column ends, from the top. */
+    var leftBottom = 0
+        private set
+
+    /** Where the lowest line of the bottom left ends, from the bottom. */
+    var lowBottom = STRIP_HEIGHT
+        private set
+
     private class Entry(val part: HudPart, val scope: Scope)
 
     private var parts = emptyMap<Zone, List<Entry>>()
@@ -201,6 +221,8 @@ object Hud {
         val now = System.nanoTime()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
+        leftBottom = 0
+        lowBottom = STRIP_HEIGHT
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
@@ -208,6 +230,8 @@ object Hud {
         val covered = parts[Zone.OVER]?.any { it.part.visible } == true
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
+            // You need the left side for the chat while you write.
+            if (ChatBox.isOurs && ChatBox.isOpen && (zone == Zone.LEFT || zone == Zone.LOW)) continue
             parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
         }
     }
@@ -219,6 +243,8 @@ object Hud {
         val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
         var y = when (zone) {
             Zone.LEFT -> LEFT_TOP
+            Zone.CORNER, Zone.NOTES -> MARGIN
+            Zone.ALERT -> screenBottom / 4
             Zone.OVER -> 0
             Zone.STRIP -> screenBottom - STRIP_HEIGHT
             else -> screenBottom - if (strip != null) STRIP_HEIGHT + 3 else MARGIN
@@ -234,8 +260,12 @@ object Hud {
                     val height = part.height
                     val middle = (width - part.width) / 2
                     val x = when (zone) {
-                        Zone.LEFT -> {
+                        Zone.LEFT, Zone.CORNER, Zone.LOW -> {
                             MARGIN
+                        }
+
+                        Zone.ALERT -> {
+                            middle
                         }
 
                         // On a narrow screen the middle gives way to the others.
@@ -247,7 +277,7 @@ object Hud {
                             }
                         }
 
-                        Zone.RIGHT -> {
+                        Zone.RIGHT, Zone.NOTES -> {
                             width - part.width - MARGIN
                         }
 
@@ -257,11 +287,13 @@ object Hud {
                     }
                     val top = when {
                         nested -> screenBottom - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
-                        zone == Zone.MIDDLE || zone == Zone.RIGHT -> y - height
+                        zone in UPWARD -> y - height
                         else -> y
                     }
+                    if (zone == Zone.LEFT) leftBottom = top + height
+                    if (zone == Zone.LOW) lowBottom = screenBottom - top
                     canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
-                    if (!nested) y += if (zone == Zone.LEFT) height + GAP else -height - GAP
+                    if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }
             } catch (e: Throwable) {
                 entry.scope.fail(e)
@@ -271,7 +303,18 @@ object Hud {
     }
 
     private const val LONGEST_FRAME = 0.1f
-    private val DRAW_ORDER = listOf(Zone.STRIP, Zone.LEFT, Zone.MIDDLE, Zone.RIGHT, Zone.OVER)
+    private val DRAW_ORDER = listOf(
+        Zone.STRIP,
+        Zone.CORNER,
+        Zone.LEFT,
+        Zone.LOW,
+        Zone.MIDDLE,
+        Zone.RIGHT,
+        Zone.NOTES,
+        Zone.ALERT,
+        Zone.OVER,
+    )
+    private val UPWARD = setOf(Zone.LOW, Zone.MIDDLE, Zone.RIGHT)
 }
 
 fun Scope.show(part: HudPart) = Hud.show(this, part)

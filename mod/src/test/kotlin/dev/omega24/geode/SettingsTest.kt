@@ -8,6 +8,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class SettingsTest {
     private val file = Files.createTempDirectory("geode").resolve("settings.json")
@@ -45,5 +46,7 @@ class SettingsTest {
         assertEquals(listOf(true, false, false), listOf("7", "12", "many").map(room::set))
         assertEquals(7, room.value)
         assertEquals("{\n  \"chat.lines\": 7\n}\n", file.readText())
+        assertTrue(room.set("reset"))
+        assertEquals(5, room.value)
     }
 }

@@ -1,0 +1,71 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.Hud
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+
+/** The chat stays under a long scoreboard card, spam is small, repeats are counted and a right click copies. */
+class ChatTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        // As the user plays: large text and a long card, which is where the chat went over the card.
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551", "Bits: §b26,923", "§2᠅ §fMithril: §24,012,554")
+            fake.tab(
+                "§b§lInfo",
+                "Area: §bCrystal Hollows",
+                "",
+                "§9§lCommissions:",
+                " §fRuby Collector: §e64%",
+                " §fGoblin Slayer: §c25%",
+                " §fHard Stone: §aDONE",
+                "",
+            )
+            SPAM.forEach(fake::chat)
+            repeat(3) { fake.chat("§cThere is no space for that here") }
+            fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: anyone for a mineshaft?")
+            context.waitTicks(20)
+            context.takeScreenshot("chat")
+            context.runOnClient<RuntimeException> { game ->
+                val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
+                check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
+                val lines = texts()
+                check(lines.count { "no space" in it } == 1 && lines.any { it.endsWith("x3") }) { lines }
+                check(lines.none { "CLICK HERE" in it } && lines.any { it.startsWith("Stash: 31,361") }) { lines }
+            }
+
+            context.input.pressKey { it.keyChat }
+            context.waitTicks(3)
+            context.takeScreenshot("chat-open")
+            val y = context.computeOnClient<Double, RuntimeException> {
+                (it.window.guiScaledHeight - ChatBox.bottom() - 4.0) * it.window.guiScale
+            }
+            context.input.setCursorPos(60.0, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
+            context.waitTicks(2)
+            val copied = context.computeOnClient<String, RuntimeException> { it.keyboardHandler.clipboard }
+            check("anyone for a mineshaft" in copied) { "copied: $copied" }
+            context.setScreen { null }
+        }
+    }
+
+    private fun texts() = (0 until 12).mapNotNull(ChatBox::line)
+
+    private companion object {
+        val SPAM = listOf(
+            "§f                 §7You have §331,361 §7materials stashed away!",
+            "§f               §8(This totals 2 types of materials stashed!)",
+            "§f                §3§l>>> §3§lCLICK HERE§b to pick them up! §3§l<<<",
+            "§bNew day! §eYour §2Lottery §ebuff changed!",
+            "§eNew buff§r: §fGain §6+50 Mangrove Fortune§f.",
+            "§6§k§lA§r §c§lFIRE SALE §r§6§k§lA\n§c♨ §eSelling multiple items for a limited time!\n" +
+                "§c   ♨ §6Tactical Canine Wolf Skin §e(§a1,320 left§e)§c\n" +
+                "§c♨ §a§l[WARP] §eTo §dElizabeth §ein the next §c2d 10h 29m §eto grab yours!",
+        )
+    }
+}

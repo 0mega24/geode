@@ -146,7 +146,7 @@ object Modules {
         val own = settings.of(entry.module.id)
         return when (typed.size) {
             0 -> listOf("on", "off") + own.map { it.name }
-            1 -> own.firstOrNull { it.name == typed[0] }?.words().orEmpty()
+            1 -> own.firstOrNull { it.name == typed[0] }?.let { it.words() + "reset" }.orEmpty()
             else -> emptyList()
         }
     }

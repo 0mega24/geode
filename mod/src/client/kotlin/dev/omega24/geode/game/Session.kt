@@ -1,0 +1,108 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
+
+/**
+ * Counts what you get and how long you were busy. All rates come from here, so no two parts of the screen can
+ * disagree. Time without any gain does not count, as in the trackers of SkyHanni.
+ */
+class Tally(private val idleAfter: Long = 60_000) {
+    private val totals = LinkedHashMap<String, Double>()
+    private var lastGain = 0L
+
+    /** Time that you were busy, in milliseconds. */
+    var busy = 0L
+        private set
+
+    fun add(name: String, amount: Double, now: Long) {
+        if (lastGain > 0) busy += (now - lastGain).coerceAtMost(idleAfter)
+        lastGain = now
+        totals.merge(name, amount, Double::plus)
+    }
+
+    fun isIdle(now: Long) = now - lastGain > idleAfter
+
+    /** Null while there is too little time to say it. */
+    fun perHour(name: String): Double? {
+        if (busy < SHORTEST) return null
+        return totals[name]?.let { it / busy * HOUR }
+    }
+
+    /** The names with the largest totals first. */
+    fun names() = totals.entries.sortedByDescending { it.value }.map { it.key }
+
+    fun total(name: String) = totals[name] ?: 0.0
+
+    fun clear() {
+        totals.clear()
+        busy = 0
+        lastGain = 0
+    }
+
+    private companion object {
+        const val SHORTEST = 20_000L
+        const val HOUR = 3_600_000.0
+    }
+}
+
+/** The tally of this session, filled from items, purse, powder and skill XP. */
+object Session {
+    val items = Tally()
+    val coins = Tally()
+
+    /** Powder and skill XP, by name. */
+    val points = Tally()
+    val changed = Signal<Unit>()
+
+    private val last = HashMap<String, Double>()
+
+    fun clear() {
+        listOf(items, coins, points).forEach(Tally::clear)
+        changed.send(Unit)
+    }
+
+    internal fun start(scope: Scope) =
+        with(scope) {
+            Gains.changed.listen {
+                if (it.count > 0) add(items, it.name, it.count.toDouble())
+            }
+            Stats.sidebarRead.listen { lines ->
+                lines.firstOrNull { it.kind == SidebarLine.Kind.PURSE }?.let { rise(coins, "Coins", it.value) }
+                lines.forEach { line ->
+                    POWDER.find(line.text.replace(CODE, ""))?.let {
+                        rise(points, "${it.groupValues[1]} powder", it.groupValues[2])
+                    }
+                }
+            }
+            Stats.actionBarChanged.listen { bar ->
+                val skill = bar.skill ?: return@listen
+                if (skill.total != null) {
+                    rise(points, "${skill.name} XP", "%.0f".format(skill.total))
+                } else if (last.put(skill.name, (skill.percent ?: 0f).toDouble()) != skill.percent?.toDouble()) {
+                    // The same line stays for some seconds; only another percentage is another gain.
+                    skill.gain
+                        .replace(",", "")
+                        .toDoubleOrNull()
+                        ?.let { add(points, "${skill.name} XP", it) }
+                }
+            }
+            // Another profile or island may show other numbers.
+            Incoming.world.listen { last.clear() }
+        }
+
+    /** Counts how much a number went up. What you spend does not count against you. */
+    private fun rise(tally: Tally, name: String, shown: String) {
+        val now = shown.replace(",", "").toDoubleOrNull() ?: return
+        val before = last.put(name, now) ?: return
+        if (now > before) add(tally, name, now - before)
+    }
+
+    private fun add(tally: Tally, name: String, amount: Double) {
+        tally.add(name, amount, System.currentTimeMillis())
+        changed.send(Unit)
+    }
+
+    private val CODE = Regex("§.")
+    private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
+}

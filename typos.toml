@@ -3,3 +3,7 @@ extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE"]
 
 [default.extend-words]
 nd = "nd" # as in 2nd
+
+[default]
+# A colour code is not a part of the word behind it.
+extend-ignore-re = ["§\\w+"]

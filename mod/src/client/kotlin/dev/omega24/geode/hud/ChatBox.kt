@@ -1,0 +1,87 @@
+package dev.omega24.geode.hud
+
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.mixin.ChatAccessor
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.network.chat.Component
+
+/**
+ * The place of the chat on the HUD. The game still keeps, wraps and scrolls the lines; it only gets the room
+ * that is free: under the left column, or all of the left side while you write.
+ */
+object ChatBox {
+    private var owners = 0
+
+    val isOurs get() = owners > 0 && Boards.place.inSkyBlock
+    private val game get() = Minecraft.getInstance()
+    private val chat get() = game.gui.hud.chat
+    private val lines get() = chat as ChatAccessor
+
+    val isOpen get() = game.gui.screen() is ChatScreen
+
+    /** Right click on a message copies it. */
+    internal fun start() =
+        ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+            if (screen !is ChatScreen) return@register
+            ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
+                val message = if (isOurs && click.button() == RIGHT) at(click.y()) else null
+                if (message != null) {
+                    game.keyboardHandler.clipboard = message.string
+                    Chats.tell("§8Copied")
+                }
+                message == null
+            }
+        }
+
+    fun own(scope: Scope) {
+        owners++
+        scope.onStop { owners-- }
+    }
+
+    /** From the bottom of the screen to the lowest line, in screen units. */
+    fun bottom() = if (isOpen) OPEN_BOTTOM else Hud.lowBottom
+
+    fun height(vanilla: Int): Int {
+        val free = game.window.guiScaledHeight - bottom() - if (isOpen) OPEN_TOP else Hud.leftBottom + APART
+        return if (isOpen) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
+    }
+
+    /** Never as far as the middle, where the bars and the crosshair are. */
+    fun width(vanilla: Int) = minOf(vanilla, game.window.guiScaledWidth * 9 / 20)
+
+    /** Takes the line away that shows [content]. */
+    fun remove(content: Component) {
+        if (lines.`geode$all`().removeIf { it.content() == content }) lines.`geode$refresh`()
+    }
+
+    /** The whole message under the mouse while the chat is open. */
+    fun at(mouseY: Double): Component? {
+        val scale = game.options.chatScale().get()
+        val lineHeight = (9 * (game.options.chatLineSpacing().get() + 1)).toInt() * scale
+        val row = ((game.window.guiScaledHeight - bottom() - mouseY) / lineHeight).toInt()
+        if (row < 0 || row >= chat.linesPerPage) return null
+        return shown(row + lines.`geode$scroll`())
+    }
+
+    /** The text of one line, counted from the lowest. */
+    fun line(index: Int) = shown(index)?.string
+
+    private fun shown(index: Int) =
+        lines
+            .`geode$lines`()
+            .getOrNull(index)
+            ?.parent()
+            ?.content()
+
+    private const val RIGHT = 1
+    private const val APART = 6
+    private const val OPEN_BOTTOM = 40
+    private const val OPEN_TOP = 6
+    private const val LEAST = 18
+    private const val MOST = 260
+}

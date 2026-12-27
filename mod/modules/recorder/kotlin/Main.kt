@@ -69,7 +69,7 @@ class Main : Module() {
             )
         onStop(tape::close)
 
-        val pauseKey by setting("pauseKey", "Key that pauses it", "key.keyboard.f9", Kind.Text)
+        val pauseKey by setting("pauseKey", "Key that pauses it", "key.keyboard.f9", Kind.Key)
         Incoming.key.listen { if (it == pauseKey) paused = !paused }
         command("note", "write a note into the recording") { words ->
             tape.write("note") { addProperty("text", words) }

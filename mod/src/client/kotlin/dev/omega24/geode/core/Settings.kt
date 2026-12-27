@@ -110,6 +110,11 @@ sealed class Kind<T : Any> {
         override fun json(value: Int) = JsonPrimitive(value)
     }
 
+    /** A key as the game names it, such as `key.keyboard.f9`; empty for none. */
+    data object Key : Kind<String>() {
+        override fun parse(text: String) = text
+    }
+
     data object Text : Kind<String>() {
         override fun parse(text: String) = text
     }
@@ -141,8 +146,12 @@ class Setting<T : Any> internal constructor(
 
     operator fun getValue(self: Any?, property: KProperty<*>) = current
 
-    /** False when the text does not fit; nothing changes then. */
+    /** False when the text does not fit; nothing changes then. `reset` is the default again. */
     fun set(text: String): Boolean {
+        if (text == "reset") {
+            value = default
+            return true
+        }
         value = kind.parse(text) ?: return false
         return true
     }

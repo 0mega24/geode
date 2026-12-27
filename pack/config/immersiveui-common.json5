@@ -29,7 +29,7 @@
   },
   screenShake: {
     // Enables screen shake.
-    enableScreenShake: true,
+    enableScreenShake: false,
     // Screen shake timer in ticks.
     shakeTimer: 8,
     // Screen shake amplitude.

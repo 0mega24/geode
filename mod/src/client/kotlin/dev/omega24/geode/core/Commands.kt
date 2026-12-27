@@ -1,12 +1,12 @@
 package dev.omega24.geode.core
 
 import com.mojang.brigadier.arguments.StringArgumentType
+import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
-import net.minecraft.network.chat.Component
 
-/** `/geode ...`. The words behind it are looked up when you type, so modules can add and remove them. */
+/** `/geode ...`. Answers may have `§` colours. The words behind it are looked up when you type, so modules can add and remove them. */
 object Commands {
     private class Word(val help: String, val run: (String) -> String)
 
@@ -23,7 +23,7 @@ object Commands {
     fun run(line: String): String {
         val word = line.substringBefore(' ')
         return words[word]?.run?.invoke(line.substringAfter(' ', "").trim())
-            ?: words.entries.joinToString("\n") { "/geode ${it.key}: ${it.value.help}" }
+            ?: words.entries.joinToString("\n") { "§b/geode ${it.key} §7${it.value.help}" }
     }
 
     internal fun register() =
@@ -34,12 +34,12 @@ object Commands {
                         words.keys.filter { it.startsWith(builder.remaining) }.forEach(builder::suggest)
                         builder.buildFuture()
                     }.executes {
-                        it.source.sendFeedback(Component.literal(run(StringArgumentType.getString(it, "command"))))
+                        it.source.sendFeedback(Theme.paint(run(StringArgumentType.getString(it, "command"))))
                         1
                     }
             dispatcher.register(
                 literal("geode").then(rest).executes {
-                    it.source.sendFeedback(Component.literal(run("")))
+                    it.source.sendFeedback(Theme.paint(run("")))
                     1
                 },
             )

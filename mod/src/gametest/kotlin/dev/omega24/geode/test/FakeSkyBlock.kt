@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -100,6 +101,8 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     /** Holds the item in this hotbar slot. */
     fun select(slot: Int) = send(ClientboundSetHeldSlotPacket(slot))
+
+    fun level(level: Int, progress: Float) = send(ClientboundSetExperiencePacket(progress, 0, level))
 
     fun send(packet: Packet<*>) = player { it.connection.send(packet) }
 

@@ -41,11 +41,6 @@ hash = "d3c07272ae992b894ee2deb23e68d46f21048e670c664898bac9522da5bdd5ab"
 metafile = true
 
 [[files]]
-file = "mods/bobby.pw.toml"
-hash = "ba23f8223598bec7c6b6130c2de6051123d79463fba26aa39e8973d24b843eae"
-metafile = true
-
-[[files]]
 file = "mods/capes.pw.toml"
 hash = "8462f48f7578d8c8828d56cb92149051757aab03fd7621e6590bf6877bc53024"
 metafile = true
@@ -153,11 +148,6 @@ metafile = true
 [[files]]
 file = "mods/iris.pw.toml"
 hash = "6577d3d37ef8fe58587cb9e79216e2c2b6ffb0b8d78e09ee36d1271e7c97984c"
-metafile = true
-
-[[files]]
-file = "mods/ixeris.pw.toml"
-hash = "3d12f7f1d9540df394a71d460cc374d46a829e8390b9071ca956aa91b95476f4"
 metafile = true
 
 [[files]]
@@ -273,11 +263,6 @@ metafile = true
 [[files]]
 file = "mods/simple-menu.pw.toml"
 hash = "d28f0a2e532ddcb376f115c5fa140faa247755e36c6810a75f21d30f2b2f4564"
-metafile = true
-
-[[files]]
-file = "mods/smooth-scroll.pw.toml"
-hash = "dbbb0b5defa53c92698451e1574378f112eaa6ab95e7bb429ccc877715f6ab9e"
 metafile = true
 
 [[files]]

@@ -37,3 +37,4 @@ __pycache__/
 /pack/config/crash_assistant/crash_assistant_localization_overrides/
 /pack/config/resourceful-config-web.json
 /pack/config/serilum/simplemenu/
+pack/config/geode/theme-defaults.json

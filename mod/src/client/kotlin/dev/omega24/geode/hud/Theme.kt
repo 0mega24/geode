@@ -28,6 +28,7 @@ object Theme {
     private fun color(name: String, default: Long) = Color(name, default).also(colors::add)
 
     private val cardColor = color("card", 0xB0121216)
+    private val panelColor = color("panel", 0xC4121216)
     private val cardEdgeColor = color("cardEdge", 0x4CCECED6)
     private val meterColor = color("meter", 0x99000000)
     private val stripColor = color("strip", 0xA80C0C10)
@@ -44,6 +45,7 @@ object Theme {
     private val defenseColor = color("defense", 0xFF3F8A4A)
     private val manaColor = color("mana", 0xFF2F78B4)
     private val coinsColor = color("coins", 0xFFFFB84D)
+    private val experienceColor = color("experience", 0xFF8EE04E)
 
     private val greenColor = color("green", 0xFF8EF08E)
     private val aquaColor = color("aqua", 0xFF7FE8FF)
@@ -51,14 +53,20 @@ object Theme {
     private val pinkColor = color("pink", 0xFFFF8CF5)
     private val yellowColor = color("yellow", 0xFFFFE97A)
     private val darkColor = color("dark", 0xFF85858D)
+    private val blueColor = color("blue", 0xFF86A8FF)
+    private val purpleColor = color("purple", 0xFFC88CFF)
+    private val crimsonColor = color("crimson", 0xFFE0525C)
 
     /** What Hypixel's own colour codes look like. The rest stay as in the game. */
     private val codes =
         mapOf(
             '2' to greenColor,
+            '4' to crimsonColor,
+            '5' to purpleColor,
             '6' to coinsColor,
             '7' to quietColor,
             '8' to darkColor,
+            '9' to blueColor,
             'a' to greenColor,
             'b' to aquaColor,
             'c' to redColor,
@@ -97,6 +105,7 @@ object Theme {
     }
 
     val card get() = cardColor.argb
+    val panel get() = panelColor.argb
     val cardEdge get() = cardEdgeColor.argb
     val meter get() = meterColor.argb
     val strip get() = stripColor.argb
@@ -115,6 +124,8 @@ object Theme {
     val pink get() = pinkColor.argb
     val aqua get() = aquaColor.argb
     val coins get() = coinsColor.argb
+    val green get() = greenColor.argb
+    val experience get() = experienceColor.argb
 
     /**
      * Reads the file, which holds only the colours that were changed. All names and defaults are written
@@ -164,3 +175,6 @@ object Theme {
 
 /** Three quarters as bright, for the lower half of a bar. */
 fun darker(argb: Int) = (argb and 0xFF000000.toInt()) or (argb ushr 1 and 0x7F7F7F) + (argb ushr 2 and 0x3F3F3F)
+
+/** Halfway to white, for edges that catch the light. */
+fun lighter(argb: Int) = (argb and 0xFF000000.toInt()) or (argb ushr 1 and 0x7F7F7F) + 0x7F7F7F

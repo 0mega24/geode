@@ -41,7 +41,7 @@ help: ## List the targets
 	@awk 'BEGIN {FS = ":.*##"} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z\/-]+:.*##/ {sub("/", " ", $$1); printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ Build
-.PHONY: build modules run install clean
+.PHONY: build modules run install live clean
 build: ## Jar in mod/build/libs
 	$(GRADLE) assemble
 
@@ -55,6 +55,14 @@ INSTANCE_MODS := $(HOME)/.local/share/PrismLauncher/instances/Geode/minecraft/mo
 install: build ## Put the jar in the Geode instance; a running game keeps the old one until it restarts
 	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE_MODS)/geode.jar.new"
 	mv "$(INSTANCE_MODS)/geode.jar.new" "$(INSTANCE_MODS)/geode.jar"
+	# Modules from "make live" would win over the new jar.
+	rm -f "$(INSTANCE_MODS)/../geode/modules/"live-*.jar
+
+live: modules ## Swap the modules in the open game without a restart; for changes under mod/modules only
+	for jar in mod/build/modules/*.jar; do \
+		to="$(INSTANCE_MODS)/../geode/modules/live-$${jar##*/}"; \
+		cp "$$jar" "$$to.new"; mv "$$to.new" "$$to"; \
+	done
 
 clean: ## Remove build output
 	$(GRADLE) clean
@@ -62,12 +70,12 @@ clean: ## Remove build output
 ##@ Quality
 .PHONY: fmt lint quick check/format
 fmt: ## Format Kotlin and Nix files
-	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
-	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt
+	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
+	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
 
 check/format: ## Fail on unformatted files
-	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
-	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt --check
+	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
+	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt --check
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
@@ -75,7 +83,7 @@ lint: ## Compile everything with warnings as errors
 quick: check/format ## Format, spelling, secrets and workflow checks; no compile
 	$(DEV) typos
 	$(DEV) gitleaks git --no-banner --redact .
-	git ls-files -z '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
+	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
 
 ##@ Tests
 .PHONY: test test/game test/pack

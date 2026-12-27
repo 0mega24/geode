@@ -12,6 +12,7 @@ import dev.omega24.geode.hud.darker
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -103,6 +104,11 @@ class SettingsScreen :
         }
         toggle(listX + listWidth - 22, top + 7, info.isOn)
         spot(listX, top, listWidth, head - 4) { Modules.set(info.module.id, !info.isOn) }
+        info.module.screen?.takeIf { info.isOn && info.error == null }?.let { open ->
+            button("Open", listX + listWidth - 66, top + 3, 38, 16) {
+                minecraft.gui.setScreen(open(this@SettingsScreen))
+            }
+        }
         var y = top + head - 2
         for (setting in info.settings) {
             option(info.module.id, setting, y)
@@ -184,6 +190,19 @@ class SettingsScreen :
         val setting = waitsFor ?: return super.keyPressed(event)
         waitsFor = null
         setting.set(if (event.isEscape) "" else InputConstants.getKey(event).name)
+        return true
+    }
+
+    /** A button of the mouse can be the key; the left one is needed to click here. */
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
+        val setting = waitsFor.takeIf { event.button() != InputConstants.MOUSE_BUTTON_LEFT }
+            ?: return super.mouseClicked(event, isDouble)
+        waitsFor = null
+        setting.set(
+            InputConstants.Type.MOUSE
+                .getOrCreate(event.button())
+                .name,
+        )
         return true
     }
 

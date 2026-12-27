@@ -1,5 +1,7 @@
 package dev.omega24.geode.core
 
+import net.minecraft.client.gui.screens.Screen
+
 /** Where a module stands in the settings. */
 enum class Page(val title: String) {
     HUD("HUD"),
@@ -40,6 +42,9 @@ abstract class Module {
     /** What it does, in one line. */
     abstract val help: String
     open val onByDefault get() = true
+
+    /** A screen of its own, for what does not fit in a list of settings. It gets the screen to go back to. */
+    open val screen: ((Screen?) -> Screen)? get() = null
 
     abstract fun Scope.start()
 

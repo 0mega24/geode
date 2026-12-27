@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
@@ -8,7 +9,10 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.multiplayer.ClientSuggestionProvider
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket
 
 /** One chat line that arrives. Whoever listens may hide it or show something else in its place. */
 class Message(val text: Component) {
@@ -45,13 +49,44 @@ object Chats {
         }
     }
 
-    private var rewrite: (String) -> String = { it }
+    private var words: () -> Map<String, String> = { emptyMap() }
+    private val completed = HashSet<String>()
 
-    /** Changes a command, without its `/`, before it goes to the server. */
-    fun command(scope: Scope, change: (String) -> String) {
-        rewrite = change
-        scope.onStop { rewrite = { it } }
+    /** Short words for commands, both without `/`. They are written out before they go to the server. */
+    fun words(scope: Scope, get: () -> Map<String, String>) {
+        words = get
+        scope.onStop { words = { emptyMap() } }
+        complete()
+        Incoming.packet.listen(scope) { if (it is ClientboundCommandsPacket) complete(isNew = true) }
     }
+
+    private fun rewrite(line: String): String {
+        val word = line.substringBefore(' ')
+        return words()[word]?.let { it + line.removePrefix(word) } ?: line
+    }
+
+    private fun root() = Minecraft
+        .getInstance()
+        .connection
+        ?.commands
+        ?.root
+
+    /** Tab knows the short words too. The server sends its list of commands again on every island. */
+    fun complete(isNew: Boolean = false) {
+        if (isNew) completed.clear()
+        val root = root() ?: return
+        for (word in words().keys) {
+            if (root.getChild(word) != null) continue
+            root.addChild(LiteralArgumentBuilder.literal<ClientSuggestionProvider>(word).executes { 0 }.build())
+            completed += word
+        }
+    }
+
+    /** Whether the server has a command with this name, which a short word would hide. */
+    fun isTaken(word: String) = word !in completed && root()?.getChild(word) != null
+
+    /** Opens the chat with [line] in it; you send it or not. */
+    fun write(line: String) = Minecraft.getInstance().gui.setScreen(ChatScreen(line, false))
 
     /** A line that only you see. */
     fun tell(coded: String) = tell(Theme.paint(coded))

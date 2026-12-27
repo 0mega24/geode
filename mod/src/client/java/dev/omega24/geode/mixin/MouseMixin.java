@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
+import dev.omega24.geode.game.Incoming;
 import dev.omega24.geode.game.Look;
 import dev.omega24.geode.game.Menus;
 import dev.omega24.geode.game.Press;
@@ -29,11 +30,14 @@ abstract class MouseMixin {
     private void geode$press(long handle, MouseButtonInfo button, int action, Operation<Void> vanilla) {
         if (action != 1) {
             vanilla.call(handle, button, action);
+            Incoming.INSTANCE.up(button);
             return;
         }
         Press.INSTANCE.begin();
         try {
-            vanilla.call(handle, button, action);
+            if (!Incoming.INSTANCE.down(button)) {
+                vanilla.call(handle, button, action);
+            }
         } finally {
             Press.INSTANCE.end();
         }
@@ -59,6 +63,9 @@ abstract class MouseMixin {
 
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void geode$turn(LocalPlayer player, double x, double y, Operation<Void> turn) {
+        if (Look.INSTANCE.getTurn().invoke(x, y)) {
+            return;
+        }
         float zoom = Look.INSTANCE.getZoom().invoke();
         turn.call(player, x / zoom, y / zoom);
     }

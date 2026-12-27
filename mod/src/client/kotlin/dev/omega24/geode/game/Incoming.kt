@@ -6,6 +6,7 @@ import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.BundlePacket
@@ -18,8 +19,14 @@ object Incoming {
     /** Each packet from the server, after the game has used it. */
     val packet = Signal<Packet<*>>()
 
-    /** The name of a key that went down while no screen is open, such as `key.keyboard.f9`. */
+    /** The name of a key or mouse button that went down while no screen is open, such as `key.keyboard.f9`. */
     val key = Signal<String>()
+
+    /** You let go of a key whose press was kept with [Press.keep]. */
+    val letGo = Signal<String>()
+    private var isTaken = false
+    private var hidesLetter = false
+    private val mouseDown = HashSet<String>()
 
     /** The hotbar slot of the item that you just used with a right click. */
     val used = Signal<Int>()
@@ -36,7 +43,7 @@ object Incoming {
     fun isHeld(key: String): Boolean {
         if (key.isEmpty() || Minecraft.getInstance().gui.screen() != null) return false
         val code = InputConstants.getKey(key)
-        return code.type == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(code.value)
+        return if (code.type == InputConstants.Type.MOUSE) key in mouseDown else InputConstants.isKeyDown(code.value)
     }
 
     fun handled(packet: Packet<*>) {
@@ -52,7 +59,50 @@ object Incoming {
         if (hand == InteractionHand.MAIN_HAND && !player.mainHandItem.isEmpty) used.send(player.inventory.selectedSlot)
     }
 
-    fun key(event: KeyEvent) {
-        if (Minecraft.getInstance().gui.screen() == null) key.send(InputConstants.getKey(event).name)
+    /** For whoever hears [key]: the game does not get this key, nor the letter that it writes. */
+    fun takeKey() {
+        isTaken = true
     }
+
+    /** Returns true when the game must not see it. */
+    fun down(event: KeyEvent) = down(InputConstants.getKey(event).name).also { hidesLetter = it }
+
+    fun down(button: MouseButtonInfo): Boolean {
+        val name = InputConstants.Type.MOUSE
+            .getOrCreate(button.button())
+            .name
+        mouseDown += name
+        return down(name)
+    }
+
+    private fun down(name: String): Boolean {
+        isTaken = false
+        if (Minecraft.getInstance().gui.screen() == null) key.send(name)
+        return isTaken
+    }
+
+    fun up(event: KeyEvent) {
+        hidesLetter = false
+        up(InputConstants.getKey(event).name)
+    }
+
+    fun up(button: MouseButtonInfo) {
+        val name = InputConstants.Type.MOUSE
+            .getOrCreate(button.button())
+            .name
+        mouseDown -= name
+        up(name)
+    }
+
+    private fun up(name: String) {
+        if (!Press.wasKept(name)) return
+        Press.begin()
+        try {
+            letGo.send(name)
+        } finally {
+            Press.end()
+        }
+    }
+
+    fun hidesLetter() = hidesLetter
 }

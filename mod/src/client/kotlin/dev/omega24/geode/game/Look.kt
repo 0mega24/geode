@@ -39,6 +39,9 @@ object Look {
 
     /** Returns true when the wheel moved something of ours. */
     var wheel: (Double) -> Boolean = { false }
+
+    /** Gets how far the mouse would turn you, in x and y. Returns true when the view must stay. */
+    var turn: (Double, Double) -> Boolean = { _, _ -> false }
     var hand: Hand? = null
     var hidesEntity: (Entity) -> Boolean = NOTHING
     var hidesParticle: (String) -> Boolean = NOTHING

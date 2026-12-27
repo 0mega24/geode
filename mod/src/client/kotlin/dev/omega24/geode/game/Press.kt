@@ -6,6 +6,7 @@ package dev.omega24.geode.game
  */
 object Press {
     private var isFree = false
+    private var kept = ""
 
     fun begin() {
         isFree = true
@@ -16,4 +17,16 @@ object Press {
     }
 
     internal fun take() = isFree.also { isFree = false }
+
+    /** Saves this press for the moment when you let go of [key]. It is still one press: nothing else can use it. */
+    fun keep(key: String) {
+        kept = if (take()) key else ""
+    }
+
+    /** The kept press is lost, such as when a menu opened in between. */
+    fun drop() {
+        kept = ""
+    }
+
+    internal fun wasKept(key: String) = (kept == key && key.isNotEmpty()).also { if (it) kept = "" }
 }

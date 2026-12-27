@@ -113,6 +113,7 @@ class GeodeMenu(
             if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
             if (style.hasShops()) Shop.of(this) else null,
             if (style.hasLists()) Lines.of(this) else null,
+            if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
             if (style.hasOutfits() && !isEditing) {
                 Sets.of(this, style.outfits) ?: Loadouts.of(this, style.outfits)
             } else {
@@ -210,7 +211,8 @@ class GeodeMenu(
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
-        private val OUTFITS = Regex("""^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$""")
+        private val OUTFITS =
+            Regex("""^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^Heart of the (?:Mountain|Forest)$""")
 
         /** Stays while you turn the pages. */
         private var isEdited = false

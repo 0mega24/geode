@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 
-/** The pages of your sets and the items in them, for each profile, from the last time that you had them open. */
+/** The pages of your sets, the tiers of your trees and the items in them, for each profile, from the last time that you had them open. */
 class Outfits {
     private val file = ProfileFile("outfits.json")
     private var readFrom: Any? = null
@@ -42,6 +42,13 @@ class Outfits {
     }
 
     fun read(menu: FilledMenu) {
+        if (menu.title in Tree.TIERS) {
+            val rows = Tree.rows(menu.slots)
+            return keep(
+                menu.title,
+                rows.mapValues { (_, row) -> menu.slots.subList(row * 9, row * 9 + 8).map(ItemStack::copy) },
+            )
+        }
         val (page, kind) = PAGE.find(menu.title)?.destructured ?: return
         val new = when (kind) {
             ARMOR, EQUIPMENT -> menu.slots.take(SLOTS).map { if (isPane(it)) ItemStack.EMPTY else it.copy() }
@@ -49,15 +56,26 @@ class Outfits {
             PETS -> menu.slots.filter { "[Lvl " in it.plainName }.map(::light)
             else -> return
         }
-        val old = pages(kind)[page.toInt()]
+        val old = pages(kind)[page.toInt()].orEmpty()
         // What a loadout wears now is worth keeping when you have changed to another one.
-        val all = if (kind == LOADOUTS) merge(old.orEmpty(), new) else new
-        if (old != null && old.size == all.size && old.indices.all { ItemStack.matches(old[it], all[it]) }) return
+        val all = if (kind == LOADOUTS) merge(old, new) else new
+        keep(kind, mapOf(page.toInt() to all))
+    }
+
+    private fun keep(kind: String, seen: Map<Int, List<ItemStack>>) {
+        val old = pages(kind)
+        val new = seen.filterNot { (page, items) ->
+            val before = old[page].orEmpty()
+            before.size == items.size && before.indices.all { ItemStack.matches(before[it], items[it]) }
+        }
+        if (new.isEmpty()) return
         file.change {
             val saved = get(kind) as? JsonObject ?: JsonObject().also { add(kind, it) }
-            saved.add(page, JsonArray().apply { all.map(SavedItems::write).forEach(::add) })
+            for ((page, items) in new) {
+                saved.add("$page", JsonArray().apply { items.map(SavedItems::write).forEach(::add) })
+            }
         }
-        pages[kind] = pages(kind) + (page.toInt() to all)
+        pages[kind] = old + new
         byName = null
     }
 

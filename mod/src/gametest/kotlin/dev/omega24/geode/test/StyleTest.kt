@@ -30,6 +30,7 @@ class StyleTest : FabricClientGameTest {
             shop(context, fake)
             commissions(context, fake)
             wardrobe(context, fake)
+            tree(context, fake)
             bag(context)
         }
     }
@@ -170,6 +171,47 @@ class StyleTest : FabricClientGameTest {
         page(2)
         context.waitTicks(3)
         click(41, -40.0, "Previous Page")
+    }
+
+    private fun tree(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun tiers(top: Int) = fake.menu(
+            "Heart of the Mountain",
+            (0..4).associate { it * 9 to item(Items.STAINED_GLASS_PANE.lime(), "", "§aTier ${top - it}") } +
+                (0..4).associate {
+                    val text = arrayOf("§7Level 1§8/50", "", "§7Cost", "§228 Mithril Powder", "", "§aENABLED")
+                    it * 9 + 4 to item(Items.EMERALD, "", "§aMining Fortune ${top - it}", *text)
+                } +
+                mapOf(
+                    8 to item(Items.ARROW, "", "§aScroll Up"),
+                    49 to item(Items.DIAMOND, "", "§5Heart of the Mountain", "§7Mithril Powder: §2300,000"),
+                    53 to item(Items.ARROW, "", "§aScroll Down"),
+                ),
+        )
+
+        fun click(slot: Int, down: Double, wanted: String) {
+            hover(context, slot, 8.0, down)
+            context.takeScreenshot("style-tree-$slot-$down")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { game ->
+                val taken = game.player!!
+                    .containerMenu.carried.plainName
+                check(taken == wanted) { "the click on a perk reached $taken" }
+            }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        // Tiers that were never seen are one click away as well.
+        tiers(5)
+        context.waitTicks(3)
+        click(4, -40.0, "Scroll Up")
+        tiers(10)
+        context.waitTicks(3)
+        speed(context, "TREE", 1.0)
+        click(13, 8.0, "Mining Fortune 9")
+        tiers(10)
+        context.waitTicks(3)
+        click(40, 40.0, "Scroll Down")
     }
 
     private fun bag(context: ClientGameTestContext) {

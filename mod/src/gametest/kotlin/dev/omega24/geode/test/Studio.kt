@@ -68,7 +68,9 @@ class Studio : FabricClientGameTest {
         val numbers = rest.split(' ').mapNotNull(String::toIntOrNull)
         when (word) {
             "menu" -> {
-                check(replay.show("menu", rest)) { "never recorded" }
+                // `menu Title #2`: the one two before the last.
+                val back = rest.substringAfter(" #", "0").toInt()
+                check(replay.show("menu", rest.substringBefore(" #"), back)) { "never recorded" }
             }
 
             "tab", "inventory", "sidebar" -> {

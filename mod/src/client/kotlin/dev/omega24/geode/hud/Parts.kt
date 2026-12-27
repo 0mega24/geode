@@ -1,0 +1,59 @@
+package dev.omega24.geode.hud
+
+import dev.omega24.geode.game.State
+import net.minecraft.util.ARGB
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** What all menus are made of, so the same thing looks the same everywhere. Each part has its rule in one place. */
+object Parts {
+    /** Without it the parts of a menu float over the world. */
+    var hasCard = true
+
+    /** The edge of a thing in this state; null for those that have another sign. */
+    fun color(state: State?) = when (state) {
+        State.CLAIM -> Theme.coins
+        State.CHOSEN -> Theme.aqua
+        State.DONE -> Theme.green
+        State.LOCKED, State.NEW, null -> null
+    }
+
+    /** The second size of text: three quarters, in whole pixels of the screen. */
+    fun small(guiScale: Int) = max(1, (guiScale * 0.75f).roundToInt()) / guiScale.toFloat()
+
+    /** How strong the colour of a state is behind the thing. */
+    const val BREATH = 0x24
+}
+
+/** The ground of a menu. */
+fun Canvas.back(width: Int, height: Int) {
+    if (Parts.hasCard) tile(width, height, Theme.panel)
+}
+
+/** What the mouse is on, or what you hold: the same light as in the item grid. [x] and [y] are those of the slot. */
+fun Canvas.light(x: Int, y: Int, width: Int = 16, height: Int = 16) = at(x - 1f, y - 1f) {
+    tile(width + 2, height + 2, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
+}
+
+/** The ground of a slot, also of an empty one. */
+fun Canvas.cell(x: Int, y: Int) = spot(x, y, 16, 16, Theme.selected)
+
+/** A line of a list, or a card with one thing. All of it takes the click. */
+fun Canvas.row(width: Int, height: Int, isLit: Boolean, state: State? = null) {
+    val color = Parts.color(state)
+    if (color != null) {
+        tile(width, height, ARGB.color(Parts.BREATH, color), color, cut = 1)
+    } else if (!isLit) {
+        tile(width, height, Theme.slot, Theme.cardEdge, cut = 1)
+    }
+    if (isLit) tile(width, height, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1)
+}
+
+/** A button: quiet until the mouse comes, then it has the light of a slot. */
+fun Canvas.key(width: Int, height: Int, isLit: Boolean) = if (isLit) {
+    tile(width, height, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
+} else {
+    tile(width, height, Theme.slot, NO_EDGE)
+}
+
+private const val NO_EDGE = 0

@@ -16,6 +16,7 @@ import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.light
 import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
@@ -495,7 +496,7 @@ class Board(
     fun Canvas.shade(x: Int, y: Int, stack: ItemStack) {
         if (!isLooking || stack.isEmpty) return
         if (wants(stack)) {
-            at(x - 1f, y - 1f) { tile(18, 18, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1) }
+            light(x, y)
         } else {
             spot(x, y, 17, 17, SHADE)
         }

@@ -11,7 +11,9 @@ import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
 
 /** What the lore says below `Cost`. */
@@ -41,11 +43,11 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
 
     private val columns = if (offers.size > LONG) 2 else 1
     private val perColumn = (offers.size + columns - 1) / columns
-    private val others = (0 until screen.size).filter { slot ->
+    override val buttons = (0 until screen.size).filter { slot ->
         !screen.isHidden(slot) && !screen.stack(slot).isEmpty && offers.none { it.slot == slot }
     }
     private val listWidth = columns * (ROW + GAP) - GAP + 2 * PAD
-    private val listHeight = HEAD + perColumn * PITCH + (if (others.isEmpty()) 0 else 20) + PAD - 2
+    private val listHeight = HEAD + perColumn * PITCH + PAD - 2
     private val ownX = listWidth + GAP
     private var facts: Rows? = null
     private var factsFor: ItemStack? = null
@@ -57,11 +59,9 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         offers.forEachIndexed { i, offer ->
             val x = PAD + i / perColumn * (ROW + GAP)
             val y = HEAD + i % perColumn * PITCH
-            offer.place = Tile(x + 3, y + 2, x, y, ROW, PITCH - 2).also(tiles::add)
-            move(offer.slot, x + 3, y + 2)
+            offer.place = Tile(x + 3, y + 4, x, y, ROW, PITCH - 2).also(tiles::add)
+            move(offer.slot, x + 3, y + 4)
         }
-        val y = HEAD + perColumn * PITCH + 2
-        others.take((listWidth - PAD) / 20).forEachIndexed { i, slot -> move(slot, PAD + i * 20, y) }
         for (i in 0 until screen.places.size - screen.size) {
             // The three rows of the bag, then the hotbar a bit lower.
             move(screen.size + i, ownX + 8 + i % 9 * 18, PAD + i / 9 * 18 + if (i >= 27) 4 else 0)
@@ -69,25 +69,19 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
     }
 
     override fun Canvas.draw() {
-        tile(listWidth, listHeight, Theme.panel)
+        back(listWidth, listHeight)
         text(screen.name, PAD, PAD)
         val pointed = screen.hovered?.item
         for (offer in offers) {
             val isOver = screen.isOver(offer.tile)
             at(offer.tile.x.toFloat(), offer.tile.y.toFloat()) {
-                tile(
-                    ROW,
-                    PITCH - 2,
-                    if (isOver) Theme.cardEdge else Theme.slot,
-                    if (isOver) Theme.selectedTop else Theme.cardEdge,
-                    cut = 1,
-                )
-                offer.row.draw(this, 22, 6)
+                row(ROW, PITCH - 2, isOver)
+                offer.row.draw(this, 22, 8)
             }
         }
-        at(ownX.toFloat(), 0f) { tile(OWN, OWN_HEIGHT, Theme.panel) }
+        at(ownX.toFloat(), 0f) { back(OWN, OWN_HEIGHT) }
         for (slot in screen.menu.slots) {
-            if (slot.x >= 0 && offers.none { it.slot == slot.index }) spot(slot.x, slot.y, 16, 16, Theme.selected)
+            if (slot.x >= 0 && offers.none { it.slot == slot.index }) cell(slot.x, slot.y)
         }
         facts(pointed).draw(this, ownX + 8, PAD + 4 * 18 + 10)
     }
@@ -114,7 +108,7 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         private const val GAP = 4
         private const val HEAD = 20
         private const val ROW = 168
-        private const val PITCH = 22
+        private const val PITCH = 26
         private const val OWN = 178
         private const val OWN_HEIGHT = 114
         private const val LONG = 8

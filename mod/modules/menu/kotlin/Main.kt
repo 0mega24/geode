@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.hud.Parts
 import net.minecraft.client.Minecraft
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
@@ -31,6 +32,8 @@ class Main : Module() {
         look(Look::menuScale) { size.toIntOrNull() }
 
         val look by switch("look", "Menus as cards")
+        val card = setting("card", "The dark card behind a menu", true, Kind.Switch) { Parts.hasCard = it }
+        Parts.hasCard = card.value
         val panes by switch("panes", "Leave out the empty glass panes")
         val sky by switch("sky", "The SkyBlock menu as a page")
         val shops by switch("shops", "Shops as a list with prices")

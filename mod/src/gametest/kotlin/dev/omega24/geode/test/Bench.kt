@@ -18,6 +18,10 @@ class Bench : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         val name = System.getProperty("geode.bench") ?: return
         val startSeconds = ManagementFactory.getRuntimeMXBean().uptime / 1000.0
+        if (System.getProperty("geode.start") != null) {
+            println("START %.2f".format(startSeconds))
+            return
+        }
         val frames = LongArray(200_000)
         var count = 0
         var recording = false

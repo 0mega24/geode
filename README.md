@@ -18,6 +18,8 @@ Early work. What runs now:
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
 - **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from Skyblocker,
   Skytils or Coleweight and use `/geode waypoint import`; `export` puts yours in the clipboard.
+- **HUD extras**: vitality, air, pressure and speed when they matter, your equipment (`/geode gear on`), and the song
+  that Spotify plays (`/geode music on`, Linux with `playerctl`).
 - **Goals and sacks**: `/geode goals add 80 Flawless Ruby` counts all that you own. `/geode pull` takes the parts
   out of your sacks, one click for one `/gfs`; the items you mark stay on the HUD.
 - **Storage**: every ender chest page and backpack in sight at once, the open one large above your own items,

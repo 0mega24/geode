@@ -23,6 +23,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.util.ARGB
+import net.minecraft.world.entity.ai.attributes.Attributes
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -39,6 +40,7 @@ class Main : Module() {
             VanillaHudElements.HEALTH_BAR,
             VanillaHudElements.ARMOR_BAR,
             VanillaHudElements.FOOD_BAR,
+            VanillaHudElements.AIR_BAR,
             // They would lie under the bars when the strip is off.
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,
@@ -46,16 +48,21 @@ class Main : Module() {
         )
         val bars = Bars()
         val skill = SkillGain()
+        val wantsExtras by switch("extras", "Vitality, air, pressure and speed, when they matter")
+        val extras = Extras { wantsExtras }
         Stats.actionBarChanged.listen {
             bars.read(it)
             skill.read(it)
+            extras.read(it)
         }
         Incoming.tick.listen {
             bars.tick(it.player)
             skill.tick()
+            extras.tick(it.player)
         }
         show(bars)
         show(skill)
+        show(extras)
     }
 }
 
@@ -169,6 +176,71 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
         const val TRAIL = 150
         const val LOW = 0.3f
         const val BEAT = 900L
+    }
+}
+
+/** What only sometimes says something: each stands here while it does. */
+private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zone.MIDDLE, 1) {
+    private class Extra(val icon: Icon, val color: () -> Int) {
+        var text = ""
+        var ticksLeft = 0
+
+        fun show(new: String, ticks: Int) {
+            if (new != text) text = new
+            ticksLeft = ticks
+        }
+    }
+
+    private val vitality = Extra(Icon.HEART) { Theme.red }
+    private val air = Extra(Icon.BUBBLE) { Theme.aqua }
+    private val pressure = Extra(Icon.WAVES) { Theme.blue }
+    private val speed = Extra(Icon.BOLT) { Theme.text }
+    private val all = listOf(vitality, air, pressure, speed)
+    private var lastSpeed = -1
+
+    override val title get() = "Vitality, air, pressure, speed"
+    override val height get() = 9
+    override val width get() = widest
+    override val visible get() = isWanted() && all.any { it.ticksLeft > 0 }
+    private var widest = 0
+
+    fun read(bar: ActionBar) {
+        bar.vitality?.let { vitality.show("%,d/%,d".format(it.now, it.max), BAR_TICKS) }
+        bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
+    }
+
+    fun tick(player: LocalPlayer?) {
+        for (extra in all) if (extra.ticksLeft > 0) extra.ticksLeft--
+        if (player == null) return
+        if (player.airSupply < player.maxAirSupply) {
+            air.show("${(player.airSupply / 20).coerceAtLeast(0)} s", 2)
+        }
+        // The base is what SkyBlock gives you; running adds to it.
+        val now = (player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * 1000).roundToInt()
+        if (now != lastSpeed && lastSpeed >= 0) speed.show("$now", SPEED_TICKS)
+        lastSpeed = now
+        val font = Minecraft.getInstance().font
+        widest = all.sumOf { if (it.ticksLeft > 0) ICON + font.width(it.text) + GAP else 0 } - GAP
+    }
+
+    override fun Canvas.draw() {
+        var x = 0
+        for (extra in all) {
+            if (extra.ticksLeft <= 0) continue
+            val color = extra.color()
+            extra.icon.draw(this, x, 0, color)
+            text(extra.text, x + ICON, 0, color)
+            x += ICON + font.width(extra.text) + GAP
+        }
+    }
+
+    private companion object {
+        const val ICON = 9
+        const val GAP = 8
+
+        /** The action bar comes every half second or so, and sometimes without a piece. */
+        const val BAR_TICKS = 40
+        const val SPEED_TICKS = 60
     }
 }
 

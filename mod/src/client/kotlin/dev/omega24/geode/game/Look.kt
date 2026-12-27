@@ -2,6 +2,8 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
+import dev.omega24.geode.mixin.OverlayAccessor
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -9,6 +11,7 @@ import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
 import kotlin.reflect.KMutableProperty0
 
@@ -25,6 +28,7 @@ object Look {
     private val STAY: (Vec3) -> Vec3 = { it }
     private val NONE = { -1f }
     private val SAME: () -> Int? = { null }
+    private val OF_THE_GAME: (Float) -> Float? = { null }
 
     /** Added to the brightness of the game; 1 is the most that vanilla can do. */
     var light: () -> Float = NO_LIGHT
@@ -32,6 +36,12 @@ object Look {
     /** The time that the sky shows, in ticks of a day; negative for the real one. */
     var skyTime: () -> Long = REAL_TIME
     var hasFrontView: () -> Boolean = YES
+
+    /** How high the flames before your eyes are: 1 as in the game, 0 for none. */
+    var fire: () -> Float = ONE
+
+    /** Whether you see far in water and lava. */
+    var isClear: () -> Boolean = { false }
 
     /** The field of view is divided by it. */
     var zoom: () -> Float = ONE
@@ -47,6 +57,25 @@ object Look {
     /** Gets how far the mouse would turn you, in x and y. Returns true when the view must stay. */
     var turn: (Double, Double) -> Boolean = { _, _ -> false }
     var hand: Hand? = null
+
+    /** How far your swing is, from 0 to 1; null for that of the game. */
+    var swing: (Float) -> Float? = OF_THE_GAME
+
+    /** Whether the hand stays up when only the text of the item in it changes, such as the fuel of a drill. */
+    var holdsStill: () -> Boolean = { false }
+
+    fun isSame(old: ItemStack, now: ItemStack) =
+        holdsStill() && old.uuid.isNotEmpty() && old.uuid == now.uuid && old.item == now.item
+
+    /** The colour over a mob that was hit, with its strength; null for the red of the game. */
+    var hitColor: Int? = null
+        set(new) {
+            field = new
+            val texture = (Minecraft.getInstance().gameRenderer.overlayTexture() as OverlayAccessor).`geode$texture`()
+            for (y in 0 until 8) for (x in 0 until 16) texture.pixels.setPixel(x, y, new ?: RED)
+            texture.upload()
+        }
+    private const val RED = -1291911168
     var hidesEntity: (Entity) -> Boolean = NOTHING
     var hidesParticle: (String) -> Boolean = NOTHING
 

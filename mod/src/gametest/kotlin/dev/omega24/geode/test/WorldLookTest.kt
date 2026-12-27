@@ -1,14 +1,38 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Mobs
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.Items
 
 /** Mobs with a line around them, but not behind a wall; own item looks; block outline and etherwarp; dark mode. */
 class WorldLookTest : FabricClientGameTest {
+    /** The arm keeps the time of the blocks while you dig, and is that of the game again after it. */
+    private fun dig(context: ClientGameTestContext, command: (String) -> Unit) {
+        fun swing() = context.computeOnClient<Float?, RuntimeException> { Look.swing(0.5f) }
+        command("execute at @p run fill ~-1 ~1 ~2 ~1 ~2 ~3 dirt")
+        context.waitTicks(5)
+        check(swing() == null) { "the arm swings with nothing to do" }
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(8)
+        val seen = List(4) { swing().also { context.waitTicks(1) } }
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        check(seen.all { it != null } && seen.toSet().size == 4) { "the arm does not move with the blocks: $seen" }
+        context.waitTicks(20)
+        check(swing() == null) { "the arm did not come to rest" }
+        command("gamemode survival @p")
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.film("swing", 6.0)
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        command("gamemode creative @p")
+        command("execute at @p run fill ~-1 ~1 ~2 ~1 ~2 ~3 air")
+        context.waitTicks(5)
+    }
+
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
         context.input.resizeWindow(1920, 1056)
@@ -56,6 +80,42 @@ class WorldLookTest : FabricClientGameTest {
                 check(lit == 2) { "$lit mobs have a line; the one behind the wall must have none" }
                 check(game.player!!.mainHandItem.count == 1)
             }
+
+            dig(context) { world.server.runCommand(it) }
+            listOf("hand hit aqua", "hand hitStrength 80").forEach(::run)
+            world.server.runCommand("execute at @p run damage @e[type=husk,limit=1,sort=nearest] 1")
+            context.waitTicks(3)
+            val hurt = context.computeOnClient<Int, RuntimeException> { game ->
+                game.level!!.entitiesForRendering().count { it is LivingEntity && it.hurtTime > 0 }
+            }
+            check(hurt == 1) { "$hurt mobs are hurt" }
+            context.takeScreenshot("look-hit")
+            listOf("hand hit reset", "hand hitStrength reset").forEach(::run)
+            context.waitTicks(20)
+
+            run("light on")
+            // A player in creative mode does not burn.
+            world.server.runCommand("effect give @p resistance infinite 5 true")
+            world.server.runCommand("gamemode survival @p")
+            for (block in listOf("fire", "lava", "water")) {
+                world.server.runCommand("execute at @p run fill ~ ~ ~ ~ ~1 ~ $block")
+                // A player burns only after a second in the fire.
+                context.waitTicks(if (block == "fire") 40 else 10)
+                if (block == "fire") {
+                    check(context.computeOnClient<Boolean, RuntimeException> { it.player!!.isOnFire }) { "no fire" }
+                    run("light fire 100")
+                    context.waitTicks(3)
+                    context.takeScreenshot("look-in-fire-full")
+                    run("light fire reset")
+                    context.waitTicks(3)
+                }
+                context.takeScreenshot("look-in-$block")
+                world.server.runCommand("execute at @p run fill ~ ~ ~ ~ ~1 ~ air")
+            }
+            world.server.runCommand("gamemode creative @p")
+            world.server.runCommand("effect clear @p")
+            run("light off")
+            context.waitTicks(10)
 
             for (body in listOf("soft", "flat")) {
                 run("highlights body $body")

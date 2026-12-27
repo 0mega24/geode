@@ -4,6 +4,7 @@ import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.timers.Buffs
+import dev.omega24.geode.module.timers.Daily
 import dev.omega24.geode.module.timers.Event
 import dev.omega24.geode.module.timers.Forge
 import dev.omega24.geode.module.timers.Minion
@@ -50,6 +51,20 @@ class DuesTest {
         known = null
         assertEquals(true, look(0, "Ready!").isTold)
         assertEquals(emptyList(), Forge.read(listOf(" 1) EMPTY"), 0) { null })
+    }
+
+    @Test
+    fun `a daily quest is told once when it is open again`() {
+        val hour = 3_600_000L
+        val lines = listOf(" Fetchur: §aAvailable", " Commission Bonus: §e21h")
+        val done = Daily.read(lines, 0) { null }
+        assertEquals(listOf("Fetchur"), done.open)
+        val due = done.waiting.single()
+        assertEquals(22 * hour, due.at)
+
+        fun later(known: Due) = Daily.read(listOf(" Commission Bonus: §aAvailable"), 21 * hour) { known }.waiting
+        assertEquals(21 * hour, later(due).single().at)
+        assertEquals(emptyList(), later(due.copy(isTold = true)))
     }
 
     /** Recorded: a cow minion, emptied, and two and a half hours later with ten stacks in its 15 slots. */

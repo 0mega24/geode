@@ -55,6 +55,17 @@ class CatalogTest {
     }
 
     @Test
+    fun `knows what an enchanted item is made of and what the museum takes`() {
+        val catalog = catalog()
+        assertEquals(Amount("DIAMOND", 160), catalog.raw("ENCHANTED_DIAMOND"))
+        assertEquals(Amount("ENCHANTED_DIAMOND", 160), catalog.pressed("DIAMOND"))
+        // A sword is made of two things, a block of nine.
+        assertEquals(Amount("ASPECT_OF_THE_END"), catalog.raw("ASPECT_OF_THE_END"))
+        assertEquals(Amount("DIAMOND_BLOCK"), catalog.raw("DIAMOND_BLOCK"))
+        assertEquals(setOf("ASPECT_OF_THE_END", "ANGLER_BELT", "ANGLER_BOOTS"), catalog.museum)
+    }
+
+    @Test
     fun `writes the best numbers in the text of a pet`() {
         val pet = catalog().items.getValue("BAL;4")
         assertEquals("§7[Lvl 100] §6Bal", pet.name)

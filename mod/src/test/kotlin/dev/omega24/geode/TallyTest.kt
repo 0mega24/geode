@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.alerts.Triggers
+import dev.omega24.geode.module.rates.Collected
 import dev.omega24.geode.module.rates.Run
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,6 +18,13 @@ class TallyTest {
         tally.add("Ruby", 10.0, 150 * 60_000)
         assertEquals(600.0, tally.perHour(tally.total("Ruby"))!!, 30.0)
         assertNull(Tally().perHour(10.0))
+    }
+
+    @Test
+    fun `the tab list tells how far a collection is`() {
+        val read = Collected.read(listOf(" §fSpruce Log IX§7: §e16,919§6/§e25k", " Birch Log IX: MAX"))
+        assertEquals(listOf("Spruce Log"), read.map { it.name })
+        assertEquals(4.04, read[0].hours(2000.0), 0.01)
     }
 
     @Test

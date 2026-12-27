@@ -28,12 +28,21 @@ class Message(val text: Component) {
     var shown = text
 }
 
+/** What you send, without the slash. */
+class Command(val line: String) {
+    var isStopped = false
+}
+
 /** One thing that Tab offers, with a note beside it. */
 class Hint(val text: String, val note: String? = null)
 
 /** Chat in both directions. */
 object Chats {
     val heard = Signal<Message>()
+
+    /** A command on its way to the server. */
+    val commanding = Signal<Command>()
+
     private var last: Message? = null
     private var lastSent = 0L
 
@@ -49,6 +58,9 @@ object Chats {
                         heard.send(it)
                     }.let { !it.isHidden }
             }
+        }
+        ClientSendMessageEvents.ALLOW_COMMAND.register { line ->
+            Command(line).also(commanding::send).isStopped.not()
         }
         ClientSendMessageEvents.MODIFY_COMMAND.register { line -> rewrite(line) }
         ClientReceiveMessageEvents.MODIFY_GAME.register { text, isOverlay ->

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.log
 import java.nio.file.Path
 import java.util.zip.ZipFile
+import kotlin.math.abs
 
 /** What a SkyBlock item is. [nbt] is in the old format of the data and is only read when a stack is made. */
 class SkyItem(
@@ -42,7 +43,13 @@ class Recipe(
 }
 
 /** All items and recipes of the NotEnoughUpdates data, which its community keeps up to date (MIT licence). */
-class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<String>>, recipes: List<Recipe>) {
+class Catalog(
+    val items: Map<String, SkyItem>,
+    val groups: Map<String, List<String>>,
+    recipes: List<Recipe>,
+    /** The ids of all that the museum takes, each piece of a set on its own. */
+    val museum: Set<String> = emptySet(),
+) {
     private val made = HashMap<String, MutableList<Recipe>>()
     private val used = HashMap<String, MutableList<Recipe>>()
     private val shards = items.values
@@ -64,6 +71,30 @@ class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<Stri
     fun recipesFor(id: String): List<Recipe> = made[id].orEmpty()
 
     fun usesOf(id: String): List<Recipe> = used[id].orEmpty()
+
+    /** What it is pressed from, all the way down, and how many of that are in one: 160 diamonds. */
+    fun raw(id: String): Amount {
+        var at = Amount(id)
+        // Deeper would be a circle in the data.
+        repeat(DEEPEST) { at = part(at.id)?.let { Amount(it.id, it.count * at.count) } ?: return at }
+        return at
+    }
+
+    /** The form that [id] is pressed into, and how many go into it. Sugar cane is sugar rather than paper. */
+    fun pressed(id: String): Amount? = usesOf(id)
+        .flatMap { it.outputs }
+        .mapNotNull { out -> part(out.id)?.takeIf { it.id == id }?.let { Amount(out.id, it.count) } }
+        .minByOrNull { abs(it.count - USUAL) }
+
+    /** Enchanted items and gems are made of many of one thing; a pickaxe or a block is not. */
+    private fun part(id: String): Amount? = recipesFor(id).firstNotNullOfOrNull { recipe ->
+        val parts = recipe.inputs.filterNotNull().filter { it.id != COINS }
+        val each = parts.sumOf { it.count } / (recipe.outputs.firstOrNull()?.count ?: 1)
+        val isPressed = recipe.kind == Recipe.Kind.CRAFTING && each >= MANY && parts.distinctBy { it.id }.size == 1
+        if (isPressed && isStuff(id)) Amount(parts[0].id, each) else null
+    }
+
+    private fun isStuff(id: String) = id.startsWith("ENCHANTED_") || id.endsWith("_GEM")
 
     private val names by lazy {
         items.values.filter { !it.isBeing }.associate {
@@ -91,6 +122,9 @@ class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<Stri
 
     companion object {
         const val COINS = "SKYBLOCK_COIN"
+        private const val MANY = 32
+        private const val USUAL = 160
+        private const val DEEPEST = 4
         private val CODES = Regex("§.")
         private val LEVEL = Regex("""^\[Lvl [^]]+] """)
         private val GRID = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
@@ -128,8 +162,18 @@ class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<Stri
                 val groups = json("constants/parents.json")?.entrySet().orEmpty().associate { (parent, children) ->
                     parent to children.asJsonArray.map { it.asString }
                 }
-                Catalog(items, groups, recipes)
+                Catalog(items, groups, recipes, museum(json("constants/museum.json")))
             }
+
+        private fun museum(json: JsonObject?): Set<String> {
+            val sets = json?.getAsJsonObject("sets_to_items") ?: return emptySet()
+            val all = json
+                .getAsJsonObject("items")
+                .entrySet()
+                .flatMap { it.value.asJsonArray }
+                .map { it.asString }
+            return all.flatMapTo(HashSet()) { sets.getAsJsonArray(it)?.map(JsonElement::getAsString) ?: listOf(it) }
+        }
 
         private fun JsonObject.text(key: String) = get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asString.orEmpty()
 

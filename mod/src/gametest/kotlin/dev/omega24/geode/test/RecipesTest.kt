@@ -5,7 +5,10 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.Tooltip
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
@@ -72,6 +75,7 @@ class RecipesTest : FabricClientGameTest {
                 context.setScreen { null }
             }
             minion(context, fake, world)
+            units(context, fake)
             context.runOnClient<RuntimeException> { Commands.run("recipes off") }
             context.waitTicks(5)
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
@@ -79,6 +83,46 @@ class RecipesTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** Pressed diamonds count for the collection of diamonds, and the sword says that the museum has none. */
+    private fun units(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        fake.sidebar(" §7⏣ §bDwarven Village")
+        fake.tab(
+            *arrayOf("§b§lInfo", "Area: §bDwarven Mines", ""),
+            *arrayOf("§e§lCollection:", " §fDiamond VIII§7: §e10,000§6/§e25k", ""),
+            *arrayOf("§e§lDaily Quests:", " Fetchur: §aAvailable", " Commission Bonus: §e21h"),
+        )
+        run("session new")
+        for (slot in 9..16) fake.give(slot, ItemStack.EMPTY)
+        context.waitTicks(110)
+        val diamond = FakeSkyBlock.item(Items.DIAMOND, "ENCHANTED_DIAMOND", "§aEnchanted Diamond")
+        fake.give(9, diamond.copyWithCount(5))
+        context.waitTicks(5)
+        context.runOnClient<RuntimeException> {
+            val items = Session.items
+            items.add(items.names().first(), 0.0, System.currentTimeMillis() + 50_000)
+        }
+        listOf("rates unit raw", "rates view both", "tooltips museum on").forEach(::run)
+        context.waitTicks(25)
+        context.takeScreenshot("rates-raw")
+        val timer = run("timer")
+        check("Commission Bonus" in timer && "Open today: §fFetchur" in timer) { timer }
+        check("Dwarven Village" in run("times")) { run("times") }
+
+        fun tip(given: Boolean) = context.computeOnClient<Boolean, RuntimeException> {
+            val sword = FakeSkyBlock.item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_END", "§9Aspect of the End") {
+                if (given) putInt("donated_museum", 1)
+            }
+            val tip = Tooltip(sword, mutableListOf())
+            Menus.tooltip.send(tip)
+            tip.lines.any { "museum" in it.string }
+        }
+        check(tip(given = false)) { "it does not say that the museum has none" }
+        check(!tip(given = true)) { "it was given" }
+        check(!tip(given = false)) { "it forgot what was given" }
+        listOf("rates unit reset", "rates view reset", "tooltips museum reset").forEach(::run)
     }
 
     /** Its menu tells how full it is, the item data what the next tier needs. */

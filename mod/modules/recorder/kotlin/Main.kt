@@ -3,7 +3,9 @@ package dev.omega24.geode.module.recorder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.mojang.serialization.JsonOps
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
@@ -46,7 +48,9 @@ import kotlin.math.sin
  * Chat of other players is left out, and [Privacy] hides who they are.
  */
 class Main : Module() {
-    override val help = "saves what the server sends, to build tests from"
+    override val page = Page.SYSTEM
+    override val title = "Recorder"
+    override val help = "Saves what the server sends, to build and test Geode with. Names are taken out"
     override val onByDefault get() = false
 
     private lateinit var tape: Tape
@@ -65,9 +69,9 @@ class Main : Module() {
             )
         onStop(tape::close)
 
-        val pauseKey by text("pauseKey", "key.keyboard.f9")
+        val pauseKey by setting("pauseKey", "Key that pauses it", "key.keyboard.f9", Kind.Key)
         Incoming.key.listen { if (it == pauseKey) paused = !paused }
-        command("note", "writes a note into the recording") { words ->
+        command("note", "write a note into the recording") { words ->
             tape.write("note") { addProperty("text", words) }
             "Noted"
         }

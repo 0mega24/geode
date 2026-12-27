@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.strip
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.SidebarLine.Kind
@@ -21,7 +22,9 @@ import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val help = "purse, bits, gems, area, time and experience along the bottom"
+    override val page = Page.HUD
+    override val title = "Bottom strip"
+    override val help = "Purse, bits, gems, area and time; the green line on top is your vanilla XP"
 
     override fun Scope.start() {
         Sidebars.own(this, Kind.PURSE, Kind.BITS, Kind.AREA, Kind.DATE, Kind.TIME)

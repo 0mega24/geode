@@ -34,6 +34,12 @@ class Row(
             val (key, value) = TabList.split(text)
             return Row("§f$key", value)
         }
+
+        /** `3x Refined Mithril` in place of three lines that say the same. */
+        fun merge(rows: List<Row>) = rows.groupBy { it.left to it.right }.map { (_, same) ->
+            val first = same.first()
+            if (same.size == 1) first else Row("§f${same.size}x ${first.left}", first.right, icon = first.icon)
+        }
     }
 }
 

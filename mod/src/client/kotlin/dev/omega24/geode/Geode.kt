@@ -10,10 +10,17 @@ import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Gains
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -45,9 +52,16 @@ object Geode : ClientModInitializer {
             PackActivationType.DEFAULT_ENABLED,
         )
         Commands.register()
+        // The chat closes itself after the command, and would take the screen with it.
+        Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }
         val core = Scope("core") { log.error("A reader failed", it) }
         Boards.start(core)
         Stats.start(core)
+        Chats.start()
+        Menus.start()
+        TallTooltip.start()
+        Gains.start(core)
+        Session.start(core)
 
         val watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
@@ -57,6 +71,7 @@ object Geode : ClientModInitializer {
         Theme.load(theme)
         watcher.watch(theme) { Theme.load(theme) }
         Hud.start(settings)
+        ChatBox.start()
         Modules.open(settings, watcher)
     }
 }

@@ -1,0 +1,91 @@
+package dev.omega24.geode.module.info
+
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.show
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** FPS, TPS, ping and the clock in one line. TPS is measured as in Odin (BSD-3): by the time between time packets. */
+class Main : Module() {
+    override val page = Page.HUD
+    override val title = "FPS, TPS, ping, clock"
+    override val help = "One line at the top right. TPS and server age show lag that is not yours"
+    override val onByDefault get() = false
+
+    override fun Scope.start() {
+        val fps by switch("fps", "FPS")
+        val tps by switch("tps", "TPS")
+        val ping by switch("ping", "Ping")
+        val clock by switch("clock", "Clock")
+        val day by switch("day", "Age of the server in days", false)
+        val line = Line()
+        val server = Server()
+        var ticks = 0
+        Incoming.packet.listen { if (it is ClientboundSetTimePacket) server.time() }
+        Incoming.world.listen { server.reset() }
+        Incoming.tick.listen { game ->
+            if (++ticks % 10 != 0) return@listen
+            val player = game.player ?: return@listen
+            line.text = Theme.paint(
+                listOfNotNull(
+                    if (fps) "§f${game.fps} §7fps" else null,
+                    if (tps) "${server.color()}%.1f §7tps".format(server.tps) else null,
+                    if (ping) "§f${player.connection.getPlayerInfo(player.uuid)?.latency ?: 0} §7ms" else null,
+                    if (day) "§7day §f${(game.level?.gameTime ?: 0) / DAY}" else null,
+                    if (clock) "§f${LocalTime.now().format(CLOCK)}" else null,
+                ).joinToString("  "),
+            )
+        }
+        show(line)
+    }
+
+    private companion object {
+        const val DAY = 24_000
+        val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    }
+}
+
+private class Server {
+    private val samples = ArrayDeque<Float>()
+    private var last = 0L
+    val tps get() = if (samples.isEmpty()) 20f else samples.average().toFloat()
+
+    fun time() {
+        val now = System.currentTimeMillis()
+        if (last > 0) samples.addLast((20_000f / (now - last + 1)).coerceIn(0f, 20f))
+        if (samples.size > 10) samples.removeFirst()
+        last = now
+    }
+
+    fun reset() {
+        samples.clear()
+        last = 0
+    }
+
+    fun color() = if (tps > 18) {
+        "§f"
+    } else if (tps > 14) {
+        "§e"
+    } else {
+        "§c"
+    }
+}
+
+private class Line : HudPart("info", Zone.NOTES, 0) {
+    var text: Component = Component.empty()
+
+    override val width get() = Minecraft.getInstance().font.width(text)
+    override val height get() = 9
+
+    override fun Canvas.draw() = text(text, 0, 0)
+}

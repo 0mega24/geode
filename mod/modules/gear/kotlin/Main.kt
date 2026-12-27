@@ -1,0 +1,115 @@
+package dev.omega24.geode.module.gear
+
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.lore
+import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Cards
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.show
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/** Armor, pet and arrows above the item grid. */
+class Main : Module() {
+    override val page = Page.HUD
+    override val title = "Armor, pet and arrows"
+    override val help = "Your armor and active pet above the items, and arrows while you hold a bow"
+    override val onByDefault get() = false
+
+    override fun Scope.start() {
+        val armor by switch("armor", "Armor")
+        val pet by switch("pet", "Active pet and its level")
+        val arrows by switch("arrows", "Arrows left, red when few")
+        val quiver = Quiver()
+        val petLine = Pet()
+        Incoming.tick.listen { game ->
+            val slot = game.player?.inventory?.getItem(8) ?: return@listen
+            quiver.read(slot)
+        }
+        Stats.tabRead.listen { petLine.read() }
+        Theme.changed.listen { petLine.read() }
+        petLine.read()
+        show(Armor { armor })
+        show(petLine.apply { isWanted = { pet } })
+        show(quiver.apply { isWanted = { arrows } })
+    }
+}
+
+private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone.RIGHT, 1) {
+    override val width get() = 4 * 18
+    override val height get() = 16
+    override val visible get() = isWanted()
+    override val inMenus get() = false
+
+    override fun Canvas.draw() {
+        val player = Minecraft.getInstance().player ?: return
+        SLOTS.forEachIndexed { i, slot -> graphics.item(player.getItemBySlot(slot), i * 18 + 1, 0) }
+    }
+
+    private companion object {
+        val SLOTS = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+    }
+}
+
+/** From the pet block of the tab list, which you can turn on in Hypixel's tab settings. */
+private class Pet : HudPart("pet", Zone.RIGHT, 2) {
+    var isWanted = { true }
+    private var rows: Rows? = null
+
+    override val width get() = 120
+    override val height get() = rows?.height ?: 0
+    override val visible get() = isWanted() && rows != null
+    override val inMenus get() = false
+
+    fun read() {
+        rows = Stats.tab.section("Pet")?.let { Rows(Cards.of(Stats.tab, it).drop(1).take(2), width) }
+    }
+
+    override fun Canvas.draw() {
+        rows?.draw(this, 0, 0)
+    }
+}
+
+/** Hypixel puts the arrow in the last slot while you hold a bow, with the count in its text. */
+private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
+    var isWanted = { true }
+    private var stack: ItemStack = ItemStack.EMPTY
+    private var text: Component = Component.empty()
+
+    override val width get() = 120
+    override val height get() = 9
+    override val visible get() = isWanted() && !stack.isEmpty
+    override val inMenus get() = false
+
+    fun read(slot: ItemStack) {
+        if (slot === stack) return
+        stack = if (slot.item in ARROWS) slot else ItemStack.EMPTY
+        if (stack.isEmpty) return
+        val left = stack.lore
+            .firstNotNullOfOrNull { LEFT.find(it) }
+            ?.groupValues
+            ?.drop(1)
+            ?.first(String::isNotEmpty) ?: "${stack.count}"
+        val few = (left.replace(",", "").toIntOrNull() ?: 0) < FEW
+        text = Theme.paint("§7${stack.plainName} ${if (few) "§c" else "§f"}$left")
+    }
+
+    override fun Canvas.draw() = text(text, width - font.width(text), 0)
+
+    private companion object {
+        const val FEW = 200
+        val ARROWS = setOf(Items.ARROW, Items.SPECTRAL_ARROW, Items.TIPPED_ARROW)
+        val LEFT = Regex("""([\d,]+) (?:remaining|left)|(?:Arrows|Remaining|Amount): ([\d,]+)""")
+    }
+}

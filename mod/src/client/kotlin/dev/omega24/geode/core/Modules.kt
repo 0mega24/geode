@@ -36,8 +36,6 @@ object Modules {
             listOf(dataDir.resolve("modules").createDirectories())
         folders.forEach { watcher.watch(it, ::refresh) }
         Commands.add("modules", "list the modules") { report() }
-        Commands.add("on", "start a module") { switch(it, true) }
-        Commands.add("off", "stop a module") { switch(it, false) }
         Commands.add("perf", "time that each module uses") { Perf.report() }
         refresh()
     }
@@ -76,7 +74,11 @@ object Modules {
     private fun add(module: Module, hash: Int) {
         module.settings = settings
         val entry = Entry(module, hash)
-        entry.switch = settings.switch(module.id, module.onByDefault) { if (it) start(entry) else stop(entry) }
+        entry.switch =
+            settings.add(module.id, module.title, module.onByDefault, Kind.Switch) {
+                if (it) start(entry) else stop(entry)
+            }
+        Commands.add(module.id, module.help, { complete(entry, it) }) { command(entry, it) }
         entries[module.id] = entry
         if (entry.switch.value) start(entry)
     }
@@ -85,6 +87,7 @@ object Modules {
         val entry = entries.remove(id) ?: return
         stop(entry)
         entry.switch.forget()
+        Commands.remove(id)
     }
 
     private fun start(entry: Entry) {
@@ -109,14 +112,53 @@ object Modules {
         entry.scope = null
     }
 
-    private fun switch(id: String, on: Boolean): String {
-        val entry = entries[id] ?: return "§cNo module is called $id\n${report()}"
+    private fun switch(entry: Entry, on: Boolean) {
         entry.switch.value = on
         // The switch may be on already while the module stopped because of an error.
         if (on) start(entry)
-        entry.error?.let { return "§c$id failed: §7${it.message}" }
-        return if (on) "§f$id §aon" else "§f$id §7off"
     }
+
+    /** `recipes`, `recipes off`, `scoreboard card` or `scoreboard card off`. */
+    private fun command(entry: Entry, line: String): String {
+        val id = entry.module.id
+        val name = line.substringBefore(' ')
+        val value = line.substringAfter(' ', "").trim()
+        if (line.isEmpty()) {
+            val state = "§f$id is currently ${colored(entry.switch.shown)}§7: ${entry.module.help}"
+            return (listOf(state) + settings.of(id).map { "§7  ${it.name} §f${it.shown} §8${it.title}" })
+                .joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
+        }
+        Kind.Switch.parse(line)?.let { on ->
+            switch(entry, on)
+            entry.error?.let { return "§c$id failed: ${it.message}" }
+            return "§f$id is now set to ${colored(entry.switch.shown)}"
+        }
+        val setting = settings.of(id).firstOrNull { it.name == name }
+            ?: return "§c$id has no setting $name" + if (entry.scope == null) " while it is off" else ""
+        if (value.isEmpty()) return "§f$id $name is currently ${colored(setting.shown)}§7: ${setting.title}"
+        if (!setting.set(value)) return "§c$value does not fit $id $name"
+        return "§f$id $name is now set to ${colored(setting.shown)}"
+    }
+
+    private fun colored(value: String) = if (value == "off") "§7off" else "§a$value"
+
+    private fun complete(entry: Entry, typed: List<String>): List<String> {
+        val own = settings.of(entry.module.id)
+        return when (typed.size) {
+            0 -> listOf("on", "off") + own.map { it.name }
+            1 -> own.firstOrNull { it.name == typed[0] }?.let { it.words() + "reset" }.orEmpty()
+            else -> emptyList()
+        }
+    }
+
+    private fun <T : Any> Setting<T>.words() = kind.choices.map(kind::show)
+
+    /** What the settings screen shows of a module. */
+    class Info(val module: Module, val isOn: Boolean, val error: String?, val settings: List<Setting<*>>)
+
+    fun all() = entries.values.map { Info(it.module, it.switch.value, it.error?.message, settings.of(it.module.id)) }
+
+    fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }
 
     private fun report() =
         entries.values.joinToString("  ", "§eModules  ") {

@@ -10,8 +10,13 @@ class Scope(val name: String, private val onFail: (Throwable) -> Unit = { throw 
     fun <T> Signal<T>.listen(run: (T) -> Unit) = listen(this@Scope, run)
 
     /** `/geode <word> <rest>`. The text that [run] returns is shown in chat. */
-    fun command(word: String, help: String, run: (String) -> String) {
-        Commands.add(word, help, run)
+    fun command(
+        word: String,
+        help: String,
+        next: (List<String>) -> List<String> = { emptyList() },
+        run: (String) -> String,
+    ) {
+        Commands.add(word, help, next, run)
         onStop { Commands.remove(word) }
     }
 

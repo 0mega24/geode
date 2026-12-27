@@ -1,0 +1,97 @@
+package dev.omega24.geode.module.chat
+
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Message
+import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.Theme
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.network.chat.Style
+import net.minecraft.resources.Identifier
+import java.util.Optional
+
+/** The chat in its own place, with spam as one small line and repeats counted. */
+class Main : Module() {
+    override val page = Page.CHAT
+    override val title = "Chat box"
+    override val help = "Stays under the scoreboard, makes spam small, counts repeats. Right click copies a message"
+
+    override fun Scope.start() {
+        ChatBox.own(this)
+        val compact by switch("compact", "Spam as one small line")
+        val stack by switch("stack", "Count repeats in one line")
+        val reader = Compact()
+        val repeats = Repeats()
+        Chats.heard.listen { message ->
+            // It has to hear each one, because some messages belong together.
+            val result = reader.read(message.coded)
+            if (compact && result != null) apply(message, result)
+            if (stack && !message.isHidden) repeats.count(message)
+        }
+    }
+
+    private fun apply(message: Message, result: Compact.Result) {
+        when (result) {
+            is Compact.Hide -> message.isHidden = true
+            is Compact.Short -> message.shown = small(result.text, message.text)
+        }
+    }
+
+    /** Clicks and what shows when you point at it stay as they were. */
+    private fun small(coded: String, old: Component): Component {
+        val style =
+            old
+                .visit(
+                    { style, _ ->
+                        if (style.clickEvent != null ||
+                            style.hoverEvent != null
+                        ) {
+                            Optional.of(style)
+                        } else {
+                            Optional.empty()
+                        }
+                    },
+                    Style.EMPTY,
+                )
+        return Component.empty().append(Theme.paint(coded)).withStyle {
+            it
+                .withFont(SMALL)
+                .withClickEvent(style.map(Style::getClickEvent).orElse(null))
+                .withHoverEvent(style.map(Style::getHoverEvent).orElse(null))
+        }
+    }
+
+    private companion object {
+        val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
+    }
+}
+
+/** The idea is from CompactChat (caoimhebyrne/compact-chat, MIT): the old line goes and the new one has the count. */
+private class Repeats {
+    private class Seen(var count: Int, var time: Long, var shown: Component)
+
+    private val seen = LinkedHashMap<String, Seen>()
+
+    fun count(message: Message) {
+        val now = System.currentTimeMillis()
+        seen.values.removeIf { now - it.time > FORGET }
+        val text = message.shown.string
+        val old = seen[text]
+        if (old == null) {
+            seen[text] = Seen(1, now, message.shown)
+            return
+        }
+        ChatBox.remove(old.shown)
+        old.count++
+        old.time = now
+        old.shown = message.shown.copy().append(Theme.paint(" §8x${old.count}"))
+        message.shown = old.shown
+    }
+
+    private companion object {
+        const val FORGET = 5 * 60_000L
+    }
+}

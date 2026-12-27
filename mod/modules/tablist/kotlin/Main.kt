@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.tablist
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
@@ -24,7 +25,9 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
 class Main : Module() {
-    override val help = "the tab list as one panel with cards"
+    override val page = Page.HUD
+    override val title = "Tab list"
+    override val help = "Players, pet, skills and more while you hold Tab"
 
     override fun Scope.start() {
         val panel = Panel()

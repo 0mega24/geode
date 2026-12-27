@@ -1,0 +1,94 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket
+
+/** Items that came or went. [name] has `§` colours; [count] is negative for a loss. */
+data class Gain(val name: String, val count: Int, val source: Source) {
+    enum class Source { INVENTORY, SACKS }
+
+    val plainName get() = name.replace(CODE, "")
+
+    private companion object {
+        val CODE = Regex("§.")
+    }
+}
+
+/**
+ * Watches the inventory and the sack messages. The rules are those of Skyblocker's ItemPickupWidget (LGPL-3.0):
+ * nothing counts while a menu is open or just after a change of lobby, and the last slot is the SkyBlock menu.
+ */
+object Gains {
+    val changed = Signal<Gain>()
+
+    private var before: Map<String, Int>? = null
+    private var isDirty = false
+    private var quietTicks = 0
+
+    internal fun start(scope: Scope) =
+        with(scope) {
+            Incoming.packet.listen {
+                if (it is ClientboundContainerSetSlotPacket || it is ClientboundContainerSetContentPacket ||
+                    it is ClientboundSetPlayerInventoryPacket
+                ) {
+                    isDirty = true
+                }
+            }
+            Incoming.world.listen {
+                before = null
+                quietTicks = LOBBY_TICKS
+            }
+            Incoming.tick.listen(::update)
+            Chats.heard.listen { message -> sacks(message.text).forEach(changed::send) }
+        }
+
+    private fun update(game: Minecraft) {
+        if (quietTicks > 0) quietTicks--
+        val screen = game.gui.screen()
+        if (quietTicks > 0 || (screen != null && screen !is ChatScreen)) {
+            before = null
+            return
+        }
+        if (before != null && !isDirty) return
+        isDirty = false
+        val now = HashMap<String, Int>()
+        val inventory = game.player?.inventory ?: return
+        for (slot in 0 until 36) {
+            val stack = inventory.getItem(slot)
+            // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
+            if (slot != 8 && !stack.isEmpty) now.merge(stack.hoverName.coded, stack.count, Int::plus)
+        }
+        before?.let { compare(it, now).forEach(changed::send) }
+        before = now
+    }
+
+    fun compare(before: Map<String, Int>, now: Map<String, Int>) =
+        (before.keys + now.keys).mapNotNull { name ->
+            val count = (now[name] ?: 0) - (before[name] ?: 0)
+            if (count == 0) null else Gain(name, count, Gain.Source.INVENTORY)
+        }
+
+    /** What came into the sacks stands only in the text that shows when you point at the message. */
+    fun sacks(message: Component): List<Gain> {
+        if (!message.string.startsWith("[Sacks]")) return emptyList()
+        return message.siblings
+            .mapNotNull { (it.style.hoverEvent as? HoverEvent.ShowText)?.value()?.coded }
+            .distinct()
+            .flatMap { text ->
+                SACK_LINE.findAll(text).map {
+                    val (sign, count, name) = it.destructured
+                    Gain(name, (sign + count.replace(",", "")).toInt(), Gain.Source.SACKS)
+                }
+            }
+    }
+
+    private const val LOBBY_TICKS = 100
+    private val SACK_LINE = Regex("""([+-])([\d,]+) ((?:§.)*.+?) (?:§.)*\(.+? Sack\)""")
+}

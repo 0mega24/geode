@@ -9,6 +9,8 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.protocol.BundlePacket
 import net.minecraft.network.protocol.Packet
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.player.Player
 
 /** What the game tells Geode. All of it arrives on the main thread. */
 object Incoming {
@@ -17,6 +19,9 @@ object Incoming {
 
     /** The name of a key that went down while no screen is open, such as `key.keyboard.f9`. */
     val key = Signal<String>()
+
+    /** The hotbar slot of the item that you just used with a right click. */
+    val used = Signal<Int>()
     val tick = Signal<Minecraft>()
 
     /** The world changed; null when you left the server. */
@@ -30,6 +35,10 @@ object Incoming {
             // Never let our mistake look like a broken packet: the game would disconnect.
             log.error("A packet reader failed", e)
         }
+    }
+
+    fun used(player: Player, hand: InteractionHand) {
+        if (hand == InteractionHand.MAIN_HAND && !player.mainHandItem.isEmpty) used.send(player.inventory.selectedSlot)
     }
 
     fun key(event: KeyEvent) {

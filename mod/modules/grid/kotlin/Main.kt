@@ -1,12 +1,16 @@
 package dev.omega24.geode.module.grid
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Wiggle
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
@@ -18,11 +22,16 @@ import net.minecraft.world.item.ItemStack
 
 /** Hotbar and inventory as one floating 9x4 grid. Slots never move; items grow, swing and hop. */
 class Main : Module() {
-    override val help = "hotbar and inventory in one grid at the right"
+    override val page = Page.HUD
+    override val title = "Hotbar and inventory"
+    override val help = "All your slots as one grid at the bottom right"
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
-        show(Grid())
+        val grid = Grid()
+        val wiggle by switch("wiggle", "Items shake when you use them")
+        Incoming.used.listen { if (wiggle) grid.wiggle.start(it) }
+        show(grid)
     }
 }
 
@@ -42,6 +51,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val size = Spring(OTHER_SCALE)
     }
 
+    val wiggle = Wiggle()
     private val slots = List(36) { Slot() }
     private val frame = Spring(-1f, stiffness = 700f, damping = 38f)
 
@@ -55,6 +65,15 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             update(slot, player.inventory.getItem(index))
             slot.size.step(if (index == selected) 1f else OTHER_SCALE, seconds)
             back(slot, cell % 9 * (SLOT_WIDTH + 1), cell / 9 * (SLOT_HEIGHT + 1))
+            if (Kept.hasSlot(index)) {
+                fill(
+                    cell % 9 * (SLOT_WIDTH + 1),
+                    cell / 9 * (SLOT_HEIGHT + 1) + SLOT_HEIGHT - 1,
+                    SLOT_WIDTH,
+                    1,
+                    Theme.red,
+                )
+            }
         }
         if (frame.value < 0) frame.value = selected.toFloat()
         at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1) - 1, 3f * (SLOT_HEIGHT + 1) - 1) {
@@ -79,8 +98,8 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
     }
 
     private fun Canvas.back(slot: Slot, x: Int, y: Int) {
-        fill(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
-        slot.rarity?.let { fill(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
+        spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
+        slot.rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
     }
 
     private fun Canvas.item(player: LocalPlayer, index: Int, cell: Int) {
@@ -92,7 +111,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val size = slot.size.value
         at(x + SLOT_WIDTH / 2f, y + SLOT_HEIGHT / 2f, size) {
             // Leans into the movement and comes to rest with it.
-            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN))
+            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN) + wiggle.angle(index))
             graphics.pose().translate(-8f, -8f)
             graphics.item(player, stack, 0, 0, index)
             if (stack.isBarVisible) {

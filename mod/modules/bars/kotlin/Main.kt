@@ -1,10 +1,12 @@
 package dev.omega24.geode.module.bars
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.Amount
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.ManaGuess
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
@@ -18,13 +20,18 @@ import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.lighter
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.Minecraft
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.util.ARGB
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
-    override val help = "health, defense, mana and skill XP"
+    override val page = Page.HUD
+    override val title = "Health, mana, skill"
+    override val help = "Health and mana bars, defense, and a bar for the skill you just used"
 
     override fun Scope.start() {
         Stats.ownBars(this)
@@ -43,7 +50,10 @@ class Main : Module() {
             bars.read(it)
             skill.read(it)
         }
-        Incoming.tick.listen { skill.tick() }
+        Incoming.tick.listen {
+            bars.tick(it.player)
+            skill.tick()
+        }
         show(bars)
         show(skill)
     }
@@ -57,12 +67,42 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
 
     private val health = Bar(Icon.HEART) { Theme.health }
     private val mana = Bar(Icon.DROP) { Theme.mana }
+    private val guess = ManaGuess()
     private var defense = ""
 
+    // What Hypixel said last, and the health that the game had then.
+    private var said: Amount? = null
+    private var saidAt = 0f
+
     fun read(bar: ActionBar) {
-        bar.health?.let { health.set(it, "%,d".format(it.now)) }
-        bar.mana?.let { mana.set(it, "%,d/%,d".format(it.now, it.max)) }
+        bar.health?.let {
+            said = it
+            saidAt = Minecraft.getInstance().player?.health ?: 0f
+            showHealth(it)
+        }
+        guess.read(bar, System.currentTimeMillis())
+        showMana()
         bar.defense?.let { defense = "%,d".format(it) }
+    }
+
+    /** The action bar comes twice a second at best, and not always with everything. */
+    fun tick(player: LocalPlayer?) {
+        guess.tick(System.currentTimeMillis())
+        if (guess.isGuess) showMana()
+        val said = said ?: return
+        if (player == null || player.maxHealth <= 0) return
+        val change = (player.health - saidAt) / player.maxHealth * said.max
+        showHealth(said.copy(now = (said.now + change).roundToInt().coerceAtLeast(0)))
+    }
+
+    private fun showHealth(new: Amount) {
+        if (new != health.amount) health.set(new, "%,d".format(new.now))
+    }
+
+    private fun showMana() {
+        val new = guess.amount ?: return
+        val sign = if (guess.isGuess && new.now < new.max) "~" else ""
+        mana.set(new, "$sign%,d/%,d".format(new.now, new.max))
     }
 
     override fun Canvas.draw() {
@@ -132,21 +172,28 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
     }
 }
 
+/** The skill you just used: its level, what you got, and how far the level is. */
 private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
-    private var line = Theme.paint("")
+    private var label = Theme.paint("")
+    private var gain = ""
+    private var share = 0f
+    private var filled = 0f
     private var ticksLeft = 0
 
     override val visible get() = ticksLeft > 0
-    override val height get() = 9
-    override val width get() = 188
+    override val height get() = 13
+    override val width get() = 116
 
     fun read(bar: ActionBar) {
         val skill = bar.skill ?: return
         val level = Skills.read(skill, Stats.tab.skillLevel(skill.name))
-        val percent = (level?.percent ?: skill.percent)?.let { " §6%.1f%%".format(it) }.orEmpty()
         // Pink for a level that Hypixel does not give you, because the skill ends before it.
-        val number = level?.let { if (it.over) " §dlike ${it.level}" else " §f${it.level}" }.orEmpty()
-        line = Theme.paint("§b+${skill.gain} §7${skill.name}$number$percent")
+        val number = level?.let { " ${if (it.over) "§d" else "§f"}${it.level}" }.orEmpty()
+        val new = Theme.paint("§7${skill.name}$number")
+        if (new != label) filled = 0f
+        label = new
+        gain = "+${skill.gain}"
+        share = ((level?.percent ?: skill.percent ?: 0f) / 100).coerceIn(0f, 1f)
         ticksLeft = SHOWN_TICKS
     }
 
@@ -154,7 +201,12 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
         if (ticksLeft > 0) ticksLeft--
     }
 
-    override fun Canvas.draw() = text(line, (width - font.width(line)) / 2, 0)
+    override fun Canvas.draw() {
+        filled = approach(filled, share, seconds, 8f)
+        text(label, 0, 0)
+        textRight(gain, width, 0, Theme.aqua)
+        meter(0, 10, width, filled, Theme.aqua)
+    }
 
     private companion object {
         const val SHOWN_TICKS = 60

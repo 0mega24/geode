@@ -1,0 +1,46 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Session
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Items
+
+/** Pickups, rates, goal, alerts, gear and the info line, all on one picture. */
+class GainsTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        listOf("gear on", "info on", "goal goal 80 Flawless Ruby").forEach {
+            check(!run(it).startsWith("§c")) { it }
+        }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+
+            fun gem(count: Int) = FakeSkyBlock
+                .item(Items.PLAYER_HEAD, "FLAWLESS_RUBY_GEM", "§5Flawless Ruby", "§5§lEPIC")
+                .copyWithCount(count)
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551", "§2᠅ §fGemstone: §d158,790")
+            fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL", "")
+            fake.give(8, FakeSkyBlock.item(Items.ARROW, "ARROW", "§fArrow", "§7Remaining: 120"))
+            fake.give(9, gem(29))
+            // The first look after a change of world does not count.
+            context.waitTicks(110)
+            fake.give(9, gem(31))
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,234,551", "§2᠅ §fGemstone: §d160,790")
+            fake.chat("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!")
+            fake.chat("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)")
+            context.waitTicks(10)
+            context.takeScreenshot("gains")
+            context.runOnClient<RuntimeException> {
+                check(Session.items.total("§5Flawless Ruby") == 2.0) { Session.items.names() }
+                check(Session.coins.total("Coins") == 30_000.0) { Session.coins.total("Coins") }
+                check(Session.points.total("Gemstone powder") == 2_000.0) { Session.points.names() }
+            }
+        }
+        listOf("gear off", "info off", "goal goal reset").forEach(::run)
+    }
+}

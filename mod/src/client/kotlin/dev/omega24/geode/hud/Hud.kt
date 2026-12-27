@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
@@ -11,13 +12,17 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
 enum class Zone {
-    /** Top to bottom at the left edge. */
+    /** Top to bottom in the top left corner, for things that come and go. There is room for three lines. */
+    CORNER,
+
+    /** Top to bottom at the left edge, below the corner. */
     LEFT,
 
     /** Bottom to top in the middle. */
@@ -25,6 +30,15 @@ enum class Zone {
 
     /** Bottom to top at the right edge. */
     RIGHT,
+
+    /** One line at the bottom left, under the chat. */
+    LOW,
+
+    /** Top to bottom at the top right. */
+    NOTES,
+
+    /** In the middle, well above the crosshair. */
+    ALERT,
 
     /** One line over the full width, at the very bottom. */
     STRIP,
@@ -99,6 +113,9 @@ class Canvas(
         graphics.pose().popMatrix()
     }
 
+    /** A flat area with its corners taken off, such as a slot. */
+    fun spot(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.spot(x, y, width, height, color)
+
     /** The one tile: flat, with a thin edge. Its corners are cut in [cut] steps. */
     fun tile(
         width: Int,
@@ -106,7 +123,7 @@ class Canvas(
         fill: Int = Theme.card,
         edge: Int = Theme.cardEdge,
         lowEdge: Int = edge,
-        cut: Int = 2,
+        cut: Int = 3,
     ) {
         for (y in 1 until cut) {
             val x = cut - y
@@ -131,10 +148,23 @@ class Canvas(
     fun meter(x: Int, y: Int, width: Int, share: Float, color: Int) {
         // A bit thicker than one game pixel, so it is counted in screen pixels.
         at(x.toFloat(), y.toFloat(), 1f / guiScale) {
-            fill(0, 0, width * guiScale, guiScale + 1, Theme.meter)
-            fill(0, 0, (width * guiScale * share).toInt(), guiScale + 1, color)
+            spot(0, 0, width * guiScale, guiScale + 1, Theme.meter)
+            val full = (width * guiScale * share).toInt()
+            if (full > 2) spot(0, 0, full, guiScale + 1, color)
         }
     }
+}
+
+// One picture is one draw call; the three rectangles below made the item grid three times as slow.
+private val SLOTS =
+    mapOf(18 to "slot_18", 16 to "slot_16").mapValues { Identifier.fromNamespaceAndPath("geode", it.value) }
+
+fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
+    val picture = if (height == 16) SLOTS[width] else null
+    if (picture != null) return blitSprite(RenderPipelines.GUI_TEXTURED, picture, x, y, width, height, color)
+    fill(x + 1, y, x + width - 1, y + 1, color)
+    fill(x, y + 1, x + width, y + height - 1, color)
+    fill(x + 1, y + height - 1, x + width - 1, y + height, color)
 }
 
 object Hud {
@@ -144,6 +174,14 @@ object Hud {
 
     // The pickups stand above the left column.
     private const val LEFT_TOP = 42
+
+    /** Where the left column ends, from the top. */
+    var leftBottom = 0
+        private set
+
+    /** Where the lowest line of the bottom left ends, from the bottom. */
+    var lowBottom = STRIP_HEIGHT
+        private set
 
     private class Entry(val part: HudPart, val scope: Scope)
 
@@ -171,7 +209,12 @@ object Hud {
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
         if (part.hasCard) {
-            val card = settings.switch("hud.${part.name}.card", true) { part.card = it }
+            val card = settings.add(
+                "${scope.name}.${if (part.name == scope.name) "card" else "${part.name}Card"}",
+                "Dark card behind the text",
+                true,
+                Kind.Switch,
+            ) { part.card = it }
             part.card = card.value
             scope.onStop(card::forget)
         }
@@ -195,6 +238,8 @@ object Hud {
         val now = System.nanoTime()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
+        leftBottom = 0
+        lowBottom = STRIP_HEIGHT
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
@@ -202,6 +247,12 @@ object Hud {
         val covered = parts[Zone.OVER]?.any { it.part.visible } == true
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
+            // You need the left side for the chat while you write, and the line that you write is on the strip.
+            if (ChatBox.isOpen &&
+                (zone == Zone.STRIP || (ChatBox.isOurs && (zone == Zone.LEFT || zone == Zone.LOW)))
+            ) {
+                continue
+            }
             parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
         }
     }
@@ -209,13 +260,16 @@ object Hud {
     private fun stack(canvas: Canvas, zone: Zone, entries: List<Entry>, inMenu: Boolean, covered: Boolean) {
         val width = canvas.graphics.guiWidth()
         val screenBottom = canvas.graphics.guiHeight()
-        val strip = parts[Zone.STRIP]?.firstOrNull()?.part
+        val hasStrip = Zone.STRIP in parts
+        val strip = if (ChatBox.isOpen) null else parts[Zone.STRIP]?.firstOrNull()?.part
         val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
         var y = when (zone) {
             Zone.LEFT -> LEFT_TOP
+            Zone.CORNER, Zone.NOTES -> MARGIN
+            Zone.ALERT -> screenBottom / 4
             Zone.OVER -> 0
             Zone.STRIP -> screenBottom - STRIP_HEIGHT
-            else -> screenBottom - if (strip != null) STRIP_HEIGHT + 3 else MARGIN
+            else -> screenBottom - if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT + 3 else MARGIN
         }
         for (entry in entries) {
             val start = System.nanoTime()
@@ -228,8 +282,12 @@ object Hud {
                     val height = part.height
                     val middle = (width - part.width) / 2
                     val x = when (zone) {
-                        Zone.LEFT -> {
+                        Zone.LEFT, Zone.CORNER, Zone.LOW -> {
                             MARGIN
+                        }
+
+                        Zone.ALERT -> {
+                            middle
                         }
 
                         // On a narrow screen the middle gives way to the others.
@@ -241,7 +299,7 @@ object Hud {
                             }
                         }
 
-                        Zone.RIGHT -> {
+                        Zone.RIGHT, Zone.NOTES -> {
                             width - part.width - MARGIN
                         }
 
@@ -251,11 +309,13 @@ object Hud {
                     }
                     val top = when {
                         nested -> screenBottom - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
-                        zone == Zone.MIDDLE || zone == Zone.RIGHT -> y - height
+                        zone in UPWARD -> y - height
                         else -> y
                     }
+                    if (zone == Zone.LEFT) leftBottom = top + height
+                    if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
-                    if (!nested) y += if (zone == Zone.LEFT) height + GAP else -height - GAP
+                    if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }
             } catch (e: Throwable) {
                 entry.scope.fail(e)
@@ -265,7 +325,18 @@ object Hud {
     }
 
     private const val LONGEST_FRAME = 0.1f
-    private val DRAW_ORDER = listOf(Zone.STRIP, Zone.LEFT, Zone.MIDDLE, Zone.RIGHT, Zone.OVER)
+    private val DRAW_ORDER = listOf(
+        Zone.STRIP,
+        Zone.CORNER,
+        Zone.LEFT,
+        Zone.LOW,
+        Zone.MIDDLE,
+        Zone.RIGHT,
+        Zone.NOTES,
+        Zone.ALERT,
+        Zone.OVER,
+    )
+    private val UPWARD = setOf(Zone.LOW, Zone.MIDDLE, Zone.RIGHT)
 }
 
 fun Scope.show(part: HudPart) = Hud.show(this, part)

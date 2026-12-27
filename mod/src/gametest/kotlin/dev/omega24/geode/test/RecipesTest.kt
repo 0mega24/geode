@@ -33,8 +33,8 @@ class RecipesTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             val start = System.nanoTime()
             context.runOnClient<RuntimeException> {
-                Commands.run("off recipes")
-                Commands.run("on recipes")
+                Commands.run("recipes off")
+                Commands.run("recipes on")
             }
             val sword = FakeSkyBlock.item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_END", "§5Legendary Aspect of the End")
             waitFor(context) { SkyItems.catalog != null }
@@ -70,10 +70,10 @@ class RecipesTest : FabricClientGameTest {
                 context.takeScreenshot("recipes-uses-${id.lowercase().replace(';', '-')}")
                 context.setScreen { null }
             }
-            context.runOnClient<RuntimeException> { Commands.run("off recipes") }
+            context.runOnClient<RuntimeException> { Commands.run("recipes off") }
             context.waitTicks(5)
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
-            context.runOnClient<RuntimeException> { Commands.run("on recipes") }
+            context.runOnClient<RuntimeException> { Commands.run("recipes on") }
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)

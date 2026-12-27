@@ -39,7 +39,7 @@ data class ActionBar(
         private val AREA = Regex("""^[\uE067⏣].*""")
         private val NOTE =
             Regex(
-                """^[\d,.]+/[\d,.]+[kM]? Drill Fuel$|^NOT ENOUGH MANA$""" +
+                """^[\d,.]+/[\d,.]+[kM]? Drill Fuel$|^NOT ENOUGH MANA$|^TREASURE: [\d.]+m$""" +
                     """|^(?:Trunk|Branch) \d+%$|^\+[\d,]+ SkyBlock XP \(.+\)$|^[\d,]+\uE027$""",
             )
         private val SKILL = Regex("""^\+(\d[\d,.]*) (\w[\w ]*?) \((?:([\d.]+)%|(\d[\d,.]*)/(\d[\d,.]*[kKmM]?))\)$""")

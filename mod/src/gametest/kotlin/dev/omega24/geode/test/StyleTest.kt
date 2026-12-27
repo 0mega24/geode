@@ -50,7 +50,7 @@ class StyleTest : FabricClientGameTest {
         // The right edge of the button "Bags", far from its picture.
         context.runOnClient<RuntimeException> { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
-            check(screen.menu.slots.count { it.x >= 0 } == SKY.size - 1) { "slots are missing" }
+            check(screen.menu.slots.count { it.x > -100 } == SKY.size - 1) { "slots are missing" }
         }
         hover(context, 29, 95.0)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -217,6 +217,10 @@ class StyleTest : FabricClientGameTest {
         tiers(10)
         context.waitTicks(3)
         click(40, 40.0, "Scroll Down")
+        // The button beside the card.
+        tiers(10)
+        context.waitTicks(3)
+        click(53, 8.0, "Scroll Down")
     }
 
     /** The key on a slot of the bag and on the second one of the hotbar; then a shift click swaps them, and back. */

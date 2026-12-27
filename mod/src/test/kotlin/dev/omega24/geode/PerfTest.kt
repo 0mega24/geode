@@ -1,0 +1,35 @@
+package dev.omega24.geode
+
+import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Perf
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Spread
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** All limits depend on these numbers. */
+class PerfTest {
+    @Test
+    fun `a spread is right to an eighth and knows the exact longest`() {
+        val spread = Spread()
+        for (i in 1L..1000L) spread.add(i * 1000)
+        assertEquals(0.5, spread.millis(0.5), 0.5 / 8)
+        assertEquals(0.99, spread.millis(0.99), 0.99 / 8)
+        assertEquals(1_000_000, spread.most)
+        spread.clear()
+        spread.add(3)
+        assertEquals(3 / 1e6, spread.millis(0.5))
+    }
+
+    @Test
+    fun `a call inside another counts for its own scope only`() {
+        val outer = Scope("outer")
+        val inner = Scope("inner")
+        Perf.run(outer, Cost.TICK) { Perf.run(inner, Cost.TICK) { Thread.sleep(20) } }
+        outer.meter.roll()
+        inner.meter.roll()
+        assertTrue(inner.meter.last(Cost.TICK) >= 20_000_000)
+        assertTrue(outer.meter.last(Cost.TICK) < 10_000_000)
+    }
+}

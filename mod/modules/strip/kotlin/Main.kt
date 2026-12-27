@@ -37,6 +37,9 @@ class Main : Module() {
         strip.read(Stats.sidebar)
         Stats.sidebarRead.listen(strip::read)
         Theme.changed.listen { strip.read(Stats.sidebar) }
+        // Searching the tab list takes too long for every frame.
+        strip.gems = Stats.tab.info("Gems")
+        Stats.tabRead.listen { strip.gems = Stats.tab.info("Gems") }
         show(strip)
         show(Experience())
     }
@@ -53,6 +56,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override var gapEnd = 0
         private set
 
+    var gems = ""
     private var purse = ""
     private var bits = ""
     private var area: Component = Component.empty()
@@ -104,7 +108,6 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
     /** Bits for three quarters of the time and gems for the rest, one rolls the other away. Returns the width. */
     private fun Canvas.currency(x: Int): Int {
-        val gems = Stats.tab.info("Gems")
         if (bits.isEmpty() && gems.isEmpty()) return 0
         // Both get the room of the wider one, so the area behind them stays where it is.
         val room = ICON + maxOf(font.width(bits), font.width(gems))

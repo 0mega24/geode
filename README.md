@@ -28,7 +28,7 @@ drop one in a running game: no restart, no relog.
 /geode recorder off           stop it, and free all that it used
 /geode scoreboard card off    change one setting
 /geode scoreboard card reset  back to the default
-/geode perf                   time that each module takes, per frame and per tick
+/geode perf                   what each module needs: usual, worst, and memory with "memory"
 ```
 
 Drop a jar in `<game folder>/geode/modules` and it starts. Take it out and it is gone. A module that
@@ -88,6 +88,11 @@ There is no stop function. Whatever goes through the scope is taken back when th
 does: sidebar, tab list, action bar, menus and items with hidden data, from a local world. No account
 and no server.
 `make test game ARGS=-Ponly=RecipesTest` runs one test class.
+
+`make profile` plays the busiest screen with a flight recorder running and writes one page with flame
+graphs, heat maps and the cost of each change. The speed test fails when Geode needs more than 0.3 ms or
+40 KB of new memory for a frame. In the game, `/geode perf` shows the same for each module, anything that
+holds the game for 5 ms is logged, and `geode/perf.csv` gets one line a minute.
 
 ## Licence
 

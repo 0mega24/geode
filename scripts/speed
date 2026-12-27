@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Adds the numbers of the last speed test to docs/speed.csv, one line for each version of the code.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+new=mod/build/run/clientGameTest/speed.csv
+all=docs/speed.csv
+[ -f "$new" ] && [ -d docs ] || exit 0
+read -r load _ </proc/loadavg
+if (( ${load%.*} > $(nproc) / 2 )); then
+  echo "The PC is busy (load $load), so $(cat "$new") is not added to docs/speed.csv"
+  exit 0
+fi
+id=$(git rev-parse --short HEAD)
+# Work that has no commit yet is a version too.
+title=$(git log -1 --format=%s | tr -d ',"')
+git diff --quiet HEAD -- mod || { id+=+; title='not committed'; }
+[ -f "$all" ] || echo 'version,date,ms,kb,title' >"$all"
+sed -i "/^$id,/d" "$all"
+echo "$id,$(date +%F\ %H:%M),$(cat "$new"),$title" >>"$all"
+rm "$new"

@@ -10,6 +10,7 @@ import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -47,6 +48,8 @@ class Main : Module() {
 }
 
 private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone.RIGHT, 1) {
+    private val pictures = List(4) { ItemPicture() }
+
     override val width get() = 4 * 18
     override val height get() = 16
     override val visible get() = isWanted()
@@ -54,7 +57,9 @@ private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone
 
     override fun Canvas.draw() {
         val player = Minecraft.getInstance().player ?: return
-        SLOTS.forEachIndexed { i, slot -> graphics.item(player.getItemBySlot(slot), i * 18 + 1, 0) }
+        SLOTS.forEachIndexed { i, slot ->
+            pictures[i].draw(graphics, player.getItemBySlot(slot), i * 18 + 1, 0)
+        }
     }
 
     private companion object {

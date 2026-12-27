@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import com.mojang.authlib.GameProfile
 import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
@@ -50,7 +51,7 @@ object SkyItems {
         CompletableFuture
             .runAsync {
                 val repo = NeuRepo(dataDir)
-                repo.read()?.let { publish(it, mine) }
+                Perf.work("Reading the items", repo::read)?.let { publish(it, mine) }
                 repo.update()?.let { publish(it, mine) }
             }.exceptionally {
                 log.error("The item data did not load", it)

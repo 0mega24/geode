@@ -101,11 +101,19 @@ endif
 
 test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/run/clientGameTest
 	@# One test: ARGS=-Ponly=HudTest. A recording: ARGS="-Ponly=ReplayTest -Preplay=<file> -Pfrom=60 -Pto=120".
-	$(GAME) ../scripts/headless 100 ./gradlew --console=plain runClientGameTest $(ARGS)
+	$(GAME) ../scripts/headless 240 ./gradlew --console=plain runClientGameTest $(ARGS)
+	scripts/speed
 
 test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline
 	python3 pack/sync.py $(MODS)
 	$(MAKE) LOWPRIO=0 bench
+
+# The recording is mod/build/profile.jfr; TEST=<Test> profiles another test.
+TEST ?= SpeedTest
+.PHONY: profile
+profile: ## Where the time and the memory of Geode go, method by method
+	$(GAME) ../scripts/headless 200 ./gradlew --console=plain runClientGameTest -Ponly=$(TEST) -Pjfr=$(CURDIR)/mod/build/profile.jfr || true
+	$(DEV) java scripts/Profile.java mod/build/profile.jfr docs/speed.csv mod/build/profile.html scripts/profile.html
 
 .PHONY: bench
 bench:

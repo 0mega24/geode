@@ -1,0 +1,181 @@
+package dev.omega24.geode.hud
+
+import com.mojang.blaze3d.vertex.VertexConsumer
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.render.TextureSetup
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.item.TrackingItemStackRenderState
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState
+import net.minecraft.client.renderer.state.gui.GuiItemRenderState
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState
+import net.minecraft.locale.Language
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FormattedText
+import net.minecraft.util.ARGB
+import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.Util
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.world.item.ItemStack
+import org.joml.Matrix3x2f
+
+/**
+ * Many flat rectangles that the game takes as one. Each by itself makes three objects in every frame and is
+ * compared with all that was drawn before.
+ */
+class Shape(val width: Int, val height: Int, private val most: Int) {
+    private val numbers = IntArray(most * 5)
+    private var size = 0
+
+    fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) {
+        if (width <= 0 || height <= 0) return
+        check(size < most) { "a shape has room for $most rectangles" }
+        val at = size++ * 5
+        numbers[at] = x
+        numbers[at + 1] = y
+        numbers[at + 2] = x + width
+        numbers[at + 3] = y + height
+        numbers[at + 4] = color
+    }
+
+    /** With its corners taken off; three rectangles. */
+    fun spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
+        fill(x + 1, y, width - 2, 1, color)
+        fill(x, y + 1, width, height - 2, color)
+        fill(x + 1, y + height - 1, width - 2, 1, color)
+    }
+
+    fun draw(graphics: GuiGraphicsExtractor) {
+        val pose = Matrix3x2f(graphics.pose())
+        val all = ScreenRectangle(0, 0, width, height).transformMaxBounds(pose)
+        graphics.guiRenderState.addGuiElement(State(pose, graphics.scissorStack.peek(), all))
+    }
+
+    private inner class State(
+        private val pose: Matrix3x2f,
+        private val scissor: ScreenRectangle?,
+        all: ScreenRectangle,
+    ) : GuiElementRenderState {
+        private val bounds = if (scissor == null) all else scissor.intersection(all)
+
+        override fun buildVertices(vertices: VertexConsumer) {
+            for (at in 0 until size * 5 step 5) {
+                val left = numbers[at].toFloat()
+                val top = numbers[at + 1].toFloat()
+                val right = numbers[at + 2].toFloat()
+                val bottom = numbers[at + 3].toFloat()
+                val color = numbers[at + 4]
+                vertices.addVertexWith2DPose(pose, left, top).setColor(color)
+                vertices.addVertexWith2DPose(pose, left, bottom).setColor(color)
+                vertices.addVertexWith2DPose(pose, right, bottom).setColor(color)
+                vertices.addVertexWith2DPose(pose, right, top).setColor(color)
+            }
+        }
+
+        override fun pipeline(): RenderPipeline = RenderPipelines.GUI
+
+        override fun textureSetup(): TextureSetup = TextureSetup.noTexture()
+
+        override fun scissorArea() = scissor
+
+        override fun bounds() = bounds
+    }
+}
+
+/**
+ * How one item looks. The game works that out again in every frame, which is most of what an item costs. Here it is
+ * once a second, and once a tick for what moves: animated items and the one [isInHand].
+ */
+class ItemPicture {
+    private var stack: ItemStack? = null
+    private var until = 0L
+    private var state = TrackingItemStackRenderState()
+
+    fun draw(
+        graphics: GuiGraphicsExtractor,
+        new: ItemStack,
+        x: Int,
+        y: Int,
+        seed: Int = 0,
+        owner: LivingEntity? = null,
+        isInHand: Boolean = false,
+    ) {
+        if (new.isEmpty) return
+        val now = Kept.tick()
+        if (stack !== new || now >= until || (isInHand && now > until - Kept.TICKS)) {
+            // The old state may still be waiting to be drawn, so it is not used again.
+            state = TrackingItemStackRenderState()
+            val game = Minecraft.getInstance()
+            game.itemModelResolver.updateForTopItem(state, new, ItemDisplayContext.GUI, game.level, owner, seed)
+            stack = new
+            until = now + if (state.isAnimated) 1 else Kept.TICKS
+        }
+        graphics.guiRenderState.addItem(
+            GuiItemRenderState(Matrix3x2f(graphics.pose()), state, x, y, graphics.scissorStack.peek()),
+        )
+    }
+}
+
+/**
+ * Text that is laid out once a second and not in every frame, which is most of what a text costs. Text that flickers
+ * is laid out every time.
+ */
+internal object Texts {
+    private data class Key(
+        val text: Any,
+        val x: Int,
+        val y: Int,
+        val color: Int,
+        val pose: Matrix3x2f,
+        val scissor: ScreenRectangle?,
+    )
+
+    private val ready = HashMap<Key, GuiTextRenderState>()
+    private var until = 0L
+
+    /** [text] is a String, a Component or the parts of one. */
+    fun draw(graphics: GuiGraphicsExtractor, font: Font, text: Any, x: Int, y: Int, color: Int) {
+        if (ARGB.alpha(color) == 0) return
+        val now = Kept.tick()
+        // Text that moves leaves one entry behind for each place where it was.
+        if (now >= until || now < until - Kept.TICKS || ready.size > MOST) {
+            ready.clear()
+            until = now + Kept.TICKS
+        }
+        val pose = Matrix3x2f(graphics.pose())
+        val scissor = graphics.scissorStack.peek()
+        // A component keeps its parts and they are quick to compare; the component itself is not.
+        val content = if (text is Component) text.visualOrderText else text
+        val key = Key(content, x, y, color, pose, scissor)
+        val state = ready[key] ?: run {
+            val parts = content as? FormattedCharSequence
+                ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
+            GuiTextRenderState(font, parts, pose, x, y, color, 0, true, false, scissor).also {
+                if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
+            }
+        }
+        graphics.guiRenderState.addText(state)
+    }
+
+    private const val MOST = 2000
+}
+
+/** How long a finished picture or text may be used again. */
+private object Kept {
+    const val TICKS = 20L
+    private var ticks = 0L
+
+    /** While resources load, nothing may be kept: its pictures are about to go. */
+    fun tick(): Long {
+        val game = Minecraft.getInstance()
+        if (game.gui.overlay() != null) return ++ticks * TICKS
+        ticks = maxOf(ticks, Util.getMillis() / MILLIS)
+        return ticks
+    }
+
+    private const val MILLIS = 50
+}

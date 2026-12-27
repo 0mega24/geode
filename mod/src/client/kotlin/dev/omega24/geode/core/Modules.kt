@@ -40,7 +40,10 @@ object Modules {
             listOf(dataDir.resolve("modules").createDirectories())
         folders.forEach { watcher.watch(it, ::refresh) }
         Commands.add("modules", "list the modules") { report() }
-        Commands.add("perf", "time that each module uses") { Perf.report() }
+        Commands.add("perf", "time that each module uses; with memory: also what it allocates", { listOf("memory") }) {
+            if (it == "memory") Perf.countsMemory = !Perf.countsMemory
+            Perf.report()
+        }
         refresh()
     }
 

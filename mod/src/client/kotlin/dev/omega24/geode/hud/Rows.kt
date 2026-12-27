@@ -50,7 +50,9 @@ class Rows(rows: List<Row>, val width: Int) {
         val left: FormattedCharSequence,
         val right: FormattedCharSequence,
         val rightX: Int,
-    )
+    ) {
+        val picture = ItemPicture()
+    }
 
     private val font: Font = Minecraft.getInstance().font
     val height = rows.sumOf { it.height }
@@ -80,7 +82,7 @@ class Rows(rows: List<Row>, val width: Int) {
         var y = top
         for (line in lines) {
             val row = line.row
-            row.icon?.let { canvas.at(x.toFloat(), y.toFloat(), 0.5f) { canvas.graphics.item(it, 0, 0) } }
+            row.icon?.let { canvas.at(x.toFloat(), y.toFloat(), 0.5f) { line.picture.draw(canvas.graphics, it, 0, 0) } }
             canvas.text(line.left, x + icon(row), y)
             canvas.text(line.right, x + line.rightX, y)
             if (row.meter >= 0) canvas.meter(x, y + 10, width, row.meter, Theme.pink)

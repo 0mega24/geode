@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents
 import net.minecraft.client.Minecraft
@@ -31,15 +32,7 @@ object Scenery {
             val game = Minecraft.getInstance()
             val brush = Brush(game, game.level ?: return@register, game.gameRenderer.mainCamera().position())
             game.levelRenderer.collectPerFrameRenderThreadGizmos().use {
-                for (entry in entries) {
-                    val start = System.nanoTime()
-                    try {
-                        entry.draw(brush)
-                    } catch (e: RuntimeException) {
-                        entry.scope.fail(e)
-                    }
-                    entry.scope.meter.add(Cost.FRAME, System.nanoTime() - start)
-                }
+                for (entry in entries) Perf.run(entry.scope, Cost.FRAME) { entry.draw(brush) }
             }
         }
 }

@@ -3,7 +3,15 @@
 One HUD, one settings screen and one theme for Hypixel SkyBlock, as a client-side Fabric mod for
 Minecraft 26.3. The modpack that it is played with and, later, its home server live here too.
 
-Early work: the core and the first module run, the HUD is next.
+Early work. What runs now:
+
+- **HUD**: item grid, bars, a scoreboard card for each place, tab list, info strip, gear, pickups,
+  goal line and rates per hour with NPC prices.
+- **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
+- **Chat** box with spam as small lines; each kind of message is full, small or hidden.
+- **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
+- **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
+- **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs.
 
 ## Modules that swap while you play
 
@@ -38,6 +46,9 @@ make install      # put the jar in it
 ```
 
 `make` lists the rest.
+
+The modpack is a [packwiz](https://packwiz.infra.link) pack in `pack/`: add a mod there with
+`packwiz modrinth add <name>`, then `make refresh`. The instance downloads it at its next start.
 
 ## Write a module
 
@@ -79,7 +90,8 @@ and no server.
 Code: [GPL-3.0-or-later](LICENSE), Sean Lidy (0mega24/omega24). Textures: all rights reserved, see
 [textures/LICENSE](textures/LICENSE). Items and recipes come from the
 [NotEnoughUpdates data](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT), which the mod
-downloads while you play.
+downloads while you play. NPC prices come from Hypixel's public item list. Wiki pages are read from the
+[SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki) (CC BY-NC-SA) when you open one.
 
 Much of Geode is ported from other open mods, and the file that has it says so:
 [Skyblocker](https://github.com/SkyblockerMod/Skyblocker) (LGPL-3.0),

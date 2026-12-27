@@ -75,20 +75,27 @@ object Gains {
             if (count == 0) null else Gain(name, count, Gain.Source.INVENTORY)
         }
 
-    /** What came into the sacks stands only in the text that shows when you point at the message. */
+    /**
+     * What is in the sacks now that was not before. The message counts what a compactor took out again as well,
+     * so `+1,440` and `-1,440` of the same item is nothing. The items stand only in the text that shows when you
+     * point at the message.
+     */
     fun sacks(message: Component): List<Gain> {
         if (!message.string.startsWith("[Sacks]")) return emptyList()
-        return message.siblings
+        val counts = LinkedHashMap<String, Int>()
+        message.siblings
             .mapNotNull { (it.style.hoverEvent as? HoverEvent.ShowText)?.value()?.coded }
             .distinct()
-            .flatMap { text ->
-                SACK_LINE.findAll(text).map {
-                    val (sign, count, name) = it.destructured
-                    Gain(name, (sign + count.replace(",", "")).toInt(), Gain.Source.SACKS)
-                }
+            .flatMap(SACK_LINE::findAll)
+            .forEach {
+                val (sign, count, name) = it.destructured
+                // Here all names are yellow; the colour of most things in a sack is white.
+                counts.merge("§f" + name.replace(CODE, ""), (sign + count.replace(",", "")).toInt(), Int::plus)
             }
+        return counts.filterValues { it != 0 }.map { (name, count) -> Gain(name, count, Gain.Source.SACKS) }
     }
 
+    private val CODE = Regex("§.")
     private const val LOBBY_TICKS = 100
     private val SACK_LINE = Regex("""([+-])([\d,]+) ((?:§.)*.+?) (?:§.)*\(.+? Sack\)""")
 }

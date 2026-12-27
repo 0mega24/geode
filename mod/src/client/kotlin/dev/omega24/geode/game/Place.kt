@@ -141,7 +141,7 @@ val Component.coded: String get() {
         { style, text ->
             if (text.isNotBlank() && style.color != last) {
                 last = style.color
-                out.append('§').append(CODES[style.color] ?: 'r')
+                out.append('§').append(style.color?.let { code(it.value) } ?: 'r')
             }
             out.append(text)
             Optional.empty<Unit>()
@@ -150,7 +150,17 @@ val Component.coded: String get() {
     )
     return out.toString()
 }
-private val CODES = ("0123456789abcdef").associateBy { TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!) }
+
+/** Hypixel writes some texts with `#55FF55` in place of `green`. Any other colour becomes the nearest code. */
+private fun code(rgb: Int) = CODES[rgb] ?: CODES.minBy { (known, _) -> distance(known, rgb) }.value
+
+private fun distance(one: Int, other: Int) = intArrayOf(16, 8, 0).sumOf { shift ->
+    ((one shr shift and 0xFF) - (other shr shift and 0xFF)).let { it * it }
+}
+
+// By number: two equal colours of the game have other hashes when only one of them has a name.
+private val CODES =
+    ("0123456789abcdef").associateBy { TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!)!!.value }
 
 /** The boss bars on screen, in the order the game draws them. */
 val Minecraft.bossBars: List<Component> get() = (gui.hud.bossOverlay as BossBarsAccessor).`geode$bars`().values.map {

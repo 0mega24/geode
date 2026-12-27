@@ -10,9 +10,10 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.Wiggle
+import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
+import dev.omega24.geode.hud.mark
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
@@ -29,8 +30,12 @@ class Main : Module() {
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
         val grid = Grid()
-        val wiggle by switch("wiggle", "Items shake when you use them")
-        Incoming.used.listen { if (wiggle) grid.wiggle.start(it) }
+        val use = setting("use", "When you use an item, here and in menus", "press", UseMotion.STYLES) {
+            UseMotion.style = it
+        }
+        UseMotion.style = use.value
+        onStop { UseMotion.style = "off" }
+        Incoming.used.listen(grid.motion::start)
         show(grid)
     }
 }
@@ -51,7 +56,7 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val size = Spring(OTHER_SCALE)
     }
 
-    val wiggle = Wiggle()
+    val motion = UseMotion()
     private val slots = List(36) { Slot() }
     private val frame = Spring(-1f, stiffness = 700f, damping = 38f)
 
@@ -65,15 +70,6 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             update(slot, player.inventory.getItem(index))
             slot.size.step(if (index == selected) 1f else OTHER_SCALE, seconds)
             back(slot, cell % 9 * (SLOT_WIDTH + 1), cell / 9 * (SLOT_HEIGHT + 1))
-            if (Kept.hasSlot(index)) {
-                fill(
-                    cell % 9 * (SLOT_WIDTH + 1),
-                    cell / 9 * (SLOT_HEIGHT + 1) + SLOT_HEIGHT - 1,
-                    SLOT_WIDTH,
-                    1,
-                    Theme.red,
-                )
-            }
         }
         if (frame.value < 0) frame.value = selected.toFloat()
         at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1) - 1, 3f * (SLOT_HEIGHT + 1) - 1) {
@@ -109,9 +105,12 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
         val x = cell % 9 * (SLOT_WIDTH + 1)
         val y = cell / 9 * (SLOT_HEIGHT + 1)
         val size = slot.size.value
+        val time = motion.time(index)
+        UseMotion.light(graphics, x, y, SLOT_WIDTH, SLOT_HEIGHT, time)
         at(x + SLOT_WIDTH / 2f, y + SLOT_HEIGHT / 2f, size) {
             // Leans into the movement and comes to rest with it.
-            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN) + wiggle.angle(index))
+            graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN))
+            UseMotion.move(graphics.pose(), 0f, 0f, time)
             graphics.pose().translate(-8f, -8f)
             graphics.item(player, stack, 0, 0, index)
             if (stack.isBarVisible) {
@@ -121,6 +120,14 @@ private class Grid : HudPart("grid", Zone.RIGHT, 0) {
             // The same place on the item as in every other menu, so it grows with it.
             if (stack.count > 1) textRight(stack.count.toString(), 17, 9)
         }
+        val mark = if (Kept.hasSlot(index)) {
+            Kept.LOCKED
+        } else if (Kept.has(stack)) {
+            Kept.STAR
+        } else {
+            null
+        }
+        if (mark != null) graphics.mark(mark, x + 1, y + 1, 0.5f)
         val wait = player.cooldowns.getCooldownPercent(stack, 0f)
         if (wait > 0) {
             val part = (SLOT_HEIGHT * wait).toInt().coerceAtLeast(1)

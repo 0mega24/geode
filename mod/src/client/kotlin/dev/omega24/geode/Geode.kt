@@ -9,6 +9,7 @@ import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.log
+import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Gains
@@ -60,6 +61,7 @@ object Geode : ClientModInitializer {
         Chats.start()
         Menus.start()
         TallTooltip.start()
+        Beams.start()
         Gains.start(core)
         Session.start(core)
 

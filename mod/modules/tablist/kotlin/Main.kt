@@ -140,7 +140,7 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         val me = Minecraft.getInstance().user.name
         val rows = tab.groups.filter { it.count > 0 }.flatMap { group ->
             val lines = group.players.map {
-                val name = if (it.name == me) "§e" + "you" else "§f${it.name}"
+                val name = "${if (it.name == me) "§e" else "§f"}${it.name}"
                 Row(if (it.level.isEmpty()) name else "${it.level} $name", "§8${it.note}", 10)
             }
             // A full hub has more players than the panel has lines.

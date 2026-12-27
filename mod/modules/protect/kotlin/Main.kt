@@ -13,6 +13,7 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.mark
 import net.minecraft.client.Minecraft
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.ItemStack
@@ -55,8 +56,9 @@ class Main : Module() {
         }
         Menus.overItem.listen { view ->
             val slot = view.slot
-            if (Kept.has(slot.item)) view.graphics.fill(slot.x, slot.y, slot.x + 4, slot.y + 4, Theme.coins)
-            if (Kept.hasSlot(slot)) view.graphics.outline(slot.x - 1, slot.y - 1, 18, 18, Theme.red)
+            // Both at once, such as a kept drill in a locked slot, stand side by side.
+            if (Kept.has(slot.item)) view.graphics.mark(Kept.STAR, slot.x + 9, slot.y, 0.75f)
+            if (Kept.hasSlot(slot)) view.graphics.mark(Kept.LOCKED, slot.x, slot.y, 0.75f)
         }
     }
 

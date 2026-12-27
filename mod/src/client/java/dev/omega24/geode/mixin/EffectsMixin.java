@@ -1,5 +1,6 @@
 package dev.omega24.geode.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.omega24.geode.game.Boards;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
@@ -16,5 +17,11 @@ abstract class EffectsMixin {
         if (Boards.INSTANCE.getPlace().getInSkyBlock()) {
             info.cancel();
         }
+    }
+
+    /** REI asks this and leaves the place free. */
+    @ModifyReturnValue(method = "canSeeEffects", at = @At("RETURN"))
+    private boolean geode$free(boolean canSee) {
+        return canSee && !Boards.INSTANCE.getPlace().getInSkyBlock();
     }
 }

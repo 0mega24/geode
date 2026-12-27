@@ -51,7 +51,14 @@ enum class Zone {
  * One thing on the HUD. It says how big it is and draws itself from 0,0; the zone decides where that is.
  * Text and widths belong in fields that change when the data does, not in [draw].
  */
-abstract class HudPart(val name: String, val zone: Zone, val order: Int) {
+abstract class HudPart(val name: String, zone: Zone, val order: Int) {
+    /** Another zone moves the part at once. */
+    var zone = zone
+        set(new) {
+            field = new
+            Hud.sort()
+        }
+
     abstract val width: Int
     abstract val height: Int
     open val visible get() = true
@@ -167,6 +174,22 @@ fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: In
     fill(x + 1, y + height - 1, x + width - 1, y + height, color)
 }
 
+/**
+ * A small sign on an item, from the 9x9 picture `textures/gui/sprites/<name>.png`. One dot of it is [share] of a
+ * game pixel, in whole screen pixels, so it stays sharp.
+ */
+fun GuiGraphicsExtractor.mark(name: String, x: Int, y: Int, share: Float) {
+    val scale = Minecraft.getInstance().window.guiScale
+    pose().pushMatrix()
+    pose().translate(x.toFloat(), y.toFloat())
+    pose().scale((scale * share).toInt().coerceAtLeast(1).toFloat() / scale)
+    blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("geode", name), 0, 0, 9, 9)
+    pose().popMatrix()
+}
+
+/** A screen that takes the place of the HUD; only the strip stays. */
+interface CoversHud
+
 object Hud {
     const val STRIP_HEIGHT = 18
     private const val MARGIN = 4
@@ -182,6 +205,8 @@ object Hud {
     /** Where the lowest line of the bottom left ends, from the bottom. */
     var lowBottom = STRIP_HEIGHT
         private set
+
+    val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
     private class Entry(val part: HudPart, val scope: Scope)
 
@@ -220,12 +245,15 @@ object Hud {
         }
         val all = parts.values.flatten()
 
-        fun put(entries: List<Entry>) {
-            parts = entries.sortedBy { it.part.order }.groupBy { it.part.zone }
-        }
         put(all + entry)
         scope.onStop { put(parts.values.flatten() - entry) }
     }
+
+    private fun put(entries: List<Entry>) {
+        parts = entries.sortedBy { it.part.order }.groupBy { it.part.zone }
+    }
+
+    internal fun sort() = put(parts.values.flatten())
 
     /** Takes a vanilla part off the screen while the module runs. */
     fun hide(scope: Scope, vararg vanilla: Identifier) {
@@ -244,7 +272,7 @@ object Hud {
         val game = Minecraft.getInstance()
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
         val inMenu = game.gui.screen() is AbstractContainerScreen<*>
-        val covered = parts[Zone.OVER]?.any { it.part.visible } == true
+        val covered = game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible } == true
         // The strip comes first, because others ask it for room.
         for (zone in DRAW_ORDER) {
             // You need the left side for the chat while you write, and the line that you write is on the strip.

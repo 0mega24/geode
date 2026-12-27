@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -17,18 +18,18 @@ import java.util.Optional
 class Main : Module() {
     override val page = Page.CHAT
     override val title = "Chat box"
-    override val help = "Stays under the scoreboard, makes spam small, counts repeats. Right click copies a message"
+    override val help = "You choose how much of each kind of message you see. Right click copies a message"
 
     override fun Scope.start() {
         ChatBox.own(this)
-        val compact by switch("compact", "Spam as one small line")
         val stack by switch("stack", "Count repeats in one line")
-        val reader = Compact()
+        val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
+        val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
         Chats.heard.listen { message ->
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded)
-            if (compact && result != null) apply(message, result)
+            if (result != null) apply(message, result)
             if (stack && !message.isHidden) repeats.count(message)
         }
     }
@@ -68,6 +69,8 @@ class Main : Module() {
         val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
     }
 }
+
+private val SHOW = Kind.Choice(Show.entries.map { it.word })
 
 /** The idea is from CompactChat (caoimhebyrne/compact-chat, MIT): the old line goes and the new one has the count. */
 private class Repeats {

@@ -107,12 +107,15 @@ bench:
 	cat mod/run/pack/bench/$(NAME).json
 
 ##@ Pack
-.PHONY: instance sync
+.PHONY: instance sync refresh
 instance: ## Make or repair the Prism instance "Geode"
 	scripts/instance
 
 sync: ## Download the pinned mods to the shared cache
 	python3 pack/sync.py $(MODS)
+
+refresh: ## List every mod and config file in the packwiz index; run it before a commit under pack/
+	cd pack && $(DEV) packwiz refresh
 
 ##@ Aggregate
 .PHONY: check check/full fix

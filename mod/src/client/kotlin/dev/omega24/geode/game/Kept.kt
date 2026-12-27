@@ -17,6 +17,10 @@ import kotlin.io.path.writeText
 object Kept {
     private class Data(val items: MutableSet<String> = mutableSetOf(), val slots: MutableSet<Int> = mutableSetOf())
 
+    /** The pictures of a kept item and of a locked slot. */
+    const val STAR = "kept"
+    const val LOCKED = "locked"
+
     private val file = dataDir.resolve("kept.json")
     private val data by lazy {
         // A file that cannot be read is an error, never an empty list: you would think that all is safe.

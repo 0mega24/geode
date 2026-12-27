@@ -36,7 +36,10 @@ class ChatTest : FabricClientGameTest {
                 check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
                 val lines = texts()
                 check(lines.count { "no space" in it } == 1 && lines.any { it.endsWith("x3") }) { lines }
-                check(lines.none { "CLICK HERE" in it } && lines.any { it.startsWith("Stash: 31,361") }) { lines }
+                check(
+                    lines.none { "CLICK HERE" in it || "HOLIDAYS" in it } &&
+                        lines.any { it.startsWith("Stash: 31,361") },
+                ) { lines }
             }
 
             context.input.pressKey { it.keyChat }
@@ -65,6 +68,8 @@ class ChatTest : FabricClientGameTest {
             "§f                 §7You have §331,361 §7materials stashed away!",
             "§f               §8(This totals 2 types of materials stashed!)",
             "§f                §3§l>>> §3§lCLICK HERE§b to pick them up! §3§l<<<",
+            "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!",
+            "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)",
             "§bNew day! §eYour §2Lottery §ebuff changed!",
             "§eNew buff§r: §fGain §6+50 Mangrove Fortune§f.",
             "§6§k§lA§r §c§lFIRE SALE §r§6§k§lA\n§c♨ §eSelling multiple items for a limited time!\n" +

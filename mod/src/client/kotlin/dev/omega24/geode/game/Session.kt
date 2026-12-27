@@ -24,10 +24,7 @@ class Tally(private val idleAfter: Long = 60_000) {
     fun isIdle(now: Long) = now - lastGain > idleAfter
 
     /** Null while there is too little time to say it. */
-    fun perHour(name: String): Double? {
-        if (busy < SHORTEST) return null
-        return totals[name]?.let { it / busy * HOUR }
-    }
+    fun perHour(total: Double) = if (busy < SHORTEST) null else total / busy * HOUR
 
     /** The names with the largest totals first. */
     fun names() = totals.entries.sortedByDescending { it.value }.map { it.key }
@@ -65,7 +62,8 @@ object Session {
     internal fun start(scope: Scope) =
         with(scope) {
             Gains.changed.listen {
-                if (it.count > 0) add(items, it.name, it.count.toDouble())
+                // What a compactor or you take out of the sacks comes back as something else, or in the inventory.
+                if (it.count > 0 || it.source == Gain.Source.SACKS) add(items, it.name, it.count.toDouble())
             }
             Stats.sidebarRead.listen { lines ->
                 lines.firstOrNull { it.kind == SidebarLine.Kind.PURSE }?.let { rise(coins, "Coins", it.value) }

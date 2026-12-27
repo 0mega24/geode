@@ -3,6 +3,8 @@ package dev.omega24.geode
 import dev.omega24.geode.module.chat.Compact
 import dev.omega24.geode.module.chat.Compact.Hide
 import dev.omega24.geode.module.chat.Compact.Short
+import dev.omega24.geode.module.chat.Show
+import dev.omega24.geode.module.chat.Topic
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,6 +38,21 @@ class CompactTest {
             "§c♨ §a§l[WARP] §eTo §dElizabeth §ein the next §c2d 10h 29m §eto grab yours!"
         val items = "§6Tactical Canine Wolf Skin§7, §4Tactical Wolfhound Helmet Skin"
         assertEquals(listOf<Compact.Result?>(Short("§cFire sale: $items §8- §72d 10h 29m §8- §awarp")), read(sale))
+    }
+
+    @Test
+    fun `a phone that rings is always the same line`() {
+        val lines = read("§e✆ RING... ", "§e✆ RING... RING... ", "§e✆ RING... RING... RING... ")
+        assertEquals(listOf<Compact.Result?>(Short("§e✆ Ringing")), lines.distinct())
+    }
+
+    @Test
+    fun `each topic can be whole, small or gone`() {
+        val ad = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"
+        val sacks = "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)"
+        assertEquals(listOf(Hide, Short(sacks)), read(ad, sacks))
+        assertEquals(null, Compact { Show.FULL }.read(ad))
+        assertEquals(Hide, Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(sacks))
     }
 
     @Test

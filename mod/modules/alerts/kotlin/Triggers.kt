@@ -1,7 +1,15 @@
 package dev.omega24.geode.module.alerts
 
+import dev.omega24.geode.game.Weight
+
 /** What in the chat raises an alert, and what the alert says. The first group of [pattern] is `$1`. */
-class Trigger(val key: String, val title: String, pattern: String, private val text: String, val isOn: Boolean = true) {
+class Trigger(
+    val key: String,
+    val title: String,
+    pattern: String,
+    private val text: String,
+    val weight: Weight = Weight.BIG,
+) {
     private val pattern = Regex(pattern)
 
     fun read(coded: String, plain: String): String? {
@@ -20,7 +28,7 @@ class Trigger(val key: String, val title: String, pattern: String, private val t
 object Triggers {
     val CHAT =
         listOf(
-            Trigger("ability", "Pickaxe ability is ready", """^(.+) is now available!$""", "§6$1 §aready"),
+            Trigger("ability", "Pickaxe ability ready", """^(.+) is now available!$""", "§6$1 §aready", Weight.SMALL),
             Trigger("commission", "Commission complete", """^(.+) Commission Complete!""", "§a$1 §edone"),
             Trigger(
                 "rareDrop",
@@ -41,8 +49,24 @@ object Triggers {
                 "A hunting trap caught something",
                 """^HUNT - (\d+) of your Hunting Traps caught""",
                 "§a$1 traps caught something",
+                Weight.SMALL,
             ),
             Trigger("worm", "Worm or Scatha", """^You hear the sound of something approaching""", "§eA worm is near"),
+            Trigger("goblin", "Golden Goblin", """^A Golden Goblin has spawned!$""", "§6Golden Goblin"),
+            Trigger(
+                "event",
+                "A mining event starts",
+                """The (.+) event starts in \d+ seconds!""",
+                "§b$1 §estarts soon",
+                Weight.SMALL,
+            ),
+            Trigger(
+                "raffle",
+                "The raffle closes",
+                """^RAFFLE CLOSING! in (\d+) seconds""",
+                "§6Raffle closes in $1s",
+                Weight.SMALL,
+            ),
             Trigger("mineshaft", "Glacite Mineshaft", """^WOW! You found a Glacite Mineshaft portal!""", "§bMineshaft"),
             Trigger(
                 "legendaryCreature",
@@ -50,6 +74,6 @@ object Triggers {
                 """^(?:The Sea Emperor arises from the depths\.*|What is this creature!\?|Hide no longer, a Great White Shark .+|WOAH! A Plhlegblast appeared\.|Thunder .+|Lord Jawbus .+)$""",
                 "§6Rare sea creature",
             ),
-            Trigger("firesale", "Fire sale starts", """FIRE SALE""", "§cFire sale", isOn = false),
+            Trigger("firesale", "Fire sale starts", """FIRE SALE""", "§cFire sale", Weight.OFF),
         )
 }

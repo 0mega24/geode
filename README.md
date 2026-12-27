@@ -40,6 +40,9 @@ Early work. What runs now:
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
+- **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
+  one that is gone first if you like.
+- **Kills**: the mob you kill most, per hour, and `/geode kills` for all of them.
 - **Menus**: chests, shops, the SkyBlock menu and your inventory in one look, with what is new, done or ready to claim
   marked on the item. A shop is a list with prices. Commissions, slayers, skills and quests are a
   list with bars, and all of a row takes the click. Your inventory keeps its places and adds your equipment, stats,

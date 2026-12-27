@@ -43,7 +43,9 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
 
     override val visible: Boolean
         get() {
-            val down = Minecraft.getInstance().options.keyPlayerList.isDown && Stats.tab.sections.isNotEmpty()
+            val down = Minecraft
+                .getInstance()
+                .options.keyPlayerList.isDown && Stats.tab.sections.isNotEmpty()
             if (!down) open = 0f
             return down
         }
@@ -86,7 +88,9 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
             textRight(facts, WIDTH - SIDE, 10)
             for (block in all) {
                 if (block.card) {
-                    at(block.x - 5f, block.y - 5f) { fill(0, 0, block.rows.width + 10, block.rows.height + 7, Theme.slot) }
+                    at(block.x - 5f, block.y - 5f) {
+                        fill(0, 0, block.rows.width + 10, block.rows.height + 7, Theme.slot)
+                    }
                 }
                 block.rows.draw(this, block.x, block.y)
             }
@@ -97,17 +101,29 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         val island = Boards.place.island
         title = Theme.paint(Cards.island(island))
         val lobby = tab.lobby(island).replace("/", " of ")
-        facts = Theme.paint(listOf(if (lobby.isEmpty()) "" else "§7$lobby players", "§8${tab.info("Server")}").joinToString("   "))
+        facts =
+            Theme.paint(
+                listOf(if (lobby.isEmpty()) "" else "§7$lobby players", "§8${tab.info("Server")}").joinToString("   "),
+            )
         val out = mutableListOf(Placed(Rows(players(tab), PLAYERS), SIDE + 5, TOP, true))
         val sections = tab.sections.sortedBy { ORDER.indexOf(it.title).let { at -> if (at < 0) ORDER.size else at } }
-        val cards = sections.filter { it.title !in ISLAND && !Cards.isIdle(it.value) }.map { short(Cards.of(tab, it)) } + listOf(
-            // The effects are not in the list but below it.
-            if (effects.isEmpty()) effects else listOf(Cards.head("Effects")) + effects,
-        )
+        val cards =
+            sections.filter { it.title !in ISLAND && !Cards.isIdle(it.value) }.map { short(Cards.of(tab, it)) } +
+                listOf(
+                    // The effects are not in the list but below it.
+                    if (effects.isEmpty()) effects else listOf(Cards.head("Effects")) + effects,
+                )
         val info = tab.info.map(Row::of).filter { it.left != "§fServer" }
         val ends = IntArray(COLUMNS) { TOP }
         for (card in cards + listOf(listOf(Cards.head("Island")) + info)) {
-            if (card.size < 2 && card.firstOrNull()?.right.orEmpty().length < 3) continue
+            if (card.size < 2 && card
+                    .firstOrNull()
+                    ?.right
+                    .orEmpty()
+                    .length < 3
+            ) {
+                continue
+            }
             val column = ends.indices.minBy { ends[it] }
             val rows = Rows(card, CARD)
             out += Placed(rows, SIDE + PLAYERS + 20 + column * (CARD + 15), ends[column], true)
@@ -148,7 +164,18 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         const val MOST_ROWS = 13
         val ISLAND = setOf("Area", "Dungeon")
         val ORDER =
-            listOf("Commissions", "Powders", "Forges", "Minions", "Profile", "Pet", "Skills", "Stats", "Event", "Election")
+            listOf(
+                "Commissions",
+                "Powders",
+                "Forges",
+                "Minions",
+                "Profile",
+                "Pet",
+                "Skills",
+                "Stats",
+                "Event",
+                "Election",
+            )
         val GOD_POTION = Regex("""God Potion active! (.+)""")
         val COOKIE = Regex("""Cookie Buff\n(Not active|.+)""")
     }

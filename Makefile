@@ -70,12 +70,12 @@ clean: ## Remove build output
 ##@ Quality
 .PHONY: fmt lint quick check/format
 fmt: ## Format Kotlin and Nix files
-	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
-	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt
+	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
+	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
 
 check/format: ## Fail on unformatted files
-	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
-	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt --check
+	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
+	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt --check
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
@@ -83,7 +83,7 @@ lint: ## Compile everything with warnings as errors
 quick: check/format ## Format, spelling, secrets and workflow checks; no compile
 	$(DEV) typos
 	$(DEV) gitleaks git --no-banner --redact .
-	git ls-files -z '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
+	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
 
 ##@ Tests
 .PHONY: test test/game test/pack

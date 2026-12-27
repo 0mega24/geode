@@ -20,6 +20,7 @@ import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Scenery
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stats
@@ -83,6 +84,7 @@ object Geode : ClientModInitializer {
         Owned.start(core)
         Goals.start(core)
         Waypoints.start(core)
+        Routes.start(core)
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)

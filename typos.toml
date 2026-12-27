@@ -1,5 +1,5 @@
 [files]
-extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE"]
+extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE", "mod/src/client/resources/assets/geode/routes/"]
 
 [default.extend-words]
 nd = "nd" # as in 2nd

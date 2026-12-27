@@ -3,6 +3,7 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.hud.lighter
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -52,6 +53,46 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
     fun line(from: Vec3, to: Vec3, color: Int, width: Float = 2.5f, through: Boolean = false) =
         Gizmos.line(from, to, color, width).show(through)
 
+    /**
+     * A line to follow, such as the points of any way that was searched for: [far] blocks of it, from [from] and then
+     * the points from [next] on. Brighter pieces run along it, so you see which way it goes. It fades at its end.
+     */
+    fun path(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
+        var start = from
+        var gone = 0.0
+        val run = if (look.moves) (System.nanoTime() / 1e9 * RUN) % APART else -1.0
+        for (i in next..points.lastIndex) {
+            val end = points[i]
+            val length = start.distanceTo(end)
+            if (length < 0.01) continue
+            val share = ((look.far - gone) / length).coerceAtMost(1.0)
+            val fade = (1 - gone / look.far).coerceIn(0.15, 1.0)
+            line(lift(start), lift(start.lerp(end, share)), look.color.fade(fade * 0.7), look.width, look.through)
+            if (run >= 0) {
+                var at = ((run - gone) % APART + APART) % APART
+                while (at < length * share) {
+                    val tip = (at + PIECE).coerceAtMost(length)
+                    val bright = lighter(look.color).fade(fade)
+                    line(
+                        lift(start.lerp(end, at / length)),
+                        lift(start.lerp(end, tip / length)),
+                        bright,
+                        look.width * 2,
+                        look.through,
+                    )
+                    at += APART
+                }
+            }
+            gone += length
+            if (gone >= look.far) return
+            start = end
+        }
+    }
+
+    private fun lift(at: Vec3) = at.add(0.0, LIFT, 0.0)
+
+    private fun Int.fade(share: Double) = (this and 0xFFFFFF) or ((share * 255).toInt() shl 24)
+
     /** [text] may have `§` colours. It turns to you. */
     fun text(text: String, at: Vec3, size: Float = 0.4f, through: Boolean = false) =
         Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(-1).withScale(size)).show(through)
@@ -59,4 +100,15 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
     private fun GizmoProperties.show(through: Boolean) {
         if (through) setAlwaysOnTop()
     }
+
+    private companion object {
+        /** Blocks: above the ground, how fast the bright pieces run, how long they are, and one from the next. */
+        const val LIFT = 0.12
+        const val RUN = 6.0
+        const val PIECE = 0.7
+        const val APART = 4.0
+    }
 }
+
+/** [far] is how many blocks of it you see. */
+class PathLook(val color: Int, val far: Double, val width: Float, val moves: Boolean, val through: Boolean = false)

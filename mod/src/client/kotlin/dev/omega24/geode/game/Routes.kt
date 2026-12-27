@@ -1,0 +1,228 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Perf
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.log
+import dev.omega24.geode.data.Cell
+import dev.omega24.geode.data.Graph
+import dev.omega24.geode.data.Ground
+import dev.omega24.geode.data.Spot
+import dev.omega24.geode.data.Steps
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.tags.BlockTags
+import net.minecraft.tags.FluidTags
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.level.block.DoorBlock
+import net.minecraft.world.level.block.FenceGateBlock
+import net.minecraft.world.level.block.TrapDoorBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.chunk.LevelChunk
+import net.minecraft.world.level.chunk.status.ChunkStatus
+import net.minecraft.world.phys.Vec3
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import kotlin.math.max
+
+/** A line to follow. [left] is the length of the whole way, [isWhole] whether [points] go to its end. */
+class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean)
+
+/**
+ * The way from you to a place: over the map of the island where there is one, and over the blocks around you
+ * for each piece of it. It is only a picture; nothing here moves you.
+ */
+object Routes {
+    /** The map of this island; null while it loads and where there is none. */
+    var graph: Graph? = null
+        private set
+
+    /** The name of that map. */
+    var map: String? = null
+        private set
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "Geode routes").apply { isDaemon = true } }
+
+    /** The known places of this island, all or with this tag, such as `npc` or `fairy_soul`. */
+    fun spots(tag: String? = null): List<Spot> = graph?.spots.orEmpty().filter { tag == null || tag in it.tags }
+
+    /** Where most ways start and end: how far each known place is from here on foot. */
+    fun distances(from: Vec3): FloatArray? = graph?.let { it.from(it.nearest(from, 1).firstOrNull() ?: return null) }
+
+    internal fun start(scope: Scope) = with(scope) {
+        Boards.placeChanged.listen { load(fileOf(it)) }
+    }
+
+    /** The sidebar tells the tunnels from the Dwarven Mines, as in SkyHanni (LGPL-2.1). */
+    fun fileOf(place: Place) = if (place.area in TUNNELS) "glacite_tunnels" else MAPS[place.island]
+
+    private fun load(file: String?) {
+        if (file == map) return
+        map = file
+        graph = null
+        if (file == null) return
+        CompletableFuture
+            .supplyAsync({ Perf.work("Reading the map $file") { read(file) } }, worker)
+            .whenCompleteAsync({ found: Graph?, error: Throwable? ->
+                if (error != null) log.error("The map {} could not be read", file, error)
+                if (map == file) graph = found
+            }, Minecraft.getInstance())
+    }
+
+    fun read(file: String): Graph =
+        Routes::class.java
+            .getResourceAsStream("/assets/geode/routes/$file.json")!!
+            .bufferedReader()
+            .use(Graph::read)
+
+    /** Looks for the way beside the game and hands it over in the game. [ahead] blocks of it are worked out. */
+    fun find(level: ClientLevel, from: Vec3, to: BlockPos, ahead: Int, done: (Route?) -> Unit) {
+        val graph = graph
+        CompletableFuture
+            .supplyAsync({ find(Steps(Blocks(level)), graph, from, to, ahead) }, worker)
+            .whenCompleteAsync({ route: Route?, error: Throwable? ->
+                if (error != null) log.error("No way found", error)
+                done(route)
+            }, Minecraft.getInstance())
+    }
+
+    /** [from] is where your feet are. */
+    fun find(steps: Steps, graph: Graph?, from: Vec3, to: BlockPos, ahead: Int): Route? {
+        val feet = BlockPos.containing(from.add(0.0, 0.01, 0.0))
+        val target = Vec3.atBottomCenterOf(to)
+        val isNear = from.distanceTo(target) <= NEAR
+        val direct = if (isNear || graph == null) steps.find(feet, to, if (isNear) MOST else FAR) else null
+        if (direct?.reached == true) return Route(direct.points, direct.length, true)
+        val goal = graph?.nearest(target, 1)?.firstOrNull()
+        if (graph == null || goal == null) {
+            val points = direct?.points.orEmpty().ifEmpty { listOf(from) }
+            return Route(points + target, direct?.length.or0() + points.last().distanceTo(target).toFloat(), true)
+        }
+
+        val way = graph.to(goal)
+        val eyes = from.add(0.0, 1.62, 0.0)
+        val starts = graph
+            .nearest(eyes, AROUND)
+            .filter { way.left[it] < Float.MAX_VALUE }
+            .sortedBy {
+                way.left[it] + graph.spots[it]
+                    .at.middle
+                    .distanceTo(eyes)
+            }.take(TRIES)
+        // The nearest place may be behind a wall or on another floor, so the walk there counts.
+        val (start, first) = starts
+            .map { it to steps.find(feet, ground(graph.spots[it]), SHORT) }
+            .filter { it.second?.reached == true }
+            .minByOrNull { it.second!!.length + way.left[it.first] }
+            ?: ((starts.firstOrNull() ?: return null) to null)
+        val spots = way.from(start)
+        val points = ArrayList(first?.points ?: listOf(from, stand(graph.spots[start])))
+        var length = first?.length ?: from.distanceTo(points.last()).toFloat()
+        val left = length + way.left[start]
+        for ((a, b) in spots.zipWithNext()) {
+            if (length > ahead) return Route(points, left, false)
+            val here = graph.spots[a]
+            val next = graph.spots[b]
+            // A pad takes you there, so there is nothing to follow until you stand at its other end.
+            if (PAD in here.tags && PAD in next.tags) return Route(points, left, false)
+            length +=
+                points.add(steps.find(ground(here), ground(next), SHORT)?.takeIf { it.reached }?.points, stand(next))
+        }
+        val last = graph.spots[goal]
+            .at.middle
+            .distanceTo(to.middle)
+        if (last > REACH) length += points.add(steps.find(ground(graph.spots[goal]), to, MOST)?.points, target)
+        return Route(points, max(left, length), true)
+    }
+
+    /** Adds the way over the blocks, or a straight piece where none is found. */
+    private fun MutableList<Vec3>.add(walk: List<Vec3>?, end: Vec3): Float {
+        val first = size
+        if (walk != null) addAll(walk.drop(1))
+        if (last().distanceTo(end) > REACH) add(end)
+        return (first..lastIndex).sumOf { this[it - 1].distanceTo(this[it]) }.toFloat()
+    }
+
+    private val BlockPos.middle get() = Vec3.atCenterOf(this)
+
+    private fun Float?.or0() = this ?: 0f
+
+    /** The maps have the block of the eyes. */
+    private fun ground(spot: Spot) = spot.at.below()
+
+    private fun stand(spot: Spot) = Vec3.atBottomCenterOf(spot.at.below())
+
+    private const val PAD = "teleport_pad"
+    private const val NEAR = 48.0
+    private const val REACH = 2.5
+    private const val AROUND = 8
+    private const val TRIES = 3
+    private const val MOST = 40_000
+    private const val FAR = 20_000
+    private const val SHORT = 6_000
+    private val TUNNELS = setOf("Glacite Tunnels", "Dwarven Base Camp", "Great Glacite Lake", "Fossil Research Center")
+
+    /** What the tab list calls an island, and its map. */
+    val MAPS = mapOf(
+        "Hub" to "hub",
+        "The Farming Islands" to "the_farming_islands",
+        "The Park" to "the_park",
+        "Moonglade Marsh" to "galatea",
+        "Galatea" to "galatea",
+        "Golemforge" to "gold_mines",
+        "Gold Mine" to "gold_mines",
+        "Deep Caverns" to "deep_caverns",
+        "Dwarven Mines" to "dwarven_mines",
+        "Crystal Hollows" to "crystal_hollows",
+        "Spider's Den" to "spider_den",
+        "The End" to "the_end",
+        "Crimson Isle" to "crimson_isle",
+        "Dungeon Hub" to "dungeon_hub",
+        "Jerry's Workshop" to "winter",
+        "The Rift" to "the_rift",
+        "Backwater Bayou" to "backwater_bayou",
+        "Lotus Atoll" to "lotus_atoll",
+        "Torrhus Canyon" to "torrhus_canyon",
+        "Critter Safari" to "safari",
+    )
+}
+
+/** The loaded blocks, read beside the game: chunks are made to be read while the game changes them. */
+class Blocks(private val level: ClientLevel) : Ground {
+    private val chunks = Long2ObjectOpenHashMap<LevelChunk?>()
+    private val cells = Reference2IntOpenHashMap<BlockState>().apply { defaultReturnValue(-1) }
+    private val at = BlockPos.MutableBlockPos()
+
+    override fun at(x: Int, y: Int, z: Int): Int {
+        val key = ChunkPos.pack(x shr 4, z shr 4)
+        val chunk = chunks.get(key) ?: run {
+            if (chunks.containsKey(key)) return Cell.NEVER
+            level.chunkSource.getChunk(x shr 4, z shr 4, ChunkStatus.FULL, false).also { chunks.put(key, it) }
+                ?: return Cell.NEVER
+        }
+        val state = chunk.getBlockState(at.set(x, y, z))
+        val known = cells.getInt(state)
+        if (known >= 0) return known
+        return read(state).also { if (!state.block.hasDynamicShape()) cells.put(state, it) }
+    }
+
+    private fun read(state: BlockState): Int {
+        val fluid = state.fluidState
+        if (fluid.`is`(FluidTags.LAVA)) return Cell.NEVER
+        val block = state.block
+        if (state.`is`(BlockTags.CLIMBABLE)) return Cell.CLIMB
+        // You can open these by hand.
+        if (block is FenceGateBlock || (block is DoorBlock && block.type().canOpenByHand())) return Cell.AIR
+        if (block is TrapDoorBlock && state.getValue(TrapDoorBlock.OPEN)) return Cell.AIR
+        val shape = state.getCollisionShape(level, at)
+        val water = if (fluid.`is`(FluidTags.WATER)) Cell.WATER else 0
+        if (shape.isEmpty) return water
+        return Cell.solid(
+            shape.min(Direction.Axis.Y).coerceIn(0.0, 1.0),
+            shape.max(Direction.Axis.Y).coerceIn(0.0, 2.0),
+        ) or
+            water
+    }
+}

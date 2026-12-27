@@ -34,6 +34,19 @@ class Main : Module() {
         val cakes by setting("cakes", "Century Cakes run out", Weight.SMALL.word, Weight.KIND)
         val minions by setting("minions", "Look after your minions", Weight.SMALL.word, Weight.KIND)
         val hours by setting("hours", "So long after you left your island", 12, Kind.Number(2..72, 2, " h"))
+        val full by setting(
+            Minions.FULL,
+            "A minion is full. It learns the time from two looks",
+            Weight.SMALL.word,
+            Weight.KIND,
+        )
+        val part by setting("fill", "So full counts as full", 90, Kind.Number(30..100, 10, " %"))
+        val upgrade by setting(
+            Minions.UPGRADE,
+            "You have what a minion needs for its next tier",
+            Weight.SMALL.word,
+            Weight.KIND,
+        )
         val mining by setting("mining", "A mining event ends, as with Don Expresso", Weight.SMALL.word, Weight.KIND)
         val seconds by setting("seconds", "So long before it ends", 30, Kind.Number(10..120, 10, " s"))
         val minutes by setting("minutes", "Events: so long before they start", 5, Kind.Number(0..30, 1, " min"))
@@ -43,13 +56,18 @@ class Main : Module() {
         kinds[Forge.KIND] = Told({ forge })
         kinds[CAKES] = Told({ cakes })
         kinds[MINIONS] = Told({ minions })
+        kinds[Minions.FULL] = Told({ full })
+        kinds[Minions.UPGRADE] = Told({ upgrade })
         kinds[MINING] = Told({ mining }) { seconds * 1000L }
         for ((event, weight) in events) kinds[event.key] = Told({ weight.value }) { minutes * 60_000L }
 
+        val placed = Minions { part / 100.0 }
+        placed.start(this)
         var ticks = 0
         Incoming.tick.listen {
             if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
             val now = System.currentTimeMillis()
+            placed.check(now)
             tell(Dues.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
             for ((event, weight) in events) {
                 if (weight.value == Weight.OFF.word) {
@@ -89,7 +107,7 @@ class Main : Module() {
     private fun tell(due: List<Due>, now: Long) {
         for ((what, same) in due.groupBy { it.kind to it.name }) {
             val (kind, name) = what
-            if (kind != Forge.KIND) same.forEach { if (it.at <= now || it.kind !in EVENTS) Dues.remove(it.id) }
+            if (kind !in LASTING) same.forEach { if (it.at <= now || it.kind !in EVENTS) Dues.remove(it.id) }
             // An event that began while you were away is over or known.
             if (kind in EVENTS && now - same[0].at > LATE) continue
             val weight = Weight.of(kinds[kind]?.weight?.invoke() ?: Weight.SMALL.word)
@@ -106,6 +124,8 @@ class Main : Module() {
             Forge.KIND -> "§aForge ready: §f${due.name}"
             CAKES -> "§d${due.name} §eran out"
             MINIONS -> "§eLook after your minions"
+            Minions.FULL -> "§e${due.name} §fis full"
+            Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
             MINING -> "§b${due.name} §eends in $left"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
             else -> "§e${due.name}"
@@ -142,7 +162,7 @@ class Main : Module() {
     }
 
     private fun list(now: Long): String {
-        val due = Dues.all.filter { it.at > now || it.kind == Forge.KIND }
+        val due = Dues.all.filter { it.at > now || it.kind in LASTING }
         if (due.isEmpty()) return "§7Nothing is due. §f/geode timer 30m Tea§7 starts one"
         return due
             .groupBy { Triple(it.kind, it.name, if (it.at > now) Times.write(it.at - now) else "ready") }
@@ -150,7 +170,7 @@ class Main : Module() {
             .joinToString("\n") { (what, same) ->
                 val (kind, name, left) = what
                 val count = if (same.size > 1) " x${same.size}" else ""
-                "§b$left §f$name$count" + if (kind == Forge.KIND) " §8forge" else ""
+                "§b$left §f$name$count" + if (kind in LASTING) " §8$kind" else ""
             }
     }
 
@@ -159,6 +179,9 @@ class Main : Module() {
         const val CAKES = "cakes"
         const val MINIONS = "minions"
         const val MINING = "mining"
+
+        /** They stay in the list until you have done something about it. */
+        val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE)
         val EVENTS = Event.entries.map { it.key }.toSet()
 
         // NotEnoughUpdates (LGPL-3.0), TimersOverlay.

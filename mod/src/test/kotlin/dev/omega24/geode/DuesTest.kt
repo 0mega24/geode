@@ -5,6 +5,7 @@ import dev.omega24.geode.game.Times
 import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.timers.Event
 import dev.omega24.geode.module.timers.Forge
+import dev.omega24.geode.module.timers.Minion
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +49,23 @@ class DuesTest {
         known = null
         assertEquals(true, look(0, "Ready!").isTold)
         assertEquals(emptyList(), Forge.read(listOf(" 1) EMPTY"), 0) { null })
+    }
+
+    /** Recorded: a cow minion, emptied, and two and a half hours later with ten stacks in its 15 slots. */
+    @Test
+    fun `two looks tell when a minion is full`() {
+        fun cow(at: Long, stacks: Double, isFull: Boolean = false, isCompact: Boolean = false) =
+            Minion("COW_GENERATOR_10", "Cow Minion X", 13.6, 15, stacks, stacks, isFull, isCompact, false, at)
+        val emptied = cow(0, 0.0)
+        val second = cow(9_052_000, 648 / 64.0).after(emptied)
+        assertEquals("3h 21m", Times.write(second.fullAt(0.9)!!))
+        // Taking all out right after it keeps the rate.
+        val again = cow(9_060_000, 0.0).after(second)
+        assertEquals("3h 21m", Times.write(again.fullAt(0.9)!! - again.at))
+        // One that was full for days does not look slow.
+        assertEquals(second.rate, cow(900_000_000, 15.0, isFull = true).after(again).rate)
+        assertEquals("COW_GENERATOR_11", second.next)
+        assertEquals(null, second.copy(isSold = true).fullAt(0.9))
     }
 
     @Test

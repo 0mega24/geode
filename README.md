@@ -35,6 +35,7 @@ Early work. What runs now:
   marked on the item. A shop is a list with prices. Commissions, slayers, skills and quests are a
   list with bars, and all of a row takes the click. Your inventory keeps its places and adds your equipment, stats,
   pet, warps and own buttons. REI shows only where you handle items.
+- **Wardrobe and loadouts**: each set on a model of you, all pages you have seen in one screen; a click wears it.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 

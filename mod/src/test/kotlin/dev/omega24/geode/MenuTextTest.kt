@@ -5,7 +5,9 @@ import dev.omega24.geode.game.State
 import dev.omega24.geode.module.menu.Cell
 import dev.omega24.geode.module.menu.Costs
 import dev.omega24.geode.module.menu.Entry
+import dev.omega24.geode.module.menu.Loadout
 import dev.omega24.geode.module.menu.Notes
+import dev.omega24.geode.module.menu.Outfits
 import dev.omega24.geode.module.menu.flow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,6 +75,18 @@ class MenuTextTest {
         assertEquals(listOf(Cell(0, 0, 100)), flow(listOf(30), 100, 2))
         assertEquals(listOf(Cell(0, 0, 53), Cell(55, 0, 45), Cell(0, 1, 100)), flow(listOf(48, 40, 60), 100, 2))
         assertEquals(emptyList(), flow(emptyList(), 100, 2))
+    }
+
+    @Test
+    fun `a loadout names its parts`() {
+        val lore = listOf("Helmet: Wise Yog Helmet ✦", "Pet: [Lvl 100] Bal", "HOTM: None", "", "Right-click to edit")
+        val loadout = Loadout(lore)
+        assertEquals("Wise Yog Helmet ✦" to "None", loadout.part("Helmet") to loadout.part("HOTM"))
+        assertEquals(true to false, loadout.isWorn to Loadout(lore + "Left-click to equip!").isWorn)
+        assertEquals(true, Loadout(listOf("Helmet: None", "Pet: None")).isEmpty)
+        assertEquals(listOf("Bal Pet"), Outfits.guesses("[Lvl 100] Bal"))
+        assertEquals("Mineral Boots", Outfits.guesses("✿ Light Glossy Mineral Boots")[2])
+        assertEquals(State.CHOSEN, State.of("Slot 7: Equipped", listOf("Click to unequip!")))
     }
 
     @Test

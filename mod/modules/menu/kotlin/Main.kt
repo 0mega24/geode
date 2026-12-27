@@ -42,6 +42,9 @@ class Main : Module() {
             Kind.Choice(listOf("game", "light", "dark")),
         )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
+        val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
+        val tips by switch("shift", "Whole text of a set only while you hold Shift")
+        val seen = Outfits()
         val details = setting("details", "Menus with the whole text at the side of the list", "", Kind.Text)
         val rewards by setting(
             "rewards",
@@ -64,6 +67,9 @@ class Main : Module() {
             { sky },
             { shops },
             { lists },
+            { outfits },
+            { !tips || Minecraft.getInstance().hasShiftDown() },
+            seen,
             details,
             { rewards == "beside" || rewards == "both" },
             { where },
@@ -77,6 +83,8 @@ class Main : Module() {
         }
         Menus.skinBag(this) { player -> if (bag == "game") null else Bag(style, bag == "light", player) }
         Menus.listBeside(this) { list == "all" || WITH_ITEMS.matches(it) }
+        // Before the menu is laid out, which needs what is read here.
+        Menus.filled.listen(seen::read)
         val claims = Claims()
         Menus.slotUsed.listen(claims::used)
         Menus.filled.listen { menu ->
@@ -105,6 +113,9 @@ class Style(
     val hasSky: () -> Boolean,
     val hasShops: () -> Boolean,
     val hasLists: () -> Boolean,
+    val hasOutfits: () -> Boolean,
+    val hasTips: () -> Boolean,
+    val outfits: Outfits,
     private val details: Setting<String>,
     val hasRewards: () -> Boolean,
     val hasWhere: () -> Boolean,

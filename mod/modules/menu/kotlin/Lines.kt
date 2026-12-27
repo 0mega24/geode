@@ -125,7 +125,7 @@ class Lines private constructor(
     private var shown = head ?: rows.first()
 
     override val isWhole get() = true
-    override val saysAll get() = hasDetails
+    override val tip get() = if (hasDetails) ItemStack.EMPTY else null
     override val width = if (hasDetails) textX + textWidth + PAD else listWidth + 2 * PAD
     private val cells = flow(buttons.map { font.width(label(it)) + ICON + 6 }, width - 2 * PAD, GAP)
     private val buttonLines = (cells.lastOrNull()?.line ?: -1) + 1

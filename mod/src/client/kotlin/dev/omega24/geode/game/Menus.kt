@@ -173,6 +173,17 @@ object Menus {
             .also { if (!it.isStopped && slot != null && !slot.item.isEmpty) motion.start(slot.index) }
             .isStopped
 
+    /** Clicks a slot of the open menu for you. It needs a [Press]: one key or click is one click. */
+    fun click(slot: Int, input: ContainerInput = ContainerInput.PICKUP, button: Int = 0): Boolean {
+        val game = Minecraft.getInstance()
+        val menu = (game.gui.screen() as? AbstractContainerScreen<*>)?.menu ?: return false
+        val player = game.player ?: return false
+        if (slot !in menu.slots.indices || !Press.take()) return false
+        if (use(menu.slots[slot], menu.carried, input, button)) return false
+        game.gameMode?.handleContainerInput(menu.containerId, slot, button, input, player)
+        return true
+    }
+
     fun press(event: KeyEvent, slot: Slot?): Boolean =
         isActive && MenuKey(
             InputConstants.getKey(event).name,

@@ -29,6 +29,7 @@ class StyleTest : FabricClientGameTest {
             skyBlockMenu(context, fake)
             shop(context, fake)
             commissions(context, fake)
+            wardrobe(context, fake)
             bag(context)
         }
     }
@@ -132,6 +133,43 @@ class StyleTest : FabricClientGameTest {
         check(told() == 1) { "the rewards were not told: $heard" }
         fake.closeMenu()
         context.waitTicks(3)
+    }
+
+    private fun wardrobe(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        val worn = listOf(Items.DIAMOND_HELMET, Items.GOLDEN_CHESTPLATE, Items.IRON_LEGGINGS, Items.DIAMOND_BOOTS)
+
+        fun page(number: Int) = fake.menu(
+            "($number/2) Armor Sets",
+            (0..35).associateWith { item(worn[it / 9], "", "§5Piece $it") } +
+                (0..8).associate { 36 + it to item(Items.DYE.gray(), "", "§aSlot ${it + 1}: Ready") } +
+                mapOf(
+                    38 to item(Items.DYE.lime(), "", "§aSlot 3: Equipped"),
+                    45 to item(Items.ARROW, "", "§aPrevious Page"),
+                    53 to item(Items.ARROW, "", "§aNext Page"),
+                ),
+        )
+
+        fun click(slot: Int, down: Double, wanted: String) {
+            hover(context, slot, 30.0, down)
+            context.takeScreenshot("style-wardrobe-$slot")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { game ->
+                val taken = game.player!!
+                    .containerMenu.carried.plainName
+                check(taken == wanted) { "the click on a set reached $taken" }
+            }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        page(1)
+        context.waitTicks(3)
+        speed(context, "WARDROBE", 1.0)
+        click(41, 40.0, "Slot 6: Ready")
+        // The first page is remembered and stands above the second one; a click on it turns the page.
+        page(2)
+        context.waitTicks(3)
+        click(41, -40.0, "Previous Page")
     }
 
     private fun bag(context: ClientGameTestContext) {

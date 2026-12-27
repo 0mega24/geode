@@ -9,6 +9,8 @@ data class ActionBar(
     val manaUse: ManaUse? = null,
     /** The full amount says nothing, so it is null then. */
     val vitality: Amount? = null,
+    /** In percent, deep under water. */
+    val pressure: Int? = null,
     /** Known text that has no place of its own yet, as it came. */
     val notes: List<String> = emptyList(),
     /** The pieces that no pattern knows, as they came. */
@@ -30,6 +32,8 @@ data class ActionBar(
         private val MANA = Regex("""^$N/$N[\uE003✎].*""")
         private val MANA_USE = Regex("""^-$N Mana \(.+\)$""")
         private val VITALITY = Regex("""^$N/$N\uE028.*""")
+
+        private val PRESSURE = Regex("""^Pressure: [\uE01B❍]?$N%$""")
 
         // The area is on the strip already.
         private val AREA = Regex("""^[\uE067⏣].*""")
@@ -55,6 +59,7 @@ data class ActionBar(
                     }
                     ?: SKILL.find(plain)?.let { bar.copy(skill = skill(it)) }
                     ?: VITALITY.find(plain)?.let { bar.copy(vitality = amount(it).takeIf { v -> v.share < 1 }) }
+                    ?: PRESSURE.find(plain)?.let { bar.copy(pressure = number(it.groupValues[1])) }
                     ?: AREA.find(plain)?.let { bar }
                     ?: NOTE.find(plain)?.let { bar.copy(notes = bar.notes + piece.trim()) }
                     ?: bar.copy(rest = bar.rest + piece.trim())

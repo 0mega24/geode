@@ -1,0 +1,72 @@
+package dev.omega24.geode.module.boss
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.bossEvents
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.hide
+import dev.omega24.geode.hud.show
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.world.BossEvent.BossBarColor
+
+/** Boss bars as a name over a thin line. Hypixel also uses them for events, where the line says nothing. */
+class Main : Module() {
+    override val page = Page.HUD
+    override val title = "Boss bar"
+    override val help = "Bosses and events at the top, thinner than in the game"
+
+    override fun Scope.start() {
+        val most by setting("most", "Most bars at once", 2, Kind.Number(0..5))
+        val full by switch("full", "A line under events too, although it is always full", false)
+        hide(VanillaHudElements.BOSS_BAR)
+        show(Bars({ most }, { full }))
+    }
+}
+
+private class Bars(private val most: () -> Int, private val full: () -> Boolean) : HudPart("boss", Zone.TOP, 0) {
+    private class Bar(val name: Component, val share: Float, val color: Int)
+
+    private var bars = emptyList<Bar>()
+
+    override val title get() = "Boss bar"
+    override val width = 182
+    override val height get() = bars.sumOf(::height)
+    override val visible: Boolean get() {
+        bars = Minecraft
+            .getInstance()
+            .bossEvents
+            .take(most())
+            .map { Bar(it.name, it.progress, color(it.color)) }
+        return bars.isNotEmpty()
+    }
+
+    private fun height(bar: Bar) = if (hasLine(bar)) 15 else 11
+
+    private fun hasLine(bar: Bar) = bar.share < 1f || full()
+
+    override fun Canvas.draw() {
+        var y = 0
+        for (bar in bars) {
+            text(bar.name, (width - font.width(bar.name)) / 2, y)
+            if (hasLine(bar)) meter(0, y + 10, width, bar.share, bar.color)
+            y += height(bar)
+        }
+    }
+
+    private fun color(color: BossBarColor) =
+        when (color) {
+            BossBarColor.RED -> Theme.red
+            BossBarColor.GREEN -> Theme.green
+            BossBarColor.BLUE -> Theme.aqua
+            BossBarColor.YELLOW -> Theme.yellow
+            BossBarColor.WHITE -> Theme.text
+            else -> Theme.pink
+        }
+}

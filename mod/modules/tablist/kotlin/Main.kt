@@ -56,7 +56,7 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
     private class Placed(val rows: Rows, val x: Int, val y: Int, val card: Boolean)
 
     private var placed: List<Placed>? = null
-    private var title = Component.empty() as Component
+    private var heading = Component.empty() as Component
     private var facts = Component.empty() as Component
     private var bottom = 0
     private var effects = emptyList<Row>()
@@ -87,7 +87,7 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
         val scale = minOf(1f, (graphics.guiWidth() - 2f * EDGE) / WIDTH, room / bottom.toFloat())
         at((graphics.guiWidth() - WIDTH * scale) / 2, EDGE - (1 - open) * SLIDE, scale) {
             tile(WIDTH, bottom, Theme.panel, cut = 3)
-            at(SIDE.toFloat(), 7f, 1.5f) { text(title, 0, 0) }
+            at(SIDE.toFloat(), 7f, 1.5f) { text(heading, 0, 0) }
             textRight(facts, WIDTH - SIDE, 10)
             for (block in all) {
                 if (block.card) {
@@ -102,7 +102,7 @@ private class Panel : HudPart("tablist", Zone.OVER, 0) {
 
     private fun layOut(tab: TabList): List<Placed> {
         val island = Boards.place.island
-        title = Theme.paint(Cards.island(island))
+        heading = Theme.paint(Cards.island(island))
         val lobby = tab.lobby(island).replace("/", " of ")
         facts =
             Theme.paint(

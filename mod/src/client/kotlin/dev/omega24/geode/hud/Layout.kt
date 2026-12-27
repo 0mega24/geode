@@ -1,0 +1,70 @@
+package dev.omega24.geode.hud
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.Settings
+import dev.omega24.geode.game.Boards
+
+/** What you choose for one part of the HUD. All of it stands in the Move HUD screen and nowhere else. */
+class Layout internal constructor(private val settings: Settings, private val scope: Scope, part: HudPart) {
+    private val prefix = if (part.name == scope.name) "" else part.name
+
+    val card = if (part.hasCard) add("card", "Dark card behind the text", true, Kind.Switch) else null
+    val size = add("size", "Size", "normal", SIZES)
+
+    /** Only what stands in a column can go to the other one. */
+    val column: Setting<String>? = COLUMNS[part.home]?.let {
+        add("column", "Column", it, Kind.Choice(listOf("left", "right")))
+    }
+
+    /** The place in its column, or -1 for where Geode puts it. */
+    val row: Setting<Int> = add("row", "Place in the column, from the top", -1, Kind.Number(-1..30))
+    val menus =
+        if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
+
+    /** Islands with commas between, or [NOWHERE]. */
+    val hidden = add("hidden", "Islands where it is hidden", "", Kind.Text)
+
+    val isHere: Boolean get() {
+        val hidden = hidden.value
+        return hidden.isEmpty() || (hidden != NOWHERE && Boards.place.island !in hiddenIn())
+    }
+
+    val all: List<Setting<*>> get() = listOfNotNull(card, size, column, row, menus, hidden)
+
+    fun hiddenIn() = hidden.value
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    internal fun zone(home: Zone): Zone =
+        when (column?.value) {
+            null -> home
+            COLUMNS[home] -> home
+            "left" -> Zone.LEFT
+            else -> Zone.NOTES
+        }
+
+    /** One screen pixel for each game pixel more or less, so everything stays sharp. */
+    fun scale(guiScale: Int) =
+        when (size.value) {
+            "small" -> (guiScale - 1).coerceAtLeast(1).toFloat() / guiScale
+            "large" -> (guiScale + 1).toFloat() / guiScale
+            else -> 1f
+        }
+
+    private fun <T : Any> add(name: String, title: String, default: T, kind: Kind<T>): Setting<T> {
+        val own = if (prefix.isEmpty()) name else prefix + name.replaceFirstChar(Char::uppercase)
+        val setting = settings.add("${scope.name}.$own", title, default, kind) { Hud.sort() }
+        setting.isLayout = true
+        scope.onStop(setting::forget)
+        return setting
+    }
+
+    companion object {
+        const val NOWHERE = "everywhere"
+        private val SIZES = Kind.Choice(listOf("small", "normal", "large"))
+        private val COLUMNS = mapOf(Zone.LEFT to "left", Zone.CORNER to "left", Zone.NOTES to "right")
+    }
+}

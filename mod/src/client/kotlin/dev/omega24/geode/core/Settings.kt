@@ -130,6 +130,10 @@ class Setting<T : Any> internal constructor(
 ) {
     private var current = parse()
 
+    /** Set in the Move HUD screen and not on the page of the module, so it has one place. */
+    var isLayout = false
+        internal set
+
     /** As you type it behind the name of the module. */
     val name get() = key.substringAfter('.')
 

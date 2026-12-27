@@ -18,6 +18,15 @@ val ItemStack.lore: List<String> get() = get(DataComponents.LORE)?.lines()?.map 
 
 val ItemStack.plainName: String get() = hoverName.plain
 
+/** How full a drill is, from 0 to 1; null for all that has no fuel. The lore has `Fuel: 9,280/25k`. */
+val ItemStack.fuel: Float? get() {
+    val left = hidden?.getInt("drill_fuel")?.orElse(null) ?: return null
+    val most = lore.firstNotNullOfOrNull { FUEL.find(it) }?.groupValues ?: return null
+    val whole = most[1].replace(",", "").toFloat() * if (most[2] == "k") 1000 else 1
+    return if (whole > 0) (left / whole).coerceIn(0f, 1f) else null
+}
+private val FUEL = Regex("""^Fuel: [\d,]+/([\d,.]+)(k?)$""")
+
 /** `XIV` or `14` as a number; null for anything else. */
 fun roman(text: String): Int? {
     text.toIntOrNull()?.let { return it }

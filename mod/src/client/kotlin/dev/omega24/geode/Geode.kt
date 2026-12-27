@@ -10,6 +10,7 @@ import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Switches
+import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -23,6 +24,7 @@ import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
@@ -57,6 +59,10 @@ object Geode : ClientModInitializer {
         Commands.register()
         // The chat closes itself after the command, and would take the screen with it.
         Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }
+        Commands.add("edit", "move the parts of the HUD") {
+            Minecraft.getInstance().let { it.schedule { it.gui.setScreen(HudEditor(null)) } }
+            ""
+        }
         val core = Scope("core") { log.error("A reader failed", it) }
         Boards.start(core)
         Stats.start(core)
@@ -67,6 +73,7 @@ object Geode : ClientModInitializer {
         Waypoints.start()
         Gains.start(core)
         Session.start(core)
+        Ability.start(core)
 
         val watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")

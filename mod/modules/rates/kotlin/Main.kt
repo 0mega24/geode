@@ -28,16 +28,12 @@ class Main : Module() {
         val items = setting("items", "Most items to show", 3, Kind.Number(0..8)) { rates.read() }
         val view = setting("view", "What the numbers are", "hour", VIEWS) { rates.read() }
         val coins = setting("coins", "Coins from NPC prices or the purse", "npc", COINS) { rates.read() }
-        val place = setting("place", "Where", "right", PLACES) { rates.zone = zone(it) }
-        val menus = switch("menus", "Stay while a menu is open", false)
         val next by setting("next", "Key for the next view", "key.keyboard.k", Kind.Key)
         rates = Rates(
-            zone(place.value),
             object : Options {
                 override val items by items
                 override val view by view
                 override val coins by coins
-                override val menus by menus
             },
         )
         NpcPrices.open()
@@ -56,26 +52,23 @@ class Main : Module() {
         }
         show(rates)
     }
-
-    private fun zone(place: String) = if (place == "left") Zone.LEFT else Zone.NOTES
 }
 
 private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
 private val COINS = Kind.Choice(listOf("npc", "purse", "both", "off"))
-private val PLACES = Kind.Choice(listOf("right", "left"))
 
 private interface Options {
     val items: Int
     val view: String
     val coins: String
-    val menus: Boolean
 }
 
-private class Rates(zone: Zone, private val options: Options) : HudPart("rates", zone, 1) {
+private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES, 1) {
     private var rows: Rows? = null
 
     override val hasCard get() = true
-    override val inMenus get() = options.menus
+    override val hasMenuChoice get() = true
+    override val inMenus get() = false
     override val width get() = (rows?.width ?: 0) + 2 * SIDE
     override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
     override val visible get() = rows != null

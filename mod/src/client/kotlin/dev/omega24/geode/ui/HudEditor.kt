@@ -1,0 +1,257 @@
+package dev.omega24.geode.ui
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Setting
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Layout
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
+import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
+
+/**
+ * Moves the parts of the real HUD. A part is dropped into a column and joins what stands there, so one part can
+ * never cover another. [parent] comes back after it.
+ */
+class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
+    private var chosen: HudPart? = null
+    private var choosesIslands = false
+
+    /** How far the part was dragged; null while the mouse is up. */
+    private var dragged: Pair<Double, Double>? = null
+
+    /** Each step holds the settings as they were before it. */
+    private val steps = ArrayDeque<List<Pair<Setting<*>, String>>>()
+
+    private val panelX get() = (width - WIDTH) / 2
+    private val panelY get() = height / 4
+
+    override fun init() {
+        if (Hud.drawn == null) Hud.drawn = HashMap()
+    }
+
+    override fun removed() {
+        Hud.drawn = null
+    }
+
+    override fun onClose() = minecraft.gui.setScreen(parent)
+
+    private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn?.get(part)
+
+    override fun Canvas.draw() {
+        for (part in Hud.movable) outline(part)
+        val top = panelY
+        at(panelX.toFloat(), top.toFloat()) { tile(WIDTH, HEIGHT, Theme.panel) }
+        spot(panelX, top, WIDTH, HEIGHT) {}
+        val part = chosen
+        if (part == null) {
+            all(top)
+        } else {
+            at(panelX + PAD.toFloat(), top + 6f, 2f) { text(part.title, 0, 0) }
+            textRight(part.zone.title, panelX + WIDTH - PAD, top + 11, Theme.quiet)
+            if (choosesIslands) islands(part.layout, top + 28) else choices(part.layout, top + 28)
+        }
+        buttons(part, top + HEIGHT - 20)
+    }
+
+    private fun Canvas.outline(part: HudPart) {
+        val rect = rect(part) ?: return
+        val isChosen = part === chosen
+        val drag = dragged?.takeIf { isChosen && part.layout.column != null }
+        val x = rect.left() - 2 + (drag?.first?.toInt() ?: 0)
+        val y = rect.top() - 2 + (drag?.second?.toInt() ?: 0)
+        val width = rect.width() + 4
+        val height = rect.height() + 4
+        val color = if (isChosen) Theme.title else Theme.quiet
+        for (i in 0 until width step 4) {
+            fill(x + i, y, 2, 1, color)
+            fill(x + i, y + height - 1, 2, 1, color)
+        }
+        for (i in 0 until height step 4) {
+            fill(x, y + i, 1, 2, color)
+            fill(x + width - 1, y + i, 1, 2, color)
+        }
+        if (isChosen) {
+            for (cornerX in listOf(x - 1, x + width - 2)) {
+                for (cornerY in listOf(y - 1, y + height - 2)) fill(cornerX, cornerY, 3, 3, Theme.text)
+            }
+        }
+        // The name goes where the screen has room: beside it, or on top at the right edge.
+        val name = font.width(part.title) + 4
+        val isRight = x + width + name > this@HudEditor.width
+        val nameX = if (isRight) x + width - name else x + width
+        val nameY = if (isRight) (y - 10).coerceAtLeast(0) else y
+        fill(nameX, nameY, name, 10, Theme.strip)
+        text(part.title, nameX + 2, nameY + 1, color)
+        spot(x, y, width, height) {
+            chosen = part
+            choosesIslands = false
+        }
+    }
+
+    /** All parts, also those that have nothing to show at this moment. */
+    private fun Canvas.all(top: Int) {
+        at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
+        val parts = Hud.movable.sortedBy { it.title }
+        val width = (WIDTH - 2 * PAD - 4) / 3
+        parts.forEachIndexed { i, part ->
+            val isHidden = part.layout.hidden.value == Layout.NOWHERE
+            button(
+                if (isHidden) "§8${part.title}" else part.title,
+                panelX + PAD + i % 3 * (width + 2),
+                top + 28 + i / 3 * 16,
+                width,
+                14,
+            ) { chosen = part }
+        }
+        text("Click a part here or on the screen.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
+    }
+
+    private fun Canvas.choices(layout: Layout, top: Int) {
+        var y = top
+
+        fun row(name: String, vararg choices: Triple<String, Boolean, () -> Unit>) {
+            text(name, panelX + PAD, y + 3, Theme.quiet)
+            val room = WIDTH - 2 * PAD - NAMES
+            val width = (room - (choices.size - 1) * 2) / choices.size
+            choices.forEachIndexed { i, (text, isChosen, click) ->
+                button(text, panelX + PAD + NAMES + i * (width + 2), y, width, 14, isChosen, click)
+            }
+            y += 16
+        }
+
+        fun pick(setting: Setting<*>, text: String, value: String) =
+            Triple(text, setting.shown == value, { change { setting.set(value) } })
+        layout.card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
+        layout.size.let {
+            row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))
+        }
+        layout.column?.let { row("Column", pick(it, "Left", "left"), pick(it, "Right", "right")) }
+        layout.menus?.let { row("In menus", pick(it, "Stays", "on"), pick(it, "Goes away", "off")) }
+        val hidden = layout.hidden.value
+        row(
+            "Show in",
+            Triple("Everywhere", hidden.isEmpty(), { change { layout.hidden.set("") } }),
+            Triple("Choose", hidden.isNotEmpty() && hidden != Layout.NOWHERE, { choosesIslands = true }),
+        )
+        if (layout.column != null) text("Drag it up or down, or to the other side.", panelX + PAD, y + 2, Theme.quiet)
+    }
+
+    private fun Canvas.islands(layout: Layout, top: Int) {
+        val gone = layout.hiddenIn()
+        val width = (WIDTH - 2 * PAD - 4) / 3
+        ISLANDS.forEachIndexed { i, island ->
+            val isHere = layout.hidden.value != Layout.NOWHERE && island !in gone
+            button(island, panelX + PAD + i % 3 * (width + 2), top + i / 3 * 14, width, 13, isHere) {
+                val new = if (layout.hidden.value == Layout.NOWHERE) {
+                    ISLANDS - island
+                } else if (isHere) {
+                    gone + island
+                } else {
+                    gone - island
+                }
+                change { layout.hidden.set(new.joinToString(", ")) }
+            }
+        }
+    }
+
+    private fun Canvas.buttons(part: HudPart?, y: Int) {
+        val width = (WIDTH - 2 * PAD - 4) / 3
+        val isHidden = part?.layout?.hidden?.value == Layout.NOWHERE
+        if (part != null) {
+            button(if (isHidden) "Show" else "Hide", panelX + PAD, y, width, 14) {
+                change { part.layout.hidden.set(if (isHidden) "" else Layout.NOWHERE) }
+            }
+        }
+        button("Undo", panelX + PAD + width + 2, y, width, 14) {
+            steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
+        }
+        button(if (part == null) "Done" else "Back", panelX + PAD + 2 * (width + 2), y, width, 14) {
+            if (choosesIslands) {
+                choosesIslands = false
+            } else if (part != null) {
+                chosen = null
+            } else {
+                onClose()
+            }
+        }
+    }
+
+    /** Remembers everything that [run] may touch. */
+    private fun change(run: () -> Unit) {
+        val before = Hud.movable.flatMap { it.layout.all }.map { it to it.shown }
+        run()
+        val changed = before.filter { (setting, old) -> setting.shown != old }
+        if (changed.isNotEmpty()) steps.addLast(changed)
+    }
+
+    override fun mouseDragged(event: MouseButtonEvent, byX: Double, byY: Double): Boolean {
+        if (chosen == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
+        val old = dragged
+        if (old == null) {
+            // Only a drag that starts on the part moves it.
+            val rect = rect(chosen!!) ?: return false
+            if (!rect.containsPoint(event.x().toInt(), event.y().toInt())) return false
+        }
+        dragged = (old?.first ?: 0.0) + byX to (old?.second ?: 0.0) + byY
+        return true
+    }
+
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val part = chosen
+        val (byX, byY) = dragged ?: return super.mouseReleased(event)
+        dragged = null
+        if (part?.layout?.column == null) return true
+        val rect = rect(part) ?: return true
+        val isLeft = rect.left() + byX + rect.width() / 2 < width / 2
+        drop(part, isLeft, rect.top() + byY)
+        return true
+    }
+
+    /** Puts [part] into a column, before the first part whose middle is lower than [top]. */
+    private fun drop(part: HudPart, isLeft: Boolean, top: Double) =
+        change {
+            part.layout.column!!.set(if (isLeft) "left" else "right")
+            // The corner above the left column is a place of its own.
+            if (part.zone == Zone.CORNER) return@change
+            val others = Hud.movable.filter { it !== part && it.zone == part.zone }
+            val at = others.indexOfFirst { other -> rect(other)?.let { it.top() + it.height() / 2 > top } == true }
+            val order = others.toMutableList().apply { add(if (at < 0) size else at, part) }
+            order.forEachIndexed { i, one -> one.layout.row.set("$i") }
+        }
+
+    private companion object {
+        const val WIDTH = 232
+        const val HEIGHT = 154
+        const val PAD = 7
+        const val NAMES = 56
+
+        /** As the tab list calls them. */
+        val ISLANDS = listOf(
+            "Private Island",
+            "Hub",
+            "Garden",
+            "Gold Mine",
+            "Deep Caverns",
+            "Dwarven Mines",
+            "Crystal Hollows",
+            "Mineshaft",
+            "The Park",
+            "Galatea",
+            "The Farming Islands",
+            "Spider's Den",
+            "The End",
+            "Crimson Isle",
+            "Kuudra",
+            "Backwater Bayou",
+            "The Rift",
+            "Dungeon Hub",
+            "Catacombs",
+            "Dark Auction",
+            "Jerry's Workshop",
+        )
+    }
+}

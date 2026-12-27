@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket
+import net.minecraft.world.BossEvent
 import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
@@ -163,6 +164,7 @@ private val CODES =
     ("0123456789abcdef").associateBy { TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!)!!.value }
 
 /** The boss bars on screen, in the order the game draws them. */
-val Minecraft.bossBars: List<Component> get() = (gui.hud.bossOverlay as BossBarsAccessor).`geode$bars`().values.map {
-    it.name
-}
+val Minecraft.bossEvents: List<BossEvent> get() =
+    (gui.hud.bossOverlay as BossBarsAccessor).`geode$bars`().values.toList()
+
+val Minecraft.bossBars: List<Component> get() = bossEvents.map { it.name }

@@ -25,13 +25,19 @@ object Forge {
                 else -> before.copy(at = now)
             }
         }
-        val least = now + (Times.read(left) ?: return@mapNotNull null)
-        val most = least + Times.step(left)
-        // The game is up to a second late with its text, so a little disagreement is no new item.
-        val at = before?.at?.takeIf { it in least - SLACK..most + SLACK }?.coerceAtMost(most) ?: most
+        val at = closer(before?.at, now, left) ?: return@mapNotNull null
         if (before != null && before.at == at) before else Due(id, name, at, COMMAND)
     }
 
     private const val COMMAND = "/warp forge"
-    private const val SLACK = 5000L
 }
+
+/** The end of what has [left], such as `3h`, as near as the looks so far can tell. [before] is the last answer. */
+fun closer(before: Long?, now: Long, left: String): Long? {
+    val least = now + (Times.read(left) ?: return null)
+    val most = least + Times.step(left)
+    // The game is up to a second late with its text, so a little disagreement is nothing new.
+    return before?.takeIf { it in least - SLACK..most + SLACK }?.coerceAtMost(most) ?: most
+}
+
+private const val SLACK = 5000L

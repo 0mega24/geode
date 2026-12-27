@@ -2,11 +2,14 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** Coordinates in chat stand in the world, a click on a button sends one command, and old lines show while you hold a key. */
 class PartyTest : FabricClientGameTest {
@@ -159,14 +162,23 @@ class PartyTest : FabricClientGameTest {
             " 1) §9Refined Mithril§7: §e3h",
             " 2) §9Refined Mithril§7: §e3h",
         )
+        fake.send(
+            ClientboundTabListPacket(
+                Component.empty(),
+                Component
+                    .literal("\nYou have a God Potion active! 5 minutes\n\nCookie Buff\nNot active! Obtain booster"),
+            ),
+        )
         fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
         run("timer 1s Tea")
         run("timer 2h Bread")
         context.waitTicks(45)
         val list = run("timer")
-        for (word in listOf("Refined Mithril x2", "Mithril Gourmand", "Bread", "Cult of the Fallen Star")) {
+        val words = listOf("Refined Mithril x2", "Mithril Gourmand", "God Potion", "Bread", "Cult of the Fallen Star")
+        for (word in words) {
             check(word in list) { "$word is not in $list" }
         }
+        check(context.computeOnClient<Boolean, RuntimeException> { Dues.find("potion")!!.isTold }) { "no alert" }
         check("Tea" !in list) { "Tea is over, but still in $list" }
         fake.tab(
             "§b§lInfo",

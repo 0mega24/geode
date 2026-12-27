@@ -3,6 +3,7 @@ package dev.omega24.geode
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.module.party.Coordinates
+import dev.omega24.geode.module.timers.Buffs
 import dev.omega24.geode.module.timers.Event
 import dev.omega24.geode.module.timers.Forge
 import dev.omega24.geode.module.timers.Minion
@@ -66,6 +67,19 @@ class DuesTest {
         assertEquals(second.rate, cow(900_000_000, 15.0, isFull = true).after(again).rate)
         assertEquals("COW_GENERATOR_11", second.next)
         assertEquals(null, second.copy(isSold = true).fullAt(0.9))
+    }
+
+    @Test
+    fun `buffs below the tab list`() {
+        val hour = 3_600_000L
+        // Recorded; the cookie as SkyHanni knows it.
+        val potion = "\nActive Effects\nYou have a §cGod Potion §7active! §d14 hours\nUse \"/effects\"\n\nCookie Buff\n"
+        val first = Buffs.read(potion + "Not active! Obtain booster cookies", 0) { null }
+        assertEquals(listOf("potion" to 15 * hour), first.map { it.id to it.at })
+        // Half an hour later it says the same, so the first answer stands.
+        val second = Buffs.read(potion + "3 days, 17 hours", hour / 2) { id -> first.find { it.id == id } }
+        assertEquals(listOf(15 * hour, hour / 2 + 90 * hour), second.map { it.at })
+        assertEquals(emptyList(), Buffs.read("Ranks, Boosters & MORE!", 0) { null })
     }
 
     @Test

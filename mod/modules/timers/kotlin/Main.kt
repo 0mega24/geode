@@ -17,12 +17,13 @@ import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** Fills the list of what is due, and tells you when it is time. */
 class Main : Module() {
     override val page = Page.ALERTS
     override val title = "Timers"
-    override val help = "Forge, events, cakes, minions and your own: /geode timer 30m Tea. They stay when you leave"
+    override val help = "Forge, events, cakes, buffs, minions, your own: /geode timer 30m Tea. They outlast a stop"
 
     private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
 
@@ -47,10 +48,20 @@ class Main : Module() {
             Weight.SMALL.word,
             Weight.KIND,
         )
+        val buffs by setting("buffs", "God Potion or Booster Cookie runs out", Weight.SMALL.word, Weight.KIND)
         val mining by setting("mining", "A mining event ends, as with Don Expresso", Weight.SMALL.word, Weight.KIND)
         val seconds by setting("seconds", "So long before it ends", 30, Kind.Number(10..120, 10, " s"))
         val minutes by setting("minutes", "Events: so long before they start", 5, Kind.Number(0..30, 1, " min"))
         val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        var isFresh = false
+        Incoming.world.listen { isFresh = false }
+        Incoming.packet.listen { packet ->
+            if (packet !is ClientboundTabListPacket || !Boards.place.inSkyBlock) return@listen
+            val on = Buffs.read(packet.footer().string, System.currentTimeMillis(), Dues::find)
+            listOf(Buffs.POTION, Buffs.COOKIE).filter { id -> on.none { it.id == id } }.forEach(Dues::remove)
+            on.forEach(Dues::put)
+            isFresh = true
+        }
         kinds.clear()
         kinds[OWN] = Told({ own })
         kinds[Forge.KIND] = Told({ forge })
@@ -58,6 +69,9 @@ class Main : Module() {
         kinds[MINIONS] = Told({ minions })
         kinds[Minions.FULL] = Told({ full })
         kinds[Minions.UPGRADE] = Told({ upgrade })
+        kinds[Buffs.COOKIE] = Told({ buffs }) { DAY }
+        // Its time stands still while you are away, so only what the server says now counts.
+        kinds[Buffs.POTION] = Told({ buffs }) { if (isFresh) MEAL else -DAY * 365 }
         kinds[MINING] = Told({ mining }) { seconds * 1000L }
         for ((event, weight) in events) kinds[event.key] = Told({ weight.value }) { minutes * 60_000L }
 
@@ -126,7 +140,7 @@ class Main : Module() {
             MINIONS -> "§eLook after your minions"
             Minions.FULL -> "§e${due.name} §fis full"
             Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
-            MINING -> "§b${due.name} §eends in $left"
+            MINING, Buffs.POTION, Buffs.COOKIE -> "§b${due.name} §eends in $left"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
             else -> "§e${due.name}"
         }
@@ -181,7 +195,7 @@ class Main : Module() {
         const val MINING = "mining"
 
         /** They stay in the list until you have done something about it. */
-        val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE)
+        val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE, Buffs.POTION, Buffs.COOKIE)
         val EVENTS = Event.entries.map { it.key }.toSet()
 
         // NotEnoughUpdates (LGPL-3.0), TimersOverlay.
@@ -190,6 +204,7 @@ class Main : Module() {
         val START = Regex("""((?:\d+ ?[dhms]\s*)+)(?:\s(.*)|$)""", RegexOption.IGNORE_CASE)
         const val CAKE_LASTS = 48 * 3_600_000L
         const val MEAL = 600_000L
+        const val DAY = 86_400_000L
         const val LATE = 60_000L
         const val LONGEST = 30 * 86_400_000L
     }

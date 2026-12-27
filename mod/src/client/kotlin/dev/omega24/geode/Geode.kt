@@ -27,6 +27,7 @@ import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.Worn
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
@@ -83,6 +84,7 @@ object Geode : ClientModInitializer {
         Menus.start()
         Stock.start(core)
         Owned.start(core)
+        Worn.start(core)
         Goals.start(core)
         Waypoints.start(core)
         Routes.start(core)

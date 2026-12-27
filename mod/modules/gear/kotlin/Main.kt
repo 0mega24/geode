@@ -4,8 +4,8 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Worn
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -43,10 +43,8 @@ class Main : Module() {
         Stats.tabRead.listen { petLine.read() }
         Theme.changed.listen { petLine.read() }
         petLine.read()
-        val worn = Worn()
-        Menus.filled.listen { worn.read(it) }
         show(Armor { armor })
-        show(Equipment(worn) { equipment })
+        show(Equipment { equipment })
         show(petLine.apply { isWanted = { pet } })
         show(quiver.apply { isWanted = { arrows } })
     }
@@ -73,19 +71,16 @@ private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone
 }
 
 /** Hypixel shows these only in a menu, so they are as they were when you last had one open. */
-private class Equipment(
-    private val worn: Worn,
-    private val isWanted: () -> Boolean,
-) : HudPart("equipment", Zone.RIGHT, 1) {
+private class Equipment(private val isWanted: () -> Boolean) : HudPart("equipment", Zone.RIGHT, 1) {
     private val pictures = List(4) { ItemPicture() }
 
     override val width get() = 4 * 18
     override val height get() = 16
-    override val visible get() = isWanted() && worn.items.any { !it.isEmpty }
+    override val visible get() = isWanted() && Worn.items.any { !it.isEmpty }
     override val inMenus get() = false
 
     override fun Canvas.draw() =
-        worn.items.forEachIndexed { i, stack -> pictures[i].draw(graphics, stack, i * 18 + 1, 0) }
+        Worn.items.forEachIndexed { i, stack -> pictures[i].draw(graphics, stack, i * 18 + 1, 0) }
 }
 
 /** From the pet block of the tab list, which you can turn on in Hypixel's tab settings. */

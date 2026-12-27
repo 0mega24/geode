@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.authlib.GameProfile
+import dev.omega24.geode.core.Perf
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -196,4 +197,17 @@ fun ClientGameTestContext.film(name: String, seconds: Double, each: () -> Unit =
         takeScreenshot("film-$name-%05d".format(now))
         waitTick()
     }
+}
+
+/** What Geode needs for what is on the screen now. The usual frame may take [most] milliseconds. */
+fun speed(context: ClientGameTestContext, name: String, most: Double) {
+    context.waitTicks(40)
+    context.runOnClient<RuntimeException> { Perf.restart() }
+    val end = System.nanoTime() + 4_000_000_000
+    while (System.nanoTime() < end) context.waitTick()
+    val (usual, slow) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+        Perf.geode.millis(0.5) to Perf.geode.millis(0.99)
+    }
+    println("$name %.3f ms a frame, 1 of 100 %.3f".format(usual, slow))
+    check(usual < most) { "$name is too slow" }
 }

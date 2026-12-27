@@ -2,7 +2,9 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.omega24.geode.game.Menus;
+import dev.omega24.geode.game.OwnSlots;
 import dev.omega24.geode.hud.UseMotion;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -39,6 +41,13 @@ abstract class MenuMixin {
             graphics.pose().popMatrix();
         }
         Menus.INSTANCE.drawOver(graphics, slot);
+    }
+
+    @WrapOperation(
+            method = {"extractSlotHighlightBack", "extractSlotHighlightFront"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/Slot;isHighlightable()Z"))
+    private boolean geode$light(Slot slot, Operation<Boolean> original) {
+        return !(this instanceof OwnSlots) && original.call(slot);
     }
 
     @Inject(

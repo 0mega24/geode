@@ -42,6 +42,7 @@ class Main : Module() {
             if (Talk.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
+            message.shown = ChatBox.center(message.shown)
             if (stack && !message.isHidden) repeats.count(message)
         }
     }

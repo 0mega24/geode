@@ -6,10 +6,12 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
 
@@ -68,6 +70,17 @@ object ChatBox {
     /** Never as far as the middle, where the bars and the crosshair are. */
     fun width(vanilla: Int) = minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2)
 
+    /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
+    fun center(message: Component): Component {
+        val spaces = message.string.indexOfFirst { it != ' ' }
+        if (!isOurs || spaces < CENTERED || '\n' in message.string) return message
+        val bare = message.without(listOf(0 until spaces))
+        val room =
+            (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt() -
+                game.font.width(bare)
+        return Component.literal(" ".repeat((room / 2 / game.font.width(" ")).coerceAtLeast(0))).append(bare)
+    }
+
     /** Takes the line away that shows [content]. */
     fun remove(content: Component) {
         if (lines.`geode$all`().removeIf { it.content() == content }) lines.`geode$refresh`()
@@ -104,6 +117,7 @@ object ChatBox {
             ?.parent()
             ?.content()
 
+    private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val APART = 6
     private const val OPEN_BOTTOM = 40

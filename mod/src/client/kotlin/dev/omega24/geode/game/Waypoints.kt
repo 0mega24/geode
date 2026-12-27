@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.gizmos.GizmoStyle
 import net.minecraft.gizmos.Gizmos
 import net.minecraft.gizmos.TextGizmo
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.math.sqrt
 
@@ -43,29 +44,34 @@ object Waypoints {
             }
         }
 
+    /** Fog hides what is far, so that is drawn at [NEAR] and smaller, which looks the same. */
     private fun draw(waypoint: Waypoint, eye: Vec3) {
         val distance = waypoint.middle.distanceTo(eye)
+        val share = (NEAR / distance).coerceAtMost(1.0)
+
+        fun near(point: Vec3) = eye.add(point.subtract(eye).scale(share))
         val solid = waypoint.color or 0xFF000000.toInt()
         val style = GizmoStyle.strokeAndFill(solid, LINE, waypoint.color and 0xFFFFFF or FILL)
-        Gizmos.cuboid(waypoint.at, style).setAlwaysOnTop()
+        val box = AABB.ofSize(near(waypoint.middle), share, share, share)
+        Gizmos.cuboid(box, style).setAlwaysOnTop()
         if (distance > TALL) {
-            val top = Vec3.atBottomCenterOf(waypoint.at.above())
-            Gizmos.line(top, top.add(0.0, HEIGHT, 0.0), solid, LINE).setAlwaysOnTop()
+            val top = waypoint.middle.add(0.0, 0.5, 0.0)
+            Gizmos.line(near(top), near(top.add(0.0, HEIGHT, 0.0)), solid, LINE).setAlwaysOnTop()
         }
-        // Far away it grows, so it can always be read.
-        val scale = (sqrt(distance) * GROWTH).toFloat().coerceAtLeast(LEAST)
+        // Far away the name grows, so it can always be read.
+        val scale = (sqrt(distance) * GROWTH).coerceAtLeast(LEAST)
         val text = "§f${waypoint.name} §7${distance.toInt()}m"
-        val above = waypoint.middle.add(0.0, 0.8 + scale, 0.0)
-        // Beyond the drawn world the text comes nearer, in the same direction.
-        val spot = if (distance > FAR) eye.add(above.subtract(eye).scale(FAR / distance)) else above
-        Gizmos.billboardText(text, spot, TextGizmo.Style.forColorAndCentered(-1).withScale(scale)).setAlwaysOnTop()
+        val spot = near(waypoint.middle.add(0.0, 0.8 + (if (share < 1) FAR_TEXT / share else scale), 0.0))
+        val size = TextGizmo.Style.forColorAndCentered(-1).withScale((if (share < 1) FAR_TEXT else scale).toFloat())
+        Gizmos.billboardText(text, spot, size).setAlwaysOnTop()
     }
 
     private const val LINE = 2.5f
     private const val FILL = 0x40000000
     private const val TALL = 12.0
     private const val HEIGHT = 60.0
-    private const val FAR = 120.0
+    private const val NEAR = 32.0
     private const val GROWTH = 0.22
-    private const val LEAST = 0.4f
+    private const val LEAST = 0.4
+    private const val FAR_TEXT = 1.7
 }

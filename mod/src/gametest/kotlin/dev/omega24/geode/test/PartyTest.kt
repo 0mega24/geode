@@ -19,17 +19,20 @@ class PartyTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
+            // SkyBlock has nothing below 0, where the ground of this world is.
+            world.server.runCommand("execute at @a run fill ~-3 69 ~-3 ~3 69 ~3 stone")
+            world.server.runCommand("execute as @a at @s run tp @s ~ 70 ~ 0 0")
+            context.waitTicks(10)
             context.runOnClient<RuntimeException> {
                 Commands.run("party buttons on")
                 Commands.run("rule add slain by > hide")
                 Commands.run("rule add /^(\\w+) wants to trade/ > note &e$1 wants to trade")
                 val at = it.player!!.blockPosition()
-                it.player!!.setYRot(0f)
-                it.player!!.setXRot(0f)
                 fakeAt = "x: ${at.x + 3}, y: ${at.y + 2}, z: ${at.z + 14}" to
                     "x: ${at.x - 90}, y: ${at.y + 20}, z: ${at.z + 400}"
             }
             repeat(12) { fake.chat("§7An older line, number $it") }
+            fake.chat("${" ".repeat(13)}§a§lNICE! §fPlayers pooled a total of §6871 §ftickets!")
             fake.chat("§7Stranger was slain by a Goblin")
             fake.chat("§eStranger wants to trade")
             fake.chat("§8[§b201§8] §b[MVP§c+§b] Digger§f: ${fakeAt.first} | Mines of Divan")

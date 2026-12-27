@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
@@ -13,10 +14,13 @@ import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.Slot
@@ -42,6 +46,12 @@ abstract class Plan(protected val screen: GeodeMenu) {
     abstract fun place(move: (slot: Int, x: Int, y: Int) -> Unit)
 
     abstract fun Canvas.draw()
+
+    /** The slots for the keys of the first, second and so on; null leaves it to the menu of Hypixel. */
+    open val order: List<Int>? get() = null
+
+    /** The wheel of the mouse; true when something moved. */
+    open fun scroll(by: Int) = false
 
     /** Whether it draws its slots by itself. */
     open val isWhole get() = false
@@ -107,9 +117,59 @@ class GeodeMenu(
     /** Sets and loadouts as the chest has them, to change what is in them. */
     val isEditing get() = isEdited && OUTFITS.containsMatchIn(name)
 
-    fun edit(isOn: Boolean) {
+    /** Which of the sets of a page is open while you change them one by one. */
+    var picked
+        get() = lastPicked
+        set(new) {
+            lastPicked = new
+        }
+
+    fun edit(isOn: Boolean, column: Int = lastPicked) {
         isEdited = isOn
+        lastPicked = column
         changed()
+    }
+
+    override val order get() = plan.order
+    private var box: EditBox? = null
+
+    /** Lets you type a name at this place of the menu. [set] gets it on Enter or a click elsewhere, not on Escape. */
+    fun write(x: Int, y: Int, width: Int, old: String, set: (String) -> Unit) {
+        stopWriting(isKept = true)
+        val new = EditBox(font, leftPos + x, topPos + y, width, 13, Component.literal("Name"))
+        new.setMaxLength(24)
+        new.value = old
+        done = set
+        box = new
+        addRenderableWidget(new)
+        focused = new
+    }
+
+    private var done: (String) -> Unit = {}
+
+    private fun stopWriting(isKept: Boolean) {
+        val old = box ?: return
+        box = null
+        removeWidget(old)
+        if (isKept) done(old.value.trim())
+        changed()
+    }
+
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val typed = box ?: return super.keyPressed(event)
+        when (event.key()) {
+            InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> stopWriting(isKept = true)
+            InputConstants.KEY_ESCAPE -> stopWriting(isKept = false)
+            else -> typed.keyPressed(event)
+        }
+        // No key does anything else while you type.
+        return true
+    }
+
+    override fun mouseScrolled(x: Double, y: Double, byX: Double, byY: Double): Boolean {
+        if (!plan.scroll(-byY.toInt())) return super.mouseScrolled(x, y, byX, byY)
+        arrange()
+        return true
     }
 
     val left get() = leftPos
@@ -129,11 +189,9 @@ class GeodeMenu(
             if (style.hasShops()) Shop.of(this) else null,
             if (style.hasLists()) Lines.of(this) else null,
             if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
-            if (style.hasOutfits() && !isEditing) {
-                Sets.of(this, style.outfits) ?: Loadouts.of(this, style.outfits)
-            } else {
-                null
-            },
+            if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
+            if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
+            if (!isEditing) Pets.of(this) else null,
         ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
         rail = rail(plan)
         side.changed()
@@ -142,6 +200,8 @@ class GeodeMenu(
 
     override fun init() {
         super.init()
+        // Turning a page is a new menu at once; one that you open later is there to be used.
+        if (Util.getMillis() - closedAt > SOON || name.substringAfter(") ") != closed) isEdited = false
         changed()
     }
 
@@ -165,6 +225,8 @@ class GeodeMenu(
     }
 
     override fun removed() {
+        closedAt = Util.getMillis()
+        closed = name.substringAfter(") ")
         // The next screen may show the same menu in the usual way.
         places.forEachIndexed { i, (x, y) -> move(i, x, y) }
         super.removed()
@@ -231,18 +293,26 @@ class GeodeMenu(
     override fun hasClickedOutside(x: Double, y: Double, left: Int, top: Int) =
         !rail.isOver() && super.hasClickedOutside(x, y, left, top)
 
-    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
-        (event.button() == 1 && clicks.click(event.x().toInt(), event.y().toInt())) ||
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
+        if (box?.isMouseOver(event.x(), event.y()) == false) stopWriting(isKept = true)
+        return (event.button() == 1 && clicks.click(event.x().toInt(), event.y().toInt())) ||
             super.mouseClicked(event, isDouble)
+    }
 
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
         private val OUTFITS =
-            Regex("""^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^Heart of the (?:Mountain|Forest)$""")
+            Regex(
+                """^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\(\d+/\d+\) )?Pets$|^Heart of the (?:Mountain|Forest)$""",
+            )
 
         /** Stays while you turn the pages. */
         private var isEdited = false
+        private var lastPicked = 0
+        private var closedAt = 0L
+        private var closed = ""
+        private const val SOON = 1500
         private val PANES by lazy { setOf(Items.STAINED_GLASS_PANE.black(), Items.STAINED_GLASS_PANE.gray()) }
 
         fun isFiller(stack: ItemStack) = stack.item in PANES && stack.plainName.isBlank() && stack.lore.isEmpty()

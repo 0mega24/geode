@@ -5,15 +5,12 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
 /** What the text of a loadout says: `Helmet: Wise Yog Helmet ✦`, and `None` for what it leaves as it is. */
 class Loadout(lore: List<String>) {
@@ -37,7 +34,9 @@ class Loadout(lore: List<String>) {
  * Your loadouts as cards: you in the armour, the equipment and the pet beside you. A click wears it, a right click
  * edits it, as in the chest. At the left are the real slots of what you wear now, and the empty ones are small.
  */
-class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(screen) {
+class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private val page: Int) : Plan(screen) {
+    private val pins = screen.style.pins
+
     private inner class Card(val slot: Int, outfits: Outfits) {
         private val stack = screen.stack(slot)
         val loadout = Loadout(stack.lore)
@@ -51,17 +50,22 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
         val pictures = List(4) { ItemPicture() }
         val petPicture = ItemPicture()
         val otherPictures = others.map { ItemPicture() }
-        val name = Rows(listOf(Row("§f${stack.plainName}")), CARD - 8)
+        val name = stack.plainName
+        val number = (page - 1) * PLACES.size + PLACES.indexOf(slot) + 1
+        val isPinned = pins.isPinned(Outfits.LOADOUTS, number)
         lateinit var tile: Tile
     }
 
     private val all = PLACES.filter { !screen.stack(it).isEmpty }.map { Card(it, outfits) }
-    private val cards = all.filter { !it.loadout.isEmpty }
-    private val empty = all.filter { it.loadout.isEmpty }
+    private val filled = all.filter { !it.loadout.isEmpty }
+    private val hasPins = filled.any { it.isPinned }
+    private val isShort = hasPins && screen.style.view.value == Sets.PINNED
+    private val cards = filled.filter { !isShort || it.isPinned }
+    private val empty = if (isShort) emptyList() else all.filter { it.loadout.isEmpty }
+    override val order = cards.map { it.slot }
     private val columns = ((screen.width - 30 - 2 * PAD - OWN) / (CARD + GAP)).coerceIn(1, 5)
     private val rows = maxOf(1, (cards.size + columns - 1) / columns)
     override val buttons = listOf(BACK, BEFORE, NEXT)
-    override val own = Own(ItemStack(Items.WRITABLE_BOOK), "Change what is in them") { screen.edit(true) }
     private var pointed: ItemStack? = null
 
     override val isWhole get() = true
@@ -99,8 +103,12 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
         for (slot in WORN) cell(PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
         screen.drawSlots(graphics, WORN)
         cards.forEach { draw(it) }
+        val tabs = Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
+        tabs(screen, width - PAD, tabs)
         if (cards.any { screen.isOver(it.tile) }) {
-            textRight(pointed?.hoverName ?: HINT, width - PAD, PAD)
+            val left = PAD + font.width("Loadouts") + 6
+            val used = tabs.sumOf { font.width(it.text) + 12 }
+            fitted(pointed?.hoverName?.string ?: HINT, left, PAD, width - PAD - used - left, Theme.dark)
         }
         if (empty.isEmpty()) return
         text("Empty", PAD + OWN, empty[0].tile.y + 4, Theme.quiet)
@@ -119,32 +127,35 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
         val (x, y) = card.tile.x to card.tile.y
         at(x.toFloat(), y.toFloat()) {
             row(CARD, HIGH, isOver, State.CHOSEN.takeIf { card.loadout.isWorn })
-            card.name.draw(this, 4, 4)
+            text("${cards.indexOf(card) + 1}", 4, 4, Theme.quiet)
+            fitted(card.name, 3, HIGH - 12, CARD - 6, if (isOver) Theme.text else Theme.quiet, isCentered = true)
             card.pictures.forEachIndexed { i, picture ->
-                cell(CARD - 20, 16 + i * 18)
-                picture.draw(graphics, card.beside[i], CARD - 20, 16 + i * 18)
+                cell(CARD - 20, 3 + i * 18)
+                picture.draw(graphics, card.beside[i], CARD - 20, 3 + i * 18)
             }
-            cell(4, 16)
-            card.petPicture.draw(graphics, card.pet, 4, 16)
+            cell(4, 14)
+            card.petPicture.draw(graphics, card.pet, 4, 14)
             card.otherPictures.forEachIndexed { i, picture ->
-                cell(4, 34 + i * 18)
-                picture.draw(graphics, card.others[i], 4, 34 + i * 18)
+                cell(4, 32 + i * 18)
+                picture.draw(graphics, card.others[i], 4, 32 + i * 18)
             }
         }
-        card.doll?.draw(graphics, screen.left + x + 21, screen.top + y + 14, 50, 74, screen.mouseX, screen.mouseY)
+        card.doll?.draw(graphics, screen.left + x + 21, screen.top + y + 6, 50, 72, screen.mouseX, screen.mouseY)
+        pin(screen, x + CARD - PIN - 21, y + 1, card.isPinned, isOver) {
+            pins.turn(Outfits.LOADOUTS, card.number)
+            screen.changed()
+        }
         if (isOver) pointed = card.under(screen.mouseX - screen.left - x, screen.mouseY - screen.top - y)
     }
 
     /** The item below the mouse; elsewhere on the card the whole text of the loadout. */
-    private fun Card.under(x: Int, y: Int): ItemStack? {
-        val row = (y - 15) / 18
-        return when {
-            y < 15 || row > 3 -> null
-            x >= CARD - 21 -> beside[row]
-            x < 21 -> if (row == 0) pet else null
-            else -> armor[((y - 16) * 4 / 72).coerceIn(0, 3)]
+    private fun Card.under(x: Int, y: Int): ItemStack? =
+        when {
+            y !in 3 until HIGH - 14 -> null
+            x >= CARD - 21 -> beside[((y - 3) / 18).coerceAtMost(3)]
+            x < 21 -> if (y in 14 until 32) pet else null
+            else -> armor[((y - 13) * 4 / 64).coerceIn(0, 3)]
         }?.takeIf { !it.isEmpty }
-    }
 
     companion object {
         private const val PAD = 7
@@ -158,21 +169,15 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
         private const val BEFORE = 17
         private const val BACK = 48
         private const val NEXT = 44
-        private val HINT = Theme.paint("§7click: wear, right click: edit")
+        private val HINT = "click: wear, right click: edit"
         private val PLACES = (1..4).flatMap { row -> List(3) { row * 9 + 5 + it } }
         private val WORN = listOf(9, 10, 11, 18, 19, 20, 21, 27, 28, 29, 36, 37, 38)
         private val OTHERS =
             mapOf("HOTM" to 18, "HOTF" to 9, "Power Stone" to 27, "Tuning Template Slot" to 36)
 
         fun of(screen: GeodeMenu, outfits: Outfits): Loadouts? {
-            if (Outfits.PAGE
-                    .find(screen.name)
-                    ?.groupValues
-                    ?.get(2) != Outfits.LOADOUTS
-            ) {
-                return null
-            }
-            return Loadouts(screen, outfits)
+            val (page, kind) = Outfits.PAGE.find(screen.name)?.destructured ?: return null
+            return if (kind == Outfits.LOADOUTS) Loadouts(screen, outfits, page.toInt()) else null
         }
     }
 }

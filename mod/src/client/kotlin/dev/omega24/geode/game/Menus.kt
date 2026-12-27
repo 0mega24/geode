@@ -40,6 +40,9 @@ interface OwnSlots {
 
     /** Whether it needs the room at its sides, so that the item list has to go. */
     val isWide: Boolean get() = false
+
+    /** The slots that the keys for the first, second and so on stand for; null when they are as in the chest. */
+    val order: List<Int>? get() = null
 }
 
 /** A click or a key on a slot, before the server hears of it. [slot] is null outside the window. */

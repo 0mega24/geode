@@ -9,6 +9,7 @@ import dev.omega24.geode.module.menu.Loadout
 import dev.omega24.geode.module.menu.Notes
 import dev.omega24.geode.module.menu.Outfits
 import dev.omega24.geode.module.menu.Perk
+import dev.omega24.geode.module.menu.Pins
 import dev.omega24.geode.module.menu.flow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,22 @@ import kotlin.test.assertNull
 
 /** The texts are those of the real menus, from a recording. */
 class MenuTextTest {
+    @Test
+    fun `a set is called what its pieces share`() {
+        fun name(vararg pieces: String, reforge: String = "") = Pins.common(pieces.map { it to reforge })
+        assertEquals("Divan", Pins.common(listOf("Jaded Helmet of Divan ✦" to "jaded", "✿ Boots of Divan" to "")))
+        assertEquals(
+            "Glossy Mineral",
+            name("Light Glossy Mineral Helmet", "Light Glossy Mineral Boots", reforge = "light"),
+        )
+        assertEquals("Fig", name("Groovy Fig Cap", "Groovy Figmail", "Groovy Fig Trousers", reforge = "groovy"))
+        assertEquals("Diver's", name("Very Wise Diver's Mask", "Very Wise Diver's Shirt", reforge = "very_wise"))
+        // Nothing in common, and a single piece.
+        assertEquals("Mangrove", name("Mangrove Locket", "Moonglade Belt"))
+        assertEquals("Snow Suit", name("Snow Suit Helmet"))
+        assertEquals("", name())
+    }
+
     @Test
     fun `the price of an offer is read`() {
         val end = listOf("", "Click to trade!", "Right-click for more trading options!")

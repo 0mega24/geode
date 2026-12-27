@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Press
+import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -26,7 +27,18 @@ class StyleTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742", "Bits: §b26,923")
-            fake.tab("Area: §bHub", " ", "§6§lStats:", *STATS, " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+            fake
+                .tab(
+                    "Area: §bHub",
+                    "Profile: §aApple",
+                    " ",
+                    "§6§lStats:",
+                    *STATS,
+                    " ",
+                    "§6§lPet:",
+                    " §7[Lvl 100] §6Bal",
+                    " §b§lMAX LEVEL",
+                )
             OWN.forEach(fake::give)
             fake.select(0)
             context.waitTicks(5)
@@ -176,6 +188,81 @@ class StyleTest : FabricClientGameTest {
         page(2)
         context.waitTicks(3)
         click(41, -40.0, "Previous Page")
+        page(1)
+        context.waitTicks(3)
+        pinned(context)
+        fake.closeMenu()
+        context.waitTicks(3)
+        // Another page stays in its place, and its key turns to it.
+        page(2)
+        context.waitTicks(3)
+        context.input.pressKey(InputConstants.KEY_1)
+        context.waitTicks(3)
+        check(carried(context) == "Previous Page") { "the key of a set on page 1 took ${carried(context)}" }
+        fake.closeMenu()
+        context.waitTicks(3)
+        page(1)
+        context.waitTicks(3)
+        edited(context)
+        fake.closeMenu()
+        context.waitTicks(3)
+    }
+
+    private fun carried(context: ClientGameTestContext) = context.computeOnClient<String, RuntimeException> {
+        val stack = it.player!!.containerMenu.carried
+        if (stack.isEmpty) "" else stack.plainName
+    }
+
+    /** A click on the dot of the fourth set pins it. Then it is the first one, for the key as well. */
+    private fun pinned(context: ClientGameTestContext) {
+        val width = context.computeOnClient<Double, RuntimeException> { game ->
+            val slots = (game.gui.screen() as AbstractContainerScreen<*>).menu.slots
+            (slots[40].x - slots[39].x).toDouble()
+        }
+        hover(context, 39, width - 8, 5.0)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(carried(context).isEmpty()) { "the dot took ${carried(context)}" }
+        context.takeScreenshot("style-wardrobe-pinned")
+        context.input.pressKey(InputConstants.KEY_1)
+        context.waitTicks(3)
+        check(carried(context) == "Slot 4: Ready") { "the first pinned set is ${carried(context)}" }
+    }
+
+    /** The slots of the set that is open are the real ones, and a name is typed in its place. */
+    private fun edited(context: ClientGameTestContext) {
+        fun click(right: Double, top: Double) {
+            context.runOnClient<RuntimeException> { game ->
+                val screen = game.gui.screen() as AbstractContainerScreen<*>
+                val at = field(screen, "leftPos") + right to field(screen, "topPos") + top
+                val click = MouseButtonEvent(at.first, at.second, MouseButtonInfo(1, 0))
+                screen.mouseClicked(click, false)
+                screen.mouseReleased(click)
+            }
+            context.waitTicks(3)
+        }
+
+        fun width() = context.computeOnClient<Double, RuntimeException> {
+            field(it.gui.screen() as AbstractContainerScreen<*>, "imageWidth").toDouble()
+        }
+        click(width() - 20, 10.0)
+        // The third line of the list, then "Rename" on its card.
+        click(60.0, 20.0 + 2 * 19 + 5)
+        click(width() - 30, 50.0)
+        repeat(20) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
+        context.input.typeChars("Eel")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitTicks(3)
+        context.takeScreenshot("style-wardrobe-edit")
+        val saved = context.computeOnClient<String, RuntimeException> { ProfileFile("sets.json").json.toString() }
+        check(""""3":{"name":"Eel"}""" in saved && """"4":{"pin":true}""" in saved) { saved }
+        hover(context, 2)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(carried(context) == "Piece 2") { "the helmet of the third set is ${carried(context)}" }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { ProfileFile("sets.json").change { remove("Armor Sets") } }
     }
 
     private fun tree(context: ClientGameTestContext, fake: FakeSkyBlock) {

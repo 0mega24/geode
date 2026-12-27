@@ -31,6 +31,15 @@ abstract class ChatMixin {
         return ChatBox.INSTANCE.isOurs() ? ChatBox.INSTANCE.bottom() : bottom;
     }
 
+    @ModifyVariable(
+            method =
+                    "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+            at = @At("HEAD"),
+            argsOnly = true)
+    private ChatComponent.DisplayMode geode$peek(ChatComponent.DisplayMode mode) {
+        return ChatBox.INSTANCE.isPeeking() ? ChatComponent.DisplayMode.FOREGROUND : mode;
+    }
+
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true)
     private @Nullable GuiMessageTag geode$tag(@Nullable GuiMessageTag tag) {
         return ChatBox.INSTANCE.isOurs() ? null : tag;

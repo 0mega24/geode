@@ -28,6 +28,13 @@ object Incoming {
     val world = Signal<ClientLevel?>()
     val hud = Signal<GuiGraphicsExtractor>(dev.omega24.geode.core.Cost.FRAME)
 
+    /** Whether the key with this name is down, while no screen is open. */
+    fun isHeld(key: String): Boolean {
+        if (key.isEmpty() || Minecraft.getInstance().gui.screen() != null) return false
+        val code = InputConstants.getKey(key)
+        return code.type == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(code.value)
+    }
+
     fun handled(packet: Packet<*>) {
         try {
             if (packet is BundlePacket<*>) packet.subPackets().forEach(this.packet::send) else this.packet.send(packet)

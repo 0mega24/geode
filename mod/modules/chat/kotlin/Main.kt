@@ -5,7 +5,10 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Message
+import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.Component
@@ -26,10 +29,20 @@ class Main : Module() {
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
+        val ranks by setting("ranks", "Ranks of players", "full", Names.RANKS)
+        val levels by switch("levels", "SkyBlock levels of players")
+        val channels by setting("channels", "Names of channels, such as Party", "full", Names.CHANNELS)
+        val peek by setting("peek", "Hold to see old lines", "key.keyboard.z", Kind.Key)
+        ChatBox.peek = { Incoming.isHeld(peek) }
+        onStop { ChatBox.peek = { false } }
         Chats.heard.listen { message ->
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded)
             if (result != null) apply(message, result)
+            if (Talk.read(message.plain) != null) {
+                message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
+            }
+            message.shown = ChatBox.center(message.shown)
             if (stack && !message.isHidden) repeats.count(message)
         }
     }

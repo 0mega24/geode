@@ -32,17 +32,23 @@ class Main : Module() {
         val panes by switch("panes", "Leave out the empty glass panes")
         val sky by switch("sky", "The SkyBlock menu as a page")
         val shops by switch("shops", "Shops as a list with prices")
-        val bag by switch("inventory", "Your inventory with equipment and stats")
-        val craft by switch("craft", "The small crafting grid in your inventory", false)
+        val lists by switch("lists", "Commissions, slayers, quests and the like as a list with details")
+        val bag by setting(
+            "inventory",
+            "Your inventory, with equipment",
+            "dark",
+            Kind.Choice(listOf("game", "light", "dark")),
+        )
+        val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val where by switch("where", "Where you have more of the item that you point at")
         val links by setting("buttons", "Buttons in your inventory: name = command", BUTTONS, Kind.Text)
         val cursor by switch("cursor", "The mouse stays where it is from one menu to the next")
-        val style = Style({ panes }, { sky }, { shops }, { where }, { craft }, { links })
+        val style = Style({ panes }, { sky }, { shops }, { lists }, { where }, { craft }, { links })
 
         Menus.skin(this, any = true) { menu, inventory, title ->
             if (look) GeodeMenu(style, menu, inventory, title) else null
         }
-        Menus.skinBag(this) { player -> if (bag) Bag(style, player).takeIf(Bag::fits) else null }
+        Menus.skinBag(this) { player -> if (bag == "game") null else Bag(style, bag == "light", player) }
         Menus.filled.listen { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed() }
         Menus.slotUsed.listen { if (cursor && Boards.place.inSkyBlock) Menus.keepCursor() }
     }
@@ -57,6 +63,7 @@ class Style(
     val hidesPanes: () -> Boolean,
     val hasSky: () -> Boolean,
     val hasShops: () -> Boolean,
+    val hasLists: () -> Boolean,
     val hasWhere: () -> Boolean,
     val hasCraft: () -> Boolean,
     val buttons: () -> String,

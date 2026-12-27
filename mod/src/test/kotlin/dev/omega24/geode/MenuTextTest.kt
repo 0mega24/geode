@@ -1,9 +1,10 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.pairs
+import dev.omega24.geode.game.State
 import dev.omega24.geode.module.menu.Costs
+import dev.omega24.geode.module.menu.Entry
 import dev.omega24.geode.module.menu.Notes
-import dev.omega24.geode.module.slots.State
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -41,6 +42,28 @@ class MenuTextTest {
         assertEquals(State.CHOSEN, State.of("Slot 2: Equipped", listOf("Slot 2: Equipped")))
         assertEquals(State.LOCKED, State.of("Gift Milestone X", listOf("Rewards:", " 1 North Star", "Locked")))
         assertNull(State.of("Quests & Chapters", listOf("Complete tasks within a Chapter to")))
+    }
+
+    @Test
+    fun `a commission becomes a row`() {
+        val lore =
+            listOf("by the king", "rewards.", "", "§9Royal Mines Titanium", "§7Mine §a10", "", "§9Rewards", "§7- x")
+        val open = Entry.of("Commission #3 NEW", lore + listOf("", "§9Progress", "§9§l§m      §f 40%"))
+        assertEquals("§9Royal Mines Titanium", open.title)
+        assertEquals(0.4f, open.share)
+        assertEquals(listOf("§7Mine §a10", "", "§9Rewards", "§7- x"), open.details)
+        val done = Entry.of("Commission #1", lore + listOf("", "§a§lCOMPLETED", "", "§eClick to claim rewards!"))
+        assertEquals(State.CLAIM to 1f, done.state to done.share)
+    }
+
+    @Test
+    fun `other things keep their name and text`() {
+        val skill = Entry.of("§aMining LIV", listOf("§7Progress to Level LV: §e62.5%", "", "§eClick to view!"))
+        assertEquals("§aMining LIV", skill.title)
+        assertEquals(0.625f, skill.share)
+        assertEquals(3, skill.details.size)
+        assertNull(Entry.of("§aTalk to Marco", listOf("§c✖ Talk to Marco.")).share)
+        assertEquals("Commission #2", Entry.of("Commission #2", listOf("§7Tasks", "", "§9Progress", "§b0%")).title)
     }
 
     @Test

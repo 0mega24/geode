@@ -14,4 +14,11 @@ abstract class SwingMixin {
         Look.Hand look = Look.INSTANCE.getHand();
         return look != null && look.getSwingTicks() > 0 && (Object) this instanceof LocalPlayer ? look.getSwingTicks() : ticks;
     }
+
+    /** Only the picture: what the game sends to the server does not ask for it. */
+    @ModifyReturnValue(method = "getSwingAnimation", at = @At("RETURN"))
+    private float geode$pace(float swing, float partialTicks) {
+        Float own = (Object) this instanceof LocalPlayer ? Look.INSTANCE.getSwing().invoke(partialTicks) : null;
+        return own != null ? own : swing;
+    }
 }

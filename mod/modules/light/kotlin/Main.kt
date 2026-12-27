@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Camera and light"
-    override val help = "Brighter caves, a fixed time of day, and no view of your own face"
+    override val help = "Brighter caves, a fixed time of day, low flames, clear water, and no view of your own face"
     override val onByDefault get() = false
 
     override fun Scope.start() {
@@ -23,6 +23,10 @@ class Main : Module() {
         look(Look::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(Look::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
         look(Look::hasFrontView) { front }
+        val fire by setting("fire", "Flames before your eyes when you burn", 50, Kind.Number(0..100, 10, "%"))
+        look(Look::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
+        val clear by switch("clear", "See far in water and lava")
+        look(Look::isClear) { clear && Boards.place.inSkyBlock }
         val glide by setting("teleport", "Glide after a teleport item", 0, Kind.Number(0..250, 25, " ms"))
         val jump = Glide()
         Incoming.used.listen { jump.used() }

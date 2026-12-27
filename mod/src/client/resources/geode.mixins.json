@@ -16,6 +16,7 @@
     "EffectsMixin",
     "EntitiesMixin",
     "EntityRendererMixin",
+    "FluidFogMixin",
     "FontMixin",
     "GuiScaleMixin",
     "HandMixin",
@@ -30,6 +31,7 @@
     "MouseMixin",
     "NameTagMixin",
     "OutlineMixin",
+    "OverlayAccessor",
     "OwnNameMixin",
     "OwnSizeMixin",
     "PacketMixin",
@@ -37,6 +39,7 @@
     "ScreenMixin",
     "SkyTimeMixin",
     "SlotAccessor",
+    "SwapMixin",
     "SwayInvoker",
     "SoundsMixin",
     "SwingMixin",
@@ -44,6 +47,7 @@
     "TooltipMixin",
     "TrimMixin",
     "UseMixin",
+    "VeilMixin",
     "ViewMixin"
   ],
   "injectors": { "defaultRequire": 1 }

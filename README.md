@@ -41,6 +41,9 @@ Early work. What runs now:
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
+- **Your hand**: the drill swings in time with the blocks it breaks, stays still when only its fuel or lore changes, and a
+  mob you hit takes the colour you choose (`/geode hand hit aqua`). `/geode light on` lowers the flames before your
+  eyes and lets you see far in water and lava.
 - **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
   one that is gone first if you like.
 - **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.

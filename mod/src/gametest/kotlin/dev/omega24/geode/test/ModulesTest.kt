@@ -30,7 +30,7 @@ class ModulesTest : FabricClientGameTest {
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
             check(Boards.place == Place("Crystal Hollows", "Jungle Temple")) { "read ${Boards.place}" }
 
-            context.runOnClient<RuntimeException> { Commands.run("on recorder") }
+            context.runOnClient<RuntimeException> { Commands.run("recorder on") }
             context.waitTick()
             check(Modules.isRunning("recorder"))
             fake.actionBar("§c1,204/1,204❤     §a512§a❈ Defense     §b980/1,100✎ Mana")
@@ -51,7 +51,7 @@ class ModulesTest : FabricClientGameTest {
             context.setScreen { null }
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bMithril Deposits")
             context.takeScreenshot("recorder")
-            context.runOnClient<RuntimeException> { Commands.run("off recorder") }
+            context.runOnClient<RuntimeException> { Commands.run("recorder off") }
             check(!Modules.isRunning("recorder"))
             recording()
 
@@ -75,7 +75,7 @@ class ModulesTest : FabricClientGameTest {
     private fun swap(context: ClientGameTestContext) {
         val source = Path.of(System.getProperty("geode.modules") ?: return).resolve("recorder.jar")
         val target = dataDir.resolve("modules/recorder.jar")
-        context.runOnClient<RuntimeException> { Commands.run("on recorder") }
+        context.runOnClient<RuntimeException> { Commands.run("recorder on") }
         val old = running()
         source.copyTo(target, overwrite = true)
         FileSystems.newFileSystem(URI.create("jar:${target.toUri()}"), emptyMap<String, Any>()).use {
@@ -84,7 +84,7 @@ class ModulesTest : FabricClientGameTest {
         waitForFiles(context) { old.get() !in Modules.scopes() }
         check(Modules.isRunning("recorder")) { "the new module did not start" }
         target.deleteIfExists()
-        context.runOnClient<RuntimeException> { Commands.run("off recorder") }
+        context.runOnClient<RuntimeException> { Commands.run("recorder off") }
         waitForFiles(context) {
             System.gc()
             old.get() == null

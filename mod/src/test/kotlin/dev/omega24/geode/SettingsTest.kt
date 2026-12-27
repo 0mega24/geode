@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Settings
 import java.nio.file.Files
 import kotlin.io.path.readText
@@ -14,15 +15,15 @@ class SettingsTest {
     @Test
     fun `one setting cannot be made twice`() {
         val settings = Settings(file)
-        settings.switch("bars", true)
-        assertFailsWith<IllegalArgumentException> { settings.switch("bars", false) }
+        settings.add("bars", "Bars", true, Kind.Switch)
+        assertFailsWith<IllegalArgumentException> { settings.add("bars", "Bars", false, Kind.Switch) }
     }
 
     @Test
     fun `only changes are saved, and an edit of the file arrives`() {
         val settings = Settings(file)
         val heard = mutableListOf<Boolean>()
-        val bars = settings.switch("bars", true) { heard += it }
+        val bars = settings.add("bars", "Bars", true, Kind.Switch) { heard += it }
         bars.value = false
         assertEquals("{\n  \"bars\": false\n}\n", file.readText())
 
@@ -36,5 +37,13 @@ class SettingsTest {
 
         bars.value = false
         assertEquals("{\n  \"bars\": false,\n  \"of.a.module.that.is.gone\": 3\n}\n", file.readText())
+    }
+
+    @Test
+    fun `a typed value has to fit`() {
+        val room = Settings(file).add("chat.lines", "Lines", 5, Kind.Number(1..9))
+        assertEquals(listOf(true, false, false), listOf("7", "12", "many").map(room::set))
+        assertEquals(7, room.value)
+        assertEquals("{\n  \"chat.lines\": 7\n}\n", file.readText())
     }
 }

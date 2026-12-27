@@ -10,7 +10,8 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.Bench" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ModulesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.HudTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecipesTest" }
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecipesTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsScreenTest" }
     ]
   },
   "depends": { "fabric-api": "*", "fabric-language-kotlin": "*" }

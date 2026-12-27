@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.scoreboard
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.SidebarLine.Kind
@@ -20,7 +21,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
 class Main : Module() {
-    override val help = "the scoreboard as a card at the left"
+    override val page = Page.HUD
+    override val title = "Scoreboard"
+    override val help = "Island, powder, commissions and quests at the left"
 
     override fun Scope.start() {
         val board = Board()

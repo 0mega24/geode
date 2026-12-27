@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
@@ -171,7 +172,12 @@ object Hud {
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
         if (part.hasCard) {
-            val card = settings.switch("hud.${part.name}.card", true) { part.card = it }
+            val card = settings.add(
+                "${scope.name}.${if (part.name == scope.name) "card" else "${part.name}Card"}",
+                "Dark card behind the text",
+                true,
+                Kind.Switch,
+            ) { part.card = it }
             part.card = card.value
             scope.onStop(card::forget)
         }

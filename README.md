@@ -11,9 +11,11 @@ Geode is a small core plus modules. Each module is its own jar, and the core can
 drop one in a running game: no restart, no relog.
 
 ```
-/geode modules          what is loaded, and what is on
-/geode off recorder     stop it, and free all that it used
-/geode perf             time that each module takes, per frame and per tick
+/geode                      the settings screen
+/geode recorder             is it on, and what can you set
+/geode recorder off         stop it, and free all that it used
+/geode scoreboard card off  change one setting
+/geode perf                 time that each module takes, per frame and per tick
 ```
 
 Drop a jar in `<game folder>/geode/modules` and it starts. Take it out and it is gone. A module that

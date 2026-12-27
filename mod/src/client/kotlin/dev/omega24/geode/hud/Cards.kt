@@ -69,7 +69,7 @@ object Cards {
     private fun skill(line: String): Row {
         val row = Row.of(line)
         val over = SKILL.find(plain(line))?.let { Skills.over(it.groupValues[1]) } ?: return row
-        return Row(row.left, "§dlike ${over.level} §7%.0f%%".format(over.percent))
+        return Row(row.left, "§d${over.level} §7%.0f%%".format(over.percent))
     }
 
     private class Powder(val color: Char, item: Item) {

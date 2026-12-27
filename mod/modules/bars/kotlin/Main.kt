@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.bars
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.Amount
@@ -24,7 +25,9 @@ import kotlin.math.sin
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
-    override val help = "health, defense, mana and skill XP"
+    override val page = Page.HUD
+    override val title = "Health, mana, skill"
+    override val help = "Health and mana bars, defense, and a bar for the skill you just used"
 
     override fun Scope.start() {
         Stats.ownBars(this)
@@ -132,21 +135,28 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
     }
 }
 
+/** The skill you just used: its level, what you got, and how far the level is. */
 private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
-    private var line = Theme.paint("")
+    private var label = Theme.paint("")
+    private var gain = ""
+    private var share = 0f
+    private var filled = 0f
     private var ticksLeft = 0
 
     override val visible get() = ticksLeft > 0
-    override val height get() = 9
-    override val width get() = 188
+    override val height get() = 13
+    override val width get() = 116
 
     fun read(bar: ActionBar) {
         val skill = bar.skill ?: return
         val level = Skills.read(skill, Stats.tab.skillLevel(skill.name))
-        val percent = (level?.percent ?: skill.percent)?.let { " §6%.1f%%".format(it) }.orEmpty()
         // Pink for a level that Hypixel does not give you, because the skill ends before it.
-        val number = level?.let { if (it.over) " §dlike ${it.level}" else " §f${it.level}" }.orEmpty()
-        line = Theme.paint("§b+${skill.gain} §7${skill.name}$number$percent")
+        val number = level?.let { " ${if (it.over) "§d" else "§f"}${it.level}" }.orEmpty()
+        val new = Theme.paint("§7${skill.name}$number")
+        if (new != label) filled = 0f
+        label = new
+        gain = "+${skill.gain}"
+        share = ((level?.percent ?: skill.percent ?: 0f) / 100).coerceIn(0f, 1f)
         ticksLeft = SHOWN_TICKS
     }
 
@@ -154,7 +164,12 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
         if (ticksLeft > 0) ticksLeft--
     }
 
-    override fun Canvas.draw() = text(line, (width - font.width(line)) / 2, 0)
+    override fun Canvas.draw() {
+        filled = approach(filled, share, seconds, 8f)
+        text(label, 0, 0)
+        textRight(gain, width, 0, Theme.aqua)
+        meter(0, 10, width, filled, Theme.aqua)
+    }
 
     private companion object {
         const val SHOWN_TICKS = 60

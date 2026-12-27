@@ -1,0 +1,52 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Page
+import dev.omega24.geode.ui.SettingsScreen
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+
+/** `/geode` opens the settings, a click there switches a module, and the command says the same. */
+class SettingsScreenTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.worldBuilder().create().use { world ->
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            context.input.pressKey { it.keyChat }
+            context.waitTicks(2)
+            context.input.typeChars("/geode")
+            context.input.pressKey(InputConstants.KEY_RETURN)
+            context.waitForScreen(SettingsScreen::class.java)
+            context.takeScreenshot("settings-hud")
+            // The switch of the first module of the page.
+            context.input.setCursorPos(1200.0, 130.0)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+            check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
+            context.input.typeChars("card")
+            context.waitTicks(2)
+            context.takeScreenshot("settings-search")
+            for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
+                context.runOnClient<RuntimeException> { SettingsScreen.page = page }
+                context.setScreen(::SettingsScreen)
+                context.waitTicks(2)
+                context.takeScreenshot("settings-${page.name.lowercase()}")
+            }
+            context.setScreen { null }
+        }
+
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        check("off" in run("bars")) { run("bars") }
+        check(run("bars on") == "§fbars is now set to §aon") { run("bars on") }
+        run("scoreboard card off")
+        check("off" in run("scoreboard card"))
+        run("scoreboard card on")
+        check(run("scoreboard card 7").startsWith("§c"))
+        check(Commands.complete("scoreboard c") == listOf("card"))
+        check(Commands.complete("scoreboard card o") == listOf("on", "off"))
+    }
+}

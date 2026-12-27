@@ -48,7 +48,7 @@ class HudTest : FabricClientGameTest {
             }
             context.waitTicks(3)
             context.takeScreenshot("hud-no-strip")
-            context.runOnClient<RuntimeException> { Commands.run("on strip") }
+            context.runOnClient<RuntimeException> { Commands.run("strip on") }
 
             islands(context, fake)
 
@@ -175,7 +175,7 @@ class HudTest : FabricClientGameTest {
 
     private companion object {
         /** What the chat looks like after these is on the same picture. */
-        val OUTPUT = listOf("geode", "geode modules", "geode on grid", "geode off strip")
+        val OUTPUT = listOf("geode help", "geode grid", "geode scoreboard card", "geode strip off")
         val TAB =
             arrayOf(
                 "§b§lPlayers §f(19)",

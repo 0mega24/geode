@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -45,6 +46,8 @@ object Geode : ClientModInitializer {
             PackActivationType.DEFAULT_ENABLED,
         )
         Commands.register()
+        // The chat closes itself after the command, and would take the screen with it.
+        Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }
         val core = Scope("core") { log.error("A reader failed", it) }
         Boards.start(core)
         Stats.start(core)

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.grid
 
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
@@ -18,7 +19,9 @@ import net.minecraft.world.item.ItemStack
 
 /** Hotbar and inventory as one floating 9x4 grid. Slots never move; items grow, swing and hop. */
 class Main : Module() {
-    override val help = "hotbar and inventory in one grid at the right"
+    override val page = Page.HUD
+    override val title = "Hotbar and inventory"
+    override val help = "All your slots as one grid at the bottom right"
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)

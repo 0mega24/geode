@@ -19,7 +19,7 @@ import kotlin.reflect.KProperty
  */
 class Settings(private val file: Path) {
     private var values = JsonObject()
-    private val known = HashMap<String, Setting<*>>()
+    private val known = LinkedHashMap<String, Setting<*>>()
 
     init {
         load()
@@ -37,16 +37,21 @@ class Settings(private val file: Path) {
         known.values.toList().forEach { it.reload() }
     }
 
-    fun switch(key: String, default: Boolean, changed: (Boolean) -> Unit = {}) =
-        add(Setting(this, key, default, { it.asBoolean }, ::JsonPrimitive, changed))
-
-    fun text(key: String, default: String, changed: (String) -> Unit = {}) =
-        add(Setting(this, key, default, { it.asString }, ::JsonPrimitive, changed))
-
-    private fun <T : Any> add(setting: Setting<T>): Setting<T> {
-        require(known.putIfAbsent(setting.key, setting) == null) { "the setting ${setting.key} exists already" }
+    /** [title] is what the settings screen calls it. */
+    fun <T : Any> add(
+        key: String,
+        title: String,
+        default: T,
+        kind: Kind<T>,
+        changed: (T) -> Unit = {},
+    ): Setting<T> {
+        val setting = Setting(this, key, title, default, kind, changed)
+        require(known.putIfAbsent(key, setting) == null) { "the setting $key exists already" }
         return setting
     }
+
+    /** The settings of a module that runs, in the order in which it made them. */
+    fun of(module: String) = known.values.filter { it.key.startsWith("$module.") }
 
     internal fun forget(key: String) {
         known.remove(key)
@@ -69,26 +74,78 @@ class Settings(private val file: Path) {
     }
 }
 
+/** What a setting can hold, how you type it and what stands in the file. */
+sealed class Kind<T : Any> {
+    /** All values, when there are only a few. */
+    open val choices: List<T> get() = emptyList()
+
+    /** Null when the text does not fit. */
+    abstract fun parse(text: String): T?
+
+    open fun show(value: T) = value.toString()
+
+    open fun json(value: T): JsonElement = JsonPrimitive(show(value))
+
+    data object Switch : Kind<Boolean>() {
+        override val choices = listOf(true, false)
+
+        override fun parse(text: String) = when (text) {
+            "on", "true" -> true
+            "off", "false" -> false
+            else -> null
+        }
+
+        override fun show(value: Boolean) = if (value) "on" else "off"
+
+        override fun json(value: Boolean) = JsonPrimitive(value)
+    }
+
+    class Choice(override val choices: List<String>) : Kind<String>() {
+        override fun parse(text: String) = text.takeIf { it in choices }
+    }
+
+    class Number(val range: IntRange, val step: Int = 1, val unit: String = "") : Kind<Int>() {
+        override fun parse(text: String) = text.removeSuffix(unit).toIntOrNull()?.takeIf { it in range }
+
+        override fun json(value: Int) = JsonPrimitive(value)
+    }
+
+    data object Text : Kind<String>() {
+        override fun parse(text: String) = text
+    }
+}
+
 class Setting<T : Any> internal constructor(
     private val owner: Settings,
     val key: String,
+    val title: String,
     val default: T,
-    private val fromJson: (JsonElement) -> T,
-    private val toJson: (T) -> JsonElement,
+    val kind: Kind<T>,
     private val changed: (T) -> Unit,
 ) {
     private var current = parse()
+
+    /** As you type it behind the name of the module. */
+    val name get() = key.substringAfter('.')
 
     var value: T
         get() = current
         set(new) {
             if (new == current) return
             current = new
-            owner.write(key, if (new == default) null else toJson(new))
+            owner.write(key, if (new == default) null else kind.json(new))
             changed(new)
         }
 
+    val shown get() = kind.show(current)
+
     operator fun getValue(self: Any?, property: KProperty<*>) = current
+
+    /** False when the text does not fit; nothing changes then. */
+    fun set(text: String): Boolean {
+        value = kind.parse(text) ?: return false
+        return true
+    }
 
     fun forget() = owner.forget(key)
 
@@ -101,11 +158,8 @@ class Setting<T : Any> internal constructor(
 
     private fun parse(): T {
         val json = owner.read(key) ?: return default
-        return try {
-            fromJson(json)
-        } catch (_: RuntimeException) {
-            log.warn("{} has a value that does not fit: {}", key, json)
-            default
-        }
+        val value = if (json.isJsonPrimitive) kind.parse(json.asString) else null
+        if (value == null) log.warn("{} has a value that does not fit: {}", key, json)
+        return value ?: default
     }
 }

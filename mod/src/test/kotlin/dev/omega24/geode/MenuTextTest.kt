@@ -63,6 +63,7 @@ class MenuTextTest {
         assertEquals(State.DONE, State.of("Mining LX", listOf("Max Skill level reached!")))
         assertEquals(State.CHOSEN, State.of("Slot 2: Equipped", listOf("Slot 2: Equipped")))
         assertEquals(State.LOCKED, State.of("Gift Milestone X", listOf("Rewards:", " 1 North Star", "Locked")))
+        assertNull(State.of("Pets", listOf("Selected pet: Bal", "", "MAX LEVEL")))
         assertNull(State.of("Quests & Chapters", listOf("Complete tasks within a Chapter to")))
     }
 

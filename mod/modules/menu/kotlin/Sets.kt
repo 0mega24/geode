@@ -47,7 +47,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             outfits.pages(kind).toSortedMap().flatMap { (page, items) ->
                 List(COLUMNS) { column -> List(4) { items.getOrElse(column + COLUMNS * it) { ItemStack.EMPTY } } }
                     .mapIndexed { column, set -> Card(kind, page, column, set) }
-                    .filter { card -> card.items.any { !it.isEmpty } }
+                    .filter { card -> style.hasEmpty() || card.items.any { !it.isEmpty } }
             }
         }
         private val hasPins = all.any { it.isPinned && it.kind == kind }
@@ -79,6 +79,9 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private val fitting = room / PITCH
         private var first = 0
         private var pointed: ItemStack? = null
+
+        /** Only a page that you had open is known. */
+        private val unseen = (1..(PAGES.find(screen.name)?.groupValues?.get(1)?.toInt() ?: 1)) - outfits.pages(kind).keys
         private val age = outfits.age(if (kind == Outfits.ARMOR) Outfits.EQUIPMENT else Outfits.ARMOR)
 
         override val buttons = listOf(BACK, BEFORE, NEXT)
@@ -119,10 +122,11 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             text(title, PAD, PAD)
             inSight().forEach { card -> if (card.doll == null) line(card) else model(card) }
             val left = PAD + font.width(title) + 6
-            val right = tabs(style, screen, kind, all.count { it.kind == kind }, hasPins, isShort)
+            val right = tabs(style, screen, kind, all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } }, hasPins, isShort)
             tabs(screen, width - PAD, right)
             val note =
                 pointed?.hoverName?.string
+                    ?: unseen.firstOrNull()?.let { "open page $it once" }
                     ?: age?.takeIf { it > OLD && lines.isNotEmpty() && dolls.isNotEmpty() }?.let {
                         (if (kind == Outfits.ARMOR) "equipment" else "armor") +
                             " seen ${Times.write(it).substringBefore(' ')} ago"
@@ -136,8 +140,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             val isOver = screen.isOver(card.tile)
             at(x.toFloat(), y.toFloat()) {
                 row(cardWidth, cardHeight, isOver, card.state)
-                val place = dolls.indexOf(card) + 1
-                if (kind == Outfits.ARMOR) text("$place", 4, 4, Theme.quiet)
+                text("${card.number}", 4, 4, Theme.quiet)
                 val color = if (isOver || card.state != null) Theme.text else Theme.quiet
                 fitted(card.name, 3, cardHeight - 12, cardWidth - 6, color, isCentered = true)
             }
@@ -201,7 +204,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val GAP = 2
             private const val OLD = 60_000L
             private const val RAIL = 32
-            private const val LEAST = 50
+            private const val LEAST = 46
             private const val WIDE = 64
             private const val LARGE = 76
             private const val HIGH = 92
@@ -212,6 +215,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val PITCH = 22
             private const val LEAST_CARD = 220
             private const val FAR = 0x70101014
+            private val PAGES = Regex("""/(\d+)\)""")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",
                 Outfits.EQUIPMENT to "Equipment",

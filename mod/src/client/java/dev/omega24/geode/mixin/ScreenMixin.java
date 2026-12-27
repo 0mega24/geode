@@ -3,6 +3,7 @@ package dev.omega24.geode.mixin;
 import com.mojang.blaze3d.platform.Window;
 import dev.omega24.geode.game.Look;
 import dev.omega24.geode.game.Menus;
+import dev.omega24.geode.game.Opening;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +26,13 @@ abstract class ScreenMixin {
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
     private @Nullable Screen geode$dress(@Nullable Screen screen) {
         return Menus.INSTANCE.dress(screen);
+    }
+
+    @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
+    private void geode$hold(@Nullable Screen screen, CallbackInfo info) {
+        if (Opening.INSTANCE.holds(screen)) {
+            info.cancel();
+        }
     }
 
     /** Before the new screen asks how much room it has. */

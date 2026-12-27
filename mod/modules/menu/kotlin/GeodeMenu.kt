@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.OwnSlots
+import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
+import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -116,6 +118,9 @@ class GeodeMenu(
     OwnSlots {
     val name = title.plain
     val places = menu.slots.map { it.x to it.y }
+
+    /** A button that you clicked: the game takes it on the mouse until the server says no. */
+    private var pressed: Pressed? = null
 
     /** How many slots are the server's; yours come behind them. */
     val size = menu.container.containerSize
@@ -260,6 +265,30 @@ class GeodeMenu(
         slot.`geode$y`(y)
     }
 
+    fun used(use: SlotUse) {
+        val slot = use.slot?.index?.takeIf { it < size } ?: return
+        if (use.input != ContainerInput.PICKUP || !use.held.isEmpty || use.stack.isEmpty) return
+        pressed = Pressed(slot, use.stack.copy(), Util.getMillis())
+    }
+
+    /** What you pressed stands where it was, so that it does not jump to the mouse and back. */
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        val button = pressed?.takeIf { !menu.carried.isEmpty && Util.getMillis() - it.at < ANSWER }
+        if (button == null) return super.extractRenderState(graphics, mouseX, mouseY, delta)
+        val carried = menu.carried
+        val left = menu.container.getItem(button.slot)
+        menu.container.setItem(button.slot, button.stack)
+        menu.carried = ItemStack.EMPTY
+        try {
+            super.extractRenderState(graphics, mouseX, mouseY, delta)
+        } finally {
+            menu.container.setItem(button.slot, left)
+            menu.carried = carried
+        }
+    }
+
+    private class Pressed(val slot: Int, val stack: ItemStack, val at: Long)
+
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         extractTransparentBackground(graphics)
         clicks.draw(mouseX, mouseY) {
@@ -324,6 +353,9 @@ class GeodeMenu(
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
+
+        /** The server has this many milliseconds to take a click back; then you see what the game knows. */
+        private const val ANSWER = 600
         private val OUTFITS =
             Regex(
                 """^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\(\d+/\d+\) )?Pets$|^Heart of the (?:Mountain|Forest)$""",

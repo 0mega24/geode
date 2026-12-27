@@ -42,10 +42,16 @@ class Main : Module() {
             }
         }
         val fuel by setting("fuel", "Drill has less than 10% fuel", Weight.SMALL.word, Weight.KIND)
+        val again by setting("wormAgain", "Worms can come again, 30 s after the last", Weight.SMALL.word, Weight.KIND)
+        var worm = 0L
         var ticks = 0
         var isLow = false
         Incoming.tick.listen { game ->
             if (++ticks % 20 != 0) return@listen
+            if (worm > 0 && System.currentTimeMillis() - worm > WORMS) {
+                worm = 0
+                Alerts.raise("§eWorms can come again", Weight.of(again))
+            }
             val left = game.player?.mainHandItem?.fuel ?: return@listen
             if (left < LOW_FUEL && !isLow) Alerts.raise("§eDrill fuel at §c${(left * 100).toInt()}%", Weight.of(fuel))
             isLow = left < LOW_FUEL
@@ -61,6 +67,10 @@ class Main : Module() {
             if (sound && it.weight == Weight.BIG) Alerts.ding()
         }
         Chats.heard.listen { message ->
+            if (message.plain.startsWith("You hear the sound of something approaching")) {
+                worm =
+                    System.currentTimeMillis()
+            }
             for ((trigger, setting) in weights) {
                 val weight = Weight.of(setting.value)
                 if (weight != Weight.OFF) {
@@ -74,6 +84,9 @@ class Main : Module() {
 }
 
 private const val SMALL_TITLE = 0.4f
+
+/** 30 seconds, and one until the worm is there. After ScathaMining of NoFrills (GPL-3.0). */
+private const val WORMS = 31_000L
 private const val LOW_FUEL = 0.1f
 private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 

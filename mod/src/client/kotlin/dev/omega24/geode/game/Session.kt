@@ -48,6 +48,9 @@ class Tally(private val idleAfter: Long = 60_000) {
     }
 }
 
+/** Something that you got: [kind] is `item`, `coins`, `points` or `kill`. */
+class Gained(val kind: String, val name: String, val amount: Double)
+
 /** The tally of this session, filled from items, purse, powder and skill XP. */
 object Session {
     val items = Tally()
@@ -60,6 +63,9 @@ object Session {
     val kills = Tally()
     val all = listOf(items, coins, points, kills)
     val changed = Signal<Unit>()
+
+    /** Each gain, also while the session is paused. */
+    val gained = Signal<Gained>()
 
     var isPaused = false
         set(new) {
@@ -113,11 +119,13 @@ object Session {
     }
 
     private fun add(tally: Tally, name: String, amount: Double) {
+        gained.send(Gained(KINDS.getValue(tally), name, amount))
         if (isPaused) return
         tally.add(name, amount, System.currentTimeMillis())
         changed.send(Unit)
     }
 
+    private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill")
     private val CODE = Regex("§.")
     private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
 }

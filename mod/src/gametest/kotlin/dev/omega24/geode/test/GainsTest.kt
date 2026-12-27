@@ -1,10 +1,13 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Session
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readText
 
 /** Pickups, rates, goal, alerts, gear and the info line, all on one picture. */
 class GainsTest : FabricClientGameTest {
@@ -82,6 +85,14 @@ class GainsTest : FabricClientGameTest {
             world.server.runCommand("kill @e[type=zombie]")
             context.waitTicks(40)
             check(run("kills") == "§fGhost §71") { run("kills") }
+            run("rates off")
+            run("rates on")
+            val written = dataDir
+                .resolve("events")
+                .listDirectoryEntries()
+                .single()
+                .readText()
+            check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))

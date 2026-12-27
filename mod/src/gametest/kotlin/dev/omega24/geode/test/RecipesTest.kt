@@ -5,12 +5,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Stock
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.api.common.util.EntryStacks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.nio.file.Path
@@ -69,6 +71,7 @@ class RecipesTest : FabricClientGameTest {
                 context.takeScreenshot("recipes-uses-${id.lowercase().replace(';', '-')}")
                 context.setScreen { null }
             }
+            minion(context, fake, world)
             context.runOnClient<RuntimeException> { Commands.run("recipes off") }
             context.waitTicks(5)
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
@@ -76,6 +79,45 @@ class RecipesTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** Its menu tells how full it is, the item data what the next tier needs. */
+    private fun minion(context: ClientGameTestContext, fake: FakeSkyBlock, world: TestSingleplayerContext) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        fake.sidebar(" §7⏣ §bYour Island")
+        fake.tab("§b§lInfo", "Area: §bPrivate Island")
+        world.server.runCommand("execute at @p run summon armor_stand ~ ~ ~2 {NoGravity:1b}")
+        world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 20")
+        context.waitTicks(5)
+        fake.menu(
+            "Cow Minion X",
+            mapOf(
+                4 to FakeSkyBlock.item(
+                    Items.PLAYER_HEAD,
+                    "COW_GENERATOR_10",
+                    "§9Cow Minion X",
+                    "§7Time Between Actions: §a13.6s",
+                    "§7Max Storage: §e960",
+                ),
+                21 to FakeSkyBlock.item(Items.LEATHER, "LEATHER", "§fLeather").copyWithCount(64),
+            ),
+        )
+        context.waitTicks(5)
+        context.setScreen { null }
+        context.waitTicks(25)
+        // 12.5 of 15 slots are still free until it is as full as you want it.
+        val before = run("timer")
+        check("3h 1m §fCow Minion X §8full" in before && "upgrade" !in before) { before }
+        val leather = FakeSkyBlock.item(Items.LEATHER, "ENCHANTED_LEATHER", "§aEnchanted Leather")
+        for (slot in 9..16) fake.give(slot, leather.copyWithCount(64))
+        context.runOnClient<RuntimeException> { Stock.changed.send(Unit) }
+        context.waitTicks(25)
+        check("ready §fCow Minion X §8upgrade" in run("timer")) { run("timer") }
+        context.takeScreenshot("minion-upgrade")
+        // Gone from its place.
+        world.server.runCommand("kill @e[type=armor_stand]")
+        context.waitTicks(30)
+        check("Cow Minion" !in run("timer")) { run("timer") }
     }
 }
 

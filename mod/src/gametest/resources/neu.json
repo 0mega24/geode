@@ -614,5 +614,112 @@
    "C2": "DIAMOND:1",
    "C3": "DIAMOND:1"
   }
+ },
+ "items/COW_GENERATOR_10.json": {
+  "itemid": "minecraft:skull",
+  "displayname": "§9Cow Minion X",
+  "nbttag": "{ExtraAttributes:{id:\"COW_GENERATOR_10\"},HideFlags:254,ItemModel:\"minecraft:player_head\",SkullOwner:{Id:\"0717bc3a-47f5-3bcb-8950-4ad5aef72e23\",Properties:{textures:[0:{Name:\"textures\",Signature:\"xg0Myb7avMziB5NZmEFmJ3N2SIQPSTXskMnDMO2rlangxka4zAkCuSZuwcWHQ42THUZqT6WDJAk4HrH2dvAzDficgkIQOc3eh7i4tmuSgL0qIJtulP0DnS8idvfM4FTOlqrZOB9u0B84bkKfA111z2Uipbayz+TRDVydUonkIjiOfRd7luWDRto949xg1yDA7aSD6Xp17WcxLkfMOGC87NuCI+U2sncrSuLLwG/v5oHmYS+c0GTI+bt1c1JFAdXSaBe7AYcIE81Qwiu2lW5BKc4AS5Hwn403U3N8ghn+SXIzsyidC5nMuvBqB7wcYZ6euKBPyx31YNv4e5fev//TQlQFA0j71GKnKO2ES0cqpiTcvwSUajOhmKlLhtccj7T/SrB16z0jXYNhw0mSf6qwrLJmTrtvNjC4dW3qWNfXavIj2RnMlvKPNPOZAsgW9BbdSJilZGhhDN1fltzIk76yTI0s1H6TveyRgckj2dPK+ikLZ0jdNu6WEv1nRWlAGkd0Wegpte1GztoPlFsDkDJiYhrxpTFDH93PvQ2O9IirSqNyHUyQZ+v3qXXI8ov2ZbLaVICP/B/6aw+Jro7PkMEyKuB+i2W+g+Ix1GLBQroDvxHpJdSxDW7nlHrNetvP2uO2sF70HSt1esIuE2SIoDejwf/DUELybikSlPOD3+FdUnk=\",Value:\"eyJ0aW1lc3RhbXAiOjE1NTc5MzQ5NjQ5NTUsInByb2ZpbGVJZCI6IjNmYzdmZGY5Mzk2MzRjNDE5MTE5OWJhM2Y3Y2MzZmVkIiwicHJvZmlsZU5hbWUiOiJZZWxlaGEiLCJzaWduYXR1cmVSZXF1aXJlZCI6dHJ1ZSwidGV4dHVyZXMiOnsiU0tJTiI6eyJ1cmwiOiJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzNlM2Y1NmYzOTI0MTA2ZWI5MTQxNGE4ODU5ZTc2YjA5NjIzOTVkZmZhZWI5MWViZGE1MzgzMzJmZDk3NzRjZWEifX19\"}]},hypixelPopulated:1B},display:{Lore:[0:\"§7Place this minion and it will start\",1:\"§7generating and slaying Cows! Minions\",2:\"§7also work when you are offline!\",3:\"\",4:\"§7Time Between Actions: §a17s\",5:\"§7Max Storage: §e960\",6:\"§7Resources Generated: §b0\",7:\"\",8:\"§9§lRARE\"],Name:\"§9Cow Minion X\"}}",
+  "damage": 3,
+  "lore": [
+   "§7Place this minion and it will start",
+   "§7generating and slaying Cows! Minions",
+   "§7also work when you are offline!",
+   "",
+   "§7Time Between Actions: §a17s",
+   "§7Max Storage: §e960",
+   "§7Resources Generated: §b0",
+   "",
+   "§9§lRARE"
+  ],
+  "internalname": "COW_GENERATOR_10",
+  "clickcommand": "viewrecipe",
+  "crafttext": "Requires: Leather I",
+  "modver": "Firmament 3.2.0-dev+mc1.21.5+g0b9d5bd",
+  "infoType": "WIKI_URL",
+  "info": [
+   "https://hypixelskyblock.minecraft.wiki/w/Cow_Minion"
+  ],
+  "recipe": {
+   "A1": "ENCHANTED_RAW_BEEF:64",
+   "A2": "ENCHANTED_RAW_BEEF:64",
+   "A3": "ENCHANTED_RAW_BEEF:64",
+   "B1": "ENCHANTED_RAW_BEEF:64",
+   "B2": "COW_GENERATOR_9:1",
+   "B3": "ENCHANTED_RAW_BEEF:64",
+   "C1": "ENCHANTED_RAW_BEEF:64",
+   "C2": "ENCHANTED_RAW_BEEF:64",
+   "C3": "ENCHANTED_RAW_BEEF:64"
+  }
+ },
+ "items/COW_GENERATOR_11.json": {
+  "itemid": "minecraft:skull",
+  "displayname": "§9Cow Minion XI",
+  "nbttag": "{ExtraAttributes:{id:\"COW_GENERATOR_11\"},HideFlags:254,ItemModel:\"minecraft:player_head\",SkullOwner:{Id:\"79403b17-300a-32d7-9aec-7e541b4b7453\",Properties:{textures:[0:{Name:\"textures\",Signature:\"D6lFP3GX/5bgQKQ0QGrLWwDxtDsvBqVvdscGftUSbiCPvBCsgvqVGAXh28tAtrW06MESLC753To1ECBSDFg3Yf9q5S1bpuLuy1eRFIhl+FVR1/FFxoIM/ofrj2sEAOYQQ0k4YX36AyAvLl1o9vPWy8uJ9GbnahR3WlEhoBNMzJ8CCwIPxoXVEuRIxurlFnXNUCSx6/r+ZKN6bx1aAkxiUp75EnZiZeVZJBgqZgC+MNmb6/1//8Vn9W67InyAlCVa9GpVWzFXDyHMi8veW0MbJRw+dZW7moKxPSur0sewQG2Ib4LzB4Gwu7QB8THBbUHNQV4WPDpkKDvQvYYHh7IpccVcv99QyU5/WNX6RvCOAyLowDMLMppkQ2bsfBj2L/xYuE1+j0fAn1god1ncUootYeeW6J/rHMiJ/mQn5nGLpVOXwnNMzOfILhMONB+DRMpJJW+v/lF2CzPw8FSfV175Dhg1wuarCmRzrfociO76gh8YedLh4DmpAsybnNJR90Visl8B5PW2+6QZSC7/tF2UU739xEO+CTDd2QEUZNyIHmHkHlzU2vfrouLsi1UG5II0RNpchRBpYpmu/GmnbZIvfnR5ZOFd4Bx1fIj1hLpkmh5HV2ig5Ux2dRVnRGFG245YML7V2E0hIOW81dUQuByLuGxjHGPCdiUuxr1BJ4kt8Cw=\",Value:\"eyJ0aW1lc3RhbXAiOjE1NTc5MzQ5NzcwNTEsInByb2ZpbGVJZCI6IjkxZjA0ZmU5MGYzNjQzYjU4ZjIwZTMzNzVmODZkMzllIiwicHJvZmlsZU5hbWUiOiJTdG9ybVN0b3JteSIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvY2JlMWVkODRiNDE2ODFmZmY0NWE2MGNiNTdiODg0ZTZiZjRlY2MyM2RmMmFhNmNiMTEyZjc0ZDNjYjUyZTMxNSJ9fX0=\"}]},hypixelPopulated:1B},display:{Lore:[0:\"§7Place this minion and it will start\",1:\"§7generating and slaying Cows! Minions\",2:\"§7also work when you are offline!\",3:\"\",4:\"§7Time Between Actions: §a13s\",5:\"§7Max Storage: §e960\",6:\"§7Resources Generated: §b0\",7:\"\",8:\"§9§lRARE\"],Name:\"§9Cow Minion XI\"}}",
+  "damage": 3,
+  "lore": [
+   "§7Place this minion and it will start",
+   "§7generating and slaying Cows! Minions",
+   "§7also work when you are offline!",
+   "",
+   "§7Time Between Actions: §a13s",
+   "§7Max Storage: §e960",
+   "§7Resources Generated: §b0",
+   "",
+   "§9§lRARE"
+  ],
+  "internalname": "COW_GENERATOR_11",
+  "clickcommand": "viewrecipe",
+  "crafttext": "Requires: Leather I",
+  "modver": "Firmament 3.2.0-dev+mc1.21.5+g0b9d5bd",
+  "infoType": "WIKI_URL",
+  "info": [
+   "https://hypixelskyblock.minecraft.wiki/w/Cow_Minion"
+  ],
+  "recipe": {
+   "A1": "ENCHANTED_LEATHER:64",
+   "A2": "ENCHANTED_LEATHER:64",
+   "A3": "ENCHANTED_LEATHER:64",
+   "B1": "ENCHANTED_LEATHER:64",
+   "B2": "COW_GENERATOR_10:1",
+   "B3": "ENCHANTED_LEATHER:64",
+   "C1": "ENCHANTED_LEATHER:64",
+   "C2": "ENCHANTED_LEATHER:64",
+   "C3": "ENCHANTED_LEATHER:64"
+  }
+ },
+ "items/ENCHANTED_LEATHER.json": {
+  "itemid": "minecraft:leather",
+  "displayname": "§aEnchanted Leather",
+  "nbttag": "{ExtraAttributes:{id:\"ENCHANTED_LEATHER\"},HideFlags:254,ItemModel:\"minecraft:leather\",display:{Lore:[0:\"§8Collection Item\",1:\"\",2:\"§a§lUNCOMMON\"],Name:\"§aEnchanted Leather\"},ench:[]}",
+  "damage": 0,
+  "lore": [
+   "§8Collection Item",
+   "",
+   "§a§lUNCOMMON"
+  ],
+  "internalname": "ENCHANTED_LEATHER",
+  "clickcommand": "viewrecipe",
+  "crafttext": "Requires: Leather IV",
+  "modver": "Firmament 44.2.0-dev+mc26.2+g955aae4",
+  "infoType": "WIKI_URL",
+  "info": [
+   "https://hypixelskyblock.minecraft.wiki/w/Enchanted_Leather"
+  ],
+  "recipes": [
+   {
+    "A1": "",
+    "A2": "LEATHER:32",
+    "A3": "",
+    "B1": "LEATHER:32",
+    "B2": "LEATHER:32",
+    "B3": "LEATHER:32",
+    "C1": "",
+    "C2": "LEATHER:32",
+    "C3": "",
+    "type": "crafting",
+    "count": 1,
+    "overrideOutputId": "ENCHANTED_LEATHER"
+   }
+  ]
  }
 }

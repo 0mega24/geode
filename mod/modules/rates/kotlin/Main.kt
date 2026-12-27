@@ -94,6 +94,11 @@ class Main : Module() {
         Kills.killed.listen(slain::add)
         Incoming.tick.listen { if (ticks % MINUTE == 0) slain.save() }
         onStop(slain::save)
+        val log by switch("log", "Write all you get into geode/events, one file for each day")
+        val events = EventLog()
+        Session.gained.listen { if (log) events.add(it) }
+        Incoming.tick.listen { if (ticks % MINUTE == 0) events.save() }
+        onStop(events::save)
         command("kills", "the mobs you killed on this profile since Geode counts; a name shows only those") {
             slain.list(it)
         }

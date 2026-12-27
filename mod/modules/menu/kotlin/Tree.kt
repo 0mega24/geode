@@ -54,7 +54,7 @@ class Tree private constructor(
         .associate { it.groupValues[1] to it.groupValues[2] }
         .mapValues { it.value.replace(",", "").toLong() }
     private val sky = screen.width - 2 * SIDE - 2 * PAD - LEFT
-    private val hasNames = screen.style.hasNames() && sky / COLUMNS - GAP >= NAMED
+    private val hasNames = screen.style.perks() == "names" && sky / COLUMNS - GAP >= NAMED
     private val cellWidth = if (hasNames) NAMED else SMALL
     private val all = (tiers downTo 1).toList()
     private val hasAll = TOP + all.size * (CELL + GAP) + PAD <= screen.height - 2 * Hud.STRIP_HEIGHT
@@ -62,6 +62,9 @@ class Tree private constructor(
     override val buttons = listOf(BACK, UP, DOWN) +
         (FOOT until UP + FOOT).filter { it != BACK && it != HEAD && screen.stack(it).plainName != "Close" }
     override val own = Own(ItemStack(Items.WRITABLE_BOOK), "As a chest") { screen.edit(true) }
+    private val treeWidth = PAD + LEFT + COLUMNS * (cellWidth + GAP) - GAP
+    override val width = treeWidth + PAD + if (screen.style.perks() == "side") Detail.GAP + TELLS + PAD else 0
+    override val height = TOP + shown.size * (CELL + GAP) - GAP + PAD
     private val cells = shown.flatMapIndexed { line, tier ->
         val items = rows[tier]?.let { row -> List(1 + COLUMNS) { screen.stack(row * 9 + it) } } ?: known[tier].orEmpty()
         items.mapIndexedNotNull { column, stack ->
@@ -74,14 +77,15 @@ class Tree private constructor(
         }
     }
     private val unseen = shown.filter { tier -> cells.none { it.tier == tier } }
+    private val detail = if (screen.style.perks() == "side") Detail(TELLS, height - TOP - PAD) else null
     private var pointed: Cell? = null
     private var told: Pair<Cell, ItemStack>? = null
+    private var last = cells.firstOrNull { it.isHere && !it.perk.isTier } ?: cells.first()
 
     override val isWhole get() = true
-    override val width = 2 * PAD + LEFT + COLUMNS * (cellWidth + GAP) - GAP
-    override val height = TOP + shown.size * (CELL + GAP) + PAD
-    override val tip: ItemStack? get() {
-        val cell = pointed ?: return null
+    override val tip get() = if (detail != null) ItemStack.EMPTY else pointed?.let(::told)
+
+    private fun told(cell: Cell): ItemStack {
         told?.takeIf { it.first === cell }?.let { return it.second }
         return withMore(cell).also { told = cell to it }
     }
@@ -142,8 +146,10 @@ class Tree private constructor(
         for (tier in unseen) {
             val y = TOP + shown.indexOf(tier) * (CELL + GAP)
             text("Tier $tier: click to look at it once", PAD + LEFT, y + 8, Theme.dark)
-            go(tier, PAD, y, width - 2 * PAD)
+            go(tier, PAD, y, treeWidth - PAD)
         }
+        pointed?.let { last = it }
+        if (detail != null) with(detail) { draw(told(last), treeWidth + 2 * Detail.GAP, TOP) }
     }
 
     private fun Canvas.draw(cell: Cell) {
@@ -201,6 +207,7 @@ class Tree private constructor(
         private const val SMALL = 30
         private const val NAMED = 80
         private const val TEXT = 23
+        private const val TELLS = 170
         private const val ROWS = 5
         private const val UP = 8
         private const val FOOT = 45

@@ -48,7 +48,7 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
     }
 
     private fun anvil(): List<Row> {
-        if (menu?.name != "Anvil") return emptyList()
+        if (menu?.name != "Anvil" || menu.hasOwnLook) return emptyList()
         val cost = Costs.of(menu.stack(COMBINE).lore) ?: return emptyList()
         val levels = Minecraft.getInstance().player?.experienceLevel ?: 0
         val isEnough = (cost.substringBefore(' ').toIntOrNull() ?: 0) <= levels

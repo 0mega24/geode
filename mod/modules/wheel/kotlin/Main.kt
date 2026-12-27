@@ -5,9 +5,9 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.pairs
-import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Icons
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
@@ -19,7 +19,6 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -91,17 +90,17 @@ class Main : Module() {
         val kind = Memory.Kind.entries.firstOrNull { it.id == what }
         return when {
             kind != null -> {
-                Entry(name, icon(what), "Let go for ${kind.command}, stay for the wheel", { sub(kind, pick) }) {
+                Entry(name, Icons.of(what), "Let go for ${kind.command}, stay for the wheel", { sub(kind, pick) }) {
                     Chats.send(kind.command)
                 }
             }
 
             what == WarpScreen.WARPS -> {
-                Entry(name, icon(what), "Let go for the list, stay for the wheel", ::warps) { openWarps() }
+                Entry(name, Icons.of(what), "Let go for the list, stay for the wheel", ::warps) { openWarps() }
             }
 
             else -> {
-                Entry(name, icon(what), what) { Chats.send(what) }
+                Entry(name, Icons.of(what), what) { Chats.send(what) }
             }
         }
     }
@@ -130,31 +129,9 @@ class Main : Module() {
             }
     }
 
-    // shortcut: the game's own items until the user has drawn the icons.
-    private fun icon(what: String): ItemStack {
-        ICONS[what.removePrefix("/").substringBefore(' ')]?.let { return ItemStack(it) }
-        return if (what == "/sacks") SkyItems.stack("LARGE_ENCHANTED_MINING_SACK") else ItemStack(Items.PAPER)
-    }
-
     companion object {
         private const val ENTRIES = "Sacks = /sacks, Storage = /storage, Loadouts = loadouts, Pets = pets, " +
             "Warps = warps, Bazaar = /bz, Wiki = /geode wiki-page, Crafting = /craft"
-        private val ICONS: Map<String, Item> = mapOf(
-            "storage" to Items.ENDER_CHEST,
-            "loadouts" to Items.DIAMOND_PICKAXE,
-            "pets" to Items.BONE,
-            "warps" to Items.ENDER_PEARL,
-            "bz" to Items.GOLD_INGOT,
-            "ah" to Items.GOLDEN_HORSE_ARMOR,
-            "geode" to Items.BOOK,
-            "craft" to Items.CRAFTING_TABLE,
-            "wardrobe" to Items.LEATHER_CHESTPLATE,
-            "ec" to Items.ENDER_CHEST,
-            "hotm" to Items.DIAMOND_PICKAXE,
-            "warp" to Items.ENDER_PEARL,
-            "sbmenu" to Items.NETHER_STAR,
-            "quests" to Items.WRITABLE_BOOK,
-        )
     }
 }
 

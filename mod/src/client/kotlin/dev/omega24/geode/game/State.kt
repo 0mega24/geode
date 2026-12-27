@@ -30,7 +30,9 @@ enum class State(private val pattern: Regex) {
         fun of(name: String, lore: List<String>): State? {
             val lines = lore.map(String::trim)
             return entries.firstOrNull { state ->
-                if (state == NEW) state.pattern.matches(name) else lines.any(state.pattern::matches)
+                // The wardrobe says it in the name: `Slot 7: Equipped`.
+                val isInName = (state == NEW || state == CHOSEN) && state.pattern.matches(name)
+                isInName || (state != NEW && lines.any(state.pattern::matches))
             }
         }
 

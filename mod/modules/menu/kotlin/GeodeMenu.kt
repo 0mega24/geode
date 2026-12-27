@@ -38,8 +38,8 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** Whether it draws its slots by itself. */
     open val isWhole get() = false
 
-    /** Whether it says by itself what the tooltip says. */
-    open val saysAll get() = false
+    /** The item whose tooltip shows, empty for none; null leaves it to the slot under the mouse. */
+    open val tip: ItemStack? get() = null
 }
 
 /** Every slot where it was. */
@@ -53,9 +53,17 @@ private class Plain(screen: GeodeMenu) : Plan(screen) {
     override fun Canvas.draw() {
         tile(width, height, Theme.panel)
         text(screen.name, 8, 6)
+        if (screen.isEditing) {
+            at(-screen.left.toFloat(), -screen.top.toFloat()) {
+                val wide = font.width(CARDS) + 10
+                with(screen) { button(CARDS, left + 169 - wide, top + 3, wide, 13) { edit(false) } }
+            }
+        }
         for (slot in screen.menu.slots) if (slot.x >= 0) spot(slot.x, slot.y, 16, 16, Theme.selected)
     }
 }
+
+private const val CARDS = "Cards"
 
 /** A chest menu of the server as a card. Clicks are the game's own and go to the real slots. */
 class GeodeMenu(
@@ -79,6 +87,16 @@ class GeodeMenu(
     private var isWaiting = false
 
     override val isWide get() = plan is SkyMenu || plan is Shop
+    val text get() = font
+
+    /** Sets and loadouts as the chest has them, to change what is in them. */
+    val isEditing get() = isEdited && OUTFITS.containsMatchIn(name)
+
+    fun edit(isOn: Boolean) {
+        isEdited = isOn
+        changed()
+    }
+
     val left get() = leftPos
     val top get() = topPos
     val hovered: Slot? get() = hoveredSlot
@@ -95,6 +113,11 @@ class GeodeMenu(
             if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
             if (style.hasShops()) Shop.of(this) else null,
             if (style.hasLists()) Lines.of(this) else null,
+            if (style.hasOutfits() && !isEditing) {
+                Sets.of(this, style.outfits) ?: Loadouts.of(this, style.outfits)
+            } else {
+                null
+            },
         ).firstOrNull { it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
         side.changed()
         arrange()
@@ -145,10 +168,19 @@ class GeodeMenu(
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        // Beside a list, so that it does not lie on the next rows.
-        if (!plan.saysAll) {
-            super
-                .extractTooltip(graphics, if (plan.isWhole) leftPos + plan.width - 6 else mouseX, mouseY)
+        val tip = plan.tip
+        if (tip == null) {
+            // Beside a list, so that it does not lie on the next rows.
+            val x = if (plan is Lines) leftPos + plan.width - 6 else mouseX
+            return super.extractTooltip(graphics, x, mouseY)
+        }
+        if (!tip.isEmpty) graphics.setTooltipForNextFrame(font, tip, mouseX, mouseY)
+    }
+
+    fun drawSlots(graphics: GuiGraphicsExtractor, slots: List<Int>) {
+        for (slot in slots.map(menu.slots::get)) {
+            if (slot === hoveredSlot) Canvas(graphics, font, 1, 0f).chosen(slot, 0)
+            extractSlot(graphics, slot, mouseX, mouseY)
         }
     }
 
@@ -178,6 +210,10 @@ class GeodeMenu(
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
+        private val OUTFITS = Regex("""^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$""")
+
+        /** Stays while you turn the pages. */
+        private var isEdited = false
         private val PANES by lazy { setOf(Items.STAINED_GLASS_PANE.black(), Items.STAINED_GLASS_PANE.gray()) }
 
         fun isFiller(stack: ItemStack) = stack.item in PANES && stack.plainName.isBlank() && stack.lore.isEmpty()

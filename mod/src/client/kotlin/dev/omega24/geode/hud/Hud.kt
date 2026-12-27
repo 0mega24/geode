@@ -10,8 +10,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.util.FormattedCharSequence
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
 enum class Zone {
@@ -26,6 +28,9 @@ enum class Zone {
 
     /** One line over the full width, at the very bottom. */
     STRIP,
+
+    /** The whole screen. While such a part shows, only it and the strip are drawn. */
+    OVER,
 }
 
 /**
@@ -42,14 +47,33 @@ abstract class HudPart(val name: String, val zone: Zone, val order: Int) {
     var card = true
         internal set
 
+    /** Whether the part stays while a menu with items is open. */
+    open val inMenus get() = true
+
+    /** Whether a part of the middle moves into the strip when there is room. */
+    open val inStrip get() = false
+
+    /** Where the strip has room, from the left to the right end. */
+    open val gapStart get() = 0
+    open val gapEnd get() = 0
+
     abstract fun Canvas.draw()
 }
 
 /** What a part draws with. */
-class Canvas(val graphics: GuiGraphicsExtractor, val font: Font, val guiScale: Int) {
+class Canvas(
+    val graphics: GuiGraphicsExtractor,
+    val font: Font,
+    val guiScale: Int,
+    /** Time since the last frame. */
+    val seconds: Float,
+) {
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
 
     fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) = graphics.text(font, text, x, y, color, true)
+
+    fun text(text: FormattedCharSequence, x: Int, y: Int, color: Int = Theme.text) =
+        graphics.text(font, text, x, y, color, true)
 
     fun text(text: String, x: Int, y: Int, color: Int = Theme.text) = graphics.text(font, text, x, y, color, true)
 
@@ -66,12 +90,6 @@ class Canvas(val graphics: GuiGraphicsExtractor, val font: Font, val guiScale: I
         y,
         color,
     )
-
-    /** About three quarters of the normal size, but always whole screen pixels, so it stays sharp. */
-    fun smallTextRight(text: String, right: Int, bottom: Int, color: Int = Theme.text) {
-        val scale = (guiScale * 0.75f).toInt().coerceAtLeast(1) / guiScale.toFloat()
-        at(right - font.width(text) * scale, bottom - 8 * scale, scale) { text(text, 0, 0, color) }
-    }
 
     inline fun at(x: Float, y: Float, scale: Float = 1f, draw: () -> Unit) {
         graphics.pose().pushMatrix()
@@ -120,7 +138,7 @@ class Canvas(val graphics: GuiGraphicsExtractor, val font: Font, val guiScale: I
 }
 
 object Hud {
-    const val STRIP_HEIGHT = 15
+    const val STRIP_HEIGHT = 18
     private const val MARGIN = 4
     private const val GAP = 4
 
@@ -132,6 +150,7 @@ object Hud {
     private var parts = emptyMap<Zone, List<Entry>>()
     private val hidden = HashMap<Identifier, Int>()
     private lateinit var settings: Settings
+    private var lastFrame = 0L
 
     internal fun start(settings: Settings) {
         this.settings = settings
@@ -173,46 +192,80 @@ object Hud {
 
     internal fun draw(graphics: GuiGraphicsExtractor) {
         Incoming.hud.send(graphics)
+        val now = System.nanoTime()
+        val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
+        lastFrame = now
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
-        val canvas = Canvas(graphics, game.font, game.window.guiScale)
-        val bottom = graphics.guiHeight() - if (parts[Zone.STRIP] != null) STRIP_HEIGHT + 3 else MARGIN
-        val right = graphics.guiWidth() - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
-        for ((zone, entries) in parts) {
-            var y = if (zone == Zone.LEFT) LEFT_TOP else bottom
-            for (entry in entries) {
-                val start = System.nanoTime()
-                try {
-                    val part = entry.part
-                    if (part.visible) {
-                        val height = part.height
-                        val x =
-                            when (zone) {
-                                Zone.LEFT -> MARGIN
-
-                                // On a narrow screen the middle gives way to the right.
-                                Zone.MIDDLE -> minOf((graphics.guiWidth() - part.width) / 2, right - part.width)
-
-                                Zone.RIGHT -> graphics.guiWidth() - part.width - MARGIN
-
-                                Zone.STRIP -> 0
-                            }
-                        val top =
-                            when (zone) {
-                                Zone.LEFT -> y
-                                Zone.STRIP -> graphics.guiHeight() - STRIP_HEIGHT
-                                else -> y - height
-                            }
-                        canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
-                        y += if (zone == Zone.LEFT) height + GAP else -height - GAP
-                    }
-                } catch (e: Throwable) {
-                    entry.scope.fail(e)
-                }
-                entry.scope.meter.add(Cost.FRAME, System.nanoTime() - start)
-            }
+        val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
+        val inMenu = game.gui.screen() is AbstractContainerScreen<*>
+        val covered = parts[Zone.OVER]?.any { it.part.visible } == true
+        // The strip comes first, because others ask it for room.
+        for (zone in DRAW_ORDER) {
+            parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
         }
     }
+
+    private fun stack(canvas: Canvas, zone: Zone, entries: List<Entry>, inMenu: Boolean, covered: Boolean) {
+        val width = canvas.graphics.guiWidth()
+        val screenBottom = canvas.graphics.guiHeight()
+        val strip = parts[Zone.STRIP]?.firstOrNull()?.part
+        val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { it.part.width + GAP } ?: 0)
+        var y = when (zone) {
+            Zone.LEFT -> LEFT_TOP
+            Zone.OVER -> 0
+            Zone.STRIP -> screenBottom - STRIP_HEIGHT
+            else -> screenBottom - if (strip != null) STRIP_HEIGHT + 3 else MARGIN
+        }
+        for (entry in entries) {
+            val start = System.nanoTime()
+            try {
+                val part = entry.part
+                val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
+                val shown = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
+                    !(inMenu && !part.inMenus) && part.visible
+                if (shown) {
+                    val height = part.height
+                    val middle = (width - part.width) / 2
+                    val x = when (zone) {
+                        Zone.LEFT -> {
+                            MARGIN
+                        }
+
+                        // On a narrow screen the middle gives way to the others.
+                        Zone.MIDDLE -> {
+                            if (nested) {
+                                middle.coerceIn(strip.gapStart, strip.gapEnd - part.width)
+                            } else {
+                                minOf(middle, right - part.width)
+                            }
+                        }
+
+                        Zone.RIGHT -> {
+                            width - part.width - MARGIN
+                        }
+
+                        else -> {
+                            0
+                        }
+                    }
+                    val top = when {
+                        nested -> screenBottom - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
+                        zone == Zone.MIDDLE || zone == Zone.RIGHT -> y - height
+                        else -> y
+                    }
+                    canvas.at(x.toFloat(), top.toFloat()) { with(part) { canvas.draw() } }
+                    if (!nested) y += if (zone == Zone.LEFT) height + GAP else -height - GAP
+                }
+            } catch (e: Throwable) {
+                entry.scope.fail(e)
+            }
+            entry.scope.meter.add(Cost.FRAME, System.nanoTime() - start)
+        }
+    }
+
+    private const val LONGEST_FRAME = 0.1f
+    private val DRAW_ORDER = listOf(Zone.STRIP, Zone.LEFT, Zone.MIDDLE, Zone.RIGHT, Zone.OVER)
 }
 
 fun Scope.show(part: HudPart) = Hud.show(this, part)

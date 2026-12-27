@@ -1,43 +1,143 @@
 package dev.omega24.geode.game
 
-/** Reads the parts of the tab list. Each part is a heading with indented lines below it. */
-object TabList {
+/**
+ * The tab list as Hypixel fills it: first the players, then blocks with a heading and indented lines.
+ * All text keeps its `§` colours.
+ */
+class TabList private constructor(val groups: List<Group>, val sections: List<Section>) {
+    /** Such as `Players`, `Coop` or `Guests`. */
+    class Group(val title: String, val count: Int, val players: List<Player>)
+
+    data class Player(val name: String, val level: String, val note: String)
+
+    /** [value] is what stands behind the heading on the same line, such as `19/19` for minions. */
+    data class Section(val title: String, val value: String, val lines: List<String>)
+
     data class Commission(val name: String, val percent: Float)
 
-    private val PLAYERS = Regex("""^\s*Players \((\d+)\)""")
-    private val COMMISSION = Regex("""^\s*(.+): (?:([\d.]+)%|DONE)\s*$""")
+    fun section(title: String) = sections.firstOrNull { it.title == title }
 
-    /** Lobby sizes that differ from the usual 24. */
-    private val sizes =
-        mapOf(
-            "Hub" to 26,
-            "Dwarven Mines" to 26,
-            "The End" to 28,
-            "Jerry's Workshop" to 27,
-            "Backwater Bayou" to 16,
-            "Lotus Atoll" to 16,
-            "Moonglade Marsh" to 12,
-            "Dark Auction" to 12,
-            "Catacombs" to 5,
-            "Kuudra" to 4,
-            "Mineshaft" to 4,
-            "Critter Safari" to 4,
-        )
+    /** Lines about the island itself, such as the weather. */
+    val info get() = (section("Area") ?: section("Dungeon"))?.lines.orEmpty()
 
-    fun section(tab: List<String>, heading: String) =
-        tab.dropWhile { it.trim() != "$heading:" }.drop(1).takeWhile { it.startsWith(" ") && it.isNotBlank() }
+    fun info(name: String) =
+        info
+            .map(::split)
+            .firstOrNull { it.first.plainText.trim() == name }
+            ?.second
+            ?.plainText
+            .orEmpty()
 
-    fun commissions(tab: List<String>) =
-        section(tab, "Commissions").mapNotNull { line ->
-            COMMISSION.find(line)?.let { Commission(it.groupValues[1], it.groupValues[2].toFloatOrNull() ?: 100f) }
+    val commissions get() =
+        section("Commissions")?.lines.orEmpty().mapNotNull { line ->
+            COMMISSION.find(line.plainText)?.let {
+                Commission(it.groupValues[1], it.groupValues[2].toFloatOrNull() ?: 100f)
+            }
+        }
+
+    fun skillLevel(name: String) =
+        section("Skills")?.lines?.firstNotNullOfOrNull { line ->
+            SKILL
+                .find(line.plainText)
+                ?.takeIf { it.groupValues[1] == name }
+                ?.groupValues
+                ?.get(2)
+                ?.toIntOrNull()
         }
 
     /** Such as `19/24`; empty when the list does not say it. */
-    fun players(tab: List<String>, island: String): String {
-        val now = tab.firstNotNullOfOrNull { PLAYERS.find(it)?.groupValues?.get(1) } ?: return ""
-        val size = if (tab.any { "Server: mega" in it }) 60 else sizes[island] ?: 24
-        return if (island in OWN) now else "$now/$size"
+    fun lobby(island: String): String {
+        val now = groups.firstOrNull { it.title == "Players" }?.count ?: return ""
+        val size = if (info("Server").startsWith("mega")) 60 else sizes[island] ?: 24
+        return if (island in OWN) "$now" else "$now/$size"
     }
 
-    private val OWN = setOf("Private Island", "Garden")
+    companion object {
+        val EMPTY = TabList(emptyList(), emptyList())
+
+        private val GROUP = Regex("""^\s*(\w+) \((\d+)\)\s*$""")
+        private val PLAYER = Regex("""^\s*(?:§.)*\[((?:§.)*\d+)(?:§.)*] ?(?:§.)*(\w+)""")
+        private val AWAY = Regex("""^\s*(\w+) \((.+)\)$""")
+        private val COMMISSION = Regex("""^\s*(.+): (?:([\d.]+)%|DONE)\s*$""")
+        private val SKILL = Regex("""^\s*(\w[\w ]*?) (\d+): """)
+        private val COLON = Regex(""":(?=(?:§.)*(?: |$))""")
+        private val CODES = Regex("§.")
+        private val OWN = setOf("Private Island", "Garden")
+
+        /** Lobby sizes that differ from the usual 24. */
+        private val sizes =
+            mapOf(
+                "Hub" to 26,
+                "Dwarven Mines" to 26,
+                "The End" to 28,
+                "Jerry's Workshop" to 27,
+                "Backwater Bayou" to 16,
+                "Lotus Atoll" to 16,
+                "Moonglade Marsh" to 12,
+                "Dark Auction" to 12,
+                "Catacombs" to 5,
+                "Kuudra" to 4,
+                "Mineshaft" to 4,
+                "Critter Safari" to 4,
+            )
+
+        private val String.plainText get() = replace(CODES, "")
+
+        /** Cuts `Key: value` in two. The value keeps the colour that was running. */
+        fun split(line: String): Pair<String, String> {
+            val colon = COLON.find(line) ?: return line.trim() to ""
+            val left = line.substring(0, colon.range.first)
+            val color = CODES
+                .findAll(left)
+                .lastOrNull { it.value != "§l" }
+                ?.value
+                .orEmpty()
+            val right = line.substring(colon.range.last + 1).trim()
+            return left.trim() to if (right.isEmpty() || right.startsWith("§")) right else color + right
+        }
+
+        fun read(tab: List<String>): TabList {
+            val groups = LinkedHashMap<String, Group>()
+            val sections = mutableListOf<Section>()
+            var players: MutableList<Player>? = null
+            var lines: MutableList<String>? = null
+            var inside = false
+            for (line in tab) {
+                val plain = line.plainText
+                val title = plain.trim()
+                if (title == "Info" || title.isEmpty()) {
+                    inside = inside || title == "Info"
+                    lines = null
+                    continue
+                }
+                inside = inside || title.startsWith("Area:") || title.startsWith("Dungeon:")
+                if (inside) {
+                    if (plain.startsWith(" ")) {
+                        lines?.add(line)
+                    } else {
+                        lines = mutableListOf()
+                        val (name, value) = split(line)
+                        sections += Section(name.plainText, value, lines)
+                    }
+                    continue
+                }
+                val group = GROUP.find(plain)
+                if (group != null) {
+                    // A long list has the same heading again on top of its next column.
+                    val name = group.groupValues[1]
+                    val old = groups[name]
+                    players = old?.players as MutableList<Player>? ?: mutableListOf()
+                    groups[name] = Group(name, group.groupValues[2].toInt(), players)
+                    continue
+                }
+                val player =
+                    PLAYER.find(line)?.let { Player(it.groupValues[2], it.groupValues[1], "") }
+                        ?: AWAY.find(plain)?.let {
+                            Player(it.groupValues[1], "", it.groupValues[2].removePrefix("Offline "))
+                        }
+                if (player != null) players?.add(player)
+            }
+            return TabList(groups.values.toList(), sections)
+        }
+    }
 }

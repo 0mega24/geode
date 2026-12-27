@@ -43,10 +43,14 @@ class HudTest : FabricClientGameTest {
             fake.sidebar(*SIDEBAR.toTypedArray())
             context.takeScreenshot("hud-sky")
 
-            context.runOnClient<RuntimeException> { Commands.run("off strip") }
+            context.runOnClient<RuntimeException> { game ->
+                OUTPUT.forEach { game.player!!.connection.sendCommand(it) }
+            }
             context.waitTicks(3)
             context.takeScreenshot("hud-no-strip")
             context.runOnClient<RuntimeException> { Commands.run("on strip") }
+
+            islands(context, fake)
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")
@@ -70,6 +74,49 @@ class HudTest : FabricClientGameTest {
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
     }
+
+    /** Real lists of Hypixel, with other names, in the places that the first versions got wrong. */
+    private fun islands(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        // Large, as the user plays.
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        fake.level(34, 0.6f)
+        fake
+            .sidebar(
+                *(SIDEBAR - "Brand new event 12")
+                    .map { it.replace("Goblin Queen's Den", "Your Island") }
+                    .toTypedArray(),
+            )
+        fake.tab(*lines("private-island"))
+        context.waitTicks(20)
+        context.takeScreenshot("hud-island")
+
+        fake.tab(*lines("dwarven-mines"))
+        fake.actionBar("§61,900/1,700\uE010     §3+79 Mining (125,894,538/0)     §a336\uE008     §b312/848\uE003")
+        // A change of slot and a new item, caught in the middle of the movement.
+        fake.give(12, ItemStack(Items.EMERALD, 5))
+        fake.select(2)
+        context.takeScreenshot("hud-mines")
+        context.input.holdKey { it.keyPlayerList }
+        context.waitTicks(20)
+        context.takeScreenshot("tablist")
+        context.input.releaseKey { it.keyPlayerList }
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        context.takeScreenshot("inventory")
+        context.setScreen { null }
+        fake.select(1)
+        fake.tab(*TAB)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+    }
+
+    private fun lines(name: String) =
+        javaClass
+            .getResource("/tab/$name.txt")!!
+            .readText()
+            .trimEnd('\n')
+            .lines()
+            .toTypedArray()
 
     private fun items(fake: FakeSkyBlock) {
         fun put(slot: Int, stack: ItemStack, count: Int = 1) = fake.give(slot, stack.copyWithCount(count))
@@ -136,6 +183,8 @@ class HudTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** What the chat looks like after these is on the same picture. */
+        val OUTPUT = listOf("geode", "geode modules", "geode on grid", "geode off strip")
         val TAB =
             arrayOf(
                 "§b§lPlayers §f(19)",

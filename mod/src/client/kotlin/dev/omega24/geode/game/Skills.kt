@@ -1,0 +1,54 @@
+package dev.omega24.geode.game
+
+/** Skill levels past the cap: "what level would I be". The same count as other SkyBlock tools use. */
+object Skills {
+    /** [over] is true when Hypixel itself shows a lower level. */
+    data class Level(val level: Int, val percent: Float, val over: Boolean)
+
+    // XP from each level to the next, from 0 to 60.
+    private val STEPS =
+        intArrayOf(50, 125, 200, 300, 500, 750, 1000, 1500, 2000, 3500, 5000, 7500, 10_000, 15_000, 20_000) +
+            intArrayOf(30_000, 50_000, 75_000) +
+            IntArray(23) { 100_000 * (it + 1) } +
+            intArrayOf(2_400_000, 2_500_000, 2_600_000, 2_750_000, 2_900_000, 3_100_000, 3_400_000, 3_700_000) +
+            IntArray(11) { 4_000_000 + 300_000 * it }
+
+    // These two have their own, much shorter tables.
+    private val OTHER_TABLE = setOf("Runecrafting", "Social")
+
+    private val seen = HashMap<String, Level>()
+
+    /** The last level past the cap that the action bar gave away for this skill. */
+    fun over(name: String) = seen[name]
+
+    /** [shown] is the level that the tab list says, if it does. */
+    fun read(skill: ActionBar.Skill, shown: Int?): Level? {
+        if (skill.name in OTHER_TABLE) return shown?.let { Level(it, skill.percent ?: 0f, false) }
+        val total =
+            when {
+                skill.total != null -> skill.total
+                shown == null || skill.percent == null -> return null
+                skill.percent <= 100 || shown >= STEPS.size -> return Level(shown, skill.percent, false)
+                else -> STEPS.take(shown).sumOf { it.toDouble() } + STEPS[shown] * skill.percent / 100.0
+            }
+        return at(total).also { seen[skill.name] = it }
+    }
+
+    fun at(total: Double): Level {
+        var left = total
+        var level = 0
+        var step = STEPS[0].toDouble()
+        var slope = 600_000.0
+        while (left >= step) {
+            left -= step
+            level++
+            step = when {
+                level < STEPS.size -> STEPS[level].toDouble()
+                level == STEPS.size -> STEPS.last() + slope
+                else -> step + slope
+            }
+            if (level > STEPS.size && level % 10 == 0) slope *= 2
+        }
+        return Level(level, (left / step * 100).toFloat(), true)
+    }
+}

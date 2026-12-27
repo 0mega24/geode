@@ -1,0 +1,80 @@
+         §aPlayers §f(21)
+§8[§b209§8] §bmira §bᛝ§7♲
+§8[§4480§8] §6kai §6♫§7♲
+§8[§9319§8] §bfernbyte §7❁
+§8[§5381§8] §bstonepick §6♫
+§8[§9295§8] §boreline §6ᛝ§7♲
+§8[§2186§8] §bquartzy §7ꕁ
+§8[§b209§8] §btunnelrat
+§8[§b214§8] §bdeepcut
+§8[§a157§8] §blanternjoe
+§8[§a121§8] §bgravelly §7♲
+§8[§f59§8] §bamberlite
+§8[§f48§8] §bdrillbit9
+§8[§76§8] §bmossvein §7♲
+§8[§f67§8] §bpebblet §7♲
+§8[§b211§8] §ashaftkid
+§8[§2189§8] §acoaldust §7ᛃ
+§8[§4514§8] §anuggetry
+§8[§5389§8] §afirstmine §7⚝
+§7and 3 other players...
+               §3Info
+§bArea: §7Dwarven Mines
+ Server: §8lobby-1
+ Gems: §a24.8k
+ Fairy Souls: §d0§5/§d15
+ Mist§f: §7in 6m §7
+
+§9Forges:
+ 7) §9Travel Scroll to the Dwarven Base Camp§7: §aReady!
+
+§9Commissions:
+ §f2x Mithril Powder Collector: §c0%
+ §fRoyal Mines Titanium: §c0%
+ §fGlacite Walker Slayer: §640%
+ §fUpper Mines Titanium: §c0%
+
+§eEvent: §9Year of the Seal
+ Ends In: §e3d
+
+§9Mining Event: §7Not announced
+               §3Info
+§ePet:
+ §7[Lvl 100] §6Ocelot
+ §bMAX LEVEL
+
+§9Pickaxe Ability:
+ §fManiac Miner: §aAvailable
+
+§dPity:
+ §bGlacite Mineshafts§f: §e1,264§7/§a2,000
+
+§eProfile: §aApple §7♲
+ SB Level§f: §8[§b209§8] §b23§3/§b100 XP
+
+
+
+
+
+
+
+               §3Info
+§eSkills:
+ Mining 60: §cMAX
+ Farming 33: §a79.6%
+ Combat 33: §a52.7%
+ Foraging 54: §a100%
+ Fishing 22: §a66.2%
+ Enchanting 55: §a16.2%
+ Alchemy 50: §cMAX
+ Carpentry 40: §a54.9%
+ Runecrafting 17: §a20.4%
+ Social 4: §a12.8%
+ Taming 50: §a100%
+ Hunting 26: §a0.1%
+
+
+
+
+
+

@@ -110,17 +110,21 @@ object Modules {
     }
 
     private fun switch(id: String, on: Boolean): String {
-        val entry = entries[id] ?: return "No module is called \"$id\"\n${report()}"
+        val entry = entries[id] ?: return "§cNo module is called $id\n${report()}"
         entry.switch.value = on
         // The switch may be on already while the module stopped because of an error.
         if (on) start(entry)
-        return report()
+        entry.error?.let { return "§c$id failed: §7${it.message}" }
+        return if (on) "§f$id §aon" else "§f$id §7off"
     }
 
     private fun report() =
-        entries.values.joinToString("\n") {
-            val state = if (it.scope != null) "on" else it.error?.let { e -> "failed: ${e.message}" } ?: "off"
-            "${it.module.id} ($state): ${it.module.help}"
+        entries.values.joinToString("  ", "§eModules  ") {
+            when {
+                it.scope != null -> "§a${it.module.id}"
+                it.error != null -> "§c${it.module.id} (failed)"
+                else -> "§8${it.module.id} (off)"
+            }
         }
 
     private fun bundled(): List<Pair<String, ByteArray>> {

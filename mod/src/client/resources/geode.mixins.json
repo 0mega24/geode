@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.omega24.geode.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["BitmapGlyphMixin", "BossBarsAccessor", "KeyboardMixin", "PacketMixin"],
+  "client": ["BitmapGlyphMixin", "BossBarsAccessor", "EffectsMixin", "KeyboardMixin", "PacketMixin"],
   "injectors": { "defaultRequire": 1 }
 }

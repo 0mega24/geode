@@ -9,22 +9,33 @@ import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.approach
+import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** Purse, bits, area, date and time in one line at the bottom edge. */
+/** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val help = "purse, bits, area and time along the bottom"
+    override val help = "purse, bits, gems, area, time and experience along the bottom"
 
     override fun Scope.start() {
         Sidebars.own(this, Kind.PURSE, Kind.BITS, Kind.AREA, Kind.DATE, Kind.TIME)
+        hide(
+            VanillaHudElements.INFO_BAR,
+            VanillaHudElements.INFO_BAR_FOREGROUND,
+            VanillaHudElements.EXPERIENCE_LEVEL,
+        )
         val strip = Strip()
         strip.read(Stats.sidebar)
         Stats.sidebarRead.listen(strip::read)
         Theme.changed.listen { strip.read(Stats.sidebar) }
         show(strip)
+        show(Experience())
     }
 }
 
@@ -34,16 +45,23 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
     override val visible get() = purse.isNotEmpty() || time.isNotEmpty()
 
+    override var gapStart = 0
+        private set
+    override var gapEnd = 0
+        private set
+
     private var purse = ""
     private var bits = ""
     private var area: Component = Component.empty()
     private var date = ""
     private var time = ""
+    private var experience = 0f
 
     fun read(lines: List<SidebarLine>) {
         fun value(kind: Kind) = lines.firstOrNull { it.kind == kind }?.value.orEmpty()
-        purse = value(Kind.PURSE)
-        bits = value(Kind.BITS)
+        // While you gather, Hypixel puts powder or whispers in the place of the purse.
+        purse = value(Kind.PURSE).ifEmpty { purse }
+        bits = value(Kind.BITS).ifEmpty { bits }
         // The area keeps the colour that Hypixel gives it.
         area = Theme.paint(
             lines
@@ -59,45 +77,92 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
     override fun Canvas.draw() {
         val right = graphics.guiWidth()
-        fill(0, 0, right, Hud.STRIP_HEIGHT, Theme.strip)
+        fill(0, 0, right, height, Theme.strip)
+        experience(right)
         var x = SIDE
-
-        fun put(label: String, value: String, color: Int) {
-            if (value.isEmpty()) return
-            text(label, x, TOP, Theme.quiet)
-            x += font.width(label)
-            text(value, x, TOP, color)
-            x += font.width(value) + APART
+        if (purse.isNotEmpty()) {
+            Icon.COIN.draw(this, x, TOP, Theme.coins)
+            text(purse, x + ICON, TOP, Theme.coins)
+            x += ICON + font.width(purse) + APART
         }
-        put("Purse ", purse, Theme.coins)
-        put("Bits ", bits, Theme.aqua)
+        x += currency(x)
         text(area, x, TOP)
+        gapStart = x + font.width(area) + APART
+        gapEnd = right - SIDE
         if (time.isEmpty()) return
         val night = if (time.endsWith("pm")) hour() in 7..11 else hour() < 6 || hour() == 12
-        sign(right - SIDE - 8, 4, night)
+        val sign = if (night) Icon.MOON else Icon.SUN
+        sign.draw(this, right - SIDE - 8, TOP, if (night) Theme.aqua else Theme.title)
         val timeX = right - SIDE - 12 - font.width(time)
         text(time, timeX, TOP, Theme.quiet)
         textRight(date, timeX - 4, TOP)
+        gapEnd = timeX - 4 - font.width(date) - APART
+    }
+
+    /** Bits for three quarters of the time and gems for the rest, one rolls the other away. Returns the width. */
+    private fun Canvas.currency(x: Int): Int {
+        val gems = Stats.tab.info("Gems")
+        if (bits.isEmpty() && gems.isEmpty()) return 0
+        // Both get the room of the wider one, so the area behind them stays where it is.
+        val room = ICON + maxOf(font.width(bits), font.width(gems))
+        val now = System.currentTimeMillis() % CYCLE
+        val roll = when {
+            gems.isEmpty() -> 0f
+            bits.isEmpty() -> 1f
+            now < BITS_TIME -> 1 - ease(now / ROLL)
+            else -> ease((now - BITS_TIME) / ROLL)
+        }
+        graphics.enableScissor(x, LINE_HEIGHT, x + room + 1, height)
+        val step = height - LINE_HEIGHT
+        if (roll < 1) currency(Icon.BITS, bits, Theme.aqua, x, TOP - (step * roll).toInt())
+        if (roll > 0) currency(Icon.GEM, gems, Theme.green, x, TOP + (step * (1 - roll)).toInt())
+        graphics.disableScissor()
+        return room + APART
+    }
+
+    private fun Canvas.currency(icon: Icon, value: String, color: Int, x: Int, y: Int) {
+        icon.draw(this, x, y, color)
+        text(value, x + ICON, y, color)
+    }
+
+    private fun ease(share: Float): Float {
+        val left = 1 - share.coerceIn(0f, 1f)
+        return 1 - left * left * left
+    }
+
+    private fun Canvas.experience(width: Int) {
+        val player = Minecraft.getInstance().player ?: return
+        experience = approach(experience, player.experienceProgress, seconds, 6f)
+        fill(0, 0, width, LINE_HEIGHT, Theme.meter)
+        at(0f, 0f, 1f / guiScale) {
+            fill(0, 0, (width * guiScale * experience).toInt(), LINE_HEIGHT * guiScale, Theme.experience)
+        }
     }
 
     private fun hour() = time.substringBefore(':').toIntOrNull() ?: 0
 
-    /** A small sun or moon out of single pixels. */
-    private fun Canvas.sign(x: Int, y: Int, night: Boolean) {
-        val color = if (night) Theme.aqua else Theme.title
-        val rows = if (night) MOON else SUN
-        for ((dy, row) in rows.withIndex()) {
-            for ((dx, pixel) in row.withIndex()) if (pixel == '#') fill(x + dx, y + dy, 1, 1, color)
-        }
-    }
-
     private companion object {
         const val SIDE = 7
-        const val TOP = 4
-        const val APART = 14
+        const val TOP = 6
+        const val APART = 10
+        const val ICON = 10
+        const val LINE_HEIGHT = 2
+        const val CYCLE = 12_000L
+        const val BITS_TIME = 9_000L
+        const val ROLL = 450f
         val SIGN = Regex("""(?:§.)*[\uE067\uE020⏣ф] ?""")
-        val SUN = listOf("#..##..#", "........", "..####..", "#.####.#", "#.####.#", "..####..", "........", "#..##..#")
-        val MOON =
-            listOf("...###..", "....###.", ".....###", ".....###", ".....###", "#...###.", ".#####..", "..###...")
+    }
+}
+
+/** The level number, in the middle just above its line. */
+private class Experience : HudPart("experience", Zone.MIDDLE, 1) {
+    private val level get() = Minecraft.getInstance().player?.experienceLevel ?: 0
+    override val visible get() = level > 0
+    override val width get() = 60
+    override val height get() = 8
+
+    override fun Canvas.draw() {
+        val text = level.toString()
+        text(text, (width - font.width(text)) / 2, 0, Theme.experience)
     }
 }

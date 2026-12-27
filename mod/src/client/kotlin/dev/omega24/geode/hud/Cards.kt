@@ -1,0 +1,106 @@
+package dev.omega24.geode.hud
+
+import dev.omega24.geode.game.Skills
+import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.TabList.Section
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/** What a block of the tab list looks like on a card. The scoreboard and the tab list share it. */
+object Cards {
+    private val CODES = Regex("§.")
+    private val PET = Regex("""\[Lvl (\d+)] (.+)""")
+    private val SKILL = Regex("""^\s*(\w[\w ]*?) \d+: """)
+    private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
+
+    private val IDLE = listOf("Not announced", "INACTIVE", "No rain!")
+
+    /** Whether a value only says that nothing happens. */
+    fun isIdle(value: String) = IDLE.any { it in value }
+
+    private fun plain(text: String) = text.replace(CODES, "")
+
+    fun head(title: String, value: String = "") = Row("§e$title", if (value.startsWith("§")) value else "§7$value")
+
+    fun of(tab: TabList, section: Section): List<Row> =
+        when (section.title) {
+            "Commissions" -> commissions(tab)
+            "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull(::powder)
+            "Pet" -> pet(section)
+            "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
+            else -> listOf(head(section.title, section.value)) + section.lines.map(Row::of)
+        }
+
+    fun commissions(tab: TabList): List<Row> {
+        val all = tab.commissions
+        if (all.isEmpty()) return emptyList()
+        val (done, open) = all.partition { it.percent >= 100 }
+        return listOf(head("Commissions", "${done.size} of ${all.size}")) +
+            open.map {
+                val percent = "%.1f".format(it.percent).removeSuffix(".0")
+                Row("§f${it.name}", "§f$percent%", Row.LINE + 5, meter = it.percent / 100)
+            } +
+            done.map { Row("§f${it.name}", "§adone") }
+    }
+
+    /** Null when the line is not about powder. */
+    fun powder(line: String): Row? {
+        val (name, amount) = POWDER.find(plain(line))?.destructured ?: return null
+        val powder = POWDERS.getValue(name)
+        return Row("§f$name", "§${powder.color}$amount", icon = powder.icon)
+    }
+
+    private fun pet(section: Section): List<Row> {
+        val pet = section.lines.firstNotNullOfOrNull { PET.find(keepName(it)) }
+            ?: return listOf(head("Pet")) + section.lines.map(Row::of)
+        val (level, name) = pet.destructured
+        val progress = section.lines.drop(1).map(String::trim)
+        val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", "max")
+        return listOf(head("Pet", "level $level"), Row(name, first)) + progress.drop(1).map(Row::of)
+    }
+
+    /** Takes the colours out of `[Lvl 100]`, but not out of the name behind it. */
+    private fun keepName(line: String): String {
+        val end = line.indexOf(']')
+        return if (end < 0) line else plain(line.take(end)) + line.drop(end)
+    }
+
+    private fun skill(line: String): Row {
+        val row = Row.of(line)
+        val over = SKILL.find(plain(line))?.let { Skills.over(it.groupValues[1]) } ?: return row
+        return Row(row.left, "§dlike ${over.level} §7%.0f%%".format(over.percent))
+    }
+
+    private class Powder(val color: Char, item: Item) {
+        // Items are not ready yet when the modules start.
+        val icon by lazy { ItemStack(item) }
+    }
+
+    // shortcut: the nearest vanilla items, until the user's own icons exist.
+    private val POWDERS =
+        mapOf(
+            "Gemstone" to Powder('d', Items.DYE.red()),
+            "Mithril" to Powder('a', Items.IRON_INGOT),
+            "Glacite" to Powder('b', Items.PRISMARINE_CRYSTALS),
+        )
+
+    private val ISLANDS =
+        mapOf(
+            "Crystal Hollows" to 'd',
+            "Dwarven Mines" to 'a',
+            "Mineshaft" to 'b',
+            "Hub" to 'b',
+            "Private Island" to 'a',
+            "Garden" to 'a',
+            "The Park" to 'a',
+            "The End" to 'd',
+            "The Rift" to 'd',
+            "Crimson Isle" to 'c',
+            "Catacombs" to 'c',
+            "Spider's Den" to 'c',
+        )
+
+    /** The name in the colour of the island. */
+    fun island(name: String) = "§${ISLANDS[name] ?: 'e'}$name"
+}

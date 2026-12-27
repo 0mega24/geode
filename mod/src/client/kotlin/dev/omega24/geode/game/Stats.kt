@@ -17,6 +17,11 @@ object Stats {
     var sidebar = emptyList<SidebarLine>()
         private set
 
+    /** The tab list in its parts, read again each time it changes. */
+    var tab = TabList.EMPTY
+        private set
+    val tabRead = Signal<TabList>()
+
     /** How many modules show health, defense, mana and skill XP themselves. */
     private var barOwners = 0
     private lateinit var unknown: Unknown
@@ -36,7 +41,9 @@ object Stats {
         unknown = Unknown(dataDir.resolve("unknown.json"), version, privacy)
         Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
         with(scope) {
-            Boards.tabChanged.listen {
+            Boards.tabChanged.listen { lines ->
+                tab = TabList.read(lines.map { it.coded })
+                tabRead.send(tab)
                 Minecraft
                     .getInstance()
                     .player

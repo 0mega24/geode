@@ -3,18 +3,26 @@ package dev.omega24.geode.module.bars
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ActionBar
+import dev.omega24.geode.game.ActionBar.Amount
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.darker
 import dev.omega24.geode.hud.hide
+import dev.omega24.geode.hud.lighter
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.util.ARGB
+import kotlin.math.PI
+import kotlin.math.sin
 
-/** Health, defense and mana in the middle above the strip, with the skill XP that you just got. */
+/** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
     override val help = "health, defense, mana and skill XP"
 
@@ -24,6 +32,7 @@ class Main : Module() {
             VanillaHudElements.HEALTH_BAR,
             VanillaHudElements.ARMOR_BAR,
             VanillaHudElements.FOOD_BAR,
+            // They would lie under the bars when the strip is off.
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,
             VanillaHudElements.EXPERIENCE_LEVEL,
@@ -41,56 +50,103 @@ class Main : Module() {
 }
 
 private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
-    override val width get() = 188
-    override val height get() = 12
+    override val width get() = 2 * BAR + 2 * GAP + DEFENSE
+    override val height get() = HEIGHT
+    override val inStrip get() = true
+    override val visible get() = health.amount != null
 
-    private var health = Bar("", 1f)
-    private var defense = Bar("", 1f)
-    private var mana = Bar("", 1f)
-    override val visible get() = health.text.isNotEmpty()
-
-    private class Bar(val text: String, val share: Float)
+    private val health = Bar(Icon.HEART) { Theme.health }
+    private val mana = Bar(Icon.DROP) { Theme.mana }
+    private var defense = ""
 
     fun read(bar: ActionBar) {
-        bar.health?.let { health = Bar("%,d".format(it.now), it.share) }
-        bar.defense?.let { defense = Bar("%,d".format(it), 1f) }
-        bar.mana?.let { mana = Bar("%,d/%,d".format(it.now, it.max), it.share) }
+        bar.health?.let { health.set(it, "%,d".format(it.now)) }
+        bar.mana?.let { mana.set(it, "%,d/%,d".format(it.now, it.max)) }
+        bar.defense?.let { defense = "%,d".format(it) }
     }
 
     override fun Canvas.draw() {
-        bar(0, 74, health, Theme.health)
-        bar(77, 34, defense, Theme.defense)
-        bar(114, 74, mana, Theme.mana)
+        with(health) { draw(0) }
+        if (defense.isNotEmpty()) {
+            // A plain number: defense is never "half full".
+            val x = BAR + GAP + (DEFENSE - 9 - font.width(defense)) / 2
+            Icon.SHIELD.draw(this, x, 2, Theme.green)
+            text(defense, x + 9, 2, Theme.green)
+        }
+        with(mana) { draw(BAR + 2 * GAP + DEFENSE) }
     }
 
-    /** The value stands inside in white, so it reads the same on the full and the empty part. */
-    private fun Canvas.bar(x: Int, width: Int, bar: Bar, color: Int) =
-        at(x.toFloat(), 0f) {
-            tile(width, height, Theme.bar, Theme.barEdge, cut = 1)
-            val filled = ((width - 2) * bar.share).toInt()
-            fill(1, 1, filled, 5, color)
-            fill(1, 6, filled, height - 7, darker(color))
-            text(bar.text, (width - font.width(bar.text)) / 2, 2)
+    private class Bar(private val icon: Icon, private val color: () -> Int) {
+        var amount: Amount? = null
+            private set
+        private var text = ""
+        private var filled = -1f
+
+        /** Runs behind the bar, so a hit stays visible for a moment. */
+        private var trail = 0f
+
+        fun set(new: Amount, text: String) {
+            amount = new
+            this.text = text
         }
+
+        fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
+            val amount = amount ?: return@at
+            if (filled < 0) filled = amount.share
+            filled = approach(filled, amount.share, seconds, 14f)
+            trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)
+            tile(BAR, HEIGHT, Theme.bar, Theme.barEdge, cut = 1)
+            val inside = BAR - 2
+            val end = (inside * filled).toInt()
+            val color = color()
+            fill(1 + end, 1, (inside * trail).toInt() - end, INSIDE_HEIGHT, ARGB.color(TRAIL, lighter(color)))
+            shaded(1, end, color)
+            // What is over the maximum is absorption; it is the last part of the bar.
+            val extra = if (amount.now > amount.max) inside * (amount.now - amount.max) / amount.now else 0
+            shaded(1 + end - extra, extra, Theme.coins)
+            if (amount.share < LOW) {
+                val beat = (sin(System.currentTimeMillis() % BEAT * 2 * PI / BEAT) + 1) / 2
+                fill(1, 1, inside, INSIDE_HEIGHT, ARGB.color((beat * 70).toInt(), lighter(color)))
+            }
+            icon.draw(this, 3, 2, lighter(color))
+            text(text, (BAR + 8 - font.width(text)) / 2, 2)
+        }
+
+        private fun Canvas.shaded(x: Int, width: Int, color: Int) {
+            if (width <= 0) return
+            fill(x, 1, width, 1, lighter(color))
+            fill(x, 2, width, 4, color)
+            fill(x, 6, width, INSIDE_HEIGHT - 5, darker(color))
+        }
+    }
+
+    private companion object {
+        const val BAR = 68
+        const val DEFENSE = 32
+        const val GAP = 3
+        const val HEIGHT = 12
+        const val INSIDE_HEIGHT = 10
+        const val TRAIL = 150
+        const val LOW = 0.3f
+        const val BEAT = 900L
+    }
 }
 
-private class SkillGain : HudPart("skill", Zone.MIDDLE, 1) {
-    private var gain = ""
-    private var skillName = ""
-    private var percent = ""
+private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
+    private var line = Theme.paint("")
     private var ticksLeft = 0
 
     override val visible get() = ticksLeft > 0
     override val height get() = 9
-
-    // The same as the bars, so both move together; the text is centred inside.
     override val width get() = 188
 
     fun read(bar: ActionBar) {
         val skill = bar.skill ?: return
-        gain = "+${skill.gain} "
-        skillName = "${skill.name} "
-        percent = skill.percent?.let { "%.1f%%".format(it) }.orEmpty()
+        val level = Skills.read(skill, Stats.tab.skillLevel(skill.name))
+        val percent = (level?.percent ?: skill.percent)?.let { " §6%.1f%%".format(it) }.orEmpty()
+        // Pink for a level that Hypixel does not give you, because the skill ends before it.
+        val number = level?.let { if (it.over) " §dlike ${it.level}" else " §f${it.level}" }.orEmpty()
+        line = Theme.paint("§b+${skill.gain} §7${skill.name}$number$percent")
         ticksLeft = SHOWN_TICKS
     }
 
@@ -98,15 +154,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 1) {
         if (ticksLeft > 0) ticksLeft--
     }
 
-    override fun Canvas.draw() {
-        val full = font.width(gain) + font.width(skillName) + font.width(percent)
-        var x = (width - full) / 2
-        text(gain, x, 0, Theme.aqua)
-        x += font.width(gain)
-        text(skillName, x, 0, Theme.quiet)
-        x += font.width(skillName)
-        text(percent, x, 0, Theme.coins)
-    }
+    override fun Canvas.draw() = text(line, (width - font.width(line)) / 2, 0)
 
     private companion object {
         const val SHOWN_TICKS = 60

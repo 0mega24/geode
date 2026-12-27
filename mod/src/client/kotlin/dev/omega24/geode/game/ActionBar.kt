@@ -17,7 +17,8 @@ data class ActionBar(
         val share get() = if (max <= 0) 0f else (now / max.toFloat()).coerceIn(0f, 1f)
     }
 
-    data class Skill(val gain: String, val name: String, val percent: Float?)
+    /** [total] is all XP in the skill, which Hypixel only says when the skill is at its cap. */
+    data class Skill(val gain: String, val name: String, val percent: Float?, val total: Double? = null)
 
     companion object {
         private const val N = """(\d[\d,]*)"""
@@ -28,7 +29,11 @@ data class ActionBar(
 
         // The area is on the strip already.
         private val AREA = Regex("""^[\uE067⏣].*""")
-        private val NOTE = Regex("""^-[\d,]+ Mana \(.+\)$|^[\d,.]+/[\d,.]+[kM]? Drill Fuel$""")
+        private val NOTE =
+            Regex(
+                """^-[\d,]+ Mana \(.+\)$|^[\d,.]+/[\d,.]+[kM]? Drill Fuel$|^NOT ENOUGH MANA$""" +
+                    """|^(?:Trunk|Branch) \d+%$|^\+[\d,]+ SkyBlock XP \(.+\)$|^[\d,]+\uE027$""",
+            )
         private val SKILL = Regex("""^\+(\d[\d,.]*) (\w[\w ]*?) \((?:([\d.]+)%|(\d[\d,.]*)/(\d[\d,.]*[kKmM]?))\)$""")
         private val GAP = Regex(" {3,}")
         private val CODE = Regex("§.")
@@ -59,7 +64,7 @@ data class ActionBar(
             val share =
                 percent.toFloatOrNull()
                     ?: long(goal)?.takeIf { it > 0 }?.let { (long(now) ?: 0.0) / it * 100 }?.toFloat()
-            return Skill(gain, name, share)
+            return Skill(gain, name, share, long(now)?.takeIf { long(goal) == 0.0 })
         }
 
         private fun long(text: String): Double? {

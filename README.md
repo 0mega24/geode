@@ -8,7 +8,7 @@ Early work. What runs now:
 - **HUD**: item grid, bars, a scoreboard card for each place, tab list, info strip, gear, pickups,
   goal line and rates per hour with NPC prices.
 - **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
-- **Timers**: forge, events of the calendar, cakes, minions and your own (`/geode timer 30m Tea`) in one list that stays
+- **Timers**: forge, events of the calendar, cakes, God Potion, full minions and your own (`/geode timer 30m Tea`) in one list that stays
   when you leave. `/geode timer` tells what is next, and a message has a button for the way there.
 - **Chat** box with spam as small lines; each kind of message is full, small or hidden. Your own rules,
   links, pictures, and a key to look back.
@@ -42,7 +42,9 @@ Early work. What runs now:
   when you can see them, and your slayer boss a bar with its health and time.
 - **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
   one that is gone first if you like.
+- **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.
 - **Kills**: the mob you kill most, per hour, and `/geode kills` for all of them.
+- **Luck**: `/geode chance 1/500 Ghost mf 150 got 2` takes your kills and tells how many players have fewer or more.
 - **Menus**: chests, shops, the SkyBlock menu and your inventory in one look, with what is new, done or ready to claim
   marked on the item. A shop is a list with prices. Commissions, slayers, skills and quests are a
   list with bars, and all of a row takes the click. Your inventory keeps its places and adds your equipment, stats,

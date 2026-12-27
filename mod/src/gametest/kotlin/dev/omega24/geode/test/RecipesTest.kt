@@ -1,0 +1,91 @@
+package dev.omega24.geode.test
+
+import com.google.gson.JsonParser
+import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.data.SkyItems
+import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
+import me.shedaniel.rei.api.client.view.ViewSearchBuilder
+import me.shedaniel.rei.api.common.plugins.PluginManager
+import me.shedaniel.rei.api.common.util.EntryStacks
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.outputStream
+
+/** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
+class RecipesTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted()) return
+        val zip = dataDir.createDirectories().resolve("neu.zip")
+        val full = System.getProperty("geode.neu")
+        if (full != null) Path.of(full).copyTo(zip, overwrite = true) else write(zip)
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            val start = System.nanoTime()
+            context.runOnClient<RuntimeException> {
+                Commands.run("off recipes")
+                Commands.run("on recipes")
+            }
+            val sword = FakeSkyBlock.item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_END", "§5Legendary Aspect of the End")
+            waitFor(context) { SkyItems.catalog != null }
+            val read = System.nanoTime()
+            context.waitTicks(5)
+            waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 0 }
+            println("RECIPES read ${(read - start) / 1_000_000} ms, REI ${(System.nanoTime() - read) / 1_000_000} ms")
+            val shown = EntryRegistry
+                .getInstance()
+                .entryStacks
+                .toList()
+                .map { SkyItems.id(it.value as ItemStack) }
+            val missing = SkyItems.catalog!!.items.keys - shown.toSet()
+            check(missing.isEmpty()) { "REI misses ${missing.size} items: ${missing.take(40)}" }
+
+            fake.give(0, sword)
+            context.input.pressKey { it.keyInventory }
+            context.waitTicks(5)
+            // The first slot of the hotbar.
+            context.input.setCursorPos(1000.0, 975.0)
+            context.waitTicks(2)
+            context.takeScreenshot("recipes-list")
+            context.input.pressKey(InputConstants.KEY_R)
+            context.waitTicks(5)
+            context.takeScreenshot("recipes-crafting")
+            context.setScreen { null }
+            for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
+                val opened = context.computeOnClient<Boolean, RuntimeException> {
+                    ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(SkyItems.stack(id))).open()
+                }
+                check(opened) { "no uses of $id" }
+                context.waitTicks(3)
+                context.takeScreenshot("recipes-uses-${id.lowercase().replace(';', '-')}")
+                context.setScreen { null }
+            }
+            context.runOnClient<RuntimeException> { Commands.run("off recipes") }
+            context.waitTicks(5)
+            waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
+            context.runOnClient<RuntimeException> { Commands.run("on recipes") }
+        }
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.input.resizeWindow(1920, 1056)
+    }
+
+    private fun write(zip: Path) {
+        val files = JsonParser.parseString(javaClass.getResource("/neu.json")!!.readText()).asJsonObject
+        ZipOutputStream(zip.outputStream()).use { out ->
+            for ((name, json) in files.entrySet()) {
+                out.putNextEntry(ZipEntry("repo/$name"))
+                out.write(json.toString().toByteArray())
+            }
+        }
+    }
+}

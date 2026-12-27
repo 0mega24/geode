@@ -1,0 +1,119 @@
+package dev.omega24.geode.rei
+
+import dev.omega24.geode.data.Amount
+import dev.omega24.geode.data.Recipe
+import dev.omega24.geode.data.Recipe.Kind
+import dev.omega24.geode.data.SkyItems
+import me.shedaniel.math.Point
+import me.shedaniel.math.Rectangle
+import me.shedaniel.rei.api.client.gui.Renderer
+import me.shedaniel.rei.api.client.gui.widgets.Widget
+import me.shedaniel.rei.api.client.gui.widgets.Widgets
+import me.shedaniel.rei.api.client.registry.display.DisplayCategory
+import me.shedaniel.rei.api.common.category.CategoryIdentifier
+import me.shedaniel.rei.api.common.display.Display
+import me.shedaniel.rei.api.common.display.DisplaySerializer
+import me.shedaniel.rei.api.common.entry.EntryIngredient
+import me.shedaniel.rei.api.common.util.EntryStacks
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
+import net.minecraft.world.item.Items
+import java.util.Optional
+
+class RecipeDisplay(val recipe: Recipe) : Display {
+    val inputs = recipe.inputs.map { if (it == null) EntryIngredient.empty() else entry(it) }
+    val outputs = recipe.outputs.map(::entry)
+
+    override fun getInputEntries() = inputs
+
+    override fun getOutputEntries() = outputs
+
+    override fun getCategoryIdentifier() = RecipeCategory.id(recipe.kind)
+
+    override fun getDisplayLocation(): Optional<Identifier> = Optional.empty()
+
+    // Recipes never go over the network.
+    override fun getSerializer(): DisplaySerializer<out Display>? = null
+
+    private fun entry(amount: Amount): EntryIngredient = EntryIngredient.of(EntryStacks.of(SkyItems.stack(amount)))
+}
+
+/** One look for all kinds: what goes in at the left, an arrow, what comes out at the right, words around it. */
+class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
+    private val rows = if (kind == Kind.DROPS) 4 else 3
+    private val inColumns = if (kind == Kind.DROPS) 1 else 3
+    private val outColumns = if (kind == Kind.DROPS) 7 else 1
+
+    // Who sells or drops it stands above; crafting has nobody to name.
+    private val head = if (kind == Kind.SHOP || kind == Kind.DROPS) TEXT else 0
+
+    override fun getCategoryIdentifier() = id(kind)
+
+    override fun getTitle(): Component =
+        Component.literal(
+            when (kind) {
+                Kind.CRAFTING -> "Crafting"
+                Kind.FORGE -> "Forge"
+                Kind.SHOP -> "Shop"
+                Kind.KAT -> "Kat"
+                Kind.DROPS -> "Drops"
+            },
+        )
+
+    override fun getIcon(): Renderer =
+        EntryStacks.of(
+            when (kind) {
+                Kind.CRAFTING -> Items.CRAFTING_TABLE
+                Kind.FORGE -> Items.ANVIL
+                Kind.SHOP -> Items.EMERALD
+                Kind.KAT -> Items.BONE
+                Kind.DROPS -> Items.IRON_SWORD
+            },
+        )
+
+    override fun getDisplayHeight() = 2 * EDGE + head + rows * SLOT + TEXT
+
+    override fun getDisplayWidth(display: RecipeDisplay) =
+        maxOf(150, 2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP)
+
+    override fun setupDisplay(display: RecipeDisplay, bounds: Rectangle): List<Widget> {
+        val recipe = display.recipe
+        val top = bounds.y + EDGE + head
+        val out = mutableListOf<Widget>(Widgets.createRecipeBase(bounds))
+        if (head > 0) out += label(recipe.title, bounds.x + EDGE + 1, bounds.y + EDGE)
+        if (recipe.note.isNotEmpty()) out += label(recipe.note, bounds.x + EDGE + 1, top + rows * SLOT + 3)
+
+        fun grid(all: List<EntryIngredient>, columns: Int, left: Int, isInput: Boolean) {
+            // Few things stand in the middle of their place; a crafting table always shows all nine slots.
+            val used = (all.size + columns - 1) / columns
+            val y = top + (rows - used).coerceAtLeast(0) * SLOT / 2
+            for ((i, entry) in all.withIndex()) {
+                val slot =
+                    Widgets.createSlot(Point(left + i % columns * SLOT + 1, y + i / columns * SLOT + 1)).entries(entry)
+                out += if (isInput) slot.markInput() else slot.markOutput()
+            }
+        }
+        val arrow = bounds.x + EDGE + inColumns * SLOT + GAP
+        grid(display.inputs, inColumns, bounds.x + EDGE, true)
+        out += Widgets.createArrow(Point(arrow, top + rows * SLOT / 2 - 8))
+        grid(display.outputs, outColumns, arrow + ARROW + GAP, false)
+        return out
+    }
+
+    private fun label(text: String, x: Int, y: Int) =
+        Widgets
+            .createLabel(Point(x, y), Component.literal(text))
+            .leftAligned()
+            .noShadow()
+            .color(0xFF404040.toInt(), 0xFFBBBBBB.toInt())
+
+    companion object {
+        private const val EDGE = 5
+        private const val SLOT = 18
+        private const val ARROW = 24
+        private const val GAP = 5
+        private const val TEXT = 11
+
+        fun id(kind: Kind): CategoryIdentifier<RecipeDisplay> = CategoryIdentifier.of("geode", kind.name.lowercase())
+    }
+}

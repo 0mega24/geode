@@ -67,8 +67,11 @@ There is no stop function. Whatever goes through the scope is taken back when th
 `make test game` starts the real game on a hidden, silent display and talks to it the way SkyBlock
 does: sidebar, tab list, action bar, menus and items with hidden data, from a local world. No account
 and no server.
+`make test game ARGS=-Ponly=RecipesTest` runs one test class.
 
 ## Licence
 
 Code: [GPL-3.0-or-later](LICENSE), Sean Lidy (0mega24/omega24). Textures: all rights reserved, see
-[textures/LICENSE](textures/LICENSE). Geode is not made or approved by Hypixel; use it at your own risk.
+[textures/LICENSE](textures/LICENSE). Items and recipes come from the
+[NotEnoughUpdates data](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT), which the mod
+downloads while you play. Geode is not made or approved by Hypixel; use it at your own risk.

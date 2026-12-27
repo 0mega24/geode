@@ -23,7 +23,7 @@ import kotlin.io.path.readText
 /** Modules come and go in a running game, and the recorder saves what it should and nothing else. */
 class ModulesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (System.getProperty("geode.bench") != null) return
+        if (!isWanted()) return
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", "Purse: §61,204,551")

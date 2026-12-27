@@ -17,7 +17,7 @@ import kotlin.io.path.writeText
 /** The HUD in the scene of the look board, and the vanilla HUD again outside SkyBlock. */
 class HudTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (System.getProperty("geode.bench") != null) return
+        if (!isWanted()) return
         // The size of the look board, so the two can lie on top of each other.
         context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
@@ -171,15 +171,6 @@ class HudTest : FabricClientGameTest {
         val file = dataDir.resolve("unknown.json")
         waitFor(context) { runCatching { "Odd new thing" in file.readText() }.getOrDefault(false) }
         check("Brand new event" in file.readText() && "m123AB" !in file.readText())
-    }
-
-    private fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
-        repeat(50) {
-            context.waitTick()
-            if (context.computeOnClient<Boolean, RuntimeException> { done() }) return
-            Thread.sleep(100)
-        }
-        error("nothing changed in 5 seconds")
     }
 
     private companion object {

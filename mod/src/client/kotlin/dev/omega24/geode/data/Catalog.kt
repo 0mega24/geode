@@ -1,0 +1,246 @@
+package dev.omega24.geode.data
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import dev.omega24.geode.core.log
+import java.nio.file.Path
+import java.util.zip.ZipFile
+
+/** What a SkyBlock item is. [nbt] is in the old format of the data and is only read when a stack is made. */
+class SkyItem(
+    val id: String,
+    val name: String,
+    val lore: List<String>,
+    val vanilla: String,
+    val damage: Int,
+    val nbt: String,
+) {
+    /** Mobs and people stand in the data as items too. */
+    val isBeing = BEINGS.any(id::endsWith)
+
+    private companion object {
+        val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
+    }
+}
+
+/** An item and how many of it. [note] stands in its tooltip, such as the chance of a drop. */
+data class Amount(val id: String, val count: Long = 1, val note: String = "")
+
+class Recipe(
+    val kind: Kind,
+    /** For crafting always nine, row by row. */
+    val inputs: List<Amount?>,
+    val outputs: List<Amount>,
+    val title: String = "",
+    val note: String = "",
+    /** Who sells or changes it. Looking at this one's uses also finds the recipe. */
+    val by: String? = null,
+) {
+    enum class Kind { CRAFTING, FORGE, SHOP, KAT, DROPS }
+}
+
+/** All items and recipes of the NotEnoughUpdates data, which its community keeps up to date (MIT licence). */
+class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<String>>, recipes: List<Recipe>) {
+    private val made = HashMap<String, MutableList<Recipe>>()
+    private val used = HashMap<String, MutableList<Recipe>>()
+    private val shards = items.values
+        .filter { it.id.startsWith("ATTRIBUTE_SHARD_") }
+        .associate { it.name.replace(CODES, "") to it.id }
+
+    init {
+        for (recipe in recipes) {
+            recipe.outputs
+                .map { it.id }
+                .distinct()
+                .forEach { made.getOrPut(it, ::mutableListOf).add(recipe) }
+            (recipe.inputs.mapNotNull { it?.id } + listOfNotNull(recipe.by)).distinct().forEach {
+                used.getOrPut(it, ::mutableListOf).add(recipe)
+            }
+        }
+    }
+
+    fun recipesFor(id: String): List<Recipe> = made[id].orEmpty()
+
+    fun usesOf(id: String): List<Recipe> = used[id].orEmpty()
+
+    /** Shards in a menu do not say which one they are, only their name does. */
+    fun shard(name: String) = shards[name.replace(CODES, "").trim()]
+
+    companion object {
+        const val COINS = "SKYBLOCK_COIN"
+        private val CODES = Regex("§.")
+        private val GRID = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
+        private val PLACEHOLDER = Regex("""\{(\w+)}""")
+        private val PET_TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
+
+        /** Reads the zip as it comes from GitHub. Nothing is unpacked to the disk. */
+        fun read(file: Path): Catalog =
+            ZipFile(file.toFile()).use { zip ->
+                val items = LinkedHashMap<String, SkyItem>()
+                val recipes = mutableListOf<Recipe>()
+                val files = zip.entries().asSequence().associateBy { it.name.substringAfter('/') }
+
+                fun json(path: String) =
+                    files[path]?.let {
+                        zip
+                            .getInputStream(it)
+                            .bufferedReader()
+                            .use(JsonParser::parseReader)
+                            .asJsonObject
+                    }
+                val pets = json("constants/petnums.json") ?: JsonObject()
+                for (path in files.keys) {
+                    if (!path.startsWith("items/") || !path.endsWith(".json")) continue
+                    // One item in a form that we do not know must not cost all the others.
+                    try {
+                        val item = json(path)!!
+                        val read = item(item, pets)
+                        items[read.id] = read
+                        recipes += recipes(item, read)
+                    } catch (e: RuntimeException) {
+                        log.warn("The item {} could not be read: {}", path, e.toString())
+                    }
+                }
+                val groups = json("constants/parents.json")?.entrySet().orEmpty().associate { (parent, children) ->
+                    parent to children.asJsonArray.map { it.asString }
+                }
+                Catalog(items, groups, recipes)
+            }
+
+        private fun JsonObject.text(key: String) = get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asString.orEmpty()
+
+        private fun JsonObject.list(key: String) = getAsJsonArray(key)?.toList().orEmpty()
+
+        private fun JsonObject.number(key: String) = get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asLong ?: 0
+
+        private fun item(json: JsonObject, pets: JsonObject): SkyItem {
+            val id = json.text("internalname")
+            val numbers = petNumbers(id, pets)
+
+            fun fill(line: String) =
+                if ('{' in line) line.replace(PLACEHOLDER) { numbers[it.groupValues[1]] ?: it.value } else line
+            return SkyItem(
+                id,
+                fill(json.text("displayname")),
+                json.list("lore").map { fill(it.asString) },
+                json.text("itemid"),
+                json.number("damage").toInt(),
+                json.text("nbttag"),
+            )
+        }
+
+        /** The data keeps the numbers of a pet apart from its text; the best level is what you want to see. */
+        private fun petNumbers(id: String, pets: JsonObject): Map<String, String> {
+            val tier = PET_TIERS.getOrNull(id.substringAfter(';', "").toIntOrNull() ?: -1) ?: return emptyMap()
+            val levels = pets.getAsJsonObject(id.substringBefore(';'))?.getAsJsonObject(tier) ?: return emptyMap()
+            val best = levels.keySet().mapNotNull(String::toIntOrNull).maxOrNull() ?: return emptyMap()
+            val numbers = levels.getAsJsonObject("$best") ?: return emptyMap()
+
+            fun show(value: JsonElement) = value.asBigDecimal.stripTrailingZeros().toPlainString()
+            return numbers
+                .getAsJsonObject("statNums")
+                ?.entrySet()
+                .orEmpty()
+                .associate { it.key to show(it.value) } +
+                numbers.list("otherNums").mapIndexed { i, value -> "$i" to show(value) } + ("LVL" to "$best")
+        }
+
+        private fun recipes(json: JsonObject, item: SkyItem): List<Recipe> {
+            val all = json.list("recipes").map { it.asJsonObject } + listOfNotNull(json.getAsJsonObject("recipe"))
+            return all.mapNotNull { recipe(it, item, json.text("crafttext")) }
+        }
+
+        private fun recipe(json: JsonObject, item: SkyItem, needs: String): Recipe? {
+            val made = Amount(
+                json.text("overrideOutputId").ifEmpty { item.id },
+                json.number("count").coerceAtLeast(1),
+            )
+            return when (json.text("type")) {
+                "", "crafting" -> {
+                    val grid = GRID.map { amount(json.text(it)) }
+                    if (grid.all { it == null }) {
+                        null
+                    } else {
+                        Recipe(
+                            Recipe.Kind.CRAFTING,
+                            grid,
+                            listOf(made),
+                            note = needs,
+                        )
+                    }
+                }
+
+                "forge" -> {
+                    val inputs = json.list("inputs").map { amount(it.asString) }
+                    val note =
+                        listOf(time(json.number("duration")), needs).filter(String::isNotEmpty).joinToString("  ")
+                    Recipe(Recipe.Kind.FORGE, inputs, listOf(made), note = note)
+                }
+
+                "npc_shop" -> {
+                    val result = amount(json.text("result")) ?: return null
+                    val cost = json.list("cost").map { amount(it.asString) }
+                    Recipe(Recipe.Kind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
+                }
+
+                "trade" -> {
+                    val result = amount(json.text("result")) ?: return null
+                    val cost = listOf(amount(json.text("cost")))
+                    Recipe(Recipe.Kind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
+                }
+
+                "katgrade" -> {
+                    val output = amount(json.text("output")) ?: return null
+                    val coins = Amount(COINS, json.number("coins"))
+                    val inputs = listOf(amount(json.text("input"))) + json.list("items").map { amount(it.asString) }
+                    val note = listOf(time(json.number("time")), coins(listOf(coins))).filter(String::isNotEmpty)
+                    Recipe(Recipe.Kind.KAT, inputs + coins, listOf(output), note = note.joinToString("  "))
+                }
+
+                "drops" -> {
+                    val drops = json.list("drops").mapNotNull { drop ->
+                        if (drop.isJsonPrimitive) return@mapNotNull amount(drop.asString)
+                        val it = drop.asJsonObject
+                        val chance = it.text("chance").let { c -> if (c.isEmpty()) c else "§7Chance: §a$c" }
+                        val notes = listOf(chance) + it.list("extra").map(JsonElement::getAsString)
+                        amount(it.text("id"))?.copy(note = notes.filter(String::isNotEmpty).joinToString("\n"))
+                    }
+                    Recipe(Recipe.Kind.DROPS, listOf(Amount(item.id)), drops, json.text("name"), gains(json))
+                }
+
+                else -> {
+                    null
+                }
+            }
+        }
+
+        /** A slot has no room for a price, so it stands below in words. */
+        private fun coins(cost: List<Amount?>): String {
+            val sum = cost.filterNotNull().filter { it.id == COINS }.sumOf { it.count }
+            return if (sum > 0) "%,d coins".format(sum) else ""
+        }
+
+        private fun gains(json: JsonObject) =
+            listOf("level" to "level", "coins" to "coins", "combat_xp" to "Combat XP", "fishing_xp" to "Fishing XP")
+                .filter { json.number(it.first) > 0 }
+                .joinToString("  ") { (key, name) ->
+                    val number = "%,d".format(json.number(key))
+                    if (key == "level") "$name $number" else "$number $name"
+                }
+
+        /** Such as `VINESAP:2`; the number may have a fraction, and may be missing. */
+        fun amount(text: String): Amount? {
+            if (text.isEmpty()) return null
+            val count = text.substringAfterLast(':', "").toDoubleOrNull() ?: return Amount(text)
+            return Amount(text.substringBeforeLast(':'), count.toLong().coerceAtLeast(1))
+        }
+
+        fun time(seconds: Long): String {
+            if (seconds <= 0) return ""
+            val parts = listOf("d" to seconds / 86_400, "h" to seconds / 3600 % 24, "m" to seconds / 60 % 60) +
+                ("s" to seconds % 60)
+            return parts.filter { it.second > 0 }.joinToString(" ") { "${it.second}${it.first}" }
+        }
+    }
+}

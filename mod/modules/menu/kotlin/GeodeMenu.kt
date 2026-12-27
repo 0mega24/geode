@@ -50,20 +50,32 @@ abstract class Plan(protected val screen: GeodeMenu) {
     open val tip: ItemStack? get() = null
 }
 
-/** Every slot where it was. */
+/** Every slot where it was, but for the way back and the pages. */
 private class Plain(screen: GeodeMenu) : Plan(screen) {
+    override val buttons = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
+    override val own =
+        if (screen.isEditing) Own(ItemStack(Items.WRITABLE_BOOK), "As cards") { screen.edit(false) } else null
+
+    /** The last row of the chest often has nothing else; then what is yours moves up. */
+    private val spare =
+        ((screen.size - 9) until screen.size).let { row ->
+            if (row.any { it in buttons } && row.all { it in buttons || screen.isHidden(it) }) 18 else 0
+        }
     override val width = 176
-    override val height = 114 + screen.menu.rowCount * 18
+    override val height = 114 + screen.menu.rowCount * 18 - spare
 
-    override fun place(move: (Int, Int, Int) -> Unit) =
-        screen.places.forEachIndexed { i, (x, y) -> if (!screen.isHidden(i)) move(i, x, y) }
-
-    override val own get() = if (screen.isEditing) Own(ItemStack(Items.ARMOR_STAND), "Cards") { screen.edit(false) } else null
+    override fun place(move: (Int, Int, Int) -> Unit) = screen.places.forEachIndexed { i, (x, y) ->
+        if (!screen.isHidden(i) && i !in buttons) move(i, x, if (i < screen.size) y else y - spare)
+    }
 
     override fun Canvas.draw() {
         back(width, height)
         text(screen.name, 8, 6)
         for (slot in screen.menu.slots) if (slot.x >= 0) cell(slot.x, slot.y)
+    }
+
+    private companion object {
+        val NAVIGATION = Regex("""\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\W*""")
     }
 }
 

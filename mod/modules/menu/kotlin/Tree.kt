@@ -61,7 +61,7 @@ class Tree private constructor(
     private val shown = if (hasAll) all else all.filter { it in rows }
     override val buttons = listOf(BACK, UP, DOWN) +
         (FOOT until UP + FOOT).filter { it != BACK && it != HEAD && screen.stack(it).plainName != "Close" }
-    override val own = Own(ItemStack(Items.CHEST), "As a chest") { screen.edit(true) }
+    override val own = Own(ItemStack(Items.WRITABLE_BOOK), "As a chest") { screen.edit(true) }
     private val cells = shown.flatMapIndexed { line, tier ->
         val items = rows[tier]?.let { row -> List(1 + COLUMNS) { screen.stack(row * 9 + it) } } ?: known[tier].orEmpty()
         items.mapIndexedNotNull { column, stack ->

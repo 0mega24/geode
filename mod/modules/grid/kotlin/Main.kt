@@ -17,6 +17,7 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
+import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.mark
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
@@ -87,8 +88,8 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         }
         (backs ?: backs().also { backs = it }).draw(graphics)
         if (frame.value < 0) frame.value = selected.toFloat()
-        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1) - 1, 3f * (SLOT_HEIGHT + 1) - 1) {
-            tile(SLOT_WIDTH + 2, SLOT_HEIGHT + 2, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
+        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1), 3f * (SLOT_HEIGHT + 1)) {
+            light(0, 0, SLOT_WIDTH, SLOT_HEIGHT)
         }
         for (index in 0 until 36) {
             if (index != selected) item(player, index, cell(index))

@@ -8,11 +8,11 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SlotView
 import dev.omega24.geode.game.State
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.spot
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
@@ -75,27 +75,13 @@ class Main : Module() {
         val (x, y) = view.slot.x - view.pad to view.slot.y - view.pad
         val size = 16 + 2 * view.pad
         when (state) {
-            State.CLAIM -> view.graphics.frame(x, y, size, Theme.coins, 0x40)
-            State.CHOSEN -> view.graphics.frame(x, y, size, Theme.aqua, 0x28)
-            State.DONE -> tick(view.graphics, x + 1, y + size - 7)
-            State.NEW -> view.graphics.spot(x + size - 5, y, 5, 5, Theme.title)
+            State.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title)
             State.LOCKED -> view.graphics.fill(x, y, x + size, y + size, DIM)
-        }
-    }
-
-    private fun tick(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
-        for (i in TICK.indices) {
-            // A dark edge first, so it can be seen on any item.
-            graphics.fill(x + i, y + TICK[i] - 1, x + i + 1, y + TICK[i] + 3, SHADE)
-            graphics.fill(x + i, y + TICK[i], x + i + 1, y + TICK[i] + 2, Theme.green)
+            else -> Parts.color(state)?.let { view.graphics.frame(x, y, size, it, Parts.BREATH) }
         }
     }
 
     private companion object {
-        const val DIM = 0x90101014.toInt()
-        const val SHADE = 0xB0000000.toInt()
-
-        /** How far down each column of the tick starts. */
-        val TICK = intArrayOf(2, 3, 4, 3, 2, 1, 0)
+        const val DIM = 0x70101014
     }
 }

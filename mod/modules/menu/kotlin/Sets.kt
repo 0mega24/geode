@@ -6,9 +6,12 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.row
 import net.minecraft.client.Minecraft
-import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 
 /**
  * The wardrobe: you in each set, and a click on it wears it. Pages that you have seen stand below; a click there turns
@@ -29,9 +32,10 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             .filterValues { items -> items.any { !it.isEmpty } }
             .plus(page to outfits.pages(kind).getOrDefault(page, List(Outfits.SLOTS) { ItemStack.EMPTY }))
             .toSortedMap()
-        private val footer = Footer(screen, listOf(BEFORE, BACK, NEXT), "Edit") { screen.edit(true) }
+        override val buttons = listOf(BACK, BEFORE, NEXT)
+        override val own = Own(ItemStack(Items.WRITABLE_BOOK), "Change what is in them") { screen.edit(true) }
         private val cardWidth = ((screen.width - 2 * SIDE - 2 * PAD + GAP) / COLUMNS - GAP).coerceAtMost(WIDE)
-        private val room = screen.height - 2 * Hud.STRIP_HEIGHT - TOP - PAD - Footer.HEIGHT
+        private val room = screen.height - 2 * Hud.STRIP_HEIGHT - TOP - PAD
         private val shown = if (room / pages.size >= LOW) pages else pages.filterKeys { it == page }
         private val cardHeight =
             (room / shown.size - GAP).coerceAtMost(if (kind == Outfits.ARMOR) HIGH else 4 * 18 + 16)
@@ -49,43 +53,33 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         override val isWhole get() = true
         override val tip get() = pointed?.takeIf { screen.style.hasTips() } ?: ItemStack.EMPTY
         override val width = 2 * PAD + COLUMNS * (cardWidth + GAP) - GAP
-        override val height = TOP + shown.size * (cardHeight + GAP) + Footer.HEIGHT + PAD
+        override val height = TOP + shown.size * (cardHeight + GAP) + PAD
 
         override fun place(move: (Int, Int, Int) -> Unit) {
             for (card in cards.filter { it.isHere }) {
                 tiles += card.tile
                 move(STATUS + card.column, card.tile.x, card.tile.y)
             }
-            footer.place(PAD, height - PAD - Footer.HEIGHT + 2, width - 2 * PAD, tiles, move)
         }
 
         override fun Canvas.draw() {
             pointed = null
-            tile(width, height, Theme.panel)
+            back(width, height)
             text(if (kind == Outfits.ARMOR) "Wardrobe" else kind, PAD, PAD)
             cards.forEach { draw(it) }
             pointed?.let { textRight(it.hoverName, width - PAD, PAD) }
-            with(footer) { draw() }
         }
 
         private fun Canvas.draw(card: Card) {
             val (x, y) = card.tile.x to card.tile.y
             val isOver = screen.isOver(card.tile)
-            val isWorn = card.state == State.CHOSEN
-            val edge = if (isOver) {
-                Theme.selectedTop
-            } else if (isWorn) {
-                Theme.aqua
-            } else {
-                Theme.cardEdge
-            }
             at(x.toFloat(), y.toFloat()) {
-                tile(cardWidth, cardHeight, if (isWorn) ARGB.color(0x28, Theme.aqua) else Theme.slot, edge, cut = 1)
+                row(cardWidth, cardHeight, isOver, card.state?.takeIf { it == State.CHOSEN })
                 val number = "${(card.page - 1) * COLUMNS + card.column + 1}"
                 text(number, 4, 4, if (card.isEmpty) Theme.dark else Theme.quiet)
                 val left = (cardWidth - 16) / 2
                 card.pictures.forEachIndexed { i, picture ->
-                    if (!card.isEmpty) spot(left, 13 + i * 18, 16, 16, Theme.selected)
+                    if (!card.isEmpty) cell(left, 13 + i * 18)
                     picture.draw(graphics, card.items[i], left, 13 + i * 18)
                 }
             }

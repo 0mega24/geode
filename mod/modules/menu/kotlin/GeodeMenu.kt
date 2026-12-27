@@ -5,7 +5,9 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.light
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
@@ -28,6 +30,12 @@ class Tile(val iconX: Int, val iconY: Int, val x: Int, val y: Int, val width: In
 abstract class Plan(protected val screen: GeodeMenu) {
     abstract val width: Int
     abstract val height: Int
+
+    /** The slots of the chest that are buttons and not content, such as `Go Back`. They go to the [Rail]. */
+    open val buttons: List<Int> get() = emptyList()
+
+    /** Our own button below them. */
+    open val own: Own? get() = null
     val tiles = mutableListOf<Tile>()
 
     /** Slots that [move] is not called for are out of sight. */
@@ -42,28 +50,34 @@ abstract class Plan(protected val screen: GeodeMenu) {
     open val tip: ItemStack? get() = null
 }
 
-/** Every slot where it was. */
+/** Every slot where it was, but for the way back and the pages. */
 private class Plain(screen: GeodeMenu) : Plan(screen) {
-    override val width = 176
-    override val height = 114 + screen.menu.rowCount * 18
+    override val buttons = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
+    override val own =
+        if (screen.isEditing) Own(ItemStack(Items.WRITABLE_BOOK), "As cards") { screen.edit(false) } else null
 
-    override fun place(move: (Int, Int, Int) -> Unit) =
-        screen.places.forEachIndexed { i, (x, y) -> if (!screen.isHidden(i)) move(i, x, y) }
+    /** The last row of the chest often has nothing else; then what is yours moves up. */
+    private val spare =
+        ((screen.size - 9) until screen.size).let { row ->
+            if (row.any { it in buttons } && row.all { it in buttons || screen.isHidden(it) }) 18 else 0
+        }
+    override val width = 176
+    override val height = 114 + screen.menu.rowCount * 18 - spare
+
+    override fun place(move: (Int, Int, Int) -> Unit) = screen.places.forEachIndexed { i, (x, y) ->
+        if (!screen.isHidden(i) && i !in buttons) move(i, x, if (i < screen.size) y else y - spare)
+    }
 
     override fun Canvas.draw() {
-        tile(width, height, Theme.panel)
+        back(width, height)
         text(screen.name, 8, 6)
-        if (screen.isEditing) {
-            at(-screen.left.toFloat(), -screen.top.toFloat()) {
-                val wide = font.width(CARDS) + 10
-                with(screen) { button(CARDS, left + 169 - wide, top + 3, wide, 13) { edit(false) } }
-            }
-        }
-        for (slot in screen.menu.slots) if (slot.x >= 0) spot(slot.x, slot.y, 16, 16, Theme.selected)
+        for (slot in screen.menu.slots) if (slot.x >= 0) cell(slot.x, slot.y)
+    }
+
+    private companion object {
+        val NAVIGATION = Regex("""\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\W*""")
     }
 }
-
-private const val CARDS = "Cards"
 
 /** A chest menu of the server as a card. Clicks are the game's own and go to the real slots. */
 class GeodeMenu(
@@ -82,6 +96,7 @@ class GeodeMenu(
     val size = menu.container.containerSize
     private val side = Side(style, this)
     private var plan: Plan = Plain(this)
+    private var rail = Rail(this, emptyList(), null, 0)
 
     /** The server takes most clicks back; until then the item hangs on the mouse and the menu has a hole. */
     private var isWaiting = false
@@ -119,7 +134,8 @@ class GeodeMenu(
             } else {
                 null
             },
-        ).firstOrNull { it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
+        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
+        rail = rail(plan)
         side.changed()
         arrange()
     }
@@ -134,14 +150,17 @@ class GeodeMenu(
         if (isWaiting && menu.carried.isEmpty) changed()
     }
 
+    private fun rail(plan: Plan) = Rail(this, plan.buttons, plan.own, plan.height)
+
     private fun arrange() {
         plan.tiles.clear()
         menu.slots.indices.forEach { move(it, AWAY, AWAY) }
         plan.place(::move)
+        rail.place(plan.tiles, ::move)
         val sizes = (this as AbstractContainerScreen<*>) as MenuSizeAccessor
         sizes.`geode$width`(plan.width)
         sizes.`geode$height`(plan.height)
-        leftPos = (width - plan.width) / 2
+        leftPos = maxOf((width - plan.width) / 2, EDGE + rail.width)
         topPos = (height - plan.height) / 2
     }
 
@@ -161,14 +180,18 @@ class GeodeMenu(
         extractTransparentBackground(graphics)
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
-            canvas.at(leftPos.toFloat(), topPos.toFloat()) { with(plan) { canvas.draw() } }
-            with(side) { canvas.draw(leftPos, topPos, hoveredSlot?.item) }
+            canvas.at(leftPos.toFloat(), topPos.toFloat()) {
+                with(plan) { canvas.draw() }
+                with(rail) { canvas.draw() }
+            }
+            with(side) { canvas.draw(leftPos - rail.width, topPos, hoveredSlot?.item) }
         }
     }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        if (rail.tip(graphics, mouseX, mouseY)) return
         val tip = plan.tip
         if (tip == null) {
             // Beside a list, so that it does not lie on the next rows.
@@ -180,7 +203,7 @@ class GeodeMenu(
 
     fun drawSlots(graphics: GuiGraphicsExtractor, slots: List<Int>) {
         for (slot in slots.map(menu.slots::get)) {
-            if (slot === hoveredSlot) Canvas(graphics, font, 1, 0f).chosen(slot, 0)
+            if (slot === hoveredSlot) Canvas(graphics, font, 1, 0f).light(slot.x, slot.y)
             extractSlot(graphics, slot, mouseX, mouseY)
         }
     }
@@ -189,7 +212,7 @@ class GeodeMenu(
         if (plan.isWhole) return
         for (slot in menu.slots) if (slot.x >= 0) extractSlot(graphics, slot, mouseX, mouseY)
         val slot = hoveredSlot ?: return
-        if (tile(slot.x, slot.y) == null) Canvas(graphics, font, 1, 0f).chosen(slot, 0)
+        if (tile(slot.x, slot.y) == null) Canvas(graphics, font, 1, 0f).light(slot.x, slot.y)
     }
 
     private fun tile(x: Int, y: Int) = plan.tiles.firstOrNull { it.iconX == x && it.iconY == y }
@@ -203,6 +226,10 @@ class GeodeMenu(
             y >= topPos + tile.y &&
             y < topPos + tile.y + tile.height
     }
+
+    /** A click beside the card drops what you hold, but not one on the rail. */
+    override fun hasClickedOutside(x: Double, y: Double, left: Int, top: Int) =
+        !rail.isOver() && super.hasClickedOutside(x, y, left, top)
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
         (event.button() == 1 && clicks.click(event.x().toInt(), event.y().toInt())) ||
@@ -220,10 +247,4 @@ class GeodeMenu(
 
         fun isFiller(stack: ItemStack) = stack.item in PANES && stack.plainName.isBlank() && stack.lore.isEmpty()
     }
-}
-
-/** The light on the slot under the mouse, as in the grid on the HUD. */
-fun Canvas.chosen(slot: Slot, pad: Int) = at(slot.x - pad - 1f, slot.y - pad - 1f) {
-    val size = 18 + 2 * pad
-    tile(size, size, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1)
 }

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
@@ -8,9 +9,14 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.key
+import dev.omega24.geode.hud.row
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
 
 /**
@@ -51,11 +57,11 @@ class Tree private constructor(
     private val hasNames = screen.style.hasNames() && sky / COLUMNS - GAP >= NAMED
     private val cellWidth = if (hasNames) NAMED else SMALL
     private val all = (tiers downTo 1).toList()
-    private val hasAll = TOP + all.size * (CELL + GAP) + Footer.HEIGHT + PAD <= screen.height - 2 * Hud.STRIP_HEIGHT
+    private val hasAll = TOP + all.size * (CELL + GAP) + PAD <= screen.height - 2 * Hud.STRIP_HEIGHT
     private val shown = if (hasAll) all else all.filter { it in rows }
-    private val buttons = listOf(BACK, UP, DOWN) +
+    override val buttons = listOf(BACK, UP, DOWN) +
         (FOOT until UP + FOOT).filter { it != BACK && it != HEAD && screen.stack(it).plainName != "Close" }
-    private val footer = Footer(screen, buttons, "Chest", if (hasNames) screen.name else null) { screen.edit(true) }
+    override val own = Own(ItemStack(Items.WRITABLE_BOOK), "As a chest") { screen.edit(true) }
     private val cells = shown.flatMapIndexed { line, tier ->
         val items = rows[tier]?.let { row -> List(1 + COLUMNS) { screen.stack(row * 9 + it) } } ?: known[tier].orEmpty()
         items.mapIndexedNotNull { column, stack ->
@@ -73,7 +79,7 @@ class Tree private constructor(
 
     override val isWhole get() = true
     override val width = 2 * PAD + LEFT + COLUMNS * (cellWidth + GAP) - GAP
-    override val height = TOP + shown.size * (CELL + GAP) + Footer.HEIGHT + PAD
+    override val height = TOP + shown.size * (CELL + GAP) + PAD
     override val tip: ItemStack? get() {
         val cell = pointed ?: return null
         told?.takeIf { it.first === cell }?.let { return it.second }
@@ -86,7 +92,6 @@ class Tree private constructor(
             move(rows.getValue(cell.tier) * 9 + cell.column, cell.tile.x, cell.tile.y)
         }
         move(HEAD, PAD, 3)
-        footer.place(PAD, height - PAD - Footer.HEIGHT + 2, width - 2 * PAD, tiles, move)
     }
 
     /** The text of the perk, and what the way to its last level costs. */
@@ -112,7 +117,7 @@ class Tree private constructor(
 
     override fun Canvas.draw() {
         pointed = null
-        tile(width, height, Theme.panel)
+        back(width, height)
         val slot = screen.menu.slots[HEAD]
         screen.drawSlots(graphics, listOf(slot.index))
         var right = width - PAD
@@ -139,18 +144,13 @@ class Tree private constructor(
             text("Tier $tier: click to look at it once", PAD + LEFT, y + 8, Theme.dark)
             go(tier, PAD, y, width - 2 * PAD)
         }
-        with(footer) { draw() }
     }
 
     private fun Canvas.draw(cell: Cell) {
         val (perk, tile) = cell.perk to cell.tile
         val isOver = screen.isOver(tile)
         if (isOver) pointed = cell
-        val edge = when {
-            isOver -> Theme.selectedTop
-            perk.isReady && coins.any { it.key.startsWith("Token") && it.value > 0 } -> Theme.coins
-            else -> Theme.cardEdge
-        }
+        val state = State.CLAIM.takeIf { perk.isReady && coins.any { it.key.startsWith("Token") && it.value > 0 } }
         val ink = when {
             perk.isOff -> Theme.red
             perk.isLocked -> Theme.dark
@@ -158,7 +158,7 @@ class Tree private constructor(
             else -> Theme.text
         }
         at(tile.x.toFloat(), tile.y.toFloat()) {
-            tile(tile.width, CELL, Theme.slot, edge, cut = 1)
+            row(tile.width, CELL, isOver, state)
             if (perk.isTier) {
                 val number = perk.name.removePrefix("Tier ")
                 // The colour of the glass tells whether you have the tier.
@@ -199,7 +199,7 @@ class Tree private constructor(
         private const val COLUMNS = 7
         private const val CELL = 24
         private const val SMALL = 30
-        private const val NAMED = 82
+        private const val NAMED = 80
         private const val TEXT = 23
         private const val ROWS = 5
         private const val UP = 8

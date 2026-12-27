@@ -13,6 +13,10 @@ import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.light
+import dev.omega24.geode.hud.row
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
@@ -122,7 +126,7 @@ class Bag(
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {
-                if (isLight) canvas.light() else canvas.dark()
+                if (isLight) canvas.vanilla() else canvas.dark()
                 canvas.equipment()
                 canvas.stats()
                 canvas.pins()
@@ -157,7 +161,7 @@ class Bag(
         256,
     )
 
-    private fun Canvas.light() {
+    private fun Canvas.vanilla() {
         picture(0, 0, 0, 0, imageWidth, SLOTS - 4)
         // An empty part of the same picture, as often as it takes, and then its lower edge.
         for (y in SLOTS - 4 until imageHeight - 4 step 4) picture(0, y, 0, 79, imageWidth, 4)
@@ -170,11 +174,11 @@ class Bag(
     }
 
     private fun Canvas.dark() {
-        tile(imageWidth, imageHeight, Theme.panel)
+        back(imageWidth, imageHeight)
         at(25f, 7f) { tile(51, 72, Theme.meter, Theme.cardEdge, cut = 1) }
-        for (slot in menu.slots) if (slot.x >= 0) spot(slot.x, slot.y, 16, 16, Theme.selected)
-        for (i in 0 until 4) spot(EQUIPMENT, 8 + i * 18, 16, 16, Theme.selected)
-        for (pin in below.pins) spot(pin.x, pin.y, 16, 16, Theme.slot)
+        for (slot in menu.slots) if (slot.x >= 0) cell(slot.x, slot.y)
+        for (i in 0 until 4) cell(EQUIPMENT, 8 + i * 18)
+        for (pin in below.pins) cell(pin.x, pin.y)
     }
 
     private fun Canvas.equipment() {
@@ -185,7 +189,7 @@ class Bag(
                 worn[i].draw(graphics, stack, EQUIPMENT, y)
                 if (isOver) graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
             }
-            if (isOver) light(EQUIPMENT, y)
+            if (isOver) shine(EQUIPMENT, y)
         }
     }
 
@@ -196,8 +200,8 @@ class Bag(
         val isOver = over(leftPos + STATS, topPos + 7, STAT_WIDTH, STAT_HEIGHT)
         at(STATS.toFloat(), 7f) {
             // The colours of the text need the dark, also on the picture of the game.
-            val edge = if (isOver) Theme.selectedTop else Theme.cardEdge
-            tile(STAT_WIDTH, STAT_HEIGHT, if (isLight) BLACK else Theme.slot, edge, cut = 1)
+            if (isLight) tile(STAT_WIDTH, STAT_HEIGHT, BLACK, cut = 1)
+            row(STAT_WIDTH, STAT_HEIGHT, isOver)
             at(3f, 4f, small) { stats.draw(this, 0, 0) }
             pet?.let { rows ->
                 fill(3, split, STAT_WIDTH - 6, 1, Theme.cardEdge)
@@ -215,7 +219,7 @@ class Bag(
             val isOver = over(leftPos + pin.x, topPos + pin.y, 16, 16)
             pin.picture.draw(graphics, pin.stack, pin.x, pin.y)
             if (isOver) {
-                light(pin.x, pin.y)
+                shine(pin.x, pin.y)
                 graphics.setTooltipForNextFrame(font, pin.name, mouseX, mouseY)
             }
             spot(leftPos + pin.x, topPos + pin.y, 16, 16) { Chats.send("/warp ${pin.warp.word}") }
@@ -232,10 +236,10 @@ class Bag(
         }
     }
 
-    private fun Canvas.light(x: Int, y: Int) = if (isLight) {
+    private fun Canvas.shine(x: Int, y: Int) = if (isLight) {
         fill(x, y, 16, 16, LIGHT)
     } else {
-        at(x - 1f, y - 1f) { tile(18, 18, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1) }
+        light(x, y)
     }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
@@ -244,7 +248,7 @@ class Bag(
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         for (slot in menu.slots) if (slot.x >= 0) extractSlot(graphics, slot, mouseX, mouseY)
-        hoveredSlot?.let { Canvas(graphics, font, 1, 0f).light(it.x, it.y) }
+        hoveredSlot?.let { Canvas(graphics, font, 1, 0f).shine(it.x, it.y) }
     }
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =

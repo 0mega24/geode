@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.key
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
@@ -30,13 +31,7 @@ interface Clickable {
     ) {
         val bright = chosen || over(x, y, width, height)
         at(x.toFloat(), y.toFloat()) {
-            tile(
-                width,
-                height,
-                if (chosen) Theme.cardEdge else Theme.slot,
-                if (bright) Theme.selectedTop else Theme.cardEdge,
-                cut = 1,
-            )
+            key(width, height, bright)
             text(text, (width - font.width(text) + 1) / 2, (height - 8) / 2, if (bright) Theme.text else Theme.quiet)
         }
         spot(x, y, width, height, click)

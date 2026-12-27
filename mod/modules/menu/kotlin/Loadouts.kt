@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -7,8 +8,12 @@ import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
-import net.minecraft.util.ARGB
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.key
+import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 
 /** What the text of a loadout says: `Helmet: Wise Yog Helmet ✦`, and `None` for what it leaves as it is. */
 class Loadout(lore: List<String>) {
@@ -53,9 +58,10 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
     private val all = PLACES.filter { !screen.stack(it).isEmpty }.map { Card(it, outfits) }
     private val cards = all.filter { !it.loadout.isEmpty }
     private val empty = all.filter { it.loadout.isEmpty }
-    private val columns = ((screen.width - 12 - 2 * PAD - OWN) / (CARD + GAP)).coerceIn(1, 5)
+    private val columns = ((screen.width - 30 - 2 * PAD - OWN) / (CARD + GAP)).coerceIn(1, 5)
     private val rows = maxOf(1, (cards.size + columns - 1) / columns)
-    private val footer = Footer(screen, listOf(BEFORE, BACK, NEXT), "Edit") { screen.edit(true) }
+    override val buttons = listOf(BACK, BEFORE, NEXT)
+    override val own = Own(ItemStack(Items.WRITABLE_BOOK), "Change what is in them") { screen.edit(true) }
     private var pointed: ItemStack? = null
 
     override val isWhole get() = true
@@ -69,16 +75,15 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
         ItemStack.EMPTY
     }
     override val width = 2 * PAD + OWN + maxOf(minOf(cards.size, columns) * (CARD + GAP), empty.size * 18 + 40) - GAP
-    override val height = TOP + maxOf(rows * (HIGH + GAP), OWN_HEIGHT) + SMALL + Footer.HEIGHT + PAD
+    override val height = TOP + maxOf(rows * (HIGH + GAP), OWN_HEIGHT) + PAD + if (empty.isEmpty()) 0 else SMALL
 
     override fun place(move: (Int, Int, Int) -> Unit) {
         for (slot in WORN) move(slot, PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
         cards.forEachIndexed { i, card ->
             card.put(PAD + OWN + i % columns * (CARD + GAP), TOP + i / columns * (HIGH + GAP), CARD, HIGH, move)
         }
-        val y = height - PAD - Footer.HEIGHT - SMALL + 2
+        val y = height - PAD - 16
         empty.forEachIndexed { i, card -> card.put(PAD + OWN + 38 + i * 18, y, 16, 16, move) }
-        footer.place(PAD, height - PAD - Footer.HEIGHT + 2, width - 2 * PAD, tiles, move)
     }
 
     private fun Card.put(x: Int, y: Int, width: Int, height: Int, move: (Int, Int, Int) -> Unit) {
@@ -89,49 +94,40 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits) : Plan(s
 
     override fun Canvas.draw() {
         pointed = null
-        tile(width, height, Theme.panel)
+        back(width, height)
         text("Loadouts", PAD, PAD)
-        for (slot in WORN) spot(PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18, 16, 16, Theme.selected)
+        for (slot in WORN) cell(PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
         screen.drawSlots(graphics, WORN)
         cards.forEach { draw(it) }
         if (cards.any { screen.isOver(it.tile) }) {
             textRight(pointed?.hoverName ?: HINT, width - PAD, PAD)
         }
-        if (empty.isEmpty()) return with(footer) { draw() }
+        if (empty.isEmpty()) return
         text("Empty", PAD + OWN, empty[0].tile.y + 4, Theme.quiet)
         for (card in empty) {
             val isOver = screen.isOver(card.tile)
             at(card.tile.x.toFloat(), card.tile.y.toFloat()) {
-                tile(16, 16, Theme.slot, if (isOver) Theme.selectedTop else Theme.cardEdge, cut = 1)
+                key(16, 16, isOver)
                 val number = "${PLACES.indexOf(card.slot) + 1}"
                 text(number, (17 - font.width(number)) / 2, 4, Theme.quiet)
             }
         }
-        with(footer) { draw() }
     }
 
     private fun Canvas.draw(card: Card) {
         val isOver = screen.isOver(card.tile)
-        val isWorn = card.loadout.isWorn
         val (x, y) = card.tile.x to card.tile.y
-        val edge = if (isOver) {
-            Theme.selectedTop
-        } else if (isWorn) {
-            Theme.aqua
-        } else {
-            Theme.cardEdge
-        }
         at(x.toFloat(), y.toFloat()) {
-            tile(CARD, HIGH, if (isWorn) ARGB.color(0x28, Theme.aqua) else Theme.slot, edge, cut = 1)
+            row(CARD, HIGH, isOver, State.CHOSEN.takeIf { card.loadout.isWorn })
             card.name.draw(this, 4, 4)
             card.pictures.forEachIndexed { i, picture ->
-                spot(CARD - 20, 16 + i * 18, 16, 16, Theme.selected)
+                cell(CARD - 20, 16 + i * 18)
                 picture.draw(graphics, card.beside[i], CARD - 20, 16 + i * 18)
             }
-            spot(4, 16, 16, 16, Theme.selected)
+            cell(4, 16)
             card.petPicture.draw(graphics, card.pet, 4, 16)
             card.otherPictures.forEachIndexed { i, picture ->
-                spot(4, 34 + i * 18, 16, 16, Theme.selected)
+                cell(4, 34 + i * 18)
                 picture.draw(graphics, card.others[i], 4, 34 + i * 18)
             }
         }

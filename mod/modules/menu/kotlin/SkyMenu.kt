@@ -6,13 +6,14 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.back
+import dev.omega24.geode.hud.row
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
@@ -62,7 +63,7 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
         val picture = ItemPicture()
     }
 
-    private val others = (0 until screen.size).filter { slot ->
+    override val buttons = (0 until screen.size).filter { slot ->
         val stack = screen.stack(slot)
         !stack.isEmpty && slot !in found.values && !GeodeMenu.isFiller(stack) && stack.plainName != "Close"
     }
@@ -81,7 +82,7 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
     }
 
     override val width = 2 * PAD + 3 * PITCH + WIDTH
-    override val height = TOP + 5 * ROW + PAD - 4 + if (others.isEmpty()) 0 else 22
+    override val height = TOP + 5 * ROW + PAD - 4
 
     private fun each(run: (Entry, Tile) -> Unit) = GROUPS.values.forEachIndexed { column, entries ->
         entries.forEachIndexed { row, entry ->
@@ -98,11 +99,10 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
                 move(it, tile.iconX, tile.iconY)
             }
         }
-        others.take(MOST).forEachIndexed { i, slot -> move(slot, PAD + 5 + i * 22, TOP + 5 * ROW + 2) }
     }
 
     override fun Canvas.draw() {
-        tile(width, height, Theme.panel)
+        back(width, height)
         at(PAD.toFloat(), PAD.toFloat(), 2f) { text("SkyBlock", 0, 0) }
         val right = listOfNotNull(level?.let { "§blevel $it" }, profile?.let { "§7$it" }).joinToString("  ")
         textRight(Theme.paint(right), width - PAD, PAD + 5)
@@ -114,18 +114,12 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
         val isMissing = entry.slot.isNotEmpty() && entry.slot !in found
         val isOver = !isMissing && screen.isOver(tile)
         at(tile.x.toFloat(), tile.y.toFloat()) {
-            tile(
-                WIDTH,
-                HEIGHT,
-                if (isOver) Theme.cardEdge else Theme.slot,
-                if (isOver) Theme.selectedTop else Theme.cardEdge,
-                cut = 1,
-            )
+            row(WIDTH, HEIGHT, isOver)
             if (entry.slot.isEmpty()) entry.picture.draw(graphics, entry.icon, 5, 5)
             val note = notes[entry]
             text(entry.title, 25, if (note == null) 9 else 4, if (isMissing) Theme.dark else Theme.text)
             if (note != null) {
-                val scale = max(1, (guiScale * 0.75f).roundToInt()) / guiScale.toFloat()
+                val scale = Parts.small(guiScale)
                 val room = ((WIDTH - 28) / scale).toInt()
                 val line = if (font.width(note) <= room) note.visualOrderText else cut(note, room)
                 at(25f, 15f, scale) { text(line, 0, 0, Theme.quiet) }
@@ -160,7 +154,6 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
         private const val HEIGHT = 26
         private const val PITCH = 114
         private const val ROW = 30
-        private const val MOST = 18
 
         /** With fewer than these the menu is not the one that we know. */
         private const val LEAST = 8

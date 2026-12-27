@@ -54,6 +54,8 @@ Early work. What runs now:
   the last level costs, next to how far your powder goes.
 - **Keys in menus**: `1` to `9` pick a pet, a set or a loadout, the arrows turn the page. `B` on two slots of your
   inventory makes a pair that a shift click swaps.
+- **Rail**: the way back, pages and other buttons of a menu are at its left, so the card has only content.
+  `/geode menu card off` takes the dark card away.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 - **Streamer mode**: names and the lobby are other words in all text on the screen (`/geode privacy on`). Skins stay.

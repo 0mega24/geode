@@ -3,6 +3,7 @@ package dev.omega24.geode.module.keys
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.MenuKey
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -14,13 +15,16 @@ import net.minecraft.world.item.ItemStack
 internal fun Scope.menuKeys(picks: () -> String, pages: () -> String, off: () -> String) {
     Menus.key.listen { press ->
         val list = Rack.entries.firstOrNull { it.title.containsMatchIn(press.menu) } ?: return@listen
-        val items = (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)
+        val screen = Minecraft.getInstance().gui.screen()
+        val items = (screen as? AbstractContainerScreen<*>)
             ?.menu
             ?.slots
             .orEmpty()
             .take(54)
             .map { it.item }
-        val slot = list.slot(press, items, picks().toKeys(), pages().toKeys(), off().toKeys()) ?: return@listen
+        val slot =
+            list.slot(press, items, (screen as? OwnSlots)?.order, picks().toKeys(), pages().toKeys(), off().toKeys())
+                ?: return@listen
         press.isUsed = true
         Menus.click(slot)
     }
@@ -38,6 +42,7 @@ private enum class Rack(val title: Regex, val before: Int, val next: Int, val sl
     fun slot(
         press: MenuKey,
         items: List<ItemStack>,
+        order: List<Int>?,
         picks: List<String>,
         pages: List<String>,
         off: List<String>,
@@ -45,7 +50,7 @@ private enum class Rack(val title: Regex, val before: Int, val next: Int, val sl
         fun isWorn(slot: Int) = items[slot].let { State.of(it.plainName, it.lore) } == State.CHOSEN
         val choices = if (this == PETS) slots.filter { "[Lvl " in items[it].plainName } else slots
         return when (press.key) {
-            in picks -> choices.getOrNull(picks.indexOf(press.key))?.takeUnless(::isWorn)
+            in picks -> (order ?: choices).getOrNull(picks.indexOf(press.key))?.takeUnless(::isWorn)
             in off -> choices.firstOrNull(::isWorn)
             in pages -> (if (press.key == pages.first()) before else next).takeIf { "Page" in items[it].plainName }
             else -> null

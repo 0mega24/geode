@@ -41,6 +41,14 @@ class Outfits {
         }
     }
 
+    /** How many sets have something in them. */
+    fun count(kind: String) = pages(kind).values.sumOf { items ->
+        (0 until COLUMNS).count { column -> (column until items.size step COLUMNS).any { !items[it].isEmpty } }
+    }
+
+    /** How long ago you had it open, or null. */
+    fun age(kind: String) = (file.json[SEEN] as? JsonObject)?.get(kind)?.asLong?.let { System.currentTimeMillis() - it }
+
     fun read(menu: FilledMenu) {
         if (menu.title in Tree.TIERS) {
             val rows = Tree.rows(menu.slots)
@@ -60,6 +68,13 @@ class Outfits {
         // What a loadout wears now is worth keeping when you have changed to another one.
         val all = if (kind == LOADOUTS) merge(old, new) else new
         keep(kind, mapOf(page.toInt() to all))
+        // A menu fills in several steps; a minute is near enough.
+        if ((age(kind) ?: Long.MAX_VALUE) > MINUTE) {
+            file.change {
+                val times = get(SEEN) as? JsonObject ?: JsonObject().also { add(SEEN, it) }
+                times.addProperty(kind, System.currentTimeMillis())
+            }
+        }
     }
 
     private fun keep(kind: String, seen: Map<Int, List<ItemStack>>) {
@@ -111,6 +126,9 @@ class Outfits {
         const val LOADOUTS = "Loadouts"
         private const val PETS = "Pets"
         const val SLOTS = 36
+        private const val COLUMNS = 9
+        private const val SEEN = "seen"
+        private const val MINUTE = 60_000L
         private const val MOST = 80
         val PAGE = Regex("""^\((\d+)/\d+\) (.+)$""")
 

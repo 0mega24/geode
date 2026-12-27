@@ -46,6 +46,21 @@ class Main : Module() {
         )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
+        val view = setting("sets", "Sets and loadouts that show first", "pinned", Kind.Choice(listOf("pinned", "all")))
+        val edit by setting(
+            "edit",
+            "Sets while you change them: one at a time, in columns, as models, or the chest",
+            "one",
+            Kind.Choice(listOf("one", "columns", "models", "chest")),
+        )
+        val pen by switch("pen", "A small + on each set opens it to change, in place of the word Edit", false)
+        val other by setting("otherSets", "Command that leads from armor to equipment and back", "/loadouts", Kind.Text)
+        val pets by setting(
+            "pets",
+            "Pets as a grid, or as a list with the way to the next level",
+            "grid",
+            Kind.Choice(listOf("grid", "list", "chest")),
+        )
         val tips by switch("shift", "Whole text of a set only while you hold Shift")
         val trees by switch("trees", "Heart of the Mountain and of the Forest with all tiers at once")
         val names by switch("names", "Names of the perks beside their pictures")
@@ -83,6 +98,11 @@ class Main : Module() {
             { craft },
             { warps },
             { links },
+            view,
+            { edit },
+            { pen },
+            { other },
+            { pets },
         )
 
         Menus.skin(this, any = true) { menu, inventory, title ->
@@ -131,7 +151,13 @@ class Style(
     val hasCraft: () -> Boolean,
     val warps: () -> String,
     val buttons: () -> String,
+    val view: Setting<String>,
+    val edit: () -> String,
+    val hasPen: () -> Boolean,
+    val otherSets: () -> String,
+    val pets: () -> String,
 ) {
+    val pins = Pins()
     private val withDetails get() = details.value
         .split(',')
         .map(String::trim)

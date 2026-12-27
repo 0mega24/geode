@@ -61,6 +61,13 @@ object Triggers {
                 Weight.SMALL,
             ),
             Trigger(
+                "expresso",
+                "Don Expresso is full",
+                """^\[NPC] Don Expresso: I DON'T FEEL SO GOOD""",
+                "§6Don Expresso §eis full",
+                Weight.SMALL,
+            ),
+            Trigger(
                 "raffle",
                 "The raffle closes",
                 """^RAFFLE CLOSING! in (\d+) seconds""",

@@ -19,12 +19,14 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
     override val page = Page.CHAT
     override val title = "Party and coordinates"
-    override val help = "Coordinates in chat become a waypoint. /geode coords sends yours"
+    override val help = "Coordinates in chat become a waypoint. /geode coords sends yours, /geode ping what you look at"
 
     private class Shared(val point: Waypoint, val until: Long)
 
@@ -35,11 +37,24 @@ class Main : Module() {
         val to by setting("to", "Send it to", "party", Kind.Choice(COMMANDS.keys.toList()))
         val buttons by switch("buttons", "Buttons for !warp, !inv and more", false)
         val way by switch("way", "Show the way to a place from party chat")
+        val ping by setting("ping", "Key that sends the place you look at", "", Kind.Key)
         var shared = emptyList<Shared>()
+        var led: Shared? = null
 
         fun send(): String {
             val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
             return if (Chats.send("/${COMMANDS.getValue(to)} ${Coordinates.write(at)}")) "" else "§cNot sent"
+        }
+
+        /** A far place too, as it is what you see and not what you reach. */
+        fun point(word: String): String {
+            val game = Minecraft.getInstance()
+            val player = game.player ?: return "§cYou are nowhere"
+            val hit = player.pick(FAR, 1f, false) as? BlockHitResult
+            if (hit == null || hit.type == HitResult.Type.MISS) return "§cNothing there within ${FAR.toInt()} blocks"
+            val note = word.ifEmpty { "look here" }
+            val line = "/${COMMANDS.getValue(to)} ${Coordinates.write(hit.blockPos)} $note"
+            return if (Chats.send(line)) "" else "§cNot sent"
         }
 
         fun clear(): String {
@@ -52,11 +67,23 @@ class Main : Module() {
             "sends where you are to the $to chat; clear takes the places from chat away",
             { if (it.isEmpty()) listOf("clear") else emptyList() },
         ) { if (it == "clear") clear() else send() }
-        Incoming.key.listen { if (it == key && Boards.place.inSkyBlock) send() }
-        Incoming.world.listen { shared = emptyList() }
+        command("ping", "sends the place you look at to the $to chat, with a word if you like") { point(it) }
+        Incoming.key.listen {
+            if (!Boards.place.inSkyBlock) return@listen
+            if (it == key) send()
+            if (it == ping) point("")
+        }
+        Incoming.world.listen {
+            shared = emptyList()
+            led = null
+        }
         Incoming.tick.listen { game ->
-            if (shared.isEmpty()) return@listen
             val now = System.currentTimeMillis()
+            led?.takeIf { it.until <= now }?.let {
+                if (Waypoints.goal === it.point) Waypoints.clear()
+                led = null
+            }
+            if (shared.isEmpty()) return@listen
             val here = game.player?.position() ?: return@listen
             shared = shared.filter { it.until > now && it.point.middle.distanceTo(here) > ARRIVED }
         }
@@ -68,12 +95,13 @@ class Main : Module() {
             val isMe = talk.name == Minecraft.getInstance().user.name
             val at = if (from == "all" || (from == "party" && isParty)) Coordinates.read(talk.text) else null
             if (at != null && !isMe) {
+                val until = System.currentTimeMillis() + time * 1000L
                 if (way && isParty) {
                     shared = shared.filter { it.point.name != talk.name }
-                    Waypoints.mark(talk.name, at, color = Theme.pink, untilThere = true)
+                    val name = Coordinates.note(talk.text)?.let { "${talk.name}: $it" } ?: talk.name
+                    led = Shared(Waypoints.mark(name, at, color = Theme.pink, untilThere = true), until)
                     return@listen
                 }
-                val until = System.currentTimeMillis() + time * 1000L
                 shared = shared.filter { it.point.name != talk.name } +
                     Shared(Waypoint(talk.name, at, if (isParty) Theme.pink else Theme.aqua), until)
             }
@@ -93,6 +121,7 @@ class Main : Module() {
 
     private companion object {
         const val ARRIVED = 6.0
+        const val FAR = 120.0
         val COMMANDS = linkedMapOf("party" to "pc", "guild" to "gc", "co-op" to "cc", "all" to "ac")
     }
 }
@@ -103,6 +132,12 @@ object Coordinates {
     private val BARE = Regex("""^(-?\d{1,5}),? (\d{1,3}),? (-?\d{1,5})$""")
 
     fun write(at: BlockPos) = "x: ${at.x}, y: ${at.y}, z: ${at.z}"
+
+    /** What stands behind the numbers, as other mods put the area there and [write] a word. */
+    fun note(text: String) = PATTERN
+        .find(text)
+        ?.let { text.substring(it.range.last + 1).trim(' ', '|', '-', ',') }
+        ?.takeIf { it.isNotEmpty() && it.length <= 24 }
 
     fun read(text: String): BlockPos? {
         val (x, y, z) = (PATTERN.find(text) ?: BARE.find(text.trim()))?.destructured ?: return null

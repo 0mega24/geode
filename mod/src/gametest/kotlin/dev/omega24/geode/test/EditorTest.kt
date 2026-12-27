@@ -56,7 +56,7 @@ class EditorTest : FabricClientGameTest {
 
     private fun middle(context: ClientGameTestContext, part: HudPart) =
         context.computeOnClient<Pair<Double, Double>, RuntimeException> {
-            val rect = Hud.drawn!!.getValue(part)
+            val rect = Hud.drawn.getValue(part)
             (rect.left() + rect.width() / 2) * 3.0 to (rect.top() + rect.height() / 2) * 3.0
         }
 

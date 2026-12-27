@@ -29,7 +29,8 @@ class Main : Module() {
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
         val grid = Grid()
-        Incoming.used.listen(grid.wiggle::start)
+        val wiggle by switch("wiggle", "Items shake when you use them")
+        Incoming.used.listen { if (wiggle) grid.wiggle.start(it) }
         show(grid)
     }
 }

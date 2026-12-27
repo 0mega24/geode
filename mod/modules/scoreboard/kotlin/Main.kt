@@ -27,8 +27,35 @@ class Main : Module() {
     override val help = "Island, powder, commissions and quests at the left"
 
     override fun Scope.start() {
-        val lines by setting("lines", "Most lines", 18, SettingKind.Number(6..40))
-        val board = Board { lines }
+        lateinit var board: Board
+
+        fun option(name: String, title: String) = switch(name, title) { board.changed() }
+        val info = option("info", "Weather, events and lobby news")
+        val powder = option("powder", "Powder")
+        val commissions = option("commissions", "Commissions")
+        val done = option("done", "Commissions that are done")
+        val bars = setting("bars", "Bars under commissions", "started", BARS) { board.changed() }
+        val quests = option("quests", "Quests, purse and the rest of the sidebar")
+        val slayer = option("slayer", "Slayer quest in one line")
+        val blocks = option("blocks", "Blocks of the island, such as forges")
+        val merge = option("merge", "Equal lines as one, such as 3x Refined Mithril")
+        val gaps = option("gaps", "Space between the blocks")
+        val lines = setting("lines", "Most lines, 0 for all", 0, SettingKind.Number(0..40)) { board.changed() }
+        board = Board(
+            object : Options {
+                override val info by info
+                override val powder by powder
+                override val commissions by commissions
+                override val done by done
+                override val bars by bars
+                override val quests by quests
+                override val slayer by slayer
+                override val blocks by blocks
+                override val merge by merge
+                override val gaps by gaps
+                override val lines by lines
+            },
+        )
         hide(VanillaHudElements.SCOREBOARD)
         Stats.sidebarRead.listen { board.changed() }
         Stats.tabRead.listen { board.changed() }
@@ -38,7 +65,23 @@ class Main : Module() {
     }
 }
 
-private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LEFT, 0) {
+private val BARS = SettingKind.Choice(listOf("all", "started", "none"))
+
+private interface Options {
+    val info: Boolean
+    val powder: Boolean
+    val commissions: Boolean
+    val done: Boolean
+    val bars: String
+    val quests: Boolean
+    val slayer: Boolean
+    val blocks: Boolean
+    val merge: Boolean
+    val gaps: Boolean
+    val lines: Int
+}
+
+private class Board(private val options: Options) : HudPart("scoreboard", Zone.LEFT, 0) {
     override val hasCard get() = true
     override val width get() = refresh().width + 2 * SIDE
     override val height get() = refresh().height + 2 * TOP - 3
@@ -61,10 +104,14 @@ private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LE
     private fun read(): List<Row> {
         val tab = Stats.tab
         val island = Boards.place.island
-        val groups = mutableListOf(header(tab, island), powder(tab), Cards.commissions(tab))
+        val groups = mutableListOf(
+            header(tab, island),
+            if (options.powder) powder(tab) else emptyList(),
+            if (options.commissions) Cards.commissions(tab, options.bars, options.done) else emptyList(),
+        )
         // The sidebar has its own groups, with an empty line between them.
         val group = mutableListOf<Row>()
-        for (line in Stats.sidebar) {
+        for (line in if (options.quests) Stats.sidebar else emptyList()) {
             if (line.kind == Kind.BLANK) {
                 groups += short(group)
                 group.clear()
@@ -73,19 +120,24 @@ private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LE
             }
         }
         groups += short(group)
-        groups += PINNED[island].orEmpty().mapNotNull { pinned(tab, it) }
-        val rows = groups.filter { it.isNotEmpty() }.flatMap { listOf(Row.SPACE) + it }.drop(1)
-        val hidden = rows.count { it !== Row.SPACE } - most()
+        if (options.blocks) groups += PINNED[island].orEmpty().mapNotNull { pinned(tab, it) }
+        val rows =
+            groups
+                .filter {
+                    it.isNotEmpty()
+                }.flatMap { if (options.gaps) listOf(Row.SPACE) + it else it }
+                .dropWhile { it === Row.SPACE }
+        if (options.lines == 0) return rows
+        val hidden = rows.count { it !== Row.SPACE } - options.lines
         if (hidden <= 0) return rows
-        // The last blocks are what the tab list has too.
-        var left = most()
+        var left = options.lines
         val shown = rows.takeWhile { it === Row.SPACE || left-- > 0 }.dropLastWhile { it === Row.SPACE }
-        return shown + Row("§8$hidden more in the tab list")
+        return shown + Row("§8$hidden more")
     }
 
     /** `Slayer Quest`, the boss and how far it is, in one line. */
     private fun short(group: List<Row>) =
-        if (group.size == 3 &&
+        if (options.slayer && group.size == 3 &&
             group[0].left.endsWith("Slayer Quest")
         ) {
             listOf(Row(group[1].left, group[2].left))
@@ -97,7 +149,7 @@ private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LE
     private fun header(tab: TabList, island: String): List<Row> {
         if (island.isEmpty()) return emptyList()
         val info = tab.info.map(Row::of).filter { row ->
-            row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
+            options.info && row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
                 (island == "Hub" || "Fairy Souls" !in row.left)
         }
         return listOf(Row(Cards.island(island), "§a${tab.lobby(island)}")) + info
@@ -118,9 +170,9 @@ private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LE
     private fun pinned(tab: TabList, title: String): List<Row>? {
         val section = tab.section(title) ?: return null
         if (Cards.isIdle(section.value)) return null
-        val rows = Cards.of(tab, section)
+        val rows = Cards.of(tab, section).let { if (options.merge) Row.merge(it) else it }
         // Minions that work are not news.
-        return if (title == "Minions") rows.filter { !it.right.endsWith("active") } else rows.take(MOST_PINNED)
+        return if (title == "Minions") rows.filter { !it.right.endsWith("active") } else rows
     }
 
     override fun Canvas.draw() {
@@ -133,7 +185,6 @@ private class Board(private val most: () -> Int) : HudPart("scoreboard", Zone.LE
         const val TOP = 6
         const val NARROW = 122
         const val WIDE = 158
-        const val MOST_PINNED = 7
         val NEVER = setOf(Kind.TITLE, Kind.LOBBY, Kind.ADDRESS)
 
         // The server is on the tab list and the gems are on the strip.

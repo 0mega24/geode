@@ -29,24 +29,24 @@ object Cards {
             "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull(::powder)
             "Pet" -> pet(section)
             "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
-            else -> listOf(head(section.title, section.value)) + Row.merge(section.lines.map(Row::of))
+            else -> listOf(head(section.title, section.value)) + section.lines.map(Row::of)
         }
 
-    fun commissions(tab: TabList): List<Row> {
+    /** [bars] is `all`, `started` or `none`. */
+    fun commissions(tab: TabList, bars: String = "all", showDone: Boolean = true): List<Row> {
         val all = tab.commissions
         if (all.isEmpty()) return emptyList()
         val (done, open) = all.partition { it.percent >= 100 }
         return listOf(head("Commissions", "${done.size} of ${all.size}")) +
             open.map {
                 val percent = "%.1f".format(it.percent).removeSuffix(".0")
-                if (it.percent <= 0) {
-                    // An empty line would only take room.
-                    Row("§f${it.name}", "§70%")
+                if (bars == "none" || (bars == "started" && it.percent <= 0)) {
+                    Row("§f${it.name}", "§f$percent%")
                 } else {
                     Row("§f${it.name}", "§f$percent%", Row.LINE + 5, meter = it.percent / 100)
                 }
             } +
-            done.map { Row("§f${it.name}", "§adone") }
+            (if (showDone) done else emptyList()).map { Row("§f${it.name}", "§adone") }
     }
 
     /** Null when the line is not about powder. */

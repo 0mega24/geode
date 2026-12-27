@@ -51,8 +51,10 @@ modules: ## Rebuild the modules; a running game picks them up
 run: ## Open the game in a normal window with the dev build
 	$(GAME) ./gradlew --console=plain runClient
 
-install: build ## Put the jar in the Geode instance
-	cp mod/build/libs/geode-26.3-*[0-9].jar "$${XDG_DATA_HOME:-$$HOME/.local/share}/PrismLauncher/instances/Geode/minecraft/mods/geode.jar"
+INSTANCE_MODS := $(HOME)/.local/share/PrismLauncher/instances/Geode/minecraft/mods
+install: build ## Put the jar in the Geode instance; a running game keeps the old one until it restarts
+	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE_MODS)/geode.jar.new"
+	mv "$(INSTANCE_MODS)/geode.jar.new" "$(INSTANCE_MODS)/geode.jar"
 
 clean: ## Remove build output
 	$(GRADLE) clean

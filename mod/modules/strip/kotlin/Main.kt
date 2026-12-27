@@ -70,7 +70,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
             x += font.width(value) + APART
         }
         put("Purse ", purse, Theme.coins)
-        put("Bits ", bits, Theme.manaText)
+        put("Bits ", bits, Theme.aqua)
         text(area, x, TOP)
         if (time.isEmpty()) return
         val night = if (time.endsWith("pm")) hour() in 7..11 else hour() < 6 || hour() == 12
@@ -84,7 +84,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
     /** A small sun or moon out of single pixels. */
     private fun Canvas.sign(x: Int, y: Int, night: Boolean) {
-        val color = if (night) Theme.manaText else Theme.title
+        val color = if (night) Theme.aqua else Theme.title
         val rows = if (night) MOON else SUN
         for ((dy, row) in rows.withIndex()) {
             for ((dx, pixel) in row.withIndex()) if (pixel == '#') fill(x + dx, y + dy, 1, 1, color)
@@ -95,7 +95,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         const val SIDE = 7
         const val TOP = 4
         const val APART = 14
-        val SIGN = Regex("""(?:§.)*[⏣ф] ?""")
+        val SIGN = Regex("""(?:§.)*[\uE067\uE020⏣ф] ?""")
         val SUN = listOf("#..##..#", "........", "..####..", "#.####.#", "#.####.#", "..####..", "........", "#..##..#")
         val MOON =
             listOf("...###..", "....###.", ".....###", ".....###", ".....###", "#...###.", ".#####..", "..###...")

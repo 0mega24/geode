@@ -27,24 +27,22 @@ object Theme {
 
     private fun color(name: String, default: Long) = Color(name, default).also(colors::add)
 
-    private val cardColor = color("card", 0x70121216)
-    private val cardEdgeColor = color("cardEdge", 0x3ACECED6)
+    private val cardColor = color("card", 0xB0121216)
+    private val cardEdgeColor = color("cardEdge", 0x4CCECED6)
+    private val meterColor = color("meter", 0x99000000)
     private val stripColor = color("strip", 0xA80C0C10)
     private val slotColor = color("slot", 0x6116161C)
     private val selectedColor = color("selected", 0x1AFFFFFF)
     private val selectedTopColor = color("selectedTop", 0xFFF0F0F0)
     private val selectedBottomColor = color("selectedBottom", 0xFFB8B8BC)
-    private val barColor = color("bar", 0xE61C1C20)
-    private val barEdgeColor = color("barEdge", 0xFF000000)
+    private val barColor = color("bar", 0xB0121216)
+    private val barEdgeColor = color("barEdge", 0x4CCECED6)
     private val textColor = color("text", 0xFFFFFFFF)
     private val quietColor = color("quiet", 0xFFB4B4BA)
     private val titleColor = color("title", 0xFFFFE97A)
-    private val healthColor = color("health", 0xFFFF4B4B)
-    private val healthTextColor = color("healthText", 0xFFFF9A9A)
-    private val defenseColor = color("defense", 0xFF7BE06A)
-    private val defenseTextColor = color("defenseText", 0xFF8EF08E)
-    private val manaColor = color("mana", 0xFF54DCEC)
-    private val manaTextColor = color("manaText", 0xFF7FE8FF)
+    private val healthColor = color("health", 0xFFC23A48)
+    private val defenseColor = color("defense", 0xFF3F8A4A)
+    private val manaColor = color("mana", 0xFF2F78B4)
     private val coinsColor = color("coins", 0xFFFFB84D)
 
     private val greenColor = color("green", 0xFF8EF08E)
@@ -100,6 +98,7 @@ object Theme {
 
     val card get() = cardColor.argb
     val cardEdge get() = cardEdgeColor.argb
+    val meter get() = meterColor.argb
     val strip get() = stripColor.argb
     val slot get() = slotColor.argb
     val selected get() = selectedColor.argb
@@ -111,21 +110,24 @@ object Theme {
     val quiet get() = quietColor.argb
     val title get() = titleColor.argb
     val health get() = healthColor.argb
-    val healthText get() = healthTextColor.argb
     val defense get() = defenseColor.argb
-    val defenseText get() = defenseTextColor.argb
     val mana get() = manaColor.argb
-    val manaText get() = manaTextColor.argb
+    val pink get() = pinkColor.argb
+    val aqua get() = aquaColor.argb
     val coins get() = coinsColor.argb
 
-    /** Reads the file, or writes one with all defaults so there is something to edit. */
+    /**
+     * Reads the file, which holds only the colours that were changed. All names and defaults are written
+     * beside it, so there is something to copy from and a better default still arrives with an update.
+     */
     fun load(file: Path) {
-        if (!file.exists()) {
-            val all =
-                JsonObject().also { out -> colors.forEach { out.addProperty(it.name, write(it.default.toInt())) } }
-            file.parent.createDirectories()
-            file.writeText(GsonBuilder().setPrettyPrinting().create().toJson(all) + "\n")
+        val all = JsonObject().also { out ->
+            colors.forEach { out.addProperty(it.name, write(it.default.toInt())) }
         }
+        file.parent.createDirectories()
+        val text = GsonBuilder().setPrettyPrinting().create().toJson(all) + "\n"
+        file.resolveSibling("theme-defaults.json").writeText(text)
+        if (!file.exists()) file.writeText("{}\n")
         val json =
             try {
                 JsonParser.parseString(file.readText()).asJsonObject

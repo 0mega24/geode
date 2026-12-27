@@ -28,7 +28,7 @@ data class Place(val island: String = "", val area: String = "") {
 
     companion object {
         // The Rift has its own sign in front of the area.
-        private val AREA = Regex("""^\s*[⏣ф]\s*(.+?)\s*$""")
+        private val AREA = Regex("""^\s*[\uE067\uE020⏣ф]\s*(.+?)\s*$""")
         private val ISLAND = Regex("""^\s*(?:Area|Dungeon): (.+?)\s*$""")
 
         fun read(sidebar: List<String>, tab: List<String>) =

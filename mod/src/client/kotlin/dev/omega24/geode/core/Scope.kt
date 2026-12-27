@@ -1,7 +1,7 @@
 package dev.omega24.geode.core
 
 /** Everything one running module holds on to. When it stops, all of it is let go, newest first. */
-class Scope(val name: String, private val onFail: (Exception) -> Unit = { throw it }) {
+class Scope(val name: String, private val onFail: (Throwable) -> Unit = { throw it }) {
     val meter = Meter()
     private val stops = ArrayDeque<() -> Unit>()
 
@@ -15,13 +15,13 @@ class Scope(val name: String, private val onFail: (Exception) -> Unit = { throw 
         onStop { Commands.remove(word) }
     }
 
-    fun fail(error: Exception) = onFail(error)
+    fun fail(error: Throwable) = onFail(error)
 
     fun stop() {
         while (stops.isNotEmpty()) {
             try {
                 stops.removeFirst()()
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 log.error("{} did not clean up", name, e)
             }
         }

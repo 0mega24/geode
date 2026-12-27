@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
@@ -25,17 +26,22 @@ class HudTest : FabricClientGameTest {
             world.server.runCommand("time set noon")
             context.takeScreenshot("hud-vanilla")
             items(fake)
-            fake.tab("§b§lPlayers §f(19)", "§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
-            fake.sidebar(*SIDEBAR)
+            fake.tab(*TAB)
+            fake.sidebar(*(SIDEBAR - "Brand new event 12").toTypedArray())
+            room(world, "hollow")
             fake.actionBar(
-                "§c1,992/2,400❤     §b+274.4 Mining (62.1%)     §a318§a❈ Defense     §b844/1,170✎ Mana     §6Odd new thing",
+                "§c1,992/2,400\uE010     §b+274.4 Mining (62.1%)     §a318\uE008     §b844/1,170\uE003     §6Odd new thing",
             )
             context.waitTicks(60)
             fake.actionBar(
-                "§c1,992/2,400❤     §b+274.4 Mining (62.1%)     §a318§a❈ Defense     §b844/1,170✎ Mana     §6Odd new thing",
+                "§c1,992/2,400\uE010     §b+274.4 Mining (62.1%)     §a318\uE008     §b844/1,170\uE003     §6Odd new thing",
             )
             check(Stats.sidebar.none { it.text.contains("Odd") })
             context.takeScreenshot("hud")
+            // The bright sky is the worst place to read the HUD.
+            room(world, "air")
+            fake.sidebar(*SIDEBAR.toTypedArray())
+            context.takeScreenshot("hud-sky")
 
             context.runOnClient<RuntimeException> { Commands.run("off strip") }
             context.waitTicks(3)
@@ -89,6 +95,20 @@ class HudTest : FabricClientGameTest {
         fake.select(1)
     }
 
+    /** A dark room, close to the cave behind the look board. */
+    private fun room(world: TestSingleplayerContext, kind: String) {
+        val space = "~-7 ~-1 ~-7 ~7 ~6 ~7"
+        val block = if (kind ==
+            "air"
+        ) {
+            "fill ~-7 ~ ~-7 ~7 ~6 ~7 air"
+        } else {
+            "fill $space polished_blackstone_bricks hollow"
+        }
+        world.server.runCommand("execute at @p run $block")
+        if (kind != "air") world.server.runCommand("execute at @p run setblock ~ ~5 ~4 shroomlight")
+    }
+
     /** Saving the theme in an editor changes the running game. */
     private fun theme(context: ClientGameTestContext) {
         val file = configDir.resolve("theme.json")
@@ -116,13 +136,26 @@ class HudTest : FabricClientGameTest {
     }
 
     private companion object {
-        val SIDEBAR =
+        val TAB =
             arrayOf(
+                "§b§lPlayers §f(19)",
+                "§b§lInfo",
+                "Area: §bCrystal Hollows",
+                " Server: §8m123AB",
+                "",
+                "§9§lCommissions:",
+                " §fRuby Collector: §e64%",
+                " §fGoblin Slayer: §c25%",
+                " §fHard Stone: §aDONE",
+                "",
+            )
+        val SIDEBAR =
+            listOf(
                 "§712/26/26 §8m123AB",
                 " ",
                 " §fLate Winter 16th",
                 " §710:50am §e☀",
-                " §7⏣ §6Goblin Queen's Den",
+                " §7\uE067 §6Goblin Queen's Den",
                 "  ",
                 "§fPurse: §6336,742",
                 "§fBits: §b26,923",

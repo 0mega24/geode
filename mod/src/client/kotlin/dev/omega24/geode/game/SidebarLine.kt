@@ -10,7 +10,7 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
                 Kind.LOBBY to Regex("""^\d\d/\d\d/\d\d\b.*"""),
                 Kind.DATE to Regex("""^((?:Early |Late )?(?:Spring|Summer|Autumn|Winter) \d+(?:st|nd|rd|th))$"""),
                 Kind.TIME to Regex("""^(\d+:\d\d(?:am|pm)) ?\W*$"""),
-                Kind.AREA to Regex("""^[⏣ф] ?(.+)$"""),
+                Kind.AREA to Regex("""^[\uE067\uE020⏣ф] ?(.+)$"""),
                 Kind.PURSE to Regex("""^(?:Purse|Piggy): ([\d,.]+).*"""),
                 Kind.BITS to Regex("""^Bits: ([\d,.]+).*"""),
                 Kind.ADDRESS to Regex("""^(?:www|alpha)\.hypixel\.net$"""),

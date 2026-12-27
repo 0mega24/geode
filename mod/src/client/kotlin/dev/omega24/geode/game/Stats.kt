@@ -76,7 +76,9 @@ object Stats {
         bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
         actionBarChanged.send(bar)
         val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null
-        return if (barOwners > 0 && known) Component.literal(bar.rest.joinToString("     ")) else message
+        if (barOwners == 0 || !known) return message
+        val vitality = bar.vitality?.let { "§4%,d/%,d Vitality".format(it.now, it.max) }
+        return Component.literal((listOfNotNull(vitality) + bar.notes + bar.rest).joinToString("     "))
     }
 
     private const val SAVE_TICKS = 20 * 60

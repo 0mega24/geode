@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "geode-test",
+  "version": "${version}",
+  "name": "Geode tests",
+  "license": "GPL-3.0-or-later",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.Bench" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.ModulesTest" }
+    ]
+  },
+  "depends": { "fabric-api": "*", "fabric-language-kotlin": "*" }
+}

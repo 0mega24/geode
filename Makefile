@@ -95,6 +95,7 @@ test: test/$(NOUN)
 endif
 
 test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/run/clientGameTest
+	@# One test: ARGS=-Ponly=HudTest. A recording: ARGS="-Ponly=ReplayTest -Preplay=<file> -Pfrom=60 -Pto=120".
 	$(GAME) ../scripts/headless 100 ./gradlew --console=plain runClientGameTest $(ARGS)
 
 test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline

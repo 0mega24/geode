@@ -30,6 +30,10 @@ loom {
             (findProperty("neu") as String?)?.let { vmArgs("-Dgeode.neu=$it") }
             // -Ponly=RecipesTest runs one test class.
             (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
+            // -Ponly=ReplayTest -Preplay=<recording> -Pfrom=60 -Pto=120 plays a part of a recording.
+            for (name in listOf("replay", "from", "to")) {
+                (findProperty(name) as String?)?.let { vmArgs("-Dgeode.$name=$it") }
+            }
         }
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }

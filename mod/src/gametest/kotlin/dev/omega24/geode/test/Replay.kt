@@ -1,0 +1,142 @@
+package dev.omega24.geode.test
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.mojang.serialization.JsonOps
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.core.HolderLookup
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
+import net.minecraft.network.protocol.game.ClientboundTabListPacket
+import net.minecraft.world.item.ItemStack
+
+/** Sends the lines of a recording again from the local world, in the same order at the same distance. */
+class Replay(
+    private val context: ClientGameTestContext,
+    world: TestSingleplayerContext,
+    private val fake: FakeSkyBlock,
+    lines: List<String>,
+) {
+    // The game that recorded it may have ended in the middle of a line.
+    private val events =
+        lines.mapNotNull { runCatching { JsonParser.parseString(it).asJsonObject }.getOrNull() }.filter { it.has("t") }
+    private val registries: HolderLookup.Provider =
+        world.server.computeOnServer<HolderLookup.Provider, RuntimeException> { it.registryAccess() }
+    private var header = Component.empty() as Component
+    private var menuCloses = Int.MAX_VALUE
+    private var ticks = 0
+
+    val seconds get() = events.last().time / 1000
+
+    /** Plays the seconds [from] to [to], [speed] times as fast. [each] runs after every tick with the second. */
+    fun play(from: Int = 0, to: Int = seconds, speed: Int = 1, each: (Int) -> Unit = {}) {
+        fake.wait = 0
+        // What stood on the screen when that part began.
+        for (kind in STATES) events.lastOrNull { it.kind == kind && it.time < from * 1000 }?.let(::send)
+        val ahead = ArrayDeque(events.filter { it.time in from * 1000..to * 1000 })
+        for (now in from * 1000..to * 1000 step TICK * speed) {
+            while (ahead.isNotEmpty() && ahead.first().time <= now) send(ahead.removeFirst())
+            if (ticks++ == menuCloses) fake.closeMenu()
+            context.waitTick()
+            each(now / 1000)
+        }
+        fake.wait = 3
+        context.waitTicks(3)
+    }
+
+    private fun send(event: JsonObject) {
+        when (event.kind) {
+            "sidebar" -> {
+                fake.sidebar(texts(event).drop(1))
+            }
+
+            "tab" -> {
+                fake.tab(texts(event))
+            }
+
+            "chat" -> {
+                fake.chat(text(event))
+            }
+
+            "actionbar" -> {
+                fake.actionBar(text(event))
+            }
+
+            "boss" -> {
+                fake.boss(text(event))
+            }
+
+            "title" -> {
+                fake.send(ClientboundSetTitleTextPacket(text(event)))
+            }
+
+            "subtitle" -> {
+                fake.send(ClientboundSetSubtitleTextPacket(text(event)))
+            }
+
+            "header" -> {
+                header = text(event)
+            }
+
+            "footer" -> {
+                fake.send(ClientboundTabListPacket(header, text(event)))
+            }
+
+            "inventory" -> {
+                items(event).forEachIndexed(fake::give)
+            }
+
+            "menu" -> {
+                fake
+                    .menu(
+                        event.get("title").asString,
+                        items(event).take(54).withIndex().associate { it.index to it.value },
+                    )
+                menuCloses = ticks + MENU_TICKS
+            }
+        }
+    }
+
+    private fun text(event: JsonObject) = text(event.get("text"))
+
+    private fun text(json: JsonElement): Component =
+        ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()
+
+    private fun texts(event: JsonObject) = event.getAsJsonArray("lines").map(::text)
+
+    /** Items of another game version may not fit; their slot stays empty. */
+    private fun items(event: JsonObject): List<ItemStack> {
+        val ops = registries.createSerializationContext(JsonOps.INSTANCE)
+        return event.getAsJsonArray("items").map {
+            // The pictures of Hypixel's own resource pack are not here.
+            (it as? JsonObject)?.getAsJsonObject("components")?.run {
+                if (get("minecraft:item_model")?.asString?.startsWith("minecraft:") ==
+                    false
+                ) {
+                    remove("minecraft:item_model")
+                }
+            }
+            if (it.isJsonNull) {
+                ItemStack.EMPTY
+            } else {
+                ItemStack.OPTIONAL_CODEC
+                    .parse(ops, it)
+                    .result()
+                    .orElse(ItemStack.EMPTY)
+            }
+        }
+    }
+
+    private val JsonObject.kind get() = get("kind").asString
+    private val JsonObject.time get() = get("t").asInt
+
+    private companion object {
+        const val TICK = 50
+        const val MENU_TICKS = 10
+        val STATES = listOf("sidebar", "tab", "boss", "inventory")
+    }
+}

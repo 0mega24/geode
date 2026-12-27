@@ -6,6 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
@@ -60,11 +61,16 @@ object Chats {
     }
 
     /**
-     * Sends [line], as a command when it starts with `/`. Only for something that the player just did: one key,
-     * click or command is one line. Faster than a person could do it, nothing is sent.
+     * Sends [line], as a command when it starts with `/`. It needs a [Press]: one key or click is one line.
+     * Faster than a person could do it, nothing is sent. Nothing else in Geode may send.
      */
     fun send(line: String): Boolean {
         val connection = Minecraft.getInstance().player?.connection ?: return false
+        if (!Press.take()) {
+            check(!FabricLoader.getInstance().isDevelopmentEnvironment) { "nobody pressed a key for: $line" }
+            log.error("Nobody pressed a key for it, not sent: {}", line)
+            return false
+        }
         val now = System.currentTimeMillis()
         if (now - lastSent < FASTEST) {
             log.warn("Too fast, not sent: {}", line)

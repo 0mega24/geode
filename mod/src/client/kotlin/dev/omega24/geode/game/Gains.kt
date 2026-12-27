@@ -41,21 +41,25 @@ object Gains {
                     isDirty = true
                 }
             }
-            Incoming.world.listen {
-                before = null
-                quietTicks = LOBBY_TICKS
-            }
+            Incoming.world.listen { pause(LOBBY_TICKS) }
             Incoming.tick.listen(::update)
-            Chats.heard.listen { message -> sacks(message.text).forEach(changed::send) }
+            Chats.heard.listen { message ->
+                if (SWAP.containsMatchIn(message.plain)) pause(MENU_TICKS)
+                sacks(message.text).forEach(changed::send)
+            }
         }
+
+    private fun pause(ticks: Int) {
+        before = null
+        quietTicks = maxOf(quietTicks, ticks)
+    }
 
     private fun update(game: Minecraft) {
         if (quietTicks > 0) quietTicks--
         val screen = game.gui.screen()
-        if (quietTicks > 0 || (screen != null && screen !is ChatScreen)) {
-            before = null
-            return
-        }
+        // The server may send what a menu changed some time after it closed.
+        if (screen != null && screen !is ChatScreen) pause(MENU_TICKS)
+        if (quietTicks > 0) return
         if (before != null && !isDirty) return
         isDirty = false
         val now = HashMap<String, Int>()
@@ -97,5 +101,9 @@ object Gains {
 
     private val CODE = Regex("§.")
     private const val LOBBY_TICKS = 100
+    private const val MENU_TICKS = 20
+
+    // A loadout or a wardrobe set changes what you carry, and that is not a gain.
+    private val SWAP = Regex("^You equipped ")
     private val SACK_LINE = Regex("""([+-])([\d,]+) ((?:§.)*.+?) (?:§.)*\(.+? Sack\)""")
 }

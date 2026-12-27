@@ -9,6 +9,7 @@ import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.log
+import dev.omega24.geode.data.Switches
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -75,5 +76,6 @@ object Geode : ClientModInitializer {
         Hud.start(settings)
         ChatBox.start()
         Modules.open(settings, watcher)
+        Switches.start()
     }
 }

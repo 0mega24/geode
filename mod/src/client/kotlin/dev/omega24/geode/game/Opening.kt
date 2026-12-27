@@ -1,12 +1,14 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
+import net.minecraft.util.Util
 
 /**
  * What you saw stays until the next menu of the server has all its items. Hypixel opens a menu empty, then come the panes
@@ -15,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 object Opening {
     private var next: ContainerScreen? = null
     private var isOpening = false
+    private var openedAt = 0L
     private var wait = 0
     private var isQuiet = false
     private var sinceUse = LONG
@@ -31,6 +34,9 @@ object Opening {
             val menu = next?.menu ?: return@listen
             if (id != menu.containerId) return@listen
             isQuiet = false
+            // The last slot is filled last. When our card knows what to do with it, it shows in the very next picture.
+            val last = menu.container.getItem(menu.container.containerSize - 1)
+            if (!last.isEmpty && (next as? OwnSlots)?.isReady() == true) show()
         }
         Incoming.tick.listen { game ->
             sinceUse++
@@ -59,7 +65,8 @@ object Opening {
         if (!isOpening || screen !is ContainerScreen || !Boards.place.inSkyBlock) return false
         // A real chest may well be empty.
         if (screen.title.string == "Chest" || screen.title.string == "Large Chest") return false
-        next = screen
+        next = Menus.dress(screen) as ContainerScreen
+        openedAt = Util.getMillis()
         wait = LONGEST
         isQuiet = false
         return true
@@ -81,6 +88,7 @@ object Opening {
         if (game.player?.containerMenu !== screen.menu) return
         game.gui.setScreen(screen)
         Stock.look(game)
+        log.info("The menu {} showed {} ms after it was opened", screen.title.string, Util.getMillis() - openedAt)
     }
 
     /** In ticks. */

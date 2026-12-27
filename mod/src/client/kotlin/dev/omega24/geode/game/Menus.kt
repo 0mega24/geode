@@ -43,6 +43,9 @@ interface OwnSlots {
 
     /** The slots that the keys for the first, second and so on stand for; null when they are as in the chest. */
     val order: List<Int>? get() = null
+
+    /** Whether it can show what it has now, before it is on the screen. */
+    fun isReady(): Boolean = false
 }
 
 /** A click or a key on a slot, before the server hears of it. [slot] is null outside the window. */

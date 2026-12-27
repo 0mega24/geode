@@ -154,6 +154,13 @@ class GeodeMenu(
     }
 
     override val order get() = plan.order
+
+    override fun isReady(): Boolean {
+        val window = minecraft.window
+        init(window.guiScaledWidth, window.guiScaledHeight)
+        return plan !is Plain
+    }
+
     private var box: EditBox? = null
 
     /** Lets you type a name at this place of the menu. [set] gets it on Enter or a click elsewhere, not on Escape. */

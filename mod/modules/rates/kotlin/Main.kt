@@ -235,7 +235,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         return collections.mapNotNull { one ->
             val hourly = got[one.name]?.let(Session.items::perHour)?.takeIf { it > 0 } ?: return@mapNotNull null
             val level = (roman(one.level) ?: 0) + 1
-            Row("§7${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
+            Row("§7to ${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
         }
     }
 

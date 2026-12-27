@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.darker
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -21,7 +22,9 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
 /** All modules by page, each with its switch and, while it is on, its settings. There is no second place for any of them. */
-class SettingsScreen : Screen(Component.literal("Geode")) {
+class SettingsScreen :
+    Screen(Component.literal("Geode")),
+    CoversHud {
     private class Spot(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
         fun has(
             mouseX: Double,
@@ -129,8 +132,15 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
         return top + height
     }
 
-    /** A text has its own line below its name, or there is no room for either. */
-    private fun height(setting: Setting<*>) = if (setting.kind is Kind.Text) 2 * OPTION else OPTION
+    private fun height(setting: Setting<*>) = if (isTall(setting)) 2 * OPTION else OPTION
+
+    /** Whether the value goes on its own line below the name, because there is no room for both. */
+    private fun isTall(setting: Setting<*>) =
+        when (val kind = setting.kind) {
+            is Kind.Text -> true
+            is Kind.Choice -> font.width(setting.title) + 10 + kind.choices.sumOf { font.width(it) + 12 } > listWidth
+            else -> false
+        }
 
     private fun <T : Any> Canvas.option(module: String, setting: Setting<T>, y: Int) {
         text(setting.title, listX + 6, y + 4, Theme.quiet)
@@ -143,10 +153,11 @@ class SettingsScreen : Screen(Component.literal("Geode")) {
 
             is Kind.Choice -> {
                 var x = right
+                val line = if (isTall(setting)) y + OPTION - 3 else y
                 for (choice in kind.choices.asReversed()) {
                     val width = font.width(choice) + 10
                     x -= width + 2
-                    button(choice, x, y + 1, width, 14, setting.value == choice) { setting.set(choice) }
+                    button(choice, x, line + 1, width, 14, setting.value == choice) { setting.set(choice) }
                 }
             }
 

@@ -45,7 +45,9 @@ class MenuTest : FabricClientGameTest {
                 ),
             )
             context.waitTicks(3)
+            context.runOnClient<RuntimeException> { Kept.toggleSlot(0) }
             context.takeScreenshot("menu")
+            context.runOnClient<RuntimeException> { Kept.toggleSlot(0) }
             hover(context, 24)
             context.takeScreenshot("menu-tooltip")
             context.input.holdShift()

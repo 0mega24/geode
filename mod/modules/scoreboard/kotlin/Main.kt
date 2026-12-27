@@ -41,6 +41,7 @@ class Main : Module() {
         val merge = option("merge", "Equal lines as one, such as 3x Refined Mithril")
         val gaps = option("gaps", "Space between the blocks")
         val lines = setting("lines", "Most lines, 0 for all", 0, SettingKind.Number(0..40)) { board.changed() }
+        val menus = switch("menus", "Stay while a menu is open", false)
         board = Board(
             object : Options {
                 override val info by info
@@ -54,6 +55,7 @@ class Main : Module() {
                 override val merge by merge
                 override val gaps by gaps
                 override val lines by lines
+                override val menus by menus
             },
         )
         hide(VanillaHudElements.SCOREBOARD)
@@ -79,10 +81,12 @@ private interface Options {
     val merge: Boolean
     val gaps: Boolean
     val lines: Int
+    val menus: Boolean
 }
 
 private class Board(private val options: Options) : HudPart("scoreboard", Zone.LEFT, 0) {
     override val hasCard get() = true
+    override val inMenus get() = options.menus
     override val width get() = refresh().width + 2 * SIDE
     override val height get() = refresh().height + 2 * TOP - 3
     override val visible get() = refresh().height > 0

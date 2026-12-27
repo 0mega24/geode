@@ -33,8 +33,22 @@ class GainsTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,234,551", "§2᠅ §fGemstone: §d160,790")
             fake.chat("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!")
             fake.chat("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)")
+            fake.chat("§6Pickobulus §ais now available!")
             context.waitTicks(10)
             context.takeScreenshot("gains")
+            // The big texts of a raffle, as Hypixel sends them.
+            world.server.runCommand("title @a subtitle {\"text\":\"WINNER #1\",\"color\":\"yellow\"}")
+            world.server.runCommand("title @a title {\"text\":\"Stranger\",\"color\":\"aqua\"}")
+            // Rates need some time before they say anything.
+            context.runOnClient<RuntimeException> {
+                listOf(Session.items, Session.coins, Session.points).forEach { tally ->
+                    tally.names().first().let { tally.add(it, 0.0, System.currentTimeMillis() + 50_000) }
+                }
+            }
+            run("rates view both")
+            context.waitTicks(25)
+            context.takeScreenshot("rates")
+            run("rates view reset")
             context.runOnClient<RuntimeException> {
                 check(Session.items.total("§5Flawless Ruby") == 2.0) { Session.items.names() }
                 check(Session.coins.total("Coins") == 30_000.0) { Session.coins.total("Coins") }

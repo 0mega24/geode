@@ -3,7 +3,7 @@ package dev.omega24.geode.game
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.hud.Wiggle
+import dev.omega24.geode.hud.UseMotion
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -68,15 +68,16 @@ object Menus {
         if (isActive) overItem.send(SlotView(graphics, slot, title))
     }
 
-    private val wiggle = Wiggle()
+    private val motion = UseMotion()
 
-    fun angle(slot: Slot) = if (isActive) wiggle.angle(slot.index) else 0f
+    /** Seconds since you used the slot; negative when it rests. */
+    fun motion(slot: Slot) = if (isActive) motion.time(slot.index) else -1f
 
     /** Returns true when the click must not go on. */
     fun use(slot: Slot?, held: ItemStack, input: ContainerInput, button: Int): Boolean =
         isActive && SlotUse(slot, held, input, button, title)
             .also(slotUsed::send)
-            .also { if (!it.isStopped && slot != null && !slot.item.isEmpty) wiggle.start(slot.index) }
+            .also { if (!it.isStopped && slot != null && !slot.item.isEmpty) motion.start(slot.index) }
             .isStopped
 
     fun press(event: KeyEvent, slot: Slot?): Boolean =

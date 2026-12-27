@@ -18,6 +18,7 @@ class SkyItem(
 ) {
     /** Mobs and people stand in the data as items too. */
     val isBeing = BEINGS.any(id::endsWith)
+    val isPet get() = name.contains("[Lvl")
 
     private companion object {
         val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
@@ -64,12 +65,34 @@ class Catalog(val items: Map<String, SkyItem>, val groups: Map<String, List<Stri
 
     fun usesOf(id: String): List<Recipe> = used[id].orEmpty()
 
+    private val names by lazy {
+        items.values.filter { !it.isBeing }.associate {
+            it.name.replace(CODES, "").replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
+        }
+    }
+
+    /** Null for a name that no item has. */
+    fun idOf(name: String) = names[name.replace(CODES, "").trim()]
+
+    /** Items with [part] in their name; those that start with it come first. */
+    fun find(part: String, most: Int): List<SkyItem> = items.values
+        .asSequence()
+        .filter { !it.isBeing }
+        .map { it.name.replace(CODES, "").replace(LEVEL, "") to it }
+        .filter { (name, _) -> name.contains(part, ignoreCase = true) }
+        .distinctBy { (name, _) -> name }
+        .sortedWith(compareBy({ (name, _) -> !name.startsWith(part, ignoreCase = true) }, { (name, _) -> name.length }))
+        .take(most)
+        .map { it.second }
+        .toList()
+
     /** Shards in a menu do not say which one they are, only their name does. */
     fun shard(name: String) = shards[name.replace(CODES, "").trim()]
 
     companion object {
         const val COINS = "SKYBLOCK_COIN"
         private val CODES = Regex("§.")
+        private val LEVEL = Regex("""^\[Lvl [^]]+] """)
         private val GRID = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
         private val PLACEHOLDER = Regex("""\{(\w+)}""")
         private val PET_TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")

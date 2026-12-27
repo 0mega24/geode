@@ -6,6 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
@@ -14,9 +15,12 @@ import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
 import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator
 import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
+import me.shedaniel.rei.api.client.registry.screen.ExclusionZones
+import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
 import me.shedaniel.rei.api.common.util.EntryStacks
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
@@ -31,6 +35,7 @@ class ReiPlugin : REIClientPlugin {
     private val categories = Recipe.Kind.entries.map(::RecipeCategory)
 
     init {
+        SkyItems.showRecipe = { ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(it)).open() }
         SkyItems.changed.listen(Scope("rei") { log.error("REI did not take the items", it) }) {
             // Before you join a world there is nothing to fill; REI starts by itself then.
             if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
@@ -86,6 +91,13 @@ class ReiPlugin : REIClientPlugin {
                 .registerDisplayGenerator(category.categoryIdentifier, Finder(category.kind))
         }
     }
+
+    /** The strip at the bottom stays while a menu is open. */
+    override fun registerExclusionZones(zones: ExclusionZones) =
+        zones.register(AbstractContainerScreen::class.java) { screen ->
+            val height = Hud.STRIP_HEIGHT
+            if (Hud.hasStrip) listOf(Rectangle(0, screen.height - height, screen.width, height)) else emptyList()
+        }
 
     /** Looks recipes up when you ask, so opening the game does not build thousands of them. */
     private class Finder(private val kind: Recipe.Kind) : DynamicDisplayGenerator<RecipeDisplay> {

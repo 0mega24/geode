@@ -37,6 +37,9 @@ object SkyItems {
     var catalog: Catalog? = null
         private set
 
+    /** Opens the recipes of an item; null without a recipe viewer. */
+    var showRecipe: ((ItemStack) -> Unit)? = null
+
     private val stacks = ConcurrentHashMap<String, ItemStack>()
     private var round = 0
     private var hadPack = false
@@ -91,6 +94,13 @@ object SkyItems {
             stack.set(DataComponents.LORE, ItemLore(amount.note.lines().map(::line) + lore))
         }
         return stack
+    }
+
+    /** The item with this name, or paper with the name when the data does not know it. */
+    fun named(name: String, count: Int): ItemStack {
+        val id = catalog?.idOf(name)
+        val stack = if (id == null) named(ItemStack(Items.PAPER), "", name) else stack(id)
+        return stack.copyWithCount(count.coerceIn(1, MOST.toInt()))
     }
 
     private fun coins(count: Long) =

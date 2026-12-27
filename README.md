@@ -1,0 +1,74 @@
+# Geode
+
+One HUD, one settings screen and one theme for Hypixel SkyBlock, as a client-side Fabric mod for
+Minecraft 26.3. The modpack that it is played with and, later, its home server live here too.
+
+Early work: the core and the first module run, the HUD is next.
+
+## Modules that swap while you play
+
+Geode is a small core plus modules. Each module is its own jar, and the core can load, replace and
+drop one in a running game: no restart, no relog.
+
+```
+/geode modules          what is loaded, and what is on
+/geode off recorder     stop it, and free all that it used
+/geode perf             time that each module takes, per frame and per tick
+```
+
+Drop a jar in `<game folder>/geode/modules` and it starts. Take it out and it is gone. A module that
+throws is stopped by itself; the rest of the game goes on.
+
+Settings are one JSON file, `config/geode/settings.json`. Save it in your editor and the running game
+follows.
+
+## Build and play
+
+You need [Nix](https://nixos.org) with flakes. Everything else comes from the dev shell.
+
+```sh
+make build        # jar in mod/build/libs
+make run          # the game with the dev build
+make modules      # rebuild the modules; a running `make run` picks them up
+make instance     # a Prism Launcher instance "Geode" with all pinned mods
+make install      # put the jar in it
+```
+
+`make` lists the rest.
+
+## Write a module
+
+A folder in `mod/modules/<id>` with a class `dev.omega24.geode.module.<id>.Main`:
+
+```kotlin
+class Main : Module() {
+    override val help = "shows where you are"
+
+    override fun Scope.start() {
+        val color by text("color", "aqua")
+        Incoming.hud.listen { /* draw */ }
+        command("where", "prints the area") { Boards.place.area }
+    }
+}
+```
+
+There is no stop function. Whatever goes through the scope is taken back when the module stops.
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `mod/` | the core, `mod/modules/` the modules |
+| `pack/` | the modpack: pinned mods and their settings, linked into the instance |
+| `textures/` | armor and block art, under [its own licence](textures/LICENSE) |
+
+## Tests
+
+`make test game` starts the real game on a hidden, silent display and talks to it the way SkyBlock
+does: sidebar, tab list, action bar, menus and items with hidden data, from a local world. No account
+and no server.
+
+## Licence
+
+Code: [GPL-3.0-or-later](LICENSE), Sean Lidy (0mega24/omega24). Textures: all rights reserved, see
+[textures/LICENSE](textures/LICENSE). Geode is not made or approved by Hypixel; use it at your own risk.

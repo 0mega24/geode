@@ -1,0 +1,2 @@
+[files]
+extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE"]

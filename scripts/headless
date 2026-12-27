@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run a command with its own hidden, silent display on the 4070 Ti, so a game under test never takes
+# the mouse, the keyboard, a window or the speakers of the person at the PC.
+# usage: scripts/headless SECONDS COMMAND...
+set -euo pipefail
+limit=$1
+shift
+command -v gamescope >/dev/null || { echo "gamescope is missing"; exit 1; }
+unset WAYLAND_DISPLAY
+export ALSOFT_DRIVERS=null
+# gamescope always ends with 0, so the command leaves its own status here.
+status=$(mktemp)
+trap 'rm -f "$status"' EXIT
+timeout --kill-after=15 "$limit" gamescope --backend headless -W 1920 -H 1080 -r 0 \
+  --prefer-vk-device "${GEODE_GPU:-10de:2782}" -- \
+  bash -c 'out=$1; shift; code=0; "$@" || code=$?; echo "$code" >"$out"' _ "$status" "$@" || exit
+exit "$(cat "$status")"

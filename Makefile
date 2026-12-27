@@ -1,0 +1,121 @@
+# Geode: a SkyBlock mod, its modpack and its server. `make` or `make help` lists the targets.
+
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+.DELETE_ON_ERROR:
+.DEFAULT_GOAL := help
+.SUFFIXES:
+MAKEFLAGS += --warn-undefined-variables --no-builtin-rules --no-print-directory
+
+# Every build and test runs at low CPU and IO priority, so the desktop stays usable while
+# worktrees build. LOWPRIO=0 turns it off (benchmarks).
+LOWPRIO ?= 1
+ifeq ($(LOWPRIO),1)
+$(shell renice -n 19 -p $$PPID >/dev/null 2>&1; ionice -c 3 -p $$PPID >/dev/null 2>&1)
+endif
+# Use the dev shell when not in it already.
+IN_NIX_SHELL ?=
+ifeq ($(IN_NIX_SHELL),)
+DEV ?= nix develop -c
+else
+DEV ?=
+endif
+
+GRADLE := cd mod && $(DEV) ./gradlew --console=plain
+# The game finds its libraries here; NixOS has no global library path.
+GAME := cd mod && $(DEV) bash -c 'export LD_LIBRARY_PATH=$$GAME_LIBS; exec "$$@"' game
+MODS := $(HOME)/.cache/geode/mods
+# Name of a speed run: its numbers go to mod/run/pack/bench/<NAME>.json.
+NAME ?= geode
+# More Gradle flags, e.g. ARGS=-PwithoutGeode.
+ARGS ?=
+
+NOUNS := format full game pack
+NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
+.PHONY: $(NOUNS)
+$(NOUNS):
+	@:
+
+.PHONY: help
+help: ## List the targets
+	@awk 'BEGIN {FS = ":.*##"} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z\/-]+:.*##/ {sub("/", " ", $$1); printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+##@ Build
+.PHONY: build modules run install clean
+build: ## Jar in mod/build/libs
+	$(GRADLE) assemble
+
+modules: ## Rebuild the modules; a running game picks them up
+	$(GRADLE) bundleModules
+
+run: ## Open the game in a normal window with the dev build
+	$(GAME) ./gradlew --console=plain runClient
+
+install: build ## Put the jar in the Geode instance
+	cp mod/build/libs/geode-26.3-*[0-9].jar "$${XDG_DATA_HOME:-$$HOME/.local/share}/PrismLauncher/instances/Geode/minecraft/mods/geode.jar"
+
+clean: ## Remove build output
+	$(GRADLE) clean
+
+##@ Quality
+.PHONY: fmt lint quick check/format
+fmt: ## Format Kotlin and Nix files
+	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
+	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt
+
+check/format: ## Fail on unformatted files
+	git ls-files -z '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
+	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt --check
+
+lint: ## Compile everything with warnings as errors
+	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
+
+quick: check/format ## Format, spelling, secrets and workflow checks; no compile
+	$(DEV) typos
+	$(DEV) gitleaks git --no-banner --redact .
+	git ls-files -z '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint
+
+##@ Tests
+.PHONY: test test/game test/pack
+ifeq ($(NOUN),)
+test: ## Unit tests
+	$(GRADLE) test
+else
+test: test/$(NOUN)
+endif
+
+test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/run/clientGameTest
+	$(GAME) ../scripts/headless 100 ./gradlew --console=plain runClientGameTest $(ARGS)
+
+test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline
+	python3 pack/sync.py $(MODS)
+	$(MAKE) LOWPRIO=0 bench
+
+.PHONY: bench
+bench:
+	$(GAME) ../scripts/headless 100 ./gradlew --console=plain runPack -Pbench=$(NAME) $(ARGS)
+	cat mod/run/pack/bench/$(NAME).json
+
+##@ Pack
+.PHONY: instance sync
+instance: ## Make or repair the Prism instance "Geode"
+	scripts/instance
+
+sync: ## Download the pinned mods to the shared cache
+	python3 pack/sync.py $(MODS)
+
+##@ Aggregate
+.PHONY: check check/full fix
+ifeq ($(NOUN),)
+check: quick ## Merge gate: quick, lint, unit tests, jar
+	$(GRADLE) classes testClasses gametestClasses test assemble -PwarningsAsErrors
+else
+check: check/$(NOUN)
+endif
+
+check/full: check ## check plus the game tests (needs a graphics card)
+	$(MAKE) test/game
+
+fix: fmt ## Run every automatic fixer
+	$(DEV) typos --write-changes
+	@echo "Review the changes with 'git diff'"

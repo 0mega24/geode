@@ -1,0 +1,39 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+*.class
+
+# Game runs and logs
+run/
+logs/
+crash-reports/
+*.log
+hs_err_pid*
+*.hprof
+*.jfr
+
+# Real game data stays on the PC that recorded it
+/samples/
+
+# The instance writes these for itself; they hold no choice of ours
+/pack/config/**/*.bak
+/pack/config/**/cache/
+__pycache__/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Config files that hold this PC, a user name or a visited server
+/pack/config/sodium-fingerprint.json
+/pack/config/authme.jsonc
+/pack/config/litematica.json
+/pack/config/litematica/
+/pack/config/replaymod*.lock
+/pack/config/rpc-data.json
+/pack/config/**/hints.json
+/pack/config/crash_assistant/scripts/
+/pack/config/crash_assistant/crash_assistant_localization_overrides/
+/pack/config/resourceful-config-web.json
+/pack/config/serilum/simplemenu/

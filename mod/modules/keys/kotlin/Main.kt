@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.keys
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -41,6 +42,10 @@ class Main : Module() {
             if (bind.isWritten) Chats.write(line) else Chats.send(line)
         }
         Chats.words(this) { binds.words }
+        val picks by setting("picks", "Keys for the first, second and so on pet, set or loadout", PICKS, Kind.Text)
+        val pages by setting("pages", "Keys for the page before and the next one", "left right", Kind.Text)
+        val off by setting("takeOff", "Key that takes off the set or puts the pet away", "backspace", Kind.Text)
+        menuKeys({ picks }, { pages }, { off })
         command("hotkey", "add alt+c /craft, or remove alt+c", ::next) { change(it) }
         command("short", "add h /warp hub, or remove h", { typed ->
             if (typed.isEmpty()) {
@@ -108,6 +113,8 @@ class Main : Module() {
     }
 
     companion object {
+        private const val PICKS = "1 2 3 4 5 6 7 8 9 0 minus equal"
+
         /** What the game does with [key]. Keys for creative mode and debugging do nothing on a server. */
         fun conflicts(key: String) = Minecraft.getInstance().options.keyMappings.filter {
             it.saveString() == key && it.category != KeyMapping.Category.CREATIVE &&

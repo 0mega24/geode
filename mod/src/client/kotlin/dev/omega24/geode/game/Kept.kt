@@ -15,7 +15,12 @@ import kotlin.io.path.writeText
 
 /** Items and slots that you want to keep. The protect module acts on it; others may show it. */
 object Kept {
-    private class Data(val items: MutableSet<String> = mutableSetOf(), val slots: MutableSet<Int> = mutableSetOf())
+    private class Data(
+        val items: MutableSet<String> = mutableSetOf(),
+        val slots: MutableSet<Int> = mutableSetOf(),
+        /** Any slot, and the one in the hotbar that it changes places with. */
+        val pairs: MutableMap<Int, Int> = mutableMapOf(),
+    )
 
     /** The pictures of a kept item and of a locked slot. */
     const val STAR = "kept"
@@ -61,6 +66,22 @@ object Kept {
     }
 
     fun toggleSlot(index: Int) = flip(data.slots, index)
+
+    fun partner(slot: Int) = data.pairs[slot] ?: data.pairs.entries
+        .firstOrNull { it.value == slot }
+        ?.key
+
+    /** A slot has one partner, so the pairs that these two were in are gone. */
+    fun pair(slot: Int, hotbar: Int) {
+        data.pairs.entries.removeIf { it.key in setOf(slot, hotbar) || it.value in setOf(slot, hotbar) }
+        data.pairs[slot] = hotbar
+        save()
+    }
+
+    fun part(slot: Int) {
+        data.pairs.entries.removeIf { it.key == slot || it.value == slot }
+        save()
+    }
 
     private fun <T> flip(all: MutableSet<T>, one: T): Boolean {
         val isNew = all.add(one)

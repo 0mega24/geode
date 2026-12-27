@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SlotView
 import dev.omega24.geode.game.State
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.spot
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -74,24 +75,11 @@ class Main : Module() {
         val (x, y) = view.slot.x - view.pad to view.slot.y - view.pad
         val size = 16 + 2 * view.pad
         when (state) {
-            State.CLAIM -> frame(view, Theme.coins, 0x40)
-            State.CHOSEN -> frame(view, Theme.aqua, 0x28)
+            State.CLAIM -> view.graphics.frame(x, y, size, Theme.coins, 0x40)
+            State.CHOSEN -> view.graphics.frame(x, y, size, Theme.aqua, 0x28)
             State.DONE -> tick(view.graphics, x + 1, y + size - 7)
             State.NEW -> view.graphics.spot(x + size - 5, y, 5, 5, Theme.title)
             State.LOCKED -> view.graphics.fill(x, y, x + size, y + size, DIM)
-        }
-    }
-
-    /** A line around the item and a breath of the same colour over it. */
-    private fun frame(view: SlotView, color: Int, fill: Int) {
-        val (x, y) = view.slot.x - view.pad to view.slot.y - view.pad
-        val size = 16 + 2 * view.pad
-        with(view.graphics) {
-            fill(x, y, x + size, y + size, ARGB.color(fill, color))
-            fill(x, y, x + size, y + 1, color)
-            fill(x, y + size - 1, x + size, y + size, color)
-            fill(x, y + 1, x + 1, y + size - 1, color)
-            fill(x + size - 1, y + 1, x + size, y + size - 1, color)
         }
     }
 

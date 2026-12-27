@@ -153,6 +153,7 @@ object Theme {
     val green get() = greenColor.argb
     val blue get() = blueColor.argb
     val red get() = redColor.argb
+    val purple get() = purpleColor.argb
     val yellow get() = yellowColor.argb
     val dark get() = darkColor.argb
     val experience get() = experienceColor.argb

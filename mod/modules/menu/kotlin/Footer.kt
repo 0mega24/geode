@@ -10,11 +10,14 @@ class Footer(
     private val screen: GeodeMenu,
     slots: List<Int>,
     private val own: String,
+    /** What to leave out of the names; null shows only the pictures. */
+    private val without: String? = "",
     private val click: () -> Unit,
 ) {
     private inner class Button(val slot: Int) {
         val stack = screen.stack(slot)
         val picture = ItemPicture()
+        val name = without?.let { stack.plainName.replace(it, "").trim() }.orEmpty()
         lateinit var tile: Tile
     }
 
@@ -27,7 +30,7 @@ class Footer(
         right = x + width
         var at = x
         for (button in buttons) {
-            val wide = 26 + screen.text.width(button.stack.plainName)
+            val wide = if (button.name.isEmpty()) 20 else 26 + screen.text.width(button.name)
             button.tile = Tile(at, y, at, y, wide, TALL)
             tiles += button.tile
             move(button.slot, at, y)
@@ -42,7 +45,7 @@ class Footer(
                 val edge = if (isOver) Theme.selectedTop else Theme.cardEdge
                 tile(button.tile.width, TALL, if (isOver) Theme.cardEdge else Theme.slot, edge, cut = 1)
                 button.picture.draw(graphics, button.stack, 2, 0)
-                text(button.stack.plainName, 21, 4, Theme.quiet)
+                text(button.name, 21, 4, Theme.quiet)
             }
         }
         val wide = font.width(own) + 12

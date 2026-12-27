@@ -2,6 +2,8 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -9,6 +11,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ItemLike
@@ -30,6 +34,8 @@ class StyleTest : FabricClientGameTest {
             shop(context, fake)
             commissions(context, fake)
             wardrobe(context, fake)
+            tree(context, fake)
+            picks(context, fake)
             bag(context)
         }
     }
@@ -172,6 +178,120 @@ class StyleTest : FabricClientGameTest {
         click(41, -40.0, "Previous Page")
     }
 
+    private fun tree(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun tiers(top: Int) = fake.menu(
+            "Heart of the Mountain",
+            (0..4).associate { it * 9 to item(Items.STAINED_GLASS_PANE.lime(), "", "§aTier ${top - it}") } +
+                (0..4).associate {
+                    val text = arrayOf("§7Level 1§8/50", "", "§7Cost", "§228 Mithril Powder", "", "§aENABLED")
+                    it * 9 + 4 to item(Items.EMERALD, "", "§aMining Fortune ${top - it}", *text)
+                } +
+                mapOf(
+                    8 to item(Items.ARROW, "", "§aScroll Up"),
+                    49 to item(Items.DIAMOND, "", "§5Heart of the Mountain", "§7Mithril Powder: §2300,000"),
+                    53 to item(Items.ARROW, "", "§aScroll Down"),
+                ),
+        )
+
+        fun click(slot: Int, down: Double, wanted: String) {
+            hover(context, slot, 8.0, down)
+            context.takeScreenshot("style-tree-$slot-$down")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { game ->
+                val taken = game.player!!
+                    .containerMenu.carried.plainName
+                check(taken == wanted) { "the click on a perk reached $taken" }
+            }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        // Tiers that were never seen are one click away as well.
+        tiers(5)
+        context.waitTicks(3)
+        click(4, -40.0, "Scroll Up")
+        tiers(10)
+        context.waitTicks(3)
+        speed(context, "TREE", 1.0)
+        click(13, 8.0, "Mining Fortune 9")
+        tiers(10)
+        context.waitTicks(3)
+        click(40, 40.0, "Scroll Down")
+    }
+
+    /** The key on a slot of the bag and on the second one of the hotbar; then a shift click swaps them, and back. */
+    private fun pair(context: ClientGameTestContext) {
+        fun item(
+            slot: Int,
+        ) = context.computeOnClient<Any, RuntimeException> {
+            it.player!!
+                .inventory
+                .getItem(slot)
+                .item
+        }
+        val before = item(1)
+        for (slot in listOf(10, 37)) {
+            hover(context, slot)
+            context.input.pressKey(InputConstants.KEY_B)
+        }
+        context.waitTicks(2)
+        context.takeScreenshot("style-pair")
+
+        fun swap(slot: Int) {
+            hover(context, slot)
+            // A click of the test input never has Shift in it.
+            context.runOnClient<RuntimeException> { game ->
+                val mouse = game.mouseHandler
+                val scale = game.window.guiScale.toDouble()
+                val click = MouseButtonEvent(mouse.xpos() / scale, mouse.ypos() / scale, MouseButtonInfo(1, 1))
+                Press.begin()
+                game.gui.screen()!!.mouseClicked(click, false)
+                game.gui.screen()!!.mouseReleased(click)
+                Press.end()
+            }
+            context.waitTicks(3)
+        }
+        swap(10)
+        check(item(1) == Items.COMPASS && item(10) == before) { "the pair did not swap: ${item(1)}, ${item(10)}" }
+        swap(37)
+        check(item(10) == Items.COMPASS && item(1) == before) { "it did not swap back: ${item(10)}, ${item(1)}" }
+        // The key on one of them ends it.
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitTicks(2)
+        check(Kept.partner(10) == null) { "it is still a pair" }
+    }
+
+    /** The number keys pick a pet. */
+    private fun picks(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun pets(page: Int) = fake.menu(
+            "($page/2) Pets",
+            mapOf(
+                10 to item(Items.BONE, "PET", "§7[Lvl 100] §6Bal", "", "§cClick to despawn!"),
+                12 to item(Items.EGG, "PET", "§7[Lvl 90] §6Bee", "", "§eClick to summon!"),
+                53 to item(Items.ARROW, "", "§aNext Page"),
+            ),
+        )
+
+        fun press(key: Int, wanted: String) {
+            pets(1)
+            context.waitTicks(3)
+            context.input.pressKey(key)
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { game ->
+                val taken = game.player!!
+                    .containerMenu.carried
+                check(if (wanted.isEmpty()) taken.isEmpty else wanted in taken.plainName) { "a key took $taken" }
+            }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        press(InputConstants.KEY_2, "Bee")
+        press(InputConstants.KEY_RIGHT, "Next Page")
+        press(InputConstants.KEY_BACKSPACE, "Bal")
+        // It is out already, and a click would put it away.
+        press(InputConstants.KEY_1, "")
+    }
+
     private fun bag(context: ClientGameTestContext) {
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)
@@ -212,6 +332,11 @@ class StyleTest : FabricClientGameTest {
                     .item == Items.COMPASS,
             ) { "it was not put down" }
         }
+        // What lay there is on the mouse now.
+        hover(context, 9)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        pair(context)
         context.setScreen { null }
         context.waitTicks(3)
         context.runOnClient<RuntimeException> { Commands.run("menu craft on") }

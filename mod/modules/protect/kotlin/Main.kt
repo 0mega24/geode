@@ -29,8 +29,16 @@ class Main : Module() {
         onStop(Kept::stop)
         val itemKey by setting("itemKey", "Key that keeps the item", "key.keyboard.v", Kind.Key)
         val slotKey by setting("slotKey", "Key that locks the slot", "key.keyboard.l", Kind.Key)
+        val pairKey by setting(
+            "pairKey",
+            "Key that pairs two slots: a shift click swaps them",
+            "key.keyboard.b",
+            Kind.Key,
+        )
         val inDungeons by switch("dungeons", "Let the drop key work in dungeons, for class abilities")
 
+        // Before the locks, which look at the swap as well.
+        pairs { pairKey }
         Incoming.key.listen { key ->
             val player = Minecraft.getInstance().player
             if (player == null || !Boards.place.inSkyBlock) return@listen

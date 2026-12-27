@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
 import kotlin.math.ceil
 
@@ -204,6 +205,15 @@ fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: In
     fill(x + 1, y, x + width - 1, y + 1, color)
     fill(x, y + 1, x + width, y + height - 1, color)
     fill(x + 1, y + height - 1, x + width - 1, y + height, color)
+}
+
+/** A line around an item and a breath of the same colour over it. */
+fun GuiGraphicsExtractor.frame(x: Int, y: Int, size: Int, color: Int, fill: Int) {
+    fill(x, y, x + size, y + size, ARGB.color(fill, color))
+    fill(x, y, x + size, y + 1, color)
+    fill(x, y + size - 1, x + size, y + size, color)
+    fill(x, y + 1, x + 1, y + size - 1, color)
+    fill(x + size - 1, y + 1, x + size, y + size - 1, color)
 }
 
 /**

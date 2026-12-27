@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.hud.UseMotion
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -82,6 +83,9 @@ object Menus {
     /** The title of the open menu, or empty. */
     val title: String get() =
         (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.title?.plain.orEmpty()
+
+    /** The slot under the mouse. */
+    val pointed: Slot? get() = (Minecraft.getInstance().gui.screen() as? MenuSizeAccessor)?.`geode$pointed`()
 
     private var skins = emptyList<(ChestMenu, Inventory, Component) -> ContainerScreen?>()
 

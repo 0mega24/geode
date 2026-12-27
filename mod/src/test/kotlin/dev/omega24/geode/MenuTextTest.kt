@@ -8,6 +8,7 @@ import dev.omega24.geode.module.menu.Entry
 import dev.omega24.geode.module.menu.Loadout
 import dev.omega24.geode.module.menu.Notes
 import dev.omega24.geode.module.menu.Outfits
+import dev.omega24.geode.module.menu.Perk
 import dev.omega24.geode.module.menu.flow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,6 +88,23 @@ class MenuTextTest {
         assertEquals(listOf("Bal Pet"), Outfits.guesses("[Lvl 100] Bal"))
         assertEquals("Mineral Boots", Outfits.guesses("✿ Light Glossy Mineral Boots")[2])
         assertEquals(State.CHOSEN, State.of("Slot 7: Equipped", listOf("Click to unequip!")))
+    }
+
+    @Test
+    fun `a perk knows what its last level costs`() {
+        fun lore(level: String, price: String, end: String) = listOf(level, "Grants.", "", "Cost", price, "", end)
+        val mole = Perk("Mole", lore("Level 1/200", "10 Gemstone Powder", "ENABLED"))
+        assertEquals(10L to 10L + 20 + 33, mole.costTo(2) to mole.costTo(4))
+        assertEquals(listOf(1, 1, 2, 3), listOf(0L, 9L, 29L, 30L).map(mole::levelFor))
+        assertEquals("Gemstone Powder", mole.coin)
+        val master = Perk("Mining Master", lore("Level 1/10", "59,049 Glacite Powder", "ENABLED"))
+        assertEquals(59_049L + 100_000, master.costTo(3))
+        // A price that we do not know: rather nothing than something wrong.
+        assertEquals(null, Perk("Mole", lore("Level 1/200", "11 Gemstone Powder", "ENABLED")).costTo(200))
+        val locked = Perk("Gem Lover", lore("Level 1/20", "1 Token of the Mountain", "Click to unlock!"))
+        assertEquals(listOf(true, true, false), listOf(locked.isLocked, locked.isReady, locked.isFull))
+        val full = Perk("Efficient Miner", listOf("Level 100", "Grants +300 Mining Spread.", "", "ENABLED"))
+        assertEquals(true to 100, full.isFull to full.level)
     }
 
     @Test

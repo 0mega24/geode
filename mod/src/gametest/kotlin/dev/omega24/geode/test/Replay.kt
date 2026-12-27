@@ -49,10 +49,11 @@ class Replay(
     }
 
     /** Sends the last [kind] with [text] in it again; a menu needs exactly this title. False when there is none. */
-    fun show(kind: String, text: String = ""): Boolean {
-        val event = events.lastOrNull {
-            it.kind == kind && if (kind == "menu") it.get("title").asString == text else text in it.toString()
-        }
+    fun show(kind: String, text: String = "", back: Int = 0): Boolean {
+        val event = events
+            .filter {
+                it.kind == kind && if (kind == "menu") it.get("title").asString == text else text in it.toString()
+            }.let { it.getOrNull(it.lastIndex - back) }
         event?.let(::send)
         return event != null
     }

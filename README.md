@@ -36,6 +36,10 @@ Early work. What runs now:
   list with bars, and all of a row takes the click. Your inventory keeps its places and adds your equipment, stats,
   pet, warps and own buttons. REI shows only where you handle items.
 - **Wardrobe and loadouts**: each set on a model of you, all pages you have seen in one screen; a click wears it.
+- **Heart of the Mountain and of the Forest**: all tiers in one screen with names, levels and bars, and what the way to
+  the last level costs, next to how far your powder goes.
+- **Keys in menus**: `1` to `9` pick a pet, a set or a loadout, the arrows turn the page. `B` on two slots of your
+  inventory makes a pair that a shift click swaps.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 

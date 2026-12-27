@@ -44,6 +44,8 @@ class Main : Module() {
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
         val tips by switch("shift", "Whole text of a set only while you hold Shift")
+        val trees by switch("trees", "Heart of the Mountain and of the Forest with all tiers at once")
+        val names by switch("names", "Names of the perks beside their pictures")
         val seen = Outfits()
         val details = setting("details", "Menus with the whole text at the side of the list", "", Kind.Text)
         val rewards by setting(
@@ -69,6 +71,8 @@ class Main : Module() {
             { lists },
             { outfits },
             { !tips || Minecraft.getInstance().hasShiftDown() },
+            { trees },
+            { names },
             seen,
             details,
             { rewards == "beside" || rewards == "both" },
@@ -115,6 +119,8 @@ class Style(
     val hasLists: () -> Boolean,
     val hasOutfits: () -> Boolean,
     val hasTips: () -> Boolean,
+    val hasTrees: () -> Boolean,
+    val hasNames: () -> Boolean,
     val outfits: Outfits,
     private val details: Setting<String>,
     val hasRewards: () -> Boolean,

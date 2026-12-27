@@ -47,6 +47,17 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     abstract fun Canvas.draw()
 
+    /** Your own slots, as in every menu of the game. */
+    protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
+        for (i in 0 until YOURS) move(screen.size + i, x + i % 9 * 18, y + i / 9 * 18 + if (i >= 27) 4 else 0)
+    }
+
+    protected fun Canvas.drawYours() {
+        val all = (screen.size until screen.size + YOURS).toList()
+        for (slot in all.map(screen.menu.slots::get)) cell(slot.x, slot.y)
+        screen.drawSlots(graphics, all)
+    }
+
     /** The slots for the keys of the first, second and so on; null leaves it to the menu of Hypixel. */
     open val order: List<Int>? get() = null
 
@@ -58,6 +69,10 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     /** The item whose tooltip shows, empty for none; null leaves it to the slot under the mouse. */
     open val tip: ItemStack? get() = null
+
+    private companion object {
+        const val YOURS = 36
+    }
 }
 
 /** Every slot where it was, but for the way back and the pages. */
@@ -113,6 +128,9 @@ class GeodeMenu(
 
     override val isWide get() = plan is SkyMenu || plan is Shop
     val text get() = font
+
+    /** False for the slots where Hypixel has them. */
+    val hasOwnLook get() = plan !is Plain
 
     /** Sets and loadouts as the chest has them, to change what is in them. */
     val isEditing get() = isEdited && OUTFITS.containsMatchIn(name)
@@ -192,6 +210,10 @@ class GeodeMenu(
             if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
             if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
             if (!isEditing) Pets.of(this) else null,
+            if (style.hasPowers()) Powers.of(this) else null,
+            if (style.hasMinions()) Minion.of(this) else null,
+            if (style.hasAnvil()) Anvil.of(this) else null,
+            if (style.hasStash()) Stash.of(this) else null,
         ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
         rail = rail(plan)
         side.changed()

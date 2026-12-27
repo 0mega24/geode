@@ -57,8 +57,12 @@ Early work. What runs now:
   between the pinned ones, all of them, and an editor (one set at a time, columns, or models with slots). A click or
   its number wears a set.
 - **Pets**: a grid with levels, or a list with bars to the next level.
-- **Heart of the Mountain and of the Forest**: all tiers in one screen with names, levels and bars, and what the way to
-  the last level costs, next to how far your powder goes.
+- **Heart of the Mountain and of the Forest**: all tiers in one screen with levels and bars. At the side stands what the
+  perk under the mouse does, what the way to its last level costs and how far your powder goes.
+- **Inventory**: your stats, pet and buttons in a column beside your items, or at vanilla width
+  (`/geode menu bagStats inside`).
+- **Minions, anvil, stash, accessory powers**: a minion shows its storage, upgrades and your own items at once; the anvil
+  says what is new on the result; the stash puts the same things together, as lines or as a grid when there are many.
 - **Keys in menus**: `1` to `9` pick a pet, a set or a loadout, the arrows turn the page. `B` on two slots of your
   inventory makes a pair that a shift click swaps.
 - **Rail**: the way back, pages and other buttons of a menu are at its left, so the card has only content.

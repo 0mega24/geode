@@ -44,6 +44,12 @@ class Main : Module() {
             "dark",
             Kind.Choice(listOf("game", "light", "dark")),
         )
+        val bagStats by setting(
+            "bagStats",
+            "Stats and buttons: in a column beside your items, or where the crafting grid was",
+            "beside",
+            Kind.Choice(listOf("beside", "inside")),
+        )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
         val view = setting("sets", "Sets and loadouts that show first", "pinned", Kind.Choice(listOf("pinned", "all")))
@@ -63,7 +69,16 @@ class Main : Module() {
         )
         val tips by switch("shift", "Whole text of a set only while you hold Shift")
         val trees by switch("trees", "Heart of the Mountain and of the Forest with all tiers at once")
-        val names by switch("names", "Names of the perks beside their pictures")
+        val perks by setting(
+            "perks",
+            "What a perk does: beside the tree, or at the mouse with the names in the tree or without them",
+            "side",
+            Kind.Choice(listOf("side", "names", "mouse")),
+        )
+        val powers by switch("powers", "Powers of your accessories as a list with what they give")
+        val minions by switch("minions", "Minions with their storage, one large button and the upgrades beside it")
+        val anvil by switch("anvil", "The anvil with what is new on the result")
+        val stash by switch("stash", "The stash with the same things together")
         val seen = Outfits()
         val details = setting("details", "Menus with the whole text at the side of the list", "", Kind.Text)
         val rewards by setting(
@@ -90,12 +105,17 @@ class Main : Module() {
             { outfits },
             { !tips || Minecraft.getInstance().hasShiftDown() },
             { trees },
-            { names },
+            { perks },
+            { powers },
+            { minions },
+            { anvil },
+            { stash },
             seen,
             details,
             { rewards == "beside" || rewards == "both" },
             { where },
             { craft },
+            { bagStats },
             { warps },
             { links },
             view,
@@ -143,12 +163,17 @@ class Style(
     val hasOutfits: () -> Boolean,
     val hasTips: () -> Boolean,
     val hasTrees: () -> Boolean,
-    val hasNames: () -> Boolean,
+    val perks: () -> String,
+    val hasPowers: () -> Boolean,
+    val hasMinions: () -> Boolean,
+    val hasAnvil: () -> Boolean,
+    val hasStash: () -> Boolean,
     val outfits: Outfits,
     private val details: Setting<String>,
     val hasRewards: () -> Boolean,
     val hasWhere: () -> Boolean,
     val hasCraft: () -> Boolean,
+    val bagStats: () -> String,
     val warps: () -> String,
     val buttons: () -> String,
     val view: Setting<String>,

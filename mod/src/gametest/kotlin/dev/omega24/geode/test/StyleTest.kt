@@ -48,6 +48,7 @@ class StyleTest : FabricClientGameTest {
             wardrobe(context, fake)
             tree(context, fake)
             picks(context, fake)
+            carry(context, fake)
             bag(context)
         }
     }
@@ -383,6 +384,43 @@ class StyleTest : FabricClientGameTest {
         press(InputConstants.KEY_1, "")
     }
 
+    /** The minion and the stash: the large button and a stack that stands for many must be the real slots. */
+    private fun carry(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun click(slot: Int, right: Double, wanted: String) {
+            hover(context, slot, right)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { game ->
+                val taken = game.player!!.containerMenu.carried
+                check(taken.plainName == wanted) { "the click reached ${taken.plainName}, not $wanted" }
+            }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        fake.menu(
+            "Cow Minion X",
+            mapOf(
+                4 to item(Items.LEATHER, "", "§aCow Minion X", "§7Time Between Actions: §a13.6s"),
+                19 to item(Items.LAVA_BUCKET, "", "§5Enchanted Lava Bucket", "§7Minion Fuel"),
+                21 to item(Items.LEATHER, "", "§fLeather").copyWithCount(64),
+                48 to item(Items.CHEST, "", "§aCollect All"),
+                50 to item(Items.DIAMOND, "", "§aQuick-Upgrade Minion", "§cYou need §6348 §cmore", "§cLeather."),
+            ),
+        )
+        context.waitTicks(5)
+        context.takeScreenshot("style-minion")
+        click(48, 60.0, "Collect All")
+
+        fun trap(name: String) = item(Items.PAPER, "", name)
+        fake.menu(
+            "View Stash",
+            mapOf(0 to trap("§6Trap"), 1 to trap("§6Trap"), 2 to trap("§aRope"), 12 to trap("§aFill Inventory")),
+        )
+        context.waitTicks(5)
+        context.takeScreenshot("style-stash")
+        click(0, 120.0, "Trap")
+    }
+
     private fun bag(context: ClientGameTestContext) {
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)
@@ -391,13 +429,14 @@ class StyleTest : FabricClientGameTest {
         speed(context, "INVENTORY", 0.6)
         val sent = mutableListOf<String>()
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
-        // The second warp is below the second slot of the hotbar, the first button below the first one.
-        hover(context, 37, down = 33.0)
+        // The second warp is in the free room beside you, the first button in the column behind it.
+        hover(context, 9, right = 116.0, down = -68.0)
         context.takeScreenshot("style-inventory-warp")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         Thread.sleep(300)
-        hover(context, 36, down = 56.0)
+        hover(context, 9, right = 220.0, down = -18.0)
+        context.takeScreenshot("style-inventory-button")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent == listOf("warp hub", "craft")) { "the buttons sent $sent" }
@@ -430,6 +469,12 @@ class StyleTest : FabricClientGameTest {
         pair(context)
         context.setScreen { null }
         context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("menu bagStats inside") }
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        context.takeScreenshot("style-inventory-inside")
+        context.setScreen { null }
+        context.runOnClient<RuntimeException> { Commands.run("menu bagStats reset") }
         context.runOnClient<RuntimeException> { Commands.run("menu craft on") }
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)

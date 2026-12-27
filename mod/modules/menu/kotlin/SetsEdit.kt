@@ -70,7 +70,7 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
         Sets.TOP + set.column / perRow * (setHeight + GAP)
 
     override fun place(move: (Int, Int, Int) -> Unit) {
-        for (i in 0 until 36) move(screen.size + i, bagX + i % 9 * 18, bagY + i / 9 * 18 + if (i >= 27) 4 else 0)
+        yours(bagX, bagY, move)
         for (set in shown) {
             val (x, y) = corner(set)
             set.slots.forEachIndexed { i, slot ->

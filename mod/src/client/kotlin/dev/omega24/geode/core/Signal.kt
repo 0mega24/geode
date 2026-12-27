@@ -20,14 +20,6 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
     }
 
     fun send(value: T) {
-        for (listener in listeners) {
-            val start = System.nanoTime()
-            try {
-                listener.run(value)
-            } catch (e: Throwable) {
-                listener.scope.fail(e)
-            }
-            listener.scope.meter.add(cost, System.nanoTime() - start)
-        }
+        for (listener in listeners) Perf.run(listener.scope, cost) { listener.run(value) }
     }
 }

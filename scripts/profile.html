@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geode profile</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface: #fff; --text: #191919; --quiet: #666; --line: #e2e2de;
+  --own: #257de0; --game: #c9c9c4; --java: #e6e6e1; --second: #f47230; --none: #efefec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #111; --surface: #191919; --text: #efefef; --quiet: #9c9c9c; --line: #333;
+    --own: #338ced; --game: #55554f; --java: #33332f; --second: #e76624; --none: #232323;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111; --surface: #191919; --text: #efefef; --quiet: #9c9c9c; --line: #333;
+  --own: #338ced; --game: #55554f; --java: #33332f; --second: #e76624; --none: #232323;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif }
+main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 80px }
+h1 { font-size: 26px; margin: 0 0 24px }
+h2 { font-size: 18px; margin: 0 0 4px }
+p { color: var(--quiet); margin: 0 0 14px; max-width: 70ch }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin: 0 0 20px }
+canvas { display: block; width: 100% }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px }
+.key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--quiet); margin: 0 0 10px }
+.key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px }
+button { font: inherit; font-size: 13px; color: var(--text); background: none; border: 1px solid var(--line);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer }
+button[aria-pressed="true"] { border-color: var(--own); color: var(--own) }
+#tip { position: fixed; pointer-events: none; background: var(--text); color: var(--page); font-size: 13px;
+  padding: 4px 8px; border-radius: 4px; max-width: 460px; overflow-wrap: anywhere; display: none; z-index: 1 }
+</style>
+<main>
+<h1>Geode profile</h1>
+<section id="burn"><h2>Cost per change</h2><p>The busiest screen, measured by the same test after each change. Lower is better. The dashed line is the limit; a change that goes over it fails the tests.</p><div class="pair"><canvas height="230"></canvas><canvas height="230"></canvas></div></section>
+<section id="flame"><h2>Flame graph</h2><p>Wide is much. What stands below a block was called by it. Click a block to look into it, and the top block to go back.</p><div class="key"><button data-of="time" aria-pressed="true">Time</button><button data-of="memory">New memory</button><button data-of="game">Time of the whole game</button><span><i style="background:var(--own)"></i>Geode</span><span><i style="background:var(--game)"></i>Minecraft</span><span><i style="background:var(--java)"></i>Java and libraries</span></div><canvas height="520"></canvas></section>
+<section id="methods"><h2>Functions over time</h2><p>The functions of Geode that use the most time, busiest first. An empty stretch is where the test switches Geode off to compare.</p><canvas></canvas></section>
+<section id="own"><h2>Time of Geode in each frame</h2><p>Every frame of the run. The strongest colour is where most frames are; single weak cells at the top are the slow ones.</p><canvas height="260"></canvas></section>
+<section id="frames"><h2>Time of the whole frame</h2><p>The same for the game with everything in it.</p><canvas height="260"></canvas></section>
+</main>
+<div id="tip"></div>
+<script>
+const data = /*DATA*/null
+const LIMITS = [0.3, 40]
+const RAMP = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e']
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const tip = document.getElementById('tip')
+const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark'
+
+function ready(canvas) {
+  const scale = devicePixelRatio || 1
+  const width = canvas.clientWidth
+  const height = +(canvas.dataset.height ??= canvas.getAttribute('height'))
+  canvas.style.height = height + 'px'
+  canvas.width = width * scale
+  canvas.height = height * scale
+  const pen = canvas.getContext('2d')
+  pen.scale(scale, scale)
+  pen.font = '12px system-ui, sans-serif'
+  pen.textBaseline = 'middle'
+  return { pen, width, height }
+}
+function hover(canvas, text) {
+  canvas.onpointermove = e => {
+    const box = canvas.getBoundingClientRect()
+    const words = text(e.clientX - box.left, e.clientY - box.top)
+    tip.style.display = words ? 'block' : 'none'
+    if (!words) return
+    tip.textContent = words
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'
+    tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + 'px'
+  }
+  canvas.onpointerleave = () => { tip.style.display = 'none' }
+}
+const shade = share => {
+  const step = Math.min(RAMP.length - 1, Math.floor(share * RAMP.length))
+  // On dark, much has to be the bright end.
+  return RAMP[isDark() ? RAMP.length - 1 - step : step]
+}
+
+let root = 'time'
+let inside = null
+function flame() {
+  const canvas = document.querySelector('#flame canvas')
+  const { pen, width, height } = ready(canvas)
+  const all = data[root]
+  const from = inside ?? all
+  const boxes = []
+  const LINE = 20
+  const color = name => name.startsWith('mc.') ? '--game' : name.startsWith('java.') ? '--java' : '--own'
+  const colors = Object.fromEntries(['--own', '--game', '--java', '--surface', '--text'].map(c => [c, css(c)]))
+  const draw = (node, x, y, w) => {
+    if (w < 1 || y > height - LINE) return
+    boxes.push([x, y, w, node])
+    const kind = color(node[0])
+    pen.fillStyle = colors[kind]
+    pen.fillRect(x, y, Math.max(1, w - 1), LINE - 1)
+    if (w > 40) {
+      pen.save()
+      pen.beginPath()
+      pen.rect(x, y, w - 6, LINE)
+      pen.clip()
+      pen.fillStyle = kind === '--own' ? '#fff' : colors['--text']
+      pen.fillText(node[0].replace(/^(mc|java)\./, ''), x + 5, y + LINE / 2)
+      pen.restore()
+    }
+    let at = x
+    for (const child of [...node[2]].sort((a, b) => b[1] - a[1])) {
+      const part = child[1] / node[1] * w
+      draw(child, at, y + LINE, part)
+      at += part
+    }
+  }
+  draw(from, 0, 0, width)
+  const find = (x, y) => boxes.find(b => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + LINE)?.[3]
+  hover(canvas, (x, y) => {
+    const node = find(x, y)
+    return node && `${node[0]}  ${(100 * node[1] / all[1]).toFixed(1)} %`
+  })
+  canvas.onclick = e => {
+    const box = canvas.getBoundingClientRect()
+    const node = find(e.clientX - box.left, e.clientY - box.top)
+    if (!node) return
+    inside = node === from ? null : node
+    flame()
+  }
+}
+for (const button of document.querySelectorAll('#flame button')) button.onclick = () => {
+  root = button.dataset.of
+  inside = null
+  for (const other of document.querySelectorAll('#flame button')) other.setAttribute('aria-pressed', other === button)
+  flame()
+}
+
+function heat(id, labels, left, said) {
+  const heat = data[id]
+  const canvas = document.querySelector(`#${id} canvas`)
+  if (!heat) return
+  const rows = heat.cells.length
+  const columns = heat.cells[0].length
+  if (labels) canvas.dataset.height = rows * 18 + 26
+  const { pen, width, height } = ready(canvas)
+  const high = height - 26
+  const most = Math.max(...heat.cells.flat())
+  const w = (width - left) / columns
+  const h = high / rows
+  const none = css('--none')
+  heat.cells.forEach((row, r) => row.forEach((n, c) => {
+    const y = labels ? r * h : high - (r + 1) * h
+    pen.fillStyle = n ? shade(Math.log1p(n) / Math.log1p(most) * 0.999) : none
+    pen.fillRect(left + c * w, y, Math.max(1, w - 1), Math.max(1, h - 1))
+  }))
+  pen.fillStyle = css('--quiet')
+  pen.textAlign = 'right'
+  if (labels) labels.forEach((name, r) => pen.fillText(name, left - 8, r * h + h / 2, left - 12))
+  else for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+    const ms = heat.low * (heat.high / heat.low) ** share
+    pen.fillText(ms.toPrecision(2) + ' ms', left - 8, Math.max(7, Math.min(high - 6, high * (1 - share))))
+  }
+  for (let i = 0; i <= 4; i++) {
+    pen.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center'
+    pen.fillText((heat.seconds * i / 4).toFixed(0) + ' s', left + (width - left) * i / 4, height - 10)
+  }
+  hover(canvas, (x, y) => {
+    const c = Math.floor((x - left) / w)
+    const r = labels ? Math.floor(y / h) : Math.floor((high - y) / h)
+    const n = heat.cells[r]?.[c]
+    return n === undefined ? '' : `${said(heat, r)}, second ${(heat.seconds * c / columns).toFixed(0)}: ${n}`
+  })
+}
+
+function burn() {
+  document.getElementById('burn').hidden = !data.history.length
+  const names = ['Milliseconds a frame', 'New memory a frame, KB']
+  const runs = data.history
+  document.querySelectorAll('#burn canvas').forEach((canvas, which) => {
+    const { pen, width, height } = ready(canvas)
+    const values = runs.map(r => +r[2 + which])
+    const limit = LIMITS[which]
+    const most = Math.max(limit, ...values) * 1.15
+    const left = 44
+    const bottom = height - 26
+    const x = i => left + 14 + (runs.length < 2 ? 0 : i * (width - left - 60) / (runs.length - 1))
+    const y = v => bottom - v / most * (bottom - 34)
+    pen.fillStyle = css('--text')
+    pen.fillText(names[which], 0, 8)
+    pen.strokeStyle = css('--line')
+    pen.fillStyle = css('--quiet')
+    for (const share of [0, 0.5, 1]) {
+      const v = most / 1.15 * share
+      pen.beginPath()
+      pen.moveTo(left, y(v))
+      pen.lineTo(width, y(v))
+      pen.stroke()
+      pen.textAlign = 'right'
+      pen.fillText(which ? v.toFixed(0) : v.toFixed(2), left - 8, y(v))
+    }
+    pen.setLineDash([5, 4])
+    pen.strokeStyle = css('--second')
+    pen.beginPath()
+    pen.moveTo(left, y(limit))
+    pen.lineTo(width, y(limit))
+    pen.stroke()
+    pen.setLineDash([])
+    pen.textAlign = 'left'
+    pen.fillText('limit ' + limit, left + 4, y(limit) - 9)
+    pen.strokeStyle = pen.fillStyle = css('--own')
+    pen.lineWidth = 2
+    pen.beginPath()
+    values.forEach((v, i) => i ? pen.lineTo(x(i), y(v)) : pen.moveTo(x(i), y(v)))
+    pen.stroke()
+    values.forEach((v, i) => { pen.beginPath(); pen.arc(x(i), y(v), 4, 0, 7); pen.fill() })
+    pen.fillStyle = css('--text')
+    if (values.length) {
+      pen.textAlign = 'left'
+      pen.fillText(values.at(-1), x(values.length - 1) + 8, y(values.at(-1)) - 10)
+      pen.fillText(values[0], x(0) + 8, y(values[0]) - 10)
+    }
+    hover(canvas, px => {
+      let near = 0
+      runs.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(near) - px)) near = i })
+      return runs[near] && `${runs[near][0]} ${runs[near][4] ?? ''}: ${values[near]}`
+    })
+  })
+}
+
+function draw() {
+  burn()
+  flame()
+  heat('methods', data.methods?.names, Math.min(260, innerWidth * 0.35), (h, r) => h.names[r])
+  const range = (h, r) => (h.low * (h.high / h.low) ** (r / (h.cells.length - 1))).toPrecision(2) + ' ms'
+  heat('own', null, 76, range)
+  heat('frames', null, 76, range)
+}
+draw()
+let wait
+addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(draw, 80) })
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw)
+</script>
+</html>

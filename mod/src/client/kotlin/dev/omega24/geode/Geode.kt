@@ -1,7 +1,6 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.Commands
-import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
@@ -44,13 +43,13 @@ object Geode : ClientModInitializer {
     override fun onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register {
             Incoming.tick.send(it)
-            Perf.count(Cost.TICK)
+            Perf.tick()
         }
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register { _, level -> Incoming.world.send(level) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, game -> game.execute { Incoming.world.send(null) } }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("geode", "hud")) { graphics, _ ->
             Hud.draw(graphics)
-            Perf.count(Cost.FRAME)
+            Perf.frame(Minecraft.getInstance())
         }
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("geode", "dim")) { graphics, _ ->
             Look.dim(graphics)
@@ -69,6 +68,7 @@ object Geode : ClientModInitializer {
             ""
         }
         val core = Scope("core") { log.error("A reader failed", it) }
+        Perf.watch(core)
         Boards.start(core)
         Stats.start(core)
         Chats.start()

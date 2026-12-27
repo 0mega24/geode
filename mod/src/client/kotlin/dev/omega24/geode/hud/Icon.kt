@@ -16,14 +16,25 @@ class Icon(vararg rows: String) {
             RUN.findAll(row).map { Run(it.range.first, y, it.value.length, it.value[0]) }
         }
 
+    private var shape: Shape? = null
+    private var color = 0
+
     fun draw(canvas: Canvas, x: Int, y: Int, color: Int) {
+        val ready = shape?.takeIf { color == this.color } ?: shape(color).also {
+            shape = it
+            this.color = color
+        }
+        canvas.at(x.toFloat(), y.toFloat()) { ready.draw(canvas.graphics) }
+    }
+
+    private fun shape(color: Int) = Shape(width, height, runs.size).also {
         for (run in runs) {
             val shade = when (run.kind) {
                 '+' -> lighter(color)
                 '-' -> darker(color)
                 else -> color
             }
-            canvas.fill(x + run.x, y + run.y, run.width, 1, shade)
+            it.fill(run.x, run.y, run.width, 1, shade)
         }
     }
 

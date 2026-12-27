@@ -10,6 +10,8 @@ import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -40,6 +42,7 @@ class Main : Module() {
         UseMotion.style = use.value
         onStop { UseMotion.style = "off" }
         Incoming.used.listen(grid.motion::start)
+        Theme.changed.listen { grid.backs = null }
         show(grid)
     }
 }
@@ -60,11 +63,17 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         // The rarity stands in the lore, so it is read again only when another stack is in the slot.
         var rarity: Rarity? = null
         var ability = ""
+        var text = ""
+        var textWidth = 0
         var fuel: Float? = null
         val size = Spring(OTHER_SCALE)
+        val picture = ItemPicture()
     }
 
     val motion = UseMotion()
+
+    /** The backgrounds of all slots; null when one of them has changed. */
+    var backs: Shape? = null
     private val slots = List(36) { Slot() }
     private val frame = Spring(-1f, stiffness = 700f, damping = 38f)
 
@@ -72,20 +81,17 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         val player = Minecraft.getInstance().player ?: return
         val selected = player.inventory.selectedSlot
         for (index in 0 until 36) {
-            // The game counts the hotbar first; on screen it is the lowest row.
-            val cell = if (index < 9) index + 27 else index - 9
             val slot = slots[index]
             update(slot, player.inventory.getItem(index))
             slot.size.step(if (index == selected) 1f else OTHER_SCALE, seconds)
-            back(slot, cell % 9 * (SLOT_WIDTH + 1), cell / 9 * (SLOT_HEIGHT + 1))
         }
+        (backs ?: backs().also { backs = it }).draw(graphics)
         if (frame.value < 0) frame.value = selected.toFloat()
         at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1) - 1, 3f * (SLOT_HEIGHT + 1) - 1) {
             tile(SLOT_WIDTH + 2, SLOT_HEIGHT + 2, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
         }
         for (index in 0 until 36) {
-            val cell = if (index < 9) index + 27 else index - 9
-            if (index != selected) item(player, index, cell)
+            if (index != selected) item(player, index, cell(index))
         }
         // On top of its neighbours while it is larger than its slot.
         item(player, selected, selected + 27)
@@ -98,17 +104,27 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         if (isNew) slot.size.speed += HOP
         if (slot.stack !== stack) {
             slot.rarity = if (stack.isEmpty) null else Rarity.of(stack)
+            backs = null
             slot.ability = Ability.on(stack)
             slot.fuel = stack.fuel
         }
         slot.stack = stack
         slot.count = stack.count
+        slot.text = "${stack.count}"
+        slot.textWidth = Minecraft.getInstance().font.width(slot.text)
     }
 
-    private fun Canvas.back(slot: Slot, x: Int, y: Int) {
-        spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
-        slot.rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
+    private fun backs() = Shape(width, height, 6 * slots.size).apply {
+        slots.forEachIndexed { index, slot ->
+            val x = cell(index) % 9 * (SLOT_WIDTH + 1)
+            val y = cell(index) / 9 * (SLOT_HEIGHT + 1)
+            spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
+            slot.rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
+        }
     }
+
+    /** The game counts the hotbar first; on screen it is the lowest row. */
+    private fun cell(index: Int) = if (index < 9) index + 27 else index - 9
 
     private fun Canvas.item(player: LocalPlayer, index: Int, cell: Int) {
         val slot = slots[index]
@@ -124,7 +140,7 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
             graphics.pose().rotate((slot.size.speed * LEAN).coerceIn(-MOST_LEAN, MOST_LEAN))
             UseMotion.move(graphics.pose(), 0f, 0f, time)
             graphics.pose().translate(-8f, -8f)
-            graphics.item(player, stack, 0, 0, index)
+            slot.picture.draw(graphics, stack, 0, 0, index, player, index == player.inventory.selectedSlot)
             val fuel = slot.fuel
             if (fuel != null && showsFuel()) {
                 bar((13 * fuel).toInt(), if (fuel < LOW) Theme.red else Theme.green)
@@ -132,7 +148,7 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
                 bar(stack.barWidth, ARGB.opaque(stack.barColor))
             }
             // The same place on the item as in every other menu, so it grows with it.
-            if (stack.count > 1) textRight(stack.count.toString(), 17, 9)
+            if (stack.count > 1) text(slot.text, 17 - slot.textWidth, 9)
         }
         val mark = if (Kept.hasSlot(index)) {
             Kept.LOCKED

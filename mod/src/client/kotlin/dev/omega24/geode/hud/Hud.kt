@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
@@ -98,12 +99,12 @@ class Canvas(
 ) {
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
 
-    fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) = graphics.text(font, text, x, y, color, true)
+    fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) = Texts.draw(graphics, font, text, x, y, color)
 
     fun text(text: FormattedCharSequence, x: Int, y: Int, color: Int = Theme.text) =
-        graphics.text(font, text, x, y, color, true)
+        Texts.draw(graphics, font, text, x, y, color)
 
-    fun text(text: String, x: Int, y: Int, color: Int = Theme.text) = graphics.text(font, text, x, y, color, true)
+    fun text(text: String, x: Int, y: Int, color: Int = Theme.text) = Texts.draw(graphics, font, text, x, y, color)
 
     fun textRight(text: String, right: Int, y: Int, color: Int = Theme.text) = text(
         text,
@@ -139,22 +140,38 @@ class Canvas(
         lowEdge: Int = edge,
         cut: Int = 3,
     ) {
-        for (y in 1 until cut) {
-            val x = cut - y
-            fill(x + 1, y, width - 2 * x - 2, 1, fill)
-            fill(x + 1, height - 1 - y, width - 2 * x - 2, 1, fill)
-            fill(x, y, 1, 1, edge)
-            fill(width - 1 - x, y, 1, 1, edge)
-            fill(x, height - 1 - y, 1, 1, lowEdge)
-            fill(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
-        }
-        fill(1, cut, width - 2, height - 2 * cut, fill)
-        fill(cut, 0, width - 2 * cut, 1, edge)
-        fill(cut, height - 1, width - 2 * cut, 1, lowEdge)
-        val half = height / 2
-        for (x in intArrayOf(0, width - 1)) {
-            fill(x, cut, 1, half - cut, edge)
-            fill(x, half, 1, height - half - cut, lowEdge)
+        val key = Tile(width, height, fill, edge, lowEdge, cut)
+        tiles.getOrPut(key) { key.shape() }.draw(graphics)
+        // Tiles that grow or follow a theme leave many sizes behind.
+        if (tiles.size > MOST_TILES) tiles.clear()
+    }
+
+    private data class Tile(
+        val width: Int,
+        val height: Int,
+        val fill: Int,
+        val edge: Int,
+        val lowEdge: Int,
+        val cut: Int,
+    ) {
+        fun shape() = Shape(width, height, 6 * cut + 7).apply {
+            for (y in 1 until cut) {
+                val x = cut - y
+                fill(x + 1, y, width - 2 * x - 2, 1, fill)
+                fill(x + 1, height - 1 - y, width - 2 * x - 2, 1, fill)
+                fill(x, y, 1, 1, edge)
+                fill(width - 1 - x, y, 1, 1, edge)
+                fill(x, height - 1 - y, 1, 1, lowEdge)
+                fill(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
+            }
+            fill(1, cut, width - 2, height - 2 * cut, fill)
+            fill(cut, 0, width - 2 * cut, 1, edge)
+            fill(cut, height - 1, width - 2 * cut, 1, lowEdge)
+            val half = height / 2
+            for (x in intArrayOf(0, width - 1)) {
+                fill(x, cut, 1, half - cut, edge)
+                fill(x, half, 1, height - half - cut, lowEdge)
+            }
         }
     }
 
@@ -166,6 +183,11 @@ class Canvas(
             val full = (width * guiScale * share).toInt()
             if (full > 2) spot(0, 0, full, guiScale + 1, color)
         }
+    }
+
+    private companion object {
+        const val MOST_TILES = 200
+        val tiles = HashMap<Tile, Shape>()
     }
 }
 
@@ -321,8 +343,7 @@ object Hud {
         }
         val top0 = y
         for (entry in entries) {
-            val start = System.nanoTime()
-            try {
+            Perf.run(entry.scope, Cost.FRAME) {
                 val part = entry.part
                 val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
                 val scale = if (nested) 1f else part.layout.scale(canvas.guiScale)
@@ -370,10 +391,7 @@ object Hud {
                     canvas.at(x.toFloat(), top.toFloat(), scale) { with(part) { canvas.draw() } }
                     if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }
-            } catch (e: Throwable) {
-                entry.scope.fail(e)
             }
-            entry.scope.meter.add(Cost.FRAME, System.nanoTime() - start)
         }
     }
 

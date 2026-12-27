@@ -28,6 +28,16 @@ loom {
             // Tests bring their own item data. -Pneu=<zip> tries the full data instead.
             vmArgs("-Dgeode.offline=true")
             (findProperty("neu") as String?)?.let { vmArgs("-Dgeode.neu=$it") }
+            // -Pjfr=<file> records what the game does, for `make profile`.
+            (findProperty("jfr") as String?)?.let {
+                vmArgs(
+                    "-Dgeode.jfr=true",
+                    // Geode needs little, so it takes many samples to see where.
+                    "-XX:StartFlightRecording=filename=$it,settings=profile," +
+                        "jdk.CPUTimeSample#enabled=true,jdk.CPUTimeSample#throttle=1ms,jdk.ExecutionSample#enabled=false",
+                    "-XX:FlightRecorderOptions=stackdepth=128",
+                )
+            }
             // -Ponly=RecipesTest runs one test class.
             (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
             // -Ponly=ReplayTest -Preplay=<recording> -Pfrom=60 -Pto=120 plays a part of a recording.

@@ -50,6 +50,8 @@ class Main : Module() {
             if (left < LOW_FUEL && !isLow) Alerts.raise("§eDrill fuel at §c${(left * 100).toInt()}%", Weight.of(fuel))
             isLow = left < LOW_FUEL
         }
+        val bite by switch("bite", "A sound when a fish bites", false)
+        bites { bite }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
         val banner = Banner { seconds * 1000L }

@@ -108,6 +108,7 @@ class HudTest : FabricClientGameTest {
         context.waitTicks(20)
         context.takeScreenshot("hud-island")
 
+        fake.chat("§b[MVP§c+§b] tunnelrat §ejoined the party.")
         fake.tab(*lines("dwarven-mines"))
         fake.actionBar("§61,900/1,700\uE010     §3+79 Mining (125,894,538/0)     §a336\uE008     §b312/848\uE003")
         // A change of slot and a new item, caught in the middle of the movement.

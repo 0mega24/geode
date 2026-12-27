@@ -54,6 +54,11 @@ class GainsTest : FabricClientGameTest {
                 check(Session.coins.total("Coins") == 30_000.0) { Session.coins.total("Coins") }
                 check(Session.points.total("Gemstone powder") == 2_000.0) { Session.points.names() }
             }
+            var picture = 0
+            context.film("pickups-and-hotbar", 4.0) {
+                if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))
+                if (picture++ % 5 == 0) fake.select(picture / 5 % 9)
+            }
         }
         listOf("gear off", "info off", "goal goal reset").forEach(::run)
     }

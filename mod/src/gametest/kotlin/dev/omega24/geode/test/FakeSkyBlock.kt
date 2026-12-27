@@ -165,3 +165,19 @@ fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
 fun FabricClientGameTest.isWanted() =
     System.getProperty("geode.bench") == null &&
         System.getProperty("geode.only").let { it == null || it == javaClass.simpleName }
+
+/**
+ * With `-Pfilm`, takes pictures for this many seconds of real time, for things that move. [each] runs before every
+ * picture. The names end in the time in milliseconds, so the film can run as fast as it was.
+ */
+fun ClientGameTestContext.film(name: String, seconds: Double, each: () -> Unit = {}) {
+    if (System.getProperty("geode.film") == null) return
+    val start = System.currentTimeMillis()
+    while (true) {
+        val now = System.currentTimeMillis() - start
+        if (now > seconds * 1000) return
+        each()
+        takeScreenshot("film-$name-%05d".format(now))
+        waitTick()
+    }
+}

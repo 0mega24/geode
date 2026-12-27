@@ -2,10 +2,12 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
 import kotlin.reflect.KMutableProperty0
 
 /** What the game asks while it draws the world. Each value belongs to one module and is as in vanilla without it. */
@@ -16,6 +18,9 @@ object Look {
     private val YES = { true }
     private val ONE = { 1f }
     private val NOTHING: (Any) -> Boolean = { false }
+    private val NO_COLOR: (Entity) -> Int = { 0 }
+    private val STAY: (Vec3) -> Vec3 = { it }
+    private val NONE = { -1f }
 
     /** Added to the brightness of the game; 1 is the most that vanilla can do. */
     var light: () -> Float = NO_LIGHT
@@ -40,6 +45,37 @@ object Look {
 
     /** The name of the sound, such as `entity.phantom.ambient`. */
     var mutes: (String) -> Boolean = NOTHING
+
+    /** An outline around the entity in this colour; 0 for none. */
+    var glow: (Entity) -> Int = NO_COLOR
+
+    /** Where the camera stands, when that is not where the player is. */
+    var camera: (Vec3) -> Vec3 = STAY
+
+    /** The line around the block that you look at; null for that of the game. */
+    var outline: Outline? = null
+
+    /** How large all names over heads are. */
+    var nameSize: () -> Float = ONE
+    var hasOwnName = false
+
+    /** How large you see yourself. */
+    var ownSize: () -> Float = ONE
+
+    /** How dark the world is under the HUD, from 0 to 1. */
+    var worldDim: () -> Float = NO_LIGHT
+
+    /** How dark the world is behind a menu; negative for that of the game. */
+    var menuDim: () -> Float = NONE
+
+    class Outline(val color: Int, val width: Float)
+
+    fun glows(entity: Entity) = if (Boards.place.inSkyBlock) glow(entity) else 0
+
+    internal fun dim(graphics: GuiGraphicsExtractor) {
+        val dark = if (Boards.place.inSkyBlock) worldDim() else 0f
+        if (dark > 0) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (dark * 255).toInt() shl 24)
+    }
 
     class Hand(val x: Float, val y: Float, val z: Float, val size: Float, val swingTicks: Int)
 

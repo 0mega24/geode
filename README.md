@@ -13,7 +13,9 @@ Early work. What runs now:
 - **Party**: coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.
-- **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs.
+- **World**: beams on rare drops and raffle tickets, zoom, light, hidden mobs, a line or a flat colour on
+  the mobs you hunt while you can see them, block outline and where an etherwarp goes.
+- **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 
 ## Modules that swap while you play
 

@@ -14,7 +14,7 @@ class GainsTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
 
         fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
-        listOf("gear on", "info on", "goal goal 80 Flawless Ruby").forEach {
+        listOf("gear on", "info on", "goals add 80 Flawless Ruby").forEach {
             check(!run(it).startsWith("§c")) { it }
         }
         context.worldBuilder().create().use { world ->
@@ -60,6 +60,6 @@ class GainsTest : FabricClientGameTest {
                 if (picture++ % 5 == 0) fake.select(picture / 5 % 9)
             }
         }
-        listOf("gear off", "info off", "goal goal reset").forEach(::run)
+        listOf("gear off", "info off", "goals remove Flawless Ruby").forEach(::run)
     }
 }

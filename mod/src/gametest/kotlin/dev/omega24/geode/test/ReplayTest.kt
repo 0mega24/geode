@@ -48,7 +48,7 @@ class ReplayTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> {
             Hud.drawn = null
-            listOf("info off", "gear off", "goal goal reset").forEach(Commands::run)
+            listOf("info off", "gear off", "goals remove Flawless Ruby").forEach(Commands::run)
         }
     }
 
@@ -94,7 +94,7 @@ class ReplayTest : FabricClientGameTest {
 
     private companion object {
         const val PICTURES = 12
-        val ALL_ON = listOf("info on", "gear on", "goal goal 80 Flawless Ruby")
+        val ALL_ON = listOf("info on", "gear on", "goals add 80 Flawless Ruby")
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1415, 4), Triple(3840, 2160, 5))
     }
 }

@@ -50,6 +50,13 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
         Gizmos.cuboid(box, style).show(through)
     }
 
+    /** A group of blocks as one body, without lines between them. Make the [area] once and keep it. */
+    fun area(area: Area, color: Int, width: Float = 2.5f, fill: Float = 0.2f, through: Boolean = false) {
+        if (area.isEmpty) return
+        val inside = (color and 0xFFFFFF) or ((fill * 255).toInt() shl 24)
+        Gizmos.addGizmo(area.shape(inside, color, width)).show(through)
+    }
+
     fun line(from: Vec3, to: Vec3, color: Int, width: Float = 2.5f, through: Boolean = false) =
         Gizmos.line(from, to, color, width).show(through)
 

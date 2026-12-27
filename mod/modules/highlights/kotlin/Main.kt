@@ -5,19 +5,21 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Bodies
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
+import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 
-/** A line around mobs that matter. Only around those that you can see: it is never a view through walls. */
+/** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Highlights"
-    override val help = "A line or a body colour for your slayer boss, starred mobs, keys and names you choose"
+    override val help = "Lines or colours for slayer bosses, starred mobs, keys, rare blocks and names you choose"
     override val onByDefault get() = false
 
     override fun Scope.start() {
@@ -30,6 +32,38 @@ class Main : Module() {
         val mini by setting("mini", "Slayer minibosses", "aqua", COLOR)
         val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
         val keys by setting("keys", "Wither and blood keys", "red", COLOR)
+        val titanium by setting("titanium", "Titanium in the Dwarven Mines", "off", COLOR)
+        val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
+        val treasures by setting("treasures", "Frozen treasure in the Glacial Cave", "aqua", COLOR)
+        val finds = Finds()
+
+        fun color(what: Finds.What) = color(
+            when (what) {
+                Finds.What.TITANIUM -> titanium
+                Finds.What.MUSHROOM -> mushrooms
+                Finds.What.TREASURE -> treasures
+            },
+        )
+        Incoming.packet.listen(finds::hear)
+        Incoming.world.listen { finds.clear() }
+        command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
+        var ticks = 0
+        Incoming.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
+        scenery {
+            for ((what, area) in finds.areas) {
+                val color = color(what)?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: continue
+                area(area, color, 2f, FILL)
+            }
+            val color = color(Finds.What.MUSHROOM)?.let { if (it == RAINBOW) Theme.rainbow() else it }
+            if (color != null) {
+                // Not a full block, so it keeps its own shape.
+                for ((pos, what) in finds.seen) {
+                    if (what != Finds.What.MUSHROOM) continue
+                    val shape = level.getBlockState(pos).getShape(level, pos)
+                    if (!shape.isEmpty) box(shape.bounds().move(pos).inflate(0.003), color, 2f, FILL)
+                }
+            }
+        }
         var own = emptyMap<String, Int>()
         val list by setting("names", "More: name, then colour", "", Kind.Text) { own = read(it) }
         own = read(list)
@@ -68,6 +102,10 @@ class Main : Module() {
     private companion object {
         /** Not a colour that anyone would write. */
         const val RAINBOW = 1
+
+        /** Ticks from one look for blocks to the next. */
+        const val EVERY = 10
+        const val FILL = 0.15f
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
 
         /** How much of the light and shade of the mob stays. */

@@ -15,6 +15,7 @@
     "EffectsMixin",
     "EntitiesMixin",
     "EntityRendererMixin",
+    "GuiScaleMixin",
     "HandMixin",
     "HeldNameMixin",
     "ItemModelMixin",

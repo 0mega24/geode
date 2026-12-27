@@ -3,6 +3,8 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.registries.BuiltInRegistries
@@ -21,6 +23,7 @@ object Look {
     private val NO_COLOR: (Entity) -> Int = { 0 }
     private val STAY: (Vec3) -> Vec3 = { it }
     private val NONE = { -1f }
+    private val SAME: () -> Int? = { null }
 
     /** Added to the brightness of the game; 1 is the most that vanilla can do. */
     var light: () -> Float = NO_LIGHT
@@ -70,6 +73,13 @@ object Look {
 
     /** How dark the world is behind a menu; negative for that of the game. */
     var menuDim: () -> Float = NONE
+
+    /** The GUI scale while a menu with items is open; null for that of the game. */
+    var menuScale: () -> Int? = SAME
+
+    /** What the game should use for [screen], when its own choice is [normal]. */
+    fun guiScale(screen: Screen?, normal: Int) =
+        (if (screen is AbstractContainerScreen<*> && Boards.place.inSkyBlock) menuScale() else null) ?: normal
 
     class Outline(val color: Int, val width: Float)
 

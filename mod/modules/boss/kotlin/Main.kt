@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Mobs.mobs
 import dev.omega24.geode.game.bossEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -26,11 +27,18 @@ class Main : Module() {
         val most by setting("most", "Most bars at once", 2, Kind.Number(0..5))
         val full by switch("full", "A line under events too, although it is always full", false)
         hide(VanillaHudElements.BOSS_BAR)
-        show(Bars({ most }, { full }))
+        val own by switch("slayer", "Your slayer boss, with its health and time")
+        val slayer = Slayer()
+        mobs { slayer.look() }
+        show(Bars({ most }, { full }, { slayer.takeIf { own && it.now != null } }))
     }
 }
 
-private class Bars(private val most: () -> Int, private val full: () -> Boolean) : HudPart("boss", Zone.TOP, 0) {
+private class Bars(
+    private val most: () -> Int,
+    private val full: () -> Boolean,
+    private val slayer: () -> Slayer?,
+) : HudPart("boss", Zone.TOP, 0) {
     private class Bar(val name: Component, val share: Float, val color: Int)
 
     private var bars = emptyList<Bar>()
@@ -39,7 +47,8 @@ private class Bars(private val most: () -> Int, private val full: () -> Boolean)
     override val width = 182
     override val height get() = bars.sumOf(::height)
     override val visible: Boolean get() {
-        bars = Minecraft
+        val own = slayer()?.let { Bar(it.text, it.now?.share ?: 1f, Theme.red) }
+        bars = listOfNotNull(own) + Minecraft
             .getInstance()
             .bossEvents
             .take(most())

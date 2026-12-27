@@ -59,6 +59,7 @@ object Geode : ClientModInitializer {
         }
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("geode", "dim")) { graphics, _ ->
             Look.dim(graphics)
+            Waypoints.draw(graphics)
         }
         ResourceLoader.registerBuiltinPack(
             Identifier.fromNamespaceAndPath("geode", "smooth-font"),

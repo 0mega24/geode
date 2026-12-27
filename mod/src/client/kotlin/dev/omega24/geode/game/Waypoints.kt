@@ -1,19 +1,26 @@
 package dev.omega24.geode.game
 
+import com.mojang.blaze3d.vertex.PoseStack
+import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.mixin.SwayInvoker
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.BlockPos
-import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import kotlin.math.sqrt
+import org.joml.Matrix4f
+import org.joml.Vector4f
 
 /** A place to go to. It shows through walls, because it is about the way and not about what is there. */
 class Waypoint(val name: String, val at: BlockPos, val color: Int, val untilThere: Boolean = false) {
     val middle: Vec3 = Vec3.atCenterOf(at)
 }
 
-/** Boxes with a name and the distance, in the world. Each module hands out its own. */
+/** Squares with a name and the distance. Each module hands out its own. */
 object Waypoints {
     private var marked: Waypoint? = null
     private var where = ""
@@ -48,35 +55,156 @@ object Waypoints {
         waypoints { listOfNotNull(goal) }
     }
 
+    private class Entry(val scope: Scope, val list: () -> List<Waypoint>)
+
+    private var entries = emptyList<Entry>()
+    private val signs = ArrayList<Sign>()
+    private val point = Vector4f()
+    private val matrix = Matrix4f()
+    private val sway = PoseStack()
+
     /** [list] is asked in every frame, so it should only hand out what is known. */
-    fun Scope.waypoints(list: () -> List<Waypoint>) = scenery { list().forEach { draw(it) } }
+    fun Scope.waypoints(list: () -> List<Waypoint>) {
+        val entry = Entry(this, list)
+        entries += entry
+        onStop { entries -= entry }
+    }
 
-    /** Fog hides what is far, so that is drawn at [NEAR] and smaller, which looks the same. */
-    private fun Brush.draw(waypoint: Waypoint) {
-        val distance = waypoint.middle.distanceTo(eye)
-        val share = (NEAR / distance).coerceAtMost(1.0)
-
-        fun near(point: Vec3) = eye.add(point.subtract(eye).scale(share))
-        val color = waypoint.color or 0xFF000000.toInt()
-        box(AABB.ofSize(near(waypoint.middle), share, share, share), color, through = true)
-        if (distance > TALL) {
-            val top = waypoint.middle.add(0.0, 0.5, 0.0)
-            line(near(top), near(top.add(0.0, HEIGHT, 0.0)), color, through = true)
+    /** Below the HUD: a flat square on each place, with its name and the distance above it. */
+    internal fun draw(graphics: GuiGraphicsExtractor) {
+        if (entries.isEmpty() || !Boards.place.inSkyBlock) return
+        val game = Minecraft.getInstance()
+        val state = game.gameRenderer.gameRenderState()
+        val camera = state.levelRenderState.cameraRenderState
+        if (!camera.initialized) return
+        sway.pushPose()
+        (game.gameRenderer as SwayInvoker).run {
+            `geode$hurt`(camera, sway)
+            if (state.optionsRenderState.bobView) `geode$walk`(camera, sway)
         }
-        // Far away the name grows, so it can always be read.
-        val size = if (share < 1) FAR_TEXT else (sqrt(distance) * GROWTH).coerceAtLeast(LEAST)
-        val above = waypoint.middle.add(0.0, 0.8 + size / share, 0.0)
-        val way =
-            walk?.takeIf { waypoint === marked && it > distance * DETOUR }?.let { " §8· §f${it}m §7to walk" }.orEmpty()
-        text("§f${waypoint.name} §7${distance.toInt()}m$way", near(above), size.toFloat(), through = true)
+        matrix.set(camera.projectionMatrix).mul(sway.last().pose()).mul(camera.viewRotationMatrix)
+        sway.popPose()
+        val scale = game.window.guiScale
+        val width = graphics.guiWidth() * scale
+        val height = graphics.guiHeight() * scale
+        signs.clear()
+        for (entry in entries) {
+            Perf.run(entry.scope, Cost.FRAME) {
+                for (waypoint in entry.list()) look(waypoint, camera.pos, width, height, game.font)
+            }
+        }
+        if (signs.isEmpty()) return
+        Sign
+            .arrange(
+                signs,
+                Hud.drawn.values.map { Sign.Box(it.left(), it.top(), it.right(), it.bottom()).times(scale) },
+            )
+        graphics.pose().pushMatrix()
+        graphics.pose().scale(1f / scale, 1f / scale)
+        // The nearest is drawn last, so it lies on top.
+        for (sign in signs.asReversed()) graphics.draw(sign, game.font)
+        graphics.pose().popMatrix()
+    }
+
+    private fun look(waypoint: Waypoint, eye: Vec3, width: Int, height: Int, font: Font) {
+        val away = waypoint.middle.subtract(eye)
+        matrix.transform(point.set(away.x.toFloat(), away.y.toFloat(), away.z.toFloat(), 1f))
+        // Behind you.
+        if (point.w < 0.05f) return
+        val x = ((point.x / point.w + 1) / 2 * width).toInt()
+        val y = ((1 - point.y / point.w) / 2 * height).toInt()
+        if (x !in -EDGE..width + EDGE || y !in -EDGE..height + EDGE) return
+        val metres = away.length()
+        val way = walk?.takeIf { waypoint === marked && it > metres * DETOUR }?.let { " · $it m to walk" }.orEmpty()
+        val distance = "${metres.toInt()} m$way"
+        signs += Sign(waypoint.name, distance, waypoint.color or 0xFF000000.toInt(), metres, x, y).apply {
+            nameWidth = font.width(name) * TEXT
+            distanceWidth = font.width(distance) * TEXT
+        }
+    }
+
+    private fun GuiGraphicsExtractor.draw(sign: Sign, font: Font) {
+        val size = sign.size
+        val left = sign.x - size / 2
+        val top = sign.y - size / 2
+        fill(left, top, left + size, top + size, (sign.color and 0xFFFFFF) or 0x40000000)
+        fill(left, top, left + size, top + LINE, sign.color)
+        fill(left, top + size - LINE, left + size, top + size, sign.color)
+        fill(left, top + LINE, left + LINE, top + size - LINE, sign.color)
+        fill(left + size - LINE, top + LINE, left + size, top + size - LINE, sign.color)
+        if (sign.shows == Sign.Shows.NOTHING) return
+        words(font, sign.distance, sign.x - sign.distanceWidth / 2, sign.distanceTop, Theme.text)
+        if (sign.shows == Sign.Shows.ALL) {
+            words(font, sign.name, sign.x - sign.nameWidth / 2, sign.nameTop, sign.color)
+        }
+    }
+
+    private fun GuiGraphicsExtractor.words(font: Font, text: String, x: Int, y: Int, color: Int) {
+        pose().pushMatrix()
+        pose().translate(x.toFloat(), y.toFloat())
+        pose().scale(TEXT.toFloat(), TEXT.toFloat())
+        text(font, text, 0, 0, color, true)
+        pose().popMatrix()
     }
 
     /** A way that is about as long as the straight line is not worth a word. */
     private const val DETOUR = 1.15
-    private const val TALL = 12.0
-    private const val HEIGHT = 60.0
-    private const val NEAR = 32.0
-    private const val GROWTH = 0.22
-    private const val LEAST = 0.4
-    private const val FAR_TEXT = 1.7
+
+    /** In pixels of the screen, as on the look board: the edge of the square, and how large a pixel of the text is. */
+    private const val LINE = 3
+    private const val TEXT = 3
+    private const val EDGE = 60
+}
+
+/** A waypoint on the screen, in pixels. Its text stands above its square. */
+class Sign(val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int) {
+    enum class Shows { ALL, DISTANCE, NOTHING }
+
+    class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun times(scale: Int) = Box(left * scale, top * scale, right * scale, bottom * scale)
+
+        fun touches(other: Box) =
+            left < other.right && other.left < right && top < other.bottom && other.top < bottom
+    }
+
+    var nameWidth = 0
+    var distanceWidth = 0
+    var shows = Shows.ALL
+        private set
+
+    /** 38 at 11 m, 21 at 20 m; from 28 m on it stays as it is. */
+    val size = (NEAR / metres).toInt().coerceIn(SMALLEST, LARGEST)
+    val distanceTop = y - size / 2 - GAP - ROW
+    val nameTop = distanceTop - ROW
+
+    private fun box(width: Int, top: Int) = Box(x - width / 2 - GAP, top, x + width / 2 + GAP, y - size / 2)
+
+    companion object {
+        private const val NEAR = 420
+        private const val SMALLEST = 15
+        private const val LARGEST = 60
+        private const val GAP = 6
+        private const val ROW = 30
+
+        /**
+         * Sorts by distance. Where two texts would touch, the nearer keeps its own and the other only tells how far
+         * it is, or nothing. There is no text under a part of the HUD.
+         */
+        fun arrange(signs: MutableList<Sign>, hud: List<Box>) {
+            signs.sortBy { it.metres }
+            val taken = ArrayList<Box>()
+            for (sign in signs) {
+                val all = sign.box(maxOf(sign.nameWidth, sign.distanceWidth), sign.nameTop)
+                val short = sign.box(sign.distanceWidth, sign.distanceTop)
+                sign.shows = when {
+                    hud.any(all::touches) -> Shows.NOTHING
+                    taken.none(all::touches) -> Shows.ALL
+                    taken.none(short::touches) -> Shows.DISTANCE
+                    else -> Shows.NOTHING
+                }
+                if (sign.shows == Shows.ALL) taken += all
+                if (sign.shows == Shows.DISTANCE) taken += short
+            }
+        }
+    }
 }

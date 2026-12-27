@@ -11,11 +11,11 @@ class TallyTest {
     fun `a break does not lower the rate`() {
         val tally = Tally(idleAfter = 60_000)
         for (minute in 1L..30L) tally.add("Ruby", 10.0, minute * 60_000)
-        assertEquals(600.0, tally.perHour("Ruby")!!, 30.0)
+        assertEquals(600.0, tally.perHour(tally.total("Ruby"))!!, 30.0)
         // Two hours later only one minute of them counts.
         tally.add("Ruby", 10.0, 150 * 60_000)
-        assertEquals(600.0, tally.perHour("Ruby")!!, 30.0)
-        assertNull(tally.perHour("Coins"))
+        assertEquals(600.0, tally.perHour(tally.total("Ruby"))!!, 30.0)
+        assertNull(Tally().perHour(10.0))
     }
 
     /** Recorded lines. */

@@ -58,6 +58,18 @@ class Replay(
         return event != null
     }
 
+    /** `{"m": title, "s": slot, "b": 1}` is a slot of the menu one before the last with this title. */
+    fun item(at: JsonObject): ItemStack {
+        val title = at.get("m")?.asString
+        val all =
+            events.filter { if (title == null) it.kind == "inventory" else it.kind == "menu" && it.title == title }
+        val event = all.getOrNull(all.lastIndex - (at.get("b")?.asInt ?: 0)) ?: return ItemStack.EMPTY
+        return shown.getOrPut(event) { items(event) }.getOrElse(at.get("s").asInt) { ItemStack.EMPTY }
+    }
+
+    private val shown = HashMap<JsonObject, List<ItemStack>>()
+    private val JsonObject.title get() = get("title").asString
+
     private fun send(event: JsonObject) {
         when (event.kind) {
             "sidebar" -> {

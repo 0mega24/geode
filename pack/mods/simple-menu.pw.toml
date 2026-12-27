@@ -1,0 +1,13 @@
+name = "Simple Menu"
+filename = "simplemenu-26.3.0-2.5.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/6pdhya1q/versions/PnIWrUaY/simplemenu-26.3.0-2.5.jar"
+hash-format = "sha512"
+hash = "000456326db8645ecb2bd522681f77770f3b2a5382e0781718749c02378982469d5975a06098e60f28a9a58daeff26c0f20f3b1402c221ee95018a4479165f7c"
+
+[update]
+[update.modrinth]
+mod-id = "6pdhya1q"
+version = "PnIWrUaY"

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Make the Prism instance "Geode", or repair its links. Worlds, options and logs in it are never touched.
+# usage: scripts/instance [PRISM_FOLDER]
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+prism=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/PrismLauncher}
+[ -d "$prism/instances" ] || { echo "no Prism folder at $prism"; exit 1; }
+instance=$prism/instances/Geode
+game=$instance/minecraft
+mkdir -p "$game/mods"
+
+read -r minecraft fabric < <(python3 -c '
+import sys, tomllib
+v = tomllib.load(open(sys.argv[1], "rb"))["versions"]
+print(v["minecraft"], v["fabric"])' "$repo/pack/pack.toml")
+
+cat >"$instance/mmc-pack.json" <<JSON
+{
+  "formatVersion": 1,
+  "components": [
+    { "uid": "net.minecraft", "version": "$minecraft", "important": true },
+    { "uid": "net.fabricmc.intermediary", "version": "$minecraft", "dependencyOnly": true },
+    { "uid": "net.fabricmc.fabric-loader", "version": "$fabric" }
+  ]
+}
+JSON
+
+# Only written once: Prism owns this file afterwards.
+[ -f "$instance/instance.cfg" ] || cat >"$instance/instance.cfg" <<CFG
+[General]
+ConfigVersion=1.3
+InstanceType=OneSix
+name=Geode
+iconKey=default
+OverrideCommands=true
+PreLaunchCommand="python3 \\"$repo/pack/sync.py\\" \\"\$INST_MC_DIR/mods\\""
+OverrideMemory=true
+MinMemAlloc=512
+MaxMemAlloc=4096
+OverrideJavaArgs=true
+JvmArgs=-XX:+UseZGC
+CFG
+
+config=$game/config
+if [ -d "$config" ] && [ ! -L "$config" ]; then
+  echo "$config is a real folder. Move it away first, so nothing in it is lost."
+  exit 1
+fi
+ln -sfn "$repo/pack/config" "$config"
+python3 "$repo/pack/sync.py" "$game/mods"
+echo "ready: $instance"

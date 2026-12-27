@@ -1,5 +1,7 @@
 package dev.omega24.geode.game
 
+import com.google.gson.JsonArray
+
 /** Skill levels past the cap: "what level would I be". The same count as other SkyBlock tools use. */
 object Skills {
     /** [over] is true when Hypixel itself shows a lower level. */
@@ -18,8 +20,35 @@ object Skills {
 
     private val seen = HashMap<String, Level>()
 
-    /** The last level past the cap that the action bar gave away for this skill. */
-    fun over(name: String) = seen[name]
+    private val file = ProfileFile("skills.json")
+    private var profile = ""
+
+    /** The last level past the cap that the action bar gave away for this skill, today or before. */
+    fun over(name: String): Level? {
+        if (profile != Stock.profile) {
+            profile = Stock.profile
+            seen.clear()
+        }
+        return seen[name] ?: (file.json[name] as? JsonArray)
+            ?.let { Level(it[0].asInt, it[1].asFloat, true) }
+            ?.also { seen[name] = it }
+    }
+
+    /** Writes down what [read] found, when it is a whole percent more. */
+    fun keep(name: String) {
+        val level = seen[name]?.takeIf { it.over } ?: return
+        val old = file.json[name] as? JsonArray
+        if (old != null && old[0].asInt == level.level && old[1].asInt == level.percent.toInt()) return
+        file.change {
+            add(
+                name,
+                JsonArray().apply {
+                    add(level.level)
+                    add(level.percent)
+                },
+            )
+        }
+    }
 
     /** [shown] is the level that the tab list says, if it does. */
     fun read(skill: ActionBar.Skill, shown: Int?): Level? {

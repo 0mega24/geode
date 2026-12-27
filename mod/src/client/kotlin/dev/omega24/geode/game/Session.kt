@@ -31,13 +31,18 @@ class Tally(private val idleAfter: Long = 60_000) {
 
     fun total(name: String) = totals[name] ?: 0.0
 
+    /** The time until the next gain does not count. */
+    fun rest() {
+        lastGain = 0
+    }
+
     fun clear() {
         totals.clear()
         busy = 0
         lastGain = 0
     }
 
-    private companion object {
+    companion object {
         const val SHORTEST = 20_000L
         const val HOUR = 3_600_000.0
     }
@@ -51,6 +56,12 @@ object Session {
     /** Powder and skill XP, by name. */
     val points = Tally()
     val changed = Signal<Unit>()
+
+    var isPaused = false
+        set(new) {
+            field = new
+            listOf(items, coins, points).forEach(Tally::rest)
+        }
 
     private val last = HashMap<String, Double>()
 
@@ -97,6 +108,7 @@ object Session {
     }
 
     private fun add(tally: Tally, name: String, amount: Double) {
+        if (isPaused) return
         tally.add(name, amount, System.currentTimeMillis())
         changed.send(Unit)
     }

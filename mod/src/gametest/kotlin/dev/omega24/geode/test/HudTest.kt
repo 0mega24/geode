@@ -51,6 +51,7 @@ class HudTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Commands.run("strip on") }
 
             islands(context, fake)
+            extras(context, fake)
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")
@@ -73,6 +74,22 @@ class HudTest : FabricClientGameTest {
             context.takeScreenshot("hud-outside")
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
+    }
+
+    /** What only shows when it matters, and the equipment, which only a menu tells. */
+    private fun extras(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.runOnClient<RuntimeException> { Commands.run("gear on") }
+        val items = listOf(Items.GOLD_NUGGET, Items.DYE.red(), Items.LEATHER, Items.STAINED_GLASS_PANE.lightGray())
+        fake.menu("(1/3) Loadouts", listOf(10, 19, 28, 37).zip(items.map(::ItemStack)).toMap())
+        context.waitTicks(5)
+        fake.closeMenu()
+        fake
+            .actionBar(
+                "§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003     §4111/130\uE028     §9Pressure: \uE01B40%",
+            )
+        context.waitTicks(3)
+        context.takeScreenshot("hud-extras")
+        context.runOnClient<RuntimeException> { Commands.run("gear off") }
     }
 
     /** Real lists of Hypixel, with other names, in the places that the first versions got wrong. */

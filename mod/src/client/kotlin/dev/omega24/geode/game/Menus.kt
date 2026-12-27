@@ -49,6 +49,9 @@ class MenuKey(val key: String, val stack: ItemStack, val slot: Slot?, val menu: 
 /** The lines of a tooltip, which may be changed. */
 class Tooltip(val stack: ItemStack, val lines: MutableList<Component>)
 
+/** What stands in the upper part of an open menu. */
+class FilledMenu(val title: String, val slots: List<ItemStack>)
+
 /** Menus with items: chests, which Hypixel uses for all its menus, and the inventory. */
 object Menus {
     val behindItem = Signal<SlotView>(Cost.FRAME)
@@ -56,6 +59,9 @@ object Menus {
     val slotUsed = Signal<SlotUse>()
     val key = Signal<MenuKey>()
     val tooltip = Signal<Tooltip>(Cost.FRAME)
+
+    /** A chest menu that the server has filled, and again after each change in it. */
+    val filled = Signal<FilledMenu>()
 
     /** The title of the open menu, or empty. */
     val title: String get() =

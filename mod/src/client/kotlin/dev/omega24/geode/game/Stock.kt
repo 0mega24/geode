@@ -92,6 +92,7 @@ object Stock {
         Menus.slotUsed.listen { isDirty = true }
         Incoming.usedBlock.listen { chest = corner(it) }
         Incoming.tick.listen(::update)
+        Menus.filled.listen { read(it.title, it.slots) }
         Stats.tabRead.listen { tab -> tab.section("Profile")?.let { choose(it.value) } }
         Chats.heard.listen { message -> PLAYING.find(message.plain)?.let { choose(it.groupValues[1]) } }
         Sacks.start(scope)
@@ -106,7 +107,7 @@ object Stock {
         }
         if (!isDirty || filled != menu.containerId || !Boards.place.inSkyBlock) return
         isDirty = false
-        read(screen.title.plain, List(menu.container.containerSize, menu.container::getItem))
+        Menus.filled.send(FilledMenu(screen.title.plain, List(menu.container.containerSize, menu.container::getItem)))
     }
 
     private fun read(title: String, slots: List<ItemStack>) {

@@ -151,6 +151,7 @@ object Theme {
     val aqua get() = aquaColor.argb
     val coins get() = coinsColor.argb
     val green get() = greenColor.argb
+    val blue get() = blueColor.argb
     val red get() = redColor.argb
     val yellow get() = yellowColor.argb
     val dark get() = darkColor.argb

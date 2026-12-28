@@ -8,6 +8,7 @@ import dev.omega24.geode.core.log
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
+import net.minecraft.util.ARGB
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -33,6 +34,9 @@ object Theme {
     private val meterColor = color("meter", 0x99000000)
     private val stripColor = color("strip", 0xA80C0C10)
     private val slotColor = color("slot", 0x6116161C)
+
+    /** What is chosen or worn, and what the eye should find first. */
+    private val accentColor = color("accent", 0xFF7FE8FF)
     private val selectedColor = color("selected", 0x1AFFFFFF)
     private val selectedTopColor = color("selectedTop", 0xFFF0F0F0)
     private val selectedBottomColor = color("selectedBottom", 0xFFB8B8BC)
@@ -140,6 +144,7 @@ object Theme {
     val meter get() = meterColor.argb
     val strip get() = stripColor.argb
     val slot get() = slotColor.argb
+    val accent get() = accentColor.argb
     val selected get() = selectedColor.argb
     val selectedTop get() = selectedTopColor.argb
     val selectedBottom get() = selectedBottomColor.argb
@@ -148,6 +153,9 @@ object Theme {
     val cooldown get() = cooldownColor.argb
     val text get() = textColor.argb
     val quiet get() = quietColor.argb
+
+    /** Dark letters on a light card are hard to read with one. */
+    val hasShadow get() = ARGB.green(text) > 0x7F
     val title get() = titleColor.argb
     val health get() = healthColor.argb
     val defense get() = defenseColor.argb

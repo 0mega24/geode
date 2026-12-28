@@ -162,6 +162,7 @@ class Sketch(private val ops: JsonArray, private val isDim: Boolean, private val
             "edge" to { Theme.cardEdge },
             "slot" to { Theme.slot },
             "selected" to { Theme.selected },
+            "accent" to { Theme.accent },
             "top" to { Theme.selectedTop },
             "bottom" to { Theme.selectedBottom },
             "meter" to { Theme.meter },

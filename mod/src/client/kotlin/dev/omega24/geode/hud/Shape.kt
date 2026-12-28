@@ -157,7 +157,7 @@ object Texts {
         val state = ready[key] ?: run {
             val parts = content as? FormattedCharSequence
                 ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
-            GuiTextRenderState(font, parts, pose, x, y, color, 0, true, false, scissor).also {
+            GuiTextRenderState(font, parts, pose, x, y, color, 0, Theme.hasShadow, false, scissor).also {
                 if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
             }
         }

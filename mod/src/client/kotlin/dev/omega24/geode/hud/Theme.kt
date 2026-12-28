@@ -211,7 +211,8 @@ object Theme {
         ?.listDirectoryEntries("*.json")
         .orEmpty()
         .map { it.nameWithoutExtension }
-        .sorted() - OURS
+        .filter { it !in OURS }
+        .sorted()
 
     fun use(name: String) {
         val file = themes?.resolve("$name.json")

@@ -1,16 +1,16 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.data.Values
 
 /** What you do not want to see in front of the words of a player. */
 object Names {
     val RANKS = Kind.Choice(listOf("full", "colour"))
     val CHANNELS = Kind.Choice(listOf("full", "short"))
 
-    private const val C = "(?:§.)*"
-    private val LEVEL = Regex("""$C\[$C\d{1,3}$C]$C """)
-    private val RANK = Regex("""$C\[$C(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER|EVENTS|PIG|INNIT)(?:§.|\+)*]$C """)
-    private val CHANNEL = Regex("""^$C(?:P(arty)|G(uild)|O(fficer)|C(o-op))(?= $C>)""")
+    private val LEVEL by Values.pattern("chat.level")
+    private val RANK by Values.pattern("chat.rank")
+    private val CHANNEL by Values.pattern("chat.channel")
 
     /** The letters of [text] that can go, where [text] still has its `§` codes. */
     fun extra(text: String, ranks: String, levels: Boolean, channels: String): List<IntRange> {

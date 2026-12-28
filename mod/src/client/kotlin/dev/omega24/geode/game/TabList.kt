@@ -1,5 +1,7 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Values
+
 /**
  * The tab list as Hypixel fills it: first the players, then blocks with a heading and indented lines.
  * All text keeps its `§` colours.
@@ -55,11 +57,11 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
     companion object {
         val EMPTY = TabList(emptyList(), emptyList())
 
-        private val GROUP = Regex("""^\s*(\w+) \((\d+)\)\s*$""")
-        private val PLAYER = Regex("""^\s*(?:§.)*\[((?:§.)*\d+)(?:§.)*] ?(?:§.)*(\w+)""")
-        private val AWAY = Regex("""^\s*(\w+) \((.+)\)$""")
-        private val COMMISSION = Regex("""^\s*(.+): (?:([\d.]+)%|DONE)\s*$""")
-        private val SKILL = Regex("""^\s*(\w[\w ]*?) (\d+): """)
+        private val GROUP by Values.pattern("tab_list.group")
+        private val PLAYER by Values.pattern("tab_list.player")
+        private val AWAY by Values.pattern("tab_list.away")
+        private val COMMISSION by Values.pattern("tab_list.commission")
+        private val SKILL by Values.pattern("tab_list.skill")
         private val COLON = Regex(""":(?=(?:§.)*(?: |$))""")
         private val CODES = Regex("§.")
         private val OWN = setOf("Private Island", "Garden")

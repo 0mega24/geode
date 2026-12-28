@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 
 /** Who is in your party, as the chat tells it. The lines are from SkyHanni (LGPL-2.1), PartyApi. */
 class Members(private val me: String) {
@@ -39,31 +40,11 @@ class Members(private val me: String) {
 
     private companion object {
         val NAME = Regex("""\w{2,16}$""")
-        const val WHO = """((?:\[[A-Z+]+] )?\w{2,16})"""
-        val START = Regex("""Party Members \(\d+\)""")
-        val OVER = listOf(
-            Regex("""^$WHO has disbanded the party!"""),
-            Regex("""^The party was disbanded because """),
-            Regex("""^You have been kicked from the party by """),
-            Regex("""^You left the party\."""),
-            Regex("""^You are not currently in a party\."""),
-        )
-        val GONE = listOf(
-            Regex("""^$WHO has left the party\."""),
-            Regex("""^$WHO has been removed from the party\."""),
-            Regex("""^Kicked $WHO because they were offline\."""),
-            Regex("""^$WHO was removed from your party because they disconnected\."""),
-            Regex("""^The party was transferred to .+ because $WHO left"""),
-        )
-        val MANY = listOf(
-            Regex("""^Party (?:Leader|Moderators|Members): (.+)$"""),
-            Regex("""^You'll be partying with: (.+)$"""),
-        )
-        val ONE = listOf(
-            Regex("""^You have joined $WHO's? party!"""),
-            Regex("""^$WHO joined the party\."""),
-            Regex("""^Party Finder > $WHO joined the (?:dungeon )?group!"""),
-        )
+        val START by Values.pattern("party.list_starts")
+        val OVER by Values.patterns("party.over")
+        val GONE by Values.patterns("party.left")
+        val MANY by Values.patterns("party.members")
+        val ONE by Values.patterns("party.joined")
     }
 }
 

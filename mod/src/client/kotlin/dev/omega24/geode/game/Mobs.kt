@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
@@ -16,7 +17,7 @@ class Mob(val entity: LivingEntity, val stand: ArmorStand, val coded: String) {
 
     private companion object {
         val CODE = Regex("§.")
-        val NAME = Regex("""^(?:﴾ )?\[Lv\d+]\s*|[✯☠⚔♨☮✰⊙♣⛨]+|(?: [\d.,]+[kMB]?/?[\d.,]*[kMB]?❤.*| [\d.,]+ Hits?.*)$""")
+        val NAME by Values.pattern("mobs.around_name")
     }
 }
 

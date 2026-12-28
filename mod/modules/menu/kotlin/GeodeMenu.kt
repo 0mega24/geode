@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
@@ -102,7 +103,7 @@ private class Plain(screen: GeodeMenu) : Plan(screen) {
     }
 
     private companion object {
-        val NAVIGATION = Regex("""\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\W*""")
+        val NAVIGATION by Values.pattern("menus.navigation")
     }
 }
 
@@ -376,10 +377,7 @@ class GeodeMenu(
 
         /** The server has this many milliseconds to take a click back; then you see what the game knows. */
         private const val ANSWER = 600
-        private val OUTFITS =
-            Regex(
-                """^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\(\d+/\d+\) )?Pets$|^Heart of the (?:Mountain|Forest)$""",
-            )
+        private val OUTFITS by Values.pattern("menus.outfits")
 
         /** Stays while you turn the pages. */
         private var isEdited = false

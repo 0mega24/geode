@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -56,8 +57,8 @@ object Worn {
         readFrom = file.json
     }
 
-    private val ONE = Regex("""^(?:\(\d+/\d+\) Loadouts|Your Equipment and Stats|Stats & Equipment)$""")
-    private val SETS = Regex("""^\(\d+/\d+\) Equipment Sets$""")
+    private val ONE by Values.pattern("menus.worn")
+    private val SETS by Values.pattern("menus.equipment_sets")
 
     /** Where necklace, cloak, belt and gloves stand. In the sets, [isLime] marks the column that you wear. */
     fun slots(title: String, isLime: (Int) -> Boolean): List<Int>? = when {

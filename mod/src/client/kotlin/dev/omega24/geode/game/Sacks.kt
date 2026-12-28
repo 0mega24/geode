@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.data.Values
 import net.minecraft.world.item.ItemStack
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -105,10 +106,10 @@ object Sacks {
         Stock.changed.send(Unit)
     }
 
-    private val MOVED = Regex("""^Moved ([\d,]+) (.+) from your Sacks to your inventory\.$""")
+    private val MOVED by Values.pattern("sacks.moved")
     private const val LONGEST = 60L
-    private val LAST = Regex("""\(Last (\d+)s\.\)""")
-    private val STORED = Regex("""^Stored: ([\d,]+)/""")
+    private val LAST by Values.pattern("sacks.last_seconds")
+    private val STORED by Values.pattern("sacks.stored")
     private val GEM = Regex("""[A-Z]+_([A-Z]+)_GEM""")
-    private val QUALITY = Regex("""^\s*(Rough|Flawed|Fine): ([\d,]+)""")
+    private val QUALITY by Values.pattern("sacks.gem_quality")
 }

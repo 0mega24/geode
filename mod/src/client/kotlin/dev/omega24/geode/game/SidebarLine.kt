@@ -1,5 +1,7 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Values
+
 /** One line of the sidebar, sorted by what it says. [text] keeps its `§` colours. */
 data class SidebarLine(val kind: Kind, val text: String, val value: String = "") {
     enum class Kind { TITLE, BLANK, LOBBY, DATE, TIME, AREA, PURSE, BITS, ADDRESS, OBJECTIVE, PAIR, EVENT, UNKNOWN }
@@ -7,22 +9,16 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
     companion object {
         private val patterns =
             listOf(
-                Kind.LOBBY to Regex("""^\d\d/\d\d/\d\d\b.*"""),
-                Kind.DATE to Regex("""^((?:Early |Late )?(?:Spring|Summer|Autumn|Winter) \d+(?:st|nd|rd|th))$"""),
-                Kind.TIME to Regex("""^(\d+:\d\d(?:am|pm)) ?\W*$"""),
-                Kind.AREA to Regex("""^[\uE067\uE020⏣ф] ?(.+)$"""),
-                Kind.PURSE to Regex("""^(?:Purse|Piggy): ([\d,.]+).*"""),
-                Kind.BITS to Regex("""^Bits: ([\d,.]+).*"""),
-                Kind.ADDRESS to Regex("""^(?:www|alpha)\.hypixel\.net$"""),
-                Kind.PAIR to Regex("""^[^:]{2,28}: .+$"""),
+                Kind.LOBBY to Values.pattern("sidebar.lobby"),
+                Kind.DATE to Values.pattern("sidebar.date"),
+                Kind.TIME to Values.pattern("sidebar.time"),
+                Kind.AREA to Values.pattern("sidebar.area_line"),
+                Kind.PURSE to Values.pattern("sidebar.purse"),
+                Kind.BITS to Values.pattern("sidebar.bits"),
+                Kind.ADDRESS to Values.pattern("sidebar.address"),
+                Kind.PAIR to Values.pattern("sidebar.pair"),
                 // Slayer quests and contests: shown as they are.
-                Kind.EVENT to
-                    Regex(
-                        """^(?:Slayer Quest|Slay the boss!|Boss slain!|\w+'s Contest .+|Collected [\d,]+)$""" +
-                            """|^[A-Z][\w ]+ (?:I|II|III|IV|V)$""" +
-                            """|^\(?[\d,.]+/[\d,.]+[kM]?\)? (?:Combat XP|Kills)$""" +
-                            """|^[A-Z][A-Za-z]+ (?:with|requires) \+?[\d,.]+$|^✌ \([\d,]+/[\d,]+\)$""",
-                    ),
+                Kind.EVENT to Values.pattern("sidebar.event"),
             )
 
         fun read(lines: List<String>): List<SidebarLine> {
@@ -42,7 +38,7 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
 
                     else -> {
                         patterns.firstNotNullOfOrNull { (kind, pattern) ->
-                            pattern.find(plain)?.let { SidebarLine(kind, text, it.groupValues.getOrElse(1) { "" }) }
+                            pattern.now.find(plain)?.let { SidebarLine(kind, text, it.groupValues.getOrElse(1) { "" }) }
                         } ?: SidebarLine(if (objective) Kind.OBJECTIVE else Kind.UNKNOWN, text)
                     }
                 }

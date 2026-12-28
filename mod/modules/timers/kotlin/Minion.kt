@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -61,8 +62,8 @@ data class Minion(
         private const val ENOUGH = 20
         private const val COMPACT = 160.0
         private val ID = Regex("""[A-Z_]+_GENERATOR_\d+""")
-        private val ACTION = Regex("""^Time Between Actions: ([\d.]+)s""")
-        private val STORAGE = Regex("""^Max Storage: ([\d,]+)""")
+        private val ACTION by Values.pattern("minions.action_time")
+        private val STORAGE by Values.pattern("minions.storage")
         private const val ITSELF = 4
         private const val HOPPER = 28
         private val UPGRADES = listOf(37, 46)

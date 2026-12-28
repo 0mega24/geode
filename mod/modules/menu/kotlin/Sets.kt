@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.State
@@ -235,7 +236,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val ITEMS = LINE - 4 * 17 - 3
             private const val PITCH = 22
             private const val FAR = 0x70101014
-            private val PAGES = Regex("""^\(\d+/(\d+)\)""")
+            private val PAGES by Values.pattern("menus.pages")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",
                 Outfits.EQUIPMENT to "Equipment",

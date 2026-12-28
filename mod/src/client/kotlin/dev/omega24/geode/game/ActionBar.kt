@@ -1,5 +1,7 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Values
+
 /** What the line above the hotbar says. A value is null when the line does not have it. */
 data class ActionBar(
     val health: Amount? = null,
@@ -26,23 +28,18 @@ data class ActionBar(
     data class Skill(val gain: String, val name: String, val percent: Float?, val total: Double? = null)
 
     companion object {
-        private const val N = """(\d[\d,]*)"""
-        private val HEALTH = Regex("""^$N/$N[\uE010❤].*""")
-        private val DEFENSE = Regex("""^$N(?:\uE008|❈ Defense).*""")
-        private val MANA = Regex("""^$N/$N[\uE003✎].*""")
-        private val MANA_USE = Regex("""^-$N Mana \(.+\)$""")
-        private val VITALITY = Regex("""^$N/$N\uE028.*""")
+        private val HEALTH by Values.pattern("action_bar.health")
+        private val DEFENSE by Values.pattern("action_bar.defense")
+        private val MANA by Values.pattern("action_bar.mana")
+        private val MANA_USE by Values.pattern("action_bar.mana_used")
+        private val VITALITY by Values.pattern("action_bar.vitality")
 
-        private val PRESSURE = Regex("""^Pressure: [\uE01B❍]?$N%$""")
+        private val PRESSURE by Values.pattern("action_bar.pressure")
 
         // The area is on the strip already.
-        private val AREA = Regex("""^[\uE067⏣].*""")
-        private val NOTE =
-            Regex(
-                """^[\d,.]+/[\d,.]+[kM]? Drill Fuel$|^NOT ENOUGH MANA$|^TREASURE: [\d.]+m$""" +
-                    """|^(?:Trunk|Branch) \d+%$|^\+[\d,]+ SkyBlock XP \(.+\)$|^[\d,]+\uE027$""",
-            )
-        private val SKILL = Regex("""^\+(\d[\d,.]*) (\w[\w ]*?) \((?:([\d.]+)%|(\d[\d,.]*)/(\d[\d,.]*[kKmM]?))\)$""")
+        private val AREA by Values.pattern("action_bar.area")
+        private val NOTE by Values.pattern("action_bar.note")
+        private val SKILL by Values.pattern("action_bar.skill")
         private val GAP = Regex(" {3,}")
         private val CODE = Regex("§.")
 

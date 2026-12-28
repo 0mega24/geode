@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.lore
@@ -17,9 +18,9 @@ import net.minecraft.world.item.Items
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
-    private val AVERAGE = Regex("""([\d.]+) Skill Avg""")
+    private val AVERAGE by Values.pattern("items.skill_average")
     private val OF = Regex("""([\d,.]+k?/[\d,.]+k?(?: XP)?)""")
-    private val NEXT = Regex("""^Next Event: (?:\d+\w\w )?(.+)""")
+    private val NEXT by Values.pattern("items.next_event")
 
     private fun after(lore: List<String>, start: String) =
         lore.firstNotNullOfOrNull { line -> line.trim().takeIf { it.startsWith(start) } }?.removePrefix(start)?.trim()
@@ -157,7 +158,7 @@ class SkyMenu private constructor(screen: GeodeMenu, private val found: Map<Stri
 
         /** With fewer than these the menu is not the one that we know. */
         private const val LEAST = 8
-        private val LEVEL = Regex("""Your SkyBlock Level: \[(\d+)]""")
+        private val LEVEL by Values.pattern("items.skyblock_level")
 
         // shortcut: the game's own items for the pages without a slot, until the user has drawn the icons.
         private val GROUPS = linkedMapOf(

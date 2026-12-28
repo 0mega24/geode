@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Times
 
@@ -9,7 +10,7 @@ import dev.omega24.geode.game.Times
  */
 object Forge {
     const val KIND = "forge"
-    private val SLOT = Regex("""^\s*(\d)\) (.+): (.+?)\s*$""")
+    private val SLOT by Values.pattern("tab_list.forge")
     private val CODE = Regex("§.")
 
     /** What the list should hold after this look; slots that are not here are empty. */

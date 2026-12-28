@@ -2,6 +2,7 @@ package dev.omega24.geode.module.wheel
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.SavedItems
@@ -98,12 +99,12 @@ class Memory {
         .orEmpty()
 
     /** The menus that a wheel can stand for. */
-    enum class Kind(val id: String, val command: String, val title: Regex) {
-        PETS("pets", "/pets", Regex("""^(?:\(\d+/\d+\) )?Pets$""")) {
+    enum class Kind(val id: String, val command: String, title: Values.Live<Regex>) {
+        PETS("pets", "/pets", Values.pattern("menus.pets")) {
             override fun note(slot: Int, name: String, lore: List<String>) =
                 LEVEL.find(name)?.let { "Level ${it.groupValues[1]}" }
         },
-        LOADOUTS("loadouts", "/loadout", Regex("""^(?:\(\d+/\d+\) )?Loadouts$""")) {
+        LOADOUTS("loadouts", "/loadout", Values.pattern("menus.loadouts")) {
             override fun note(slot: Int, name: String, lore: List<String>): String? {
                 if (slot % 9 !in 5..7 || slot / 9 !in 1..4 || lore.none { it.startsWith("Helmet: ") }) return null
                 if (lore.any { it.startsWith("You must customize") }) return null
@@ -119,6 +120,8 @@ class Memory {
                 ).joinToString(", ")
             }
         }, ;
+
+        val title by title
 
         /** A line about it, or null when the slot holds something else. */
         abstract fun note(slot: Int, name: String, lore: List<String>): String?

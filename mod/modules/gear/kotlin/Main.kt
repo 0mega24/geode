@@ -3,6 +3,7 @@ package dev.omega24.geode.module.gear
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Worn
@@ -131,6 +132,6 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
     private companion object {
         const val FEW = 200
         val ARROWS = setOf(Items.ARROW, Items.SPECTRAL_ARROW, Items.TIPPED_ARROW)
-        val LEFT = Regex("""([\d,]+) (?:remaining|left)|(?:Arrows|Remaining|Amount): ([\d,]+)""")
+        val LEFT by Values.pattern("items.left")
     }
 }

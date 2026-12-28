@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.coded
@@ -35,7 +36,7 @@ class Main : Module() {
 
 object Splash {
     // A crit has a sign on both sides; the last sign is for damage of a special kind.
-    private val DAMAGE = Regex("""^([✧✯]?)([\d,]+)([✧✯]?)([❤+⚔☄♞]?)$""")
+    private val DAMAGE by Values.pattern("mobs.damage")
     private val CODE = Regex("§(.)")
 
     /** Null for a name that is not damage. [coded] has `§` colours; a crit has another one for each digit. */

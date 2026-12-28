@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.rates
 
+import dev.omega24.geode.data.Values
+
 /** A line of the list `Collection` in the tab list: ` Spruce Log IX: 16,919/25k`. */
 class Collected(val name: String, val level: String, val have: Double, val need: Double) {
     /** Hours to the next level when you get [hourly] of it. */
@@ -7,7 +9,7 @@ class Collected(val name: String, val level: String, val have: Double, val need:
 
     companion object {
         private val CODE = Regex("§.")
-        private val LINE = Regex("""^\s*(.+?)(?: ([IVXL]+))?: ([\d,.]+)([kM]?)/([\d,.]+)([kM]?)\s*$""")
+        private val LINE by Values.pattern("tab_list.collection")
         private val SIZE = mapOf("" to 1.0, "k" to 1e3, "M" to 1e6)
 
         /** Those at the top level have no numbers. */

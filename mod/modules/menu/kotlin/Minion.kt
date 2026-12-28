@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -120,8 +121,8 @@ class Minion private constructor(screen: GeodeMenu) : Plan(screen) {
         private const val TAKE = 48
         private const val NEXT = 50
         private val STORAGE = (21..25) + (30..34) + (39..43)
-        private val SPEED = Regex("""^Time Between Actions: ([\d.]+s)""")
-        private val TITLE = Regex("""^.+ Minion [IVX]+$""")
+        private val SPEED by Values.pattern("minions.speed")
+        private val TITLE by Values.pattern("minions.title")
 
         fun of(screen: GeodeMenu) = if (TITLE.matches(screen.name) &&
             screen.size == 54 &&

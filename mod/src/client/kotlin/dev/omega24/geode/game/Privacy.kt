@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import dev.omega24.geode.data.Values
 import java.util.Base64
 
 /** Takes other people out of a recording before it is written: their names, their ids and what they said. */
@@ -83,13 +84,10 @@ class Privacy(ownName: String) {
         private val WORD = Regex("""$START\w{3,16}\b""")
         private val ID =
             Regex("""$START[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\b""")
-        private val LOBBY = Regex("""$START(?:m|M|L|mini|mega)\d+[A-Z]{1,3}\b""")
+        private val LOBBY by Values.pattern("chat.lobby")
         private val BASE64 = Regex("""[A-Za-z0-9+/]+=*""")
-        private const val RANK =
-            """\[(?:VIP|MVP|YOUTUBE|YT|ADMIN|GM|MOD|HELPER|OWNER|MOJANG|EVENTS|MCP|PIG|INNIT)\+*]"""
-        private val RANKED = Regex("""(?:$RANK|\[\d{1,3}]) (?:\S )?(\w{3,16})\b""")
-        private val CHANNEL =
-            Regex("""^(?:From|To) (?:$RANK )?\w{3,16}: |^(?:Party|P|Guild|G|Officer|O|Co-op|Friend|Staff) > """)
-        private val SAID = Regex("""^(\[\d{1,3}] )?(?:\S )?($RANK )?(\w{3,16})(?: \[[^]]{1,6}]| \S)?: """)
+        private val RANKED by Values.pattern("chat.ranked")
+        private val CHANNEL by Values.pattern("chat.channel_line")
+        private val SAID by Values.pattern("chat.said_by")
     }
 }

@@ -1,30 +1,18 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Values
 import net.minecraft.world.item.ItemStack
 
 /** What the text of a thing in a menu says about it. The first that fits wins, so what waits for you comes first. */
-enum class State(private val pattern: Regex) {
-    CLAIM(
-        Regex(
-            """^(?:Click to claim.*|Click to collect!|.*Quest Complete!""" +
-                """|Click to view rewards! \(\d+ unclaimed\))$""",
-        ),
-    ),
-    DONE(
-        Regex(
-            """^(?:COMPLETED!?|CLAIMED!?|MAXED OUT!.*|MAX LEVEL|Max \w+ (?:level )?reached!|Attribute Maxed!""" +
-                """|All rewards claimed!|Total Progress: 100%|You have already claimed .*)$""",
-        ),
-    ),
-    CHOSEN(
-        Regex(
-            """^(?:SELECTED|EQUIPPED|Currently selected!|Power is selected!""" +
-                """|Slot \d+: Equipped|Click to despawn!)$""",
-        ),
-    ),
-    LOCKED(Regex("""^(?:LOCKED|Locked|Warp not unlocked!|Recipe not unlocked!|Not released yet!)$""")),
-    NEW(Regex("""^.+ NEW!?$""")),
+enum class State(pattern: Values.Live<Regex>) {
+    CLAIM(Values.pattern("items.claim")),
+    DONE(Values.pattern("items.done")),
+    CHOSEN(Values.pattern("items.chosen")),
+    LOCKED(Values.pattern("items.locked")),
+    NEW(Values.pattern("items.new")),
     ;
+
+    private val pattern by pattern
 
     companion object {
         fun of(name: String, lore: List<String>): State? {

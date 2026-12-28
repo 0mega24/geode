@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.data.Values
+
 /** How much of a kind of message you want to see. */
 enum class Show {
     FULL,
@@ -72,8 +74,8 @@ class Compact(private val wanted: (Topic) -> Show = Topic::default) {
 
     companion object {
         private val CODE = Regex("§.")
-        private val SALE_ITEM = Regex("""♨ ((?:§.)+[^§♨\n]+?) (?:§.)*\((?:§.)*[\d,]+ left""")
-        private val SALE_TIME = Regex("""in the next (\d+[dhm](?: \d+[dhm])*)""")
+        private val SALE_ITEM by Values.pattern("chat.fire_sale_item")
+        private val SALE_TIME by Values.pattern("chat.fire_sale_time")
 
         /** The message itself, only smaller. */
         private val SAME = { _: MatchResult, coded: String -> coded.trim().replace("§l", "") }

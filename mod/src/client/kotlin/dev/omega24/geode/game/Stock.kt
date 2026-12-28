@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
+import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.BlockPos
@@ -302,12 +303,12 @@ object Stock {
     const val ROW = 9
     private const val ENDER_SIZE = 45
     private val ORDER = compareBy<Shelf> { it.kind }.thenBy { it.number }.thenBy { it.key }
-    private val ENDER = Regex("""^Ender Chest \((\d+)/\d+\)$""")
-    private val BACKPACK = Regex("""Backpack (?:✦ )?\(Slot #(\d+)\)$""")
-    private val ENDER_PAGE = Regex("""Ender Chest Page (\d+)""")
-    private val BACKPACK_SLOT = Regex("""Backpack Slot (\d+)""")
-    private val SIZE = Regex("""has (\d+) slots""")
-    private val PLAYING = Regex("""^You are playing on profile: (.+)$""")
+    private val ENDER by Values.pattern("storage.ender_chest_title")
+    private val BACKPACK by Values.pattern("storage.backpack_title")
+    private val ENDER_PAGE by Values.pattern("storage.ender_chest_button")
+    private val BACKPACK_SLOT by Values.pattern("storage.backpack_button")
+    private val SIZE by Values.pattern("storage.size")
+    private val PLAYING by Values.pattern("profile.playing_on")
     private val NAME = Regex("""[A-Za-z]+""")
     private val CODES = Regex("§.")
 }

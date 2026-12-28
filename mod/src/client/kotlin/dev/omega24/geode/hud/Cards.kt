@@ -1,5 +1,6 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
@@ -10,10 +11,10 @@ import net.minecraft.world.item.Items
 /** What a block of the tab list looks like on a card. The scoreboard and the tab list share it. */
 object Cards {
     private val CODES = Regex("§.")
-    private val PET = Regex("""\[Lvl (\d+)] (.+)""")
-    private val XP = Regex("""([\d,.]+)([kM]?)/([\d,.]+)([kM]?) XP""")
-    private val SKILL = Regex("""^\s*(\w[\w ]*?) \d+: """)
-    private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
+    private val PET by Values.pattern("tab_list.pet")
+    private val XP by Values.pattern("tab_list.pet_experience")
+    private val SKILL by Values.pattern("tab_list.skill")
+    private val POWDER by Values.pattern("tab_list.powder")
 
     private val IDLE = listOf("Not announced", "INACTIVE", "No rain!")
 

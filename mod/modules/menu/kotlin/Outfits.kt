@@ -3,6 +3,7 @@ package dev.omega24.geode.module.menu
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.SavedItems
@@ -130,7 +131,7 @@ class Outfits {
         private const val SEEN = "seen"
         private const val MINUTE = 60_000L
         private const val MOST = 80
-        val PAGE = Regex("""^\((\d+)/\d+\) (.+)$""")
+        val PAGE by Values.pattern("menus.page_and_name")
 
         /** Where the menu of the loadouts shows what you wear: equipment, armour and the pet. */
         private val NOW = listOf(10, 19, 28, 37, 11, 20, 29, 38, 21)

@@ -3,6 +3,7 @@ package dev.omega24.geode.module.nucleus
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
@@ -129,7 +130,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val TREASURE = Regex("""TREASURE: (?:§.)*([\d.]+)m""")
+        val TREASURE by Values.pattern("action_bar.treasure")
         const val STILL = 10
         const val MOST = 8
         const val MAGMA = 64

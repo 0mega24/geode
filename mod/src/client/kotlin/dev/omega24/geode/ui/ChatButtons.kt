@@ -35,11 +35,13 @@ object ChatButtons {
 
     private fun Canvas.draw(screen: Screen) = with(clicks) {
         var x = LEFT
-        for (source in listOf(null) + ChatBox.Source.entries) {
-            val title = source?.title ?: "All"
-            val width = font.width(title) + 12
-            button(title, x, screen.height - TABS, width, ROW, source == ChatBox.only) { ChatBox.only = source }
-            x += width + 3
+        if (ChatBox.split == ChatBox.Split.TABS) {
+            for (source in listOf(null) + ChatBox.Source.entries) {
+                val title = source?.title ?: "All"
+                val width = font.width(title) + 12
+                button(title, x, screen.height - TABS, width, ROW, source == ChatBox.only) { ChatBox.only = source }
+                x += width + 3
+            }
         }
         val copy = copy ?: return@with
         val width = copy.choices.maxOf { font.width(it.first) } + 12

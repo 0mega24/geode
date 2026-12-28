@@ -9,7 +9,10 @@ import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.client.multiplayer.chat.GuiMessageSource
+import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.resources.Identifier
 
 /**
  * The place of the chat on the HUD. The game still keeps, wraps and scrolls the lines; it only gets the room
@@ -37,6 +40,68 @@ object ChatBox {
 
     /** Who said a line: a person, the server, or a mod on this PC. */
     enum class Source(val title: String) { PLAYERS("Players"), SERVER("Server"), MODS("Mods") }
+
+    /** How the open chat tells them apart: tabs below, a box for people, or a coloured line before each message. */
+    enum class Split(val word: String) { TABS("tabs"), BOXES("boxes"), LINES("lines") }
+
+    var split = Split.TABS
+        set(new) {
+            if (field == new) return
+            field = new
+            only = null
+            chat.rescaleChat()
+        }
+
+    /** In two boxes the chat is drawn twice, once for each. */
+    val hasBoxes get() = isOurs && split == Split.BOXES
+    private var isUpper = false
+
+    fun upper(draw: Runnable) {
+        isUpper = true
+        try {
+            draw.run()
+        } finally {
+            isUpper = false
+        }
+    }
+
+    // Asked for many times in a frame, and other lines come only now and then.
+    private var from: List<GuiMessage.Line> = emptyList()
+    private var parts = emptyList<GuiMessage.Line>() to emptyList<GuiMessage.Line>()
+
+    /** The lines of the box that is drawn now; for the mouse it is the lower one. */
+    fun part(all: List<GuiMessage.Line>): List<GuiMessage.Line> {
+        if (!hasBoxes) return all
+        if (from.size != all.size || from.firstOrNull() !== all.firstOrNull()) {
+            from = all.toList()
+            parts = from.partition { source(it.parent()) == Source.PLAYERS }
+        }
+        return if (isUpper) parts.second else parts.first
+    }
+
+    fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
+
+    /** The message as it stands in the list, with its colour in front. */
+    fun mark(message: GuiMessage): GuiMessage {
+        if (!isOurs || split != Split.LINES) return message
+        val source = source(message)
+        val color = when (source) {
+            Source.PLAYERS -> Theme.aqua
+            Source.SERVER -> Theme.coins
+            Source.MODS -> Theme.purple
+        }
+        val content = message.content
+        return GuiMessage(
+            message.addedTime,
+            if (source == Source.MODS) content.copy().withStyle { it.withFont(SMALL) } else content,
+            message.signature,
+            message.source,
+            GuiMessageTag(color and 0xFFFFFF, null, null, null),
+        )
+    }
+
+    /** The second size of text, for what you read second. */
+    val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
     /** The only source that shows; null for all. */
     var only: Source? = null
@@ -69,10 +134,31 @@ object ChatBox {
     }
 
     /** From the bottom of the screen to the lowest line, in screen units. */
-    fun bottom() = if (isOpen) OPEN_BOTTOM else Hud.lowBottom
+    fun bottom() = lowest() + if (hasBoxes && isUpper) lower(whole()) + APART else 0
+
+    // Only the tabs need room between the lines and what you write.
+    private fun lowest() = if (!isOpen) {
+        Hud.lowBottom
+    } else if (split == Split.TABS) {
+        OPEN_BOTTOM
+    } else {
+        OPEN_BOTTOM - 14
+    }
+
+    /** People get two of five lines; the box stays where it is when nobody writes. */
+    private fun lower(all: Int) = maxOf(2 * LINE, all * 2 / 5 / LINE * LINE)
+
+    private fun whole() = whole(ChatComponent.getHeight(game.options.chatHeightUnfocused().get()))
 
     fun height(vanilla: Int): Int {
-        val free = game.window.guiScaledHeight - bottom() - if (isTall) OPEN_TOP else Hud.leftBottom + APART
+        val all = whole(vanilla)
+        if (!hasBoxes) return all
+        val lower = lower(all)
+        return if (isUpper) (all - lower - APART).coerceAtLeast(LINE) else lower
+    }
+
+    private fun whole(vanilla: Int): Int {
+        val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else Hud.leftBottom + APART
         return if (isTall) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
     }
 
@@ -96,11 +182,20 @@ object ChatBox {
     }
 
     /** The whole message under the mouse while the chat is open. */
-    fun at(mouseY: Double): Component? = row(mouseY)?.let(::shown)
+    fun at(mouseY: Double): Component? = lineOf(mouseY)?.parent()?.content()
+
+    private fun lineOf(mouseY: Double): GuiMessage.Line? {
+        fun find() = row(mouseY)?.let(part(lines.`geode$lines`())::getOrNull)
+        find()?.let { return it }
+        if (!hasBoxes) return null
+        var line: GuiMessage.Line? = null
+        upper { line = find() }
+        return line
+    }
 
     /** Only the line under the mouse; null when that is all of the message. */
     fun lineAt(mouseY: Double): String? {
-        val line = lines.`geode$lines`().getOrNull(row(mouseY) ?: return null) ?: return null
+        val line = lineOf(mouseY) ?: return null
         if (lines.`geode$lines`().count { it.parent() === line.parent() } == 1) return null
         return buildString {
             line.content().accept { _, _, letter ->
@@ -115,21 +210,20 @@ object ChatBox {
         val lineHeight = (9 * (game.options.chatLineSpacing().get() + 1)).toInt() * scale
         val row = ((game.window.guiScaledHeight - bottom() - mouseY) / lineHeight).toInt()
         if (row < 0 || row >= chat.linesPerPage) return null
-        return row + lines.`geode$scroll`()
+        return row + scroll(lines.`geode$scroll`())
     }
 
     /** The text of one line, counted from the lowest. */
-    fun line(index: Int) = shown(index)?.string
+    fun line(index: Int) = lines
+        .`geode$lines`()
+        .getOrNull(index)
+        ?.parent()
+        ?.content()
+        ?.string
 
-    private fun shown(index: Int) =
-        lines
-            .`geode$lines`()
-            .getOrNull(index)
-            ?.parent()
-            ?.content()
-
-    /** As many as the game keeps. */
-    private const val KEPT = 100
+    /** The game keeps 100, which a busy hub fills in a minute. */
+    const val KEPT = 500
+    private const val LINE = 9
     private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val APART = 6

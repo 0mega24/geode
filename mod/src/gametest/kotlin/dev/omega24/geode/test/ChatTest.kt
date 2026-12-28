@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
@@ -74,6 +75,25 @@ class ChatTest : FabricClientGameTest {
             context.takeScreenshot("chat-mods")
             context.setScreen { null }
             check(context.computeOnClient<Boolean, RuntimeException> { ChatBox.only == null && texts().size > 3 })
+            for (split in listOf("boxes", "lines")) {
+                context.runOnClient<RuntimeException> { Commands.run("chat split $split") }
+                context.waitTicks(2)
+                context.takeScreenshot("chat-$split-closed")
+                context.input.pressKey { it.keyChat }
+                context.waitTicks(3)
+                context.takeScreenshot("chat-$split")
+                if (split == "boxes") {
+                    val (person, server) = context.computeOnClient<Pair<String, String>, RuntimeException> { game ->
+                        val lowest = game.window.guiScaledHeight - ChatBox.bottom() - 4.0
+                        var above = 0.0
+                        ChatBox.upper { above = game.window.guiScaledHeight - ChatBox.bottom() - 4.0 }
+                        "${ChatBox.at(lowest)?.string}" to "${ChatBox.at(above)?.string}"
+                    }
+                    check("mineshaft" in person && "mineshaft" !in server && server != "null") { "$person / $server" }
+                }
+                context.setScreen { null }
+            }
+            context.runOnClient<RuntimeException> { Commands.run("chat split reset") }
         }
     }
 

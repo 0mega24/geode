@@ -102,6 +102,12 @@ class HudTest : FabricClientGameTest {
         context.waitTicks(6)
         context.takeScreenshot("hud-objective")
         fake.noBoss()
+        for (drop in listOf("§9Goblin Omelette", "§9Synthetic Heart", "§5Robotron Reflector", "§9Control Switch")) {
+            fake.chat("§6§lRARE DROP! $drop §b(+101% ✯ Magic Find)")
+        }
+        context.waitTicks(20)
+        context.takeScreenshot("hud-drops")
+        Fits.check()
         fake.tab(*TAB)
     }
 

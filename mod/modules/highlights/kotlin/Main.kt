@@ -17,6 +17,7 @@ import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.animal.golem.IronGolem
 import net.minecraft.world.entity.decoration.ArmorStand
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
@@ -35,6 +36,7 @@ class Main : Module() {
         val mini by setting("mini", "Slayer minibosses", "aqua", COLOR)
         val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
         val keys by setting("keys", "Wither and blood keys", "red", COLOR)
+        val automatons by setting("automatons", "Automatons", "yellow", COLOR)
         val titanium by setting("titanium", "Titanium", "off", COLOR)
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
@@ -95,6 +97,7 @@ class Main : Module() {
                 // The boss, its health, its timer and its owner stand in this order.
                 if (plain == "Spawned by: $me") Mobs.under(stand, 3)?.let { add(now, it, boss) }
             }
+            if (Boards.place.island == "Crystal Hollows") golems().forEach { add(now, it, automatons) }
             if (Boards.place.island == "Mineshaft") corpses().forEach { add(now, it, corpses) }
             lit = now
         }
@@ -103,6 +106,14 @@ class Main : Module() {
         look(Look::glow) { if (line) now(it) else 0 }
         look(Bodies::color) { if (body == "own") 0 else now(it) }
     }
+
+    /** Every iron golem there is one, also before its name arrives. */
+    private fun golems() = Minecraft
+        .getInstance()
+        .level
+        ?.entitiesForRendering()
+        ?.filterIsInstance<IronGolem>()
+        .orEmpty()
 
     private fun corpses() = Minecraft
         .getInstance()

@@ -1,7 +1,9 @@
 package dev.omega24.geode.module.outline
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -47,11 +49,35 @@ object Reach {
         return when (stack.skyId) {
             "JUNGLE_AXE" -> tree(level, hit.blockPos, 10)
             "TREECAPITATOR_AXE" -> tree(level, hit.blockPos, 35)
+            in SWEEPERS -> tree(level, hit.blockPos, logs(level.getBlockState(hit.blockPos)))
             "BLOCK_ZAPPER" -> if (isHome) zapper(level, hit.blockPos) else emptyList()
             "BUILDERS_WAND" -> if (isHome) wand(level, hit.blockPos, hit.direction) else emptyList()
             "INFINIDIRT_WAND" -> listOf(hit.blockPos.relative(hit.direction)).filter { level.getBlockState(it).isAir }
             else -> emptyList()
         }
+    }
+
+    /** How many logs one hit takes with your Sweep, as the tab list tells it. */
+    private fun logs(log: BlockState): Int {
+        val sweep = Stats.tab.sections
+            .flatMap { it.lines }
+            .firstNotNullOfOrNull { SWEEP.find(it.replace(CODES, "")) }
+            ?.groupValues
+            ?.get(1)
+            ?.replace(",", "")
+            ?.toIntOrNull() ?: return 1
+        return logs(log.block, sweep)
+    }
+
+    /** From SweepOverlay of Skyblocker (LGPL-3.0): the Sweep that each further log needs. */
+    fun logs(log: Block, sweep: Int): Int {
+        val steps = when (log) {
+            Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_SPRUCE_WOOD -> FIG
+            Blocks.MANGROVE_LOG, Blocks.MANGROVE_WOOD -> MANGROVE
+            in HELIX_LOGS -> HELIX
+            else -> return (1 + sweep).coerceAtMost(MOST_SOFT)
+        }
+        return steps.count { it <= sweep }
     }
 
     private val isHome get() = Boards.place.island == "Private Island"
@@ -113,6 +139,54 @@ object Reach {
         }
         return found
     }
+
+    private val SWEEP by Values.pattern("tab_list.sweep")
+    private val CODES = Regex("§.")
+    private const val MOST_SOFT = 36
+    private val SWEEPERS = setOf(
+        "FIG_AXE",
+        "FIGSTONE_AXE",
+        "HELIX_CHOPPER",
+        "ROOKIE_AXE",
+        "PROMISING_AXE",
+        "SWEET_AXE",
+        "EFFICIENT_AXE",
+    )
+    private val HELIX_LOGS by lazy {
+        setOf(
+            Blocks.STRIPPED_BIRCH_LOG,
+            Blocks.STRIPPED_BIRCH_WOOD,
+            Blocks.STRIPPED_MANGROVE_LOG,
+            Blocks.STRIPPED_MANGROVE_WOOD,
+        )
+    }
+    private val FIG =
+        listOf(7, 9, 11, 16, 21, 26, 34, 42, 50, 62, 74, 86, 102, 118, 134, 154, 174, 194, 214, 234)
+    private val MANGROVE =
+        listOf(50, 55, 60, 75, 90, 105, 130, 155, 180, 230, 280, 330, 405, 480, 555, 655, 755, 855, 955, 1055)
+    private val HELIX =
+        listOf(
+            150,
+            160,
+            170,
+            200,
+            230,
+            260,
+            320,
+            380,
+            440,
+            540,
+            640,
+            740,
+            890,
+            1040,
+            1190,
+            1390,
+            1590,
+            1790,
+            1990,
+            2190,
+        )
 
     private val AROUND = BlockPos
         .betweenClosed(-1, -1, -1, 1, 1, 1)

@@ -97,7 +97,9 @@ private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
     override val title get() = "Big alerts"
 
-    private class Line(val text: Component, val end: Long) {
+    private class Line(val text: Component, var end: Long) {
+        /** `RARE DROP!` and the like: lines of one kind are one list. */
+        val kind = text.string.substringBefore(' ')
         val size = Spring(0.6f)
         val width = Minecraft.getInstance().font.width(text)
     }
@@ -117,7 +119,10 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     }
 
     fun add(alert: Alert) {
-        lines += Line(Theme.paint(alert.text), System.currentTimeMillis() + lifetime())
+        val line = Line(Theme.paint(alert.text), System.currentTimeMillis() + lifetime())
+        // The list stays whole while more of it comes.
+        for (old in lines) if (old.kind == line.kind) old.end = line.end
+        lines += line
         if (lines.size > MOST) lines.removeFirst()
     }
 
@@ -125,7 +130,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
         val full = full
         val high = LINE * full
         // Two of the same kind start at the same place, so the names stand in a column.
-        val isColumn = lines.size > 1 && lines.distinctBy { it.text.string.substringBefore(' ') }.size == 1
+        val isColumn = lines.size > 1 && lines.distinctBy { it.kind }.size == 1
         lines.forEachIndexed { i, line ->
             val size = line.size.step(1f, seconds) * full
             val x = if (isColumn) 0f else (width - line.width * size) / 2
@@ -135,7 +140,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 
     private companion object {
         const val LINE = 10
-        const val MOST = 3
+        const val MOST = 6
     }
 }
 

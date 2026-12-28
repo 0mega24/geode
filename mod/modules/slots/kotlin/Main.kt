@@ -66,8 +66,19 @@ class Main : Module() {
             val font = Minecraft.getInstance().font
             // The count of a stack is at the bottom right, so the note moves up.
             val isLow = look.note?.isLow == true && slot.item.count == 1
-            view.graphics.text(font, text, slot.x + 17 - font.width(text), slot.y + if (isLow) 9 else 0, -1, true)
+            // What is still too long gets smaller, or it would lie on the next slot.
+            val size = minOf(1f, WIDEST / font.width(text))
+            val pose = view.graphics.pose()
+            pose.pushMatrix()
+            pose.translate(slot.x + 17 - font.width(text) * size, slot.y + if (isLow) 17 - 8 * size else 0f)
+            pose.scale(size)
+            view.graphics.text(font, text, 0, 0, -1, true)
+            pose.popMatrix()
         }
+    }
+
+    private companion object {
+        const val WIDEST = 18f
     }
 
     private fun mark(view: SlotView, state: State) {

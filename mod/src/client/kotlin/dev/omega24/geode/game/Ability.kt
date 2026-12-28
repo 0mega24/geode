@@ -15,7 +15,8 @@ object Ability {
     var name = ""
         private set
 
-    private class Wait(val readyAt: Long, val whole: Long)
+    /** [isSure] when the chat told of it; then the chat also tells when it is over. */
+    private class Wait(val readyAt: Long, val whole: Long, val isSure: Boolean = false)
 
     private val waits = HashMap<String, Wait>()
     private var lastUse = ""
@@ -29,6 +30,9 @@ object Ability {
 
     /** What the tab list may be behind or ahead, in seconds. */
     private const val SLACK = 4
+
+    /** For a tool that does not tell; the tab list puts it right. */
+    private const val UNKNOWN = 60_000L
 
     fun seconds(now: Long, of: String = name) =
         (((waits[of]?.readyAt ?: 0) - now + 999) / 1000).coerceAtLeast(0).toInt()
@@ -63,7 +67,7 @@ object Ability {
     fun heard(line: String, tool: List<String>, now: Long) {
         USED.find(line)?.let {
             name = it.groupValues[1]
-            begin(name, wait(tool, name) ?: return, now)
+            waits[name] = (wait(tool, name) ?: waits[name]?.whole ?: UNKNOWN).let { Wait(now + it, it, isSure = true) }
         }
         READY.find(line)?.let { waits.remove(it.groupValues[1]) }
     }
@@ -91,6 +95,8 @@ object Ability {
         val (ability, left) = TAB.find(line)?.destructured ?: return
         name = ability
         val seconds = left.toIntOrNull() ?: 0
+        // Right after a use the list still says `Available`.
+        if (seconds == 0 && waits[ability]?.isSure == true && seconds(now) > 0) return
         if (kotlin.math.abs(seconds - seconds(now)) <= SLACK) return
         // More than before is a new wait, which the bar should show in full.
         val whole = waits[name]?.whole?.takeIf { seconds <= seconds(now) } ?: (seconds * 1000L)

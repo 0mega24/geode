@@ -16,6 +16,9 @@ class AbilityTest {
         // The tab list is a bit late, and that is no reason to jump.
         Ability.tab(" Maniac Miner: 115s", now)
         assertEquals(113, Ability.seconds(now))
+        // For a moment it still says that nothing was used.
+        Ability.tab(" Maniac Miner: Available", now)
+        assertEquals(113, Ability.seconds(now))
         Ability.tab(" Maniac Miner: 88s", now)
         assertEquals(88, Ability.seconds(now))
         Ability.heard("Maniac Miner is now available!", tool, now)

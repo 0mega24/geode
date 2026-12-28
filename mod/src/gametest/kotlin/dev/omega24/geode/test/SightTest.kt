@@ -27,6 +27,7 @@ class SightTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")
             tools(context, world, fake)
             titanium(context, world, fake)
+            galatea(context, world, fake)
             slayer(context, world)
             hotspot(context, world, fake)
             menu(context, fake)
@@ -48,6 +49,27 @@ class SightTest : FabricClientGameTest {
         context.waitTicks(10)
         context.takeScreenshot("tool-pickobulus")
         fake.give(0, item(Items.STICK, "", "Stick"))
+    }
+
+    /** The splitter takes as many logs as your Sweep gives, and a golem of the Crystal Hollows has a line. */
+    private fun galatea(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.tab("Info", "Area: §bGalatea", "Stats:", " Sweep: §2\uE02350")
+        at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
+        at(world, "fill ~-1 ~ ~4 ~1 ~5 ~4 minecraft:stripped_spruce_wood")
+        fake.give(0, item(Items.GOLDEN_AXE, "FIGSTONE_AXE", "Figstone Splitter"))
+        fake.select(0)
+        context.waitTicks(10)
+        context.takeScreenshot("tool-figstone")
+        val taken = context.computeOnClient<String, RuntimeException> { Commands.run("reach") }
+        check(taken == "9") { "$taken logs and not 9" }
+        at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
+        fake.give(0, item(Items.STICK, "", "Stick"))
+        fake.tab("Area: §bCrystal Hollows")
+        at(world, "summon iron_golem ~ ~ ~6 {NoAI:1b,Silent:1b}")
+        context.waitTicks(15)
+        context.takeScreenshot("automaton")
+        at(world, "kill @e[type=!player]")
+        fake.tab("Area: §bDwarven Mines")
     }
 
     private fun titanium(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {

@@ -72,7 +72,9 @@ class SettingsScreen :
         for (x in listOf(listX - 7, optionX - 8)) fill(x, TOP, 1, bottom - TOP - 6, Theme.cardEdge)
 
         val found = Modules.all().mapNotNull(::find)
-        val chosen = found.firstOrNull { it.first.module.id == module } ?: found.firstOrNull()
+        val chosen = found.firstOrNull { it.first.module.id == module }
+            ?: found.firstOrNull { it.first.isOn }
+            ?: found.firstOrNull()
         clipped(listX, listWidth) { list(found.map { it.first }, chosen?.first) }
         if (chosen == null) {
             val text = if (search.value.isBlank()) "Nothing is changed" else "Nothing found"
@@ -146,7 +148,10 @@ class SettingsScreen :
                 module = id
                 optionScroll.at = 0
             }
-            spot(listX + listWidth - 30, y, 30, ROW - 2) { Modules.set(id, !info.isOn) }
+            spot(listX + listWidth - 30, y, 30, ROW - 2) {
+                module = id
+                Modules.set(id, !info.isOn)
+            }
         }
     }
 

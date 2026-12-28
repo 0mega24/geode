@@ -1,10 +1,12 @@
 package dev.omega24.geode.module.boss
 
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Happenings
 import dev.omega24.geode.game.Mobs.mobs
+import dev.omega24.geode.game.SidebarLine.Kind
+import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.bossEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -16,6 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.BossEvent.BossBarColor
+import dev.omega24.geode.core.Kind as SettingKind
 
 /** Boss bars as a name over a thin line. Hypixel also uses them for events, where the line says nothing. */
 class Main : Module() {
@@ -23,7 +26,7 @@ class Main : Module() {
     override val title = "Boss bar"
 
     override fun Scope.start() {
-        val most by setting("most", "Bars at once", 2, Kind.Number(0..5))
+        val most by setting("most", "Bars at once", 2, SettingKind.Number(0..5))
         val full by switch("full", "Full bars under events", false)
         hide(VanillaHudElements.BOSS_BAR)
         val own by switch("slayer", "Slayer boss")
@@ -50,6 +53,7 @@ private class Bars(
         bars = listOfNotNull(own) + Minecraft
             .getInstance()
             .bossEvents
+            .filter { !Sidebars.isOwned(Kind.HAPPENING) || Happenings.bar(it.name) == null }
             .take(most())
             .map { Bar(it.name, it.progress, color(it.color)) }
         return bars.isNotEmpty()

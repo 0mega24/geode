@@ -27,6 +27,13 @@ object Notes {
     private val ESSENCE by Values.pattern("items.essence")
     private val SPEED by Values.pattern("items.speed_cap")
     private val BONUS by Values.pattern("items.bonus")
+
+    /** `3,776` would lie over the next slot. */
+    private fun brief(number: String) =
+        number.replace(",", "").toDoubleOrNull()?.takeIf { it >= 1000 }?.let { value ->
+            if (value < 10_000) "%.1fk".format(value / 1000).replace(".0k", "k") else short(value)
+        } ?: number
+
     private val CLASS = Regex("""^\[Lvl (\d+)]""")
 
     private fun level(text: String, isDone: Boolean = false) =
@@ -98,7 +105,7 @@ object Notes {
         },
         rule { stack ->
             if (stack.skyId != "PREHISTORIC_EGG") return@rule null
-            Note(short((stack.hidden?.getIntOr("blocks_walked", 0) ?: 0).toDouble()))
+            Note(brief("${stack.hidden?.getIntOr("blocks_walked", 0) ?: 0}"))
         },
         rule { stack ->
             if (stack.skyId != "RANCHERS_BOOTS") return@rule null
@@ -106,6 +113,6 @@ object Notes {
                 Note(it.groupValues[2].ifEmpty { it.groupValues[1] })
             }
         },
-        rule { stack -> stack.lore.firstNotNullOfOrNull(BONUS::find)?.let { Note(it.groupValues[1]) } },
+        rule { stack -> stack.lore.firstNotNullOfOrNull(BONUS::find)?.let { Note(brief(it.groupValues[1])) } },
     )
 }

@@ -47,8 +47,9 @@ class Main : Module() {
             if (new == reached || level == null) return@listen
             reached = new
             refresh()
-            area = Area.of(new) { pos, side -> !level.getBlockState(pos.relative(side)).canOcclude() }
+            area = Area.of(new, onlyRim = true) { pos, side -> !level.getBlockState(pos.relative(side)).canOcclude() }
         }
+        command("reach", "how many blocks the tool takes now") { "${reached.size}" }
         refresh = { set(color, width) }
         refresh()
         Theme.changed.listen { refresh() }

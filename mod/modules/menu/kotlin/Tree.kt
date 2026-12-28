@@ -193,7 +193,7 @@ class Tree private constructor(
             // Not in the chest at this moment: the first click brings it there.
             if (!cell.isHere) {
                 graphics.nextStratum()
-                spot(0, 0, tile.width, CELL, AWAY)
+                spot(0, 0, tile.width, CELL, Theme.shade)
             }
         }
         if (!cell.isHere) go(cell.tier, tile.x, tile.y, tile.width)
@@ -224,7 +224,6 @@ class Tree private constructor(
     companion object {
         /** The game slants the text of an item that has no style. */
         private val UPRIGHT get() = Component.empty().withStyle { it.withItalic(false) }
-        private const val AWAY = 0x70101014
         private const val FASTEST = 150L
         private const val PAD = 7
         private const val GAP = 2

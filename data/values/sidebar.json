@@ -35,6 +35,13 @@
     ]
   },
   "address": "^(?:www|alpha)\\.hypixel\\.net$",
+  "happening": {
+    "match": "^(?:Event|Zone): (.+)$",
+    "yes": [
+      "Event: RAFFLE",
+      "Zone: Divan's Gateway"
+    ]
+  },
   "pair": "^[^:]{2,28}: .+$",
   "event": "^(?:Slayer Quest|Slay the boss!|Boss slain!|\\w+'s Contest .+|Collected [\\d,]+)$|^[A-Z][\\w ]+ (?:I|II|III|IV|V)$|^\\(?[\\d,.]+/[\\d,.]+[kM]?\\)? (?:Combat XP|Kills)$|^[A-Z][A-Za-z]+ (?:with|requires) \\+?[\\d,.]+$|^✌ \\([\\d,]+/[\\d,]+\\)$"
 }

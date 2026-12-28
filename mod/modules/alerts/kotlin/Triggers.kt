@@ -65,7 +65,8 @@ object Triggers {
                 "A mining event starts",
                 Values.pattern("mining.event_starts"),
                 "§b$1 §estarts soon",
-                Weight.SMALL,
+                // The card of the island events counts down to it.
+                Weight.OFF,
             ),
             Trigger(
                 "expresso",

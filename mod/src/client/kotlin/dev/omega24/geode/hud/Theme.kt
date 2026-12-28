@@ -36,8 +36,12 @@ object Theme {
     private val selectedColor = color("selected", 0x1AFFFFFF)
     private val selectedTopColor = color("selectedTop", 0xFFF0F0F0)
     private val selectedBottomColor = color("selectedBottom", 0xFFB8B8BC)
-    private val barColor = color("bar", 0xB0121216)
-    private val barEdgeColor = color("barEdge", 0x4CCECED6)
+
+    /** Over what you can not use now; [hideColor] is for what a search does not find. */
+    private val shadeColor = color("shade", 0x70101014)
+    private val hideColor = color("hide", 0xA0101014)
+    private val cooldownColor = color("cooldown", 0x4DFFFFFF)
+
     private val textColor = color("text", 0xFFFFFFFF)
     private val quietColor = color("quiet", 0xFFB4B4BA)
     private val titleColor = color("title", 0xFFFFE97A)
@@ -139,8 +143,9 @@ object Theme {
     val selected get() = selectedColor.argb
     val selectedTop get() = selectedTopColor.argb
     val selectedBottom get() = selectedBottomColor.argb
-    val bar get() = barColor.argb
-    val barEdge get() = barEdgeColor.argb
+    val shade get() = shadeColor.argb
+    val hide get() = hideColor.argb
+    val cooldown get() = cooldownColor.argb
     val text get() = textColor.argb
     val quiet get() = quietColor.argb
     val title get() = titleColor.argb

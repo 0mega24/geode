@@ -45,7 +45,7 @@ class ReplayTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
             context.waitTicks(3)
             context.takeScreenshot("busy-$width-$scale")
-            Fits.check()
+            Fits.check(context)
             context.runOnClient<RuntimeException>(::overlaps)
         }
         context.runOnClient<RuntimeException> {

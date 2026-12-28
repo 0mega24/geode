@@ -121,7 +121,7 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
             }
         }
         groups += short(group)
-        if (options.blocks) groups += PINNED[island].orEmpty().mapNotNull { pinned(tab, it) }
+        if (options.blocks) groups += PINNED[island].orEmpty().filter(::isFree).mapNotNull { pinned(tab, it) }
         val rows =
             groups
                 .filter {
@@ -168,6 +168,8 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
                     .mapNotNull(Cards::powder)
             }
 
+    private fun isFree(title: String) = title !in EVENTS || !Sidebars.isOwned(Kind.HAPPENING)
+
     private fun pinned(tab: TabList, title: String): List<Row>? {
         val section = tab.section(title) ?: return null
         if (Cards.isIdle(section.value)) return null
@@ -190,6 +192,8 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
 
         // The server is on the tab list and the gems are on the strip.
         val ELSEWHERE = setOf("Server", "Gems")
+
+        val EVENTS = setOf("Event", "Mining Event")
 
         /** The blocks of the tab list that matter while you are on an island. */
         val PINNED =

@@ -9,6 +9,7 @@ import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
@@ -39,12 +40,12 @@ class HudTest : FabricClientGameTest {
             )
             check(Stats.sidebar.none { it.text.contains("Odd") })
             context.takeScreenshot("hud")
-            Fits.check()
+            Fits.check(context)
             // The bright sky is the worst place to read the HUD.
             room(world, "air")
             fake.sidebar(*SIDEBAR.toTypedArray())
             context.takeScreenshot("hud-sky")
-            Fits.check()
+            Fits.check(context)
 
             context.runOnClient<RuntimeException> { game ->
                 OUTPUT.forEach { game.player!!.connection.sendCommand(it) }
@@ -55,10 +56,11 @@ class HudTest : FabricClientGameTest {
 
             islands(context, fake)
             extras(context, fake)
+            events(context, fake)
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")
-            Fits.check()
+            Fits.check(context)
             context.input.resizeWindow(1920, 1056)
 
             val settings = configDir.resolve("settings.json")
@@ -67,7 +69,7 @@ class HudTest : FabricClientGameTest {
             Thread.sleep(1000)
             context.waitTicks(3)
             context.takeScreenshot("hud-text-only")
-            Fits.check()
+            Fits.check(context)
             settings.writeText("{}")
 
             theme(context)
@@ -80,6 +82,33 @@ class HudTest : FabricClientGameTest {
             Fits.stop()
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
+    }
+
+    /** An event has one place of its own: no boss bar and no line in the scoreboard says it again. */
+    private fun events(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.tab(*TAB, "§e§lEvent: §9Year of the Seal", " Ends In: §e2d")
+        fake.boss(
+            Component.literal("§e§lEVENT §6§LRAFFLE §e§lACTIVE IN §b§lDIVAN'S GATEWAY §e§lfor §a§l02:43"),
+        )
+        fake.chat("§c⚑ §eThe §cGoblin Raid §eevent starts in §a20 §eseconds!")
+        context.waitTicks(6)
+        context.takeScreenshot("hud-events")
+        Fits.check(context)
+        context.runOnClient<RuntimeException> { Commands.run("events off") }
+        context.waitTicks(6)
+        context.takeScreenshot("hud-events-off")
+        context.runOnClient<RuntimeException> { Commands.run("events on") }
+        fake.boss(Component.literal("§fObjective: §eTalk to Gulliver"))
+        context.waitTicks(6)
+        context.takeScreenshot("hud-objective")
+        fake.noBoss()
+        for (drop in listOf("§9Goblin Omelette", "§9Synthetic Heart", "§5Robotron Reflector", "§9Control Switch")) {
+            fake.chat("§6§lRARE DROP! $drop §b(+101% ✯ Magic Find)")
+        }
+        context.waitTicks(20)
+        context.takeScreenshot("hud-drops")
+        Fits.check(context)
+        fake.tab(*TAB)
     }
 
     /** What only shows when it matters, and the equipment, which only a menu tells. */
@@ -95,7 +124,7 @@ class HudTest : FabricClientGameTest {
             )
         context.waitTicks(3)
         context.takeScreenshot("hud-extras")
-        Fits.check()
+        Fits.check(context)
         context.runOnClient<RuntimeException> { Commands.run("gear off") }
     }
 
@@ -114,7 +143,7 @@ class HudTest : FabricClientGameTest {
         fake.tab(*lines("private-island"))
         context.waitTicks(20)
         context.takeScreenshot("hud-island")
-        Fits.check()
+        Fits.check(context)
 
         fake.chat("§b[MVP§c+§b] tunnelrat §ejoined the party.")
         fake.tab(*lines("dwarven-mines"))
@@ -123,11 +152,11 @@ class HudTest : FabricClientGameTest {
         fake.give(12, ItemStack(Items.EMERALD, 5))
         fake.select(2)
         context.takeScreenshot("hud-mines")
-        Fits.check()
+        Fits.check(context)
         context.input.holdKey { it.keyPlayerList }
         context.waitTicks(20)
         context.takeScreenshot("tablist")
-        Fits.check()
+        Fits.check(context)
         context.input.releaseKey { it.keyPlayerList }
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)

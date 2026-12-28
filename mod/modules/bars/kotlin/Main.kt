@@ -47,8 +47,9 @@ class Main : Module() {
         val icons by switch("icons", "Health and mana icons", false)
         val bars = Bars { icons }
         val skill = SkillGain()
-        val wantsExtras by switch("extras", "Vitality, air, pressure, speed")
-        val extras = Extras { wantsExtras }
+        val wantsExtras by switch("extras", "Vitality, air and pressure")
+        val speed by switch("speed", "Speed when it changes", false)
+        val extras = Extras({ wantsExtras }, { speed })
         Stats.actionBarChanged.listen {
             bars.read(it)
             skill.read(it)
@@ -182,7 +183,10 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
 }
 
 /** What only sometimes says something: each stands here while it does. */
-private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zone.MIDDLE, 1) {
+private class Extras(
+    private val isWanted: () -> Boolean,
+    private val hasSpeed: () -> Boolean,
+) : HudPart("extras", Zone.MIDDLE, 1) {
     private class Extra(val icon: Icon, val color: () -> Int) {
         var text = ""
         var ticksLeft = 0
@@ -220,7 +224,7 @@ private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zo
         }
         // The base is what SkyBlock gives you; running adds to it.
         val now = (player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * 1000).roundToInt()
-        if (now != lastSpeed && lastSpeed >= 0) speed.show("$now", SPEED_TICKS)
+        if (hasSpeed() && now != lastSpeed && lastSpeed >= 0) speed.show("$now", SPEED_TICKS)
         lastSpeed = now
         measure()
     }

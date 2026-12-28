@@ -163,12 +163,12 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         val wait = player.cooldowns.getCooldownPercent(stack, 0f)
         if (wait > 0) {
             val part = (SLOT_HEIGHT * wait).toInt().coerceAtLeast(1)
-            fill(x, y + SLOT_HEIGHT - part, SLOT_WIDTH, part, COOLDOWN)
+            fill(x, y + SLOT_HEIGHT - part, SLOT_WIDTH, part, Theme.cooldown)
         }
     }
 
     private fun Canvas.bar(width: Int, color: Int) {
-        fill(2, 13, 13, 2, Theme.barEdge)
+        fill(2, 13, 13, 2, Theme.cardEdge)
         fill(2, 13, width, 1, color)
     }
 
@@ -178,7 +178,7 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         val seconds = Ability.seconds(now, ability)
         if (seconds == 0) return false
         val part = (SLOT_HEIGHT * Ability.share(now, ability)).toInt()
-        fill(x, y, SLOT_WIDTH, part, DARK)
+        fill(x, y, SLOT_WIDTH, part, Theme.shade)
         val text = "$seconds"
         text(text, x + (SLOT_WIDTH - font.width(text) + 1) / 2, y + 5, Theme.aqua)
         return true
@@ -186,7 +186,6 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
 
     private companion object {
         const val LOW = 0.1f
-        const val DARK = 0x73000000
         const val SLOT_WIDTH = 18
         const val SLOT_HEIGHT = 18
         const val OTHER_SCALE = 0.625f
@@ -194,6 +193,5 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         const val LEAN = 0.035f
         const val MOST_LEAN = 0.3f
         const val TINT = 43
-        const val COOLDOWN = 0x4DFFFFFF
     }
 }

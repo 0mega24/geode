@@ -38,8 +38,15 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
 
         val NONE = Area(emptyArray(), emptyArray())
 
-        /** Sides where [isOpen] is false lie against another block and are left out. */
-        fun of(blocks: Collection<BlockPos>, isOpen: (BlockPos, Direction) -> Boolean = { _, _ -> true }): Area {
+        /**
+         * Sides where [isOpen] is false lie against another block and are left out. With [onlyRim] the steps inside a
+         * rough wall get no lines, only the way around all of it.
+         */
+        fun of(
+            blocks: Collection<BlockPos>,
+            onlyRim: Boolean = false,
+            isOpen: (BlockPos, Direction) -> Boolean = { _, _ -> true },
+        ): Area {
             if (blocks.isEmpty()) return NONE
             val all = blocks.toHashSet()
 
@@ -57,6 +64,8 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
                             val out = Direction.get(DIRECTIONS[end], across)
                             // The skin goes on around no corner: there is no edge.
                             if (shows(pos.relative(out), side)) continue
+                            // It goes on around the corner, outwards or inwards.
+                            if (onlyRim && (shows(pos, out) || goesUp(pos, side, out, ::shows))) continue
                             val start = corner(pos, side, along, 0, across, end)
                             // An inner corner has a skin on its other side too; both lie a bit apart.
                             val key = Run(along, start.get(across), start.get(side.axis), across)
@@ -67,6 +76,13 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
             }
             return Area(skin.toTypedArray(), runs.flatMap { (run, starts) -> run.lines(starts) }.toTypedArray())
         }
+
+        private fun goesUp(
+            pos: BlockPos,
+            side: Direction,
+            out: Direction,
+            shows: (BlockPos, Direction) -> Boolean,
+        ) = shows(pos.relative(out).relative(side), out.opposite)
 
         private val CORNERS = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1)
         private val DIRECTIONS = listOf(Direction.AxisDirection.NEGATIVE, Direction.AxisDirection.POSITIVE)

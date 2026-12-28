@@ -1,4 +1,10 @@
 {
+  "sweep": {
+    "match": "^\\s*Sweep: \\D*([\\d,]+)",
+    "yes": [
+      " Sweep: 120"
+    ]
+  },
   "island": {
     "match": "^\\s*(?:Area|Dungeon): (.+?)\\s*$",
     "yes": [

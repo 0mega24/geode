@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What a tool will take, titanium that you can see, your slayer boss, and larger menus. Look at the pictures. */
 class SightTest : FabricClientGameTest {
@@ -24,7 +27,9 @@ class SightTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")
             tools(context, world, fake)
             titanium(context, world, fake)
+            galatea(context, world, fake)
             slayer(context, world)
+            hotspot(context, world, fake)
             menu(context, fake)
             chests(context, world, fake)
             nucleus(context, world, fake)
@@ -44,6 +49,27 @@ class SightTest : FabricClientGameTest {
         context.waitTicks(10)
         context.takeScreenshot("tool-pickobulus")
         fake.give(0, item(Items.STICK, "", "Stick"))
+    }
+
+    /** The splitter takes as many logs as your Sweep gives, and a golem of the Crystal Hollows has a line. */
+    private fun galatea(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.tab("Info", "Area: §bGalatea", "Stats:", " Sweep: §2\uE02350")
+        at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
+        at(world, "fill ~-1 ~ ~4 ~1 ~5 ~4 minecraft:stripped_spruce_wood")
+        fake.give(0, item(Items.GOLDEN_AXE, "FIGSTONE_AXE", "Figstone Splitter"))
+        fake.select(0)
+        context.waitTicks(10)
+        context.takeScreenshot("tool-figstone")
+        val taken = context.computeOnClient<String, RuntimeException> { Commands.run("reach") }
+        check(taken == "9") { "$taken logs and not 9" }
+        at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
+        fake.give(0, item(Items.STICK, "", "Stick"))
+        fake.tab("Area: §bCrystal Hollows")
+        at(world, "summon iron_golem ~ ~ ~6 {NoAI:1b,Silent:1b}")
+        context.waitTicks(15)
+        context.takeScreenshot("automaton")
+        at(world, "kill @e[type=!player]")
+        fake.tab("Area: §bDwarven Mines")
     }
 
     private fun titanium(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
@@ -72,6 +98,40 @@ class SightTest : FabricClientGameTest {
         }
         context.waitTicks(15)
         context.takeScreenshot("slayer-bar")
+    }
+
+    /** The ring goes where the sparks are, and turns green when the bobber lands inside. */
+    private fun hotspot(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        at(world, "kill @e[type=!player]")
+        at(world, "fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:water")
+        for ((text, up) in listOf("HOTSPOT" to 2.0, "+2 Double Hook Chance" to 1.7)) {
+            at(
+                world,
+                "summon armor_stand ~ ~$up ~7 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b,CustomName:\"$text\"}",
+            )
+        }
+        context.waitTicks(6)
+        for (i in 0 until 40) {
+            val turn = 2 * PI * i / 40
+            val place = "~%.3f ~ ~%.3f".format(Locale.ROOT, 3.5 * cos(turn), 7 + 3.5 * sin(turn))
+            at(world, "particle minecraft:end_rod $place 0 0 0 0 1 force")
+        }
+        context.waitTicks(5)
+        context.takeScreenshot("hotspot")
+        fake.give(0, item(Items.FISHING_ROD, "ROD_OF_THE_SEA", "Rod"))
+        fake.select(0)
+        context.input.pressKey { it.keyUse }
+        context.waitTicks(50)
+        context.takeScreenshot("hotspot-bobber")
+        context.input.pressKey { it.keyUse }
+        val told = context.computeOnClient<String, RuntimeException> { Commands.run("hotspot") }
+        check("Enter" in told) { told }
+        context.waitTicks(3)
+        context.takeScreenshot("hotspot-share")
+        context.setScreen { null }
+        at(world, "kill @e[type=!player]")
+        at(world, "fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:grass_block")
+        fake.give(0, item(Items.STICK, "", "Stick"))
     }
 
     private fun chests(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {

@@ -1,3 +1,15 @@
 {
+  "hotspot": {
+    "match": "^HOTSPOT$",
+    "yes": [
+      "HOTSPOT"
+    ]
+  },
+  "hotspot_bonus": {
+    "match": "^\\+[\\d.]",
+    "yes": [
+      "+2 Double Hook Chance"
+    ]
+  },
   "rare_creature": "^(?:The Sea Emperor arises from the depths\\.*|What is this creature!\\?|Hide no longer, a Great White Shark .+|WOAH! A Plhlegblast appeared\\.|Thunder .+|Lord Jawbus .+)$"
 }

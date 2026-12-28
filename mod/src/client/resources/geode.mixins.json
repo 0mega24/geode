@@ -47,6 +47,7 @@
     "TitleMixin",
     "TooltipMixin",
     "TrimMixin",
+    "UnderTooltipMixin",
     "UseMixin",
     "VeilMixin",
     "ViewMixin"

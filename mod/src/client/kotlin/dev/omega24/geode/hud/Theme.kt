@@ -12,6 +12,8 @@ import net.minecraft.util.ARGB
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -144,7 +146,10 @@ object Theme {
     val meter get() = meterColor.argb
     val strip get() = stripColor.argb
     val slot get() = slotColor.argb
-    val accent get() = accentColor.argb
+    val accent get() = named[accentName]?.argb ?: accentColor.argb
+
+    /** One of [names] in place of what the theme has for it. */
+    var accentName = ""
     val selected get() = selectedColor.argb
     val selectedTop get() = selectedTopColor.argb
     val selectedBottom get() = selectedBottomColor.argb
@@ -183,22 +188,55 @@ object Theme {
         val text = GsonBuilder().setPrettyPrinting().create().toJson(all) + "\n"
         file.resolveSibling("theme-defaults.json").writeText(text)
         if (!file.exists()) file.writeText("{}\n")
-        val json =
-            try {
-                JsonParser.parseString(file.readText()).asJsonObject
-            } catch (e: RuntimeException) {
-                log.error("{} is not valid JSON; the old colours stay", file, e)
-                return
-            }
+        own = read(file.readText(), "$file") ?: return
+        themes = file.resolveSibling("themes").createDirectories()
+        paint()
+        (own.keySet() - colors.map { it.name }.toSet()).forEach { log.warn("The theme has no colour called {}", it) }
+    }
+
+    private fun read(text: String, name: String) = try {
+        JsonParser.parseString(text).asJsonObject
+    } catch (e: RuntimeException) {
+        log.error("{} is not valid JSON; the old colours stay", name, e)
+        null
+    }
+
+    /** What you wrote into the file; it counts more than [picked]. */
+    private var own = JsonObject()
+    private var picked = JsonObject()
+    private var themes: Path? = null
+
+    /** The themes that come with Geode, and yours from the folder `themes`. */
+    fun all() = OURS + themes
+        ?.listDirectoryEntries("*.json")
+        .orEmpty()
+        .map { it.nameWithoutExtension }
+        .sorted() - OURS
+
+    fun use(name: String) {
+        val file = themes?.resolve("$name.json")
+        val text = when {
+            name == DARK -> "{}"
+            name in OURS -> Theme::class.java.getResource("/geode-themes/$name.json")?.readText()
+            file?.exists() == true -> file.readText()
+            else -> null
+        }
+        picked = read(text ?: return log.warn("There is no theme called {}", name), name) ?: return
+        paint()
+    }
+
+    private fun paint() {
         for (color in colors) {
-            val text = json.get(color.name)?.takeIf { it.isJsonPrimitive }?.asString
-            color.argb =
-                text?.let { parse(it) ?: log.warn("{} is not a colour: {}", color.name, it).let { null } }
-                    ?: color.default.toInt()
+            val text = listOf(own, picked).firstNotNullOfOrNull { it.get(color.name) }?.takeIf { it.isJsonPrimitive }
+            color.argb = text?.asString?.let {
+                parse(it) ?: log.warn("{} is not a colour: {}", color.name, it).let { null }
+            } ?: color.default.toInt()
         }
         changed.send(Unit)
-        (json.keySet() - colors.map { it.name }.toSet()).forEach { log.warn("The theme has no colour called {}", it) }
     }
+
+    const val DARK = "dark"
+    private val OURS = listOf(DARK, "light", "black", "cyan", "pink", "orange")
 
     fun parse(text: String): Int? {
         val digits = text.removePrefix("#")

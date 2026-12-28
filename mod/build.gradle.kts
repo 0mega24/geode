@@ -154,6 +154,7 @@ sourceSets["client"].resources.srcDir(smoothFont)
 // Texts and numbers of Hypixel stand beside the code, so that a running game can take new ones.
 tasks.named<ProcessResources>("processClientResources") {
     from("../data/values") { into("geode-values") }
+    from("../data/themes") { into("geode-themes") }
 }
 
 // Each folder in modules/ becomes its own jar. The game can load, swap and drop these while it runs;

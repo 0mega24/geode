@@ -219,8 +219,16 @@ class HudTest : FabricClientGameTest {
         val before = file.readText()
         file.writeText("""{ "coins": "#123456" }""")
         waitFor(context) { Theme.coins == 0xFF123456.toInt() }
+        // A theme that you pick in the game stands below what you wrote yourself.
+        context.runOnClient<RuntimeException> { Commands.run("theme colors light") }
+        check(Theme.coins == 0xFF123456.toInt() && !Theme.hasShadow) { "the light theme is not used" }
+        context.waitTicks(5)
+        context.takeScreenshot("theme-light")
+        Fits.check(context)
+        context.runOnClient<RuntimeException> { Commands.run("theme colors reset") }
         file.writeText(before)
         waitFor(context) { Theme.coins == 0xFFFFB84D.toInt() }
+        check(Theme.hasShadow) { "the dark theme did not come back" }
     }
 
     private fun unknown(context: ClientGameTestContext) {

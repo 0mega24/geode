@@ -1,0 +1,15 @@
+{
+  "card": "#000000E0",
+  "panel": "#000000F8",
+  "cardEdge": "#FFFFFF40",
+  "meter": "#262626",
+  "strip": "#000000E8",
+  "slot": "#0D0D0D",
+  "selected": "#FFFFFF24",
+  "selectedTop": "#FFFFFF",
+  "selectedBottom": "#9A9A9A",
+  "accent": "#FFFFFF",
+  "title": "#FFFFFF",
+  "quiet": "#9C9C9C",
+  "dark": "#6A6A6A"
+}

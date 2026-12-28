@@ -44,7 +44,8 @@ class Main : Module() {
             VanillaHudElements.INFO_BAR_FOREGROUND,
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
-        val bars = Bars()
+        val icons by switch("icons", "Health and mana icons", false)
+        val bars = Bars { icons }
         val skill = SkillGain()
         val wantsExtras by switch("extras", "Vitality, air, pressure, speed")
         val extras = Extras { wantsExtras }
@@ -64,14 +65,14 @@ class Main : Module() {
     }
 }
 
-private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
+private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.MIDDLE, 0) {
     override val width get() = health.width + mana.width + 2 * GAP + DEFENSE
     override val height get() = HEIGHT
     override val inStrip get() = true
     override val visible get() = health.amount != null
 
-    private val health = Bar(Icon.HEART) { Theme.health }
-    private val mana = Bar(Icon.STAR) { Theme.mana }
+    private val health = Bar(Icon.HEART, hasIcons) { Theme.health }
+    private val mana = Bar(Icon.STAR, hasIcons) { Theme.mana }
     private val guess = ManaGuess()
     private var defense = ""
 
@@ -121,7 +122,7 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
         with(mana) { draw(health.width + 2 * GAP + DEFENSE) }
     }
 
-    private class Bar(private val icon: Icon, private val color: () -> Int) {
+    private class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
         var amount: Amount? = null
             private set
         private var text = ""
@@ -150,8 +151,8 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
             val turn = System.currentTimeMillis() % BEAT * 2 * PI / BEAT
             val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
             val shade = ARGB.srgbLerp(beat, lighter(color), Theme.text)
-            icon.draw(this, 0, TEXT, shade)
-            text(text, ICON, TEXT, shade)
+            if (hasIcon()) icon.draw(this, 0, TEXT, shade)
+            text(text, if (hasIcon()) ICON else 0, TEXT, shade)
             meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)))
             over(filled, color)
             // What is over the maximum is absorption; it is the last part of the line.

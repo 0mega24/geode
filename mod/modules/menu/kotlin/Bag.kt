@@ -292,7 +292,10 @@ class Bag(
                 at(2f, 2.5f, 0.75f) { set.picture.draw(graphics, set.stack, 0, 0) }
                 fitted(set.name, 17, 5, FREE_WIDTH - 19, if (isOver || set.isWorn) Theme.text else Theme.quiet)
             }
-            if (isOver) graphics.setTooltipForNextFrame(font, set.title, mouseX, mouseY)
+            // The name says it all, unless there was no room for it.
+            if (isOver && font.width(set.name) > FREE_WIDTH - 19) {
+                graphics.setTooltipForNextFrame(font, set.title, mouseX, mouseY)
+            }
             spot(leftPos + set.x, top + set.y, FREE_WIDTH, 17, set.run)
         }
     }

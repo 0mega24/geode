@@ -12,9 +12,7 @@ import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.FontDescription
 import net.minecraft.network.chat.Style
-import net.minecraft.resources.Identifier
 import java.util.Optional
 
 /** The chat in its own place, with spam as one small line and repeats counted. */
@@ -25,6 +23,12 @@ class Main : Module() {
 
     override fun Scope.start() {
         ChatBox.own(this)
+        val words = ChatBox.Split.entries.map { it.word }
+        val split = setting("split", "Players, server and mods", words[0], Kind.Choice(words)) { word ->
+            ChatBox.split = ChatBox.Split.entries.first { it.word == word }
+        }
+        ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
+        onStop { ChatBox.split = ChatBox.Split.TABS }
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
@@ -72,14 +76,10 @@ class Main : Module() {
                 )
         return Component.empty().append(Theme.paint(coded)).withStyle {
             it
-                .withFont(SMALL)
+                .withFont(ChatBox.SMALL)
                 .withClickEvent(style.map(Style::getClickEvent).orElse(null))
                 .withHoverEvent(style.map(Style::getHoverEvent).orElse(null))
         }
-    }
-
-    private companion object {
-        val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
     }
 }
 

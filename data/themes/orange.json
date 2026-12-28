@@ -1,0 +1,13 @@
+{
+  "card": "#2C170AC8",
+  "panel": "#2C170AE0",
+  "cardEdge": "#FF9C4090",
+  "strip": "#2C170AD0",
+  "slot": "#FF9C4014",
+  "selected": "#FF9C4030",
+  "selectedTop": "#FFDDB8",
+  "selectedBottom": "#D07C30",
+  "accent": "#FFA850",
+  "title": "#FFA850",
+  "quiet": "#D6B79C"
+}

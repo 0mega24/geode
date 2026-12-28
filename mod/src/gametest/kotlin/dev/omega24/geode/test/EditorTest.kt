@@ -48,7 +48,7 @@ class EditorTest : FabricClientGameTest {
                 "execute at @p run summon armor_stand ~ ~ ~3 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Radiant 4s\"}",
             )
             context.waitTicks(10)
-            context.takeScreenshot("tool-wait")
+            context.shot("tool-wait")
             val left = context.computeOnClient<Int, RuntimeException> {
                 Ability.seconds(System.currentTimeMillis(), "Speed Boost")
             }
@@ -56,21 +56,25 @@ class EditorTest : FabricClientGameTest {
 
             context.setScreen { HudEditor(null) }
             context.waitTicks(3)
-            context.takeScreenshot("editor")
+            context.shot("editor")
             val board =
                 context.computeOnClient<HudPart, RuntimeException> { Hud.movable.first { it.name == "scoreboard" } }
             click(context, board)
-            context.takeScreenshot("editor-part")
+            context.shot("editor-part")
             drag(context, board)
             context.waitTicks(3)
-            context.takeScreenshot("editor-moved")
+            context.shot("editor-moved")
             check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
-            // Undo is the middle one of the buttons at the bottom of the panel.
-            context.input.setCursorPos(960.0, (1056 / 3 / 4 + 154 - 13) * 3.0)
+            // The panel stands at the left of the part now, with Undo in the middle of its lowest line.
+            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+                Hud.drawn.getValue(board).let { (it.left() - 8 - 116) * 3.0 to (it.top() + 154 - 13) * 3.0 }
+            }
+            context.input.setCursorPos(x, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(3)
             check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
             context.setScreen { null }
+            Fits.checkScreens()
         }
     }
 

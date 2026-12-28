@@ -7,6 +7,7 @@ import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.SavedItems
+import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
 import net.minecraft.client.entity.ClientMannequin
@@ -69,6 +70,7 @@ class Outfits {
         // What a loadout wears now is worth keeping when you have changed to another one.
         val all = if (kind == LOADOUTS) merge(old, new) else new
         keep(kind, mapOf(page.toInt() to all))
+        if (kind == LOADOUTS) readCards(menu, page.toInt())
         // A menu fills in several steps; a minute is near enough.
         if ((age(kind) ?: Long.MAX_VALUE) > MINUTE) {
             file.change {
@@ -77,6 +79,38 @@ class Outfits {
             }
         }
     }
+
+    /** A loadout of yours, with its [number] over all pages. */
+    class Card(val number: Int, val stack: ItemStack, val isWorn: Boolean)
+
+    /** Those with something in them, as the menu showed them last. */
+    val cards: List<Card>
+        get() {
+            val worn = file.json[WORN]?.asInt
+            return pages(CARDS)
+                .toSortedMap()
+                .flatMap { (page, items) ->
+                    items.mapIndexed { i, stack -> Card(number(page, i), stack, number(page, i) == worn) }
+                }.filterNot { it.stack.isEmpty }
+        }
+
+    /** The loadout that you asked for in the inventory. Its menu marks it for as long as it takes to click it. */
+    var wanted = 0
+        get() = if (System.currentTimeMillis() < wantedUntil) field else 0
+        set(new) {
+            field = new
+            wantedUntil = System.currentTimeMillis() + MINUTE / 2
+        }
+    private var wantedUntil = 0L
+
+    private fun readCards(menu: FilledMenu, page: Int) {
+        val all = Loadouts.PLACES.map { menu.slots[it] to Loadout(menu.slots[it].lore) }
+        keep(CARDS, mapOf(page to all.map { (stack, set) -> if (set.isEmpty) ItemStack.EMPTY else light(stack) }))
+        val worn = all.indexOfFirst { (_, set) -> set.isWorn }.takeIf { it >= 0 } ?: return
+        if (file.json[WORN]?.asInt != number(page, worn)) file.change { addProperty(WORN, number(page, worn)) }
+    }
+
+    private fun number(page: Int, place: Int) = (page - 1) * Loadouts.PLACES.size + place + 1
 
     private fun keep(kind: String, seen: Map<Int, List<ItemStack>>) {
         val old = pages(kind)
@@ -129,6 +163,8 @@ class Outfits {
         const val SLOTS = 36
         private const val COLUMNS = 9
         private const val SEEN = "seen"
+        private const val CARDS = "Loadout names"
+        private const val WORN = "worn loadout"
         private const val MINUTE = 60_000L
         private const val MOST = 80
         val PAGE by Values.pattern("menus.page_and_name")

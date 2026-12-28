@@ -44,12 +44,7 @@ class Main : Module() {
             "dark",
             Kind.Choice(listOf("game", "light", "dark")),
         )
-        val bagStats by setting(
-            "bagStats",
-            "Inventory stats and buttons",
-            "beside",
-            Kind.Choice(listOf("beside", "inside")),
-        )
+        val bagSide = setting("bagSide", "Inventory side bar", true, Kind.Switch)
         val craft by switch("craft", "Crafting grid in the inventory", false)
         val outfits by switch("outfits", "Wardrobe and loadouts")
         val empty = setting("emptySets", "Show empty wardrobe slots", false, Kind.Switch)
@@ -95,8 +90,9 @@ class Main : Module() {
             Kind.Choice(listOf("items", "all")),
         )
         val where by switch("where", "Where you have more of an item")
-        val warps by setting("warps", "Warps in the inventory", WARPS, Kind.Text)
+        val quickSets by switch("quickSets", "Loadouts in the inventory")
         val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
+        val fights by switch("fightButtons", "Loadouts and buttons in dungeons and Kuudra", false)
         val cursor by switch("cursor", "Keep mouse position")
         val style = Style(
             { panes },
@@ -116,8 +112,9 @@ class Main : Module() {
             { rewards == "beside" || rewards == "both" },
             { where },
             { craft },
-            { bagStats },
-            { warps },
+            bagSide,
+            { fights || Boards.place.run { !FIGHTS.containsMatchIn("$island $area") } },
+            { quickSets },
             { links },
             view,
             empty,
@@ -147,9 +144,11 @@ class Main : Module() {
     }
 
     private companion object {
-        const val WARPS = "home, hub, garden, dwarves, forge, crystals, nucleus, nether, dungeon_hub"
         const val BUTTONS = "Craft = /craft, Storage = /storage, Sacks = /sacks, Pets = /pets, " +
             "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
+
+        /** Where a click on a button would cost you the fight. */
+        val FIGHTS by Values.pattern("menus.no_buttons")
 
         /** Your inventory, what holds items, and what makes new ones of them. */
         val WITH_ITEMS by Values.pattern("menus.with_items")
@@ -175,8 +174,9 @@ class Style(
     val hasRewards: () -> Boolean,
     val hasWhere: () -> Boolean,
     val hasCraft: () -> Boolean,
-    val bagStats: () -> String,
-    val warps: () -> String,
+    val bagSide: Setting<Boolean>,
+    val hasQuick: () -> Boolean,
+    val hasQuickSets: () -> Boolean,
     val buttons: () -> String,
     val view: Setting<String>,
     val empty: Setting<Boolean>,

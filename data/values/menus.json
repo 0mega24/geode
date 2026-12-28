@@ -12,6 +12,17 @@
       "(1/2) Equipment Sets"
     ]
   },
+  "no_buttons": {
+    "match": "Catacombs|Kuudra",
+    "yes": [
+      "Catacombs The Catacombs (F7)",
+      "Kuudra Kuudra's Hollow (T5)"
+    ],
+    "no": [
+      "Dungeon Hub Dungeon Hub",
+      "Crimson Isle Forgotten Skull"
+    ]
+  },
   "commission": "^Commission #\\d+(?: NEW)?$",
   "navigation": "\\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\\W*",
   "outfits": {

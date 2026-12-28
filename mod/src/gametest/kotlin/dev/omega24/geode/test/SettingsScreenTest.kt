@@ -15,28 +15,37 @@ class SettingsScreenTest : FabricClientGameTest {
         context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
-            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551", "§2᠅ §fMithril: §24,012,554")
+            fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
             context.input.pressKey { it.keyChat }
             context.waitTicks(2)
             context.input.typeChars("/geode")
             context.input.pressKey(InputConstants.KEY_RETURN)
             context.waitForScreen(SettingsScreen::class.java)
-            context.takeScreenshot("settings-hud")
+            context.shot("settings-hud")
             // The switch of the first module of the page.
-            context.input.setCursorPos(1200.0, 130.0)
+            context.input.setCursorPos(1020.0, 132.0)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(2)
             check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
             context.input.typeChars("card")
             context.waitTicks(2)
-            context.takeScreenshot("settings-search")
+            context.shot("settings-search")
             for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
                 context.runOnClient<RuntimeException> { SettingsScreen.page = page }
                 context.setScreen(::SettingsScreen)
                 context.waitTicks(2)
-                context.takeScreenshot("settings-${page.name.lowercase()}")
+                context.shot("settings-${page.name.lowercase()}")
             }
+            context.runOnClient<RuntimeException> {
+                SettingsScreen.page = Page.HUD
+                SettingsScreen.module = "scoreboard"
+            }
+            context.setScreen(::SettingsScreen)
+            context.shot("settings-picture")
             context.setScreen { null }
+            Fits.checkScreens()
         }
 
         fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }

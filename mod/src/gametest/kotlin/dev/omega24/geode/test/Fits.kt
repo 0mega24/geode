@@ -84,4 +84,47 @@ object Fits {
         }
         check(found.isEmpty()) { found.joinToString("\n", "These texts do not fit:\n") }
     }
+
+    /** The same for the open screen: no text may lie on another one or run out of the window. */
+    fun screen(context: ClientGameTestContext, name: String) {
+        val shown = LinkedHashMap<Pair<String, ScreenRectangle>, Text>()
+        val (oldText, oldHud) = Texts.seen to Hud.seen
+        Texts.seen = { text, state ->
+            val words = words(text)
+            state.bounds()?.let { if (words.isNotBlank()) shown[words to it] = Text(words, it) }
+        }
+        // The HUD is drawn first and lies below the screen.
+        Hud.seen = { shown.clear() }
+        context.waitTicks(2)
+        Texts.seen = oldText
+        Hud.seen = oldHud
+        val width = context.computeOnClient<Int, RuntimeException> { it.window.guiScaledWidth }
+        val all = shown.values.toList()
+        val wrong =
+            all.filter { it.at.left() < 0 || it.at.right() > width + 1 }.map { "'${it.words}' leaves the window" } +
+                all.flatMapIndexed { i, text ->
+                    all.drop(i + 1).mapNotNull { other ->
+                        val both = text.at.intersection(other.at) ?: return@mapNotNull null
+                        "'${other.words}' lies on '${text.words}'".takeIf { both.width() > 2 && both.height() > 2 }
+                    }
+                }
+        // All of them at once, so one run tells everything.
+        if (wrong.isNotEmpty()) println("$name: these texts do not fit: ${wrong.distinct().take(8)}")
+        bad += wrong.map { "$name: $it" }
+    }
+
+    private val bad = sortedSetOf<String>()
+
+    /** Throws when a screen since the last call had a text in the wrong place. */
+    fun checkScreens() {
+        val all = bad.toList()
+        bad.clear()
+        check(all.isEmpty()) { all.joinToString("\n", "These texts do not fit:\n") }
+    }
+}
+
+/** A picture of the open screen, which also looks at where its texts are. */
+fun ClientGameTestContext.shot(name: String) {
+    takeScreenshot(name)
+    Fits.screen(this, name)
 }

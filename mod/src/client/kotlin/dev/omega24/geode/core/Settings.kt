@@ -166,6 +166,7 @@ class Setting<T : Any> internal constructor(
         }
 
     val shown get() = kind.show(current)
+    val isChanged get() = current != default
 
     operator fun getValue(self: Any?, property: KProperty<*>) = current
 

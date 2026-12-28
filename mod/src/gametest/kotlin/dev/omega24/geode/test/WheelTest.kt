@@ -28,6 +28,7 @@ class WheelTest : FabricClientGameTest {
             wheels(context, fake)
             warps(context)
             keys(context)
+            Fits.checkScreens()
         }
     }
 
@@ -81,24 +82,24 @@ class WheelTest : FabricClientGameTest {
     private fun wheels(context: ClientGameTestContext, fake: FakeSkyBlock) {
         context.input.holdKey(InputConstants.KEY_G)
         context.waitTicks(3)
-        context.takeScreenshot("wheel-open")
+        context.shot("wheel-open")
         point(context, 14.0, -14.0)
-        context.takeScreenshot("wheel-storage")
+        context.shot("wheel-storage")
         // From the fourth entry its own wheel opens: the pets.
         point(context, 3.0, 31.0)
         waitFor(context) { true }
         Thread.sleep(500)
         context.waitTicks(3)
-        context.takeScreenshot("wheel-pets")
+        context.shot("wheel-pets")
         point(context, 0.0, 40.0)
-        context.takeScreenshot("wheel-pet")
+        context.shot("wheel-pet")
         sent.clear()
         context.input.releaseKey(InputConstants.KEY_G)
         context.waitTicks(3)
         check(sent == listOf("pets")) { "the wheel sent $sent" }
         fake.menu("(1/2) Pets", pets(0) + (53 to item(Items.ARROW, "", "Next Page")))
         context.waitTicks(3)
-        context.takeScreenshot("wheel-marked")
+        context.shot("wheel-marked")
         context.setScreen { null }
         context.waitTicks(3)
         context.input.moveCursor(1.0, 0.0)
@@ -113,16 +114,16 @@ class WheelTest : FabricClientGameTest {
 
     private fun warps(context: ClientGameTestContext) {
         run(context, "warp")
-        context.takeScreenshot("warp-list")
+        context.shot("warp-list")
         context.input.typeChars("cry")
         context.waitTicks(2)
-        context.takeScreenshot("warp-typed")
+        context.shot("warp-typed")
         sent.clear()
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitTicks(3)
         check(sent == listOf("warp crystals")) { "Enter sent $sent" }
         run(context, "warp")
-        context.takeScreenshot("warp-often")
+        context.shot("warp-often")
         context.setScreen { null }
     }
 
@@ -143,7 +144,7 @@ class WheelTest : FabricClientGameTest {
         context.setScreen { ChatScreen("/warp ", false) }
         context.input.typeChars("d")
         context.waitTicks(4)
-        context.takeScreenshot("keys-tab")
+        context.shot("keys-tab")
         context.setScreen { null }
         run(context, "keys off")
         context.waitTicks(2)
@@ -167,10 +168,10 @@ class WheelTest : FabricClientGameTest {
             )(null)
         }
         context.waitTicks(3)
-        context.takeScreenshot("keys")
+        context.shot("keys")
         // "Add a key", then Alt and S, then the command.
         click(context)
-        context.takeScreenshot("keys-waits")
+        context.shot("keys-waits")
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
         context.input.pressKey(InputConstants.KEY_S)
@@ -178,7 +179,7 @@ class WheelTest : FabricClientGameTest {
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.input.typeChars("/sacks")
         context.waitTicks(2)
-        context.takeScreenshot("keys-added")
+        context.shot("keys-added")
         context.setScreen { null }
         context.waitTicks(3)
         sent.clear()

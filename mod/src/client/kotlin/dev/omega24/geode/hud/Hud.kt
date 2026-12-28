@@ -270,6 +270,20 @@ object Hud {
         .flatten()
         .map { it.part }
         .filter { it.zone != Zone.STRIP && it.zone != Zone.OVER }
+
+    /** The parts of the module with this id. */
+    fun of(id: String) = parts.values
+        .flatten()
+        .filter { it.scope.name == id }
+        .map { it.part }
+
+    /** The id of the module that shows [part]. */
+    fun owner(part: HudPart) = parts.values
+        .flatten()
+        .firstOrNull { it.part === part }
+        ?.scope
+        ?.name
+
     private var lastFrame = 0L
 
     internal fun start(settings: Settings) {

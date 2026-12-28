@@ -147,6 +147,9 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
             pins.turn(Outfits.LOADOUTS, card.number)
             screen.changed()
         }
+        if (screen.style.outfits.wanted == card.number && !card.loadout.isWorn) {
+            at(x.toFloat(), y.toFloat()) { tile(CARD, HIGH, 0, Theme.accent, cut = 1) }
+        }
         if (isOver) pointed = card.under(screen.mouseX - screen.left - x, screen.mouseY - screen.top - y)
     }
 
@@ -172,7 +175,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         private const val BACK = 48
         private const val NEXT = 44
         private val HINT = "click: wear, right click: edit"
-        private val PLACES = (1..4).flatMap { row -> List(3) { row * 9 + 5 + it } }
+        val PLACES = (1..4).flatMap { row -> List(3) { row * 9 + 5 + it } }
         private val WORN = listOf(9, 10, 11, 18, 19, 20, 21, 27, 28, 29, 36, 37, 38)
         private val OTHERS =
             mapOf("HOTM" to 18, "HOTF" to 9, "Power Stone" to 27, "Tuning Template Slot" to 36)

@@ -23,7 +23,7 @@ class SettingsScreenTest : FabricClientGameTest {
             context.waitForScreen(SettingsScreen::class.java)
             context.shot("settings-hud")
             // The switch of the first module of the page.
-            context.input.setCursorPos(1200.0, 130.0)
+            context.input.setCursorPos(1020.0, 132.0)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(2)
             check(!Modules.isRunning("bars")) { "the click did not reach the switch" }

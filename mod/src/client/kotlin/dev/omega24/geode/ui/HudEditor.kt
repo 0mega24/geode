@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
@@ -10,6 +11,7 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 
 /**
@@ -20,14 +22,35 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private var chosen: HudPart? = null
     private var choosesIslands = false
 
+    /** Shows where it stands in place of its settings. */
+    private var isPlacing = false
+    private val options = OptionList(clicks)
+    private var scroll = 0
+
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
 
     /** Each step holds the settings as they were before it. */
     private val steps = ArrayDeque<List<Pair<Setting<*>, String>>>()
 
-    private val panelX get() = (width - WIDTH) / 2
-    private val panelY get() = height / 4
+    /** Beside the part that you chose, so you see it change; without room there, in the middle. */
+    private val panelX: Int
+        get() {
+            val rect = chosen?.let(::rect) ?: return (width - WIDTH) / 2
+            return when {
+                rect.right() + GAP + WIDTH <= width -> rect.right() + GAP
+                rect.left() - GAP - WIDTH >= 0 -> rect.left() - GAP - WIDTH
+                else -> (width - WIDTH) / 2
+            }
+        }
+    private val panelY: Int
+        get() {
+            val rect = chosen?.let(::rect) ?: return height / 4
+            val isBeside = panelX >= rect.right() || panelX + WIDTH <= rect.left()
+            return if (isBeside) rect.top().coerceIn(4, maxOf(4, height - HEIGHT - 22)) else height / 4
+        }
+
+    private fun settings(part: HudPart) = Modules.all().firstOrNull { it.module.id == Hud.owner(part) }
 
     override fun onClose() = minecraft.gui.setScreen(parent)
 
@@ -42,11 +65,34 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (part == null) {
             all(top)
         } else {
-            at(panelX + PAD.toFloat(), top + 6f, 2f) { text(part.title, 0, 0) }
-            textRight(part.zone.title, panelX + WIDTH - PAD, top + 11, Theme.quiet)
-            if (choosesIslands) islands(part.layout, top + 28) else choices(part.layout, top + 28)
+            val info = settings(part)?.takeIf { it.settings.isNotEmpty() }
+            text(part.title, panelX + PAD, top + 10, Theme.title)
+            if (info != null) {
+                val x = panelX + WIDTH - PAD
+                button("Settings", x - 104, top + 6, 54, 14, !isPlacing) { isPlacing = false }
+                button("Place", x - 48, top + 6, 48, 14, isPlacing) { isPlacing = true }
+            }
+            when {
+                info != null && !isPlacing -> settings(info, top + 26)
+                choosesIslands -> islands(part.layout, top + 28)
+                else -> choices(part.layout, top + 28)
+            }
         }
         buttons(part, top + HEIGHT - 20)
+    }
+
+    private fun Canvas.settings(info: Modules.Info, top: Int) {
+        val room = HEIGHT - 26 - 24
+        val width = WIDTH - 2 * PAD - 4
+        val height = options.height(info.settings, width)
+        scroll = scroll.coerceIn(0, maxOf(0, height - room))
+        val x = panelX + PAD
+        options.draw(this, info.module.id, info.settings, x, top - scroll, width, top - 1..top + room + 1)
+        // How far down you are, when it is longer than the panel.
+        if (height > room) {
+            fill(x + width + 3, top, 1, room, Theme.meter)
+            fill(x + width + 3, top + scroll * room / height, 1, room * room / height, Theme.quiet)
+        }
     }
 
     private fun Canvas.outline(part: HudPart) {
@@ -74,6 +120,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         spot(x, y, width, height) {
             chosen = part
             choosesIslands = false
+            scroll = 0
         }
         // All names at once would lie over the other parts.
         if (!isChosen && !over(x, y, width, height)) return
@@ -101,7 +148,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
                 14,
             ) { chosen = part }
         }
-        text("Click a part here or on the screen.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
+        text("Click a part to change it.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
     }
 
     private fun Canvas.choices(layout: Layout, top: Int) {
@@ -182,6 +229,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (changed.isNotEmpty()) steps.addLast(changed)
     }
 
+    override fun keyPressed(event: KeyEvent) = options.keyPressed(event) || super.keyPressed(event)
+
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
+        options.mouseClicked(event) || super.mouseClicked(event, isDouble)
+
+    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
+        scroll -= (amount * OptionList.LINE).toInt()
+        return true
+    }
+
     override fun mouseDragged(event: MouseButtonEvent, byX: Double, byY: Double): Boolean {
         if (chosen == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
         val old = dragged
@@ -221,6 +278,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         const val WIDTH = 232
         const val HEIGHT = 154
         const val PAD = 7
+        const val GAP = 8
         const val NAMES = 56
 
         /** As the tab list calls them. */

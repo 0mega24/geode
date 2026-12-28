@@ -65,8 +65,11 @@ class EditorTest : FabricClientGameTest {
             context.waitTicks(3)
             context.shot("editor-moved")
             check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
-            // Undo is the middle one of the buttons at the bottom of the panel.
-            context.input.setCursorPos(960.0, (1056 / 3 / 4 + 154 - 13) * 3.0)
+            // The panel stands at the left of the part now, with Undo in the middle of its lowest line.
+            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+                Hud.drawn.getValue(board).let { (it.left() - 8 - 116) * 3.0 to (it.top() + 154 - 13) * 3.0 }
+            }
+            context.input.setCursorPos(x, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(3)
             check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }

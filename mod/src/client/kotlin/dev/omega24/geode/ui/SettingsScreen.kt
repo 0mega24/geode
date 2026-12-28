@@ -1,242 +1,208 @@
 package dev.omega24.geode.ui
 
-import com.mojang.blaze3d.platform.InputConstants
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.darker
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.row
 import net.minecraft.client.gui.components.EditBox
-import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-/** All modules by page, each with its switch and, while it is on, its settings. There is no second place for any of them. */
+/** Three columns: the pages, the modules of a page with their switches, and the settings of the one you picked. */
 class SettingsScreen :
     CanvasScreen("Geode"),
     CoversHud {
-    private var scroll = 0
-    private var waitsFor: Setting<*>? = null
-    private var contentHeight = 0
+    private val options = OptionList(clicks)
+    private val listScroll = Scroll()
+    private val optionScroll = Scroll()
     private lateinit var search: EditBox
+
+    /** Shows only what is not as Geode comes. */
+    private var onlyChanged = false
+
+    private class Scroll {
+        var at = 0
+
+        fun fit(content: Int, room: Int) {
+            at = at.coerceIn(0, (content - room).coerceAtLeast(0))
+        }
+    }
 
     private val side by lazy { Page.entries.maxOf { font.width(it.title) } + 34 }
     private val panelWidth get() = minOf(width - 2 * EDGE, WIDEST)
+    private val left get() = (width - panelWidth) / 2
     private val bottom get() = height - EDGE - 18
-    private val listX get() = EDGE + side + 8
-    private val listWidth get() = EDGE + panelWidth - listX - 8
+    private val listX get() = left + side + 6
+    private val listWidth get() = (panelWidth - side) * 2 / 5
+    private val optionX get() = listX + listWidth + 14
+    private val optionWidth get() = left + panelWidth - 10 - optionX
+    private val isSearch get() = onlyChanged || search.value.isNotBlank()
 
     override fun init() {
         val old = if (::search.isInitialized) search.value else ""
-        search = EditBox(font, listX, EDGE + 8, listWidth - 100, 16, Component.literal("Find a setting"))
+        val room = left + panelWidth - 176 - listX
+        search = EditBox(font, listX, EDGE + 8, room, 16, Component.literal("Find a setting"))
         search.setHint(Component.literal("Find a setting"))
         search.value = old
-        search.setResponder { scroll = 0 }
+        search.setResponder { listScroll.at = 0 }
         addRenderableWidget(search)
         setInitialFocus(search)
     }
 
     override fun Canvas.draw() {
-        at(EDGE.toFloat(), EDGE.toFloat()) { tile(panelWidth, bottom - EDGE, Theme.panel) }
-        at(EDGE + 8f, EDGE + 8f, 2f) { text("Geode", 0, 0) }
-        button("Move HUD", EDGE + panelWidth - 100, EDGE + 8, 50, 16) {
-            minecraft.gui.setScreen(HudEditor(this@SettingsScreen))
+        at(left.toFloat(), EDGE.toFloat()) { tile(panelWidth, bottom - EDGE, Theme.panel) }
+        at(left + 8f, EDGE + 8f, 2f) { text("Geode", 0, 0) }
+        val right = left + panelWidth
+        button("Changed", right - 168, EDGE + 8, 56, 16, onlyChanged) {
+            onlyChanged = !onlyChanged
+            listScroll.at = 0
         }
-        button("Done", EDGE + panelWidth - 48, EDGE + 8, 40, 16, false) { onClose() }
+        button("Move HUD", right - 110, EDGE + 8, 58, 16) { minecraft.gui.setScreen(HudEditor(this@SettingsScreen)) }
+        button("Done", right - 50, EDGE + 8, 42, 16) { onClose() }
         pages()
-        fill(listX - 6, EDGE + 30, 1, bottom - EDGE - 36, Theme.cardEdge)
-        graphics.enableScissor(listX - 4, LIST_TOP, EDGE + panelWidth - 2, bottom - 4)
-        list()
+        for (x in listOf(listX - 7, optionX - 8)) fill(x, TOP, 1, bottom - TOP - 6, Theme.cardEdge)
+
+        val found = Modules.all().mapNotNull(::find)
+        val chosen = found.firstOrNull { it.first.module.id == module } ?: found.firstOrNull()
+        clipped(listX, listWidth) { list(found.map { it.first }, chosen?.first) }
+        if (chosen == null) {
+            val text = if (search.value.isBlank()) "Nothing is changed" else "Nothing found"
+            text(text, listX, TOP + 5, Theme.quiet)
+        } else {
+            clipped(optionX, optionWidth) { details(chosen.first, chosen.second) }
+        }
+    }
+
+    private inline fun Canvas.clipped(x: Int, width: Int, draw: () -> Unit) {
+        graphics.enableScissor(x - 3, TOP, x + width + 3, bottom - 4)
+        draw()
         graphics.disableScissor()
     }
 
     private fun Canvas.pages() {
         val used = Modules.all().groupBy { it.module.page }
-        var y = LIST_TOP
+        var y = TOP
         for (p in Page.entries.filter { it in used }) {
-            val chosen = p == page && search.value.isEmpty()
-            if (chosen) {
-                fill(EDGE + 6, y, side - 10, 14, Theme.selected)
-                fill(EDGE + 6, y, 1, 14, Theme.selectedTop)
+            val isChosen = p == page && !isSearch
+            if (isChosen) {
+                fill(left + 6, y, side - 12, 14, Theme.selected)
+                fill(left + 6, y, 1, 14, Theme.accent)
             }
-            at(EDGE + 10f, y + 1f, 0.75f) { graphics.item(ICONS.getValue(p), 0, 0) }
-            text(p.title, EDGE + 25, y + 3, if (chosen || over(EDGE + 6, y, side - 10, 14)) Theme.text else Theme.quiet)
-            spot(EDGE + 6, y, side - 10, 14) {
+            at(left + 10f, y + 1f, 0.75f) { graphics.item(ICONS.getValue(p), 0, 0) }
+            val isLit = isChosen || over(left + 6, y, side - 12, 14)
+            text(p.title, left + 25, y + 3, if (isLit) Theme.text else Theme.quiet)
+            spot(left + 6, y, side - 12, 14) {
                 page = p
-                scroll = 0
+                module = ""
+                listScroll.at = 0
+                optionScroll.at = 0
                 search.value = ""
+                onlyChanged = false
             }
             y += 15
         }
-        text(Stats.version, EDGE + 10, bottom - 13, Theme.dark)
+        text(font.plainSubstrByWidth(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
     }
 
-    private fun Canvas.list() {
-        val wanted = search.value.trim()
-        val found = Modules.all().filter { info ->
-            if (wanted.isEmpty()) {
-                info.module.page == page
-            } else {
-                (listOf(info.module.id, info.module.title, info.module.help) + info.settings.map { it.title })
-                    .any { it.contains(wanted, ignoreCase = true) }
-            }
+    /** With all settings when the module itself is meant, else only with those that fit. */
+    private fun find(info: Modules.Info): Pair<Modules.Info, List<Setting<*>>>? {
+        if (!isSearch) return info.takeIf { it.module.page == page }?.let { it to it.settings }
+        val words = search.value.trim().split(' ')
+
+        fun fits(vararg texts: String) = words.all { word -> texts.any { it.contains(word, ignoreCase = true) } }
+        val own = arrayOf(info.module.id, info.module.title, info.module.help)
+        val isMeant = fits(*own)
+        val settings = info.settings.filter {
+            (isMeant || fits(*own, it.title, it.name)) && (!onlyChanged || it.isChanged)
         }
-        if (found.isEmpty()) text("Nothing is called \"$wanted\"", listX, LIST_TOP + 4, Theme.quiet)
-        var y = LIST_TOP - scroll
-        for (info in found) y = module(info, y)
-        contentHeight = y + scroll - LIST_TOP
-        scroll = scroll.coerceIn(0, (contentHeight - (bottom - 4 - LIST_TOP)).coerceAtLeast(0))
+        return (info to settings).takeIf { settings.isNotEmpty() || (isMeant && !onlyChanged) }
     }
 
-    private fun Canvas.module(info: Modules.Info, top: Int): Int {
+    private fun Canvas.list(found: List<Modules.Info>, chosen: Modules.Info?) {
+        listScroll.fit(found.size * ROW, bottom - 4 - TOP)
+        found.forEachIndexed { i, info ->
+            val y = TOP + i * ROW - listScroll.at
+            val id = info.module.id
+            at(listX.toFloat(), y.toFloat()) {
+                row(listWidth, ROW - 2, info === chosen || over(listX, y, listWidth, ROW - 2))
+            }
+            val color = when {
+                info.error != null -> Theme.red
+                info.isOn -> Theme.text
+                else -> Theme.quiet
+            }
+            text(font.plainSubstrByWidth(info.module.title, listWidth - 38), listX + 6, y + 5, color)
+            toggle(listX + listWidth - 26, y + 5, info.isOn)
+            spot(listX, y, listWidth - 30, ROW - 2) {
+                module = id
+                optionScroll.at = 0
+            }
+            spot(listX + listWidth - 30, y, 30, ROW - 2) { Modules.set(id, !info.isOn) }
+        }
+    }
+
+    private fun Canvas.details(info: Modules.Info, settings: List<Setting<*>>) {
+        val width = optionWidth
+        var y = TOP + 3 - optionScroll.at
+        val open = info.module.screen?.takeIf { info.isOn && info.error == null }
+        text(font.plainSubstrByWidth(info.module.title, width - if (open == null) 0 else 48), optionX, y, Theme.title)
+        if (open != null) {
+            button("Open", optionX + width - 40, y - 3, 40, 14) { minecraft.gui.setScreen(open(this@SettingsScreen)) }
+        }
+        y += 14
         val help = info.error?.let { "It stopped: $it" } ?: info.module.help
-        val lines = font.split(Component.literal(help), listWidth - 34)
-        val head = ROW + (lines.size - 1) * 9
-        val height = head + info.settings.sumOf(::height) + if (info.settings.isEmpty()) 0 else 3
-        if (info.settings.isNotEmpty()) fill(listX - 3, top - 1, listWidth + 6, height - 3, Theme.selected)
-        text(info.module.title, listX, top + 3)
-        lines.forEachIndexed { i, line ->
-            text(line, listX, top + 13 + i * 9, if (info.error == null) Theme.quiet else Theme.red)
+        for (line in font.split(Component.literal(help), width)) {
+            text(line, optionX, y, if (info.error == null) Theme.quiet else Theme.red)
+            y += 10
         }
-        toggle(listX + listWidth - 22, top + if (lines.isEmpty()) 3 else 7, info.isOn)
-        spot(listX, top, listWidth, head - 4) { Modules.set(info.module.id, !info.isOn) }
-        info.module.screen?.takeIf { info.isOn && info.error == null }?.let { open ->
-            button("Open", listX + listWidth - 66, top + if (lines.isEmpty()) 0 else 3, 38, 16) {
-                minecraft.gui.setScreen(open(this@SettingsScreen))
-            }
-        }
-        var y = top + head - 2
-        for (setting in info.settings) {
-            option(info.module.id, setting, y)
-            y += height(setting)
-        }
-        return top + height
+        y = picture(info.module.id, y) + 4
+        options.draw(this, info.module.id, settings, optionX, y, width)
+        y += options.height(settings, width)
+        optionScroll.fit(y + optionScroll.at - TOP, bottom - 4 - TOP)
     }
 
-    private fun height(setting: Setting<*>) = if (isTall(setting)) 2 * OPTION else OPTION
-
-    /** Whether the value goes on its own line below the name, because there is no room for both. */
-    private fun isTall(setting: Setting<*>) =
-        when (val kind = setting.kind) {
-            is Kind.Text -> true
-            is Kind.Choice -> !isLong(kind) && font.width(setting.title) + 10 + widthOf(kind) > listWidth
-            else -> false
-        }
-
-    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { font.width(it) + 12 }
-
-    /** Too many to stand side by side, such as all colours: then you step through them. */
-    private fun isLong(kind: Kind.Choice) = widthOf(kind) > listWidth
-
-    private fun <T : Any> Canvas.option(module: String, setting: Setting<T>, y: Int) {
-        text(setting.title, listX + 6, y + 4, Theme.quiet)
-        val right = listX + listWidth
-        when (val kind = setting.kind) {
-            is Kind.Switch -> {
-                toggle(right - 22, y + 4, setting.value == true)
-                spot(listX, y, listWidth, OPTION) { setting.set(if (setting.value == true) "off" else "on") }
-            }
-
-            is Kind.Choice -> {
-                if (isLong(kind)) {
-                    fun step(by: Int) =
-                        setting.set(kind.choices[(kind.choices.indexOf(setting.value) + by).mod(kind.choices.size)])
-                    return stepper(right, y, setting.shown, ::step)
-                }
-                var x = right
-                val line = if (isTall(setting)) y + OPTION - 3 else y
-                for (choice in kind.choices.asReversed()) {
-                    val width = font.width(choice) + 10
-                    x -= width + 2
-                    button(choice, x, line + 1, width, 14, setting.value == choice) { setting.set(choice) }
-                }
-            }
-
-            is Kind.Number -> {
-                stepper(right, y, setting.shown + kind.unit) { by ->
-                    setting.set("${(setting.value as Int + by * kind.step).coerceIn(kind.range)}")
-                }
-            }
-
-            is Kind.Key -> {
-                val name = when {
-                    waitsFor === setting -> "press a key"
-                    setting.shown.isEmpty() -> "none"
-                    else -> InputConstants.getKey(setting.shown).displayName.string
-                }
-                val width = maxOf(50, font.width(name) + 10)
-                button(name, right - width - 2, y + 1, width, 14, waitsFor === setting) { waitsFor = setting }
-            }
-
-            is Kind.Text -> {
-                val room = listWidth - 6
-                val value = font.plainSubstrByWidth(setting.shown.ifEmpty { "write.." }, room - 8)
-                // The chat line has history, copy and paste already.
-                button(value, right - room - 2, y + OPTION, room, 14, false) {
-                    minecraft.gui.setScreen(ChatScreen("/geode $module ${setting.name} ${setting.shown}", false))
-                }
-            }
-        }
+    /** What the module draws on the HUD at this moment, so you see at once what a setting does. */
+    private fun Canvas.picture(id: String, y: Int): Int {
+        val part = Hud.of(id).firstOrNull { it.zone != Zone.OVER && it.zone != Zone.STRIP && it.visible } ?: return y
+        if (part.width <= 0 || part.height <= 0) return y
+        val scale = minOf(1f, (optionWidth - 12f) / part.width, SIGHT / part.height)
+        val height = (part.height * scale).toInt() + 12
+        at(optionX.toFloat(), y + 2f) { tile(optionWidth, height, Theme.slot, cut = 1) }
+        at(optionX + (optionWidth - part.width * scale) / 2, y + 8f, scale) { with(part) { this@picture.draw() } }
+        return y + height + 4
     }
 
-    private fun Canvas.stepper(right: Int, y: Int, value: String, step: (Int) -> Unit) {
-        button("+", right - 16, y + 1, 14, 14, false) { step(1) }
-        text(value, right - 52 - font.width(value) / 2, y + 4)
-        button("-", right - 102, y + 1, 14, 14, false) { step(-1) }
-    }
+    override fun reaches(x: Int, y: Int) = x < listX - 7 || y < TOP || y < bottom - 4
 
-    private fun Canvas.toggle(x: Int, y: Int, on: Boolean) {
-        fill(x, y + 2, 20, 4, if (on) Theme.defense else Theme.meter)
-        fill(x + 1, y + 3, 18, 1, if (on) Theme.green else Theme.dark)
-        val knob = if (on) x + 12 else x
-        fill(knob, y, 8, 8, if (on) Theme.selectedTop else Theme.dark)
-        fill(knob + 3, y + 3, 2, 2, if (on) Theme.defense else darker(Theme.dark))
-    }
+    override fun keyPressed(event: KeyEvent) = options.keyPressed(event) || super.keyPressed(event)
 
-    override fun reaches(x: Int, y: Int) = x < listX || y < bottom - 4
-
-    /** Escape takes the key away. */
-    override fun keyPressed(event: KeyEvent): Boolean {
-        val setting = waitsFor ?: return super.keyPressed(event)
-        waitsFor = null
-        setting.set(if (event.isEscape) "" else InputConstants.getKey(event).name)
-        return true
-    }
-
-    /** A button of the mouse can be the key; the left one is needed to click here. */
-    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        val setting = waitsFor.takeIf { event.button() != InputConstants.MOUSE_BUTTON_LEFT }
-            ?: return super.mouseClicked(event, isDouble)
-        waitsFor = null
-        setting.set(
-            InputConstants.Type.MOUSE
-                .getOrCreate(event.button())
-                .name,
-        )
-        return true
-    }
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
+        options.mouseClicked(event) || super.mouseClicked(event, isDouble)
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        scroll -= (amount * 20).toInt()
+        (if (x < optionX - 8) listScroll else optionScroll).at -= (amount * 20).toInt()
         return true
     }
 
     companion object {
         private const val EDGE = 5
-        private const val WIDEST = 433
-        private const val LIST_TOP = EDGE + 30
-        private const val ROW = 27
-        private const val OPTION = 17
+        private const val WIDEST = 620
+        private const val TOP = EDGE + 30
+        private const val ROW = 20
+        private const val SIGHT = 90f
 
-        /** Stays while the game runs, so you come back to where you were. */
+        /** Both stay while the game runs, so you come back to where you were. */
         var page = Page.HUD
+        var module = ""
 
         // shortcut: vanilla items until the user has drawn the icons.
         private val ICONS by lazy {

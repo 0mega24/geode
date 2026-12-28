@@ -86,7 +86,8 @@ object ItemLooks {
 
     fun trim(stack: ItemStack, trim: ArmorTrim?) = of(stack)?.trim() ?: trim
 
-    fun model(stack: ItemStack, model: Identifier?) = of(stack)?.model?.let(Identifier::tryParse) ?: model
+    fun model(stack: ItemStack, model: Identifier?) =
+        of(stack)?.model?.let(Identifier::tryParse) ?: OwnArt.model(stack) ?: model
 
     private val GSON = GsonBuilder().setPrettyPrinting().create()
 }

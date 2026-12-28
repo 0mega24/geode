@@ -1,9 +1,12 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.game.OwnArt
+import net.minecraft.client.renderer.RenderPipelines
+
 /**
  * A small picture out of single pixels: `#` in the main colour, `+` lighter, `-` darker.
  *
- * shortcut: these stand in until the user's own textures exist, then a sprite is the better way.
+ * These stand in until the texture pack has a sprite with the name, see [OwnArt].
  */
 class Icon(vararg rows: String) {
     private class Run(val x: Int, val y: Int, val width: Int, val kind: Char)
@@ -18,8 +21,12 @@ class Icon(vararg rows: String) {
 
     private var shape: Shape? = null
     private var color = 0
+    private var name = ""
 
     fun draw(canvas: Canvas, x: Int, y: Int, color: Int) {
+        OwnArt.sign(name)?.let {
+            return canvas.graphics.blitSprite(RenderPipelines.GUI_TEXTURED, it, x, y, width, height, color)
+        }
         val ready = shape?.takeIf { color == this.color } ?: shape(color).also {
             shape = it
             this.color = color
@@ -52,5 +59,22 @@ class Icon(vararg rows: String) {
         val GEM = Icon(".#####.", "#+++##-", "#++###-", ".#+##-.", ".####-.", "..##-..", "...-...")
         val SUN = Icon("#..##..#", "........", "..####..", "#.####.#", "#.####.#", "..####..", "........", "#..##..#")
         val MOON = Icon("...###..", "....###.", ".....###", ".....###", ".....###", "#...###.", ".#####..", "..###...")
+
+        init {
+            // The names of the sprites; textures/kit.py reads them here.
+            mapOf(
+                "heart" to HEART,
+                "shield" to SHIELD,
+                "star" to STAR,
+                "bubble" to BUBBLE,
+                "waves" to WAVES,
+                "bolt" to BOLT,
+                "coin" to COIN,
+                "bits" to BITS,
+                "gem" to GEM,
+                "sun" to SUN,
+                "moon" to MOON,
+            ).forEach { (name, icon) -> icon.name = name }
+        }
     }
 }

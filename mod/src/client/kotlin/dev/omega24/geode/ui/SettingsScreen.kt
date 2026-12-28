@@ -3,6 +3,7 @@ package dev.omega24.geode.ui
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
@@ -25,6 +26,9 @@ class SettingsScreen :
     private val listScroll = Scroll()
     private val optionScroll = Scroll()
     private lateinit var search: EditBox
+
+    private val icons =
+        ICONS.mapValues { (page, item) -> OwnArt.icon("page_${page.name.lowercase()}", item) }
 
     /** Shows only what is not as Geode comes. */
     private var onlyChanged = false
@@ -99,7 +103,7 @@ class SettingsScreen :
                 fill(left + 6, y, side - 12, 14, Theme.selected)
                 fill(left + 6, y, 1, 14, Theme.accent)
             }
-            at(left + 10f, y + 1f, 0.75f) { graphics.item(ICONS.getValue(p), 0, 0) }
+            at(left + 10f, y + 1f, 0.75f) { graphics.item(icons.getValue(p), 0, 0) }
             val isLit = isChosen || over(left + 6, y, side - 12, 14)
             text(p.title, left + 25, y + 3, if (isLit) Theme.text else Theme.quiet)
             spot(left + 6, y, side - 12, 14) {
@@ -210,7 +214,7 @@ class SettingsScreen :
         var page = Page.HUD
         var module = ""
 
-        // shortcut: vanilla items until the user has drawn the icons.
+        // Items of the game until the pack has a picture.
         private val ICONS by lazy {
             mapOf(
                 Page.HUD to Items.ITEM_FRAME,

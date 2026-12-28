@@ -1,0 +1,43 @@
+{
+  "island": {
+    "match": "^\\s*(?:Area|Dungeon): (.+?)\\s*$",
+    "yes": [
+      "Dungeon: The Catacombs"
+    ]
+  },
+  "powder": {
+    "match": "^\\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\\d,]+)",
+    "yes": [
+      "Mithril: 99,918",
+      "Gemstone: 37,670"
+    ]
+  },
+  "pet": "\\[Lvl (\\d+)] (.+)",
+  "pet_experience": {
+    "match": "([\\d,.]+)([kM]?)/([\\d,.]+)([kM]?) XP",
+    "yes": [
+      "33,915/179.7k XP (18.9%)",
+      "2,877.5/9.7k XP (29.7%)"
+    ]
+  },
+  "group": "^\\s*(\\w+) \\((\\d+)\\)\\s*$",
+  "player": {
+    "match": "^\\s*(?:§.)*\\[((?:§.)*\\d+)(?:§.)*] ?(?:§.)*(\\w+)",
+    "yes": [
+      "[441] Somebody ♲"
+    ]
+  },
+  "away": "^\\s*(\\w+) \\((.+)\\)$",
+  "commission": "^\\s*(.+): (?:([\\d.]+)%|DONE)\\s*$",
+  "skill": "^\\s*(\\w[\\w ]*?) (\\d+): ",
+  "daily": "^\\s*(.+): (.+?)\\s*$",
+  "forge": "^\\s*(\\d)\\) (.+): (.+?)\\s*$",
+  "god_potion": {
+    "match": "God Potion active! (.+)",
+    "yes": [
+      "You have a God Potion active! 12 Hours"
+    ]
+  },
+  "booster_cookie": "Cookie Buff\\n(Not active|.+)",
+  "collection": "^\\s*(.+?)(?: ([IVXL]+))?: ([\\d,.]+)([kM]?)/([\\d,.]+)([kM]?)\\s*$"
+}

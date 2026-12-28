@@ -1,0 +1,13 @@
+{
+  "on_tool": "^Ability: (.+?) +RIGHT CLICK$",
+  "cooldown": "^Cooldown: ([\\d,.]+)s",
+  "mana": "\\((.+)\\)",
+  "used": {
+    "match": "^You used your (.+) Pickaxe Ability!$",
+    "yes": [
+      "You used your Pickobulus Pickaxe Ability!"
+    ]
+  },
+  "ready": "^(.+) is now available!$",
+  "in_tab_list": "^ *(.+): (?:(\\d+)s|Available)$"
+}

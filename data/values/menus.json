@@ -1,0 +1,61 @@
+{
+  "worn": {
+    "match": "^(?:\\(\\d+/\\d+\\) Loadouts|Your Equipment and Stats|Stats & Equipment)$",
+    "yes": [
+      "Stats & Equipment",
+      "(1/3) Loadouts"
+    ]
+  },
+  "equipment_sets": {
+    "match": "^\\(\\d+/\\d+\\) Equipment Sets$",
+    "yes": [
+      "(1/2) Equipment Sets"
+    ]
+  },
+  "commission": "^Commission #\\d+(?: NEW)?$",
+  "navigation": "\\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\\W*",
+  "outfits": {
+    "match": "^\\(\\d+/\\d+\\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\\(\\d+/\\d+\\) )?Pets$|^Heart of the (?:Mountain|Forest)$",
+    "yes": [
+      "Pets",
+      "(1/3) Pets"
+    ]
+  },
+  "with_items": {
+    "match": "^(?:Crafting|Storage|Ender Chest.*|(?:Large )?Chest|.*Backpack.*|.*Sacks?|.*Accessory Bag|.*Quiver|.*Compactor.*|.*Minion .*|View Stash|Craft Item|Anvil|Reforge.*|Enchant.*|.*Forge.*|.* Recipes?)$",
+    "yes": [
+      "Ender Chest",
+      "Ender Chest (1/9)"
+    ]
+  },
+  "page_and_name": "^\\((\\d+)/\\d+\\) (.+)$",
+  "pets": {
+    "match": "^(?:\\(\\d+/\\d+\\) )?Pets$",
+    "yes": [
+      "Pets",
+      "(1/3) Pets"
+    ]
+  },
+  "pages": "^\\(\\d+/(\\d+)\\)",
+  "page_buttons": "\\W*(Go Back|(Next|Previous|First|Last) Page)\\W*",
+  "selling": {
+    "match": "^Salvage Items$|^You  |Auction House$|^Create (?:BIN )?Auction$",
+    "yes": [
+      "You     1"
+    ]
+  },
+  "sets": {
+    "match": "^\\(\\d+/\\d+\\) (?:Armor|Equipment) Sets$",
+    "yes": [
+      "(1/3) Armor Sets",
+      "(1/2) Equipment Sets"
+    ]
+  },
+  "loadouts": {
+    "match": "^(?:\\(\\d+/\\d+\\) )?Loadouts$",
+    "yes": [
+      "(1/3) Loadouts",
+      "(2/3) Loadouts"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "health": "^(\\d[\\d,]*)/(\\d[\\d,]*)[\\uE010❤].*",
+  "defense": "^(\\d[\\d,]*)(?:\\uE008|❈ Defense).*",
+  "mana": "^(\\d[\\d,]*)/(\\d[\\d,]*)[\\uE003✎].*",
+  "mana_used": "^-(\\d[\\d,]*) Mana \\(.+\\)$",
+  "vitality": "^(\\d[\\d,]*)/(\\d[\\d,]*)\\uE028.*",
+  "pressure": "^Pressure: [\\uE01B❍]?(\\d[\\d,]*)%$",
+  "area": "^[\\uE067⏣].*",
+  "note": "^[\\d,.]+/[\\d,.]+[kM]? Drill Fuel$|^NOT ENOUGH MANA$|^TREASURE: [\\d.]+m$|^(?:Trunk|Branch) \\d+%$|^\\+[\\d,]+ SkyBlock XP \\(.+\\)$|^[\\d,]+\\uE027$",
+  "skill": {
+    "match": "^\\+(\\d[\\d,.]*) (\\w[\\w ]*?) \\((?:([\\d.]+)%|(\\d[\\d,.]*)/(\\d[\\d,.]*[kKmM]?))\\)$",
+    "yes": [
+      "+1.1 Mining (48.39%)",
+      "+6.3 Foraging (24/750)"
+    ]
+  },
+  "treasure": "TREASURE: (?:§.)*([\\d.]+)m"
+}

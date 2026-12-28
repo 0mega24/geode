@@ -1,0 +1,24 @@
+{
+  "around_name": "^(?:﴾ )?\\[Lv\\d+]\\s*|[✯☠⚔♨☮✰⊙♣⛨]+|(?: [\\d.,]+[kMB]?/?[\\d.,]*[kMB]?❤.*| [\\d.,]+ Hits?.*)$",
+  "health": {
+    "match": "([\\d.,]+[kMB]?)(?:/([\\d.,]+[kMB]?))?❤",
+    "yes": [
+      "[Lv655] ☠ Voidgloom Seraph IV 143.2M/210M❤",
+      "[Lv396] ☠ Tarantula Broodfather V 6.3M/10M❤"
+    ]
+  },
+  "hits": {
+    "match": "([\\d,]+) Hits?",
+    "yes": [
+      "[Lv655] ☠ Voidgloom Seraph IV 94 Hits",
+      "[Lv1] \ue080\ue088\ue07b Somebody's Green Jerry 3 Hits"
+    ]
+  },
+  "damage": {
+    "match": "^([✧✯]?)([\\d,]+)([✧✯]?)([❤+⚔☄♞]?)$",
+    "yes": [
+      "86761",
+      "✧3470472✧"
+    ]
+  }
+}

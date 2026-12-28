@@ -1,0 +1,3 @@
+{
+  "playing_on": "^You are playing on profile: (.+)$"
+}

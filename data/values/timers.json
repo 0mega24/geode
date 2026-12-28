@@ -1,0 +1,4 @@
+{
+  "cake": "^(?:Big )?Yum! You (?:refresh|gain) .+ for 48 hours!",
+  "festival": "^\\W*The (.+) (?:festival|event) is active for (\\d+) minutes!"
+}

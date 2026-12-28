@@ -1,0 +1,93 @@
+{
+  "claim": {
+    "match": "^(?:Click to claim.*|Click to collect!|.*Quest Complete!|Click to view rewards! \\(\\d+ unclaimed\\))$",
+    "yes": [
+      "Click to claim!"
+    ]
+  },
+  "done": {
+    "match": "^(?:COMPLETED!?|CLAIMED!?|MAXED OUT!.*|MAX LEVEL|Max \\w+ (?:level )?reached!|Attribute Maxed!|All rewards claimed!|Total Progress: 100%|You have already claimed .*)$",
+    "yes": [
+      "Max Skill level reached!",
+      "MAX LEVEL"
+    ]
+  },
+  "chosen": {
+    "match": "^(?:SELECTED|EQUIPPED|Currently selected!|Power is selected!|Slot \\d+: Equipped|Click to despawn!)$",
+    "yes": [
+      "SELECTED",
+      "Slot 4: Equipped"
+    ]
+  },
+  "locked": "^(?:LOCKED|Locked|Warp not unlocked!|Recipe not unlocked!|Not released yet!)$",
+  "new": "^.+ NEW!?$",
+  "left": {
+    "match": "([\\d,]+) (?:remaining|left)|(?:Arrows|Remaining|Amount): ([\\d,]+)",
+    "yes": [
+      "Arrows Remaining: 1,327",
+      "Bait Remaining: 49"
+    ]
+  },
+  "percent": {
+    "match": "^(?:.*Progress.*: )?([\\d.]+)%$",
+    "yes": [
+      "Progress to Raw Chicken IX: 25.7%",
+      "Progress to Nether Wart I: 46%"
+    ]
+  },
+  "perk_level": {
+    "match": "^Level (\\d+)(?:/(\\d+))?$",
+    "yes": [
+      "Level 21/50"
+    ]
+  },
+  "price": "^([\\d,]+) (.+)$",
+  "tier": "^Tier (\\d+)$",
+  "pet_name": {
+    "match": "^\\[Lvl (\\d+)] (.+?)\\W*$",
+    "yes": [
+      "[Lvl 8] Squid",
+      "[Lvl 100] Hermit Crab"
+    ]
+  },
+  "pet_progress": {
+    "match": "^Progress to Level \\d+: ([\\d.]+)%",
+    "yes": [
+      "Progress to Level 52: 29.7%",
+      "Progress to Level 2: 0%"
+    ]
+  },
+  "coins": {
+    "match": "^([\\d,.]+) Coins?$",
+    "yes": [
+      "500,000 Coins",
+      "100,000 Coins"
+    ]
+  },
+  "skill_average": "([\\d.]+) Skill Avg",
+  "next_event": "^Next Event: (?:\\d+\\w\\w )?(.+)",
+  "skyblock_level": {
+    "match": "Your SkyBlock Level: \\[(\\d+)]",
+    "yes": [
+      "Your SkyBlock Level: [287]"
+    ]
+  },
+  "tree_currency": {
+    "match": "^(Token of the \\w+|\\w+ (?:Powder|Whispers)): ([\\d,]+)$",
+    "yes": [
+      "Forest Whispers: 25,271",
+      "Token of the Mountain: 15"
+    ]
+  },
+  "pet_or_equip": "^(?:Equip: )?⭐? ?\\[Lvl (\\d+)] (.+)",
+  "perk_note": "^Level (\\d+)(/\\d+)?",
+  "essence": {
+    "match": "^(?:You currently own|Your \\w+ Essence:) ([\\d,]+)",
+    "yes": [
+      "Your Undead Essence: 28,439",
+      "Your Wither Essence: 1,204"
+    ]
+  },
+  "speed_cap": "^Current Speed Cap: (\\d+)(?: (\\d+))?",
+  "bonus": "^(?:Current Bonus|Strength Gain|Intelligence Bonus): \\+?([\\d.]+)"
+}

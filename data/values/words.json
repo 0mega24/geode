@@ -1,0 +1,4 @@
+{
+  "ranks": "VIP|MVP|YOUTUBE|YT|ADMIN|GM|MOD|HELPER|OWNER|MOJANG|EVENTS|MCP|PIG|INNIT",
+  "party_member": "(?:\\[[A-Z+]+] )?\\w{2,16}"
+}

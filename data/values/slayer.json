@@ -1,0 +1,4 @@
+{
+  "miniboss": "^MINIBOSS! An? (.+) spawned!$",
+  "boss": "^SLAYER BOSS! The \\W*(.+) spawned!$"
+}

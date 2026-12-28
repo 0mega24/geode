@@ -1,0 +1,17 @@
+{
+  "moved": {
+    "match": "^Moved ([\\d,]+) (.+) from your Sacks to your inventory\\.$",
+    "yes": [
+      "Moved 10 Wheat from your Sacks to your inventory."
+    ]
+  },
+  "last_seconds": "\\(Last (\\d+)s\\.\\)",
+  "stored": {
+    "match": "^Stored: ([\\d,]+)/",
+    "yes": [
+      "Stored: 28,183/60.5k",
+      "Stored: 0/60.5k"
+    ]
+  },
+  "gem_quality": "^\\s*(Rough|Flawed|Fine): ([\\d,]+)"
+}

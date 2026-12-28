@@ -13,7 +13,7 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 
 /**
- * Tells when a file, or the jars in a folder, changed. It looks twice a second on its own thread and reports
+ * Tells when a file, or one in a folder, changed. It looks twice a second on its own thread and reports
  * a change once it has been still for one look, so a half-written file is never read.
  * File system events are not used: they get lost behind links, and the config folder is one.
  */
@@ -49,17 +49,13 @@ class Watcher(private val mainThread: Executor) {
         fun stamp(path: Path): List<Any> =
             when {
                 !path.exists() -> emptyList()
-                path.isDirectory() -> jars(path).flatMap { listOf(it.name, it.getLastModifiedTime(), it.fileSize()) }
+                path.isDirectory() -> files(path).flatMap { listOf(it.name, it.getLastModifiedTime(), it.fileSize()) }
                 else -> listOf(path.getLastModifiedTime(), path.fileSize())
             }
     }
 }
 
-fun jars(folder: Path): List<Path> =
-    if (folder.isDirectory()) {
-        Files.list(folder).use { all ->
-            all.filter { it.name.endsWith(".jar") }.sorted().toList()
-        }
-    } else {
-        emptyList()
-    }
+private fun files(folder: Path): List<Path> =
+    if (folder.isDirectory()) Files.list(folder).use { it.sorted().toList() } else emptyList()
+
+fun jars(folder: Path) = files(folder).filter { it.name.endsWith(".jar") }

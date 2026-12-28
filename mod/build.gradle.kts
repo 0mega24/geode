@@ -151,6 +151,11 @@ val smoothFont by tasks.registering {
 }
 sourceSets["client"].resources.srcDir(smoothFont)
 
+// Texts and numbers of Hypixel stand beside the code, so that a running game can take new ones.
+tasks.named<ProcessResources>("processClientResources") {
+    from("../data/values") { into("geode-values") }
+}
+
 // Each folder in modules/ becomes its own jar. The game can load, swap and drop these while it runs;
 // the release jar carries them inside.
 val moduleJars = file("modules").listFiles()!!.filter { it.isDirectory }.sorted().map { folder ->

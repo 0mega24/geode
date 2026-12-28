@@ -20,9 +20,12 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
+import net.minecraft.world.SimpleContainer
 import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
@@ -149,6 +152,27 @@ object Menus {
         cursor = doubleArrayOf(mouse.xpos(), mouse.ypos())
         cursorUntil = Util.getMillis() + CURSOR_MS
     }
+
+    /** Puts the mouse on a point of the GUI, so that the next click is where you want it. It clicks nothing. */
+    fun pointAt(x: Int, y: Int) {
+        val game = Minecraft.getInstance()
+        val window = game.window
+        val toX = x.toDouble() * window.screenWidth / window.guiScaledWidth
+        val toY = y.toDouble() * window.screenHeight / window.guiScaledHeight
+        InputConstants.releaseMouse(window, toX, toY)
+        // Not every system tells the game about a mouse that the game moved by itself.
+        game.mouseHandler.onMove(window.handle(), toX, toY, 0.0, 0.0)
+    }
+
+    /**
+     * Where the game puts the slots of [menu]. A screen of ours moves them, and the next one can be made before that one
+     * is gone, so only a new menu of the same kind tells it for sure.
+     */
+    fun places(menu: AbstractContainerMenu, inventory: Inventory): List<Pair<Int, Int>> = when (menu) {
+        is InventoryMenu -> InventoryMenu(inventory, false, inventory.player)
+        is ChestMenu -> ChestMenu(menu.type, 0, inventory, SimpleContainer(menu.rowCount * 9), menu.rowCount)
+        else -> menu
+    }.slots.map { it.x to it.y }
 
     fun keptCursor() = cursor.also { cursor = null }?.takeIf { Util.getMillis() < cursorUntil }
 

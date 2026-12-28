@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
@@ -187,17 +188,39 @@ class PartyTest : FabricClientGameTest {
             "§9§lForges:",
             " 1) §9Refined Mithril§7: §aReady!",
             " 2) §9Refined Mithril§7: §aReady!",
+            " 3) §9Refined Diamond§7: §aReady!",
+            " 4) §9Refined Titanium§7: §e2h",
         )
         context.waitTicks(25)
         context.takeScreenshot("timers")
         val line = context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) }
-        check(line != null && "Forge ready: Refined Mithril x2 [/warp forge]" in line) { "the chat says $line" }
+        check(line != null && "Forge ready 3/4: Refined Mithril x2, Refined Diamond" in line) { "the chat says $line" }
         run("timers off")
         run("timers on")
         context.waitTicks(22)
         check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
         check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
         run("timer stop Bread")
+        minions(context)
+    }
+
+    /** Two that fill up, one after the other: one message with both, and the first one is gone. */
+    private fun minions(context: ClientGameTestContext) {
+        fun fill(at: String, name: String) = context.runOnClient<RuntimeException> {
+            Dues.put(Due("full.$at", name, System.currentTimeMillis(), "/warp home"))
+        }
+        fill("1,2,3", "Cow Minion X")
+        context.waitTicks(25)
+        fill("1,2,4", "Cow Minion X")
+        fill("1,2,5", "Cod Minion IX")
+        context.waitTicks(25)
+        context.takeScreenshot("timers-minions")
+        val told = context
+            .computeOnClient<List<Component>, RuntimeException> { ChatBox.all }
+            .map { it.string }
+            .filter { "minions" in it }
+        check(told == listOf("Check on your minions\n- Cow Minion X x2\n- Cod Minion IX")) { "the chat says $told" }
+        context.runOnClient<RuntimeException> { listOf("3", "4", "5").forEach { Dues.remove("full.1,2,$it") } }
     }
 
     private var fakeAt = "" to ""

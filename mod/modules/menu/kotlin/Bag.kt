@@ -3,6 +3,7 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Icons
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.State
@@ -143,7 +144,7 @@ class Bag(
     ),
     Clickable by clicks,
     OwnSlots {
-    private val places = menu.slots.map { it.x to it.y }
+    private val places = Menus.places(menu, player.inventory)
     private val side = Side(style)
     private val worn = List(4) { ItemPicture() }
     private val head = if (isLight) 0 else HEAD

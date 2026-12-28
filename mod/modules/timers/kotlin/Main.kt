@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -97,7 +98,7 @@ class Main : Module() {
             }
             // The whole minute is enough, so the file is not written each second.
             if (Boards.place.island == "Private Island") {
-                Dues.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, "/warp home"))
+                Dues.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, HOME))
             }
         }
         Stats.tabRead.listen { tab ->
@@ -129,40 +130,68 @@ class Main : Module() {
         }
     }
 
-    /** One line for all that are the same, and in chat a button for the way there. */
+    /** Forge and minions are one message each, however many are ready. All others are one line for the same thing. */
     private fun tell(due: List<Due>, now: Long) {
-        for ((what, same) in due.groupBy { it.kind to it.name }) {
-            val (kind, name) = what
-            if (kind !in LASTING) same.forEach { if (it.at <= now || it.kind !in EVENTS) Dues.remove(it.id) }
+        val wanted = due.filter { weight(it.kind) != Weight.OFF }
+        for (one in due) if (one.kind !in LASTING && (one.at <= now || one.kind !in EVENTS)) Dues.remove(one.id)
+        if (wanted.any { it.kind == Forge.KIND }) forge(now)
+        wanted.filter { it.kind in MINION_KINDS }.maxOfOrNull { weight(it.kind) }?.let { minions(it, now) }
+        val others = wanted.filter { it.kind != Forge.KIND && it.kind !in MINION_KINDS }
+        for (same in others.groupBy { it.kind to it.name }.values) {
             // An event that began while you were away is over or known.
-            if (kind in EVENTS && now - same[0].at > LATE) continue
-            val weight = Weight.of(kinds[kind]?.weight?.invoke() ?: Weight.SMALL.word)
-            if (weight == Weight.OFF) continue
+            if (same[0].kind in EVENTS && now - same[0].at > LATE) continue
             val text = text(same[0], now) + if (same.size > 1) " §7x${same.size}" else ""
-            Alerts.raise(text, weight)
-            same[0].command?.let { Chats.tell(Theme.paint(text).copy().append(button(it))) }
+            Alerts.raise(text, weight(same[0].kind))
+            same[0].command?.let { say(same[0].kind, text, it) }
         }
+    }
+
+    private fun weight(kind: String) = Weight.of(kinds[kind]?.weight?.invoke() ?: Weight.SMALL.word)
+
+    private fun forge(now: Long) {
+        val all = Dues.all.filter { it.kind == Forge.KIND }
+        val ready = all.filter { it.at <= now }
+        val head = "§aForge ready §f${ready.size}/${all.size}"
+        Alerts.raise(head, weight(Forge.KIND))
+        val names = counted(ready).joinToString("§8, ")
+        say(Forge.KIND, "$head§8: $names", ready.firstNotNullOfOrNull { it.command } ?: return)
+    }
+
+    private fun minions(weight: Weight, now: Long) {
+        val full = Dues.all.filter { it.kind == Minions.FULL && it.at <= now }
+        val head = "§eCheck on your minions"
+        Alerts.raise(head, weight)
+        say(MINIONS, (listOf(head) + counted(full).map { "§8- $it" }).joinToString("\n"), HOME)
+    }
+
+    private fun counted(due: List<Due>) = due.groupingBy { it.name }.eachCount().map { (name, count) ->
+        "§f$name" + if (count > 1) " §7x$count" else ""
+    }
+
+    private val said = HashMap<String, Component>()
+
+    /** The whole message is the button. The new one takes the place of the one before about the same thing. */
+    private fun say(kind: String, text: String, command: String) {
+        said[kind]?.let(ChatBox::remove)
+        val message = Theme.paint(text).copy().withStyle {
+            it
+                .withClickEvent(ClickEvent.RunCommand(command))
+                .withHoverEvent(HoverEvent.ShowText(Component.literal("Click: $command")))
+        }
+        said[kind] = message
+        Chats.tell(message)
     }
 
     private fun text(due: Due, now: Long): String {
         val left = Times.write((due.at - now + 999) / 1000 * 1000)
         return when (due.kind) {
-            Forge.KIND -> "§aForge ready: §f${due.name}"
             CAKES -> "§d${due.name} §eran out"
-            MINIONS -> "§eLook after your minions"
-            Minions.FULL -> "§e${due.name} §fis full"
             Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
             MINING, Buffs.POTION, Buffs.COOKIE -> "§b${due.name} §eends in $left"
             Daily.KIND -> "§b${due.name} §eis open again"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
             else -> "§e${due.name}"
         }
-    }
-
-    private fun button(command: String) = Theme.paint(" §8[§a$command§8]").copy().withStyle {
-        it
-            .withClickEvent(ClickEvent.RunCommand(command))
-            .withHoverEvent(HoverEvent.ShowText(Component.literal("One click sends it")))
     }
 
     private fun next(typed: List<String>) = when (typed.firstOrNull()) {
@@ -208,6 +237,8 @@ class Main : Module() {
         const val CAKES = "cakes"
         const val MINIONS = "minions"
         const val MINING = "mining"
+        const val HOME = "/warp home"
+        val MINION_KINDS = setOf(MINIONS, Minions.FULL)
 
         /** They stay in the list until you have done something about it. */
         val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE, Buffs.POTION, Buffs.COOKIE)

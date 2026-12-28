@@ -47,7 +47,12 @@ class Minions(private val part: () -> Double) {
         file.change { add(at, GSON.toJsonTree(minion)) }
         isStale = true
         val full = minion.fullAt(part())
-        if (full == null) Dues.remove("$FULL.$at") else Dues.put(Due("$FULL.$at", minion.name, full, "/warp home"))
+        // You stand before it, so one that is full now is no news.
+        if (full == null) {
+            Dues.remove("$FULL.$at")
+        } else {
+            Dues.put(Due("$FULL.$at", minion.name, full, "/warp home").copy(isTold = full <= now))
+        }
     }
 
     private fun find(at: String) = file.json[at]?.let { GSON.fromJson(it, Minion::class.java) }

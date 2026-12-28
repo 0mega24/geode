@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.hud.Canvas
@@ -32,7 +33,7 @@ class StorageMenu(
     Clickable by clicks,
     CoversHud {
     private val board = Board(view, clicks, this, live, true)
-    private val places = menu.slots.map { it.x to it.y }
+    private val places = Menus.places(menu, inventory)
     private val pageSize = menu.container.containerSize
 
     override fun init() {

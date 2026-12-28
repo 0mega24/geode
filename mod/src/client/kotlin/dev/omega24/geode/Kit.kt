@@ -177,6 +177,8 @@ class Kit : Ports {
         val old = game.gui.screen() ?: return
         val player = game.player ?: return
         val menu = (old as? AbstractContainerScreen<*>)?.menu
+        // It gives the slots back their places; the new one may be the plain one of the game.
+        if (menu != null) old.removed()
         when {
             menu is ChestMenu -> {
                 game.gui.setScreen(ContainerScreen(menu, player.inventory, old.title))

@@ -6,12 +6,14 @@ import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
@@ -479,6 +481,7 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(5)
         hover(context, 9)
         context.shot("style-inventory")
+        fold(context)
         speed(context, "INVENTORY", 0.6)
         val sent = mutableListOf<String>()
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
@@ -493,6 +496,9 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent == listOf("loadout", "craft")) { "the buttons sent $sent" }
+        aim(context, fake, sets)
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
         // The first slot of the bag: the real item must be in the hand after a click.
         hover(context, 9)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -549,6 +555,40 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent.isEmpty()) { "a button in a fight sent $sent" }
+    }
+
+    /** Folding makes the next screen while this one is open; the slots must not wander down. */
+    private fun fold(context: ClientGameTestContext) {
+        fun places() = context.computeOnClient<List<Pair<Int, Int>>, RuntimeException> { game ->
+            game.player!!
+                .inventoryMenu.slots
+                .map { it.x to it.y }
+        }
+        val before = places()
+        repeat(4) {
+            context.runOnClient<RuntimeException> { it.gui.setScreen(InventoryScreen(it.player!!)) }
+            context.waitTick()
+        }
+        check(places() == before) { "the slots moved from $before to ${places()}" }
+    }
+
+    /** After a click on a loadout in the inventory the mouse stands on it in the menu, or on the way to its page. */
+    private fun aim(context: ClientGameTestContext, fake: FakeSkyBlock, sets: Map<Int, ItemStack>) {
+        fun slotUnder(title: String): Int? {
+            val arrows = listOf(44 to "§aNext Page", 17 to "§aPrevious Page").associate { (slot, name) ->
+                slot to item(Items.ARROW, "", name)
+            }
+            fake.menu(title, sets + arrows)
+            context.waitTicks(5)
+            context.shot("style-aim-${title.substring(1, 2)}")
+            return context.computeOnClient<Int?, RuntimeException> {
+                ((it.gui.screen() as AbstractContainerScreen<*>) as MenuSizeAccessor).`geode$pointed`()?.index
+            }
+        }
+        check(slotUnder("(1/3) Loadouts") == 15) { "the mouse is not on the loadout" }
+        check(slotUnder("(2/3) Loadouts") == 17) { "the mouse is not on the way back" }
+        fake.closeMenu()
+        context.waitTicks(3)
     }
 
     private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) =

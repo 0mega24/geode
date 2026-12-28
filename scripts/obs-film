@@ -56,10 +56,10 @@ XDG_CONFIG_HOME=$home scripts/headless "$((limit + 40))" obs --multi --profile g
   --startrecording --disable-updater --disable-shutdown-check >"$home/obs.log" 2>&1 &
 stage=$!
 for _ in $(seq 60); do
-  compgen -G "$home/film/*.mkv" >/dev/null && break
+  ls "$home"/film/*.mkv >/dev/null 2>&1 && break
   sleep 0.5
 done
-compgen -G "$home/film/*.mkv" >/dev/null || { tail -40 "$home/obs.log"; kill "$stage"; exit 1; }
+ls "$home"/film/*.mkv >/dev/null 2>&1 || { tail -40 "$home/obs.log"; kill "$stage"; exit 1; }
 code=0
 scripts/headless "$limit" obs-gamecapture "$@" || code=$?
 # Only the OBS that belongs to this run; it closes its file when it is asked to end.

@@ -3,6 +3,7 @@
   "package": "dev.omega24.geode.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "ArmorMixin",
     "BitmapGlyphMixin",
     "BodyMixin",
     "BossBarsAccessor",

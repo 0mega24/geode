@@ -6,7 +6,7 @@ import net.minecraft.world.item.Items
 
 /** A picture for a command, such as `/craft`. */
 object Icons {
-    // shortcut: the game's own items until the user has drawn the icons.
+    // The game's own items until the pack has a picture; textures/kit.py reads these names.
     private val ICONS: Map<String, Item> = mapOf(
         "storage" to Items.ENDER_CHEST,
         "loadouts" to Items.ARMOR_STAND,
@@ -30,6 +30,6 @@ object Icons {
 
     fun of(command: String): ItemStack {
         val word = command.removePrefix("/").substringBefore(' ')
-        return ItemStack(ICONS[word] ?: Items.PAPER)
+        return OwnArt.icon(word, ItemStack(ICONS[word] ?: Items.PAPER))
     }
 }

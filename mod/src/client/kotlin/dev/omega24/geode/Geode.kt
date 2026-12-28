@@ -22,6 +22,7 @@ import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.Routes
@@ -73,6 +74,7 @@ object Geode : ClientModInitializer {
             Component.literal("Geode smooth font"),
             PackActivationType.DEFAULT_ENABLED,
         )
+        OwnArt.start()
         Commands.register()
         // The chat closes itself after the command, and would take the screen with it.
         Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }

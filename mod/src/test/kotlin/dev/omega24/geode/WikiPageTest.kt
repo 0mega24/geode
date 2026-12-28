@@ -3,8 +3,10 @@ package dev.omega24.geode
 import dev.omega24.geode.module.wiki.Block.Fact
 import dev.omega24.geode.module.wiki.Block.Grid
 import dev.omega24.geode.module.wiki.Block.Heading
+import dev.omega24.geode.module.wiki.Block.Table
 import dev.omega24.geode.module.wiki.Block.Text
 import dev.omega24.geode.module.wiki.Cell
+import dev.omega24.geode.module.wiki.Field
 import dev.omega24.geode.module.wiki.Span
 import dev.omega24.geode.module.wiki.WikiPage
 import kotlin.test.Test
@@ -33,8 +35,24 @@ class WikiPageTest {
             Heading("Usage", 2),
             Text(listOf(Span("First")), 1),
             Text(listOf(Span("Second")), 1),
-            Text(listOf(Span("Name", 'e'), Span("  |  ", '8'), Span("Cost", 'e'))),
-            Text(listOf(Span("Drill"), Span("  |  ", '8'), Span("5"))),
+            Table(
+                listOf(
+                    listOf(
+                        Field(listOf(Text(listOf(Span("Name", 'e')))), isHead = true),
+                        Field(listOf(Text(listOf(Span("Cost", 'e')))), isHead = true, across = 2),
+                    ),
+                    listOf(
+                        Field(listOf(Text(listOf(Span("Drill"))))),
+                        Field(
+                            listOf(
+                                Text(listOf(Span("5 "), Span("Test Eye", 'b', "Test Eye")), icon = "Test Eye"),
+                                Text(listOf(Span("2 coins"))),
+                            ),
+                            down = 2,
+                        ),
+                    ),
+                ),
+            ),
             Grid(listOf(listOf(null, eye), listOf(null, Cell("Test Diamond", 1))), Cell("Test Drill", 1)),
         )
         assertEquals(body, page.body)

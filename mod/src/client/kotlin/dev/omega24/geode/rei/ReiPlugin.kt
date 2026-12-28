@@ -61,6 +61,10 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
                 ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())?.value as? ItemStack
             }
         }
+        Hud.hasList = {
+            val screen = Minecraft.getInstance().gui.screen()
+            screen != null && hasList(screen) && REIRuntime.getInstance().isOverlayVisible
+        }
         Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             if (screen is AbstractContainerScreen<*>) {
                 ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !looksUp(screen, event) }

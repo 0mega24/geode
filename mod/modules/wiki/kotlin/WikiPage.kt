@@ -10,14 +10,20 @@ sealed interface Block {
     /** [level] 2 is a chapter, 3 a part of it. */
     data class Heading(val text: String, val level: Int) : Block
 
-    data class Text(val spans: List<Span>, val depth: Int = 0) : Block
+    /** [icon] is the item whose picture stands before it. */
+    data class Text(val spans: List<Span>, val depth: Int = 0, val icon: String? = null) : Block
 
     /** One line of the box with the facts. */
     data class Fact(val name: String, val value: List<Span>) : Block
 
     /** The rows of the grid; null is an empty place. */
     data class Grid(val rows: List<List<Cell?>>, val result: Cell?) : Block
+
+    data class Table(val rows: List<List<Field>>) : Block
 }
+
+/** A place in a table, [across] columns wide and [down] rows high. */
+data class Field(val blocks: List<Block>, val isHead: Boolean = false, val across: Int = 1, val down: Int = 1)
 
 /** A page of the SkyBlock Wiki without what only a browser can show. [facts] is the box at its side. */
 class WikiPage(val title: String, val facts: List<Block>, val body: List<Block>) {
@@ -28,7 +34,13 @@ class WikiPage(val title: String, val facts: List<Block>, val body: List<Block>)
 
 /** Reads the HTML that MediaWiki makes. It is not for any other HTML. */
 private class Reader {
-    private class Open(val tag: String, val color: Char?, val link: String?, val end: () -> Unit)
+    private class Open(
+        val tag: String,
+        val color: Char?,
+        val link: String?,
+        val isIcon: Boolean,
+        val end: () -> Unit,
+    )
 
     private val facts = mutableListOf<Block>()
     private val body = mutableListOf<Block>()
@@ -46,6 +58,13 @@ private class Reader {
     private var rows: MutableList<MutableList<Cell?>>? = null
     private var result: Cell? = null
     private var isResult = false
+
+    // The table that is being read, and what is in the place of it that is open.
+    private var table: MutableList<MutableList<Field>>? = null
+    private var field: MutableList<Block>? = null
+
+    /** The item in the picture before the text. */
+    private var icon: String? = null
 
     fun read(title: String, html: String): WikiPage {
         var skipped = 0
@@ -98,8 +117,39 @@ private class Reader {
         if (tag in ALONE) return
         val color = classes.firstNotNullOfOrNull { COLORS[it.removePrefix("color-")] }
         val link = if (tag == "a") link(decode(attribute(attributes, "href"))) else null
+        val isIcon = "spriteicon" in classes
+        if (link != null && spans.isEmpty() && open.any { it.isIcon }) icon = link
         var end = {}
         when {
+            "wikitable" in classes && table == null && !isInBox && fact == null -> {
+                flush()
+                table = mutableListOf()
+                end = {
+                    flush()
+                    val rows = table.orEmpty().filter { it.isNotEmpty() }
+                    table = null
+                    if (rows.isNotEmpty()) out(Block.Table(rows))
+                }
+            }
+
+            // A table inside of another one is only text.
+            table != null && field == null && tag == "tr" -> {
+                flush()
+                table?.add(mutableListOf())
+            }
+
+            table != null && field == null && (tag == "td" || tag == "th") -> {
+                flush()
+                val blocks = mutableListOf<Block>()
+                field = blocks
+                end = {
+                    flush()
+                    field = null
+                    val across = span(attributes, "colspan")
+                    table?.lastOrNull()?.add(Field(blocks, tag == "th", across, span(attributes, "rowspan")))
+                }
+            }
+
             "infobox" in classes -> {
                 flush()
                 isInBox = true
@@ -189,8 +239,11 @@ private class Reader {
                 }
             }
         }
-        open.addLast(Open(tag, color ?: if (tag == "th") 'e' else null, link, end))
+        open.addLast(Open(tag, color ?: if (tag == "th") 'e' else null, link, isIcon, end))
     }
+
+    private fun span(attributes: String, name: String) =
+        attribute(attributes, name).toIntOrNull()?.coerceIn(1, MOST_SPAN) ?: 1
 
     private fun close(tag: String) {
         // Something that was never opened, or a tag that HTML lets you leave open.
@@ -253,11 +306,12 @@ private class Reader {
     private fun flush() {
         if (fact != null) return
         val text = take()
-        if (text.isNotEmpty()) out(Block.Text(text, lists))
+        if (text.isNotEmpty()) out(Block.Text(text, lists, icon))
+        icon = null
     }
 
     private fun out(block: Block) {
-        if (isInBox) facts += block else body += block
+        (field ?: if (isInBox) facts else body) += block
     }
 
     private companion object {
@@ -271,6 +325,7 @@ private class Reader {
         val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5")
         val CODE = setOf("style", "script")
         val EMPTY = setOf("", ",", "|")
+        const val MOST_SPAN = 40
         val LEFT_OUT =
             setOf(
                 "navbox",

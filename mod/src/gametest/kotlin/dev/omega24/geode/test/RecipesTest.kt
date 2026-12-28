@@ -1,14 +1,18 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.Tooltip
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Zone
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
@@ -25,7 +29,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.outputStream
+import kotlin.io.path.writeText
 
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
 class RecipesTest : FabricClientGameTest {
@@ -62,6 +68,10 @@ class RecipesTest : FabricClientGameTest {
             // The first slot of the hotbar.
             context.input.setCursorPos(1000.0, 975.0)
             context.waitTicks(2)
+            context.runOnClient<RuntimeException> {
+                val right = Hud.drawn.keys.filter { it.zone == Zone.NOTES || it.zone == Zone.RIGHT }
+                check(right.isEmpty()) { "${right.map { it.name }} lies on the item list" }
+            }
             context.shot("recipes-list")
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
@@ -76,6 +86,7 @@ class RecipesTest : FabricClientGameTest {
                 context.shot("recipes-uses-${id.lowercase().replace(';', '-')}")
                 context.setScreen { null }
             }
+            wiki(context)
             minion(context, fake, world)
             units(context, fake)
             context.runOnClient<RuntimeException> { Commands.run("recipes off") }
@@ -86,6 +97,70 @@ class RecipesTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** A shop is a table, one click makes a part of a tree your goal, and a long id stays on one line. */
+    private fun wiki(context: ClientGameTestContext) {
+        fun link(name: String) = "<a href='/w/${name.replace(' ', '_')}'>$name</a>"
+
+        fun item(count: String, name: String) =
+            "<span class='spriteicon'><a href='/w/${name.replace(' ', '_')}'><img src='a.png' /></a></span> " +
+                "<span class='color-green'>$count</span>&#160;${link(name)}"
+        val html = "<div class='infobox'><div class='infobox-header'>Item Metadata</div>" +
+            "<div class='infobox-row-label'>Item ID</div><div class='infobox-row-value'>" +
+            "<code>ASPECT_OF_THE_END_WITH_A_VERY_LONG_NAME</code></div></div>" +
+            "<h3>Shop Purchase</h3><table class='wikitable'><tr><th>Merchant</th><th>Cost</th><th>Stock</th></tr>" +
+            "<tr><td>${item("", "Tomioka")}</td><td>${item("1", "Enchanted Diamond")}<br />" +
+            "${item("16", "Enchanted Eye of Ender")}</td><td>5</td></tr></table>" +
+            "<h3>Forging Tree</h3><ul><li>${item("1", "Bejeweled Handle")}<ul><li>${item("3", "Glacite Jewel")}" +
+            "</li><li>${item("20,480", "Diamond")}</li></ul></li></ul>"
+        val page = JsonObject().apply {
+            addProperty("title", "Aspect of the End")
+            addProperty("text", html.replace('\'', '"'))
+        }
+        val folder = dataDir.resolve("wiki").createDirectories()
+        folder.resolve("aspect+of+the+end.json").writeText(JsonObject().apply { add("parse", page) }.toString())
+
+        fun open(name: String) {
+            context.runOnClient<RuntimeException> { Commands.run("wiki-page $name") }
+            repeat(20) {
+                context.waitTick()
+                Thread.sleep(20)
+            }
+        }
+        open("Aspect of the End")
+        context.shot("wiki-table")
+
+        fun click(x: Double, y: Double) {
+            context.input.setCursorPos(x, y)
+            context.waitTicks(2)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
+        }
+        // The + behind the diamonds, and the id at the right.
+        click(1174.0, 647.0)
+        val goal = context.computeOnClient<String, RuntimeException> { "${Goals.all.firstOrNull()}" }
+        check(goal == "20,480 Diamond") { "the goal is $goal" }
+        click(2220.0, 371.0)
+        val copied = context.computeOnClient<String, RuntimeException> { it.keyboardHandler.clipboard }
+        check(copied.isEmpty() || copied == "ASPECT_OF_THE_END_WITH_A_VERY_LONG_NAME") { "copied: $copied" }
+        context.shot("wiki-clicked")
+        click(1174.0, 647.0)
+        val left = context.computeOnClient<Int, RuntimeException> { Goals.all.size }
+        check(left == 0) { "the goal is still there" }
+        // Pages of the real wiki on this machine; they are not a part of this repository.
+        val real = System.getenv("GEODE_WIKI")?.let { Path.of(it).listDirectoryEntries("*.json") }.orEmpty()
+        for ((i, file) in real.withIndex()) {
+            file.copyTo(folder.resolve("real+$i.json"), overwrite = true)
+            open("real $i")
+            context.takeScreenshot("wiki-real-$i")
+            for (part in 1..2) {
+                context.runOnClient<RuntimeException> { it.gui.screen()!!.mouseScrolled(0.0, 0.0, 0.0, -9.0) }
+                context.waitTicks(2)
+                context.takeScreenshot("wiki-real-$i-$part")
+            }
+        }
+        context.setScreen { null }
     }
 
     /** Pressed diamonds count for the collection of diamonds, and the sword says that the museum has none. */
@@ -107,7 +182,7 @@ class RecipesTest : FabricClientGameTest {
             val items = Session.items
             items.add(items.names().first(), 0.0, System.currentTimeMillis() + 50_000)
         }
-        listOf("rates unit raw", "rates view both", "tooltips museum on").forEach(::run)
+        listOf("rates shown on", "rates unit raw", "rates view both", "tooltips museum on").forEach(::run)
         context.waitTicks(25)
         context.shot("rates-raw")
         val timer = run("timer")
@@ -125,7 +200,7 @@ class RecipesTest : FabricClientGameTest {
         check(tip(given = false)) { "it does not say that the museum has none" }
         check(!tip(given = true)) { "it was given" }
         check(!tip(given = false)) { "it forgot what was given" }
-        listOf("rates unit reset", "rates view reset", "tooltips museum reset").forEach(::run)
+        listOf("rates shown reset", "rates unit reset", "rates view reset", "tooltips museum reset").forEach(::run)
     }
 
     /** Its menu tells how full it is, the item data what the next tier needs. */

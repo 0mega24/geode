@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.bars
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -45,7 +46,8 @@ class Main : Module() {
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
         val icons by switch("icons", "Health and mana icons", false)
-        val bars = Bars { icons }
+        val thick by setting("height", "Bar height", 3, Kind.Number(1..4))
+        val bars = Bars({ icons }, { thick })
         val skill = SkillGain()
         val wantsExtras by switch("extras", "Vitality, air and pressure")
         val speed by switch("speed", "Speed when it changes", false)
@@ -66,9 +68,9 @@ class Main : Module() {
     }
 }
 
-private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.MIDDLE, 0) {
+private class Bars(private val hasIcons: () -> Boolean, private val thick: () -> Int) : HudPart("bars", Zone.MIDDLE, 0) {
     override val width get() = health.width + mana.width + 2 * GAP + DEFENSE
-    override val height get() = HEIGHT
+    override val height get() = LINE + thick()
     override val inStrip get() = true
     override val visible get() = health.amount != null
 
@@ -123,7 +125,7 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
         with(mana) { draw(health.width + 2 * GAP + DEFENSE) }
     }
 
-    private class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
+    private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
         var amount: Amount? = null
             private set
         private var text = ""
@@ -154,7 +156,7 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
             val shade = ARGB.srgbLerp(beat, Theme.letters(color), Theme.text)
             if (hasIcon()) icon.draw(this, 0, TEXT, shade)
             text(text, if (hasIcon()) ICON else 0, TEXT, shade)
-            meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)))
+            meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)), thick = thick())
             over(filled, color)
             // What is over the maximum is absorption; it is the last part of the line.
             if (amount.now > amount.max) {
@@ -163,19 +165,18 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
             }
         }
 
-        private fun Canvas.over(share: Float, color: Int) = meter(0, LINE, width, share, color, hasGround = false)
+        private fun Canvas.over(share: Float, color: Int) = meter(0, LINE, width, share, color, hasGround = false, thick())
     }
 
     private companion object {
         const val BAR = 68
         const val DEFENSE = 36
         const val GAP = 8
-        const val HEIGHT = 12
 
         /** As far from its sign, and as high, as the other numbers of the strip. */
         const val ICON = 10
-        const val TEXT = 2
-        const val LINE = 11
+        const val TEXT = 1
+        const val LINE = 10
         const val TRAIL = 150
         const val LOW = 0.3f
         const val BEAT = 900L

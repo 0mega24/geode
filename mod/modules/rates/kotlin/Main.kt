@@ -31,6 +31,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         lateinit var rates: Rates
+        val shown = switch("shown", "Show the running session", false)
         val items = setting("items", "Items at most", 3, Kind.Number(0..8)) { rates.read() }
         val view = setting("view", "Show per", "hour", VIEWS) { rates.read() }
         val unit =
@@ -47,6 +48,7 @@ class Main : Module() {
                 override val kills by kills
                 override val unit by unit
                 override val levels by levels
+                override val isShown by shown
             },
         )
         NpcPrices.open()
@@ -69,15 +71,40 @@ class Main : Module() {
         }
         command("times", "where the time of this session went") { spent.list() }
         val sessions = Sessions()
-        val pause by setting("pause", "Pause key", "", Kind.Key)
-        Incoming.key.listen { if (it == pause && Boards.place.inSkyBlock) Chats.tell(pause(rates)) }
+
+        fun renew() {
+            sessions.renew()
+            spent.clear()
+            Session.isPaused = false
+            rates.read()
+        }
+
+        fun begin(): String {
+            renew()
+            shown.value = true
+            return "§7Your session starts now. §f/geode session stop§7 ends it"
+        }
+        val pause by setting("pause", "Start and pause session key", "", Kind.Key)
+        Incoming.key.listen {
+            if (it == pause && Boards.place.inSkyBlock) Chats.tell(if (shown.value) pause(rates) else begin())
+        }
         Incoming.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
-        command("session", "what you got; pause, name Rubies, new, compare 1 2, remove 3", ::next) { line ->
+        command("session", "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3", ::next) { line ->
             val rest = line.substringAfter(' ', "").trim()
             when (line.substringBefore(' ')) {
                 "" -> {
                     list(sessions.all())
+                }
+
+                "start" -> {
+                    begin()
+                }
+
+                "stop" -> {
+                    sessions.save()
+                    shown.value = false
+                    "§7The session is over. §f/geode session§7 has all of them"
                 }
 
                 "pause" -> {
@@ -90,9 +117,7 @@ class Main : Module() {
 
                 "new" -> {
                     "§7A new session. The old one is kept".also {
-                        sessions.renew()
-                        spent.clear()
-                        rates.read()
+                        renew()
                     }
                 }
 
@@ -155,7 +180,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val WORDS = listOf("pause", "name", "new", "compare", "remove")
+        val WORDS = listOf("start", "stop", "pause", "name", "new", "compare", "remove")
         const val MINUTE = 1200
         const val LISTED = 12
     }
@@ -177,6 +202,7 @@ private interface Options {
     val kills: Int
     val unit: String
     val levels: Boolean
+    val isShown: Boolean
 }
 
 private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES, 1) {
@@ -188,7 +214,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     override val inMenus get() = false
     override val width get() = (rows?.width ?: 0) + 2 * SIDE
     override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
-    override val visible get() = rows != null
+    override val visible get() = options.isShown && rows != null
 
     fun read() {
         val now = System.currentTimeMillis()
@@ -221,7 +247,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         if (lines.isEmpty()) return
         val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
-        rows = Rows(shown, Rows.wish(shown).coerceIn(NARROW, WIDE))
+        rows = Rows(shown, Rows.CARD)
     }
 
     private fun levels(units: Units): List<Row> {
@@ -256,8 +282,6 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
 
     private companion object {
         val CODE = Regex("§.")
-        const val NARROW = 100
-        const val WIDE = 158
         const val SIDE = 6
     }
 }

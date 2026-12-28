@@ -14,10 +14,10 @@ import kotlin.io.path.getLastModifiedTime
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-/** The SkyBlock Wiki. A page that you read stays on the disk for a day, so the wiki is not asked again and again. */
+/** The SkyBlock Wiki. A page that you read stays on the disk for two days, so the wiki is not asked again and again. */
 object Wiki {
     private const val SITE = "https://hypixelskyblock.minecraft.wiki"
-    private const val DAY = 24 * 60 * 60 * 1000L
+    private const val KEPT = 48 * 60 * 60 * 1000L
     private val folder = dataDir.resolve("wiki")
 
     /** The pages that you read last, the newest first. */
@@ -43,30 +43,32 @@ object Wiki {
     /** Where the browser finds [what]. */
     fun address(what: String) = "$SITE/w/Special:Search?search=${encode(what)}"
 
-    /** The page called [what], or else the one that the search finds first. */
+    /** The page called [what], or else the one that the search finds first. An old copy is better than none. */
     fun find(what: String): CompletableFuture<WikiPage> = CompletableFuture.supplyAsync {
-        page(what) ?: page(search(what)) ?: throw IOException("the wiki has nothing about $what")
+        // Names of pages may hold signs that a file cannot have.
+        val file = folder.resolve(encode(what.lowercase()) + ".json")
+        val old = if (file.exists()) file.readText() else null
+        val isNew = old != null && System.currentTimeMillis() - file.getLastModifiedTime().toMillis() < KEPT
+        if (old != null && (isNew || Web.isOff)) return@supplyAsync read(old)
+        try {
+            val new = load(what) ?: load(search(what)) ?: throw IOException("the wiki has nothing about $what")
+            folder.createDirectories()
+            file.writeText(new)
+            read(new)
+        } catch (error: IOException) {
+            read(old ?: throw error)
+        }
     }
 
-    private fun page(name: String): WikiPage? {
-        // Names of pages may hold signs that a file cannot have.
-        val file = folder.resolve(encode(name.lowercase()) + ".json")
-        val isNew = file.exists() && System.currentTimeMillis() - file.getLastModifiedTime().toMillis() < DAY
-        val text = if (isNew || (Web.isOff && file.exists())) {
-            file.readText()
-        } else {
-            Web
-                .text(
-                    "$SITE/api.php?action=parse&page=${encode(name)}&prop=text&redirects=1&format=json&formatversion=2",
-                )
-        }
-        val parsed = json(text).getAsJsonObject("parse") ?: return null
-        if (!isNew) {
-            folder.createDirectories()
-            file.writeText(text)
-        }
-        return WikiPage.read(parsed.get("title").asString, parsed.get("text").asString)
+    private fun read(text: String): WikiPage {
+        val page = json(text).getAsJsonObject("parse")
+        return WikiPage.read(page.get("title").asString, page.get("text").asString)
     }
+
+    /** Null when the wiki has no page with this name. */
+    private fun load(name: String) = Web
+        .text("$SITE/api.php?action=parse&page=${encode(name)}&prop=text&redirects=1&format=json&formatversion=2")
+        .takeIf { json(it).has("parse") }
 
     private fun search(what: String): String {
         val text = Web.text("$SITE/api.php?action=query&list=search&srsearch=${encode(what)}&srlimit=1&format=json")

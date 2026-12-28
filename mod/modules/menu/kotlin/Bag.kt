@@ -94,7 +94,7 @@ class Extras(style: Style) {
 }
 
 /** Your stats and your pet beside the slots. It is as wide as its longest line, so no text can lie on another one. */
-class Column private constructor(rows: List<Row>, private val petRows: List<Row>) {
+class Column private constructor(rows: List<Row>, private val petRows: List<Row>, val command: String) {
     val width = Rows.wish(rows + petRows).coerceIn(LEAST, MOST)
     val pet = petRows.takeIf { it.isNotEmpty() }?.let { Rows(it, width) }
 
@@ -105,16 +105,19 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
         private const val LEAST = 84
         private const val MOST = 140
         private const val ROOM = Bag.SLOTS - 16
+        private val HINT = listOf("§fStats", "§7are off in the", "§7tab list of this", "§7island. Click to", "§7turn them on")
+            .map { Row(it) }
 
         /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
-        fun read(): Column? {
+        fun read(): Column {
             val stats = Stats.tab
                 .section("Stats")
                 ?.lines
                 .orEmpty()
                 .map(Row::of)
             val pet = Cards.shortPet(Stats.tab)
-            return if (stats.isEmpty() && pet.isEmpty()) null else Column(stats, pet)
+            // Hypixel has one tab list for each island, so this can be on in the hub and off at home.
+            return if (stats.isEmpty()) Column(HINT, pet, "/widget") else Column(stats, pet, "/stats")
         }
     }
 }
@@ -128,8 +131,8 @@ class Bag(
     private val isLight: Boolean,
     private val player: LocalPlayer,
     private val clicks: Clicks = Clicks(),
-    private val all: Column? = Column.read(),
-    private val column: Column? = all?.takeIf { style.bagSide.value },
+    all: Column = Column.read(),
+    private val column: Column? = all.takeIf { style.bagSide.value },
     private val extras: Extras = Extras(style),
 ) : AbstractContainerScreen<InventoryMenu>(
         player.inventoryMenu,
@@ -137,7 +140,7 @@ class Bag(
         Component.translatable("container.crafting"),
         when {
             column != null -> SIDE + column.width + 7
-            isLight && all != null -> 176 + 2 + FOLD
+            isLight -> 176 + 2 + FOLD
             else -> 176
         },
         extras.height + if (isLight) 0 else HEAD,
@@ -154,7 +157,7 @@ class Bag(
         .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
         ?.let { "§6${it.value} coins" }
         .orEmpty()
-    private val headline = Rows(listOf(Row("§fInventory", purse)), imageWidth - 16 - if (all == null) 0 else FOLD + 3)
+    private val headline = Rows(listOf(Row("§fInventory", purse)), imageWidth - 19 - FOLD)
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
 
     override fun init() {
@@ -198,7 +201,7 @@ class Bag(
                 player,
             )
             for (i in 0 until 4) spot(leftPos + EQUIPMENT, top + 8 + i * 18, 16, 16) { Chats.send("/equipment") }
-            if (all != null) canvas.fold()
+            canvas.fold()
             with(side) { canvas.draw(leftPos, topPos, hoveredSlot?.item) }
         }
     }
@@ -256,7 +259,7 @@ class Bag(
         val stats = column.stats
         // Without a headline the button to fold it stands above them.
         val from = if (isLight) FOLD + 5 else 9
-        block(stats, from, column.width, "/stats")
+        block(stats, from, column.width, column.command)
         val pet = column.pet ?: return
         val y = SLOTS - 6 - pet.height
         fill(SIDE, y - 5, column.width, 1, Theme.cardEdge)

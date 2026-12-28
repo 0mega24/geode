@@ -45,7 +45,8 @@ object Goals {
 
     fun remove(goal: Goal) = set(all - goal)
 
-    fun first(goal: Goal) = set(listOf(goal) + (all - goal))
+    /** It takes the place of a goal for the same item, too. */
+    fun first(goal: Goal) = set(listOf(goal) + all.filter { !it.item.equals(goal.item, ignoreCase = true) })
 
     private fun set(goals: List<Goal>) {
         file.change {

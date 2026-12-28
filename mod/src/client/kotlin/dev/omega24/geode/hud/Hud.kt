@@ -178,13 +178,21 @@ class Canvas(
         }
     }
 
-    /** A thin line that is filled up to [share]. */
-    fun meter(x: Int, y: Int, width: Int, share: Float, color: Int, hasGround: Boolean = true) {
-        // A bit thicker than one game pixel, so it is counted in screen pixels.
+    /** A line that is filled up to [share]. */
+    fun meter(
+        x: Int,
+        y: Int,
+        width: Int,
+        share: Float,
+        color: Int,
+        hasGround: Boolean = true,
+        thick: Int = 2,
+    ) {
+        // In screen pixels, so its ends are only a little round.
         at(x.toFloat(), y.toFloat(), 1f / guiScale) {
-            if (hasGround) spot(0, 0, width * guiScale, guiScale + 1, Theme.meter)
+            if (hasGround) spot(0, 0, width * guiScale, thick * guiScale, Theme.meter)
             val full = (width * guiScale * share).toInt()
-            if (full > 2) spot(0, 0, full, guiScale + 1, color)
+            if (full > 2) spot(0, 0, full, thick * guiScale, color)
         }
     }
 
@@ -248,6 +256,9 @@ object Hud {
         private set
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
+
+    /** Whether the list of a recipe viewer stands at the right of the open menu, where our right column would be. */
+    var hasList: () -> Boolean = { false }
 
     /** Tests hear here that a part was drawn. */
     var seen: ((HudPart) -> Unit)? = null
@@ -353,7 +364,9 @@ object Hud {
         val covered =
             game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible && it.part.isAlone } == true
         // The strip comes first, because others ask it for room.
+        val hasList = inMenu && hasList()
         for (zone in DRAW_ORDER) {
+            if (hasList && (zone == Zone.NOTES || zone == Zone.RIGHT)) continue
             // You need the left side for the chat while you write, and the line that you write is on the strip.
             if (ChatBox.isOpen && (zone == Zone.STRIP || (ChatBox.isOurs && zone == Zone.LOW))) continue
             if (ChatBox.isOurs && ChatBox.isTall && zone == Zone.LEFT) continue

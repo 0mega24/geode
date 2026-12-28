@@ -109,7 +109,7 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
                 icon = stack,
             )
         }
-        rows = if (shown.isEmpty()) null else Rows(shown, Rows.wish(shown).coerceIn(NARROW, WIDE))
+        rows = if (shown.isEmpty()) null else Rows(shown, Rows.CARD)
     }
 
     /** Takes away the changes that you have seen. */
@@ -125,8 +125,6 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
 
     private companion object {
         const val SHOWN = 6_000L
-        const val NARROW = 90
-        const val WIDE = 158
         const val SIDE = 6
     }
 }

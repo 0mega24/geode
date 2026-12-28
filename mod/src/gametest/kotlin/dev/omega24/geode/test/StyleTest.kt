@@ -43,6 +43,7 @@ class StyleTest : FabricClientGameTest {
             fake.select(0)
             context.waitTicks(5)
             skyBlockMenu(context, fake)
+            late(context, fake)
             shop(context, fake)
             commissions(context, fake)
             wardrobe(context, fake)
@@ -75,6 +76,30 @@ class StyleTest : FabricClientGameTest {
         // The next menu would come as here: the server closes this one with the item still on the mouse.
         fake.closeMenu()
         context.waitTicks(3)
+    }
+
+    /** Between two menus there is never an empty one, and what you pressed stays in its place. */
+    private fun late(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun menu(name: String) = (0..53).associateWith { SKY[it] ?: item(Items.PAPER, "", "$name $it") }
+        val seen = ArrayList<String>()
+
+        fun look() = context.runOnClient<RuntimeException> { game ->
+            val screen = game.gui.screen() as? AbstractContainerScreen<*>
+            val items = screen
+                ?.menu
+                ?.slots
+                ?.take(54)
+                ?.count { !it.item.isEmpty } ?: 0
+            seen += "${screen?.title?.string} ${if (items == 0) "empty" else "full"}"
+        }
+        fake.menu("SkyBlock Menu", menu("a"))
+        context.waitTicks(3)
+        hover(context, 29)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        fake.lateMenu("Your Bags", menu("b"), 3, ::look)
+        fake.closeMenu()
+        context.waitTicks(3)
+        check(seen.distinct() == listOf("SkyBlock Menu full", "Your Bags full")) { "you saw $seen" }
     }
 
     private fun shop(context: ClientGameTestContext, fake: FakeSkyBlock) {

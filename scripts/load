@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# How long the whole pack takes until the main menu, and where that time goes.
+# usage: scripts/load NAME RUNS [JAVA OPTIONS]     the median of RUNS starts
+#        scripts/load jfr FILE                     one start with a recording
+#        scripts/load top FILE                     the methods and packages of that recording that took most
+set -euo pipefail
+cd "$(dirname "$0")/../mod"
+run() { ../scripts/headless 150 nix develop .. -c ./gradlew --console=plain runPack -Pbench=start -Pstart -Pjvm="$1"; }
+case $1 in
+jfr)
+  run "-XX:StartFlightRecording=filename=$(realpath "$2"),settings=profile,jdk.ExecutionSample#period=5ms" | grep START
+  ;;
+top)
+  jfr print --events jdk.ExecutionSample --stack-depth 64 "$2" | python3 -I ../scripts/load.py
+  ;;
+*)
+  name=$1 runs=$2 options=${3:--Dgeode.plain=true}
+  for i in $(seq "$runs"); do
+    echo "$i/$runs" >&2
+    run "$options" | sed -n 's/.*START //p'
+  done | sort -n | awk -v n="$name" '{ t[NR] = $1 } END { printf "%s: %.2f s (%.2f to %.2f)\n", n, t[int((NR + 1) / 2)], t[1], t[NR] }'
+  ;;
+esac

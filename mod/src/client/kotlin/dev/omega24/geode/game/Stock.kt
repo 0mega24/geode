@@ -91,14 +91,16 @@ object Stock {
         // The server says nothing when the game has guessed right what a click does.
         Menus.slotUsed.listen { isDirty = true }
         Incoming.usedBlock.listen { chest = corner(it) }
-        Incoming.tick.listen(::update)
+        Opening.start(scope)
+        Incoming.tick.listen(::look)
         Menus.filled.listen { read(it.title, it.slots) }
         Stats.tabRead.listen { tab -> tab.section("Profile")?.let { choose(it.value) } }
         Chats.heard.listen { message -> PLAYING.find(message.plain)?.let { choose(it.groupValues[1]) } }
         Sacks.start(scope)
     }
 
-    private fun update(game: Minecraft) {
+    /** Tells what is new in the open menu; once in a tick, and before a menu shows for the first time. */
+    internal fun look(game: Minecraft) {
         val screen = game.gui.screen() as? AbstractContainerScreen<*>
         val menu = screen?.menu as? ChestMenu
         if (menu == null) {

@@ -66,6 +66,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     private val columns = ((screen.width - 30 - 2 * PAD - OWN) / (CARD + GAP)).coerceIn(1, 5)
     private val rows = maxOf(1, (cards.size + columns - 1) / columns)
     override val buttons = listOf(BACK, BEFORE, NEXT)
+    private val missing = Sets.turn(screen, outfits, Outfits.LOADOUTS, page)
     private var pointed: ItemStack? = null
 
     override val isWhole get() = true
@@ -103,7 +104,8 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         for (slot in WORN) cell(PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
         screen.drawSlots(graphics, WORN)
         cards.forEach { draw(it) }
-        val tabs = Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
+        val tabs = listOfNotNull(missing) +
+            Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
         tabs(screen, width - PAD, tabs)
         if (cards.any { screen.isOver(it.tile) }) {
             val left = PAD + font.width("Loadouts") + 6
@@ -127,7 +129,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         val (x, y) = card.tile.x to card.tile.y
         at(x.toFloat(), y.toFloat()) {
             row(CARD, HIGH, isOver, State.CHOSEN.takeIf { card.loadout.isWorn })
-            text("${cards.indexOf(card) + 1}", 4, 4, Theme.quiet)
+            text("${card.number}", 4, 4, Theme.quiet)
             fitted(card.name, 3, HIGH - 12, CARD - 6, if (isOver) Theme.text else Theme.quiet, isCentered = true)
             card.pictures.forEachIndexed { i, picture ->
                 cell(CARD - 20, 3 + i * 18)

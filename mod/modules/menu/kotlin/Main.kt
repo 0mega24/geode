@@ -52,6 +52,7 @@ class Main : Module() {
         )
         val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
         val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
+        val empty = setting("emptySets", "Empty slots of the wardrobe too, each in its place", false, Kind.Switch)
         val view = setting("sets", "Sets and loadouts that show first", "pinned", Kind.Choice(listOf("pinned", "all")))
         val edit by setting(
             "edit",
@@ -119,6 +120,7 @@ class Main : Module() {
             { warps },
             { links },
             view,
+            empty,
             { edit },
             { pen },
             { other },
@@ -134,6 +136,9 @@ class Main : Module() {
         Menus.filled.listen(seen::read)
         val claims = Claims()
         Menus.slotUsed.listen(claims::used)
+        Menus.slotUsed.listen { use ->
+            if (!WITH_ITEMS.matches(use.menu)) (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.used(use)
+        }
         Menus.filled.listen { menu ->
             claims.filled(menu)?.takeIf { rewards == "chat" || rewards == "both" }?.let(Chats::tell)
         }
@@ -177,6 +182,7 @@ class Style(
     val warps: () -> String,
     val buttons: () -> String,
     val view: Setting<String>,
+    val empty: Setting<Boolean>,
     val edit: () -> String,
     val hasPen: () -> Boolean,
     val otherSets: () -> String,

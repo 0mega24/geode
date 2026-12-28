@@ -28,6 +28,8 @@ enum class State(private val pattern: Regex) {
 
     companion object {
         fun of(name: String, lore: List<String>): State? {
+            // The button of the pets tells that the pet you chose has its last level; the button itself is not done.
+            if (lore.any { it.trim().startsWith("Selected pet:") }) return null
             val lines = lore.map(String::trim)
             return entries.firstOrNull { state ->
                 // The wardrobe says it in the name: `Slot 7: Equipped`.

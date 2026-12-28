@@ -43,12 +43,14 @@ class StorageMenu(
     }
 
     override fun removed() {
-        // The next screen may show the same menu in the usual way.
-        menu.slots.forEachIndexed { i, _ -> move(i, places[i]) }
+        putBack()
         super.removed()
     }
 
     fun changed() = board.changed()
+
+    /** The next screen may show the same menu in the usual way. */
+    private fun putBack() = menu.slots.indices.forEach { move(it, places[it]) }
 
     private fun move(index: Int, place: Pair<Int, Int>) {
         val slot = menu.slots[index] as SlotAccessor
@@ -81,6 +83,8 @@ class StorageMenu(
 
     private fun usual() {
         view.plain = menu.containerId
+        // It reads the places when it is made, which is before this one is removed.
+        putBack()
         minecraft.gui.setScreen(ContainerScreen(menu, inventory, title))
     }
 

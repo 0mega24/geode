@@ -30,6 +30,7 @@
     "MenuSizeAccessor",
     "MouseMixin",
     "NameTagMixin",
+    "OpeningMixin",
     "OutlineMixin",
     "OverlayAccessor",
     "OwnNameMixin",

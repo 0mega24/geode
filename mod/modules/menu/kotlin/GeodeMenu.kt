@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.OwnSlots
+import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
+import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -117,6 +119,9 @@ class GeodeMenu(
     val name = title.plain
     val places = menu.slots.map { it.x to it.y }
 
+    /** A button that you clicked: the game takes it on the mouse until the server says no. */
+    private var pressed: Pressed? = null
+
     /** How many slots are the server's; yours come behind them. */
     val size = menu.container.containerSize
     private val side = Side(style, this)
@@ -145,10 +150,17 @@ class GeodeMenu(
     fun edit(isOn: Boolean, column: Int = lastPicked) {
         isEdited = isOn
         lastPicked = column
-        changed()
+        changed(isSure = true)
     }
 
     override val order get() = plan.order
+
+    override fun isReady(): Boolean {
+        val window = minecraft.window
+        init(window.guiScaledWidth, window.guiScaledHeight)
+        return plan !is Plain
+    }
+
     private var box: EditBox? = null
 
     /** Lets you type a name at this place of the menu. [set] gets it on Enter or a click elsewhere, not on Escape. */
@@ -199,10 +211,14 @@ class GeodeMenu(
     /** The black panes with no name, which only fill the room. */
     fun isHidden(slot: Int) = slot < size && style.hidesPanes() && isFiller(stack(slot))
 
-    fun changed() {
+    /** Ticks until a card that no longer fits gives way to the chest. */
+    private var doubt = 0
+
+    /** [isSure]: what is there now counts, also when it is only the chest. */
+    fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        plan = listOfNotNull(
+        val found = listOfNotNull(
             if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
             if (style.hasShops()) Shop.of(this) else null,
             if (style.hasLists()) Lines.of(this) else null,
@@ -214,7 +230,14 @@ class GeodeMenu(
             if (style.hasMinions()) Minion.of(this) else null,
             if (style.hasAnvil()) Anvil.of(this) else null,
             if (style.hasStash()) Stash.of(this) else null,
-        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE } ?: Plain(this)
+        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
+        // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
+        if (found == null && plan !is Plain && !isSure) {
+            if (doubt == 0) doubt = DOUBT
+            return
+        }
+        doubt = 0
+        plan = found ?: Plain(this)
         rail = rail(plan)
         side.changed()
         arrange()
@@ -224,12 +247,13 @@ class GeodeMenu(
         super.init()
         // Turning a page is a new menu at once; one that you open later is there to be used.
         if (Util.getMillis() - closedAt > SOON || name.substringAfter(") ") != closed) isEdited = false
-        changed()
+        changed(isSure = true)
     }
 
     override fun containerTick() {
         super.containerTick()
         if (isWaiting && menu.carried.isEmpty) changed()
+        if (doubt > 0 && --doubt == 0) changed(isSure = true)
     }
 
     private fun rail(plan: Plan) = Rail(this, plan.buttons, plan.own, plan.height)
@@ -259,6 +283,30 @@ class GeodeMenu(
         slot.`geode$x`(x)
         slot.`geode$y`(y)
     }
+
+    fun used(use: SlotUse) {
+        val slot = use.slot?.index?.takeIf { it < size } ?: return
+        if (use.input != ContainerInput.PICKUP || !use.held.isEmpty || use.stack.isEmpty) return
+        pressed = Pressed(slot, use.stack.copy(), Util.getMillis())
+    }
+
+    /** What you pressed stands where it was, so that it does not jump to the mouse and back. */
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        val button = pressed?.takeIf { !menu.carried.isEmpty && Util.getMillis() - it.at < ANSWER }
+        if (button == null) return super.extractRenderState(graphics, mouseX, mouseY, delta)
+        val carried = menu.carried
+        val left = menu.container.getItem(button.slot)
+        menu.container.setItem(button.slot, button.stack)
+        menu.carried = ItemStack.EMPTY
+        try {
+            super.extractRenderState(graphics, mouseX, mouseY, delta)
+        } finally {
+            menu.container.setItem(button.slot, left)
+            menu.carried = carried
+        }
+    }
+
+    private class Pressed(val slot: Int, val stack: ItemStack, val at: Long)
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         extractTransparentBackground(graphics)
@@ -324,6 +372,10 @@ class GeodeMenu(
     companion object {
         private const val AWAY = -1000
         private const val EDGE = 4
+        private const val DOUBT = 6
+
+        /** The server has this many milliseconds to take a click back; then you see what the game knows. */
+        private const val ANSWER = 600
         private val OUTFITS =
             Regex(
                 """^\(\d+/\d+\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\(\d+/\d+\) )?Pets$|^Heart of the (?:Mountain|Forest)$""",

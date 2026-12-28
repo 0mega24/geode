@@ -164,6 +164,7 @@ class SettingsScreen :
             text(line, optionX, y, if (info.error == null) Theme.quiet else Theme.red)
             y += 10
         }
+        if (!info.isOn) text("Switch it on for its settings", optionX, y, Theme.dark)
         y = picture(info.module.id, y) + 4
         options.draw(this, info.module.id, settings, optionX, y, width)
         y += options.height(settings, width)

@@ -122,8 +122,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             choosesIslands = false
             scroll = 0
         }
-        // All names at once would lie over the other parts.
-        if (!isChosen && !over(x, y, width, height)) return
+        // All names at once would lie over the other parts, and the panel has the name of the chosen one.
+        if (isChosen || !over(x, y, width, height)) return
         // The name goes where the screen has room: beside it, or on top at the right edge.
         val name = font.width(part.title) + 4
         val isRight = x + width + name > this@HudEditor.width

@@ -5,10 +5,12 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
@@ -41,6 +43,29 @@ object ChatButtons {
                 val width = font.width(title) + 12
                 button(title, x, screen.height - TABS, width, ROW, source == ChatBox.only) { ChatBox.only = source }
                 x += width + 3
+            }
+        }
+        if (ChatBox.hasBoxes) {
+            val width = ChatBox.width(
+                ChatComponent.getWidth(
+                    Minecraft
+                        .getInstance()
+                        .options
+                        .chatWidth()
+                        .get(),
+                ),
+            ) + 12
+            val ground = ARGB.black(
+                Minecraft
+                    .getInstance()
+                    .options
+                    .textBackgroundOpacity()
+                    .get()
+                    .toFloat(),
+            )
+            for ((title, top) in ChatBox.boxes()) {
+                fill(0, top - TITLE, width, TITLE, ground)
+                at(LEFT.toFloat(), top - TITLE + 2f, Parts.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
             }
         }
         val copy = copy ?: return@with
@@ -83,6 +108,7 @@ object ChatButtons {
 
     private const val LEFT = 4
     private const val ROW = 13
+    private const val TITLE = 10
 
     /** From the bottom of the screen, between the lines and the one that you write. */
     private const val TABS = 34

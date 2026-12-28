@@ -36,6 +36,12 @@ class SettingsScreenTest : FabricClientGameTest {
                 context.waitTicks(2)
                 context.shot("settings-${page.name.lowercase()}")
             }
+            context.runOnClient<RuntimeException> {
+                SettingsScreen.page = Page.HUD
+                SettingsScreen.module = "scoreboard"
+            }
+            context.setScreen(::SettingsScreen)
+            context.shot("settings-picture")
             context.setScreen { null }
             Fits.checkScreens()
         }

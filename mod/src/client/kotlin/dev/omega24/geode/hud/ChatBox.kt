@@ -70,13 +70,14 @@ object ChatBox {
     private var parts = emptyList<GuiMessage.Line>() to emptyList<GuiMessage.Line>()
 
     /** The lines of the box that is drawn now; for the mouse it is the lower one. */
-    fun part(all: List<GuiMessage.Line>): List<GuiMessage.Line> {
+    @JvmOverloads
+    fun part(all: List<GuiMessage.Line>, ofUpper: Boolean = isUpper): List<GuiMessage.Line> {
         if (!hasBoxes) return all
         if (from.size != all.size || from.firstOrNull() !== all.firstOrNull()) {
             from = all.toList()
             parts = from.partition { source(it.parent()) == Source.PLAYERS }
         }
-        return if (isUpper) parts.second else parts.first
+        return if (ofUpper) parts.second else parts.first
     }
 
     fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
@@ -134,7 +135,7 @@ object ChatBox {
     }
 
     /** From the bottom of the screen to the lowest line, in screen units. */
-    fun bottom() = lowest() + if (hasBoxes && isUpper) lower(whole()) + APART else 0
+    fun bottom() = lowest() + if (hasBoxes && isUpper) lower(whole()) + BETWEEN else 0
 
     // Only the tabs need room between the lines and what you write.
     private fun lowest() = if (!isOpen) {
@@ -145,8 +146,24 @@ object ChatBox {
         OPEN_BOTTOM - 14
     }
 
-    /** People get two of five lines; the box stays where it is when nobody writes. */
-    private fun lower(all: Int) = maxOf(2 * LINE, all * 2 / 5 / LINE * LINE)
+    /** People get two of five lines. Over the game the other box must not jump when a line of theirs fades. */
+    private fun lower(all: Int): Int {
+        val most = maxOf(2 * LINE, all * 2 / 5 / LINE * LINE)
+        return if (isOpen) minOf(most, maxOf(1, part(lines.`geode$lines`(), false).size) * LINE) else most
+    }
+
+    /** The names of both boxes, and where the first line of each starts, in screen units. */
+    fun boxes(): List<Pair<String, Int>> {
+        fun top() = game.window.guiScaledHeight - bottom() -
+            (minOf(chat.linesPerPage, part(lines.`geode$lines`()).size) * lineHeight).toInt()
+        val lower = "Players" to top()
+        var upper = lower
+        upper { upper = "Server and mods" to top() }
+        return listOf(upper, lower)
+    }
+
+    private val lineHeight
+        get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt() * game.options.chatScale().get()
 
     private fun whole() = whole(ChatComponent.getHeight(game.options.chatHeightUnfocused().get()))
 
@@ -154,7 +171,7 @@ object ChatBox {
         val all = whole(vanilla)
         if (!hasBoxes) return all
         val lower = lower(all)
-        return if (isUpper) (all - lower - APART).coerceAtLeast(LINE) else lower
+        return if (isUpper) (all - lower - 2 * BETWEEN).coerceAtLeast(LINE) else lower
     }
 
     private fun whole(vanilla: Int): Int {
@@ -206,8 +223,6 @@ object ChatBox {
     }
 
     private fun row(mouseY: Double): Int? {
-        val scale = game.options.chatScale().get()
-        val lineHeight = (9 * (game.options.chatLineSpacing().get() + 1)).toInt() * scale
         val row = ((game.window.guiScaledHeight - bottom() - mouseY) / lineHeight).toInt()
         if (row < 0 || row >= chat.linesPerPage) return null
         return row + scroll(lines.`geode$scroll`())
@@ -227,6 +242,7 @@ object ChatBox {
     private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val APART = 6
+    private const val BETWEEN = 14
     private const val OPEN_BOTTOM = 40
     private const val OPEN_TOP = 6
     private const val LEAST = 18

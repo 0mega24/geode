@@ -48,7 +48,7 @@ class EditorTest : FabricClientGameTest {
                 "execute at @p run summon armor_stand ~ ~ ~3 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Radiant 4s\"}",
             )
             context.waitTicks(10)
-            context.takeScreenshot("tool-wait")
+            context.shot("tool-wait")
             val left = context.computeOnClient<Int, RuntimeException> {
                 Ability.seconds(System.currentTimeMillis(), "Speed Boost")
             }
@@ -56,14 +56,14 @@ class EditorTest : FabricClientGameTest {
 
             context.setScreen { HudEditor(null) }
             context.waitTicks(3)
-            context.takeScreenshot("editor")
+            context.shot("editor")
             val board =
                 context.computeOnClient<HudPart, RuntimeException> { Hud.movable.first { it.name == "scoreboard" } }
             click(context, board)
-            context.takeScreenshot("editor-part")
+            context.shot("editor-part")
             drag(context, board)
             context.waitTicks(3)
-            context.takeScreenshot("editor-moved")
+            context.shot("editor-moved")
             check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
             // Undo is the middle one of the buttons at the bottom of the panel.
             context.input.setCursorPos(960.0, (1056 / 3 / 4 + 154 - 13) * 3.0)
@@ -71,6 +71,7 @@ class EditorTest : FabricClientGameTest {
             context.waitTicks(3)
             check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
             context.setScreen { null }
+            Fits.checkScreens()
         }
     }
 

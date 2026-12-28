@@ -50,7 +50,8 @@ class StyleTest : FabricClientGameTest {
             tree(context, fake)
             picks(context, fake)
             carry(context, fake)
-            bag(context)
+            bag(context, fake)
+            Fits.checkScreens()
         }
     }
 
@@ -59,7 +60,7 @@ class StyleTest : FabricClientGameTest {
         fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
         context.waitTicks(5)
         hover(context, 30)
-        context.takeScreenshot("style-skyblock-menu")
+        context.shot("style-skyblock-menu")
         speed(context, "SKYBLOCK MENU", 0.6)
         // The right edge of the button "Bags", far from its picture.
         context.runOnClient<RuntimeException> { game ->
@@ -117,7 +118,7 @@ class StyleTest : FabricClientGameTest {
         )
         context.waitTicks(5)
         hover(context, 11, 80.0)
-        context.takeScreenshot("style-shop")
+        context.shot("style-shop")
         fake.closeMenu()
         context.waitTicks(3)
     }
@@ -143,7 +144,7 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(5)
         // The right end of the row: all of it takes the click.
         hover(context, 12, 150.0)
-        context.takeScreenshot("style-commissions")
+        context.shot("style-commissions")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         context.runOnClient<RuntimeException> { game ->
@@ -195,7 +196,7 @@ class StyleTest : FabricClientGameTest {
 
         fun click(slot: Int, down: Double, wanted: String) {
             hover(context, slot, 30.0, down)
-            context.takeScreenshot("style-wardrobe-$slot")
+            context.shot("style-wardrobe-$slot")
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(3)
             context.runOnClient<RuntimeException> { game ->
@@ -249,7 +250,7 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(carried(context).isEmpty()) { "the dot took ${carried(context)}" }
-        context.takeScreenshot("style-wardrobe-pinned")
+        context.shot("style-wardrobe-pinned")
         context.input.pressKey(InputConstants.KEY_1)
         context.waitTicks(3)
         check(carried(context) == "Slot 4: Ready") { "the first pinned set is ${carried(context)}" }
@@ -279,7 +280,7 @@ class StyleTest : FabricClientGameTest {
         context.input.typeChars("Eel")
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitTicks(3)
-        context.takeScreenshot("style-wardrobe-edit")
+        context.shot("style-wardrobe-edit")
         val saved = context.computeOnClient<String, RuntimeException> { ProfileFile("sets.json").json.toString() }
         check(""""3":{"name":"Eel"}""" in saved && """"4":{"pin":true}""" in saved) { saved }
         hover(context, 2)
@@ -308,7 +309,7 @@ class StyleTest : FabricClientGameTest {
 
         fun click(slot: Int, down: Double, wanted: String) {
             hover(context, slot, 8.0, down)
-            context.takeScreenshot("style-tree-$slot-$down")
+            context.shot("style-tree-$slot-$down")
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(3)
             context.runOnClient<RuntimeException> { game ->
@@ -361,7 +362,7 @@ class StyleTest : FabricClientGameTest {
             context.input.pressKey(InputConstants.KEY_B)
         }
         context.waitTicks(2)
-        context.takeScreenshot("style-pair")
+        context.shot("style-pair")
 
         fun swap(slot: Int) {
             hover(context, slot)
@@ -442,7 +443,7 @@ class StyleTest : FabricClientGameTest {
             ),
         )
         context.waitTicks(5)
-        context.takeScreenshot("style-minion")
+        context.shot("style-minion")
         click(48, 60.0, "Collect All")
 
         fun trap(name: String) = item(Items.PAPER, "", name)
@@ -451,29 +452,47 @@ class StyleTest : FabricClientGameTest {
             mapOf(0 to trap("§6Trap"), 1 to trap("§6Trap"), 2 to trap("§aRope"), 12 to trap("§aFill Inventory")),
         )
         context.waitTicks(5)
-        context.takeScreenshot("style-stash")
+        context.shot("style-stash")
         click(0, 120.0, "Trap")
     }
 
-    private fun bag(context: ClientGameTestContext) {
+    private fun bag(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun set(icon: ItemLike, name: String, isWorn: Boolean = false) = item(
+            icon,
+            "",
+            name,
+            "Helmet: Some Helmet",
+            "Pet: [Lvl 100] Bal",
+            if (isWorn) "Equipped" else "Left-click to equip!",
+        )
+        val sets = mapOf(
+            14 to set(Items.DIAMOND_PICKAXE, "Mining", isWorn = true),
+            15 to set(Items.DIAMOND_SWORD, "Combat"),
+            16 to set(Items.GOLDEN_HOE, "A loadout with a very long name"),
+            23 to set(Items.FISHING_ROD, "Fishing"),
+        )
+        fake.menu("(1/3) Loadouts", sets)
+        context.waitTicks(3)
+        fake.closeMenu()
+        context.waitTicks(3)
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)
         hover(context, 9)
-        context.takeScreenshot("style-inventory")
+        context.shot("style-inventory")
         speed(context, "INVENTORY", 0.6)
         val sent = mutableListOf<String>()
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
-        // The second warp is in the free room beside you, the first button in the column behind it.
-        hover(context, 9, right = 116.0, down = -68.0)
-        context.takeScreenshot("style-inventory-warp")
+        // The second loadout is where the crafting was, the first button below the hotbar.
+        hover(context, 9, right = 116.0, down = -50.0)
+        context.shot("style-inventory-loadout")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         Thread.sleep(300)
-        hover(context, 9, right = 220.0, down = -18.0)
-        context.takeScreenshot("style-inventory-button")
+        hover(context, 9, right = 8.0, down = 98.0)
+        context.shot("style-inventory-button")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
-        check(sent == listOf("warp hub", "craft")) { "the buttons sent $sent" }
+        check(sent == listOf("loadout", "craft")) { "the buttons sent $sent" }
         // The first slot of the bag: the real item must be in the hand after a click.
         hover(context, 9)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -503,18 +522,33 @@ class StyleTest : FabricClientGameTest {
         pair(context)
         context.setScreen { null }
         context.waitTicks(3)
-        context.runOnClient<RuntimeException> { Commands.run("menu bagStats inside") }
-        context.input.pressKey { it.keyInventory }
-        context.waitTicks(5)
-        context.takeScreenshot("style-inventory-inside")
-        context.setScreen { null }
-        context.runOnClient<RuntimeException> { Commands.run("menu bagStats reset") }
+        for ((name, command) in listOf("folded" to "bagSide off", "light" to "inventory light")) {
+            context.runOnClient<RuntimeException> { Commands.run("menu $command") }
+            context.input.pressKey { it.keyInventory }
+            context.waitTicks(5)
+            context.shot("style-inventory-$name")
+            context.setScreen { null }
+        }
+        listOf("bagSide", "inventory").forEach { name ->
+            context.runOnClient<RuntimeException> { Commands.run("menu $name reset") }
+        }
         context.runOnClient<RuntimeException> { Commands.run("menu craft on") }
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)
-        context.takeScreenshot("style-inventory-craft")
+        context.shot("style-inventory-craft")
         context.setScreen { null }
         context.runOnClient<RuntimeException> { Commands.run("menu craft reset") }
+        // In a fight there is nothing to click by mistake.
+        sent.clear()
+        fake.sidebar(" §7⏣ §cKuudra's Hollow §8(T1)", "Purse: §61,204,551")
+        context.waitTicks(5)
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        hover(context, 9, right = 8.0, down = 98.0)
+        context.shot("style-inventory-fight")
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(sent.isEmpty()) { "a button in a fight sent $sent" }
     }
 
     private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) =

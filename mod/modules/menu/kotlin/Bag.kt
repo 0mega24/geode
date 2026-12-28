@@ -5,9 +5,10 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Icons
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SidebarLine
+import dev.omega24.geode.game.State
 import dev.omega24.geode.game.Stats
-import dev.omega24.geode.game.Warps
 import dev.omega24.geode.game.Worn
+import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
@@ -32,137 +33,113 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
-import kotlin.math.roundToInt
 
-/**
- * The warps and your buttons. Below the slots stand a row of warps and then the buttons with their names. With a [side]
- * the buttons are lines there, and everything else is a picture in the free room beside you.
- */
-class Extras(style: Style, val side: Boolean, private val hasRoom: Boolean, stats: Int) {
-    /** A picture that sends a command. [x] and [y] count from the corner of the slots of the game. */
-    class Pin(val stack: ItemStack, title: String, val command: String, val x: Int, val y: Int) {
+/** Your loadouts where the crafting grid was, and your buttons in a strip of their own below the slots. */
+class Extras(style: Style) {
+    /** A button with a picture. [x] and [y] count from the corner of the slots of the game. */
+    class Link(
+        val name: String,
+        val stack: ItemStack,
+        val x: Int,
+        val y: Int,
+        val isWorn: Boolean,
+        val run: () -> Unit,
+    ) {
         val picture = ItemPicture()
-        val name: Component = Component.literal(title)
+        val title: Component = Component.literal(name)
     }
 
-    /** A button with a name. [y] counts as for a [Pin]. */
-    class Link(val name: String, val command: String, val x: Int, val y: Int, val width: Int) {
-        val picture = ItemPicture()
-        val stack = Icons.of(command)
+    private val room = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
+    private val buttons = if (style.hasQuick()) pairs(style.buttons()) else emptyList()
+    private val lines = buttons.chunked(LINE).take((room - STRIP + 18) / 18)
+    val links = lines.flatMapIndexed { line, all ->
+        // A few stand further apart, so the strip is always full.
+        val step = if (all.size == LINE) 18f else 144f / maxOf(1, all.size - 1)
+        all.mapIndexed { i, (name, command) ->
+            val x = 8 + if (all.size > LINE / 2) (i * step).toInt() else i * 20
+            Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
+        }
     }
+    val strip = if (lines.isEmpty()) 0 else STRIP + (lines.size - 1) * 18
+    val height = Bag.SLOTS + if (strip == 0) 0 else TOP - Bag.SLOTS + strip
+    val sets = if (style.hasCraft() || !style.hasQuick() || !style.hasQuickSets()) emptyList() else sets(style)
 
-    private val game = Minecraft.getInstance()
-    private val warps = style
-        .warps()
-        .split(',')
-        .mapNotNull { word -> Warps.entries.firstOrNull { it.word == word.trim() } }
-    private val room = game.window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
-    private val buttons = pairs(style.buttons())
-    val pins: List<Pin>
-    val links: List<Link>
-    val height: Int
-
-    init {
-        val row = if (room < ROW) emptyList() else warps.take(9)
-        if (side) {
-            val y = 7 + stats
-            val lines = buttons.take((Bag.SLOTS - 7 - y + GAP) / (HEIGHT + GAP))
-            links = lines.mapIndexed { i, (name, command) ->
-                Link(name, command, Bag.SIDE, y + i * (HEIGHT + GAP), Bag.SIDE_WIDTH)
+    private fun sets(style: Style): List<Link> {
+        val all = style.outfits.cards
+            .sortedBy { !style.pins.isPinned(Outfits.LOADOUTS, it.number) }
+            .take(SETS)
+            .map { card ->
+                val name = style.pins.name(Outfits.LOADOUTS, card.number) ?: card.stack.plainName
+                Triple(name, card.stack, card)
             }
-            val rest = buttons.drop(lines.size)
-            pins = if (hasRoom) {
-                free(warps.map(::pin) + rest.map(::pin), 8)
-            } else {
-                row.mapIndexed { i, warp -> pin(warp)(8 + i * 18, Bag.SLOTS + 1) }
-            }
-            height = Bag.SLOTS + if (hasRoom || row.isEmpty()) 0 else ROW
-        } else {
-            val small = if (hasRoom) free(buttons.map(::pin), Bag.FREE_Y) else emptyList()
-            pins = row.mapIndexed { i, warp -> pin(warp)(8 + i * 18, Bag.SLOTS + 1) } + small
-            val top = Bag.SLOTS + if (row.isEmpty()) 0 else ROW
-            val rest = buttons.drop(small.size)
-            val cells = flow(rest.map { game.font.width(it.first) + 8 }, 162, GAP)
-            val most = (room - (top - Bag.SLOTS)) / (HEIGHT + GAP)
-            links = rest
-                .zip(cells) { (name, command), cell ->
-                    Link(name, command, 7 + cell.x, top + cell.line * (HEIGHT + GAP), cell.width)
-                }.filter { (it.y - top) / (HEIGHT + GAP) < most }
-            height = links.lastOrNull()?.let { it.y + HEIGHT + GAP + 5 } ?: top
+        // Their names are known once you had the menu open.
+        if (all.isEmpty()) return listOf(set("Loadouts", Icons.of(OPEN), 0, false) { Chats.send(OPEN) })
+        return all.mapIndexed { i, (name, stack, card) ->
+            // One press is one command; the click in the menu is yours, and the menu shows where.
+            set(name, stack, i, card.isWorn) { if (Chats.send(OPEN)) style.outfits.wanted = card.number }
         }
     }
 
-    private fun pin(warp: Warps) = { x: Int, y: Int ->
-        Pin(ItemStack(warp.icon()), "Warp to ${warp.title}", "/warp ${warp.word}", x, y)
-    }
+    private fun set(name: String, stack: ItemStack, line: Int, isWorn: Boolean, run: () -> Unit) =
+        Link(name, stack, Bag.FREE, 7 + line * 18, isWorn, run)
 
-    private fun pin(button: Pair<String, String>) = { x: Int, y: Int ->
-        Pin(Icons.of(button.second), button.first, button.second, x, y)
-    }
-
-    /** As many as fit where the crafting grid was. */
-    private fun free(all: List<(Int, Int) -> Pin>, top: Int) =
-        all.take((80 - top) / 18 * 4).mapIndexed { i, pin -> pin(Bag.FREE + i % 4 * 18, top + i / 4 * 18) }
-
-    private companion object {
-        const val HEIGHT = 16
-        const val GAP = 2
-        const val ROW = 23
+    companion object {
+        const val TOP = Bag.SLOTS + 4
+        private const val STRIP = 24
+        private const val LINE = 9
+        private const val SETS = 4
+        private const val OPEN = "/loadout"
     }
 }
 
-/** What stands beside your items: your stats, your pet and the [Extras]. */
-class Column private constructor(style: Style, val isBeside: Boolean) {
-    private val game = Minecraft.getInstance()
-    val small = game.window.guiScale.let { (it * SMALL).roundToInt().coerceAtLeast(1) / it.toFloat() }
-    val stats = if (!isBeside && style.hasCraft()) null else stats(if (isBeside) MOST else FEW)
-    val pet = if (isBeside) Cards.shortPet(Stats.tab).takeIf { it.isNotEmpty() }?.let(::rows) else null
-    val hasGrid = style.hasCraft() || (!isBeside && stats == null)
-    val purse = Stats.sidebar
-        .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
-        ?.let { "§6${it.value} coins" }
-        .orEmpty()
-    val extras = Extras(style, isBeside, !hasGrid, listOfNotNull(stats, pet).sumOf { high(it) + 3 })
+/** Your stats and your pet beside the slots. It is as wide as its longest line, so no text can lie on another one. */
+class Column private constructor(rows: List<Row>, private val petRows: List<Row>) {
+    val width = Rows.wish(rows + petRows).coerceIn(LEAST, MOST)
+    val pet = petRows.takeIf { it.isNotEmpty() }?.let { Rows(it, width) }
 
-    /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
-    private fun stats(most: Int) = Stats.tab
-        .section("Stats")
-        ?.lines
-        ?.take(most)
-        ?.map(Row::of)
-        ?.let(::rows)
-
-    private fun rows(rows: List<Row>) =
-        Rows(rows, ((if (isBeside) Bag.SIDE_WIDTH else Bag.FREE_WIDTH) / small).toInt())
-
-    fun high(rows: Rows) = (rows.height * small).roundToInt()
+    /** As many as there is room for. */
+    val stats = Rows(rows.take((ROOM - (pet?.let { it.height + 8 } ?: 0)) / Row.LINE), width)
 
     companion object {
-        private const val SMALL = 0.67f
-        private const val MOST = 7
-        private const val FEW = 4
+        private const val LEAST = 84
+        private const val MOST = 140
+        private const val ROOM = Bag.SLOTS - 16
 
-        /** The picture of the game has no room beside it. */
-        fun of(style: Style, isLight: Boolean) = Column(style, !isLight && style.bagStats() == "beside")
+        /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
+        fun read(): Column? {
+            val stats = Stats.tab
+                .section("Stats")
+                ?.lines
+                .orEmpty()
+                .map(Row::of)
+            val pet = Cards.shortPet(Stats.tab)
+            return if (stats.isEmpty() && pet.isEmpty()) null else Column(stats, pet)
+        }
     }
 }
 
 /**
  * The inventory of the game with every slot in its place. Your equipment stands at the other side of you, your stats
- * and your pet where the crafting grid was. [isLight] is the picture of the game.
+ * and your pet in a side bar that folds away; then it is as wide as in the game. [isLight] is the picture of the game.
  */
 class Bag(
     private val style: Style,
     private val isLight: Boolean,
     private val player: LocalPlayer,
     private val clicks: Clicks = Clicks(),
-    private val column: Column = Column.of(style, isLight),
+    private val all: Column? = Column.read(),
+    private val column: Column? = all?.takeIf { style.bagSide.value },
+    private val extras: Extras = Extras(style),
 ) : AbstractContainerScreen<InventoryMenu>(
         player.inventoryMenu,
         player.inventory,
         Component.translatable("container.crafting"),
-        if (column.isBeside) SIDE + SIDE_WIDTH + 7 else 176,
-        column.extras.height + if (isLight) 0 else HEAD,
+        when {
+            column != null -> SIDE + column.width + 7
+            isLight && all != null -> 176 + 2 + FOLD
+            else -> 176
+        },
+        extras.height + if (isLight) 0 else HEAD,
     ),
     Clickable by clicks,
     OwnSlots {
@@ -171,8 +148,13 @@ class Bag(
     private val worn = List(4) { ItemPicture() }
     private val head = if (isLight) 0 else HEAD
     private val top get() = topPos + head
-    private val extras = column.extras
-    private val hidden = if (column.hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
+    private val hasGrid = style.hasCraft()
+    private val purse = Stats.sidebar
+        .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
+        ?.let { "§6${it.value} coins" }
+        .orEmpty()
+    private val headline = Rows(listOf(Row("§fInventory", purse)), imageWidth - 16 - if (all == null) 0 else FOLD + 3)
+    private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
 
     override fun init() {
         super.init()
@@ -198,8 +180,9 @@ class Bag(
             canvas.at(leftPos.toFloat(), top.toFloat()) {
                 if (isLight) canvas.vanilla() else canvas.dark()
                 canvas.equipment()
-                canvas.stats()
-                canvas.pins()
+                canvas.sets()
+                canvas.strip()
+                column?.let { canvas.stats(it) }
             }
             InventoryScreen.extractEntityInInventoryFollowsMouse(
                 graphics,
@@ -213,7 +196,8 @@ class Bag(
                 mouseY.toFloat(),
                 player,
             )
-            canvas.buttons()
+            for (i in 0 until 4) spot(leftPos + EQUIPMENT, top + 8 + i * 18, 16, 16) { Chats.send("/equipment") }
+            if (all != null) canvas.fold()
             with(side) { canvas.draw(leftPos, topPos, hoveredSlot?.item) }
         }
     }
@@ -232,29 +216,26 @@ class Bag(
     )
 
     private fun Canvas.vanilla() {
-        picture(0, 0, 0, 0, imageWidth, SLOTS - 4)
-        // An empty part of the same picture, as often as it takes, and then its lower edge.
-        for (y in SLOTS - 4 until imageHeight - 4 step 4) picture(0, y, 0, 79, imageWidth, 4)
-        picture(0, imageHeight - 4, 0, SLOTS - 4, imageWidth, 4)
-        for (pin in extras.pins) picture(pin.x - 1, pin.y - 1, 7, 83, 18, 18)
+        picture(0, 0, 0, 0, 176, SLOTS)
+        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Theme.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
-        if (column.hasGrid) return
+        if (hasGrid) return
         // An empty part of the same picture covers the grid, so it fits any resource pack.
         for (y in 0 until 4) for (x in 0 until 2) picture(97 + x * 36, 7 + y * 17, 98, 62, 36, 17)
     }
 
     private fun Canvas.head() {
-        back(imageWidth, imageHeight)
-        text("Inventory", 8, 7)
-        textRight(Theme.paint(column.purse), imageWidth - 8, 7)
-        if (column.isBeside) fill(SIDE - 5, HEAD + 7, 1, imageHeight - HEAD - 14, Theme.cardEdge)
+        back(imageWidth, HEAD + SLOTS)
+        headline.draw(this, 8, 7)
+        if (column != null) fill(SIDE - 6, HEAD + 7, 1, SLOTS - 14, Theme.cardEdge)
     }
 
     private fun Canvas.dark() {
         at(25f, 7f) { tile(51, 72, Theme.meter, Theme.cardEdge, cut = 1) }
-        for (slot in menu.slots) if (slot.x >= 0) cell(slot.x, slot.y - head)
+        // What you hold in a fight stands out from what you only carry.
+        at(5f, HOTBAR - 3f) { tile(166, 22, Theme.selected, Theme.cardEdge) }
+        for (slot in menu.slots) if (slot.x >= 0 && slot.y - head != HOTBAR) cell(slot.x, slot.y - head)
         for (i in 0 until 4) cell(EQUIPMENT, 8 + i * 18)
-        for (pin in extras.pins) cell(pin.x, pin.y)
     }
 
     private fun Canvas.equipment() {
@@ -270,52 +251,63 @@ class Bag(
     }
 
     /** Your stats, and below them your pet; each opens its own menu. */
-    private fun Canvas.stats() {
-        val (x, width) = if (column.isBeside) SIDE to SIDE_WIDTH else FREE to FREE_WIDTH
-        val stats = column.stats ?: return
-        val height = column.high(stats)
-        // The colours of the text need the dark, also on the picture of the game.
-        if (isLight) at(x - 2f, 7f) { tile(width + 2, height + 2, BLACK, cut = 1) }
-        if (over(leftPos + x, top + 7, width, height)) spot(x - 2, 6, width + 4, height + 2, Theme.selected)
-        at(x.toFloat(), 8f, column.small) { stats.draw(this, 0, 0) }
-        spot(leftPos + x, top + 7, width, height) { Chats.send("/stats") }
+    private fun Canvas.stats(column: Column) {
+        val stats = column.stats
+        // Without a headline the button to fold it stands above them.
+        val from = if (isLight) FOLD + 5 else 9
+        block(stats, from, column.width, "/stats")
         val pet = column.pet ?: return
-        val y = 8 + height + 2
-        if (over(leftPos + x, top + y, width, column.high(pet))) {
-            spot(x - 2, y - 2, width + 4, column.high(pet) + 2, Theme.selected)
-        }
-        at(x.toFloat(), y.toFloat(), column.small) { pet.draw(this, 0, 0) }
-        spot(leftPos + x, top + y, width, column.high(pet)) { Chats.send("/pets") }
+        val y = SLOTS - 6 - pet.height
+        fill(SIDE, y - 5, column.width, 1, Theme.cardEdge)
+        block(pet, y, column.width, "/pets")
     }
 
-    private fun Canvas.pins() {
-        for (pin in extras.pins) {
-            val isOver = over(leftPos + pin.x, top + pin.y, 16, 16)
-            pin.picture.draw(graphics, pin.stack, pin.x, pin.y)
-            if (isOver) {
-                shine(pin.x, pin.y)
-                graphics.setTooltipForNextFrame(font, pin.name, mouseX, mouseY)
-            }
-            spot(leftPos + pin.x, top + pin.y, 16, 16) { Chats.send(pin.command) }
+    private fun Canvas.block(rows: Rows, y: Int, width: Int, command: String) {
+        if (rows.height == 0) return
+        if (over(leftPos + SIDE, top + y, width, rows.height)) {
+            spot(SIDE - 3, y - 3, width + 6, rows.height + 3, Theme.selected)
+        }
+        rows.draw(this, SIDE, y)
+        spot(leftPos + SIDE, top + y, width, rows.height) { Chats.send(command) }
+    }
+
+    /** Only with empty hands: the game would throw the item on the mouse away when the screen changes. */
+    private fun Canvas.fold() {
+        val (x, y) = leftPos + imageWidth - FOLD - 5 to topPos + 4
+        val at = if (isLight && column == null) x + 5 else x
+        button(if (column == null) ">" else "<", at, y, FOLD, FOLD) {
+            if (!menu.carried.isEmpty) return@button
+            style.bagSide.value = column == null
+            minecraft.gui.setScreen(Bag(style, isLight, player))
         }
     }
 
-    private fun Canvas.buttons() {
-        for (i in 0 until 4) spot(leftPos + EQUIPMENT, top + 8 + i * 18, 16, 16) { Chats.send("/equipment") }
-        for (link in extras.links) {
-            val (x, y) = leftPos + link.x to top + link.y
-            if (column.isBeside) {
-                at(x.toFloat(), y.toFloat()) {
-                    row(link.width, 16, over(x, y, link.width, 16))
-                    at(2f, 2f, 0.75f) { link.picture.draw(graphics, link.stack, 0, 0) }
-                    text(link.name, 18, 4)
-                }
-                spot(x, y, link.width, 16) { Chats.send(link.command) }
-            } else {
+    private fun Canvas.sets() {
+        for (set in extras.sets) {
+            val isOver = over(leftPos + set.x, top + set.y, FREE_WIDTH, 17)
+            at(set.x.toFloat(), set.y.toFloat()) {
                 // The letters are light, so they need something dark behind them.
-                if (isLight) fill(x + 1, y + 1, link.width - 2, 14, BLACK)
-                button(link.name, x, y, link.width, 16) { Chats.send(link.command) }
+                if (isLight) fill(1, 1, FREE_WIDTH - 2, 15, Theme.panel or BLACK)
+                row(FREE_WIDTH, 17, isOver, State.CHOSEN.takeIf { set.isWorn })
+                at(2f, 2.5f, 0.75f) { set.picture.draw(graphics, set.stack, 0, 0) }
+                fitted(set.name, 17, 5, FREE_WIDTH - 19, if (isOver || set.isWorn) Theme.text else Theme.quiet)
             }
+            if (isOver) graphics.setTooltipForNextFrame(font, set.title, mouseX, mouseY)
+            spot(leftPos + set.x, top + set.y, FREE_WIDTH, 17, set.run)
+        }
+    }
+
+    private fun Canvas.strip() {
+        if (extras.strip == 0) return
+        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Theme.panel) }
+        for (link in extras.links) {
+            val isOver = over(leftPos + link.x, top + link.y, 16, 16)
+            link.picture.draw(graphics, link.stack, link.x, link.y)
+            if (isOver) {
+                light(link.x, link.y)
+                graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
+            }
+            spot(leftPos + link.x, top + link.y, 16, 16, link.run)
         }
     }
 
@@ -326,7 +318,7 @@ class Bag(
     }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        if (column.hasGrid) graphics.text(font, title, 97, 8 + head, if (isLight) LABEL else Theme.text, !isLight)
+        if (hasGrid) graphics.text(font, title, 97, 8 + head, if (isLight) LABEL else Theme.text, !isLight)
     }
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
@@ -345,14 +337,14 @@ class Bag(
         /** The headline above them. */
         const val HEAD = 14
 
-        /** The room where the crafting grid was, and below the four stats that stand there. */
+        /** The room where the crafting grid was. */
         const val FREE = 98
-        const val FREE_Y = 44
         const val FREE_WIDTH = 72
 
         /** The column beside the slots. */
-        const val SIDE = 184
-        const val SIDE_WIDTH = 86
+        const val SIDE = 183
+        private const val FOLD = 11
+        private const val HOTBAR = 142
         private const val AWAY = -1000
         private const val EQUIPMENT = 77
         private const val OFF_HAND = 45

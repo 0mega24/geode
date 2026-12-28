@@ -38,7 +38,7 @@ class StorageTest : FabricClientGameTest {
 
             fake.menu("Storage", overview())
             context.waitTicks(3)
-            context.takeScreenshot("storage-new")
+            context.shot("storage-new")
             check(context.on { Stock.shelves.size } == 22) { "not all pages of the storage menu are known" }
 
             for (page in 1..9) fake.menu("Ender Chest ($page/9)", page(page))
@@ -52,7 +52,7 @@ class StorageTest : FabricClientGameTest {
 
             fake.menu("Ender Chest (2/9)", page(2))
             context.waitTicks(3)
-            context.takeScreenshot("storage-page")
+            context.shot("storage-page")
             speed(context, "STORAGE", 1.0)
             // The first item of the page goes into the first free slot of the inventory, as in any other menu.
             val moved = context.on { slot(9).item.copy() }
@@ -71,7 +71,7 @@ class StorageTest : FabricClientGameTest {
             // The open page also takes clicks where it stands small, in the grid.
             for (isTaken in listOf(true, false)) {
                 context.at(116, 63)
-                if (isTaken) context.takeScreenshot("storage-grid")
+                if (isTaken) context.shot("storage-grid")
                 context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
                 context.waitTicks(3)
                 val held = context.on { game ->
@@ -98,7 +98,7 @@ class StorageTest : FabricClientGameTest {
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.input.typeChars("ruby")
             context.waitTicks(3)
-            context.takeScreenshot("storage-search")
+            context.shot("storage-search")
             context.input.pressKey(InputConstants.KEY_ESCAPE)
             context.waitTicks(3)
             check(context.on { it.gui.screen() == null }) { "escape did not close the storage" }
@@ -107,14 +107,14 @@ class StorageTest : FabricClientGameTest {
 
             context.runOnClient<RuntimeException> { Chats.tell(Commands.run("find 3*160+1.2k")) }
             context.waitTicks(3)
-            context.takeScreenshot("storage-anywhere")
+            context.shot("storage-anywhere")
             context.setScreen { null }
 
             // In full size they do not fit, so they scroll.
             context.runOnClient<RuntimeException> { Commands.run("storage pages full") }
             fake.menu("Large Backpack (Slot #13)", page(22).filterKeys { it < 36 }, 4)
             context.waitTicks(3)
-            context.takeScreenshot("storage-full")
+            context.shot("storage-full")
             context.runOnClient<RuntimeException> { Commands.run("storage pages fit") }
             context.setScreen { null }
 
@@ -134,6 +134,7 @@ class StorageTest : FabricClientGameTest {
             )
             context.setScreen { null }
             context.runOnClient<RuntimeException> { Modules.set("storage", true) }
+            Fits.checkScreens()
         }
     }
 
@@ -145,7 +146,7 @@ class StorageTest : FabricClientGameTest {
         context.at(right, 19)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
-        context.takeScreenshot("storage-usual")
+        context.shot("storage-usual")
         val placed = context.on { game ->
             (game.gui.screen() as AbstractContainerScreen<*>).menu.slots.count { it.x > -100 }
         }
@@ -171,14 +172,14 @@ class StorageTest : FabricClientGameTest {
         press(480, 55)
         press(480, 55)
         context.at(60, 230)
-        context.takeScreenshot("storage-arrange")
+        context.shot("storage-arrange")
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.at(60, 80)
-        context.takeScreenshot("storage-drag")
+        context.shot("storage-drag")
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(2)
         press(425, 37)
-        context.takeScreenshot("storage-layout")
+        context.shot("storage-layout")
         val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
         check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
         context.setScreen { null }

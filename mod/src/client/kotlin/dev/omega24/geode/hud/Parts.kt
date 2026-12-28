@@ -13,7 +13,7 @@ object Parts {
     /** The edge of a thing in this state; null for those that have another sign. */
     fun color(state: State?) = when (state) {
         State.CLAIM -> Theme.coins
-        State.CHOSEN -> Theme.aqua
+        State.CHOSEN -> Theme.accent
         State.DONE -> Theme.green
         State.NEW -> Theme.aqua
         State.LOCKED, null -> null

@@ -21,7 +21,7 @@ class SettingsScreenTest : FabricClientGameTest {
             context.input.typeChars("/geode")
             context.input.pressKey(InputConstants.KEY_RETURN)
             context.waitForScreen(SettingsScreen::class.java)
-            context.takeScreenshot("settings-hud")
+            context.shot("settings-hud")
             // The switch of the first module of the page.
             context.input.setCursorPos(1200.0, 130.0)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -29,14 +29,15 @@ class SettingsScreenTest : FabricClientGameTest {
             check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
             context.input.typeChars("card")
             context.waitTicks(2)
-            context.takeScreenshot("settings-search")
+            context.shot("settings-search")
             for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
                 context.runOnClient<RuntimeException> { SettingsScreen.page = page }
                 context.setScreen(::SettingsScreen)
                 context.waitTicks(2)
-                context.takeScreenshot("settings-${page.name.lowercase()}")
+                context.shot("settings-${page.name.lowercase()}")
             }
             context.setScreen { null }
+            Fits.checkScreens()
         }
 
         fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }

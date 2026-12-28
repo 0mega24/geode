@@ -62,10 +62,10 @@ class RecipesTest : FabricClientGameTest {
             // The first slot of the hotbar.
             context.input.setCursorPos(1000.0, 975.0)
             context.waitTicks(2)
-            context.takeScreenshot("recipes-list")
+            context.shot("recipes-list")
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
-            context.takeScreenshot("recipes-crafting")
+            context.shot("recipes-crafting")
             context.setScreen { null }
             for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
                 val opened = context.computeOnClient<Boolean, RuntimeException> {
@@ -73,7 +73,7 @@ class RecipesTest : FabricClientGameTest {
                 }
                 check(opened) { "no uses of $id" }
                 context.waitTicks(3)
-                context.takeScreenshot("recipes-uses-${id.lowercase().replace(';', '-')}")
+                context.shot("recipes-uses-${id.lowercase().replace(';', '-')}")
                 context.setScreen { null }
             }
             minion(context, fake, world)
@@ -82,6 +82,7 @@ class RecipesTest : FabricClientGameTest {
             context.waitTicks(5)
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
             context.runOnClient<RuntimeException> { Commands.run("recipes on") }
+            Fits.checkScreens()
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
@@ -108,7 +109,7 @@ class RecipesTest : FabricClientGameTest {
         }
         listOf("rates unit raw", "rates view both", "tooltips museum on").forEach(::run)
         context.waitTicks(25)
-        context.takeScreenshot("rates-raw")
+        context.shot("rates-raw")
         val timer = run("timer")
         check("Commission Bonus" in timer && "Open today: §fFetchur" in timer) { timer }
         check("Dwarven Village" in run("times")) { run("times") }
@@ -176,7 +177,7 @@ class RecipesTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { Stock.changed.send(Unit) }
         context.waitTicks(25)
         check("ready §fCow Minion X §8upgrade" in run("timer")) { run("timer") }
-        context.takeScreenshot("minion-upgrade")
+        context.shot("minion-upgrade")
         // Gone from its place.
         world.server.runCommand("kill @e[type=armor_stand]")
         context.waitTicks(30)

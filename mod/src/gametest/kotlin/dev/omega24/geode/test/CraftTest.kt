@@ -41,17 +41,17 @@ class CraftTest : FabricClientGameTest {
 
             // Two swords take 64 eyes: 40 in the sack, 8 in the ender chest, 20 in a chest on the island.
             run(context, "craft 2 Aspect of the End")
-            context.takeScreenshot("craft")
+            context.shot("craft")
             check(context.on { Owned.count("ENCHANTED_EYE_OF_ENDER") } == 68L) {
                 "eyes: ${Owned.places("ENCHANTED_EYE_OF_ENDER").map { "${it.name} ${it.count}" }}"
             }
             context.click(440, 249)
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
-            context.takeScreenshot("craft-goal")
+            context.shot("craft-goal")
             context.setScreen { null }
 
             run(context, "pull")
-            context.takeScreenshot("pull")
+            context.shot("pull")
             sent.clear()
             context.click(180, 137)
             check(sent == listOf("gfs ENCHANTED_EYE_OF_ENDER 40")) { "a click on the first item sent $sent" }
@@ -61,7 +61,7 @@ class CraftTest : FabricClientGameTest {
             check(Sacks.count("ENCHANTED_EYE_OF_ENDER") == 16L) { "${Sacks.count("ENCHANTED_EYE_OF_ENDER")} are left" }
             context.setScreen { null }
             context.waitTicks(5)
-            context.takeScreenshot("sacks-hud")
+            context.shot("sacks-hud")
 
             // The key works on any item that you point at.
             context.input.pressKey { it.keyInventory }
@@ -70,14 +70,15 @@ class CraftTest : FabricClientGameTest {
             context.waitTicks(2)
             context.input.pressKey(InputConstants.KEY_C)
             context.waitTicks(5)
-            context.takeScreenshot("craft-key")
+            context.shot("craft-key")
             context.setScreen { null }
             if (System.getProperty("geode.neu") != null) {
                 run(context, "craft 3 Large Gemstone Sack")
-                context.takeScreenshot("craft-deep")
+                context.shot("craft-deep")
                 context.setScreen { null }
             }
             run(context, "goals remove Aspect of the End")
+            Fits.checkScreens()
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)

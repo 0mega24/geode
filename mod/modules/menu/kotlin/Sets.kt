@@ -102,7 +102,18 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         override val isWhole get() = true
         override val tip get() = pointed?.takeIf { style.hasTips() } ?: ItemStack.EMPTY
         override val order get() = (if (kind == Outfits.ARMOR) dolls else lines).map { it.slot }
-        override val width = max(2 * PAD + dollsWidth + linesWidth - GAP, LEAST_CARD)
+        private val title = if (lines.isEmpty() || dolls.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
+        private val right = missing +
+            tabs(
+                style,
+                screen,
+                kind,
+                all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } },
+                hasPins,
+                isShort,
+            )
+        private val used = right.sumOf { screen.font.width(it.text) + 12 }
+        override val width = max(2 * PAD + dollsWidth + linesWidth - GAP, 2 * PAD + screen.font.width(title) + 6 + used)
         override val height = TOP + max(rows * (cardHeight + GAP), minOf(lines.size, fitting) * PITCH) + PAD - GAP
 
         private fun inSight() = dolls + lines.drop(first).take(fitting)
@@ -132,20 +143,9 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         override fun Canvas.draw() {
             pointed = null
             back(width, height)
-            val title = if (lines.isEmpty() || dolls.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
             text(title, PAD, PAD)
             inSight().forEach { card -> if (card.doll == null) line(card) else model(card) }
             val left = PAD + font.width(title) + 6
-            val right =
-                missing +
-                    tabs(
-                        style,
-                        screen,
-                        kind,
-                        all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } },
-                        hasPins,
-                        isShort,
-                    )
             tabs(screen, width - PAD, right)
             val note =
                 pointed?.hoverName?.string
@@ -153,7 +153,6 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
                         (if (kind == Outfits.ARMOR) "equipment" else "armor") +
                             " seen ${Times.write(it).substringBefore(' ')} ago"
                     }
-            val used = right.sumOf { font.width(it.text) + 12 }
             if (note != null) fitted(note, left, PAD, width - PAD - used - left, Theme.dark)
         }
 
@@ -235,7 +234,6 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val LINE = 146
             private const val ITEMS = LINE - 4 * 17 - 3
             private const val PITCH = 22
-            private const val LEAST_CARD = 220
             private const val FAR = 0x70101014
             private val PAGES = Regex("""^\(\d+/(\d+)\)""")
             val TITLES = mapOf(

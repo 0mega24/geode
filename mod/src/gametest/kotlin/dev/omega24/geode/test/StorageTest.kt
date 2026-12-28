@@ -85,7 +85,7 @@ class StorageTest : FabricClientGameTest {
             sent.clear()
             context.at(40, 70)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(2)
+            waitFor(context) { sent.isNotEmpty() }
             check(sent == listOf("enderchest 1")) { "a click on the first page sent $sent" }
 
             // The next page puts the cursor where it was. The test cannot see where: it holds the real mouse back.

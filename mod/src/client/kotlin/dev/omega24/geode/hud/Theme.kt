@@ -161,6 +161,10 @@ object Theme {
 
     /** Dark letters on a light card are hard to read with one. */
     val hasShadow get() = ARGB.green(text) > 0x7F
+
+    /** [color] as letters that stand out from the card: lighter on a dark one, and as it is on a light one. */
+    fun letters(color: Int) = if (hasShadow) lighter(color) else color
+
     val title get() = titleColor.argb
     val health get() = healthColor.argb
     val defense get() = defenseColor.argb

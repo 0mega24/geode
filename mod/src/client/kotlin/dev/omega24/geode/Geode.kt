@@ -60,7 +60,7 @@ object Geode : ClientModInitializer {
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register { _, level -> Incoming.world.send(level) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, game -> game.execute { Incoming.world.send(null) } }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("geode", "hud")) { graphics, _ ->
-            Hud.draw(graphics)
+            Hud.drawLast(graphics)
             Perf.frame(Minecraft.getInstance())
         }
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("geode", "dim")) { graphics, _ ->

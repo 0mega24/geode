@@ -3,11 +3,16 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Tooltip
+import dev.omega24.geode.game.lore
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
 /** Rarity, levels and tooltips in a menu, and an item that is kept cannot be thrown or sold. */
@@ -48,8 +53,16 @@ class MenuTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Kept.toggleSlot(0) }
             context.takeScreenshot("menu")
             context.runOnClient<RuntimeException> { Kept.toggleSlot(0) }
-            hover(context, 24)
+            pointAt(context, SWORD)
             context.takeScreenshot("menu-tooltip")
+            // Nothing of what Hypixel wrote may be lost when stats share a line.
+            context.runOnClient<RuntimeException> {
+                val lines = SWORD.lore
+                val tip = Tooltip(SWORD, lines.mapTo(mutableListOf()) { Component.literal(it) })
+                Menus.tooltip.send(tip)
+                val shown = tip.lines.joinToString("\n") { it.string }
+                check(lines.all { it in shown } && tip.lines[0].string.contains("Strength")) { shown }
+            }
             context.input.holdShift()
             context.waitTicks(2)
             context.takeScreenshot("menu-tooltip-shift")
@@ -72,6 +85,20 @@ class MenuTest : FabricClientGameTest {
         }
     }
 
+    /** The menu is a list here, so the slots are not where the game puts them. */
+    private fun pointAt(context: ClientGameTestContext, item: ItemStack) {
+        val (x, height) = context.computeOnClient<Pair<Double, Int>, RuntimeException> {
+            it.window.width / 2.0 to it.window.height
+        }
+        for (y in height / 4..height * 3 / 4 step 24) {
+            shown = null
+            context.input.setCursorPos(x, y.toDouble())
+            context.waitTicks(2)
+            if (shown?.hoverName?.string == item.hoverName.string) return
+        }
+        error("no tooltip of ${item.hoverName.string}")
+    }
+
     private fun hover(context: ClientGameTestContext, index: Int) {
         val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
@@ -86,13 +113,25 @@ class MenuTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** The item whose tooltip the game drew last. */
+        @Volatile var shown: ItemStack? = null
+
+        init {
+            ItemTooltipCallback.EVENT.register { stack, _, _, _ -> shown = stack }
+        }
+
         // Items do not exist yet when the test class loads.
         val SWORD by lazy {
             FakeSkyBlock.item(
                 Items.DIAMOND_SWORD,
                 "ASPECT_OF_THE_DRAGON",
                 "§6Aspect of the Dragons",
-                "§7Damage: §c+225",
+                "§7Damage: §c+255 §e(+30)",
+                "§7Strength: §c+182 §e(+30) §9(+40) §d(+12)",
+                "§7Crit Damage: §c+75% §9(+75%)",
+                "§7Attack Speed: §c+5%",
+                "§7Bonus: text that is no stat",
+                "§7Ferocity: §a+33",
                 "",
                 "§9Sharpness VII, Critical VI, Smite II",
                 "§9§d§lChimera V§9, Looting III",

@@ -333,7 +333,21 @@ object Hud {
         scope.onStop { vanilla.forEach { hidden.computeIfPresent(it) { _, n -> if (n == 1) null else n - 1 } } }
     }
 
-    internal fun draw(graphics: GuiGraphicsExtractor) {
+    private var isDrawn = false
+
+    /** With a screen open the game draws its last HUD part after the tooltip, so ours would lie on that. */
+    fun drawUnderTooltip(graphics: GuiGraphicsExtractor) {
+        if (Minecraft.getInstance().level == null) return
+        draw(graphics)
+        isDrawn = true
+    }
+
+    internal fun drawLast(graphics: GuiGraphicsExtractor) {
+        if (!isDrawn) draw(graphics)
+        isDrawn = false
+    }
+
+    private fun draw(graphics: GuiGraphicsExtractor) {
         Incoming.hud.send(graphics)
         val now = System.nanoTime()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)

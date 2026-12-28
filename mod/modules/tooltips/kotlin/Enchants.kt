@@ -20,20 +20,21 @@ class Enchants private constructor(private val data: Data) {
         val steps: List<Int> = emptyList(),
     )
 
-    private val byName = data.enchants.values.associateBy { it.name }
+    private val byName = data.enchants.values.associateBy { it.name.lowercase() }
 
-    /** Null when [line] is anything but a list of enchants. [coded] has `§` colours. */
-    fun color(coded: String): String? {
+    /** Null when [coded] is no list of enchants. It has `§` colours; [top] is the one for the highest level. */
+    fun color(coded: String, top: String? = null): String? {
         val parts = coded.replace(CODE, "").split(", ")
         val out = parts.map { part ->
             val (name, level) = ENCHANT.find(part.trim().removeSuffix(","))?.destructured ?: return null
-            val enchant = byName[name] ?: return null
-            color(enchant, roman(level) ?: return null) + "$name $level"
+            val enchant = byName[name.lowercase()] ?: return null
+            color(enchant, roman(level) ?: return null, top) + "$name $level"
         }
         return out.joinToString("§7, ") + if (coded.trimEnd().endsWith(",")) "§7," else ""
     }
 
-    private fun color(enchant: Enchant, level: Int) = when {
+    private fun color(enchant: Enchant, level: Int, top: String?) = when {
+        level >= enchant.max && top != null -> top
         level >= enchant.max -> if (enchant.kind == "ultimate") "§d§l" else "§6"
         enchant.kind == "ultimate" -> "§d"
         level > enchant.good -> "§5"
@@ -53,7 +54,7 @@ class Enchants private constructor(private val data: Data) {
                 type in enchant.items && id !in has && id !in excluded && !(hasUltimate && enchant.kind == "ultimate")
             }.map { it.value.name }
             // The data does not have the right id for each enchant, but what you can read is on the item.
-            .filter { name -> lore.none { "$name " in it } }
+            .filter { name -> lore.none { it.contains("$name ", ignoreCase = true) } }
             .sorted()
     }
 

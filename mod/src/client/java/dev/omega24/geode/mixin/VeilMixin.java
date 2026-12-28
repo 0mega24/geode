@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class VeilMixin {
     @Inject(method = "submitFire", at = @At("HEAD"), cancellable = true)
     private static void geode$lower(PoseStack pose, SubmitNodeCollector out, TextureAtlasSprite sprite, CallbackInfo info) {
-        float height = Look.INSTANCE.getFire().invoke();
+        float height = Boot.ports.fire();
         if (height <= 0) {
             info.cancel();
             return;
@@ -33,7 +33,7 @@ abstract class VeilMixin {
     @Inject(method = "submitWater", at = @At("HEAD"), cancellable = true)
     private static void geode$clear(
             PlayerRenderState.WaterOverlay water, PoseStack pose, SubmitNodeCollector out, CallbackInfo info) {
-        if (Look.INSTANCE.isClear().invoke()) {
+        if (Boot.ports.clearFluids()) {
             info.cancel();
         }
     }

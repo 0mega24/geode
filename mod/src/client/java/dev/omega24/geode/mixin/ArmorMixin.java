@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import dev.omega24.geode.game.OwnArt;
+import dev.omega24.geode.engine.Boot;
 import java.util.Optional;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceKey;
@@ -20,6 +20,6 @@ abstract class ArmorMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/equipment/Equippable;assetId()Ljava/util/Optional;"))
     private Optional<ResourceKey<EquipmentAsset>> geode$armor(
             Equippable piece, Operation<Optional<ResourceKey<EquipmentAsset>>> get, @Local(argsOnly = true) ItemStack stack) {
-        return OwnArt.INSTANCE.armor(stack, get.call(piece));
+        return Boot.ports.armor(stack, get.call(piece));
     }
 }

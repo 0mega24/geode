@@ -51,6 +51,8 @@ object Routes {
     /** Where most ways start and end: how far each known place is from here on foot. */
     fun distances(from: Vec3): FloatArray? = graph?.let { it.from(it.nearest(from, 1).firstOrNull() ?: return null) }
 
+    fun stop() = worker.shutdown()
+
     internal fun start(scope: Scope) = with(scope) {
         Boards.placeChanged.listen { load(fileOf(it)) }
     }

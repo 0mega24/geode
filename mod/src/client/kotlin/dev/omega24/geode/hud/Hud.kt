@@ -6,7 +6,6 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -288,18 +287,9 @@ object Hud {
 
     internal fun start(settings: Settings) {
         this.settings = settings
-        val vanilla =
-            with(VanillaHudElements::class.java) {
-                fields.filter { it.type == Identifier::class.java }.map { it.get(null) as Identifier }
-            }
-        for (id in vanilla) {
-            HudElementRegistry.replaceElement(id) { old ->
-                { graphics, delta -> if (!covers(id)) old.extractRenderState(graphics, delta) }
-            }
-        }
     }
 
-    private fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
+    fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
         (vanilla in hidden || (vanilla == VanillaHudElements.CROSSHAIR && isCovered()))
 
     /** Whether something of ours takes the middle of the screen. */

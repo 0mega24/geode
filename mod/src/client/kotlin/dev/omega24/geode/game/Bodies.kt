@@ -2,7 +2,7 @@ package dev.omega24.geode.game
 
 import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.log
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey
+import dev.omega24.geode.engine.Ports
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.texture.DynamicTexture
@@ -29,16 +29,15 @@ object Bodies {
             plain.clear()
         }
 
-    private val BODY: RenderStateDataKey<Int> = RenderStateDataKey.create { "geode body" }
     private val plain = HashMap<Identifier, Identifier?>()
 
     fun extract(entity: Entity, state: EntityRenderState) {
         val now = if (Boards.place.inSkyBlock) color(entity) else 0
         // The game uses one state for many mobs.
-        if (now != 0 || state.getData(BODY) != null) state.setData(BODY, now)
+        if (now != 0 || state.getData(Ports.BODY) != null) state.setData(Ports.BODY, now)
     }
 
-    private val EntityRenderState.body get() = getData(BODY) ?: 0
+    private val EntityRenderState.body get() = getData(Ports.BODY) ?: 0
 
     fun color(state: EntityRenderState, tint: Int) = state.body.let { if (it == 0) tint else it }
 

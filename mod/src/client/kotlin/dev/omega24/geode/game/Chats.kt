@@ -7,6 +7,7 @@ import com.mojang.brigadier.tree.CommandNode
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
+import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.mixin.CommandsAccessor
@@ -48,7 +49,7 @@ object Chats {
     private var lastSent = 0L
 
     internal fun start() {
-        ClientReceiveMessageEvents.ALLOW_GAME.register { text, isOverlay ->
+        Relay.of(ClientReceiveMessageEvents.ALLOW_GAME).register { text, isOverlay ->
             if (isOverlay || !Boards.place.inSkyBlock) {
                 last = null
                 true
@@ -60,11 +61,11 @@ object Chats {
                     }.let { !it.isHidden }
             }
         }
-        ClientSendMessageEvents.ALLOW_COMMAND.register { line ->
+        Relay.of(ClientSendMessageEvents.ALLOW_COMMAND).register { line ->
             Command(line).also(commanding::send).isStopped.not()
         }
-        ClientSendMessageEvents.MODIFY_COMMAND.register { line -> rewrite(line) }
-        ClientReceiveMessageEvents.MODIFY_GAME.register { text, isOverlay ->
+        Relay.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
+        Relay.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
             if (Talk.read(message.plain) != null) ChatBox.wrote(message.shown)
             message.shown

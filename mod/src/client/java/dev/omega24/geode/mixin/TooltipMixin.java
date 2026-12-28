@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.TallTooltip;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import org.joml.Vector2i;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TooltipMixin {
     @Inject(method = "positionTooltip(IILorg/joml/Vector2i;II)V", at = @At("TAIL"))
     private void geode$place(int screenWidth, int screenHeight, Vector2i result, int width, int height, CallbackInfo info) {
-        result.y = TallTooltip.INSTANCE.place(screenHeight, height, result.y);
+        result.y = Boot.ports.tooltipTop(screenHeight, height, result.y);
     }
 }

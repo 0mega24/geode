@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.engine.Relay
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 
@@ -16,7 +17,7 @@ object TallTooltip {
     }
 
     internal fun start() =
-        ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+        Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             offset = 0
             ScreenMouseEvents.afterMouseScroll(screen).register { _, _, _, _, wheel, isUsed ->
                 offset += (wheel * STEP).toInt()

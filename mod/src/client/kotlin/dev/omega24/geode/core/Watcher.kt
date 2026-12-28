@@ -25,10 +25,14 @@ class Watcher(private val mainThread: Executor) {
 
     private val watches = CopyOnWriteArrayList<Watch>()
 
+    private val thread =
+        Executors.newSingleThreadScheduledExecutor { Thread(it, "Geode files").apply { isDaemon = true } }
+
     init {
-        val thread = Executors.newSingleThreadScheduledExecutor { Thread(it, "Geode files").apply { isDaemon = true } }
         thread.scheduleWithFixedDelay(::look, 500, 500, TimeUnit.MILLISECONDS)
     }
+
+    fun stop() = thread.shutdownNow()
 
     fun watch(path: Path, changed: () -> Unit) {
         watches += Watch(path, changed)

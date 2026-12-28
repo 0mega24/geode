@@ -4,8 +4,8 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.engine.Relay
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
@@ -31,13 +31,15 @@ object Stats {
         scope.onStop { barOwners-- }
     }
 
-    /** Of Geode, with the commit that it was built from. */
+    /** Of the code that runs, with its commit. New code can come after the game knew the version of the mod. */
     val version: String by lazy {
-        FabricLoader
-            .getInstance()
-            .getModContainer("geode")
-            .orElseThrow()
-            .metadata.version.friendlyString
+        Stats::class.java.getResourceAsStream("/geode-build")!!.use {
+            it
+                .readBytes()
+                .decodeToString()
+                .lines()
+                .first()
+        }
     }
 
     fun start(scope: Scope) {
@@ -73,9 +75,16 @@ object Stats {
             Incoming.tick.listen { if (++ticks % SAVE_TICKS == 0) save() }
             Incoming.world.listen { save() }
         }
-        ClientReceiveMessageEvents.MODIFY_GAME.register { message, overlay ->
+        Relay.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
             if (overlay) actionBar(message) else message
         }
+    }
+
+    /** The server sends it again only when it changes. */
+    var last: Component? = null
+
+    internal fun again(message: Component) {
+        actionBar(message)
     }
 
     fun save() = unknown.save()
@@ -83,6 +92,7 @@ object Stats {
     /** Returns what is left for the vanilla line. */
     private fun actionBar(message: Component): Component {
         if (!Boards.place.inSkyBlock) return message
+        last = message
         val bar = ActionBar.read(message.coded)
         bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
         actionBarChanged.send(bar)

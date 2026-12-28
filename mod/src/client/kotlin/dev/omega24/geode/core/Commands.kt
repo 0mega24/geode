@@ -1,12 +1,5 @@
 package dev.omega24.geode.core
 
-import com.mojang.brigadier.arguments.StringArgumentType
-import dev.omega24.geode.hud.Theme
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
-
 /**
  * `/geode <thing> ...`, in the order of `/gamerule`: the thing first, then what to do with it. Without a value
  * it only tells. Answers may have `§` colours. Words are looked up when you type, so modules can come and go.
@@ -54,27 +47,4 @@ object Commands {
             }
         return all.filter { it.startsWith(typed.last(), ignoreCase = true) }
     }
-
-    private fun answer(source: FabricClientCommandSource, text: String): Int {
-        val isError = text.startsWith("§c")
-        if (isError) source.sendError(Theme.paint(text)) else source.sendFeedback(Theme.paint(text))
-        return if (isError) 0 else 1
-    }
-
-    internal fun register() =
-        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
-            val rest =
-                argument("thing", StringArgumentType.greedyString())
-                    .suggests { _, builder ->
-                        val last = builder.createOffset(builder.start + builder.remaining.lastIndexOf(' ') + 1)
-                        complete(builder.remaining).forEach(last::suggest)
-                        last.buildFuture()
-                    }.executes { answer(it.source, run(StringArgumentType.getString(it, "thing").trim())) }
-            dispatcher.register(
-                literal("geode").then(rest).executes {
-                    open()
-                    1
-                },
-            )
-        }
 }

@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import dev.omega24.geode.game.Bodies;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -16,13 +16,13 @@ abstract class BodyMixin {
             method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getModelTint(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I"))
     private int geode$color(int tint, @Local(argsOnly = true) LivingEntityRenderState state) {
-        return Bodies.INSTANCE.color(state, tint);
+        return Boot.ports.bodyColor(state, tint);
     }
 
     @ModifyExpressionValue(
             method = "getRenderType",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getTextureLocation(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Lnet/minecraft/resources/Identifier;"))
     private Identifier geode$plain(Identifier texture, @Local(argsOnly = true) LivingEntityRenderState state) {
-        return Bodies.INSTANCE.texture(state, texture);
+        return Boot.ports.bodyTexture(state, texture);
     }
 }

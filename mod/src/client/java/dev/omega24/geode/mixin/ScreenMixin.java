@@ -1,9 +1,7 @@
 package dev.omega24.geode.mixin;
 
+import dev.omega24.geode.engine.Boot;
 import com.mojang.blaze3d.platform.Window;
-import dev.omega24.geode.game.Look;
-import dev.omega24.geode.game.Menus;
-import dev.omega24.geode.game.Opening;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,12 +23,12 @@ abstract class ScreenMixin {
 
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
     private @Nullable Screen geode$dress(@Nullable Screen screen) {
-        return Menus.INSTANCE.dress(screen);
+        return Boot.ports.dress(screen);
     }
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void geode$hold(@Nullable Screen screen, CallbackInfo info) {
-        if (Opening.INSTANCE.holds(screen)) {
+        if (Boot.ports.holds(screen)) {
             info.cancel();
         }
     }
@@ -39,7 +37,7 @@ abstract class ScreenMixin {
     @Inject(method = "setScreen", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/Gui;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
     private void geode$scale(@Nullable Screen screen, CallbackInfo info) {
         Window window = this.minecraft.getWindow();
-        int wanted = Look.INSTANCE.guiScale(this.screen, this.minecraft.options.guiScale().get());
+        int wanted = Boot.ports.guiScale(this.screen, this.minecraft.options.guiScale().get());
         int scale = window.calculateScale(wanted, this.minecraft.isEnforceUnicode());
         if (scale != window.getGuiScale()) {
             window.setGuiScale(scale);

@@ -1,7 +1,8 @@
 package dev.omega24.geode.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.engine.Ports;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
@@ -23,9 +24,9 @@ abstract class HandMixin {
             PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot,
             InteractionHand hand, float attack, ItemStack stack, float height, PoseStack pose, SubmitNodeCollector out, int light,
             CallbackInfo info) {
-        Look.Hand look = Look.INSTANCE.getHand();
+        Ports.Hand look = Boot.ports.hand();
         if (look != null && !stack.isEmpty()) {
-            pose.translate(hand == InteractionHand.MAIN_HAND ? look.getX() : -look.getX(), look.getY(), look.getZ());
+            pose.translate(hand == InteractionHand.MAIN_HAND ? look.x() : -look.x(), look.y(), look.z());
         }
     }
 
@@ -36,9 +37,9 @@ abstract class HandMixin {
             PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot,
             InteractionHand hand, float attack, ItemStack stack, float height, PoseStack pose, SubmitNodeCollector out, int light,
             CallbackInfo info) {
-        Look.Hand look = Look.INSTANCE.getHand();
+        Ports.Hand look = Boot.ports.hand();
         if (look != null) {
-            pose.scale(look.getSize(), look.getSize(), look.getSize());
+            pose.scale(look.size(), look.size(), look.size());
         }
     }
 }

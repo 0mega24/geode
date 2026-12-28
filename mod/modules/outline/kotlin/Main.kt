@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
@@ -26,7 +27,7 @@ class Main : Module() {
         fun set(color: String, width: Int) {
             // The area of a tool has its own line; one around a single block would cut it up again.
             val line = if (reached.isEmpty()) Theme.named(color) ?: Theme.pink else 0
-            Look.outline = Look.Outline(line, width.toFloat())
+            Look.outline = Ports.Outline(line, width.toFloat())
         }
         lateinit var refresh: () -> Unit
         val color by setting("color", "Colour", "pink", Kind.Choice(Theme.names)) { refresh() }

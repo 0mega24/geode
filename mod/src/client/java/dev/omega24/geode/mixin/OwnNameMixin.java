@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +13,6 @@ abstract class OwnNameMixin {
     @ModifyReturnValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;D)Z", at = @At("RETURN"))
     private boolean geode$own(boolean shown, LivingEntity entity, double distance) {
         Minecraft game = Minecraft.getInstance();
-        return shown || entity == game.player && Look.INSTANCE.getHasOwnName() && !game.options.getCameraType().isFirstPerson();
+        return shown || entity == game.player && Boot.ports.showsOwnName() && !game.options.getCameraType().isFirstPerson();
     }
 }

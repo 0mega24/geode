@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.omega24.geode.game.ItemLooks;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ItemStackMixin {
     @ModifyReturnValue(method = "getStyledHoverName", at = @At("RETURN"))
     private Component geode$name(Component name) {
-        return ItemLooks.INSTANCE.name((ItemStack) (Object) this, name);
+        return Boot.ports.itemName((ItemStack) (Object) this, name);
     }
 
     @ModifyReturnValue(method = "hasFoil", at = @At("RETURN"))
     private boolean geode$glint(boolean glint) {
-        return ItemLooks.INSTANCE.glint((ItemStack) (Object) this, glint);
+        return Boot.ports.glint((ItemStack) (Object) this, glint);
     }
 }

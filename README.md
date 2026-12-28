@@ -97,6 +97,9 @@ drop one in a running game: no restart, no relog.
 Drop a jar in `<game folder>/geode/modules` and it starts. Take it out and it is gone. A module that
 throws is stopped by itself; the rest of the game goes on.
 
+The core can be swapped too: `make live` puts a new build into the open game in less than a second, menu open or not.
+Only a new mixin, a new picture or another Minecraft needs a restart. Code that does not start gives way to the old one.
+
 Settings are one JSON file, `config/geode/settings.json`. Save it in your editor and the running game
 follows.
 
@@ -110,6 +113,7 @@ make run          # the game with the dev build
 make modules      # rebuild the modules; a running `make run` picks them up
 make instance     # a Prism Launcher instance "Geode" with all pinned mods
 make install      # put the jar in it
+make live         # new code into the open game of that instance, no restart
 ```
 
 `make` lists the rest.

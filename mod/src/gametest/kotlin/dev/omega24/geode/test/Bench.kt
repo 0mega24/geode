@@ -16,7 +16,12 @@ import kotlin.io.path.writeText
  */
 class Bench : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        val name = System.getProperty("geode.bench") ?: return
+        val name = System.getProperty("geode.bench")
+        if (name == null) {
+            // Some mod of the pack greets a new player with a screen, and a test must end at the title.
+            context.setScreen { null }
+            return
+        }
         val startSeconds = ManagementFactory.getRuntimeMXBean().uptime / 1000.0
         if (System.getProperty("geode.start") != null) {
             println("START %.2f".format(startSeconds))

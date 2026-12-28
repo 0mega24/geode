@@ -113,7 +113,7 @@ object ChatBox {
         }
 
     // Our short form of a line does not always look like one of a person any more.
-    private val said = ArrayDeque<Component>()
+    internal val said = ArrayDeque<Component>()
 
     /** Notes that a person wrote [line]. */
     fun wrote(line: Component) {

@@ -6,6 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
@@ -44,7 +45,7 @@ import java.util.Optional
  * Puts the SkyBlock items and recipes in REI. REI itself finds this class, so the game also runs without REI.
  * While there is no item data, REI stays as it is.
  */
-class ReiPlugin : REIClientPlugin {
+class ReiPlugin(scope: Scope) : REIClientPlugin {
     private val catalog get() = SkyItems.catalog
     private val categories = Recipe.Kind.entries.map(::RecipeCategory)
 
@@ -59,14 +60,14 @@ class ReiPlugin : REIClientPlugin {
                 ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())?.value as? ItemStack
             }
         }
-        ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+        Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             if (screen is AbstractContainerScreen<*>) {
                 ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !looksUp(screen, event) }
             }
             if (screen !is DisplayScreen) return@register
             ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !Menus.press(event, null) }
         }
-        SkyItems.changed.listen(Scope("rei") { log.error("REI did not take the items", it) }) {
+        SkyItems.changed.listen(scope) {
             // Before you join a world there is nothing to fill; REI starts by itself then.
             if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
         }

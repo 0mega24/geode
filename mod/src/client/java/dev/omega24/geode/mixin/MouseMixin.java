@@ -1,13 +1,10 @@
 package dev.omega24.geode.mixin;
 
+import dev.omega24.geode.engine.Boot;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
-import dev.omega24.geode.game.Incoming;
-import dev.omega24.geode.game.Look;
-import dev.omega24.geode.game.Menus;
-import dev.omega24.geode.game.Press;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -30,22 +27,22 @@ abstract class MouseMixin {
     private void geode$press(long handle, MouseButtonInfo button, int action, Operation<Void> vanilla) {
         if (action != 1) {
             vanilla.call(handle, button, action);
-            Incoming.INSTANCE.up(button);
+            Boot.ports.up(button);
             return;
         }
-        Press.INSTANCE.begin();
+        Boot.ports.press(true);
         try {
-            if (!Incoming.INSTANCE.down(button)) {
+            if (!Boot.ports.down(button)) {
                 vanilla.call(handle, button, action);
             }
         } finally {
-            Press.INSTANCE.end();
+            Boot.ports.press(false);
         }
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void geode$wheel(long handle, double x, double y, CallbackInfo info) {
-        if (this.minecraft.gui.screen() == null && Look.INSTANCE.getWheel().invoke(y)) {
+        if (this.minecraft.gui.screen() == null && Boot.ports.wheel(y)) {
             info.cancel();
         }
     }
@@ -53,7 +50,7 @@ abstract class MouseMixin {
     /** The game puts the cursor in the middle for each new screen, also when one page of the storage follows another. */
     @WrapOperation(method = "releaseMouse", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/InputConstants;releaseMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
     private void geode$cursor(Window window, double x, double y, Operation<Void> release) {
-        double[] kept = Menus.INSTANCE.keptCursor();
+        double[] kept = Boot.ports.keptCursor();
         if (kept != null) {
             this.xpos = kept[0];
             this.ypos = kept[1];
@@ -63,10 +60,10 @@ abstract class MouseMixin {
 
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void geode$turn(LocalPlayer player, double x, double y, Operation<Void> turn) {
-        if (Look.INSTANCE.getTurn().invoke(x, y)) {
+        if (Boot.ports.turn(x, y)) {
             return;
         }
-        float zoom = Look.INSTANCE.getZoom().invoke();
+        float zoom = Boot.ports.zoom();
         turn.call(player, x / zoom, y / zoom);
     }
 }

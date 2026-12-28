@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
@@ -90,9 +91,9 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         private const val CELL = 28
         private const val TALL = 32
         private const val HEAD = 4
-        private val TITLE = Regex("""^(?:\(\d+/\d+\) )?Pets$""")
-        private val LEVEL = Regex("""^\[Lvl (\d+)] (.+?)\W*$""")
-        private val NEXT = Regex("""^Progress to Level \d+: ([\d.]+)%""")
+        private val TITLE by Values.pattern("menus.pets")
+        private val LEVEL by Values.pattern("items.pet_name")
+        private val NEXT by Values.pattern("items.pet_progress")
 
         fun of(screen: GeodeMenu): Pets? {
             val how = screen.style.pets()

@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
@@ -121,7 +122,7 @@ class Main : Module() {
         const val SURE = 15_000L
 
         /** `You  ` with two spaces is the trade menu. */
-        val SELLING = Regex("""^Salvage Items$|^You  |Auction House$|^Create (?:BIN )?Auction$""")
+        val SELLING by Values.pattern("menus.selling")
         val STORAGE =
             Regex("""^(?:Rift )?Storage|^Ender Chest|Chest|Backpack.*\(Slot #|Loadouts|Pets|(?:Equipment|Armor) Sets""")
         val SHOP = setOf("Sell Item", "Sell Inventory")

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.Stats
@@ -18,7 +19,7 @@ import net.minecraft.world.item.ItemStack
 
 /** What the lore says below `Cost`. */
 object Costs {
-    private val COINS = Regex("""^([\d,.]+) Coins?$""")
+    private val COINS by Values.pattern("items.coins")
 
     /** Such as `25k`, `42 Exp Levels` or `10x Ruby +2`; null when the item is not for sale. */
     fun of(lore: List<String>): String? {

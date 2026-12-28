@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Values
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import java.util.Optional
@@ -9,12 +10,7 @@ enum class Channel { ALL, PARTY, GUILD, OFFICER, COOP, PRIVATE }
 /** A line that a person wrote. [Talk.read] is null for everything that Hypixel says. */
 class Talk(val channel: Channel, val name: String, val text: String) {
     companion object {
-        private const val RANKS = "VIP|MVP|YOUTUBE|YT|ADMIN|GM|MOD|HELPER|OWNER|MOJANG|EVENTS|MCP|PIG|INNIT"
-        private val SAID =
-            Regex(
-                """^(?:(Party|P|Guild|G|Officer|O|Co-op|From|To) (?:> )?)?(\[\d{1,3}] )?(?:[^\w\s\[] )?""" +
-                    """(\[(?:$RANKS)\+*] )?(\w{3,16})(?: \[[^]]{1,8}]| [^\w\s])?: (.+)$""",
-            )
+        private val SAID by Values.pattern("chat.said")
 
         fun read(plain: String): Talk? {
             val (channel, level, rank, name, text) = SAID.find(plain)?.destructured ?: return null

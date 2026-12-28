@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -213,8 +214,8 @@ class Main : Module() {
         val EVENTS = Event.entries.map { it.key }.toSet()
 
         // NotEnoughUpdates (LGPL-3.0), TimersOverlay.
-        val CAKE = Regex("""^(?:Big )?Yum! You (?:refresh|gain) .+ for 48 hours!""")
-        val ACTIVE = Regex("""^\W*The (.+) (?:festival|event) is active for (\d+) minutes!""")
+        val CAKE by Values.pattern("timers.cake")
+        val ACTIVE by Values.pattern("timers.festival")
         val START = Regex("""((?:\d+ ?[dhms]\s*)+)(?:\s(.*)|$)""", RegexOption.IGNORE_CASE)
         const val CAKE_LASTS = 48 * 3_600_000L
         const val MEAL = 600_000L

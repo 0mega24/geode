@@ -7,8 +7,10 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.Watcher
 import dev.omega24.geode.core.configDir
+import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Switches
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
@@ -47,6 +49,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import kotlin.io.path.createDirectories
 
 object Geode : ClientModInitializer {
     override fun onInitializeClient() {
@@ -107,6 +110,11 @@ object Geode : ClientModInitializer {
         val theme = configDir.resolve("theme.json")
         Theme.load(theme)
         watcher.watch(theme) { Theme.load(theme) }
+        // The first is for updates and tests, the second is yours.
+        val values = listOf(dataDir, configDir).map { it.resolve("values").createDirectories() }
+        Values.load(values)
+        values.forEach { watcher.watch(it) { Values.load(values) } }
+        Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { Values.report() }
         Hud.start(settings)
         ChatBox.start()
         Modules.open(settings, watcher)

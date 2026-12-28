@@ -1,0 +1,50 @@
+{
+  "said": {
+    "match": "^(?:(Party|P|Guild|G|Officer|O|Co-op|From|To) (?:> )?)?(\\[\\d{1,3}] )?(?:[^\\w\\s\\[] )?(\\[(?:{words.ranks})\\+*] )?(\\w{3,16})(?: \\[[^]]{1,8}]| [^\\w\\s])?: (.+)$",
+    "yes": [
+      "[58] Somebody: haiiiii",
+      "[266] ♫ [MVP+] Somebody: a"
+    ]
+  },
+  "lobby": "(?:(?<=§.)|(?<![\\w§]))(?:m|M|L|mini|mega)\\d+[A-Z]{1,3}\\b",
+  "ranked": "(?:\\[(?:{words.ranks})\\+*]|\\[\\d{1,3}]) (?:\\S )?(\\w{3,16})\\b",
+  "channel_line": {
+    "match": "^(?:From|To) (?:\\[(?:{words.ranks})\\+*] )?\\w{3,16}: |^(?:Party|P|Guild|G|Officer|O|Co-op|Friend|Staff) > ",
+    "yes": [
+      "Party > [MVP+] Somebody: peee",
+      "Party > Somebody: peee"
+    ]
+  },
+  "said_by": "^(\\[\\d{1,3}] )?(?:\\S )?(\\[(?:{words.ranks})\\+*] )?(\\w{3,16})(?: \\[[^]]{1,6}]| \\S)?: ",
+  "rare_drop": {
+    "match": "^(?:RARE|VERY RARE|CRAZY RARE|INSANE|PRAY TO RNGESUS) DROP! ",
+    "yes": [
+      "RARE DROP! Enchanted Book",
+      "RARE DROP! Enchanted Book (+208% ✯ Magic Find)"
+    ]
+  },
+  "inventory_full": {
+    "match": "^One or more items didn't fit in your inventory",
+    "yes": [
+      "One or more items didn't fit in your inventory and were added to your item stash! Click here to pick them up!"
+    ]
+  },
+  "fire_sale": "FIRE SALE",
+  "fire_sale_item": "♨ ((?:§.)+[^§♨\\n]+?) (?:§.)*\\((?:§.)*[\\d,]+ left",
+  "fire_sale_time": "in the next (\\d+[dhm](?: \\d+[dhm])*)",
+  "level": {
+    "match": "(?:§.)*\\[(?:§.)*\\d{1,3}(?:§.)*](?:§.)* ",
+    "yes": [
+      "[58] Somebody: haiiiii",
+      "[266] ♫ [MVP+] Somebody: a"
+    ]
+  },
+  "rank": {
+    "match": "(?:§.)*\\[(?:§.)*(?:{words.ranks})(?:§.|\\+)*](?:§.)* ",
+    "yes": [
+      "[266] ♫ [MVP+] Somebody: a",
+      "[302] ♫ [MVP+] Somebody: problematic"
+    ]
+  },
+  "channel": "^(?:§.)*(?:P(arty)|G(uild)|O(fficer)|C(o-op))(?= (?:§.)*>)"
+}

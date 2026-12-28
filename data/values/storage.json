@@ -1,0 +1,18 @@
+{
+  "ender_chest_title": {
+    "match": "^Ender Chest \\((\\d+)/\\d+\\)$",
+    "yes": [
+      "Ender Chest (1/9)"
+    ]
+  },
+  "backpack_title": {
+    "match": "Backpack (?:✦ )?\\(Slot #(\\d+)\\)$",
+    "yes": [
+      "Jumbo Backpack (Slot #2)",
+      "Small Backpack (Slot #1)"
+    ]
+  },
+  "ender_chest_button": "Ender Chest Page (\\d+)",
+  "backpack_button": "Backpack Slot (\\d+)",
+  "size": "has (\\d+) slots"
+}

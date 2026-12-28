@@ -1,0 +1,12 @@
+{
+  "action_time": "^Time Between Actions: ([\\d.]+)s",
+  "storage": "^Max Storage: ([\\d,]+)",
+  "speed": "^Time Between Actions: ([\\d.]+s)",
+  "title": {
+    "match": "^.+ Minion [IVX]+$",
+    "yes": [
+      "Sheep Minion X",
+      "Wheat Minion IV"
+    ]
+  }
+}

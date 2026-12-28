@@ -3,6 +3,7 @@ package dev.omega24.geode.module.puzzles
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
@@ -55,7 +56,7 @@ class Riddle(private val words: String, private val count: Int, private val name
     }
 
     companion object {
-        private val LINE = Regex("""^\[NPC] Fetchur: (?:its|theyre) (.+?)\s*$""")
+        private val LINE by Values.pattern("mining.fetchur")
         private val ALL = listOf(
             Riddle("yellow and see through", 20, "Yellow Stained Glass", "STAINED_GLASS-4", "YELLOW_STAINED_GLASS"),
             Riddle("circular and sometimes moves", 1, "Compass", "COMPASS"),
@@ -87,7 +88,7 @@ class Riddle(private val words: String, private val count: Int, private val name
 
 /** Puzzler's ten arrows, from the block in front of him; the start is from Skyblocker (LGPL-3.0). */
 object Arrows {
-    private val LINE = Regex("""^\[NPC] Puzzler: ([▲▶◀▼]{10})$""")
+    private val LINE by Values.pattern("mining.puzzler")
 
     fun read(line: String): BlockPos? {
         val arrows = LINE.find(line.trim())?.groupValues?.get(1) ?: return null

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.keys
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.MenuKey
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
@@ -32,11 +33,13 @@ internal fun Scope.menuKeys(picks: () -> String, pages: () -> String, off: () ->
 
 private fun String.toKeys() = split(' ').filter(String::isNotEmpty).map { Binds.keys(it).first }
 
-private enum class Rack(val title: Regex, val before: Int, val next: Int, val slots: List<Int>) {
-    PETS(Regex("""^(?:\(\d+/\d+\) )?Pets$"""), 45, 53, (10..43).toList()),
-    SETS(Regex("""^\(\d+/\d+\) (?:Armor|Equipment) Sets$"""), 45, 53, (36..44).toList()),
-    LOADOUTS(Regex("""^\(\d+/\d+\) Loadouts$"""), 17, 44, listOf(0, 9, 18, 27).flatMap { (14 + it)..(16 + it) }),
+private enum class Rack(title: Values.Live<Regex>, val before: Int, val next: Int, val slots: List<Int>) {
+    PETS(Values.pattern("menus.pets"), 45, 53, (10..43).toList()),
+    SETS(Values.pattern("menus.sets"), 45, 53, (36..44).toList()),
+    LOADOUTS(Values.pattern("menus.loadouts"), 17, 44, listOf(0, 9, 18, 27).flatMap { (14 + it)..(16 + it) }),
     ;
+
+    val title by title
 
     /** The slot that the key stands for. What you wear already stays on: a second press would take it off. */
     fun slot(

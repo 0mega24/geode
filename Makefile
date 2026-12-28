@@ -56,13 +56,15 @@ install: build ## Put the jar in the Geode instance; a running game keeps the ol
 	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE_MODS)/geode.jar.new"
 	mv "$(INSTANCE_MODS)/geode.jar.new" "$(INSTANCE_MODS)/geode.jar"
 	# Modules from "make live" would win over the new jar.
-	rm -f "$(INSTANCE_MODS)/../geode/modules/"live-*.jar
+	rm -f "$(INSTANCE_MODS)/../geode/modules/"live-*.jar "$(INSTANCE_MODS)/../geode/values/"*.json
 
-live: modules ## Swap the modules in the open game without a restart; for changes under mod/modules only
+live: modules ## Swap the modules in the open game without a restart; for changes under mod/modules and data/values only
 	for jar in mod/build/modules/*.jar; do \
 		to="$(INSTANCE_MODS)/../geode/modules/live-$${jar##*/}"; \
 		cp "$$jar" "$$to.new"; mv "$$to.new" "$$to"; \
 	done
+	mkdir -p "$(INSTANCE_MODS)/../geode/values"
+	cp data/values/*.json "$(INSTANCE_MODS)/../geode/values/"
 
 clean: ## Remove build output
 	$(GRADLE) clean

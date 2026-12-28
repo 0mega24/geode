@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plainName
@@ -37,8 +38,8 @@ class Entry(
 
     companion object {
         private val CODES = Regex("§.")
-        private val COMMISSION = Regex("""^Commission #\d+(?: NEW)?$""")
-        private val PERCENT = Regex("""^(?:.*Progress.*: )?([\d.]+)%$""")
+        private val COMMISSION by Values.pattern("menus.commission")
+        private val PERCENT by Values.pattern("items.percent")
 
         fun of(name: String, lore: List<String>): Entry {
             val plain = lore.map { it.replace(CODES, "").trim() }

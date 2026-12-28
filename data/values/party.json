@@ -1,0 +1,59 @@
+{
+  "over": {
+    "match": [
+      "^({words.party_member}) has disbanded the party!",
+      "^The party was disbanded because ",
+      "^You have been kicked from the party by ",
+      "^You left the party\\.",
+      "^You are not currently in a party\\."
+    ],
+    "yes": [
+      "[MVP+] Somebody has disbanded the party!",
+      "You have been kicked from the party by [MVP+] Somebody"
+    ]
+  },
+  "left": {
+    "match": [
+      "^({words.party_member}) has left the party\\.",
+      "^({words.party_member}) has been removed from the party\\.",
+      "^Kicked ({words.party_member}) because they were offline\\.",
+      "^({words.party_member}) was removed from your party because they disconnected\\.",
+      "^The party was transferred to .+ because ({words.party_member}) left"
+    ],
+    "yes": [
+      "Somebody has left the party.",
+      "Somebody has been removed from the party.",
+      "Kicked [MVP+] Somebody because they were offline.",
+      "[MVP+] Somebody was removed from your party because they disconnected.",
+      "The party was transferred to [MVP+] Somebody because [MVP+] Somebody left"
+    ]
+  },
+  "members": {
+    "match": [
+      "^Party (?:Leader|Moderators|Members): (.+)$",
+      "^You'll be partying with: (.+)$"
+    ],
+    "yes": [
+      "Party Members: [MVP+] Somebody ●",
+      "You'll be partying with: [VIP] Somebody"
+    ]
+  },
+  "joined": {
+    "match": [
+      "^You have joined ({words.party_member})'s? party!",
+      "^({words.party_member}) joined the party\\.",
+      "^Party Finder > ({words.party_member}) joined the (?:dungeon )?group!"
+    ],
+    "yes": [
+      "You have joined [MVP+] Somebody's party!",
+      "[MVP+] Somebody joined the party.",
+      "Party Finder > Somebody joined the dungeon group! (Archer Level 9)"
+    ]
+  },
+  "list_starts": {
+    "match": "Party Members \\(\\d+\\)",
+    "yes": [
+      "Party Members (2)"
+    ]
+  }
+}

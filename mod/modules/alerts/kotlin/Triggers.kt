@@ -1,16 +1,17 @@
 package dev.omega24.geode.module.alerts
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Weight
 
 /** What in the chat raises an alert, and what the alert says. The first group of [pattern] is `$1`. */
 class Trigger(
     val key: String,
     val title: String,
-    pattern: String,
+    pattern: Values.Live<Regex>,
     private val text: String,
     val weight: Weight = Weight.BIG,
 ) {
-    private val pattern = Regex(pattern)
+    private val pattern by pattern
 
     fun read(coded: String, plain: String): String? {
         val found = pattern.find(plain.trim()) ?: return null
@@ -28,59 +29,65 @@ class Trigger(
 object Triggers {
     val CHAT =
         listOf(
-            Trigger("ability", "Pickaxe ability ready", """^(.+) is now available!$""", "§6$1 §aready", Weight.SMALL),
-            Trigger("commission", "Commission complete", """^(.+) Commission Complete!""", "§a$1 §edone"),
+            Trigger(
+                "ability",
+                "Pickaxe ability ready",
+                Values.pattern("abilities.ready"),
+                "§6$1 §aready",
+                Weight.SMALL,
+            ),
+            Trigger("commission", "Commission complete", Values.pattern("mining.commission_done"), "§a$1 §edone"),
             Trigger(
                 "rareDrop",
                 "Rare drops",
-                """^(?:RARE|VERY RARE|CRAZY RARE|INSANE|PRAY TO RNGESUS) DROP! """,
+                Values.pattern("chat.rare_drop"),
                 Trigger.WHOLE,
             ),
-            Trigger("miniboss", "Slayer miniboss", """^MINIBOSS! An? (.+) spawned!$""", "§c$1"),
-            Trigger("boss", "Your slayer boss", """^SLAYER BOSS! The \W*(.+) spawned!$""", "§4$1"),
+            Trigger("miniboss", "Slayer miniboss", Values.pattern("slayer.miniboss"), "§c$1"),
+            Trigger("boss", "Your slayer boss", Values.pattern("slayer.boss"), "§4$1"),
             Trigger(
                 "stash",
                 "Inventory full",
-                """^One or more items didn't fit in your inventory""",
+                Values.pattern("chat.inventory_full"),
                 "§cInventory full",
             ),
             Trigger(
                 "traps",
                 "A hunting trap caught something",
-                """^HUNT - (\d+) of your Hunting Traps caught""",
+                Values.pattern("hunting.traps_caught"),
                 "§a$1 traps caught something",
                 Weight.SMALL,
             ),
-            Trigger("worm", "Worm or Scatha", """^You hear the sound of something approaching""", "§eA worm is near"),
-            Trigger("goblin", "Golden Goblin", """^A Golden Goblin has spawned!$""", "§6Golden Goblin"),
+            Trigger("worm", "Worm or Scatha", Values.pattern("mining.worm"), "§eA worm is near"),
+            Trigger("goblin", "Golden Goblin", Values.pattern("mining.golden_goblin"), "§6Golden Goblin"),
             Trigger(
                 "event",
                 "A mining event starts",
-                """The (.+) event starts in \d+ seconds!""",
+                Values.pattern("mining.event_starts"),
                 "§b$1 §estarts soon",
                 Weight.SMALL,
             ),
             Trigger(
                 "expresso",
                 "Don Expresso is full",
-                """^\[NPC] Don Expresso: I DON'T FEEL SO GOOD""",
+                Values.pattern("mining.expresso_full"),
                 "§6Don Expresso §eis full",
                 Weight.SMALL,
             ),
             Trigger(
                 "raffle",
                 "The raffle closes",
-                """^RAFFLE CLOSING! in (\d+) seconds""",
+                Values.pattern("mining.raffle_closes"),
                 "§6Raffle closes in $1s",
                 Weight.SMALL,
             ),
-            Trigger("mineshaft", "Glacite Mineshaft", """^WOW! You found a Glacite Mineshaft portal!""", "§bMineshaft"),
+            Trigger("mineshaft", "Glacite Mineshaft", Values.pattern("mining.mineshaft"), "§bMineshaft"),
             Trigger(
                 "legendaryCreature",
                 "Rare sea creature",
-                """^(?:The Sea Emperor arises from the depths\.*|What is this creature!\?|Hide no longer, a Great White Shark .+|WOAH! A Plhlegblast appeared\.|Thunder .+|Lord Jawbus .+)$""",
+                Values.pattern("fishing.rare_creature"),
                 "§6Rare sea creature",
             ),
-            Trigger("firesale", "Fire sale starts", """FIRE SALE""", "§cFire sale", Weight.OFF),
+            Trigger("firesale", "Fire sale starts", Values.pattern("chat.fire_sale"), "§cFire sale", Weight.OFF),
         )
 }

@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 
@@ -19,12 +20,12 @@ object Ability {
     private val waits = HashMap<String, Wait>()
     private var lastUse = ""
 
-    private val ON_TOOL = Regex("""^Ability: (.+?) +RIGHT CLICK$""")
-    private val WAIT = Regex("""^Cooldown: ([\d,.]+)s""")
-    private val MANA = Regex("""\((.+)\)""")
-    private val USED = Regex("""^You used your (.+) Pickaxe Ability!$""")
-    private val READY = Regex("""^(.+) is now available!$""")
-    private val TAB = Regex("""^ *(.+): (?:(\d+)s|Available)$""")
+    private val ON_TOOL by Values.pattern("abilities.on_tool")
+    private val WAIT by Values.pattern("abilities.cooldown")
+    private val MANA by Values.pattern("abilities.mana")
+    private val USED by Values.pattern("abilities.used")
+    private val READY by Values.pattern("abilities.ready")
+    private val TAB by Values.pattern("abilities.in_tab_list")
 
     /** What the tab list may be behind or ahead, in seconds. */
     private const val SLACK = 4

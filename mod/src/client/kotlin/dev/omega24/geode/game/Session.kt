@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.data.Values
 
 /**
  * Counts what you get and how long you were busy. All rates come from here, so no two parts of the screen can
@@ -127,5 +128,5 @@ object Session {
 
     private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill")
     private val CODE = Regex("§.")
-    private val POWDER = Regex("""^\W*(Gemstone|Mithril|Glacite)(?: Powder)?: ([\d,]+)""")
+    private val POWDER by Values.pattern("tab_list.powder")
 }

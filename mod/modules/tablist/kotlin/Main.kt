@@ -3,6 +3,7 @@ package dev.omega24.geode.module.tablist
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Party
@@ -241,7 +242,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                 "Event",
                 "Election",
             )
-        val GOD_POTION = Regex("""God Potion active! (.+)""")
-        val COOKIE = Regex("""Cookie Buff\n(Not active|.+)""")
+        val GOD_POTION by Values.pattern("tab_list.god_potion")
+        val COOKIE by Values.pattern("tab_list.booster_cookie")
     }
 }

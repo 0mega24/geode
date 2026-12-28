@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.slots
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -20,12 +21,12 @@ object Notes {
     fun of(menu: String, stack: ItemStack): Note? =
         RULES.firstNotNullOfOrNull { if (it.menu?.containsMatchIn(menu) == false) null else it.read(stack) }
 
-    private val PET = Regex("""^(?:Equip: )?⭐? ?\[Lvl (\d+)] (.+)""")
+    private val PET by Values.pattern("items.pet_or_equip")
     private val TIER = Regex("""^[\w '-]+ ([IVXLCDM]+|\d+)(?: ✯)?$""")
-    private val PERK = Regex("""^Level (\d+)(/\d+)?""")
-    private val ESSENCE = Regex("""^(?:You currently own|Your \w+ Essence:) ([\d,]+)""")
-    private val SPEED = Regex("""^Current Speed Cap: (\d+)(?: (\d+))?""")
-    private val BONUS = Regex("""^(?:Current Bonus|Strength Gain|Intelligence Bonus): \+?([\d.]+)""")
+    private val PERK by Values.pattern("items.perk_note")
+    private val ESSENCE by Values.pattern("items.essence")
+    private val SPEED by Values.pattern("items.speed_cap")
+    private val BONUS by Values.pattern("items.bonus")
     private val CLASS = Regex("""^\[Lvl (\d+)]""")
 
     private fun level(text: String, isDone: Boolean = false) =

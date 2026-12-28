@@ -19,6 +19,7 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 /** Modules come and go in a running game, and the recorder saves what it should and nothing else. */
 class ModulesTest : FabricClientGameTest {
@@ -55,6 +56,7 @@ class ModulesTest : FabricClientGameTest {
             check(!Modules.isRunning("recorder"))
             recording()
 
+            values(context, fake)
             swap(context)
         }
     }
@@ -69,6 +71,24 @@ class ModulesTest : FabricClientGameTest {
         val text = file.readText()
         check("RARE DROP" in text && "DIVAN_DRILL" in text && "auspicious" in text)
         listOf("Stranger", "my island", "m123AB").forEach { check(it !in text) { "$it is in the recording" } }
+    }
+
+    /** A new text in the values folder counts at once, and without the file it is as before. */
+    private fun values(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun waitFor(area: String) {
+            repeat(50) { i ->
+                fake.sidebar("§712/26/26 §8m123AB", " ", " Place: §bMithril Deposits", "Purse: §6$i")
+                if (Boards.place.area == area) return
+                Thread.sleep(100)
+            }
+            error("the area is ${Boards.place.area} and not $area")
+        }
+        waitFor("")
+        val file = dataDir.resolve("values/sidebar.json")
+        file.writeText("""{"area": "^\\s*Place: (.+)"}""")
+        waitFor("Mithril Deposits")
+        file.deleteIfExists()
+        waitFor("")
     }
 
     /** Only a dev build has loose jars to swap. A jar in the modules folder replaces the running module, and taking it away brings the old one back. */

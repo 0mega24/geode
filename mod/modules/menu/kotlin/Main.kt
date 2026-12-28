@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Look
@@ -152,10 +153,7 @@ class Main : Module() {
             "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
 
         /** Your inventory, what holds items, and what makes new ones of them. */
-        val WITH_ITEMS = Regex(
-            """^(?:Crafting|Storage|Ender Chest.*|(?:Large )?Chest|.*Backpack.*|.*Sacks?|.*Accessory Bag|.*Quiver""" +
-                """|.*Compactor.*|.*Minion .*|View Stash|Craft Item|Anvil|Reforge.*|Enchant.*|.*Forge.*|.* Recipes?)$""",
-        )
+        val WITH_ITEMS by Values.pattern("menus.with_items")
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
@@ -214,7 +215,7 @@ class Tree private constructor(
         private const val BACK = 48
         private const val HEAD = 49
         private const val DOWN = 53
-        private val COIN = Regex("""^(Token of the \w+|\w+ (?:Powder|Whispers)): ([\d,]+)$""")
+        private val COIN by Values.pattern("items.tree_currency")
         private val COLORS = mapOf(
             "Token" to { Theme.purple },
             "Mithril" to { Theme.green },

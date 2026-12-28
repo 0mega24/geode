@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.mixin.BossBarsAccessor
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -29,8 +30,8 @@ data class Place(val island: String = "", val area: String = "") {
 
     companion object {
         // The Rift has its own sign in front of the area.
-        private val AREA = Regex("""^\s*[\uE067\uE020⏣ф]\s*(.+?)\s*$""")
-        private val ISLAND = Regex("""^\s*(?:Area|Dungeon): (.+?)\s*$""")
+        private val AREA by Values.pattern("sidebar.area")
+        private val ISLAND by Values.pattern("tab_list.island")
 
         fun read(sidebar: List<String>, tab: List<String>) =
             Place(

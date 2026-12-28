@@ -1,0 +1,40 @@
+{
+  "area": "^\\s*[\\uE067\\uE020⏣ф]\\s*(.+?)\\s*$",
+  "lobby": {
+    "match": "^\\d\\d/\\d\\d/\\d\\d\\b.*",
+    "yes": [
+      "11/15/24 m4F 830,-420"
+    ]
+  },
+  "date": {
+    "match": "^((?:Early |Late )?(?:Spring|Summer|Autumn|Winter) \\d+(?:st|nd|rd|th))$",
+    "yes": [
+      "Spring 26th",
+      "Early Winter 1st"
+    ]
+  },
+  "time": {
+    "match": "^(\\d+:\\d\\d(?:am|pm)) ?\\W*$",
+    "yes": [
+      "8:30am ☀",
+      "11:40pm ☽"
+    ]
+  },
+  "area_line": "^[\\uE067\\uE020⏣ф] ?(.+)$",
+  "purse": {
+    "match": "^(?:Purse|Piggy): ([\\d,.]+).*",
+    "yes": [
+      "Piggy: 423,085,766",
+      "Purse: 423,085,776 (+5)"
+    ]
+  },
+  "bits": {
+    "match": "^Bits: ([\\d,.]+).*",
+    "yes": [
+      "Bits: 140,965"
+    ]
+  },
+  "address": "^(?:www|alpha)\\.hypixel\\.net$",
+  "pair": "^[^:]{2,28}: .+$",
+  "event": "^(?:Slayer Quest|Slay the boss!|Boss slain!|\\w+'s Contest .+|Collected [\\d,]+)$|^[A-Z][\\w ]+ (?:I|II|III|IV|V)$|^\\(?[\\d,.]+/[\\d,.]+[kM]?\\)? (?:Combat XP|Kills)$|^[A-Z][A-Za-z]+ (?:with|requires) \\+?[\\d,.]+$|^✌ \\([\\d,]+/[\\d,]+\\)$"
+}

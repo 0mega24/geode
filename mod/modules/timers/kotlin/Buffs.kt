@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Due
 
 /** What the text below the tab list says about the God Potion and the Booster Cookie. */
@@ -7,8 +8,8 @@ object Buffs {
     const val POTION = "potion"
     const val COOKIE = "cookie"
     private val LINES = mapOf(
-        POTION to ("God Potion" to Regex("""God Potion active! (.+)""")),
-        COOKIE to ("Booster Cookie" to Regex("""Cookie Buff\n(.+)""")),
+        POTION to ("God Potion" to Values.pattern("tab_list.god_potion")),
+        COOKIE to ("Booster Cookie" to Values.pattern("tab_list.booster_cookie")),
     )
     private val CODE = Regex("§.")
     private val WORD = Regex("""(\d+) ?([dhms])[a-z]*,?""")
@@ -19,7 +20,7 @@ object Buffs {
         return LINES.mapNotNull { (id, line) ->
             val (name, pattern) = line
             // `3 days, 17 hours` as `3d 17h`.
-            val left = pattern
+            val left = pattern.now
                 .find(plain)
                 ?.groupValues
                 ?.get(1)

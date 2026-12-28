@@ -151,7 +151,7 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
             // Low: the number and its sign beat like a heart.
             val turn = System.currentTimeMillis() % BEAT * 2 * PI / BEAT
             val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
-            val shade = ARGB.srgbLerp(beat, lighter(color), Theme.text)
+            val shade = ARGB.srgbLerp(beat, Theme.letters(color), Theme.text)
             if (hasIcon()) icon.draw(this, 0, TEXT, shade)
             text(text, if (hasIcon()) ICON else 0, TEXT, shade)
             meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)))

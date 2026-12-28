@@ -5,7 +5,20 @@ import dev.omega24.geode.data.Values
 /** One line of the sidebar, sorted by what it says. [text] keeps its `§` colours. */
 data class SidebarLine(val kind: Kind, val text: String, val value: String = "") {
     enum class Kind {
-        TITLE, BLANK, LOBBY, DATE, TIME, AREA, PURSE, BITS, ADDRESS, OBJECTIVE, HAPPENING, PAIR, EVENT, UNKNOWN,
+        TITLE,
+        BLANK,
+        LOBBY,
+        DATE,
+        TIME,
+        AREA,
+        PURSE,
+        BITS,
+        ADDRESS,
+        OBJECTIVE,
+        HAPPENING,
+        PAIR,
+        EVENT,
+        UNKNOWN,
     }
 
     companion object {

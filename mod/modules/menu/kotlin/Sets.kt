@@ -198,7 +198,11 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             val tile = card.tile
             // What is elsewhere is there, but it takes one more click.
             if (!card.isHere) {
-                if (!isOver) at(tile.x.toFloat(), tile.y.toFloat()) { fill(1, 1, tile.width - 2, tile.height - 2, FAR) }
+                if (!isOver) {
+                    at(tile.x.toFloat(), tile.y.toFloat()) {
+                        fill(1, 1, tile.width - 2, tile.height - 2, Theme.shade)
+                    }
+                }
                 screen.spot(screen.left + tile.x, screen.top + tile.y, tile.width, tile.height) {
                     if (card.kind == kind) Menus.click(card.slot) else Chats.send(style.otherSets())
                 }
@@ -235,7 +239,6 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val LINE = 146
             private const val ITEMS = LINE - 4 * 17 - 3
             private const val PITCH = 22
-            private const val FAR = 0x70101014
             private val PAGES by Values.pattern("menus.pages")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",

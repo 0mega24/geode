@@ -51,7 +51,7 @@ class WarpScreen(private val memory: Memory, private val typed: String = "") : C
             val lock = memory.lock(warp.word)
             val isBest = warp == found.firstOrNull()
             button(warp.title, x, y, COLUMN - 4, ROW - 2, isBest) { go(warp.word) }
-            if (lock.isNotEmpty()) fill(x + 1, y + 1, COLUMN - 6, ROW - 4, SHADE)
+            if (lock.isNotEmpty()) fill(x + 1, y + 1, COLUMN - 6, ROW - 4, Theme.shade)
             if (over(x, y, COLUMN - 4, ROW - 2)) hint = lock.ifEmpty { "Click sends /warp ${warp.word}" }
         }
         if (often.isNotEmpty()) {
@@ -89,6 +89,5 @@ class WarpScreen(private val memory: Memory, private val typed: String = "") : C
         private const val TOP = 29
         private const val HEAD = 11
         private const val ROW = 16
-        private const val SHADE = 0x90101014.toInt()
     }
 }

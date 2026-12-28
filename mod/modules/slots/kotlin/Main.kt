@@ -75,12 +75,8 @@ class Main : Module() {
         val size = 16 + 2 * view.pad
         when (state) {
             State.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title)
-            State.LOCKED -> view.graphics.fill(x, y, x + size, y + size, DIM)
+            State.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade)
             else -> Parts.color(state)?.let { view.graphics.frame(x, y, size, it, Parts.BREATH) }
         }
-    }
-
-    private companion object {
-        const val DIM = 0x70101014
     }
 }

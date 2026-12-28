@@ -520,7 +520,7 @@ class Board(
         if (wants(stack)) {
             light(x, y)
         } else {
-            spot(x, y, 17, 17, SHADE)
+            spot(x, y, 17, 17, Theme.hide)
         }
     }
 
@@ -657,7 +657,6 @@ class Board(
         private const val IDEA = 24
         private const val MOST_IDEAS = 4
         private const val TINT = 64
-        private const val SHADE = 0xA0101014.toInt()
 
         private val FULL = Size(1f, 1f)
 

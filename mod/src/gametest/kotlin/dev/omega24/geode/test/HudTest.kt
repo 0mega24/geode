@@ -9,6 +9,7 @@ import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
@@ -55,6 +56,7 @@ class HudTest : FabricClientGameTest {
 
             islands(context, fake)
             extras(context, fake)
+            events(context, fake)
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")
@@ -80,6 +82,27 @@ class HudTest : FabricClientGameTest {
             Fits.stop()
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
+    }
+
+    /** An event has one place of its own: no boss bar and no line in the scoreboard says it again. */
+    private fun events(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.tab(*TAB, "§e§lEvent: §9Year of the Seal", " Ends In: §e2d")
+        fake.boss(
+            Component.literal("§e§lEVENT §6§LRAFFLE §e§lACTIVE IN §b§lDIVAN'S GATEWAY §e§lfor §a§l02:43"),
+        )
+        fake.chat("§c⚑ §eThe §cGoblin Raid §eevent starts in §a20 §eseconds!")
+        context.waitTicks(6)
+        context.takeScreenshot("hud-events")
+        Fits.check()
+        context.runOnClient<RuntimeException> { Commands.run("events off") }
+        context.waitTicks(6)
+        context.takeScreenshot("hud-events-off")
+        context.runOnClient<RuntimeException> { Commands.run("events on") }
+        fake.boss(Component.literal("§fObjective: §eTalk to Gulliver"))
+        context.waitTicks(6)
+        context.takeScreenshot("hud-objective")
+        fake.noBoss()
+        fake.tab(*TAB)
     }
 
     /** What only shows when it matters, and the equipment, which only a menu tells. */

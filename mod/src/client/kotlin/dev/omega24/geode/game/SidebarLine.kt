@@ -4,7 +4,9 @@ import dev.omega24.geode.data.Values
 
 /** One line of the sidebar, sorted by what it says. [text] keeps its `§` colours. */
 data class SidebarLine(val kind: Kind, val text: String, val value: String = "") {
-    enum class Kind { TITLE, BLANK, LOBBY, DATE, TIME, AREA, PURSE, BITS, ADDRESS, OBJECTIVE, PAIR, EVENT, UNKNOWN }
+    enum class Kind {
+        TITLE, BLANK, LOBBY, DATE, TIME, AREA, PURSE, BITS, ADDRESS, OBJECTIVE, HAPPENING, PAIR, EVENT, UNKNOWN,
+    }
 
     companion object {
         private val patterns =
@@ -16,6 +18,8 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
                 Kind.PURSE to Values.pattern("sidebar.purse"),
                 Kind.BITS to Values.pattern("sidebar.bits"),
                 Kind.ADDRESS to Values.pattern("sidebar.address"),
+                // An event of the island and where it is.
+                Kind.HAPPENING to Values.pattern("sidebar.happening"),
                 Kind.PAIR to Values.pattern("sidebar.pair"),
                 // Slayer quests and contests: shown as they are.
                 Kind.EVENT to Values.pattern("sidebar.event"),

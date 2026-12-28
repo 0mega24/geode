@@ -1,0 +1,24 @@
+{
+  "bar_everywhere": {
+    "match": "^PASSIVE EVENT (.+) RUNNING FOR (\\d+:\\d\\d)$",
+    "yes": [
+      "PASSIVE EVENT BETTER TOGETHER RUNNING FOR 12:45"
+    ]
+  },
+  "bar_zone": {
+    "match": "^EVENT (.+) ACTIVE IN (.+) for (\\d+:\\d\\d)$",
+    "yes": [
+      "EVENT RAFFLE ACTIVE IN DIVAN'S GATEWAY for 02:43"
+    ],
+    "no": [
+      "HOLIDAYS EVENT - NEW COSMETICS, MAPS, & MORE!"
+    ]
+  },
+  "bar_last": {
+    "match": "^(.+) IS ROLLING!+$",
+    "yes": [
+      "RAFFLE IS ROLLING!!!"
+    ]
+  },
+  "none": "^(?:Not announced|None|N/A)$"
+}

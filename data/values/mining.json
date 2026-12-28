@@ -7,7 +7,12 @@
   },
   "worm": "^You hear the sound of something approaching",
   "golden_goblin": "^A Golden Goblin has spawned!$",
-  "event_starts": "The (.+) event starts in \\d+ seconds!",
+  "event_starts": {
+    "match": "The (.+) event starts in (\\d+) seconds!",
+    "yes": [
+      "⚑ The Better Together event starts in 20 seconds!"
+    ]
+  },
   "expresso_full": {
     "match": "^\\[NPC] Don Expresso: I DON'T FEEL SO GOOD",
     "yes": [

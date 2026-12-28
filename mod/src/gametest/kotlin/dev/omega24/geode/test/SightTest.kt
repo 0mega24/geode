@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What a tool will take, titanium that you can see, your slayer boss, and larger menus. Look at the pictures. */
 class SightTest : FabricClientGameTest {
@@ -25,6 +28,7 @@ class SightTest : FabricClientGameTest {
             tools(context, world, fake)
             titanium(context, world, fake)
             slayer(context, world)
+            hotspot(context, world, fake)
             menu(context, fake)
             chests(context, world, fake)
             nucleus(context, world, fake)
@@ -72,6 +76,40 @@ class SightTest : FabricClientGameTest {
         }
         context.waitTicks(15)
         context.takeScreenshot("slayer-bar")
+    }
+
+    /** The ring goes where the sparks are, and turns green when the bobber lands inside. */
+    private fun hotspot(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        at(world, "kill @e[type=!player]")
+        at(world, "fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:water")
+        for ((text, up) in listOf("HOTSPOT" to 2.0, "+2 Double Hook Chance" to 1.7)) {
+            at(
+                world,
+                "summon armor_stand ~ ~$up ~7 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b,CustomName:\"$text\"}",
+            )
+        }
+        context.waitTicks(6)
+        for (i in 0 until 40) {
+            val turn = 2 * PI * i / 40
+            val place = "~%.3f ~ ~%.3f".format(Locale.ROOT, 3.5 * cos(turn), 7 + 3.5 * sin(turn))
+            at(world, "particle minecraft:end_rod $place 0 0 0 0 1 force")
+        }
+        context.waitTicks(5)
+        context.takeScreenshot("hotspot")
+        fake.give(0, item(Items.FISHING_ROD, "ROD_OF_THE_SEA", "Rod"))
+        fake.select(0)
+        context.input.pressKey { it.keyUse }
+        context.waitTicks(50)
+        context.takeScreenshot("hotspot-bobber")
+        context.input.pressKey { it.keyUse }
+        val told = context.computeOnClient<String, RuntimeException> { Commands.run("hotspot") }
+        check("Enter" in told) { told }
+        context.waitTicks(3)
+        context.takeScreenshot("hotspot-share")
+        context.setScreen { null }
+        at(world, "kill @e[type=!player]")
+        at(world, "fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:grass_block")
+        fake.give(0, item(Items.STICK, "", "Stick"))
     }
 
     private fun chests(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {

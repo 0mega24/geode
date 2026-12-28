@@ -111,6 +111,8 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             bossBar.addPlayer(it)
         }
 
+    fun noBoss() = player { bossBar.removePlayer(it) }
+
     fun closeMenu() = player { it.closeContainer() }
 
     fun menu(title: String, items: Map<Int, ItemStack>, rows: Int = 6) =

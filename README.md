@@ -41,6 +41,10 @@ Early work. What runs now:
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
+- **Island events**: the raffle, the goblin raid or the festival of now with its time and place, and the one that is about to
+  start, in one small card in place of boss bars and lines of the scoreboard.
+- **Fishing hotspots**: a ring that turns green when your bobber is inside, a waypoint from the Hotspot Radar, and
+  `/geode hotspot` writes the nearest one in the chat for you to send.
 - **Your hand**: the drill swings in time with the blocks it breaks, stays still when only its fuel or lore changes, and a
   mob you hit takes the colour you choose (`/geode hand hit aqua`). `/geode light on` lowers the flames before your
   eyes and lets you see far in water and lava.

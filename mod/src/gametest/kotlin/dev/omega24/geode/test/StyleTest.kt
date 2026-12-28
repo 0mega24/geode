@@ -64,6 +64,18 @@ class StyleTest : FabricClientGameTest {
         hover(context, 30)
         context.shot("style-skyblock-menu")
         speed(context, "SKYBLOCK MENU", 0.6)
+        for (look in listOf("map", "list", "you")) {
+            context.runOnClient<RuntimeException> { Commands.run("menu skyLook $look") }
+            context.waitTicks(2)
+            if (look != "you") context.shot("style-skyblock-menu-$look")
+        }
+        context.runOnClient<RuntimeException> { Commands.run("menu pictures drawn") }
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
+        context.waitTicks(5)
+        context.shot("style-skyblock-menu-drawn")
+        context.runOnClient<RuntimeException> { Commands.run("menu pictures reset") }
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
+        context.waitTicks(5)
         // The right edge of the button "Bags", far from its picture.
         context.runOnClient<RuntimeException> { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
@@ -622,9 +634,19 @@ class StyleTest : FabricClientGameTest {
         }
 
         /** The menu as it was recorded, without most of the text. */
+        val SEEN = arrayOf(
+            "  §f✦ Speed 349.9",
+            "  §c❁ Strength 362.75",
+            "  §a❈ Defense 320",
+            "  §9☠ Crit Damage 489.31%",
+            "  §9☣ Crit Chance 80.5%",
+            "  §c❤ Health 2,150",
+            "  §b✎ Intelligence 748",
+            "§8and more...",
+        )
         val SKY: Map<Int, ItemStack> by lazy {
             mapOf(
-                13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", "  §cHealth 2,156.5"),
+                13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", *SEEN),
                 19 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§632.2 Skill Avg. §8(non-cosmetic)"),
                 20 to item(Items.PAINTING, "", "§aCollections", "§7Collections Unlocked: §e81.3%", "      §e74§6/§e91"),
                 21 to item(Items.BOOK, "", "§aRecipe Book", "§7Recipes Unlocked: §e71.1%", "       §e786§6/§e1.1k"),

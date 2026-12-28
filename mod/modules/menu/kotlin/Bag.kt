@@ -8,7 +8,10 @@ import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Worn
+import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
@@ -52,8 +55,19 @@ class Extras(style: Style) {
 
     private val room = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
     private val buttons = if (style.hasQuick()) pairs(style.buttons()) else emptyList()
-    private val lines = buttons.chunked(LINE).take((room - STRIP + 18) / 18)
+    private val hasNames = style.hasNames()
+    private val perLine = if (hasNames) NAMED else LINE
+    private val lines = buttons.chunked(perLine).take((room - STRIP + 18) / 18)
+
+    /** How wide a button is. */
+    val wide = if (hasNames) NAMED_WIDTH else 16
     val links = lines.flatMapIndexed { line, all ->
+        if (hasNames) {
+            return@flatMapIndexed all.mapIndexed { i, (name, command) ->
+                val x = 7 + i * (NAMED_WIDTH + 1)
+                Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
+            }
+        }
         // A few stand further apart, so the strip is always full.
         val step = if (all.size == LINE) 18f else 144f / maxOf(1, all.size - 1)
         all.mapIndexed { i, (name, command) ->
@@ -89,7 +103,37 @@ class Extras(style: Style) {
         private const val STRIP = 24
         private const val LINE = 9
         private const val SETS = 4
+
+        /** With names there is room for so many. */
+        private const val NAMED = 4
+        private const val NAMED_WIDTH = 40
         private const val OPEN = "/loadout"
+    }
+}
+
+/** Your stats as you saw them last, in the tab list of another island or in the menu of slot 9. */
+object SeenStats {
+    var rows = emptyList<Row>()
+        private set
+    var at = 0L
+        private set
+
+    fun read(tab: TabList) = tab
+        .section("Stats")
+        ?.lines
+        .orEmpty()
+        .map(Row::of)
+        .let(::keep)
+
+    fun read(menu: List<ItemStack>) {
+        val lore = menu.firstOrNull { it.plainName == "Stats & Equipment" }?.lore ?: return
+        keep(Notes.stats(lore).map { (name, value) -> Row("§f$name", "§b$value") })
+    }
+
+    private fun keep(new: List<Row>) {
+        if (new.isEmpty()) return
+        rows = new
+        at = System.currentTimeMillis()
     }
 }
 
@@ -105,8 +149,10 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
         private const val LEAST = 84
         private const val MOST = 140
         private const val ROOM = Bag.SLOTS - 16
-        private val HINT = listOf("§fStats", "§7are off in the", "§7tab list of this", "§7island. Click to", "§7turn them on")
-            .map { Row(it) }
+
+        /** The menu of slot 9 has them too, so nobody has to change the tab list. */
+        private val HINT =
+            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they stand here").map { Row(it) }
 
         /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
         fun read(): Column {
@@ -116,8 +162,12 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
                 .orEmpty()
                 .map(Row::of)
             val pet = Cards.shortPet(Stats.tab)
-            // Hypixel has one tab list for each island, so this can be on in the hub and off at home.
-            return if (stats.isEmpty()) Column(HINT, pet, "/widget") else Column(stats, pet, "/stats")
+            if (stats.isNotEmpty()) return Column(stats, pet, "/stats")
+            // Hypixel has one tab list for each island, and a full one leaves the stats out even when they are on.
+            val seen = SeenStats.rows
+            if (seen.isEmpty()) return Column(HINT, pet, "/sbmenu")
+            val age = Times.write((System.currentTimeMillis() - SeenStats.at) / 60_000 * 60_000)
+            return Column(seen + Row("§8seen", if (age == "0s") "§8just now" else "§8$age ago"), pet, "/stats")
         }
     }
 }
@@ -308,13 +358,16 @@ class Bag(
         if (extras.strip == 0) return
         at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Theme.panel) }
         for (link in extras.links) {
-            val isOver = over(leftPos + link.x, top + link.y, 16, 16)
-            link.picture.draw(graphics, link.stack, link.x, link.y)
-            if (isOver) {
-                light(link.x, link.y)
-                graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
+            val isOver = over(leftPos + link.x, top + link.y, extras.wide, 16)
+            if (isOver) light(link.x, link.y, extras.wide)
+            if (extras.wide > 16) {
+                at(link.x + 1f, link.y + 3f, 0.625f) { link.picture.draw(graphics, link.stack, 0, 0) }
+                small(link.name, link.x + 13, link.y + 5, extras.wide - 13, if (isOver) Theme.text else Theme.quiet)
+            } else {
+                link.picture.draw(graphics, link.stack, link.x, link.y)
+                if (isOver) graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
             }
-            spot(leftPos + link.x, top + link.y, 16, 16, link.run)
+            spot(leftPos + link.x, top + link.y, extras.wide, 16, link.run)
         }
     }
 

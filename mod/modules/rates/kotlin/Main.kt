@@ -90,7 +90,8 @@ class Main : Module() {
         }
         Incoming.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
-        command("session", "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3", ::next) { line ->
+        val help = "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3"
+        command("session", help, ::next) { line ->
             val rest = line.substringAfter(' ', "").trim()
             when (line.substringBefore(' ')) {
                 "" -> {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
 import net.minecraft.client.gui.components.EditBox
@@ -11,7 +12,9 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 
 /** All warps. Type a few letters and press Enter, or click one. */
-class WarpScreen(private val memory: Memory, private val typed: String = "") : CanvasScreen("Warp") {
+class WarpScreen(private val memory: Memory, private val typed: String = "") :
+    CanvasScreen("Warp"),
+    CoversHud {
     private lateinit var field: EditBox
     private var found = emptyList<Warps>()
     private val often = Memory

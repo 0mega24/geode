@@ -44,6 +44,13 @@ fun Canvas.small(text: String, x: Int, y: Int, room: Int, color: Int = Theme.qui
     at(x + left, y.toFloat(), scale) { text(shown, 0, 0, color) }
 }
 
+/** The same with its own colours. */
+fun Canvas.small(text: Component, x: Int, y: Int, room: Int) {
+    val scale = Parts.small(guiScale)
+    val shown = Language.getInstance().getVisualOrder(font.substrByWidth(text, (room / scale).toInt()))
+    at(x.toFloat(), y.toFloat(), scale) { text(shown, 0, 0) }
+}
+
 private fun Canvas.words(text: String, room: Int): String {
     val cut = font.plainSubstrByWidth(text, room)
     return if (cut.length == text.length || text[cut.length] == ' ') cut else cut.substringBeforeLast(' ')

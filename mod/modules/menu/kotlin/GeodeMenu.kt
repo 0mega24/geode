@@ -223,18 +223,20 @@ class GeodeMenu(
     fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        val found = listOfNotNull(
-            if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
-            if (style.hasShops()) Shop.of(this) else null,
-            if (style.hasLists()) Lines.of(this) else null,
-            if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
-            if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
-            if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
-            if (!isEditing) Pets.of(this) else null,
-            if (style.hasPowers()) Powers.of(this) else null,
-            if (style.hasMinions()) Minion.of(this) else null,
-            if (style.hasAnvil()) Anvil.of(this) else null,
-            if (style.hasStash()) Stash.of(this) else null,
+        val sky = if (name == "SkyBlock Menu") SkyMenu.of(this, style.sky()) else emptyList()
+        val found = (
+            sky + listOfNotNull(
+                if (style.hasShops()) Shop.of(this) else null,
+                if (style.hasLists()) Lines.of(this) else null,
+                if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
+                if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
+                if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
+                if (!isEditing) Pets.of(this) else null,
+                if (style.hasPowers()) Powers.of(this) else null,
+                if (style.hasMinions()) Minion.of(this) else null,
+                if (style.hasAnvil()) Anvil.of(this) else null,
+                if (style.hasStash()) Stash.of(this) else null,
+            )
         ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
         // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
         if (found == null && plan !is Plain && !isSure) {

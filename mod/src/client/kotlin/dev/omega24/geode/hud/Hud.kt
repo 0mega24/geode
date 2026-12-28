@@ -6,11 +6,14 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.ui.Clickable
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
@@ -307,6 +310,12 @@ object Hud {
     private fun isCovered() =
         Minecraft.getInstance().gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible } == true
 
+    /** Whether a screen is open that is no menu of the server, no chat and not ours, such as the list of mods. */
+    private fun isForeign(screen: Screen?) = screen != null &&
+        screen !is AbstractContainerScreen<*> &&
+        screen !is ChatScreen &&
+        screen !is Clickable
+
     /** Shows [part] while the module runs, in SkyBlock only. */
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
@@ -359,6 +368,7 @@ object Hud {
         drawn.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
+        if (isForeign(game.gui.screen())) return
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
         val inMenu = game.gui.screen() is AbstractContainerScreen<*>
         val covered =

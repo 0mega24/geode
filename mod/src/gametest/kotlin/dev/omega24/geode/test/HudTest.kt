@@ -5,10 +5,12 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -57,6 +59,27 @@ class HudTest : FabricClientGameTest {
             islands(context, fake)
             extras(context, fake)
             events(context, fake)
+
+            // The list of mods and the like have the whole window for themselves.
+            context.setScreen { object : Screen(Component.literal("Mods")) {} }
+            context.waitTicks(3)
+            context.runOnClient<RuntimeException> { check(Hud.drawn.isEmpty()) { "the HUD lies on ${Hud.drawn.keys}" } }
+            context.setScreen { null }
+            for (style in listOf("line", "blocks", "pips", "frame", "slant", "glass")) {
+                for (number in listOf("above", "inside")) {
+                    context.runOnClient<RuntimeException> {
+                        Commands.run("bars style $style")
+                        Commands.run("bars number $number")
+                        Commands.run("bars height 5")
+                    }
+                    context.waitTicks(2)
+                    context.takeScreenshot("bars-$style-$number")
+                    Fits.check(context)
+                }
+            }
+            context.runOnClient<RuntimeException> {
+                listOf("style", "number", "height").forEach { Commands.run("bars $it reset") }
+            }
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")

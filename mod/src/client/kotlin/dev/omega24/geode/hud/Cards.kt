@@ -1,5 +1,6 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
@@ -64,7 +65,8 @@ object Cards {
         val (level, name) = pet.destructured
         val progress = section.lines.drop(1).map(String::trim)
         val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", "max")
-        return listOf(head("Pet", "level $level"), Row(name, first)) + progress.drop(1).map(Row::of)
+        return listOf(head("Pet", "level $level"), Row(name, first, icon = petIcon(name))) +
+            progress.drop(1).map(Row::of)
     }
 
     /** Your pet with little room: its level, and how far the next one is. */
@@ -74,12 +76,21 @@ object Cards {
         val share = lines.firstNotNullOfOrNull { XP.find(plain(it)) }?.let {
             val (now, nowUnit, next, nextUnit) = it.destructured
             (number(now, nowUnit) / number(next, nextUnit)).toFloat().coerceIn(0f, 1f)
-        } ?: return listOf(Row(name, "§blevel $level"))
+        } ?: return listOf(Row(name, "§blevel $level", icon = petIcon(name)))
         return listOf(
-            Row(name, "§7level $level", Row.LINE + 4, meter = share),
+            Row(name, "§7level $level", Row.LINE + 4, petIcon(name), share),
             Row("§7to level ${level.toInt() + 1}", "§f${(share * 100).toInt()}%"),
         )
     }
+
+    /** The head of a pet such as `§6Bal`; its colour says how rare it is. Null while the items are not loaded. */
+    private fun petIcon(name: String): ItemStack? {
+        val tier = TIERS.indexOf(name.getOrNull(name.indexOf('§') + 1) ?: ' ').takeIf { it >= 0 } ?: return null
+        val id = "${plain(name).filter { it.isLetter() || it in " -" }.trim().uppercase().replace(' ', '_')};$tier"
+        return id.takeIf { SkyItems.catalog?.items?.containsKey(it) == true }?.let(SkyItems::stack)
+    }
+
+    private const val TIERS = "fa956d"
 
     private fun number(text: String, unit: String) = text.replace(",", "").toDouble() * when (unit) {
         "k" -> 1e3

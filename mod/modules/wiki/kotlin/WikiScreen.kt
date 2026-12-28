@@ -15,10 +15,14 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
+import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.ItemLore
 import java.net.URI
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -44,11 +48,13 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         val copy: String? = null,
         val goal: Goal? = null,
         val scale: Float = 1f,
+        /** How wide the ground of an item is. */
+        val slot: Int = SLOT,
     )
 
     private data class Box(val width: Int, val height: Int, val color: Int)
 
-    private class Column(val width: Int) {
+    private class Column(val width: Int, val isField: Boolean = false) {
         val items = mutableListOf<Item>()
         var height = 0
 
@@ -146,36 +152,86 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
                     items += Item(end, height - LINE - 1, goal = goal)
                     used = maxOf(used, end + PLUS)
                 }
-                height += if (icon != null) 2 else if (block.depth > 0) 1 else 4
+                height += if (icon != null) {
+                    2
+                } else if (block.depth > 0) {
+                    1
+                } else {
+                    4
+                }
             }
 
-            is Block.Fact -> if (ID.matches(block.value.joinToString("") { it.text })) {
-                id(block.name, block.value.joinToString("") { it.text })
-            } else {
-                val value = paint(block.value)
-                val room = width - font.width(block.name) - 6
-                if (block.name.isNotEmpty()) items += Item(0, height, Theme.paint("§f${block.name}").visualOrderText)
-                // Beside its name when it fits there, else below it.
-                if (font.width(value) > room && block.name.isNotEmpty()) height += LINE
-                write(value, isRight = block.name.isNotEmpty())
+            is Block.Fact -> {
+                if (ID.matches(block.value.joinToString("") { it.text })) {
+                    id(block.name, block.value.joinToString("") { it.text })
+                } else {
+                    val value = paint(block.value)
+                    val room = width - font.width(block.name) - 6
+                    if (block.name.isNotEmpty()) {
+                        items +=
+                            Item(0, height, Theme.paint("§f${block.name}").visualOrderText)
+                    }
+                    // Beside its name when it fits there, else below it.
+                    if (font.width(value) > room && block.name.isNotEmpty()) height += LINE
+                    write(value, isRight = block.name.isNotEmpty())
+                }
             }
 
             is Block.Grid -> {
-                block.rows.forEachIndexed { y, row ->
-                    row.forEachIndexed { x, cell -> put(cell, x * SLOT, height + y * SLOT) }
-                }
-                val size = block.rows.maxOf { it.size } * SLOT
-                val middle = height + (block.rows.size - 1) * SLOT / 2
-                items += Item(size + 6, middle + 5, Theme.paint("§7>").visualOrderText)
-                put(block.result, size + 18, middle)
-                height += block.rows.size * SLOT + 5
-                used = maxOf(used, size + 18 + SLOT)
+                recipe(block)
+            }
+
+            is Block.Menu -> {
+                menu(block)
             }
 
             is Block.Table -> {
                 table(block)
             }
         }
+    }
+
+    /** The grid, an arrow and what comes out; beside it what all of it takes. */
+    private fun Column.recipe(grid: Block.Grid) {
+        val top = height
+        grid.rows.forEachIndexed { y, row ->
+            row.forEachIndexed { x, cell -> put(cell, x * PITCH, top + y * PITCH) }
+        }
+        val size = grid.rows.maxOf { it.size } * PITCH
+        val tall = grid.rows.size * PITCH - 1
+        val middle = top + tall / 2
+        items += Item(size + 5, middle - 1, box = Box(8, 2, Theme.quiet))
+        for (i in 0 until 4) items += Item(size + 13 + i, middle - 4 + i, box = Box(1, 8 - 2 * i, Theme.quiet))
+        put(grid.result, size + 22, middle - RESULT / 2, RESULT)
+        used = maxOf(used, size + 22 + RESULT)
+        height += tall + 6
+        // The tables of the wiki say it in the field before the grid.
+        if (isField) return
+        val parts = grid.rows.flatten().filterNotNull().groupBy { it.name }.map { (name, all) ->
+            val count = Span("%,d ".format(all.sumOf { it.count }), 'a')
+            Block.Text(listOf(count, Span(name, 'b', name)), icon = name)
+        }
+        val left = size + 22 + RESULT + 12
+        val isBeside = width - left >= LEAST
+        val list = Column(if (isBeside) width - left else width).apply { parts.forEach { add(it) } }
+        val from = if (isBeside) top + maxOf(0, (tall - list.height) / 2) else height
+        list.items.mapTo(items) { it.copy(x = it.x + if (isBeside) left else 0, y = it.y + from) }
+        used = maxOf(used, list.used + if (isBeside) left else 0)
+        height = maxOf(height, from + list.height + 4)
+    }
+
+    /** A menu without its empty rows and columns, and with the pictures and texts that the wiki has for it. */
+    private fun Column.menu(menu: Block.Menu) {
+        val rows = menu.rows.indices.filter { y -> menu.rows[y].any { it != null } }
+        val columns = (0 until menu.rows.maxOf { it.size }).filter { x -> menu.rows.any { it.getOrNull(x) != null } }
+        for (y in rows.first()..rows.last()) {
+            for (x in columns.first()..columns.last()) {
+                val cell = menu.rows[y].getOrNull(x) ?: continue
+                put(cell, (x - columns.first()) * PITCH, height + (y - rows.first()) * PITCH)
+            }
+        }
+        used = maxOf(used, (columns.last() - columns.first() + 1) * PITCH)
+        height += (rows.last() - rows.first() + 1) * PITCH + 5
     }
 
     /** A name that only the game reads: on one line however long it is, and a click copies it. */
@@ -230,7 +286,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         }
     }
 
-    private fun content(field: Field, width: Int) = Column(width).apply {
+    private fun content(field: Field, width: Int) = Column(width, isField = true).apply {
         field.blocks.forEach { add(it) }
         // The last text needs no room to the next one.
         height = maxOf(LINE, height - 3)
@@ -299,9 +355,28 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         return wide
     }
 
-    private fun Column.put(cell: Cell?, x: Int, y: Int) {
-        items +=
-            Item(x, y, stack = cell?.let { SkyItems.named(it.name, it.count) } ?: ItemStack.EMPTY, link = cell?.name)
+    private fun Column.put(cell: Cell?, x: Int, y: Int, slot: Int = SLOT) {
+        items += Item(x, y, stack = cell?.let(::stack) ?: ItemStack.EMPTY, link = cell?.name, slot = slot)
+    }
+
+    /** The item of the game, or the picture and the text that the wiki has. */
+    private fun stack(cell: Cell): ItemStack {
+        val catalog = SkyItems.catalog
+        if (catalog?.idOf(cell.name) != null || cell.picture == null) return SkyItems.named(cell.name, cell.count)
+        val vanilla = Identifier
+            .tryParse(cell.picture.lowercase().replace(' ', '_'))
+            ?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
+        val stack = when {
+            vanilla != null -> ItemStack(vanilla)
+            catalog?.idOf(cell.picture) != null -> SkyItems.named(cell.picture, 1).copy()
+            else -> return SkyItems.named(cell.name, cell.count)
+        }
+        stack.count = cell.count.coerceIn(1, 99)
+
+        fun line(text: String) = Theme.paint(text).copy().withStyle { it.withItalic(false) }
+        stack.set(DataComponents.CUSTOM_NAME, line(cell.name))
+        stack.set(DataComponents.LORE, ItemLore(cell.lore.map(::line)))
+        return stack
     }
 
     private fun Column.write(text: Component, indent: Int = 0, isRight: Boolean = false, keep: Int = 0) {
@@ -416,7 +491,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
     private fun Canvas.draw(column: Column, x: Int, top: Int) {
         for (item in column.items) {
             val y = top + item.y
-            if (y > bottom || y + maxOf(SLOT, item.box?.height ?: 0) < 0) continue
+            if (y > bottom || y + maxOf(item.slot, item.box?.height ?: 0) < 0) continue
             item.box?.let { fill(x + item.x, y, it.width, it.height, it.color) }
             item.goal?.let { plus(it, x + item.x, y, item.scale) }
             item.stack?.takeIf { item.isIcon }?.let {
@@ -427,14 +502,17 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
                 }
             }
             item.stack?.takeIf { !item.isIcon }?.let {
-                spot(x + item.x, y, 18, 16, Theme.selected)
-                if (!it.isEmpty) {
-                    graphics.item(it, x + item.x + 1, y)
-                    graphics.itemDecorations(font, it, x + item.x + 1, y)
-                    if (mouseX in x + item.x until x + item.x + 18 && mouseY in y until y + 16) {
-                        graphics.setTooltipForNextFrame(font, it, mouseX, mouseY)
+                val size = (item.slot * item.scale).toInt()
+                val isOver = over(x + item.x, y, size, size) && y in TOP - size..bottom
+                at((x + item.x).toFloat(), y.toFloat(), item.scale) {
+                    tile(item.slot, item.slot, if (isOver) Theme.selected else Theme.slot, Theme.cardEdge, cut = 1)
+                    if (!it.isEmpty) {
+                        val inside = (item.slot - 16) / 2
+                        graphics.item(it, inside, inside)
+                        graphics.itemDecorations(font, it, inside, inside)
                     }
                 }
+                if (isOver && !it.isEmpty) graphics.setTooltipForNextFrame(font, it, mouseX, mouseY)
             }
             val line = item.text ?: continue
             val isOver = mouseY in y until y + (LINE * item.scale).toInt() && mouseX >= x + item.x
@@ -512,15 +590,17 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         val top = item.y
         when {
             item.stack != null -> {
-                val size = if (item.isIcon) (ICON * item.scale).toInt() else 18
-                item.link?.takeIf { x in item.x until item.x + size && y in top until top + minOf(size, 16) }
+                val size = ((if (item.isIcon) ICON else item.slot) * item.scale).toInt()
+                item.link?.takeIf { x in item.x until item.x + size && y in top until top + size }
             }
 
             item.text != null && y in top until top + (LINE * item.scale).toInt() -> {
                 link(item.text, ((x - item.x) / item.scale).toInt())?.name
             }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 
@@ -557,7 +637,14 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         const val TOP = EDGE + PAD + 22
         const val LINE = 10
         const val INDENT = 10
-        const val SLOT = 19
+
+        /** A picture may stand out of its slot a little, as those of Hypixel do. */
+        const val SLOT = 20
+        const val PITCH = 21
+        const val RESULT = 26
+
+        /** The least room for the list beside a recipe. */
+        const val LEAST = 110
         const val GUESSES = 8
 
         /** The room between the lines of a table and what is in it. */

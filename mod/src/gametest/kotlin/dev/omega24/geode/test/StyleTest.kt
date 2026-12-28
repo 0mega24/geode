@@ -327,6 +327,15 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(3)
         speed(context, "TREE", 1.0)
         click(13, 8.0, "Mining Fortune 9")
+        // One notch of the wheel is one click on the arrow.
+        tiers(10)
+        context.waitTicks(3)
+        hover(context, 13)
+        context.input.scroll(-1.0)
+        context.waitTicks(3)
+        check(carried(context) == "Scroll Down") { "the wheel reached ${carried(context)}" }
+        fake.closeMenu()
+        context.waitTicks(3)
         tiers(10)
         context.waitTicks(3)
         click(40, 40.0, "Scroll Down")
@@ -508,26 +517,10 @@ class StyleTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { Commands.run("menu craft reset") }
     }
 
-    private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) {
-        val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
-            val screen = game.gui.screen() as AbstractContainerScreen<*>
-            val at = screen.menu.slots[slot]
-            val left = field(screen, "leftPos")
-            val top = field(screen, "topPos")
-            val scale = game.window.guiScale
-            (left + at.x + right) * scale to (top + at.y + down) * scale
-        }
-        context.input.setCursorPos(x, y)
-        context.waitTicks(2)
-    }
+    private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) =
+        context.hover(slot, right, down)
 
     private companion object {
-        fun field(screen: AbstractContainerScreen<*>, name: String) =
-            AbstractContainerScreen::class.java
-                .getDeclaredField(name)
-                .apply { isAccessible = true }
-                .getInt(screen)
-
         val STATS = arrayOf(
             " Speed: §f✦363",
             " Strength: §c❁370",

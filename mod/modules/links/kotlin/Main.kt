@@ -22,10 +22,10 @@ import java.util.Optional
 class Main : Module() {
     override val page = Page.CHAT
     override val title = "Links and pictures"
-    override val help = "Links in chat open with a click. The host of a picture sees your address, so that is off"
+    override val help = "Picture hosts see your IP address"
 
     override fun Scope.start() {
-        val pictures by switch("pictures", "Show a picture when you point at its line", false)
+        val pictures by switch("pictures", "Picture preview", false)
         val hosts by setting(
             "hosts",
             "Hosts of pictures",

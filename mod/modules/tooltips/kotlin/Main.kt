@@ -27,7 +27,6 @@ import java.util.Locale
 class Main : Module() {
     override val page = Page.ITEMS
     override val title = "Item tooltips"
-    override val help = "Enchants coloured by level, missing enchants while you hold Shift, and what the item hides"
 
     private val enchants = Enchants.load()
 
@@ -41,14 +40,14 @@ class Main : Module() {
 
     override fun Scope.start() {
         val colors by switch("colors", "Colour enchants by level")
-        val missing by switch("missing", "Missing enchants while you hold Shift")
-        val growing by switch("growing", "Progress of enchants that grow with use")
+        val missing by switch("missing", "Missing enchants with Shift")
+        val growing by switch("growing", "Enchant progress")
         val quality by switch("quality", "Quality of dungeon items")
         val date by switch("date", "The day you got it")
-        val color by switch("color", "Colour of dyed armor")
-        val museum by switch("museum", "What you have not given to the museum", false)
+        val color by switch("color", "Dye colour")
+        val museum by switch("museum", "Missing in the museum", false)
         val id by switch("id", "SkyBlock id", false)
-        val scroll by switch("scroll", "Tall tooltips start at the top and scroll")
+        val scroll by switch("scroll", "Scroll tall tooltips")
         val given = Museum()
         Menus.filled.listen { if (museum) given.see(it.slots) }
         TallTooltip.own(this) { scroll }

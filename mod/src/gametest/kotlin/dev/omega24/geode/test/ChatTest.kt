@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -51,13 +52,28 @@ class ChatTest : FabricClientGameTest {
             context.input.setCursorPos(60.0, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
             context.waitTicks(2)
+            context.takeScreenshot("chat-copy")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(2)
             context.runOnClient<RuntimeException> { game ->
-                check(ChatBox.line(0) == "Copied") { texts() }
                 // A hidden display may have no clipboard at all.
                 val copied = game.keyboardHandler.clipboard
                 check(copied.isEmpty() || "anyone for a mineshaft" in copied) { "copied: $copied" }
             }
+            context.runOnClient<RuntimeException> {
+                Chats.tell("§7Only for you")
+                val found = ChatBox.Source.entries.associateWith { source ->
+                    ChatBox.only = source
+                    texts()
+                }
+                val (players, server, mods) = found.values.toList()
+                check(players.size == 1 && "mineshaft" in players[0]) { "of players: $players" }
+                check("Only for you" in mods && mods.none { "Stash" in it }) { "of mods: $mods" }
+                check(server.any { "Stash" in it } && server.none { "mineshaft" in it || "Only" in it }) { "$server" }
+            }
+            context.takeScreenshot("chat-mods")
             context.setScreen { null }
+            check(context.computeOnClient<Boolean, RuntimeException> { ChatBox.only == null && texts().size > 3 })
         }
     }
 

@@ -14,7 +14,7 @@ import dev.omega24.geode.hud.Theme
 class Main : Module() {
     override val page = Page.CHAT
     override val title = "Chat rules"
-    override val help = "Hide, change or shout a message. Such as: /geode rule add slain by > hide"
+    override val help = "/geode rule add slain by > hide"
 
     override fun Scope.start() {
         val rules = Rules(configDir.resolve("chat-rules.json"))

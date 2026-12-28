@@ -14,7 +14,6 @@ import net.minecraft.util.ARGB
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Held item"
-    override val help = "Where the item in your hand is, how large it is and how it swings; the colour of a hit"
 
     override fun Scope.start() {
         lateinit var apply: () -> Unit
@@ -26,26 +25,26 @@ class Main : Module() {
         val x = number("x", "To the side", -100..100, 0, 5, "")
         val y = number("y", "Up", -100..100, 0, 5, "")
         val z = number("z", "Closer to you", -100..100, 0, 5, "")
-        val swing = number("swing", "Length of a swing, 0 is normal", 0..20, 0, 1, " ticks")
+        val swing = number("swing", "Swing length (0 = normal)", 0..20, 0, 1, " ticks")
         apply = {
             Look.hand = Look.Hand(x.value / 100f, y.value / 100f, z.value / 100f, size.value / 100f, swing.value)
         }
         apply()
         onStop { Look.hand = null }
 
-        val pace by switch("pace", "The swing in time with the blocks that you break")
+        val pace by switch("pace", "Swing with block breaking")
         val digging = Digging()
         Incoming.tick.listen(digging::tick)
         look(Look::swing) { if (pace && Boards.place.inSkyBlock) digging.swing(it) else null }
-        val still by switch("still", "The hand stays up when only the text of its item changes, such as fuel")
+        val still by switch("still", "Hand stays up when item text changes")
         look(Look::holdsStill) { still }
 
         lateinit var tint: () -> Unit
         val hit =
-            setting("hit", "Colour over a mob that you hit", "game", Kind.Choice(listOf("game", "off") + Theme.names)) {
+            setting("hit", "Hit mob colour", "game", Kind.Choice(listOf("game", "off") + Theme.names)) {
                 tint()
             }
-        val strength = setting("hitStrength", "How strong that colour is", 30, Kind.Number(10..100, 5, "%")) { tint() }
+        val strength = setting("hitStrength", "Hit mob colour strength", 30, Kind.Number(10..100, 5, "%")) { tint() }
         tint = {
             Look.hitColor = when (hit.value) {
                 "game" -> null

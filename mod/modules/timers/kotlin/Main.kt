@@ -24,7 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 class Main : Module() {
     override val page = Page.ALERTS
     override val title = "Timers"
-    override val help = "Forge, events, cakes, buffs, minions, your own: /geode timer 30m Tea. They outlast a stop"
+    override val help = "/geode timer 30m Tea"
 
     private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
 
@@ -33,29 +33,29 @@ class Main : Module() {
     private val kinds = HashMap<String, Told>()
 
     override fun Scope.start() {
-        val own by setting("own", "Your own timers", Weight.BIG.word, Weight.KIND)
-        val forge by setting("forge", "A forge is ready", Weight.SMALL.word, Weight.KIND)
+        val own by setting("own", "Your timers", Weight.BIG.word, Weight.KIND)
+        val forge by setting("forge", "Forge ready", Weight.SMALL.word, Weight.KIND)
         val cakes by setting("cakes", "Century Cakes run out", Weight.SMALL.word, Weight.KIND)
-        val minions by setting("minions", "Look after your minions", Weight.SMALL.word, Weight.KIND)
-        val hours by setting("hours", "So long after you left your island", 12, Kind.Number(2..72, 2, " h"))
+        val minions by setting("minions", "Minions", Weight.SMALL.word, Weight.KIND)
+        val hours by setting("hours", "Minion check after", 12, Kind.Number(2..72, 2, " h"))
         val full by setting(
             Minions.FULL,
             "A minion is full. It learns the time from two looks",
             Weight.SMALL.word,
             Weight.KIND,
         )
-        val part by setting("fill", "So full counts as full", 90, Kind.Number(30..100, 10, " %"))
+        val part by setting("fill", "Minion full at", 90, Kind.Number(30..100, 10, " %"))
         val upgrade by setting(
             Minions.UPGRADE,
             "You have what a minion needs for its next tier",
             Weight.SMALL.word,
             Weight.KIND,
         )
-        val buffs by setting("buffs", "God Potion or Booster Cookie runs out", Weight.SMALL.word, Weight.KIND)
-        val daily by setting("daily", "A daily quest of the tab list is open again", Weight.SMALL.word, Weight.KIND)
-        val mining by setting("mining", "A mining event ends, as with Don Expresso", Weight.SMALL.word, Weight.KIND)
-        val seconds by setting("seconds", "So long before it ends", 30, Kind.Number(10..120, 10, " s"))
-        val minutes by setting("minutes", "Events: so long before they start", 5, Kind.Number(0..30, 1, " min"))
+        val buffs by setting("buffs", "God Potion and Booster Cookie", Weight.SMALL.word, Weight.KIND)
+        val daily by setting("daily", "Daily quest ready", Weight.SMALL.word, Weight.KIND)
+        val mining by setting("mining", "Mining event ends", Weight.SMALL.word, Weight.KIND)
+        val seconds by setting("seconds", "Mining event: warn before end", 30, Kind.Number(10..120, 10, " s"))
+        val minutes by setting("minutes", "Events: warn before start", 5, Kind.Number(0..30, 1, " min"))
         val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
         var isFresh = false
         Incoming.world.listen { isFresh = false }

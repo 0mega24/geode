@@ -31,7 +31,6 @@ import java.util.Locale
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Tab list"
-    override val help = "Players, pet, skills and more while you hold Tab"
 
     override fun Scope.start() {
         val pace = Pace()

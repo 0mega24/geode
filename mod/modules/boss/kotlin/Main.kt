@@ -21,13 +21,12 @@ import net.minecraft.world.BossEvent.BossBarColor
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Boss bar"
-    override val help = "Bosses and events at the top, thinner than in the game"
 
     override fun Scope.start() {
-        val most by setting("most", "Most bars at once", 2, Kind.Number(0..5))
-        val full by switch("full", "A line under events too, although it is always full", false)
+        val most by setting("most", "Bars at once", 2, Kind.Number(0..5))
+        val full by switch("full", "Full bars under events", false)
         hide(VanillaHudElements.BOSS_BAR)
-        val own by switch("slayer", "Your slayer boss, with its health and time")
+        val own by switch("slayer", "Slayer boss")
         val slayer = Slayer()
         mobs { slayer.look() }
         show(Bars({ most }, { full }, { slayer.takeIf { own && it.now != null } }))
@@ -44,7 +43,7 @@ private class Bars(
     private var bars = emptyList<Bar>()
 
     override val title get() = "Boss bar"
-    override val width = 182
+    override val width get() = maxOf(LINE, bars.maxOf { Minecraft.getInstance().font.width(it.name) })
     override val height get() = bars.sumOf(::height)
     override val visible: Boolean get() {
         val own = slayer()?.let { Bar(it.text, it.now?.share ?: 1f, Theme.red) }
@@ -64,7 +63,7 @@ private class Bars(
         var y = 0
         for (bar in bars) {
             text(bar.name, (width - font.width(bar.name)) / 2, y)
-            if (hasLine(bar)) meter(0, y + 10, width, bar.share, bar.color)
+            if (hasLine(bar)) meter((width - LINE) / 2, y + 10, LINE, bar.share, bar.color)
             y += height(bar)
         }
     }
@@ -78,4 +77,8 @@ private class Bars(
             BossBarColor.WHITE -> Theme.text
             else -> Theme.pink
         }
+
+    private companion object {
+        const val LINE = 182
+    }
 }

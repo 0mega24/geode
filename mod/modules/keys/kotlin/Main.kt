@@ -22,8 +22,8 @@ import kotlin.io.path.readText
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
     override val page = Page.KEYS
-    override val title = "Keys and commands"
-    override val help = "A key for any command, also with Alt, Shift or another key held, and short words such as /h"
+    override val title = "Menu keys and command aliases"
+    override val help = "/geode hotkey, /geode short"
     override val screen = { parent: Screen? -> KeysScreen(binds, parent) }
 
     private val binds by lazy { Binds(configDir.resolve("keys.json")) }
@@ -43,9 +43,9 @@ class Main : Module() {
         }
         Chats.words(this) { binds.words }
         completion()
-        val picks by setting("picks", "Keys for the first, second and so on pet, set or loadout", PICKS, Kind.Text)
-        val pages by setting("pages", "Keys for the page before and the next one", "left right", Kind.Text)
-        val off by setting("takeOff", "Key that takes off the set or puts the pet away", "backspace", Kind.Text)
+        val picks by setting("picks", "Pet, set and loadout keys", PICKS, Kind.Text)
+        val pages by setting("pages", "Page keys", "left right", Kind.Text)
+        val off by setting("takeOff", "Take off key", "backspace", Kind.Text)
         menuKeys({ picks }, { pages }, { off })
         command("hotkey", "add alt+c /craft, or remove alt+c", ::next) { change(it) }
         command("short", "add h /warp hub, or remove h", { typed ->

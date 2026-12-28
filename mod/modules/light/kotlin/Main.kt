@@ -12,22 +12,21 @@ import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
     override val page = Page.LOOK
-    override val title = "Camera and light"
-    override val help = "Brighter caves, a fixed time of day, low flames, clear water, and no view of your own face"
+    override val title = "Light and visibility"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val light by setting("light", "Extra brightness", 100, Kind.Number(0..1000, 50, "%"))
+        val light by setting("light", "Brightness boost", 100, Kind.Number(0..1000, 50, "%"))
         val time by setting("time", "Time of day", "real", Kind.Choice(TIMES.keys.toList()))
-        val front by switch("front", "Front view when you change the camera", false)
+        val front by switch("front", "Front view with F5", false)
         look(Look::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(Look::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
         look(Look::hasFrontView) { front }
-        val fire by setting("fire", "Flames before your eyes when you burn", 50, Kind.Number(0..100, 10, "%"))
+        val fire by setting("fire", "Fire overlay", 50, Kind.Number(0..100, 10, "%"))
         look(Look::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
-        val clear by switch("clear", "See far in water and lava")
+        val clear by switch("clear", "Clear water and lava")
         look(Look::isClear) { clear && Boards.place.inSkyBlock }
-        val glide by setting("teleport", "Glide after a teleport item", 0, Kind.Number(0..250, 25, " ms"))
+        val glide by setting("teleport", "Smooth teleports", 0, Kind.Number(0..250, 25, " ms"))
         val jump = Glide()
         Incoming.used.listen { jump.used() }
         look(Look::camera) { if (glide > 0 && Boards.place.inSkyBlock) jump.at(it, glide) else it }

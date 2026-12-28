@@ -7,6 +7,7 @@ import com.mojang.brigadier.tree.CommandNode
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.mixin.CommandsAccessor
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
@@ -64,7 +65,9 @@ object Chats {
         }
         ClientSendMessageEvents.MODIFY_COMMAND.register { line -> rewrite(line) }
         ClientReceiveMessageEvents.MODIFY_GAME.register { text, isOverlay ->
-            last?.takeIf { !isOverlay && it.text === text }?.shown ?: text
+            val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
+            if (Talk.read(message.plain) != null) ChatBox.wrote(message.shown)
+            message.shown
         }
     }
 
@@ -160,7 +163,11 @@ object Chats {
     fun tell(coded: String) = tell(Theme.paint(coded))
 
     fun tell(text: Component) {
-        Minecraft.getInstance().player?.sendSystemMessage(text)
+        Minecraft
+            .getInstance()
+            .gui
+            .chatListener()
+            .handleSystemMessage(text, false)
     }
 
     /**

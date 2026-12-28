@@ -5,6 +5,11 @@
 set -euo pipefail
 limit=$1
 shift
+# A second game beside the one that a person plays makes theirs stutter.
+if ps -eo args | grep -i '[o]rg.prismlauncher' >/dev/null; then
+  echo "A game of the Prism launcher is open; test games wait until it is closed"
+  exit 75
+fi
 command -v gamescope >/dev/null || { echo "gamescope is missing"; exit 1; }
 unset WAYLAND_DISPLAY
 # Without it some programs look for the first Wayland socket, which is the desktop of the person at the PC.

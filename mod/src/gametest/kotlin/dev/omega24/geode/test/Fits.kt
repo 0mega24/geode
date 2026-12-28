@@ -1,0 +1,81 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Texts
+import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.network.chat.Component
+import net.minecraft.util.FormattedCharSequence
+
+/**
+ * No text of the HUD may run out of its part, and none may lie on another one. It tells of the last frame, because
+ * things that slide in or grow are out of their place for a moment.
+ */
+object Fits {
+    private class Text(val words: String, val at: ScreenRectangle)
+
+    private val found = sortedSetOf<String>()
+    private val texts = mutableListOf<Text>()
+    private val drawn = HashSet<String>()
+
+    fun start() {
+        found.clear()
+        Texts.seen = { text, state ->
+            val words = words(text)
+            state.bounds()?.let { if (words.isNotBlank()) texts += Text(words, it) }
+        }
+        Hud.seen = { part ->
+            // The same part again is the next frame.
+            if (!drawn.add(part.name)) {
+                found.clear()
+                drawn.clear()
+                drawn += part.name
+            }
+            val box = Hud.drawn.getValue(part)
+            for ((i, text) in texts.withIndex()) {
+                val at = text.at
+                val out = maxOf(
+                    maxOf(box.left() - at.left(), at.right() - box.right()),
+                    maxOf(box.top() - at.top(), at.bottom() - box.bottom()),
+                )
+                // The shadow of a letter, and the room that a line has below it. Parts of the whole width give none.
+                if (out > 5 && box.width() > 0) found += "${part.name}: '${text.words}' runs out by $out"
+                for (other in texts.drop(i + 1)) {
+                    val both = at.intersection(other.at) ?: continue
+                    if (both.width() > 4 && both.height() > 2) {
+                        found += "${part.name}: '${other.words}' lies on '${text.words}'"
+                    }
+                }
+            }
+            texts.clear()
+        }
+    }
+
+    private fun words(text: Any) = when (text) {
+        is Component -> {
+            text.string
+        }
+
+        is FormattedCharSequence -> {
+            buildString {
+                text.accept { _, _, letter ->
+                    appendCodePoint(letter)
+                    true
+                }
+            }
+        }
+
+        else -> {
+            "$text"
+        }
+    }
+
+    fun stop() {
+        Texts.seen = null
+        Hud.seen = null
+    }
+
+    /** Throws when the last frame was wrong. */
+    fun check() {
+        check(found.isEmpty()) { found.joinToString("\n", "These texts do not fit:\n") }
+    }
+}

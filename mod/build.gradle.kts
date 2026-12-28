@@ -198,7 +198,14 @@ kotlin {
 }
 
 tasks.withType<ProcessResources>().configureEach {
-    val values = mapOf("version" to version, "minecraft" to minecraft, "loader" to project.property("loader_version"))
+    // The commit stands behind the version, so the settings screen tells which build runs.
+    val commit = providers
+        .exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*") }
+        .standardOutput.asText
+        .get()
+        .trim()
+    val values =
+        mapOf("version" to "$version+$commit", "minecraft" to minecraft, "loader" to project.property("loader_version"))
     inputs.properties(values)
     filesMatching("fabric.mod.json") { expand(values) }
 }

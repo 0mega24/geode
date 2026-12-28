@@ -27,19 +27,18 @@ import dev.omega24.geode.hud.show
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
     override val page = Page.TRACKERS
-    override val title = "Rates"
-    override val help = "Items, coins, powder, skill XP and kills. Time without any gain does not count"
+    override val title = "Session rates"
 
     override fun Scope.start() {
         lateinit var rates: Rates
-        val items = setting("items", "Most items to show", 3, Kind.Number(0..8)) { rates.read() }
-        val view = setting("view", "What the numbers are", "hour", VIEWS) { rates.read() }
+        val items = setting("items", "Items at most", 3, Kind.Number(0..8)) { rates.read() }
+        val view = setting("view", "Show per", "hour", VIEWS) { rates.read() }
         val unit =
-            setting("unit", "Items as you get them, raw, enchanted or in coins", "received", UNITS) { rates.read() }
-        val levels = switch("levels", "Time to the next level of a collection in your tab list") { rates.read() }
-        val coins = setting("coins", "Coins from NPC prices or the purse", "npc", COINS) { rates.read() }
-        val kills = setting("kills", "Most kinds of kills to show", 1, Kind.Number(0..5)) { rates.read() }
-        val next by setting("next", "Key for the next view", "key.keyboard.k", Kind.Key)
+            setting("unit", "Count items as", "received", UNITS) { rates.read() }
+        val levels = switch("levels", "Time to next collection level") { rates.read() }
+        val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
+        val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
+        val next by setting("next", "Next view key", "key.keyboard.k", Kind.Key)
         rates = Rates(
             object : Options {
                 override val items by items
@@ -70,7 +69,7 @@ class Main : Module() {
         }
         command("times", "where the time of this session went") { spent.list() }
         val sessions = Sessions()
-        val pause by setting("pause", "Key that pauses the session", "", Kind.Key)
+        val pause by setting("pause", "Pause key", "", Kind.Key)
         Incoming.key.listen { if (it == pause && Boards.place.inSkyBlock) Chats.tell(pause(rates)) }
         Incoming.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
@@ -114,7 +113,7 @@ class Main : Module() {
         Kills.killed.listen(slain::add)
         Incoming.tick.listen { if (ticks % MINUTE == 0) slain.save() }
         onStop(slain::save)
-        val log by switch("log", "Write all you get into geode/events, one file for each day")
+        val log by switch("log", "Log to geode/events")
         val events = EventLog()
         Session.gained.listen { if (log) events.add(it) }
         Incoming.tick.listen { if (ticks % MINUTE == 0) events.save() }

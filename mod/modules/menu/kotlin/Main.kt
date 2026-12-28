@@ -18,13 +18,12 @@ import net.minecraft.client.Minecraft
 class Main : Module() {
     override val page = Page.ITEMS
     override val title = "Menus"
-    override val help = "Chests, shops, the SkyBlock menu and your inventory in one look, and how large they are"
 
     override fun Scope.start() {
         // After InventoryScale of Devonian (GPL-3.0).
         val size by setting(
             "size",
-            "GUI scale in menus",
+            "Menu size",
             "game",
             Kind.Choice(listOf("game", "1", "2", "3", "4", "5", "6")),
         ) {
@@ -33,72 +32,72 @@ class Main : Module() {
         look(Look::menuScale) { size.toIntOrNull() }
 
         val look by switch("look", "Menus as cards")
-        val card = setting("card", "The dark card behind a menu", true, Kind.Switch) { Parts.hasCard = it }
+        val card = setting("card", "Menu background", true, Kind.Switch) { Parts.hasCard = it }
         Parts.hasCard = card.value
-        val panes by switch("panes", "Leave out the empty glass panes")
-        val sky by switch("sky", "The SkyBlock menu as a page")
-        val shops by switch("shops", "Shops as a list with prices")
-        val lists by switch("lists", "Commissions, slayers, quests and the like as a list with details")
+        val panes by switch("panes", "Hide glass panes")
+        val sky by switch("sky", "SkyBlock menu")
+        val shops by switch("shops", "Shops")
+        val lists by switch("lists", "Commissions, slayer and quests")
         val bag by setting(
             "inventory",
-            "Your inventory, with equipment",
+            "Inventory",
             "dark",
             Kind.Choice(listOf("game", "light", "dark")),
         )
         val bagStats by setting(
             "bagStats",
-            "Stats and buttons: in a column beside your items, or where the crafting grid was",
+            "Inventory stats and buttons",
             "beside",
             Kind.Choice(listOf("beside", "inside")),
         )
-        val craft by switch("craft", "The crafting grid in your inventory, in place of your stats", false)
-        val outfits by switch("outfits", "Wardrobe and loadouts as cards, with you in each set")
-        val empty = setting("emptySets", "Empty slots of the wardrobe too, each in its place", false, Kind.Switch)
-        val view = setting("sets", "Sets and loadouts that show first", "pinned", Kind.Choice(listOf("pinned", "all")))
+        val craft by switch("craft", "Crafting grid in the inventory", false)
+        val outfits by switch("outfits", "Wardrobe and loadouts")
+        val empty = setting("emptySets", "Show empty wardrobe slots", false, Kind.Switch)
+        val view = setting("sets", "Show first", "pinned", Kind.Choice(listOf("pinned", "all")))
         val edit by setting(
             "edit",
-            "Sets while you change them: one at a time, in columns, as models, or the chest",
+            "Edit sets",
             "one",
             Kind.Choice(listOf("one", "columns", "models", "chest")),
         )
-        val pen by switch("pen", "A small + on each set opens it to change, in place of the word Edit", false)
-        val other by setting("otherSets", "Command that leads from armor to equipment and back", "/loadouts", Kind.Text)
+        val pen by switch("pen", "+ in place of Edit", false)
+        val other by setting("otherSets", "Armor and equipment command", "/loadouts", Kind.Text)
         val pets by setting(
             "pets",
-            "Pets as a grid, or as a list with the way to the next level",
+            "Pets",
             "grid",
             Kind.Choice(listOf("grid", "list", "chest")),
         )
-        val tips by switch("shift", "Whole text of a set only while you hold Shift")
-        val trees by switch("trees", "Heart of the Mountain and of the Forest with all tiers at once")
+        val tips by switch("shift", "Full set tooltip with Shift")
+        val trees by switch("trees", "Whole Heart of the Mountain and Forest")
         val perks by setting(
             "perks",
-            "What a perk does: beside the tree, or at the mouse with the names in the tree or without them",
+            "Perk details",
             "side",
             Kind.Choice(listOf("side", "names", "mouse")),
         )
-        val powers by switch("powers", "Powers of your accessories as a list with what they give")
-        val minions by switch("minions", "Minions with their storage, one large button and the upgrades beside it")
-        val anvil by switch("anvil", "The anvil with what is new on the result")
-        val stash by switch("stash", "The stash with the same things together")
+        val powers by switch("powers", "Accessory powers")
+        val minions by switch("minions", "Minions")
+        val anvil by switch("anvil", "Anvil")
+        val stash by switch("stash", "Stash")
         val seen = Outfits()
-        val details = setting("details", "Menus with the whole text at the side of the list", "", Kind.Text)
+        val details = setting("details", "Side text in menus", "", Kind.Text)
         val rewards by setting(
             "rewards",
-            "Rewards of a commission: in the chat when you claim it, or beside the list",
+            "Claimed rewards",
             "chat",
             Kind.Choice(listOf("chat", "beside", "both", "off")),
         )
         val list by setting(
             "itemList",
-            "The item list of REI: only where you handle items, or in all menus",
+            "Item list (REI)",
             "items",
             Kind.Choice(listOf("items", "all")),
         )
-        val where by switch("where", "Where you have more of the item that you point at")
-        val warps by setting("warps", "Warps in your inventory, as you type them behind /warp", WARPS, Kind.Text)
-        val links by setting("buttons", "Buttons in your inventory: name = command", BUTTONS, Kind.Text)
-        val cursor by switch("cursor", "The mouse stays where it is from one menu to the next")
+        val where by switch("where", "Where you have more of an item")
+        val warps by setting("warps", "Warps in the inventory", WARPS, Kind.Text)
+        val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
+        val cursor by switch("cursor", "Keep mouse position")
         val style = Style(
             { panes },
             { sky },

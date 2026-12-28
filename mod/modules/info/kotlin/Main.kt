@@ -18,8 +18,7 @@ import java.time.format.DateTimeFormatter
 /** FPS, TPS, ping and the clock in one line. TPS is measured as in Odin (BSD-3): by the time between time packets. */
 class Main : Module() {
     override val page = Page.HUD
-    override val title = "FPS, TPS, ping, clock"
-    override val help = "One line at the top right. TPS and server age show lag that is not yours"
+    override val title = "FPS, TPS, ping and clock"
     override val onByDefault get() = false
 
     override fun Scope.start() {
@@ -27,7 +26,7 @@ class Main : Module() {
         val tps by switch("tps", "TPS")
         val ping by switch("ping", "Ping")
         val clock by switch("clock", "Clock")
-        val day by switch("day", "Age of the server in days", false)
+        val day by switch("day", "Server age (days)", false)
         val line = Line()
         val server = Server()
         var ticks = 0

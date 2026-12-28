@@ -18,7 +18,6 @@ import net.minecraft.client.Minecraft
 class Main : Module() {
     override val page = Page.SYSTEM
     override val title = "Streamer mode"
-    override val help = "Hides names and the lobby in all text on the screen. Skins stay as they are"
     override val onByDefault get() = false
 
     /** As they are written: a player called Gold must not change each `gold` in the game. */
@@ -26,7 +25,7 @@ class Main : Module() {
     private var players = 0
 
     override fun Scope.start() {
-        val own by setting("name", "What stands for your name", "Me", Kind.Text) { Words.forget() }
+        val own by setting("name", "Your name as", "Me", Kind.Text) { Words.forget() }
         val others by switch("others", "Names of others too") { Words.forget() }
         val lobby by switch("lobby", "Number of the lobby") { Words.forget() }
         val me = Minecraft.getInstance().user.name

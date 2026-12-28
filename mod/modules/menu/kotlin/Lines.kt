@@ -30,6 +30,7 @@ class Entry(
     val note get() = when {
         state == State.CLAIM -> "§6claim"
         state == State.DONE -> "§adone"
+        state == State.NEW && (share ?: 0f) == 0f -> "§b§lNEW"
         share != null -> "§f${(share * 100).roundToInt()}%"
         state == State.CHOSEN -> "§bchosen"
         state == State.LOCKED -> "§8locked"

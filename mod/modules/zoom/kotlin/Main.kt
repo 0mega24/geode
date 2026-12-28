@@ -12,15 +12,15 @@ import dev.omega24.geode.hud.approach
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Zoom"
-    override val help = "Hold the key to zoom in and turn the wheel for more. Your hotbar slot stays"
+    override val help = "Scroll to zoom more"
 
     private var level = 1f
     private var shown = 1f
     private var lastFrame = 0L
 
     override fun Scope.start() {
-        val key by setting("key", "Key to hold", "key.keyboard.c", Kind.Key)
-        val start by setting("start", "Zoom when you press it", 4, Kind.Number(2..10, unit = "x"))
+        val key by setting("key", "Zoom key", "key.keyboard.c", Kind.Key)
+        val start by setting("start", "Zoom", 4, Kind.Number(2..10, unit = "x"))
 
         look(Look::zoom) {
             val held = Incoming.isHeld(key)

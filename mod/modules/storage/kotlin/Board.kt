@@ -250,6 +250,27 @@ class Board(
         index: Int,
     ) = if (isArranging) null else side + PAD + index % 9 * SLOT to OWN_TOP + PAD + index / 9 * SLOT
 
+    /** Whether [x], [y] is on that same slot of the open page in the grid, so it works there too. */
+    fun isInGrid(left: Int, top: Int, x: Int, y: Int): Boolean {
+        if (isArranging || left < side + PAD || top !in TOP + HEAD until OWN_TOP ||
+            y !in GRID until bottom
+        ) {
+            return false
+        }
+        val page = shown.firstOrNull { it.isLive } ?: return false
+        return cell(page, x, y) == (top - TOP - HEAD) / SLOT * 9 + (left - side - PAD) / SLOT
+    }
+
+    /** The slot of [panel] in the grid that is at [x], [y]. */
+    private fun cell(panel: Panel, x: Int, y: Int): Int? {
+        val left = x - panel.x - size.pad
+        val top = y - panel.y - size.head
+        if (left < 0 || top < 0) return null
+        val column = (left / (SLOT * size.scale)).toInt()
+        val index = (top / (SLOT * size.scale)).toInt() * 9 + column
+        return index.takeIf { column < 9 && it in panel.shelf.items.indices }
+    }
+
     fun Canvas.draw() {
         if (isOld) renew()
         val sum = sum
@@ -408,21 +429,22 @@ class Board(
     private fun Canvas.small(panel: Panel) {
         val shelf = panel.shelf
         val isOver = mouseY in GRID until bottom && over(panel.x, panel.y, size.width, panel.height)
-        if (mouseY in GRID until bottom) {
+        if (mouseY in GRID until bottom && !panel.isLive) {
             // Hypixel opens only one page, so a click on another one asks for that.
             spot(panel.x, panel.y, size.width, panel.height) {
-                if (!panel.isLive) {
-                    Menus.keepCursor()
-                    shelf.command?.let(Chats::send)
-                }
+                Menus.keepCursor()
+                shelf.command?.let(Chats::send)
             }
         }
         if (!isOver) return
         if (large?.isLive != true) large = panel
-        val column = ((mouseX - panel.x - size.pad) / (SLOT * size.scale)).toInt()
-        val row = ((mouseY - panel.y - size.head) / (SLOT * size.scale)).toInt()
-        val isInSlots = mouseX >= panel.x + size.pad && mouseY >= panel.y + size.head && column < 9
-        val stack = shelf.items.getOrNull(row * 9 + column)?.takeIf { isInSlots && !it.isEmpty } ?: return
+        val index = cell(panel, mouseX, mouseY) ?: return
+        at(panel.x.toFloat() + size.pad, panel.y.toFloat() + size.head, size.scale) {
+            light(index % 9 * SLOT, index / 9 * SLOT)
+        }
+        val stack = shelf.items[index]
+        // The menu itself tells what is in the open page.
+        if (panel.isLive || stack.isEmpty) return
         graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
     }
 

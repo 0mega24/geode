@@ -20,13 +20,12 @@ import net.minecraft.world.item.ItemStack
 
 /** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. */
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = Page.WORLD
     override val title = "Loot beams"
-    override val help = "A beam on raffle tickets and on rare things that lie on the ground"
 
     override fun Scope.start() {
         val tickets by switch("tickets", "Raffle tickets")
-        val least by setting("least", "Other items, from this rarity up", "legendary", LEAST)
+        val least by setting("least", "From rarity", "legendary", LEAST)
         val height by setting("height", "Height", 4, Kind.Number(1..20, unit = " blocks"))
         var found = emptyList<Beam>()
         var ticks = 0

@@ -11,11 +11,13 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Privacy
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.bossBars
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -54,8 +56,10 @@ import kotlin.math.sin
 class Main : Module() {
     override val page = Page.SYSTEM
     override val title = "Recorder"
-    override val help = "Saves what the server sends, to build and test Geode with. Names are taken out"
-    override val onByDefault get() = false
+    override val help = "Saves what the server sends, without names"
+
+    // shortcut: on while we build Geode, so every session can be checked; off before other people use it.
+    override val onByDefault get() = !java.lang.Boolean.getBoolean("geode.offline")
 
     private lateinit var tape: Tape
     private lateinit var privacy: Privacy
@@ -72,8 +76,9 @@ class Main : Module() {
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")),
             )
         onStop(tape::close)
+        tape.write("start") { addProperty("version", Stats.version) }
 
-        val pauseKey by setting("pauseKey", "Key that pauses it", "key.keyboard.f9", Kind.Key)
+        val pauseKey by setting("pauseKey", "Pause key", "key.keyboard.f9", Kind.Key)
         Incoming.key.listen { if (it == pauseKey) paused = !paused }
         command("note", "write a note into the recording") { words ->
             tape.write("note") { addProperty("text", words) }
@@ -157,6 +162,9 @@ class Main : Module() {
 
     private var bossDirty = false
 
+    /** Every change of it is saved: that is how a menu that shows the wrong thing first is found. */
+    private var shown: Screen? = null
+
     private fun chat(message: Component) {
         val line = message.plain
         privacy.learn(line)
@@ -186,6 +194,14 @@ class Main : Module() {
 
     private fun tick(game: Minecraft) {
         ticks++
+        val screen = game.gui.screen()
+        if (screen !== shown) {
+            shown = screen
+            tape.write("screen") {
+                addProperty("name", screen?.javaClass?.simpleName)
+                addProperty("title", screen?.let { privacy.hide(it.title.plain) })
+            }
+        }
         if (menuChangedAt > 0 && ticks - menuChangedAt >= 5) {
             // Hypixel fills a menu over several ticks, so it is read once it is quiet.
             menuChangedAt = 0
@@ -324,8 +340,7 @@ class Main : Module() {
     }
 
     private fun mark(graphics: GuiGraphicsExtractor, game: Minecraft) {
-        val text = if (paused) "Recorder paused" else "Recording ${tape.lines}"
-        graphics.text(game.font, text, 4, 4, if (paused) 0xFFAAAAAA.toInt() else 0xFFFF7777.toInt())
+        if (paused) graphics.text(game.font, "Recorder paused", 4, 4, 0xFFAAAAAA.toInt())
     }
 
     private fun json(text: Component): JsonElement = ComponentSerialization.CODEC

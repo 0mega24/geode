@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.Tooltip
+import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
@@ -16,6 +17,7 @@ import me.shedaniel.rei.api.common.util.EntryStacks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.nio.file.Path
@@ -130,6 +132,23 @@ class RecipesTest : FabricClientGameTest {
         fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
         fake.sidebar(" §7⏣ §bYour Island")
         fake.tab("§b§lInfo", "Area: §bPrivate Island")
+        // Also where REI has no list, its keys show recipes and uses.
+        for (key in listOf(InputConstants.KEY_R, InputConstants.KEY_U)) {
+            fake.menu("Rewards", mapOf(13 to SkyItems.stack("ENCHANTED_DIAMOND")), 3)
+            context.waitTicks(3)
+            check(
+                !context.computeOnClient<Boolean, RuntimeException> {
+                    Menus.hasList(it.gui.screen() as ContainerScreen)
+                },
+            )
+            context.hover(13)
+            context.input.pressKey(key)
+            context.waitTicks(5)
+            check(context.computeOnClient<Boolean, RuntimeException> { it.gui.screen() is DisplayScreen }) {
+                "key $key showed no recipe"
+            }
+            context.setScreen { null }
+        }
         world.server.runCommand("execute at @p run summon armor_stand ~ ~ ~2 {NoGravity:1b}")
         world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 20")
         context.waitTicks(5)

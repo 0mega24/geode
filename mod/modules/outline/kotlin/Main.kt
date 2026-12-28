@@ -18,7 +18,6 @@ import net.minecraft.world.phys.HitResult
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Block outline"
-    override val help = "The line around the block you look at, where an etherwarp goes and what a tool will take"
     override val onByDefault get() = false
 
     override fun Scope.start() {
@@ -31,11 +30,11 @@ class Main : Module() {
         }
         lateinit var refresh: () -> Unit
         val color by setting("color", "Colour", "pink", Kind.Choice(Theme.names)) { refresh() }
-        val width by setting("width", "Thickness", 3, Kind.Number(1..8)) { refresh() }
-        val fill by setting("fill", "Colour inside", 10, Kind.Number(0..60, 5, "%"))
-        val etherwarp by switch("etherwarp", "Where an etherwarp goes, green when it works")
-        val tools by switch("tools", "What an axe, a wand, the zapper or Pickobulus would take")
-        val toolColor by setting("toolColor", "Colour of those blocks", "aqua", Kind.Choice(Theme.names))
+        val width by setting("width", "Line width", 3, Kind.Number(1..8)) { refresh() }
+        val fill by setting("fill", "Fill strength", 10, Kind.Number(0..60, 5, "%"))
+        val etherwarp by switch("etherwarp", "Etherwarp target")
+        val tools by switch("tools", "Blocks a tool takes")
+        val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
         var area = Area.NONE
         Incoming.tick.listen { game ->
             val player = game.player

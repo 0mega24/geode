@@ -21,14 +21,13 @@ import net.minecraft.world.entity.decoration.ArmorStand
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = Page.WORLD
     override val title = "Highlights"
-    override val help = "Lines or colours for slayer bosses, starred mobs, keys, rare blocks and names you choose"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val line by switch("line", "A line around them")
-        val body by setting("body", "Colour of the body", "own", Kind.Choice(DETAIL.keys.toList())) {
+        val line by switch("line", "Outline")
+        val body by setting("body", "Fill", "own", Kind.Choice(DETAIL.keys.toList())) {
             Bodies.detail = DETAIL.getValue(it)
         }
         Bodies.detail = DETAIL.getValue(body)
@@ -36,10 +35,10 @@ class Main : Module() {
         val mini by setting("mini", "Slayer minibosses", "aqua", COLOR)
         val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
         val keys by setting("keys", "Wither and blood keys", "red", COLOR)
-        val titanium by setting("titanium", "Titanium in the Dwarven Mines", "off", COLOR)
+        val titanium by setting("titanium", "Titanium", "off", COLOR)
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
-        val treasures by setting("treasures", "Frozen treasure in the Glacial Cave", "aqua", COLOR)
-        val corpses by setting("corpses", "Corpses in a Mineshaft", "aqua", COLOR)
+        val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
+        val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
         val finds = Finds()
 
         fun color(what: Finds.What) = color(
@@ -70,7 +69,7 @@ class Main : Module() {
             }
         }
         var own = emptyMap<String, Int>()
-        val list by setting("names", "More: name, then colour", "", Kind.Text) { own = read(it) }
+        val list by setting("names", "More mobs: name colour", "", Kind.Text) { own = read(it) }
         own = read(list)
         var lit = emptyMap<Int, Int>()
 

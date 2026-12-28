@@ -25,19 +25,19 @@ import net.minecraft.world.phys.HitResult
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
     override val page = Page.CHAT
-    override val title = "Party and coordinates"
-    override val help = "Coordinates in chat become a waypoint. /geode coords sends yours, /geode ping what you look at"
+    override val title = "Party and shared waypoints"
+    override val help = "/geode coords, /geode ping"
 
     private class Shared(val point: Waypoint, val until: Long)
 
     override fun Scope.start() {
         val from by setting("from", "Waypoints from", "all", Kind.Choice(listOf("all", "party", "off")))
-        val time by setting("time", "Waypoint stays for", 120, Kind.Number(30..600, 30, " s"))
-        val key by setting("key", "Key that sends where you are", "", Kind.Key)
-        val to by setting("to", "Send it to", "party", Kind.Choice(COMMANDS.keys.toList()))
-        val buttons by switch("buttons", "Buttons for !warp, !inv and more", false)
-        val way by switch("way", "Show the way to a place from party chat")
-        val ping by setting("ping", "Key that sends the place you look at", "", Kind.Key)
+        val time by setting("time", "Waypoint stays", 120, Kind.Number(30..600, 30, " s"))
+        val key by setting("key", "Send coordinates key", "", Kind.Key)
+        val to by setting("to", "Send to", "party", Kind.Choice(COMMANDS.keys.toList()))
+        val buttons by switch("buttons", "!warp and !inv buttons", false)
+        val way by switch("way", "Path to party waypoints")
+        val ping by setting("ping", "Send looked-at block key", "", Kind.Key)
         var shared = emptyList<Shared>()
         var led: Shared? = null
 

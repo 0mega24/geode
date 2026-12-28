@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Perf
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
@@ -236,3 +237,21 @@ fun speed(context: ClientGameTestContext, name: String, most: Double) {
     println("$name %.3f ms a frame, 1 of 100 %.3f".format(usual, slow))
     check(usual < most) { "$name is too slow" }
 }
+
+/** Puts the mouse on a slot of the open menu. */
+fun ClientGameTestContext.hover(slot: Int, right: Double = 8.0, down: Double = 8.0) {
+    val (x, y) = computeOnClient<Pair<Double, Double>, RuntimeException> { game ->
+        val screen = game.gui.screen() as AbstractContainerScreen<*>
+        val at = screen.menu.slots[slot]
+        val scale = game.window.guiScale
+        (field(screen, "leftPos") + at.x + right) * scale to (field(screen, "topPos") + at.y + down) * scale
+    }
+    input.setCursorPos(x, y)
+    waitTicks(2)
+}
+
+fun field(screen: AbstractContainerScreen<*>, name: String) =
+    AbstractContainerScreen::class.java
+        .getDeclaredField(name)
+        .apply { isAccessible = true }
+        .getInt(screen)

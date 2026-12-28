@@ -18,8 +18,8 @@ import net.minecraft.world.phys.HitResult
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
     override val page = Page.WAYPOINTS
-    override val title = "My waypoints"
-    override val help = "Your own places in groups, also from Skyblocker, Skytils and Coleweight. /geode waypoint"
+    override val title = "Saved waypoints"
+    override val help = "/geode waypoint. Reads Skyblocker, Skytils and Coleweight"
 
     private lateinit var groups: Groups
 
@@ -35,7 +35,7 @@ class Main : Module() {
         groups = Groups(dataDir.resolve("waypoints.json"))
         val arrive by setting(
             "arrive",
-            "In a group with an order, you are there at",
+            "Arrival distance",
             5,
             Kind.Number(2..10, 1, " blocks"),
         )

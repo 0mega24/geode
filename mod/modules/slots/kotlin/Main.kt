@@ -21,16 +21,15 @@ import java.util.WeakHashMap
 /** What stands behind and on the items in menus. */
 class Main : Module() {
     override val page = Page.ITEMS
-    override val title = "Text and rarity on items"
-    override val help = "Levels, tiers and years as small numbers on the item, and the colour of its rarity behind it"
+    override val title = "Item labels and rarity colours"
 
     private class Look(val rarity: Rarity?, val note: Note?, val text: Component?, val state: State?)
 
     override fun Scope.start() {
         val rarity by switch("rarity", "Rarity behind the item")
-        val strength by setting("strength", "Strength of the rarity colour", 25, Kind.Number(5..80, 5, "%"))
-        val texts by switch("texts", "Levels and tiers on the item")
-        val states by switch("states", "Marks for new, ready to claim, done, chosen and locked")
+        val strength by setting("strength", "Rarity colour strength", 25, Kind.Number(5..80, 5, "%"))
+        val texts by switch("texts", "Levels and tiers")
+        val states by switch("states", "New, claimable, done and locked")
         // Reading lore is slow and a menu draws 90 slots, so each stack is read once for each menu.
         val looks = WeakHashMap<ItemStack, Look>()
         var menu = ""

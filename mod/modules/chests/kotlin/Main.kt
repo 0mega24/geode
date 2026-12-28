@@ -17,12 +17,11 @@ import net.minecraft.world.phys.Vec3
 class Main : Module() {
     override val page = Page.MINING
     override val title = "Powder chests"
-    override val help = "Seconds left over each treasure chest you find in the Crystal Hollows"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val time by switch("time", "Seconds over the chest")
-        val lead by switch("lead", "Show the way to the one that is gone first", false)
+        val time by switch("time", "Seconds left")
+        val lead by switch("lead", "Path to the next to vanish", false)
         val chests = Chests()
         var mine: Waypoint? = null
 

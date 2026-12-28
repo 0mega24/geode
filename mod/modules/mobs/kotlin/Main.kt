@@ -19,12 +19,11 @@ import net.minecraft.world.entity.projectile.FishingHook
 /** After HidePlayers and RenderOptimizer of Odin (BSD-3-Clause). Hidden things are still there and can be hit. */
 class Main : Module() {
     override val page = Page.LOOK
-    override val title = "Mobs and players"
-    override val help = "Takes away what is in your view: players around NPCs, other fishing rods, dying mobs"
+    override val title = "Hide mobs and players"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val nearNpcs by switch("nearNpcs", "Hide players who stand at an NPC")
+        val nearNpcs by switch("nearNpcs", "Hide players at NPCs")
         val near by setting("near", "Hide players closer than", 0, Kind.Number(0..32, unit = " blocks"))
         val rods by switch("rods", "Hide the bobbers of others")
         val dying by switch("dying", "Hide dying mobs", false)

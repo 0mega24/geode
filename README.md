@@ -10,7 +10,7 @@ Early work. What runs now:
 - **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
 - **Timers**: forge, events of the calendar, cakes, God Potion, full minions and your own (`/geode timer 30m Tea`) in one list that stays
   when you leave. `/geode timer` tells what is next, and a message has a button for the way there.
-- **Chat** box with spam as small lines; each kind of message is full, small or hidden. Your own rules,
+- **Chat** box with spam as small lines, tabs for players, server and mods, and a right click to copy; each kind of message is full, small or hidden. Your own rules,
   links, pictures, and a key to look back.
 - **Party**: `/geode ping` or a key sends the place you look at. Coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants,

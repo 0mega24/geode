@@ -15,7 +15,6 @@ import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
-import dev.omega24.geode.hud.darker
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.lighter
 import dev.omega24.geode.hud.show
@@ -31,8 +30,7 @@ import kotlin.math.sin
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
     override val page = Page.HUD
-    override val title = "Health, mana, skill"
-    override val help = "Health and mana bars, defense, and a bar for the skill you just used"
+    override val title = "Health, Mana and skill XP"
 
     override fun Scope.start() {
         Stats.ownBars(this)
@@ -48,7 +46,7 @@ class Main : Module() {
         )
         val bars = Bars()
         val skill = SkillGain()
-        val wantsExtras by switch("extras", "Vitality, air, pressure and speed, when they matter")
+        val wantsExtras by switch("extras", "Vitality, air, pressure, speed")
         val extras = Extras { wantsExtras }
         Stats.actionBarChanged.listen {
             bars.read(it)
@@ -67,13 +65,13 @@ class Main : Module() {
 }
 
 private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
-    override val width get() = 2 * BAR + 2 * GAP + DEFENSE
+    override val width get() = health.width + mana.width + 2 * GAP + DEFENSE
     override val height get() = HEIGHT
     override val inStrip get() = true
     override val visible get() = health.amount != null
 
     private val health = Bar(Icon.HEART) { Theme.health }
-    private val mana = Bar(Icon.DROP) { Theme.mana }
+    private val mana = Bar(Icon.STAR) { Theme.mana }
     private val guess = ManaGuess()
     private var defense = ""
 
@@ -116,11 +114,11 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
         with(health) { draw(0) }
         if (defense.isNotEmpty()) {
             // A plain number: defense is never "half full".
-            val x = BAR + GAP + (DEFENSE - 9 - font.width(defense)) / 2
-            Icon.SHIELD.draw(this, x, 2, Theme.green)
-            text(defense, x + 9, 2, Theme.green)
+            val x = health.width + GAP
+            Icon.SHIELD.draw(this, x, TEXT, Theme.green)
+            text(defense, x + ICON, TEXT, Theme.green)
         }
-        with(mana) { draw(BAR + 2 * GAP + DEFENSE) }
+        with(mana) { draw(health.width + 2 * GAP + DEFENSE) }
     }
 
     private class Bar(private val icon: Icon, private val color: () -> Int) {
@@ -129,12 +127,17 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
         private var text = ""
         private var filled = -1f
 
+        /** Large numbers need more than the usual room. */
+        var width = BAR
+            private set
+
         /** Runs behind the bar, so a hit stays visible for a moment. */
         private var trail = 0f
 
         fun set(new: Amount, text: String) {
             amount = new
             this.text = text
+            width = maxOf(BAR, ICON + Minecraft.getInstance().font.width(text))
         }
 
         fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
@@ -142,37 +145,35 @@ private class Bars : HudPart("bars", Zone.MIDDLE, 0) {
             if (filled < 0) filled = amount.share
             filled = approach(filled, amount.share, seconds, 14f)
             trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)
-            tile(BAR, HEIGHT, Theme.bar, Theme.barEdge, cut = 1)
-            val inside = BAR - 2
-            val end = (inside * filled).toInt()
             val color = color()
-            fill(1 + end, 1, (inside * trail).toInt() - end, INSIDE_HEIGHT, ARGB.color(TRAIL, lighter(color)))
-            shaded(1, end, color)
-            // What is over the maximum is absorption; it is the last part of the bar.
-            val extra = if (amount.now > amount.max) inside * (amount.now - amount.max) / amount.now else 0
-            shaded(1 + end - extra, extra, Theme.coins)
-            if (amount.share < LOW) {
-                val beat = (sin(System.currentTimeMillis() % BEAT * 2 * PI / BEAT) + 1) / 2
-                fill(1, 1, inside, INSIDE_HEIGHT, ARGB.color((beat * 70).toInt(), lighter(color)))
+            // Low: the number and its sign beat like a heart.
+            val turn = System.currentTimeMillis() % BEAT * 2 * PI / BEAT
+            val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
+            val shade = ARGB.srgbLerp(beat, lighter(color), Theme.text)
+            icon.draw(this, 0, TEXT, shade)
+            text(text, ICON, TEXT, shade)
+            meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)))
+            over(filled, color)
+            // What is over the maximum is absorption; it is the last part of the line.
+            if (amount.now > amount.max) {
+                over(1f, Theme.coins)
+                over(amount.max / amount.now.toFloat(), color)
             }
-            icon.draw(this, 3, 2, lighter(color))
-            text(text, (BAR + 8 - font.width(text)) / 2, 2)
         }
 
-        private fun Canvas.shaded(x: Int, width: Int, color: Int) {
-            if (width <= 0) return
-            fill(x, 1, width, 1, lighter(color))
-            fill(x, 2, width, 4, color)
-            fill(x, 6, width, INSIDE_HEIGHT - 5, darker(color))
-        }
+        private fun Canvas.over(share: Float, color: Int) = meter(0, LINE, width, share, color, hasGround = false)
     }
 
     private companion object {
         const val BAR = 68
-        const val DEFENSE = 32
-        const val GAP = 3
+        const val DEFENSE = 36
+        const val GAP = 8
         const val HEIGHT = 12
-        const val INSIDE_HEIGHT = 10
+
+        /** As far from its sign, and as high, as the other numbers of the strip. */
+        const val ICON = 10
+        const val TEXT = 2
+        const val LINE = 11
         const val TRAIL = 150
         const val LOW = 0.3f
         const val BEAT = 900L
@@ -198,7 +199,7 @@ private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zo
     private val all = listOf(vitality, air, pressure, speed)
     private var lastSpeed = -1
 
-    override val title get() = "Vitality, air, pressure, speed"
+    override val title get() = "Extra stats"
     override val height get() = 9
     override val width get() = widest
     override val visible get() = isWanted() && all.any { it.ticksLeft > 0 }
@@ -207,6 +208,7 @@ private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zo
     fun read(bar: ActionBar) {
         bar.vitality?.let { vitality.show("%,d/%,d".format(it.now, it.max), BAR_TICKS) }
         bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
+        measure()
     }
 
     fun tick(player: LocalPlayer?) {
@@ -219,6 +221,10 @@ private class Extras(private val isWanted: () -> Boolean) : HudPart("extras", Zo
         val now = (player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * 1000).roundToInt()
         if (now != lastSpeed && lastSpeed >= 0) speed.show("$now", SPEED_TICKS)
         lastSpeed = now
+        measure()
+    }
+
+    private fun measure() {
         val font = Minecraft.getInstance().font
         widest = all.sumOf { if (it.ticksLeft > 0) ICON + font.width(it.text) + GAP else 0 } - GAP
     }

@@ -18,12 +18,11 @@ import net.minecraft.network.chat.Component
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Item pickups"
-    override val help = "What you just got or lost, at the top left. Sacks count too"
 
     override fun Scope.start() {
-        val sacks by switch("sacks", "Items that go into sacks")
-        val losses by switch("losses", "Items that you lose", false)
-        val seconds by setting("seconds", "Time on the screen", 4, Kind.Number(1..15, unit = " s"))
+        val sacks by switch("sacks", "Sacks")
+        val losses by switch("losses", "Lost items", false)
+        val seconds by setting("seconds", "Shown for", 4, Kind.Number(1..15, unit = " s"))
         val log = Log { seconds * 1000L }
         Gains.changed.listen {
             if ((sacks || it.source != Gain.Source.SACKS) && (losses || it.count > 0)) log.add(it)

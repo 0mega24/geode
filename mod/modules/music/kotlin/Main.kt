@@ -18,7 +18,7 @@ import kotlin.concurrent.thread
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Spotify"
-    override val help = "The song that plays. Linux only for now, with the program playerctl"
+    override val help = "Linux with playerctl"
     override val onByDefault get() = false
 
     override fun Scope.start() {

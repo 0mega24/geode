@@ -20,15 +20,15 @@ import net.minecraft.core.BlockPos
 class Main : Module() {
     override val page = Page.WAYPOINTS
     override val title = "Paths"
-    override val help = "A line that shows how to get to a waypoint. /geode go <place> or <x y z>"
+    override val help = "/geode go <place> or <x y z>"
 
     override fun Scope.start() {
-        val ahead by setting("ahead", "How much of the way you see", 64, Kind.Number(16..128, 16, " blocks"))
-        val width by setting("width", "Width of the line", 7, Kind.Number(1..10))
+        val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
+        val width by setting("width", "Line width", 7, Kind.Number(1..10))
         val moves by switch("moves", "Light that runs along it")
-        val through by switch("through", "See the line through blocks", false)
-        val next by setting("next", "Key for the way to your nearest commission", "", Kind.Key)
-        val goesOn by switch("goesOn", "After a commission show the way to the next one", false)
+        val through by switch("through", "Through blocks", false)
+        val next by setting("next", "Nearest commission key", "", Kind.Key)
+        val goesOn by switch("goesOn", "Path to the next commission", false)
         val follow = Follow()
 
         command(

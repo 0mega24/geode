@@ -111,7 +111,7 @@ object Modules {
             settings.add(module.id, module.title, module.onByDefault, Kind.Switch) {
                 if (it) start(entry) else stop(entry)
             }
-        Commands.add(module.id, module.help, { complete(entry, it) }) { command(entry, it) }
+        Commands.add(module.id, module.title, { complete(entry, it) }) { command(entry, it) }
         entries[module.id] = entry
         startIfOn(entry)
     }
@@ -161,7 +161,8 @@ object Modules {
         val name = line.substringBefore(' ')
         val value = line.substringAfter(' ', "").trim()
         if (line.isEmpty()) {
-            val state = "§f$id is currently ${colored(entry.switch.shown)}§7: ${entry.module.help}"
+            val about = listOf(entry.module.title, entry.module.help).filter { it.isNotEmpty() }.joinToString(". ")
+            val state = "§f$id is currently ${colored(entry.switch.shown)}§7: $about"
             return (listOf(state) + settings.of(id).map { "§7  ${it.name} §f${it.shown} §8${it.title}" })
                 .joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
         }

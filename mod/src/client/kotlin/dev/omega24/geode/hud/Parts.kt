@@ -15,7 +15,8 @@ object Parts {
         State.CLAIM -> Theme.coins
         State.CHOSEN -> Theme.aqua
         State.DONE -> Theme.green
-        State.LOCKED, State.NEW, null -> null
+        State.NEW -> Theme.aqua
+        State.LOCKED, null -> null
     }
 
     /** The second size of text: three quarters, in whole pixels of the screen. */
@@ -32,7 +33,8 @@ fun Canvas.back(width: Int, height: Int) {
 
 /** What the mouse is on, or what you hold: the same light as in the item grid. [x] and [y] are those of the slot. */
 fun Canvas.light(x: Int, y: Int, width: Int = 16, height: Int = 16) = at(x - 1f, y - 1f) {
-    tile(width + 2, height + 2, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
+    // Its corners are those of a slot, or the slot would look out from under it.
+    tile(width + 2, height + 2, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1)
 }
 
 /** The ground of a slot, also of an empty one. */

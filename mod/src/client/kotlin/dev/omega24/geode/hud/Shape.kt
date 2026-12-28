@@ -124,7 +124,10 @@ class ItemPicture {
  * Text that is laid out once a second and not in every frame, which is most of what a text costs. Text that flickers
  * is laid out every time.
  */
-internal object Texts {
+object Texts {
+    /** Tests look here whether a text runs out of its part. */
+    var seen: ((Any, GuiTextRenderState) -> Unit)? = null
+
     private data class Key(
         val text: Any,
         val x: Int,
@@ -158,6 +161,7 @@ internal object Texts {
                 if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
             }
         }
+        seen?.invoke(text, state)
         graphics.guiRenderState.addText(state)
     }
 

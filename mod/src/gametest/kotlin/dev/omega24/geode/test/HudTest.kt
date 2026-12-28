@@ -25,6 +25,7 @@ class HudTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             world.server.runCommand("time set noon")
             context.takeScreenshot("hud-vanilla")
+            Fits.start()
             items(fake)
             fake.tab(*TAB)
             fake.sidebar(*(SIDEBAR - "Brand new event 12").toTypedArray())
@@ -38,10 +39,12 @@ class HudTest : FabricClientGameTest {
             )
             check(Stats.sidebar.none { it.text.contains("Odd") })
             context.takeScreenshot("hud")
+            Fits.check()
             // The bright sky is the worst place to read the HUD.
             room(world, "air")
             fake.sidebar(*SIDEBAR.toTypedArray())
             context.takeScreenshot("hud-sky")
+            Fits.check()
 
             context.runOnClient<RuntimeException> { game ->
                 OUTPUT.forEach { game.player!!.connection.sendCommand(it) }
@@ -55,6 +58,7 @@ class HudTest : FabricClientGameTest {
 
             context.input.resizeWindow(854, 480)
             context.takeScreenshot("hud-small")
+            Fits.check()
             context.input.resizeWindow(1920, 1056)
 
             val settings = configDir.resolve("settings.json")
@@ -63,6 +67,7 @@ class HudTest : FabricClientGameTest {
             Thread.sleep(1000)
             context.waitTicks(3)
             context.takeScreenshot("hud-text-only")
+            Fits.check()
             settings.writeText("{}")
 
             theme(context)
@@ -72,6 +77,7 @@ class HudTest : FabricClientGameTest {
             fake.tab("Someone")
             context.waitTicks(3)
             context.takeScreenshot("hud-outside")
+            Fits.stop()
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
     }
@@ -89,6 +95,7 @@ class HudTest : FabricClientGameTest {
             )
         context.waitTicks(3)
         context.takeScreenshot("hud-extras")
+        Fits.check()
         context.runOnClient<RuntimeException> { Commands.run("gear off") }
     }
 
@@ -107,6 +114,7 @@ class HudTest : FabricClientGameTest {
         fake.tab(*lines("private-island"))
         context.waitTicks(20)
         context.takeScreenshot("hud-island")
+        Fits.check()
 
         fake.chat("§b[MVP§c+§b] tunnelrat §ejoined the party.")
         fake.tab(*lines("dwarven-mines"))
@@ -115,9 +123,11 @@ class HudTest : FabricClientGameTest {
         fake.give(12, ItemStack(Items.EMERALD, 5))
         fake.select(2)
         context.takeScreenshot("hud-mines")
+        Fits.check()
         context.input.holdKey { it.keyPlayerList }
         context.waitTicks(20)
         context.takeScreenshot("tablist")
+        Fits.check()
         context.input.releaseKey { it.keyPlayerList }
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)

@@ -17,12 +17,12 @@ import net.minecraft.network.chat.Component
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
 class Main : Module() {
     override val page = Page.TRACKERS
-    override val title = "Goal line"
-    override val help = "One quiet line at the bottom left with your first goal. /geode goals add 80 Flawless Ruby"
+    override val title = "Goals"
+    override val help = "/geode goals add 80 Flawless Ruby"
 
     override fun Scope.start() {
         lateinit var line: Line
-        val time = switch("time", "How long it still takes at your rate") { line.read() }
+        val time = switch("time", "Time left") { line.read() }
         line = Line { time.value }
         Session.changed.listen { line.read() }
         Goals.changed.listen { line.read() }

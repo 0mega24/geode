@@ -26,12 +26,12 @@ import net.minecraft.client.Minecraft
 class Main : Module() {
     override val page = Page.ITEMS
     override val title = "Sacks"
-    override val help = "/geode pull takes items out; the ones you mark there stay on the HUD"
+    override val help = "/geode pull"
 
     override fun Scope.start() {
-        val open by setting("key", "Key that opens the screen", "", Kind.Key)
-        val next by setting("next", "Key that takes out the next item for your goal", "", Kind.Key)
-        val low = setting("low", "Red when fewer than this are left", 64, Kind.Number(0..10_000))
+        val open by setting("key", "Sacks key", "", Kind.Key)
+        val next by setting("next", "Take out next goal item key", "", Kind.Key)
+        val low = setting("low", "Low at", 64, Kind.Number(0..10_000))
         val card = Card { low.value }
 
         fun open(search: String) = Minecraft.getInstance().let {

@@ -18,10 +18,10 @@ import java.time.format.DateTimeFormatter
 class Main : Module() {
     override val page = Page.SYSTEM
     override val title = "Backup and sharing"
-    override val help = "Copies your settings and lists once a day. /geode share puts the settings in your clipboard"
+    override val help = "Once a day. /geode share copies your settings"
 
     override fun Scope.start() {
-        val keep by setting("keep", "How many days it keeps", 14, Kind.Number(1..60))
+        val keep by setting("keep", "Days kept", 14, Kind.Number(1..60))
         val copies = Copies(dataDir.resolve("backups"), mapOf("config" to configDir, "data" to dataDir))
         val today = LocalDateTime.now().format(DAY)
         if (copies.names().none { it.startsWith(today) }) copies.make(today, keep)

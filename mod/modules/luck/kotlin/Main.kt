@@ -13,8 +13,8 @@ import kotlin.math.pow
 /** Sums about a drop, so you know what bad luck is. */
 class Main : Module() {
     override val page = Page.TRACKERS
-    override val title = "Chance of a drop"
-    override val help = "/geode chance 1/500 300 mf 150 got 2: how likely it is after 300 tries, and how lucky you are"
+    override val title = "Drop chances"
+    override val help = "/geode chance 1/500 300 mf 150 got 2"
 
     override fun Scope.start() {
         command(

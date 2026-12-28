@@ -237,7 +237,8 @@ fun speed(context: ClientGameTestContext, name: String, most: Double) {
         Perf.geode.millis(0.5) to Perf.geode.millis(0.99)
     }
     println("$name %.3f ms a frame, 1 of 100 %.3f".format(usual, slow))
-    check(usual < most) { "$name is too slow" }
+    // A processor that draws the picture says nothing about the time of a real card.
+    if (System.getProperty("geode.slow") == null) check(usual < most) { "$name is too slow" }
 }
 
 /** Puts the mouse on a slot of the open menu. */

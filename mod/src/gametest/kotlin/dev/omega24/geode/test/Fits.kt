@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
@@ -74,8 +75,13 @@ object Fits {
         Hud.seen = null
     }
 
-    /** Throws when the last frame was wrong. */
-    fun check() {
+    /** Throws when it is still wrong after all has slid into its place. */
+    fun check(context: ClientGameTestContext) {
+        repeat(60) {
+            if (found.isEmpty()) return
+            context.waitTick()
+            Thread.sleep(20)
+        }
         check(found.isEmpty()) { found.joinToString("\n", "These texts do not fit:\n") }
     }
 }

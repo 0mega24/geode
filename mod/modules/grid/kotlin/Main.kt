@@ -158,7 +158,8 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
             null
         }
         if (mark != null) graphics.mark(mark, x + 1, y + 1, 0.5f)
-        if (slot.ability.isNotEmpty() && showsAbility()) wait(slot.ability, x, y)
+        // One wait on one item: the game often shows the same one.
+        if (showsAbility() && slot.ability.isNotEmpty() && wait(slot.ability, x, y)) return
         val wait = player.cooldowns.getCooldownPercent(stack, 0f)
         if (wait > 0) {
             val part = (SLOT_HEIGHT * wait).toInt().coerceAtLeast(1)
@@ -172,21 +173,22 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
     }
 
     /** The slot fills up from below, with the seconds that are left. */
-    private fun Canvas.wait(ability: String, x: Int, y: Int) {
+    private fun Canvas.wait(ability: String, x: Int, y: Int): Boolean {
         val now = System.currentTimeMillis()
         val seconds = Ability.seconds(now, ability)
-        if (seconds == 0) return
+        if (seconds == 0) return false
         val part = (SLOT_HEIGHT * Ability.share(now, ability)).toInt()
         fill(x, y, SLOT_WIDTH, part, DARK)
         val text = "$seconds"
-        text(text, x + (SLOT_WIDTH - font.width(text) + 1) / 2, y + 4, Theme.aqua)
+        text(text, x + (SLOT_WIDTH - font.width(text) + 1) / 2, y + 5, Theme.aqua)
+        return true
     }
 
     private companion object {
         const val LOW = 0.1f
         const val DARK = 0x73000000
         const val SLOT_WIDTH = 18
-        const val SLOT_HEIGHT = 16
+        const val SLOT_HEIGHT = 18
         const val OTHER_SCALE = 0.625f
         const val HOP = 9f
         const val LEAN = 0.035f

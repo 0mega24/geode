@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -16,6 +17,7 @@ import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.row
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
@@ -157,7 +159,12 @@ class Tree private constructor(
         val (perk, tile) = cell.perk to cell.tile
         val isOver = screen.isOver(tile)
         if (isOver) pointed = cell
-        val state = State.CLAIM.takeIf { perk.isReady && coins.any { it.key.startsWith("Token") && it.value > 0 } }
+        val hasToken = coins.any { it.key.startsWith("Token") && it.value > 0 }
+        val state = when {
+            perk.isReady && hasToken -> State.CLAIM
+            perk.isTier || perk.isLocked || perk.isOff -> null
+            else -> State.DONE
+        }
         val ink = when {
             perk.isOff -> Theme.red
             perk.isLocked -> Theme.dark
@@ -182,12 +189,31 @@ class Tree private constructor(
                     }
                 }
                 textRight(cell.amount, iconX + 17, 11, ink)
-                val bar = tile.width - 4
-                fill(2, CELL - 3, bar, 1, Theme.meter)
-                fill(2, CELL - 3, (bar * perk.share).toInt(), 1, if (perk.isFull) Theme.green else Theme.aqua)
+            }
+            // Not in the chest at this moment: the first click brings it there.
+            if (!cell.isHere) {
+                graphics.nextStratum()
+                spot(0, 0, tile.width, CELL, AWAY)
             }
         }
         if (!cell.isHere) go(cell.tier, tile.x, tile.y, tile.width)
+    }
+
+    private var scrolledAt = 0L
+
+    /** One notch of the wheel is one click on the arrow, as if you had pointed at it. */
+    override fun scroll(by: Int): Boolean {
+        val arrow = if (by > 0) DOWN else UP
+        val now = Util.getMillis()
+        if (by == 0 || now - scrolledAt < FASTEST || !screen.stack(arrow).plainName.startsWith("Scroll")) return false
+        scrolledAt = now
+        Press.begin()
+        try {
+            Menus.click(arrow)
+        } finally {
+            Press.end()
+        }
+        return false
     }
 
     /** With the right button an arrow goes to the last tier, so each tier is one click away. */
@@ -198,6 +224,8 @@ class Tree private constructor(
     companion object {
         /** The game slants the text of an item that has no style. */
         private val UPRIGHT get() = Component.empty().withStyle { it.withItalic(false) }
+        private const val AWAY = 0x70101014
+        private const val FASTEST = 150L
         private const val PAD = 7
         private const val GAP = 2
         private const val SIDE = 4

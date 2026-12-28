@@ -32,9 +32,9 @@ import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Worn
-import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.ChatButtons
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
@@ -116,7 +116,7 @@ object Geode : ClientModInitializer {
         values.forEach { watcher.watch(it) { Values.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { Values.report() }
         Hud.start(settings)
-        ChatBox.start()
+        ChatButtons.start()
         Modules.open(settings, watcher)
         Switches.start()
     }

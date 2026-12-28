@@ -1,18 +1,14 @@
 package dev.omega24.geode.hud
 
-import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.coded
-import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.multiplayer.chat.GuiMessage
+import net.minecraft.client.multiplayer.chat.GuiMessageSource
 import net.minecraft.network.chat.Component
 
 /**
@@ -39,23 +35,33 @@ object ChatBox {
     val isTall get() = isOpen || isPeeking
     val isPeeking get() = isOurs && peek()
 
-    /** Right click on a message copies it; with Shift only that line of it, with Control its colours too. */
-    internal fun start() =
-        ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
-            if (screen !is ChatScreen) return@register
-            ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
-                val message = if (isOurs && click.button() == InputConstants.MOUSE_BUTTON_RIGHT) at(click.y()) else null
-                if (message != null) {
-                    game.keyboardHandler.clipboard = when {
-                        click.hasShiftDown() -> lineAt(click.y()) ?: message.plain
-                        click.hasControlDown() -> message.coded
-                        else -> message.plain
-                    }
-                    Chats.tell("§8Copied")
-                }
-                message == null
-            }
+    /** Who said a line: a person, the server, or a mod on this PC. */
+    enum class Source(val title: String) { PLAYERS("Players"), SERVER("Server"), MODS("Mods") }
+
+    /** The only source that shows; null for all. */
+    var only: Source? = null
+        set(new) {
+            if (field == new) return
+            field = new
+            chat.rescaleChat()
         }
+
+    // Our short form of a line does not always look like one of a person any more.
+    private val said = ArrayDeque<Component>()
+
+    /** Notes that a person wrote [line]. */
+    fun wrote(line: Component) {
+        said.addLast(line)
+        if (said.size > KEPT) said.removeFirst()
+    }
+
+    fun shows(message: GuiMessage) = only.let { it == null || it == source(message) }
+
+    private fun source(message: GuiMessage) = when {
+        message.source == GuiMessageSource.PLAYER || said.any { it === message.content } -> Source.PLAYERS
+        message.source == GuiMessageSource.SYSTEM_CLIENT -> Source.MODS
+        else -> Source.SERVER
+    }
 
     fun own(scope: Scope) {
         owners++
@@ -92,8 +98,10 @@ object ChatBox {
     /** The whole message under the mouse while the chat is open. */
     fun at(mouseY: Double): Component? = row(mouseY)?.let(::shown)
 
-    private fun lineAt(mouseY: Double): String? {
+    /** Only the line under the mouse; null when that is all of the message. */
+    fun lineAt(mouseY: Double): String? {
         val line = lines.`geode$lines`().getOrNull(row(mouseY) ?: return null) ?: return null
+        if (lines.`geode$lines`().count { it.parent() === line.parent() } == 1) return null
         return buildString {
             line.content().accept { _, _, letter ->
                 appendCodePoint(letter)
@@ -120,6 +128,8 @@ object ChatBox {
             ?.parent()
             ?.content()
 
+    /** As many as the game keeps. */
+    private const val KEPT = 100
     private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val APART = 6

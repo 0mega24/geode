@@ -13,6 +13,7 @@ import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
 import me.shedaniel.rei.api.client.REIRuntime
+import me.shedaniel.rei.api.client.config.ConfigObject
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry
@@ -29,8 +30,10 @@ import me.shedaniel.rei.api.common.util.EntryStacks
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.world.InteractionResult
@@ -57,6 +60,9 @@ class ReiPlugin : REIClientPlugin {
             }
         }
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+            if (screen is AbstractContainerScreen<*>) {
+                ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !looksUp(screen, event) }
+            }
             if (screen !is DisplayScreen) return@register
             ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !Menus.press(event, null) }
         }
@@ -65,6 +71,23 @@ class ReiPlugin : REIClientPlugin {
             if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
         }
     }
+
+    /** Its keys for recipes and uses, in the menus where the list of REI does not stand and REI hears no key. */
+    private fun looksUp(screen: AbstractContainerScreen<*>, event: KeyEvent): Boolean {
+        if (hasList(screen) || catalog == null || (screen.focused as? EditBox)?.isFocused == true) return false
+        val stack = Menus.pointed?.item?.takeIf { !it.isEmpty } ?: return false
+        val keys = ConfigObject.getInstance()
+        val search = ViewSearchBuilder.builder()
+        when {
+            keys.recipeKeybind.matchesKey(event.key(), event.keycode()) -> search.addRecipesFor(EntryStacks.of(stack))
+            keys.usageKeybind.matchesKey(event.key(), event.keycode()) -> search.addUsagesFor(EntryStacks.of(stack))
+            else -> return false
+        }
+        return search.open()
+    }
+
+    private fun hasList(screen: Screen) =
+        screen !is CoversHud && screen is AbstractContainerScreen<*> && Menus.hasList(screen)
 
     // After REI's own plugin, whose vanilla items we take out.
     override fun getPriority() = 100.0
@@ -130,7 +153,7 @@ class ReiPlugin : REIClientPlugin {
                 AbstractContainerScreen::class.java.isAssignableFrom(screen)
 
         override fun <R : Screen> shouldScreenBeOverlaid(screen: R): InteractionResult =
-            if (screen !is CoversHud && screen is AbstractContainerScreen<*> && Menus.hasList(screen)) {
+            if (hasList(screen)) {
                 InteractionResult.PASS
             } else {
                 InteractionResult.FAIL

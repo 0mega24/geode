@@ -68,6 +68,19 @@ class StorageTest : FabricClientGameTest {
             check(ItemStack.matches(own, moved)) { "$moved should be in the inventory, there is $own" }
             check(context.on { shelf("ender_2").items[0].isEmpty }) { "the page was not read again after the click" }
 
+            // The open page also takes clicks where it stands small, in the grid.
+            for (isTaken in listOf(true, false)) {
+                context.at(116, 63)
+                if (isTaken) context.takeScreenshot("storage-grid")
+                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+                context.waitTicks(3)
+                val held = context.on { game ->
+                    !game.player!!
+                        .containerMenu.carried.isEmpty
+                }
+                check(held == isTaken) { "after a click in the grid the mouse holds something: $held" }
+            }
+
             // A click on another page asks for it, once.
             sent.clear()
             context.at(40, 70)

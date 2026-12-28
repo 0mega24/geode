@@ -43,7 +43,7 @@ private class Bars(
     private var bars = emptyList<Bar>()
 
     override val title get() = "Boss bar"
-    override val width = 182
+    override val width get() = maxOf(LINE, bars.maxOf { Minecraft.getInstance().font.width(it.name) })
     override val height get() = bars.sumOf(::height)
     override val visible: Boolean get() {
         val own = slayer()?.let { Bar(it.text, it.now?.share ?: 1f, Theme.red) }
@@ -63,7 +63,7 @@ private class Bars(
         var y = 0
         for (bar in bars) {
             text(bar.name, (width - font.width(bar.name)) / 2, y)
-            if (hasLine(bar)) meter(0, y + 10, width, bar.share, bar.color)
+            if (hasLine(bar)) meter((width - LINE) / 2, y + 10, LINE, bar.share, bar.color)
             y += height(bar)
         }
     }
@@ -77,4 +77,8 @@ private class Bars(
             BossBarColor.WHITE -> Theme.text
             else -> Theme.pink
         }
+
+    private companion object {
+        const val LINE = 182
+    }
 }

@@ -4,11 +4,14 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.omega24.geode.hud.ChatBox;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Puts the chat where the HUD has room for it, without the gray line before each message. */
 @Mixin(ChatComponent.class)
@@ -38,6 +41,13 @@ abstract class ChatMixin {
             argsOnly = true)
     private ChatComponent.DisplayMode geode$peek(ChatComponent.DisplayMode mode) {
         return ChatBox.INSTANCE.isPeeking() ? ChatComponent.DisplayMode.FOREGROUND : mode;
+    }
+
+    @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
+    private void geode$only(GuiMessage message, CallbackInfo info) {
+        if (!ChatBox.INSTANCE.shows(message)) {
+            info.cancel();
+        }
     }
 
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true)

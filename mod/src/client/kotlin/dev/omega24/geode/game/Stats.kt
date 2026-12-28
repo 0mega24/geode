@@ -31,13 +31,17 @@ object Stats {
         scope.onStop { barOwners-- }
     }
 
-    fun start(scope: Scope) {
-        val privacy = Privacy(Minecraft.getInstance().user.name)
-        val version = FabricLoader
+    /** Of Geode, with the commit that it was built from. */
+    val version: String by lazy {
+        FabricLoader
             .getInstance()
             .getModContainer("geode")
             .orElseThrow()
             .metadata.version.friendlyString
+    }
+
+    fun start(scope: Scope) {
+        val privacy = Privacy(Minecraft.getInstance().user.name)
         unknown = Unknown(dataDir.resolve("unknown.json"), version, privacy)
         Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
         with(scope) {

@@ -180,10 +180,10 @@ class Canvas(
     }
 
     /** A thin line that is filled up to [share]. */
-    fun meter(x: Int, y: Int, width: Int, share: Float, color: Int) {
+    fun meter(x: Int, y: Int, width: Int, share: Float, color: Int, hasGround: Boolean = true) {
         // A bit thicker than one game pixel, so it is counted in screen pixels.
         at(x.toFloat(), y.toFloat(), 1f / guiScale) {
-            spot(0, 0, width * guiScale, guiScale + 1, Theme.meter)
+            if (hasGround) spot(0, 0, width * guiScale, guiScale + 1, Theme.meter)
             val full = (width * guiScale * share).toInt()
             if (full > 2) spot(0, 0, full, guiScale + 1, color)
         }
@@ -249,6 +249,9 @@ object Hud {
         private set
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
+
+    /** Tests hear here that a part was drawn. */
+    var seen: ((HudPart) -> Unit)? = null
 
     /** Where each part of the last frame stands. */
     val drawn = HashMap<HudPart, ScreenRectangle>()
@@ -408,6 +411,7 @@ object Hud {
                     if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     if (zone == Zone.RIGHT) rightTop = top - GAP
                     canvas.at(x.toFloat(), top.toFloat(), scale) { with(part) { canvas.draw() } }
+                    seen?.invoke(part)
                     if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }
             }

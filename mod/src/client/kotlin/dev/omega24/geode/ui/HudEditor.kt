@@ -71,6 +71,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
                 for (cornerY in listOf(y - 1, y + height - 2)) fill(cornerX, cornerY, 3, 3, Theme.text)
             }
         }
+        spot(x, y, width, height) {
+            chosen = part
+            choosesIslands = false
+        }
+        // All names at once would lie over the other parts.
+        if (!isChosen && !over(x, y, width, height)) return
         // The name goes where the screen has room: beside it, or on top at the right edge.
         val name = font.width(part.title) + 4
         val isRight = x + width + name > this@HudEditor.width
@@ -78,10 +84,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val nameY = if (isRight) (y - 10).coerceAtLeast(0) else y
         fill(nameX, nameY, name, 10, Theme.strip)
         text(part.title, nameX + 2, nameY + 1, color)
-        spot(x, y, width, height) {
-            chosen = part
-            choosesIslands = false
-        }
     }
 
     /** All parts, also those that have nothing to show at this moment. */

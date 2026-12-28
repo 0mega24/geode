@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Values
-import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Owned
@@ -12,6 +11,8 @@ import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 
 /** What the two riddles of the Dwarven Mines mean. You bring the item and hit the block. */
 class Main : Module() {
@@ -21,7 +22,7 @@ class Main : Module() {
     override fun Scope.start() {
         val fetchur by switch("fetchur", "Fetchur")
         val puzzler by switch("puzzler", "Puzzler")
-        var block: Area? = null
+        var block: BlockPos? = null
 
         Chats.heard.listen { message ->
             val line = message.plain
@@ -33,11 +34,17 @@ class Main : Module() {
             }
             if (puzzler && line.startsWith("[NPC] Puzzler: ")) {
                 // Any other line of his means that it is over.
-                block = Arrows.read(line)?.let { Area.of(listOf(it)) }
+                block = Arrows.read(line)
             }
         }
         Incoming.world.listen { block = null }
-        scenery { block?.let { area(it, Theme.title, through = false) } }
+        scenery {
+            block?.let {
+                // Pink, because the floor there is yellow planks. It stands out of the block, or the floor would hide it.
+                box(AABB(it).inflate(0.02), Theme.pink, width = 5f, fill = 0.45f)
+                text("Mine this block", Vec3.atCenterOf(it).add(0.0, 1.0, 0.0))
+            }
+        }
     }
 }
 

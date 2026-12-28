@@ -88,6 +88,9 @@ class StorageMenu(
         minecraft.gui.setScreen(ContainerScreen(menu, inventory, title))
     }
 
+    override fun isHovering(left: Int, top: Int, width: Int, height: Int, x: Double, y: Double) =
+        super.isHovering(left, top, width, height, x, y) || board.isInGrid(left, top, x.toInt(), y.toInt())
+
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {

@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
@@ -74,6 +75,7 @@ class SettingsScreen :
             }
             y += 15
         }
+        text(Stats.version, EDGE + 10, bottom - 13, Theme.dark)
     }
 
     private fun Canvas.list() {
@@ -186,8 +188,8 @@ class SettingsScreen :
 
     private fun Canvas.stepper(right: Int, y: Int, value: String, step: (Int) -> Unit) {
         button("+", right - 16, y + 1, 14, 14, false) { step(1) }
-        text(value, right - 40 - font.width(value) / 2, y + 4)
-        button("-", right - 78, y + 1, 14, 14, false) { step(-1) }
+        text(value, right - 52 - font.width(value) / 2, y + 4)
+        button("-", right - 102, y + 1, 14, 14, false) { step(-1) }
     }
 
     private fun Canvas.toggle(x: Int, y: Int, on: Boolean) {

@@ -25,7 +25,9 @@ class ReplayTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
             val replay = Replay(context, world, FakeSkyBlock(context, world), lines)
+            Fits.start()
             if (file == null) busy(context, replay) else recording(context, replay)
+            Fits.stop()
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
@@ -43,6 +45,7 @@ class ReplayTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
             context.waitTicks(3)
             context.takeScreenshot("busy-$width-$scale")
+            Fits.check()
             context.runOnClient<RuntimeException>(::overlaps)
         }
         context.runOnClient<RuntimeException> {

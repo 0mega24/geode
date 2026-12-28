@@ -21,6 +21,7 @@ import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import kotlin.math.ceil
 
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
@@ -98,12 +99,17 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 
     private class Line(val text: Component, val end: Long) {
         val size = Spring(0.6f)
+        val width = Minecraft.getInstance().font.width(text)
     }
 
     private val lines = mutableListOf<Line>()
 
-    override val width get() = 0
-    override val height get() = lines.size * LINE
+    override val width get() = ceil(widest * full).toInt()
+    override val height get() = ceil(lines.size * LINE * full).toInt()
+    private val widest get() = lines.maxOf { it.width }
+
+    /** Long texts get smaller, so they stay between the cards; all at once, or two drops would have two sizes. */
+    private val full get() = minOf(2f, Minecraft.getInstance().window.guiScaledWidth / 3f / widest)
     override val visible: Boolean get() {
         val now = System.currentTimeMillis()
         lines.removeIf { it.end < now }
@@ -116,17 +122,19 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     }
 
     override fun Canvas.draw() {
+        val full = full
+        val high = LINE * full
+        // Two of the same kind start at the same place, so the names stand in a column.
+        val isColumn = lines.size > 1 && lines.distinctBy { it.text.string.substringBefore(' ') }.size == 1
         lines.forEachIndexed { i, line ->
-            // Long texts get smaller, so they stay between the cards.
-            val room = Minecraft.getInstance().window.guiScaledWidth / 3f
-            val full = minOf(2f, room / font.width(line.text))
             val size = line.size.step(1f, seconds) * full
-            at(-font.width(line.text) * size / 2, i * LINE + LINE / 2 - 4 * size, size) { text(line.text, 0, 0) }
+            val x = if (isColumn) 0f else (width - line.width * size) / 2
+            at(x, i * high + high / 2 - 4 * size, size) { text(line.text, 0, 0) }
         }
     }
 
     private companion object {
-        const val LINE = 20
+        const val LINE = 10
         const val MOST = 3
     }
 }

@@ -31,8 +31,7 @@ import kotlin.math.sin
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
     override val page = Page.HUD
-    override val title = "Health, mana, skill"
-    override val help = "Health and mana bars, defense, and a bar for the skill you just used"
+    override val title = "Health, Mana and skill XP"
 
     override fun Scope.start() {
         Stats.ownBars(this)
@@ -48,7 +47,7 @@ class Main : Module() {
         )
         val bars = Bars()
         val skill = SkillGain()
-        val wantsExtras by switch("extras", "Vitality, air, pressure and speed, when they matter")
+        val wantsExtras by switch("extras", "Vitality, air, pressure, speed")
         val extras = Extras { wantsExtras }
         Stats.actionBarChanged.listen {
             bars.read(it)

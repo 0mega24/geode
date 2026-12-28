@@ -12,8 +12,7 @@ import dev.omega24.geode.game.Incoming
 /** One key for the game without Geode, and back. */
 class Main : Module() {
     override val page = Page.SYSTEM
-    override val title = "Everything off"
-    override val help = "One key stops all of Geode at once, and starts it again. No choice of yours is lost"
+    override val title = "Toggle Geode"
 
     override fun Scope.start() {
         var isOff = false

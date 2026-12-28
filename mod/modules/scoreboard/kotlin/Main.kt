@@ -24,23 +24,22 @@ import dev.omega24.geode.core.Kind as SettingKind
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Scoreboard"
-    override val help = "Island, powder, commissions and quests at the left"
 
     override fun Scope.start() {
         lateinit var board: Board
 
         fun option(name: String, title: String) = switch(name, title) { board.changed() }
-        val info = option("info", "Weather, events and lobby news")
+        val info = option("info", "Weather, events and lobby")
         val powder = option("powder", "Powder")
         val commissions = option("commissions", "Commissions")
-        val done = option("done", "Commissions that are done")
-        val bars = setting("bars", "Bars under commissions", "started", BARS) { board.changed() }
-        val quests = option("quests", "Quests, purse and the rest of the sidebar")
-        val slayer = option("slayer", "Slayer quest in one line")
-        val blocks = option("blocks", "Blocks of the island, such as forges")
-        val merge = option("merge", "Equal lines as one, such as 3x Refined Mithril")
-        val gaps = option("gaps", "Space between the blocks")
-        val lines = setting("lines", "Most lines, 0 for all", 0, SettingKind.Number(0..40)) { board.changed() }
+        val done = option("done", "Finished commissions")
+        val bars = setting("bars", "Commission bars", "started", BARS) { board.changed() }
+        val quests = option("quests", "Quests and purse")
+        val slayer = option("slayer", "Slayer quest")
+        val blocks = option("blocks", "Island sections")
+        val merge = option("merge", "Combine repeated lines")
+        val gaps = option("gaps", "Space between sections")
+        val lines = setting("lines", "Lines at most (0 = all)", 0, SettingKind.Number(0..40)) { board.changed() }
         board = Board(
             object : Options {
                 override val info by info

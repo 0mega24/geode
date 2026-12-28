@@ -54,7 +54,7 @@ import kotlin.math.sin
 class Main : Module() {
     override val page = Page.SYSTEM
     override val title = "Recorder"
-    override val help = "Saves what the server sends, to build and test Geode with. Names are taken out"
+    override val help = "Saves what the server sends, without names"
     override val onByDefault get() = false
 
     private lateinit var tape: Tape
@@ -73,7 +73,7 @@ class Main : Module() {
             )
         onStop(tape::close)
 
-        val pauseKey by setting("pauseKey", "Key that pauses it", "key.keyboard.f9", Kind.Key)
+        val pauseKey by setting("pauseKey", "Pause key", "key.keyboard.f9", Kind.Key)
         Incoming.key.listen { if (it == pauseKey) paused = !paused }
         command("note", "write a note into the recording") { words ->
             tape.write("note") { addProperty("text", words) }

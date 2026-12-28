@@ -21,13 +21,12 @@ import net.minecraft.world.BossEvent.BossBarColor
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Boss bar"
-    override val help = "Bosses and events at the top, thinner than in the game"
 
     override fun Scope.start() {
-        val most by setting("most", "Most bars at once", 2, Kind.Number(0..5))
-        val full by switch("full", "A line under events too, although it is always full", false)
+        val most by setting("most", "Bars at once", 2, Kind.Number(0..5))
+        val full by switch("full", "Full bars under events", false)
         hide(VanillaHudElements.BOSS_BAR)
-        val own by switch("slayer", "Your slayer boss, with its health and time")
+        val own by switch("slayer", "Slayer boss")
         val slayer = Slayer()
         mobs { slayer.look() }
         show(Bars({ most }, { full }, { slayer.takeIf { own && it.now != null } }))

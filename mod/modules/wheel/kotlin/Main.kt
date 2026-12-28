@@ -25,19 +25,18 @@ import net.minecraft.world.item.Items
 /** Hold the key, move the mouse a little, let go: that is one press and sends one command. */
 class Main : Module() {
     override val page = Page.KEYS
-    override val title = "Wheel and warp list"
-    override val help = "Hold the key, point, let go. Stay on an entry with dots to open its own wheel"
+    override val title = "Command wheel"
 
     private val memory = Memory()
 
     override fun Scope.start() {
         val wheel = Wheel()
-        val key by setting("key", "Hold for the wheel", "key.keyboard.g", Kind.Key)
-        val entries by setting("entries", "On the wheel: name = command, or loadouts, pets, warps", ENTRIES, Kind.Text)
+        val key by setting("key", "Wheel key", "key.keyboard.g", Kind.Key)
+        val entries by setting("entries", "Entries", ENTRIES, Kind.Text)
         setting("radius", "Size", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
-        setting("reach", "How far the mouse has to move", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
+        setting("reach", "Mouse distance", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
             .also { wheel.reach = it.value }
-        setting("wait", "Stay this long to open the next wheel", 350, Kind.Number(100..1000, 50, " ms")) {
+        setting("wait", "Next wheel after", 350, Kind.Number(100..1000, 50, " ms")) {
             wheel.wait = it / 1000f
         }.also { wheel.wait = it.value / 1000f }
 

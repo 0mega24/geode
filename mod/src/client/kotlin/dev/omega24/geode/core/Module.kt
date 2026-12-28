@@ -5,20 +5,21 @@ import net.minecraft.client.gui.screens.Screen
 /** Where a module stands in the settings. */
 enum class Page(val title: String) {
     HUD("HUD"),
-    LOOK("Look"),
+    LOOK("Video"),
+    WORLD("World"),
     ITEMS("Items and menus"),
     CHAT("Chat"),
-    KEYS("Keys, commands"),
-    ALERTS("Alerts"),
-    TRACKERS("Trackers, luck"),
+    KEYS("Keys and commands"),
+    ALERTS("Alerts and timers"),
+    TRACKERS("Goals and trackers"),
     WAYPOINTS("Waypoints"),
     MINING("Mining"),
     FARMING("Farming"),
     FISHING("Fishing"),
-    FOREST("Forest, hunting"),
+    FOREST("Foraging and hunting"),
     COMBAT("Combat"),
     DUNGEONS("Dungeons"),
-    RIFT("Rift, events"),
+    RIFT("Events and Rift"),
     SYSTEM("System"),
 }
 
@@ -39,8 +40,8 @@ abstract class Module {
     /** The name in the settings. */
     abstract val title: String
 
-    /** What it does, in one line. */
-    abstract val help: String
+    /** Only what the name and the screen do not show by themselves, in one line. */
+    open val help get() = ""
     open val onByDefault get() = true
 
     /** A screen of its own, for what does not fit in a list of settings. It gets the screen to go back to. */

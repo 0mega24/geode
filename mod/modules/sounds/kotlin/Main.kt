@@ -11,14 +11,14 @@ import dev.omega24.geode.game.Look.look
 class Main : Module() {
     override val page = Page.ALERTS
     override val title = "Sounds"
-    override val help = "Mutes sounds or makes them quieter. /geode last-sounds names what you just heard"
+    override val help = "/geode last-sounds"
 
     override fun Scope.start() {
-        val foraging by switch("foraging", "Mute phantoms and breaking trees on foraging islands", false)
+        val foraging by switch("foraging", "Mute phantoms and falling trees", false)
         var list = Loudness("")
         val text by setting(
             "muted",
-            "Mute these or give them a loudness: entity.phantom, block.anvil.land 30%",
+            "Mute or quieter",
             "",
             Kind.Text,
         ) {

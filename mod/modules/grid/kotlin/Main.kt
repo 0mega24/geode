@@ -30,14 +30,13 @@ import net.minecraft.world.item.ItemStack
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Hotbar and inventory"
-    override val help = "All your slots as one grid at the bottom right"
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)
-        val fuel by switch("fuel", "Fuel of a drill as a bar under it")
-        val ability by switch("ability", "Wait of an ability on its item")
+        val fuel by switch("fuel", "Drill fuel")
+        val ability by switch("ability", "Item ability cooldowns")
         val grid = Grid({ fuel }, { ability })
-        val use = setting("use", "When you use an item, here and in menus", "press", UseMotion.STYLES) {
+        val use = setting("use", "Use animation", "press", UseMotion.STYLES) {
             UseMotion.style = it
         }
         UseMotion.style = use.value

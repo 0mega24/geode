@@ -14,13 +14,13 @@ import net.minecraft.resources.Identifier
 
 /** Nothing of this reaches the server, and other players see your real item. */
 class Main : Module() {
-    override val page = Page.LOOK
-    override val title = "Own look for items"
-    override val help = "Hold an item: /geode look name &dMy Drill, look dye #FF88CC, look trim, look glint, look model"
+    override val page = Page.ITEMS
+    override val title = "Item appearance"
+    override val help = "/geode look name, dye, trim, glint, model"
 
     override fun Scope.start() {
         ItemLooks.isUsed = true
-        switch("glint", "Shine of enchanted items") { ItemLooks.hasGlint = it }.let { ItemLooks.hasGlint = it.value }
+        switch("glint", "Enchantment glint") { ItemLooks.hasGlint = it }.let { ItemLooks.hasGlint = it.value }
         onStop {
             ItemLooks.isUsed = false
             ItemLooks.hasGlint = true

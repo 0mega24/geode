@@ -10,7 +10,7 @@ import dev.omega24.geode.game.Look.look
 class Main : Module() {
     override val page = Page.LOOK
     override val title = "Particles"
-    override val help = "Hides kinds of particles. Some show where something is, so nothing is hidden at first"
+    override val help = "Some particles show where things are"
 
     override fun Scope.start() {
         val explosions by switch("explosions", "Hide explosions", false)
@@ -25,7 +25,7 @@ class Main : Module() {
                 .filter { it.isNotEmpty() }
                 .toSet()
         }
-        val list by setting("others", "Hide these too, with commas between", "", Kind.Text, ::read)
+        val list by setting("others", "More to hide (a, b)", "", Kind.Text, ::read)
         read(list)
         look(Look::hidesParticle) { name: String ->
             (explosions && name in EXPLOSIONS) || (hits && name in HITS) || (spells && name in SPELLS) || name in others

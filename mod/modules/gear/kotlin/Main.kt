@@ -26,13 +26,12 @@ import net.minecraft.world.item.Items
 /** Armor, equipment, pet and arrows above the item grid. */
 class Main : Module() {
     override val page = Page.HUD
-    override val title = "Armor, equipment, pet"
-    override val help = "What you wear and your active pet above the items, and arrows while you hold a bow"
+    override val title = "Armor, equipment and pet"
     override val onByDefault get() = false
 
     override fun Scope.start() {
         val armor by switch("armor", "Armor")
-        val equipment by switch("equipment", "Necklace, cloak, belt and gloves")
+        val equipment by switch("equipment", "Equipment")
         val pet by switch("pet", "Active pet and its level")
         val arrows by switch("arrows", "Arrows left, red when few")
         val quiver = Quiver()

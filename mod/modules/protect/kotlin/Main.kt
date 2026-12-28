@@ -22,23 +22,23 @@ import net.minecraft.world.item.ItemStack
 /** Keeps items from being dropped, sold, salvaged or traded. The menus are those of Skyblocker (LGPL-3.0). */
 class Main : Module() {
     override val page = Page.ITEMS
-    override val title = "Keep items and slots"
-    override val help = "Point at an item and press the key: it cannot be dropped, sold or traded any more"
+    override val title = "Item and slot lock"
+    override val help = "Locked items cannot be dropped, sold or traded"
 
     override fun Scope.start() {
         Kept.start()
         onStop(Kept::stop)
-        val itemKey by setting("itemKey", "Key that keeps the item", "key.keyboard.v", Kind.Key)
-        val slotKey by setting("slotKey", "Key that locks the slot", "key.keyboard.l", Kind.Key)
+        val itemKey by setting("itemKey", "Lock item key", "key.keyboard.v", Kind.Key)
+        val slotKey by setting("slotKey", "Lock slot key", "key.keyboard.l", Kind.Key)
         val pairKey by setting(
             "pairKey",
-            "Key that pairs two slots: a shift click swaps them",
+            "Pair slots key",
             "key.keyboard.b",
             Kind.Key,
         )
-        val inDungeons by switch("dungeons", "Let the drop key work in dungeons, for class abilities")
+        val inDungeons by switch("dungeons", "Drop key in dungeons")
 
-        val coop by switch("coop", "/coopadd needs a second time, so nobody talks you into it")
+        val coop by switch("coop", "Confirm /coopadd")
         var asked = ""
         var until = 0L
         Chats.commanding.listen { command ->

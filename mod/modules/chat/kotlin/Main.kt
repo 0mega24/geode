@@ -20,8 +20,8 @@ import java.util.Optional
 /** The chat in its own place, with spam as one small line and repeats counted. */
 class Main : Module() {
     override val page = Page.CHAT
-    override val title = "Chat box"
-    override val help = "You choose how much of each kind of message you see. Right click copies a message"
+    override val title = "Chat window"
+    override val help = "Right click copies a message"
 
     override fun Scope.start() {
         ChatBox.own(this)
@@ -29,10 +29,10 @@ class Main : Module() {
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
-        val ranks by setting("ranks", "Ranks of players", "full", Names.RANKS)
+        val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
-        val channels by setting("channels", "Names of channels, such as Party", "full", Names.CHANNELS)
-        val peek by setting("peek", "Hold to see old lines", "key.keyboard.z", Kind.Key)
+        val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
+        val peek by setting("peek", "Show history key", "key.keyboard.z", Kind.Key)
         ChatBox.peek = { Incoming.isHeld(peek) }
         onStop { ChatBox.peek = { false } }
         Chats.heard.listen { message ->

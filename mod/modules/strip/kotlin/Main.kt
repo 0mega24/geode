@@ -23,8 +23,7 @@ import net.minecraft.network.chat.Component
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
     override val page = Page.HUD
-    override val title = "Bottom strip"
-    override val help = "Purse, bits, gems, area and time; the green line on top is your vanilla XP"
+    override val title = "Status bar"
 
     override fun Scope.start() {
         Sidebars.own(this, Kind.PURSE, Kind.BITS, Kind.AREA, Kind.DATE, Kind.TIME)

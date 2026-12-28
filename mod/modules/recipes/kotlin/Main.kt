@@ -16,12 +16,12 @@ import net.minecraft.client.gui.screens.ChatScreen
 /** SkyBlock items, recipes and uses in REI, and what a craft still needs. Off, REI shows vanilla again. */
 class Main : Module() {
     override val page = Page.ITEMS
-    override val title = "Recipes and craft helper"
-    override val help = "SkyBlock items in REI: R recipe, U uses, C what a craft needs and where you have it"
+    override val title = "Recipes and crafting"
+    override val help = "R recipe, U uses, C crafting helper"
 
     override fun Scope.start() {
         if (FabricLoader.getInstance().isModLoaded("roughlyenoughitems")) SkyItems.open(this)
-        val key by setting("key", "Key for the craft helper of an item", "key.keyboard.c", Kind.Key)
+        val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key)
 
         /** Returns whether there is a way to craft it. */
         fun open(id: String, amount: Long): Boolean {

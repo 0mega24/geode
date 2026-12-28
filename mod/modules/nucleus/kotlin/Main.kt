@@ -25,7 +25,6 @@ import net.minecraft.world.phys.Vec3
 class Main : Module() {
     override val page = Page.MINING
     override val title = "Crystal Nucleus"
-    override val help = "Places from the metal detector and the Wishing Compass. You still walk and dig yourself"
     override val onByDefault get() = false
 
     private val detector = Detector()
@@ -34,8 +33,8 @@ class Main : Module() {
     private var signs = emptyList<Waypoint>()
 
     override fun Scope.start() {
-        val metal by switch("detector", "Where the treasure can be. Stand still for a moment to read it")
-        val wish by switch("compass", "Where a Wishing Compass leads, after two uses")
+        val metal by switch("detector", "Metal detector treasure")
+        val wish by switch("compass", "Wishing Compass target")
         var before = Vec3.ZERO
         var still = 0
         Incoming.tick.listen { game ->

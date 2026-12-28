@@ -26,7 +26,7 @@ private class Souls(val name: String, val new: String, val old: String, val reac
 class Main : Module() {
     override val page = Page.WAYPOINTS
     override val title = "Fairy and Enigma Souls"
-    override val help = "Marks the souls that you miss and leads you to the next. /geode soul"
+    override val help = "/geode soul"
     override val onByDefault get() = false
 
     private val file = ProfileFile("souls.json")
@@ -61,8 +61,8 @@ class Main : Module() {
     private fun JsonArray?.orEmpty() = this?.map { it.asString }?.toSet() ?: emptySet()
 
     override fun Scope.start() {
-        val near by setting("near", "Mark souls that are nearer than", 48, Kind.Number(0..128, 16, " blocks"))
-        val leads by switch("leads", "Show the way to the next one")
+        val near by setting("near", "Mark souls closer than", 48, Kind.Number(0..128, 16, " blocks"))
+        val leads by switch("leads", "Path to the next soul")
         var ticks = 0
 
         command("soul", "how many you have here; next, skip or reset", { if (it.isEmpty()) WORDS else emptyList() }) {

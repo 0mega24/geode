@@ -22,7 +22,7 @@ import net.minecraft.world.phys.EntityHitResult
 class Main : Module() {
     override val page = Page.SYSTEM
     override val title = "Copy game data"
-    override val help = "For making rules and mods: item, menu, tab list, sidebar, sounds, mob. /geode copy item"
+    override val help = "/geode copy item, menu, tab list, sidebar, sounds, mob"
     override val onByDefault get() = false
 
     private val sources = linkedMapOf(
@@ -49,7 +49,7 @@ class Main : Module() {
     private val game get() = Minecraft.getInstance()
 
     override fun Scope.start() {
-        val key by setting("key", "Key that copies the item you hold or point at", "", Kind.Key)
+        val key by setting("key", "Copy item key", "", Kind.Key)
         command("copy", "to the clipboard: ${sources.keys.joinToString()}", { sources.keys.toList() }, ::copy)
         Incoming.key.listen { if (it == key) Alerts.raise(copy("item"), Weight.SMALL) }
         Menus.key.listen {

@@ -16,8 +16,7 @@ import net.minecraft.core.BlockPos
 /** What the two riddles of the Dwarven Mines mean. You bring the item and hit the block. */
 class Main : Module() {
     override val page = Page.MINING
-    override val title = "Daily puzzles"
-    override val help = "What Fetchur wants and how much of it you own, and the block that Puzzler means"
+    override val title = "Fetchur and Puzzler"
 
     override fun Scope.start() {
         val fetchur by switch("fetchur", "Fetchur")

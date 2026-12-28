@@ -15,15 +15,15 @@ import net.minecraft.client.Minecraft
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
 class Main : Module() {
     override val page = Page.ITEMS
-    override val title = "Storage and search"
-    override val help = "All ender chest pages and backpacks on one screen; right click on a name to change it"
+    override val title = "Storage"
+    override val help = "Right click a name to change it"
 
     override fun Scope.start() {
-        val inMenus by switch("menus", "In place of Hypixel's storage menus")
-        val key by setting("key", "Key that opens it anywhere", "", Kind.Key)
-        val lore by switch("lore", "Search the text below the name too", false)
-        val ideas by switch("ideas", "Sort ideas")
-        val pages by setting("pages", "Size of the pages", "fit", Kind.Choice(listOf("fit", "small", "full")))
+        val inMenus by switch("menus", "Replace storage menus")
+        val key by setting("key", "Storage key", "", Kind.Key)
+        val lore by switch("lore", "Search item text", false)
+        val ideas by switch("ideas", "Suggest sorting")
+        val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
         val view = View({ lore }, { ideas }, { pages }) { shelf ->
             Waypoints.mark("Chest", shelf.at!!, Stock.ISLAND)
             Minecraft.getInstance().gui.setScreen(null)

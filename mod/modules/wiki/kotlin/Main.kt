@@ -18,11 +18,10 @@ import java.net.URI
 class Main : Module() {
     override val page = Page.KEYS
     override val title = "Wiki"
-    override val help = "Point at an item in a menu and press the key to read about it"
 
     override fun Scope.start() {
-        val key by setting("key", "Key that opens the page", "key.keyboard.w", Kind.Key)
-        val reader by setting("reader", "Where it opens", "game", Kind.Choice(listOf("game", "browser")))
+        val key by setting("key", "Wiki key", "key.keyboard.w", Kind.Key)
+        val reader by setting("reader", "Open in", "game", Kind.Choice(listOf("game", "browser")))
 
         fun open(what: String) {
             val game = Minecraft.getInstance()

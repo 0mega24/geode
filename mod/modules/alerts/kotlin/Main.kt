@@ -26,12 +26,12 @@ import net.minecraft.network.chat.Component
 class Main : Module() {
     override val page = Page.ALERTS
     override val title = "Alerts"
-    override val help = "Big has a sound and is for what you must do now; small is a quiet card at the top right"
+    override val help = "Big: title and sound. Small: card at the top right"
 
     override fun Scope.start() {
-        val sound by switch("sound", "Big ones have a sound")
-        val seconds by setting("seconds", "Time on the screen", 3, Kind.Number(1..10, unit = " s"))
-        val titles by setting("titles", "Big texts of Hypixel, as in raffles", "small", TITLES)
+        val sound by switch("sound", "Sound")
+        val seconds by setting("seconds", "Shown for", 3, Kind.Number(1..10, unit = " s"))
+        val titles by setting("titles", "Hypixel titles", "small", TITLES)
         look(Look::titleSize) {
             if (titles == "normal") {
                 1f
@@ -41,8 +41,8 @@ class Main : Module() {
                 0f
             }
         }
-        val fuel by setting("fuel", "Drill has less than 10% fuel", Weight.SMALL.word, Weight.KIND)
-        val again by setting("wormAgain", "Worms can come again, 30 s after the last", Weight.SMALL.word, Weight.KIND)
+        val fuel by setting("fuel", "Low drill fuel", Weight.SMALL.word, Weight.KIND)
+        val again by setting("wormAgain", "Worms can spawn again", Weight.SMALL.word, Weight.KIND)
         var worm = 0L
         var ticks = 0
         var isLow = false
@@ -56,9 +56,9 @@ class Main : Module() {
             if (left < LOW_FUEL && !isLow) Alerts.raise("§eDrill fuel at §c${(left * 100).toInt()}%", Weight.of(fuel))
             isLow = left < LOW_FUEL
         }
-        val bite by switch("bite", "A sound when a fish bites", false)
+        val bite by switch("bite", "Fish bite sound", false)
         bites { bite }
-        val orb by setting("orb", "A power orb or lantern near you runs out", Weight.SMALL.word, Weight.KIND)
+        val orb by setting("orb", "Power orb runs out", Weight.SMALL.word, Weight.KIND)
         orbs { Weight.of(orb) }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }

@@ -9,8 +9,7 @@ import dev.omega24.geode.game.Look.look
 
 class Main : Module() {
     override val page = Page.LOOK
-    override val title = "Dark mode"
-    override val help = "Makes the world darker under the HUD, and sets how dark it is behind a menu"
+    override val title = "Dim world and menus"
     override val onByDefault get() = false
 
     override fun Scope.start() {

@@ -26,9 +26,10 @@ class SettingsScreen :
     private var contentHeight = 0
     private lateinit var search: EditBox
 
+    private val side by lazy { Page.entries.maxOf { font.width(it.title) } + 34 }
     private val panelWidth get() = minOf(width - 2 * EDGE, WIDEST)
     private val bottom get() = height - EDGE - 18
-    private val listX get() = EDGE + SIDE + 8
+    private val listX get() = EDGE + side + 8
     private val listWidth get() = EDGE + panelWidth - listX - 8
 
     override fun init() {
@@ -61,12 +62,12 @@ class SettingsScreen :
         for (p in Page.entries.filter { it in used }) {
             val chosen = p == page && search.value.isEmpty()
             if (chosen) {
-                fill(EDGE + 6, y, SIDE - 10, 14, Theme.selected)
+                fill(EDGE + 6, y, side - 10, 14, Theme.selected)
                 fill(EDGE + 6, y, 1, 14, Theme.selectedTop)
             }
             at(EDGE + 10f, y + 1f, 0.75f) { graphics.item(ICONS.getValue(p), 0, 0) }
-            text(p.title, EDGE + 25, y + 3, if (chosen || over(EDGE + 6, y, SIDE - 10, 14)) Theme.text else Theme.quiet)
-            spot(EDGE + 6, y, SIDE - 10, 14) {
+            text(p.title, EDGE + 25, y + 3, if (chosen || over(EDGE + 6, y, side - 10, 14)) Theme.text else Theme.quiet)
+            spot(EDGE + 6, y, side - 10, 14) {
                 page = p
                 scroll = 0
                 search.value = ""
@@ -102,10 +103,10 @@ class SettingsScreen :
         lines.forEachIndexed { i, line ->
             text(line, listX, top + 13 + i * 9, if (info.error == null) Theme.quiet else Theme.red)
         }
-        toggle(listX + listWidth - 22, top + 7, info.isOn)
+        toggle(listX + listWidth - 22, top + if (lines.isEmpty()) 3 else 7, info.isOn)
         spot(listX, top, listWidth, head - 4) { Modules.set(info.module.id, !info.isOn) }
         info.module.screen?.takeIf { info.isOn && info.error == null }?.let { open ->
-            button("Open", listX + listWidth - 66, top + 3, 38, 16) {
+            button("Open", listX + listWidth - 66, top + if (lines.isEmpty()) 0 else 3, 38, 16) {
                 minecraft.gui.setScreen(open(this@SettingsScreen))
             }
         }
@@ -123,9 +124,14 @@ class SettingsScreen :
     private fun isTall(setting: Setting<*>) =
         when (val kind = setting.kind) {
             is Kind.Text -> true
-            is Kind.Choice -> font.width(setting.title) + 10 + kind.choices.sumOf { font.width(it) + 12 } > listWidth
+            is Kind.Choice -> !isLong(kind) && font.width(setting.title) + 10 + widthOf(kind) > listWidth
             else -> false
         }
+
+    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { font.width(it) + 12 }
+
+    /** Too many to stand side by side, such as all colours: then you step through them. */
+    private fun isLong(kind: Kind.Choice) = widthOf(kind) > listWidth
 
     private fun <T : Any> Canvas.option(module: String, setting: Setting<T>, y: Int) {
         text(setting.title, listX + 6, y + 4, Theme.quiet)
@@ -137,6 +143,11 @@ class SettingsScreen :
             }
 
             is Kind.Choice -> {
+                if (isLong(kind)) {
+                    fun step(by: Int) =
+                        setting.set(kind.choices[(kind.choices.indexOf(setting.value) + by).mod(kind.choices.size)])
+                    return stepper(right, y, setting.shown, ::step)
+                }
                 var x = right
                 val line = if (isTall(setting)) y + OPTION - 3 else y
                 for (choice in kind.choices.asReversed()) {
@@ -147,11 +158,9 @@ class SettingsScreen :
             }
 
             is Kind.Number -> {
-                fun change(by: Int) = setting.set("${(setting.value as Int + by).coerceIn(kind.range)}")
-                button("+", right - 16, y + 1, 14, 14, false) { change(kind.step) }
-                val value = setting.shown + kind.unit
-                text(value, right - 40 - font.width(value) / 2, y + 4)
-                button("-", right - 78, y + 1, 14, 14, false) { change(-kind.step) }
+                stepper(right, y, setting.shown + kind.unit) { by ->
+                    setting.set("${(setting.value as Int + by * kind.step).coerceIn(kind.range)}")
+                }
             }
 
             is Kind.Key -> {
@@ -173,6 +182,12 @@ class SettingsScreen :
                 }
             }
         }
+    }
+
+    private fun Canvas.stepper(right: Int, y: Int, value: String, step: (Int) -> Unit) {
+        button("+", right - 16, y + 1, 14, 14, false) { step(1) }
+        text(value, right - 40 - font.width(value) / 2, y + 4)
+        button("-", right - 78, y + 1, 14, 14, false) { step(-1) }
     }
 
     private fun Canvas.toggle(x: Int, y: Int, on: Boolean) {
@@ -213,7 +228,6 @@ class SettingsScreen :
 
     companion object {
         private const val EDGE = 5
-        private const val SIDE = 112
         private const val WIDEST = 433
         private const val LIST_TOP = EDGE + 30
         private const val ROW = 27
@@ -227,6 +241,7 @@ class SettingsScreen :
             mapOf(
                 Page.HUD to Items.ITEM_FRAME,
                 Page.LOOK to Items.SPYGLASS,
+                Page.WORLD to Items.GRASS_BLOCK,
                 Page.ITEMS to Items.CHEST,
                 Page.CHAT to Items.WRITABLE_BOOK,
                 Page.KEYS to Items.REPEATER,

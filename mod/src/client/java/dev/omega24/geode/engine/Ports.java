@@ -42,9 +42,16 @@ public interface Ports {
 
     record Outline(int color, float width) {}
 
+    /** What the item list and its recipe pages are made of. */
+    enum ListPart { CARD, PANEL, FIELD, BUTTON, TAB, SLOT, LIGHT }
+
     default void start(Map<String, Object> carry) {}
     default void stop(Map<String, Object> carry) {}
     default @Nullable Object rei() { return null; }
+
+    /** Draws a part of REI our way; false leaves it to REI. [tint] is 0 for none. */
+    default boolean listDraws(GuiGraphicsExtractor graphics, ListPart part, int x, int y, int width, int height, boolean isLit, int tint) { return false; }
+    default int listColor(int color) { return color; }
 
     default long itemKey(ItemStack stack) { return 0; }
 

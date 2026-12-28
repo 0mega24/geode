@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.SkyItems
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -20,9 +21,7 @@ object Icons {
         "wardrobe" to Items.LEATHER_CHESTPLATE,
         "ec" to Items.ENDER_CHEST,
         "skills" to Items.DIAMOND_SWORD,
-        "hotm" to Items.IRON_PICKAXE,
         "sacks" to Items.BUNDLE,
-        "hotf" to Items.OAK_SAPLING,
         "warp" to Items.ENDER_PEARL,
         "sbmenu" to Items.NETHER_STAR,
         "quests" to Items.WRITABLE_BOOK,
@@ -39,8 +38,14 @@ object Icons {
         "desk" to Items.WHEAT,
     )
 
+    /** Where Hypixel itself has a head for the page that everyone knows. */
+    private val HEADS = mapOf(
+        "hotm" to "86f06eaa3004aeed09b3d5b45d976de584e691c0e9cade133635de93d23b9edb",
+        "hotf" to "5ef539b165125cfa46b06ffb9659e7cf89084bbd3ede1b314edc8f443343d61c",
+    )
+
     fun of(command: String): ItemStack {
         val word = command.removePrefix("/").substringBefore(' ')
-        return OwnArt.icon(word, ItemStack(ICONS[word] ?: Items.PAPER))
+        return OwnArt.icon(word, HEADS[word]?.let(SkyItems::head) ?: ItemStack(ICONS[word] ?: Items.PAPER))
     }
 }

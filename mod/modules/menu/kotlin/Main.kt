@@ -36,6 +36,8 @@ class Main : Module() {
         val look by switch("look", "Menus as cards")
         val card = setting("card", "Menu background", true, Kind.Switch) { Parts.hasCard = it }
         Parts.hasCard = card.value
+        val solid = setting("solid", "How solid menus are", 65, Kind.Number(0..100, 5)) { Parts.solid = it / 100f }
+        Parts.solid = solid.value / 100f
         val panes by switch("panes", "Hide glass panes")
         val sky by setting(
             "skyLook",
@@ -99,7 +101,8 @@ class Main : Module() {
         val where by switch("where", "Where you have more of an item")
         val quickSets by switch("quickSets", "Loadouts in the inventory")
         val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
-        val names by switch("buttonNames", "Names on the buttons")
+        val names by switch("buttonNames", "Names on the buttons", false)
+        val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
         val drawn = setting("pictures", "Pictures of buttons", "items", Kind.Choice(listOf("items", "drawn"))) {
             OwnArt.isDrawn = it == "drawn"
         }
@@ -129,6 +132,7 @@ class Main : Module() {
             { quickSets },
             { links },
             { names },
+            strip,
             view,
             empty,
             { edit },
@@ -194,6 +198,7 @@ class Style(
     val hasQuickSets: () -> Boolean,
     val buttons: () -> String,
     val hasNames: () -> Boolean,
+    val strip: Setting<Boolean>,
     val view: Setting<String>,
     val empty: Setting<Boolean>,
     val edit: () -> String,

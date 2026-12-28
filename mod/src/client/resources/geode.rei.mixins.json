@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "package": "dev.omega24.geode.mixin.rei",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ButtonMixin",
+    "FieldMixin",
+    "GroupEdgeMixin",
+    "GroupMixin",
+    "ListMixin",
+    "PanelMixin",
+    "SlotMixin",
+    "TabMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

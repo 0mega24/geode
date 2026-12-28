@@ -17,6 +17,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
@@ -53,11 +54,11 @@ class Extras(style: Style) {
         val title: Component = Component.literal(name)
     }
 
-    private val room = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
+    private val free = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
     private val buttons = if (style.hasQuick()) pairs(style.buttons()) else emptyList()
     private val hasNames = style.hasNames()
     private val perLine = if (hasNames) NAMED else LINE
-    private val lines = buttons.chunked(perLine).take((room - STRIP + 18) / 18)
+    private val lines = buttons.chunked(perLine).take((free - STRIP + 18) / 18)
 
     /** How wide a button is. */
     val wide = if (hasNames) NAMED_WIDTH else 16
@@ -75,7 +76,12 @@ class Extras(style: Style) {
             Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
         }
     }
-    val strip = if (lines.isEmpty()) 0 else STRIP + (lines.size - 1) * 18
+    val hasStrip = lines.isNotEmpty()
+    private val whole = if (hasStrip) STRIP + (lines.size - 1) * 18 else 0
+    val strip = if (style.strip.value) whole else 0
+
+    /** With the strip, also while it is folded, so the slots do not jump when you fold it. */
+    val room = Bag.SLOTS + if (hasStrip) TOP - Bag.SLOTS + whole else 0
     val height = Bag.SLOTS + if (strip == 0) 0 else TOP - Bag.SLOTS + strip
     val sets = if (style.hasCraft() || !style.hasQuick() || !style.hasQuickSets()) emptyList() else sets(style)
 
@@ -105,8 +111,8 @@ class Extras(style: Style) {
         private const val SETS = 4
 
         /** With names there is room for so many. */
-        private const val NAMED = 4
-        private const val NAMED_WIDTH = 40
+        private const val NAMED = 3
+        private const val NAMED_WIDTH = 53
         private const val OPEN = "/loadout"
     }
 }
@@ -207,11 +213,13 @@ class Bag(
         .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
         ?.let { "§6${it.value} coins" }
         .orEmpty()
-    private val headline = Rows(listOf(Row("§fInventory", purse)), imageWidth - 19 - FOLD)
+    private val headline =
+        Rows(listOf(Row("§fInventory", purse)), imageWidth - 19 - FOLD * if (extras.hasStrip) 2 else 1)
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
 
     override fun init() {
         super.init()
+        topPos = (height - extras.room - head) / 2
         places.forEachIndexed { i, (x, y) -> if (i in hidden) move(i, AWAY, AWAY) else move(i, x, y + head) }
     }
 
@@ -271,7 +279,7 @@ class Bag(
 
     private fun Canvas.vanilla() {
         picture(0, 0, 0, 0, 176, SLOTS)
-        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Theme.panel) } }
+        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Parts.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
         if (hasGrid) return
         // An empty part of the same picture covers the grid, so it fits any resource pack.
@@ -285,7 +293,7 @@ class Bag(
     }
 
     private fun Canvas.dark() {
-        at(25f, 7f) { tile(51, 72, Theme.meter, Theme.cardEdge, cut = 1) }
+        at(25f, 7f) { tile(51, 72, CLEAR, Theme.cardEdge, cut = 1) }
         // What you hold in a fight stands out from what you only carry.
         at(5f, HOTBAR - 3f) { tile(166, 22, Theme.selected, Theme.cardEdge) }
         for (slot in menu.slots) if (slot.x >= 0 && slot.y - head != HOTBAR) cell(slot.x, slot.y - head)
@@ -334,6 +342,15 @@ class Bag(
             style.bagSide.value = column == null
             minecraft.gui.setScreen(Bag(style, isLight, player))
         }
+        if (!extras.hasStrip) return
+        val isOpen = extras.strip > 0
+        // Beside the other one, or below it where there is no headline.
+        val (left, down) = if (isLight) at to y + FOLD + 1 else at - FOLD - 1 to y
+        button(if (isOpen) "-" else "+", left, down, FOLD, FOLD) {
+            if (!menu.carried.isEmpty) return@button
+            style.strip.value = !isOpen
+            minecraft.gui.setScreen(Bag(style, isLight, player))
+        }
     }
 
     private fun Canvas.sets() {
@@ -356,7 +373,7 @@ class Bag(
 
     private fun Canvas.strip() {
         if (extras.strip == 0) return
-        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Theme.panel) }
+        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Parts.panel) }
         for (link in extras.links) {
             val isOver = over(leftPos + link.x, top + link.y, extras.wide, 16)
             if (isOver) light(link.x, link.y, extras.wide)
@@ -408,6 +425,7 @@ class Bag(
         private const val AWAY = -1000
         private const val EQUIPMENT = 77
         private const val OFF_HAND = 45
+        private const val CLEAR = 0
         private const val BLACK = 0xFF000000.toInt()
         private const val LIGHT = 0x80FFFFFF.toInt()
         private const val LABEL = 0xFF404040.toInt()

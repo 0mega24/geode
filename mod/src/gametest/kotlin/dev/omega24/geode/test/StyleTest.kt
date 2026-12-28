@@ -540,14 +540,18 @@ class StyleTest : FabricClientGameTest {
         pair(context)
         context.setScreen { null }
         context.waitTicks(3)
-        for ((name, command) in listOf("folded" to "bagSide off", "light" to "inventory light")) {
+        for ((name, command) in listOf(
+            "no-strip" to "strip off",
+            "folded" to "bagSide off",
+            "light" to "inventory light",
+        )) {
             context.runOnClient<RuntimeException> { Commands.run("menu $command") }
             context.input.pressKey { it.keyInventory }
             context.waitTicks(5)
             context.shot("style-inventory-$name")
             context.setScreen { null }
         }
-        listOf("bagSide", "inventory").forEach { name ->
+        listOf("strip", "bagSide", "inventory").forEach { name ->
             context.runOnClient<RuntimeException> { Commands.run("menu $name reset") }
         }
         context.runOnClient<RuntimeException> { Commands.run("menu craft on") }

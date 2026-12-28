@@ -34,8 +34,6 @@ object OwnArt : ResourceManagerReloadListener {
     // By the data of the stack itself: it is asked for each item in every frame.
     private val found = MapMaker().weakKeys().makeMap<CustomData, Optional<ArtLook>>()
 
-    internal fun start() = ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("own_art"), this)
-
     override fun onResourceManagerReload(manager: ResourceManager) {
         icons = names(manager, "items/icon", ".json")
         signs = names(manager, "textures/gui/sprites/icon", ".png").associateWith { id("icon/$it") }

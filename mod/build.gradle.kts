@@ -4,6 +4,7 @@ import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.geom.Line2D
 import java.awt.image.BufferedImage
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 import javax.imageio.ImageIO
 
@@ -45,6 +46,7 @@ loom {
                 (findProperty(name) as String?)?.let { vmArgs("-Dgeode.$name=$it") }
             }
         }
+        vmArgs("-Dgeode.kit=${layout.buildDirectory.file("kit/kit.jar").get().asFile}")
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }
 }
@@ -205,10 +207,21 @@ tasks.withType<ProcessResources>().configureEach {
         .standardOutput.asText
         .get()
         .trim()
+    // What a running game cannot take: two builds with the same number differ only in the kit.
+    val fixed = fileTree("src/client") { include("java/**", "resources/**") } + files("gradle.properties")
+    val engine = MessageDigest.getInstance("SHA-256").run {
+        fixed.files.sorted().forEach { update(it.readBytes()) }
+        digest().take(6).joinToString("") { "%02x".format(it) }
+    }
     val values =
-        mapOf("version" to "$version+$commit", "minecraft" to minecraft, "loader" to project.property("loader_version"))
+        mapOf(
+            "engine" to engine,
+            "version" to "$version+$commit",
+            "minecraft" to minecraft,
+            "loader" to project.property("loader_version"),
+        )
     inputs.properties(values)
-    filesMatching("fabric.mod.json") { expand(values) }
+    filesMatching(listOf("fabric.mod.json", "geode-build")) { expand(values) }
 }
 
 tasks.test { useJUnitPlatform() }
@@ -256,3 +269,15 @@ tasks.register<ClientProductionRunTask>("runPack") {
     programArgs.addAll("--width", "1920", "--height", "1080")
     runDir = layout.projectDirectory.dir("run/pack")
 }
+
+// All but the engine and the mixins as one jar, which a running game can take. The modules are inside, because
+// they copy constants of the rest when they are built: both must always come together.
+val kitJar by tasks.registering(Jar::class) {
+    archiveFileName = "kit.jar"
+    destinationDirectory = layout.buildDirectory.dir("kit")
+    from(sourceSets["client"].output) {
+        exclude("dev/omega24/geode/engine/**", "dev/omega24/geode/mixin/**", "assets/**", "resourcepacks/**")
+    }
+    from(bundleModules) { into("geode-modules") }
+}
+tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(kitJar) }

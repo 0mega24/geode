@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import dev.omega24.geode.hud.ChatBox;
+import dev.omega24.geode.engine.Boot;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -25,12 +25,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ChatMixin {
     @ModifyReturnValue(method = "getHeight()I", at = @At("RETURN"))
     private int geode$height(int height) {
-        return ChatBox.INSTANCE.isOurs() ? ChatBox.INSTANCE.height(height) : height;
+        return Boot.ports.chatHeight(height);
     }
 
     @ModifyReturnValue(method = "getWidth()I", at = @At("RETURN"))
     private int geode$width(int width) {
-        return ChatBox.INSTANCE.isOurs() ? ChatBox.INSTANCE.width(width) : width;
+        return Boot.ports.chatWidth(width);
     }
 
     @ModifyExpressionValue(
@@ -38,7 +38,7 @@ abstract class ChatMixin {
                     "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             at = @At(value = "CONSTANT", args = "intValue=40"))
     private int geode$bottom(int bottom) {
-        return ChatBox.INSTANCE.isOurs() ? ChatBox.INSTANCE.bottom() : bottom;
+        return Boot.ports.chatBottom(bottom);
     }
 
     @ModifyVariable(
@@ -47,24 +47,24 @@ abstract class ChatMixin {
             at = @At("HEAD"),
             argsOnly = true)
     private ChatComponent.DisplayMode geode$peek(ChatComponent.DisplayMode mode) {
-        return ChatBox.INSTANCE.isPeeking() ? ChatComponent.DisplayMode.FOREGROUND : mode;
+        return Boot.ports.chatPeeks() ? ChatComponent.DisplayMode.FOREGROUND : mode;
     }
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void geode$only(GuiMessage message, CallbackInfo info) {
-        if (!ChatBox.INSTANCE.shows(message)) {
+        if (!Boot.ports.chatShows(message)) {
             info.cancel();
         }
     }
 
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true)
     private @Nullable GuiMessageTag geode$tag(@Nullable GuiMessageTag tag) {
-        return ChatBox.INSTANCE.isOurs() ? null : tag;
+        return Boot.ports.chatIsOurs() ? null : tag;
     }
 
     @ModifyVariable(method = "addMessageToDisplayQueue", at = @At("HEAD"), argsOnly = true)
     private GuiMessage geode$mark(GuiMessage message) {
-        return ChatBox.INSTANCE.mark(message);
+        return Boot.ports.chatMark(message);
     }
 
     /** The upper box first; the lower one is what the chat is for everything else, such as scrolling. */
@@ -75,8 +75,8 @@ abstract class ChatMixin {
             int ticks,
             ChatComponent.DisplayMode mode,
             Operation<Void> original) {
-        if (ChatBox.INSTANCE.getHasBoxes()) {
-            ChatBox.INSTANCE.upper(() -> original.call(graphics, height, ticks, mode));
+        if (Boot.ports.chatHasBoxes()) {
+            Boot.ports.chatUpper(() -> original.call(graphics, height, ticks, mode));
             geode$isPosed = true;
         }
         original.call(graphics, height, ticks, mode);
@@ -110,7 +110,7 @@ abstract class ChatMixin {
                             target =
                                     "Lnet/minecraft/client/gui/components/ChatComponent;trimmedMessages:Ljava/util/List;"))
     private List<GuiMessage.Line> geode$part(List<GuiMessage.Line> lines) {
-        return ChatBox.INSTANCE.part(lines);
+        return Boot.ports.chatPart(lines);
     }
 
     @ModifyExpressionValue(
@@ -123,13 +123,13 @@ abstract class ChatMixin {
                             value = "FIELD",
                             target = "Lnet/minecraft/client/gui/components/ChatComponent;chatScrollbarPos:I"))
     private int geode$scroll(int lines) {
-        return ChatBox.INSTANCE.scroll(lines);
+        return Boot.ports.chatScroll(lines);
     }
 
     @ModifyExpressionValue(
             method = {"addMessageToDisplayQueue", "addMessageToQueue"},
             at = @At(value = "CONSTANT", args = "intValue=100"))
     private int geode$kept(int most) {
-        return ChatBox.KEPT;
+        return Boot.ports.chatKept(most);
     }
 }

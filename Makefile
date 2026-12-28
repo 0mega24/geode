@@ -51,20 +51,17 @@ modules: ## Rebuild the modules; a running game picks them up
 run: ## Open the game in a normal window with the dev build
 	$(GAME) ./gradlew --console=plain runClient
 
-INSTANCE_MODS := $(HOME)/.local/share/PrismLauncher/instances/Geode/minecraft/mods
+INSTANCE := $(HOME)/.local/share/PrismLauncher/instances/Geode/minecraft
 install: build ## Put the jar in the Geode instance; a running game keeps the old one until it restarts
-	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE_MODS)/geode.jar.new"
-	mv "$(INSTANCE_MODS)/geode.jar.new" "$(INSTANCE_MODS)/geode.jar"
-	# Modules from "make live" would win over the new jar.
-	rm -f "$(INSTANCE_MODS)/../geode/modules/"live-*.jar "$(INSTANCE_MODS)/../geode/values/"*.json
+	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE)/mods/geode.jar.new"
+	mv "$(INSTANCE)/mods/geode.jar.new" "$(INSTANCE)/mods/geode.jar"
+	# Code from "make live" would win over the new jar.
+	rm -f "$(INSTANCE)/geode/live/kit.jar" "$(INSTANCE)/geode/modules/"live-*.jar "$(INSTANCE)/geode/values/"*.json
 
-live: modules ## Swap the modules in the open game without a restart; for changes under mod/modules and data/values only
-	for jar in mod/build/modules/*.jar; do \
-		to="$(INSTANCE_MODS)/../geode/modules/live-$${jar##*/}"; \
-		cp "$$jar" "$$to.new"; mv "$$to.new" "$$to"; \
-	done
-	mkdir -p "$(INSTANCE_MODS)/../geode/values"
-	cp data/values/*.json "$(INSTANCE_MODS)/../geode/values/"
+TRY ?=
+live: ## Put the code into the open game without a restart; TRY="what to look at" asks you there
+	$(GRADLE) kitJar
+	scripts/live "$(INSTANCE)" "$(TRY)"
 
 clean: ## Remove build output
 	$(GRADLE) clean
@@ -103,7 +100,7 @@ endif
 
 test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/run/clientGameTest
 	@# One test: ARGS=-Ponly=HudTest. A recording: ARGS="-Ponly=ReplayTest -Preplay=<file> -Pfrom=60 -Pto=120".
-	$(GAME) ../scripts/headless 240 ./gradlew --console=plain runClientGameTest $(ARGS)
+	$(GAME) ../scripts/headless 360 ./gradlew --console=plain runClientGameTest $(ARGS)
 	scripts/speed
 
 test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline

@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
+import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.mixin.OverlayAccessor
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -56,7 +57,7 @@ object Look {
 
     /** Gets how far the mouse would turn you, in x and y. Returns true when the view must stay. */
     var turn: (Double, Double) -> Boolean = { _, _ -> false }
-    var hand: Hand? = null
+    var hand: Ports.Hand? = null
 
     /** How far your swing is, from 0 to 1; null for that of the game. */
     var swing: (Float) -> Float? = OF_THE_GAME
@@ -89,7 +90,7 @@ object Look {
     var camera: (Vec3) -> Vec3 = STAY
 
     /** The line around the block that you look at; null for that of the game. */
-    var outline: Outline? = null
+    var outline: Ports.Outline? = null
 
     /** How large all names over heads are. */
     var nameSize: () -> Float = ONE
@@ -111,16 +112,12 @@ object Look {
     fun guiScale(screen: Screen?, normal: Int) =
         (if (screen is AbstractContainerScreen<*> && Boards.place.inSkyBlock) menuScale() else null) ?: normal
 
-    class Outline(val color: Int, val width: Float)
-
     fun glows(entity: Entity) = if (Boards.place.inSkyBlock) glow(entity) else 0
 
     internal fun dim(graphics: GuiGraphicsExtractor) {
         val dark = if (Boards.place.inSkyBlock) worldDim() else 0f
         if (dark > 0) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (dark * 255).toInt() shl 24)
     }
-
-    class Hand(val x: Float, val y: Float, val z: Float, val size: Float, val swingTicks: Int)
 
     /** Sets a value for as long as the module runs. A mistake in it stops the module, not the game. */
     fun <T> Scope.look(property: KMutableProperty0<T>, value: T) {

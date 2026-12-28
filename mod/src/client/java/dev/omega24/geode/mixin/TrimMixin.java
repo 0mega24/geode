@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.omega24.geode.game.ItemLooks;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +16,6 @@ abstract class TrimMixin {
             method = "renderLayers*",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;"))
     private Object geode$trim(ItemStack stack, DataComponentType<?> type, Operation<Object> get) {
-        return ItemLooks.INSTANCE.trim(stack, (ArmorTrim) get.call(stack, type));
+        return Boot.ports.trim(stack, (ArmorTrim) get.call(stack, type));
     }
 }

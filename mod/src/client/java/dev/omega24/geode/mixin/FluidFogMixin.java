@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,7 +17,7 @@ abstract class FluidFogMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
     private void geode$clear(
             FogData fog, Camera camera, ClientLevel level, float renderDistance, DeltaTracker delta, CallbackInfo info) {
-        if (Look.INSTANCE.isClear().invoke()) {
+        if (Boot.ports.clearFluids()) {
             fog.environmentalStart = 0;
             fog.environmentalEnd = renderDistance;
             fog.skyEnd = renderDistance;

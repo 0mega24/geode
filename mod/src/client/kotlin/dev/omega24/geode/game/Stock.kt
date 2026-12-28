@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.ChestType
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
@@ -83,6 +84,12 @@ object Stock {
     private var isDirty = false
     private val unsaved = LinkedHashSet<String>()
     private val disk = Executors.newSingleThreadExecutor { Thread(it, "Geode stock").apply { isDaemon = true } }
+
+    /** New code reads the same files, so what is still on its way to the disk must arrive first. */
+    fun stop() {
+        disk.shutdown()
+        if (!disk.awaitTermination(2, TimeUnit.SECONDS)) log.error("The storage was not saved in time")
+    }
 
     internal fun start(scope: Scope) = with(scope) {
         Incoming.packet.listen {

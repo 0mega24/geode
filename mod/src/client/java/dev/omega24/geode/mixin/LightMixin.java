@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LightMixin {
     @Inject(method = "extract", at = @At("TAIL"))
     private void geode$light(LightmapRenderState state, float partialTicks, CallbackInfo info) {
-        state.brightness += Look.INSTANCE.getLight().invoke();
+        state.brightness += Boot.ports.light();
     }
 }

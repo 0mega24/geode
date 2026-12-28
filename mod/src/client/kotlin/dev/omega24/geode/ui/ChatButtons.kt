@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Canvas
@@ -23,7 +24,7 @@ object ChatButtons {
     private val clicks = Clicks()
     private var copy: Copy? = null
 
-    internal fun start() = ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+    internal fun start() = Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
         copy = null
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->

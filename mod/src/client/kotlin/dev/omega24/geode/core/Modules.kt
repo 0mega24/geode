@@ -1,5 +1,6 @@
 package dev.omega24.geode.core
 
+import dev.omega24.geode.engine.Ports
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
@@ -30,9 +31,12 @@ object Modules {
 
     internal fun open(settings: Settings, watcher: Watcher) {
         this.settings = settings
-        // The dev build adds the Gradle output, so a build is enough to update a running game.
+        // The dev build adds the Gradle output, so a build is enough to update a running game. New code that came
+        // while the game runs has its own modules inside, and must not mix with those.
+        val isFirst = Modules::class.java.classLoader === Ports::class.java.classLoader
         folders = System
             .getProperty("geode.modules")
+            ?.takeIf { isFirst }
             ?.split(java.io.File.pathSeparator)
             ?.map(Path::of)
             .orEmpty() +
@@ -46,6 +50,8 @@ object Modules {
         }
         refresh()
     }
+
+    fun close() = entries.keys.toList().forEach(::remove)
 
     /** Makes the running modules match the jars. */
     fun refresh() {

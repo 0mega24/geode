@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import dev.omega24.geode.hud.Layers;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.renderer.state.gui.ScreenArea;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.Mixin;
 abstract class LayerMixin {
     @WrapMethod(method = "findAppropriateNode")
     private boolean geode$flat(ScreenArea area, Operation<Boolean> search) {
-        return Layers.isFlat ? area.bounds() != null : search.call(area);
+        return Boot.ports.isFlat() ? area.bounds() != null : search.call(area);
     }
 }

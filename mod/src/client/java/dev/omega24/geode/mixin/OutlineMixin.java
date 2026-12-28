@@ -1,6 +1,7 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.engine.Ports;
 import net.minecraft.client.renderer.LevelRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,13 +14,13 @@ abstract class OutlineMixin {
 
     @ModifyArg(method = "submitBlockOutline", at = @At(value = "INVOKE", target = LINE, ordinal = 1), index = 4)
     private int geode$color(int color) {
-        Look.Outline outline = Look.INSTANCE.getOutline();
-        return outline == null ? color : outline.getColor();
+        Ports.Outline outline = Boot.ports.outline();
+        return outline == null ? color : outline.color();
     }
 
     @ModifyArg(method = "submitBlockOutline", at = @At(value = "INVOKE", target = LINE, ordinal = 1), index = 5)
     private float geode$width(float width) {
-        Look.Outline outline = Look.INSTANCE.getOutline();
-        return outline == null ? width : outline.getWidth();
+        Ports.Outline outline = Boot.ports.outline();
+        return outline == null ? width : outline.width();
     }
 }

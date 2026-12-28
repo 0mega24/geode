@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Incoming;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -17,14 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class UseMixin {
     @Inject(method = "useItem", at = @At("RETURN"))
     private void geode$use(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {
-        Incoming.INSTANCE.used(player, hand);
+        Boot.ports.used(player, hand);
     }
 
     @Inject(method = "useItemOn", at = @At("RETURN"))
     private void geode$useOn(LocalPlayer player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> info) {
         if (hand == InteractionHand.MAIN_HAND) {
-            Incoming.INSTANCE.getUsedBlock().send(hit.getBlockPos());
+            Boot.ports.usedBlock(hit.getBlockPos());
         }
-        Incoming.INSTANCE.used(player, hand);
+        Boot.ports.used(player, hand);
     }
 }

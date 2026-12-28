@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Kept;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class DropMixin {
     @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
     private void geode$drop(LocalPlayer player, boolean all, CallbackInfo info) {
-        if (Kept.INSTANCE.drop(player.getMainHandItem(), player.getInventory().getSelectedSlot())) {
+        if (Boot.ports.keeps(player.getMainHandItem(), player.getInventory().getSelectedSlot())) {
             info.cancel();
         }
     }

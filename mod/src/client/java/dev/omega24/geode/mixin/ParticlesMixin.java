@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.game.Look;
+import dev.omega24.geode.engine.Boot;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.particles.ParticleOptions;
@@ -14,7 +14,7 @@ abstract class ParticlesMixin {
     @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
     private void geode$hide(
             ParticleOptions options, double x, double y, double z, double xa, double ya, double za, CallbackInfoReturnable<Particle> info) {
-        if (Look.INSTANCE.hides(options)) {
+        if (Boot.ports.hides(options)) {
             info.setReturnValue(null);
         }
     }

@@ -18,6 +18,9 @@ enum class Section(val word: String = "") {
     /** What this kind of item does by itself. */
     BUILT_IN,
 
+    /** Sentences about the item. */
+    TEXT,
+
     /** What is installed: drill parts, parts of a rod, the item of a pet. */
     PART,
     HELP("help"),
@@ -29,13 +32,16 @@ enum class Section(val word: String = "") {
     /** Of the whole set, and of the reforge. */
     BONUS,
 
-    /** What Hypixel says about clicks in this menu. */
+    /** What you still need before you can use it. */
+    NEEDS,
+
+    /** What Hypixel says about clicks in this menu, and what you should do with the item. */
     ACTION,
 
     /** What nobody knows; it stays as it is. */
     OTHER,
 
-    /** What it is worth. No price has a source yet. */
+    /** What it is worth: what a shop wants for it. No other price has a source yet. */
     VALUE,
 
     /** Where you have more, the museum, what your goals need. */
@@ -68,6 +74,12 @@ object Reader {
     private val METER by Values.pattern("tooltips.meter")
     private val BUILT_IN by Values.pattern("tooltips.built_in")
     private val GEMS by Values.pattern("tooltips.gems")
+    private val GEAR_SCORE by Values.pattern("tooltips.gear_score")
+    private val NEEDS by Values.pattern("tooltips.needs")
+    private val NOTICE by Values.pattern("tooltips.notice")
+    private val PRICE by Values.pattern("tooltips.price")
+    private val GOES_ON by Values.pattern("tooltips.goes_on")
+    private val EFFECT by Values.pattern("tooltips.effect")
 
     /** The game gives lore a colour of its own, which stands before that of Hypixel and colours nothing. */
     private val UNUSED = Regex("§[0-9a-fr](?=(?:§.)*§[0-9a-fr])")
@@ -94,8 +106,10 @@ object Reader {
             var left = all
             var before: Section? = null
             while (left.isNotEmpty()) {
-                val (section, count) = if (isOver) {
+                val (section, count) = if (!isItem) {
                     Section.OTHER to left.size
+                } else if (isOver) {
+                    below(left)
                 } else {
                     first(left, number == 0 && before == null, before, enchants, isPet)
                 }
@@ -135,10 +149,10 @@ object Reader {
 
         fun rest() = 1 + left.drop(1).takeWhile { bottom(plain(it)) == null && !ABILITY.matches(plain(it)) }.size
         bottom(text)?.let { return it to 1 }
-        val isTier = isTop && head.startsWith("§8") && text.last() !in ENDS
+        val tiers = if (isTop) left.takeWhile { it.startsWith("§8") } else emptyList()
         return when {
-            isTier && left.getOrNull(1)?.startsWith("§8") != true -> Section.TIER to 1
-            isStat(head) -> Section.STATS to 1
+            tiers.isNotEmpty() && tiers.none { plain(it).last() in ENDS } -> Section.TIER to tiers.size
+            isStat(head) || GEAR_SCORE.containsMatchIn(text) -> Section.STATS to 1
             GEMS.containsMatchIn(text) -> Section.GEMS to 1
             before == Section.STATS && METER.matches(text) -> Section.STATS to 1
             enchants.names(head, isFirst = true) != null -> Section.ENCHANTS to rest()
@@ -147,12 +161,42 @@ object Reader {
             ABILITY.matches(text) || (isPet && head.startsWith("§6")) -> Section.ABILITY to rest()
             SET.containsMatchIn(text) || REFORGE_BONUS.matches(text) -> Section.BONUS to rest()
             LEVEL.containsMatchIn(text) -> Section.METER to rest()
-            ACTION.containsMatchIn(text) -> Section.ACTION to 1
+            NEEDS.containsMatchIn(text) -> Section.NEEDS to sentence(left)
+            ACTION.containsMatchIn(text) || NOTICE.containsMatchIn(text) -> Section.ACTION to sentence(left)
+            GOES_ON.containsMatchIn(text) -> Section.METER to rest()
             METER.matches(text) -> Section.METER to 1
-            BUILT_IN.containsMatchIn(text) -> Section.BUILT_IN to rest()
+            BUILT_IN.containsMatchIn(text) || EFFECT.containsMatchIn(text) -> Section.BUILT_IN to rest()
+            else -> text(left)
+        }
+    }
+
+    /** Below its rarity an item has only what the menu says. */
+    private fun below(left: List<String>): Pair<Section, Int> {
+        val text = plain(left[0])
+        return when {
+            PRICE.matches(text) -> Section.VALUE to left.size
+            ACTION.containsMatchIn(text) -> Section.ACTION to sentence(left)
+            METER.matches(text) -> Section.METER to 1
             else -> Section.OTHER to 1
         }
     }
+
+    /** Sentences are text, up to the end of the last one; anything else nobody knows. */
+    private fun text(left: List<String>): Pair<Section, Int> {
+        val lines = left.takeWhile { line ->
+            val text = plain(line)
+            bottom(text) == null &&
+                !isStat(line) &&
+                listOf(ABILITY, METER, ACTION, LEVEL, NEEDS, NOTICE, PART).none { it.containsMatchIn(text) }
+        }
+        val last = lines.indexOfLast { plain(it).trim().last() in STOPS }
+        return if (last < 0) Section.OTHER to 1 else Section.TEXT to last + 1
+    }
+
+    /** How many lines the first sentence takes. */
+    private fun sentence(
+        left: List<String>,
+    ) = left.indexOfFirst { plain(it).trim().last() in STOPS }.let { if (it < 0) 1 else it + 1 }
 
     private fun isStat(line: String) = Stat.isStat(plain(line).trimEnd())
 
@@ -164,6 +208,7 @@ object Reader {
         else -> null
     }
 
-    private val RUNS = setOf(Section.STATS, Section.METER, Section.OTHER, Section.ACTION)
+    private val RUNS = setOf(Section.STATS, Section.METER, Section.OTHER, Section.ACTION, Section.TEXT)
     private const val ENDS = ".!:"
+    private const val STOPS = ".!?)"
 }

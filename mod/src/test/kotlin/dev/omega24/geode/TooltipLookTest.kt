@@ -3,11 +3,13 @@ package dev.omega24.geode
 import com.google.gson.JsonParser
 import dev.omega24.geode.module.tooltips.Installed
 import dev.omega24.geode.module.tooltips.Look
+import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
 import net.minecraft.nbt.CompoundTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TooltipLookTest {
     private fun carry(json: String) = Look.carry(JsonParser.parseString(json).asJsonObject)?.toString()
@@ -18,6 +20,10 @@ class TooltipLookTest {
         assertEquals("""{"tooltips.hidden":""}""", carry("""{"tooltips.compact":false}"""))
         assertEquals("""{"tooltips.scroll":"off"}""", carry("""{"tooltips.scroll":false}"""))
         assertEquals("""{"tooltips.layout":"list"}""", carry("""{"tooltips.layout":"game"}"""))
+        assertEquals(
+            """{"tooltips.wornSet":false,"tooltips.where":false}""",
+            carry("""{"menu.shift":false,"menu.where":false}"""),
+        )
         // The second start finds nothing to do.
         for (done in listOf("""{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""", "{}")) {
             assertNull(carry(done), done)
@@ -25,12 +31,22 @@ class TooltipLookTest {
     }
 
     @Test
-    fun `each design says all, and no two are alike in one part`() {
+    fun `each design says all, and no two are alike`() {
         val all = Look.DESIGNS.values
-        assertEquals(all.size, all.map { it.stats }.distinct().size)
-        assertEquals(all.size, all.map { it.rarity }.distinct().size)
-        assertEquals(all.size, all.map { it.scroll }.distinct().size)
+        assertEquals("geode", Look.DESIGNS.keys.first())
+        assertEquals(all.size, all.map { listOf(it.stats, it.rarity, it.scroll) }.distinct().size)
         for (look in all) assertEquals(Size.entries.toSet(), look.sizes.keys)
+    }
+
+    @Test
+    fun `the sign of a gem stands in the middle of its box`() {
+        assertTrue(Signs.slots.size > 12)
+        for (sign in Signs.slots) {
+            val icon = Signs.slot(sign)!!
+            // Of a box of 11: with an odd size the same is left on both sides, in whole pixels at each scale.
+            assertEquals(icon.width to icon.height, icon.ink, "$sign")
+            for (size in listOf(icon.width, icon.height)) assertEquals(1, size % 2, "$sign")
+        }
     }
 
     @Test

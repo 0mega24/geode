@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.game.coded
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
@@ -61,6 +62,9 @@ class Card(
     private val unit = dots.getValue(Size.STATS)
     private val small = dots.getValue(Size.TEXT)
 
+    /** The size of the names of enchants. When you leave it to us, few are large and many are small. */
+    private var names = if (frame.look.sizes[Size.ENCHANTS] == Look.AUTO) unit else dots.getValue(Size.ENCHANTS)
+
     private class Row(val height: Int, val text: Component?, val draw: Canvas.(y: Int) -> Unit) {
         val isGap get() = text == Component.empty()
     }
@@ -84,8 +88,13 @@ class Card(
     private val isTall get() = content > view
 
     init {
-        val wishes = lines.map(::wish) + others.map { font.width(it) * unit } + font.width(hint) * small
-        inner = wishes.max().coerceAtMost(frame.widest)
+        fun widest() = (lines.map(::wish) + others.map { font.width(it) * unit } + font.width(hint) * small)
+            .max()
+            .coerceAtMost(frame.widest)
+        val wide = widest()
+        val isMany = lines.any { it is Line.Names && rows(it, wide).size > MOST_LARGE }
+        if (frame.look.sizes[Size.ENCHANTS] == Look.AUTO && isMany) names = small
+        inner = widest()
         lay(lines)
         for (text in others) {
             rows += Row((LINE + 1) * unit, null) { y -> at(0f, y.toFloat(), unit.toFloat()) { text(text, 0, 0) } }
@@ -132,8 +141,15 @@ class Card(
         }
 
         is Line.Names -> {
-            val size = dots.getValue(Size.ENCHANTS)
-            minOf(line.names.sumOf { width("$it, ", size) }, READS * unit)
+            minOf(line.names.sumOf { width("$it, ", names) }, READS * unit)
+        }
+
+        is Line.Count -> {
+            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it).width }
+        }
+
+        is Line.Pair -> {
+            minOf(width(line.name, small) + APART * small + width(line.text, small), READS * unit)
         }
 
         is Line.Numbers -> {
@@ -187,6 +203,14 @@ class Card(
                     numbers(line).lay()
                 }
 
+                is Line.Count -> {
+                    count(line)
+                }
+
+                is Line.Pair -> {
+                    pair(line)
+                }
+
                 is Line.Gems -> {
                     gems(line)
                 }
@@ -208,6 +232,10 @@ class Card(
         at(x.toFloat(), y.toFloat(), size.toFloat()) { text(ink.now(), 0, 0) }
 
     private fun words(line: Line.Words, indent: Int) {
+        frame.given[line.text]?.let(::bar)?.let {
+            rows += it
+            return
+        }
         val size = dots.getValue(line.size)
         val pitch = (if (line.size == Size.TEXT) LINE else LINE + 1) * size
         val right = line.right.takeIf { it.isNotEmpty() }?.let(::Ink)
@@ -246,22 +274,104 @@ class Card(
         Ink("", out)
     }
 
-    private fun names(line: Line.Names) {
-        val size = dots.getValue(Size.ENCHANTS)
+    private fun rows(line: Line.Names, room: Int): List<String> {
         var row = ""
         val out = mutableListOf<String>()
         for (name in line.names) {
             val longer = if (row.isEmpty()) name else "$row§7, $name"
-            if (row.isEmpty() || width("$longer,", size) <= inner) {
+            if (row.isEmpty() || width("$longer,", names) <= room) {
                 row = longer
             } else {
                 out += "$row§7,"
                 row = name
             }
         }
-        for (text in out + row) {
+        return out + row
+    }
+
+    private fun names(line: Line.Names) {
+        val size = names
+        for (text in rows(line, inner)) {
             val ink = Ink(text)
             rows += Row(LINE * size, ink.text) { y -> ink(ink, 0, y, size) }
+        }
+    }
+
+    /** The bar of a level, which the game writes as crossed out spaces: its number would lie on the end. */
+    private fun bar(text: Component): Row? {
+        var (full, all) = 0 to 0
+        val color = Theme.green
+        val number = Component.empty()
+        text.visit(
+            { style, piece ->
+                if (style.isStrikethrough && piece.isBlank()) {
+                    all += piece.length
+                    if (style.color?.value !in EMPTY) full += piece.length
+                } else if (number.siblings.isNotEmpty() || piece.isNotBlank()) {
+                    number.append(Component.literal(piece).withStyle(style))
+                }
+                Optional.empty<Unit>()
+            },
+            Style.EMPTY,
+        )
+        if (all == 0 || number.siblings.isEmpty()) return null
+        val ink = Ink(number.coded)
+        return Row((LINE + 1) * unit, text) { y ->
+            val top = y + (LINE / 2 - 1) * unit
+            fill(0, top, BAR * unit, 2 * unit, Theme.slot)
+            fill(0, top, BAR * unit * full / all, 2 * unit, color)
+            ink(ink, (BAR + BETWEEN) * unit, y, unit)
+        }
+    }
+
+    private class Give(val icon: Icon?, val color: Int, val text: Ink, val width: Int)
+
+    /** The number and its sign, as in the stats, or the word when there is no sign. */
+    private fun give(cell: Cell): Give {
+        val icon = Signs.of(cell.name)
+        val text = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
+        return Give(icon, color(cell.number), text, (font.width(text.text) + if (icon == null) 0 else SIGN) * unit)
+    }
+
+    private fun count(line: Line.Count) {
+        val name = Ink(line.text)
+        val gives = line.gives.map(::give)
+        val text = Theme.paint(View.text(listOf(line)).single())
+        // The second row is for what gives more than there is room for.
+        val isOne = width(line.text, unit) + gives.sumOf { APART * unit + it.width } <= inner
+        rows += Row((LINE + 1) * unit, text) { y ->
+            ink(name, 0, y, unit)
+            var x = if (isOne) width(line.text, unit) + APART * unit else 0
+            val top = if (isOne) y else y + (LINE + 1) * unit
+            for (give in gives) {
+                ink(give.text, x, top, unit)
+                give.icon?.let { sign(it, x + font.width(give.text.text) * unit + 2 * unit, top, give.color) }
+                x += give.width + APART * unit
+            }
+        }
+        if (!isOne) gap((LINE + 1) * unit)
+    }
+
+    private fun Canvas.sign(icon: Icon, x: Int, y: Int, color: Int) =
+        at((x + (ICON - icon.width) / 2 * unit).toFloat(), y.toFloat(), unit.toFloat()) { icon.draw(this, 0, 0, color) }
+
+    private fun pair(line: Line.Pair) {
+        val name = Ink(line.name)
+        val text = Ink(line.text)
+        val start = (font.width(name.text) + APART) * small
+        if (line.text.isEmpty() || start + font.width(text.text) * small <= inner) {
+            val both = Component
+                .empty()
+                .append(name.text)
+                .append("  ")
+                .append(text.text)
+            rows += Row(LINE * small, both) { y ->
+                ink(name, 0, y, small)
+                ink(text, start, y, small)
+            }
+        } else {
+            words(Line.Words(line.name, Size.TEXT), 0)
+            words(Line.Words(line.text, Size.TEXT), 0)
         }
     }
 
@@ -269,7 +379,7 @@ class Card(
 
     private fun numbers(line: Line.Numbers): Numbers = when {
         // Brackets need the names beside them.
-        line.cells.any { "(" in it.second } -> columns(line.cells)
+        line.isWhole || line.cells.any { it.parts.isNotEmpty() } -> list(line.cells)
 
         frame.look.stats == "icons" -> icons(line.cells)
 
@@ -280,16 +390,46 @@ class Card(
         else -> columns(line.cells)
     }
 
-    private fun list(cells: List<Pair<String, String>>): Numbers {
-        val inks = cells.map { (name, number) -> Ink("§7$name: $number") }
-        return Numbers(inks.maxOf { font.width(it.text) } * unit) {
-            for (ink in inks) rows += Row((LINE + 1) * unit, ink.text) { y -> ink(ink, 0, y, unit) }
+    /** One in a row: its sign, its name, and at the right its brackets, small and pale, before the number. */
+    private fun list(cells: List<Cell>): Numbers {
+        class One(val cell: Cell) {
+            val icon = Signs.of(cell.name)
+            val name = Ink("§7${cell.name}")
+            val number = Ink(cell.number)
+            val parts = cell.parts.map { Ink("", pale(Theme.paint(it))) }
+            val end = font.width(number.text) * unit
+            val wide = end + parts.sumOf { (font.width(it.text) + BESIDE) * small }
+        }
+        val all = cells.map(::One)
+        val wide = all.maxOf { (SIGN + font.width(it.name.text) + BETWEEN) * unit + it.wide }
+        return Numbers(wide) {
+            for (one in all) {
+                val text = Theme.paint(View.text(listOf(Line.Numbers(listOf(one.cell), true))).single())
+                rows += Row((LINE + 1) * unit, text) { y ->
+                    one.icon?.let { sign(it, 0, y, color(one.cell.number)) }
+                    ink(one.name, SIGN * unit, y, unit)
+                    ink(one.number, wide - one.end, y, unit)
+                    var x = wide - one.wide
+                    for (part in one.parts) {
+                        ink(part, x, y + BASE * (unit - small), small)
+                        x += (font.width(part.text) + BESIDE) * small
+                    }
+                }
+            }
+        }
+    }
+
+    /** Nearer to the gray of what is not important; you still see which of them is which. */
+    private fun pale(text: Component) = Component.empty().apply {
+        for (part in text.siblings) {
+            val color = ARGB.srgbLerp(PALE, part.style.color?.let { ARGB.opaque(it.value) } ?: Theme.text, Theme.dark)
+            append(Component.literal(part.string).withStyle(part.style.withColor(color and 0xFFFFFF)))
         }
     }
 
     /** Two beside each other with their numbers in one line, or one when there is no room. */
-    private fun columns(cells: List<Pair<String, String>>): Numbers {
-        val inks = cells.map { (name, number) -> Ink("§7$name") to Ink(number) }
+    private fun columns(cells: List<Cell>): Numbers {
+        val inks = cells.map { Ink("§7${it.name}") to Ink(it.number) }
         val names = inks.maxOf { font.width(it.first.text) } * unit
         val numbers = inks.maxOf { font.width(it.second.text) } * unit
         val cell = names + BETWEEN * unit + numbers
@@ -318,10 +458,10 @@ class Card(
             .append(number.text)
     }
 
-    private fun icons(cells: List<Pair<String, String>>): Numbers {
-        class Cell(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
-        val (known, others) = cells.partition { Signs.of(it.first) != null }
-        val all = known.map { (name, number) -> Cell(Signs.of(name)!!, color(number), Ink("§7$name"), Ink(number)) }
+    private fun icons(cells: List<Cell>): Numbers {
+        class One(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
+        val (known, others) = cells.partition { Signs.of(it.name) != null }
+        val all = known.map { One(Signs.of(it.name)!!, color(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val wide = (all.maxOfOrNull { font.width(it.number.text) } ?: 0) * unit + (SIGN + APART) * unit
         val count = (frame.widest / wide).coerceIn(1, minOf(MOST_ICONS, maxOf(all.size, 1)))
         val rest = if (others.isEmpty()) null else columns(others)
@@ -330,7 +470,7 @@ class Card(
             for (row in all.chunked(count)) {
                 rows += Row((LINE + 2) * unit, text(row.map { it.name to it.number })) { y ->
                     row.forEachIndexed { i, cell ->
-                        at((i * step).toFloat(), y.toFloat(), unit.toFloat()) { cell.icon.draw(this, 0, 0, cell.color) }
+                        sign(cell.icon, i * step, y, cell.color)
                         ink(cell.number, i * step + SIGN * unit, y, unit)
                     }
                 }
@@ -340,9 +480,9 @@ class Card(
     }
 
     /** The two highest numbers are what the item is for: no list of ours has to know it. */
-    private fun large(cells: List<Pair<String, String>>): Numbers {
-        val top = cells.sortedByDescending { value(it.second) }.take(2)
-        val inks = top.map { (name, number) -> Ink("§7$name") to Ink(number) }
+    private fun large(cells: List<Cell>): Numbers {
+        val top = cells.sortedByDescending { value(it.number) }.take(2)
+        val inks = top.map { Ink("§7${it.name}") to Ink(it.number) }
         val size = 2 * unit
         val wide = inks.maxOf { (name, number) -> maxOf(font.width(name.text) * unit, font.width(number.text) * size) }
         val rest = columns(cells - top.toSet())
@@ -414,8 +554,9 @@ class Card(
         val inside = color(coded.substringAfter('['))
         val icon = Signs.slot(sign)
         if (icon == null) {
-            text("$sign", (SLOT - font.width("$sign") + 1) / 2, 1, inside)
+            text("$sign", (SLOT - font.width("$sign") + 1) / 2, 2, inside)
         } else {
+            // All that has a sign here has an odd size, so the room around it is the same on each side.
             icon.draw(this, (SLOT - icon.width) / 2, (SLOT - icon.height) / 2, inside)
         }
     }
@@ -487,23 +628,18 @@ class Card(
         val pad = PAD * unit
         when (frame.look.scroll) {
             "bar" -> {
-                val x = width - pad / 2 - unit
-                val long = maxOf(view * view / content, 4 * unit)
-                fill(x, pad, unit, view, Theme.meter)
-                fill(x, pad + (view - long) * from / maxOf(1, content - view), unit, long, Theme.accent)
+                bar(from)
             }
 
             "fade" -> {
-                val high = FADE * unit
-                if (from > 0) {
-                    graphics.fillGradient(unit, pad, width - unit, pad + high, ground, ARGB.color(0, ground))
-                    arrow(UP, pad)
-                }
-                if (at < most) {
-                    val end = pad + view
-                    graphics.fillGradient(unit, end - high, width - unit, end, ARGB.color(0, ground), ground)
-                    arrow(DOWN, end - DOWN.height * unit)
-                }
+                fade(from > 0, at < most)
+                if (from > 0) arrow(UP, pad)
+                if (at < most) arrow(DOWN, pad + view - DOWN.height * unit)
+            }
+
+            Look.SOFT_BAR -> {
+                fade(from > 0, at < most)
+                bar(from)
             }
 
             "pages" -> {
@@ -511,6 +647,21 @@ class Card(
                 ink(text, width - pad - font.width(text.text) * small, footY(), small)
             }
         }
+    }
+
+    private fun Canvas.bar(from: Int) {
+        val pad = PAD * unit
+        val x = width - pad / 2 - unit
+        val long = maxOf(view * view / content, 4 * unit)
+        fill(x, pad, unit, view, Theme.meter)
+        fill(x, pad + (view - long) * from / maxOf(1, content - view), unit, long, Theme.accent)
+    }
+
+    /** Where the text is cut off it goes into the ground. */
+    private fun Canvas.fade(isAbove: Boolean, isBelow: Boolean) {
+        val (top, end, high) = Triple(PAD * unit, PAD * unit + view, FADE * unit)
+        if (isAbove) graphics.fillGradient(unit, top, width - unit, top + high, ground, ARGB.color(0, ground))
+        if (isBelow) graphics.fillGradient(unit, end - high, width - unit, end, ARGB.color(0, ground), ground)
     }
 
     private fun Canvas.arrow(icon: Icon, y: Int) =
@@ -526,7 +677,17 @@ class Card(
         const val APART = 10
         const val BETWEEN = 5
         const val SIGN = 10
+        const val ICON = 7
+        const val BESIDE = 3
+        const val PALE = 0.5f
+        const val BAR = 90
+
+        /** More rows of enchants than this are small. */
+        const val MOST_LARGE = 3
         const val SLOT = 11
+
+        /** The game's white and gray: the part of a bar that is not there yet. */
+        val EMPTY = setOf(0xFFFFFF, 0xAAAAAA, 0x555555)
         const val ITEM = 18
         const val READS = 190
         const val FADE = 14

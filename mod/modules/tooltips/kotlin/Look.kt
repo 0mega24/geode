@@ -8,20 +8,25 @@ class Look(
     val stats: String,
     val rarity: String,
     val scroll: String,
-    /** In percent of the size of the menus. */
+    /** In percent of the size of the menus, or [AUTO]. */
     val sizes: Map<Size, Int>,
 ) {
     companion object {
         /** A setting with this value takes what the design has. */
         const val DESIGN = "design"
+
+        /** The size of the enchants follows from how many there are. */
+        const val AUTO = 0
+        const val SOFT_BAR = "soft bar"
         val STATS = listOf("columns", "icons", "large", "list")
         val RARITY = listOf("border", "gradient", "bar", "off")
-        val SCROLL = listOf("bar", "fade", "pages", "off")
+        val SCROLL = listOf(SOFT_BAR, "bar", "fade", "pages", "off")
 
         private fun sizes(name: Int, stats: Int, enchants: Int, text: Int) =
             mapOf(Size.NAME to name, Size.STATS to stats, Size.ENCHANTS to enchants, Size.TEXT to text)
 
         val DESIGNS = linkedMapOf(
+            "geode" to Look("icons", "border", SOFT_BAR, sizes(85, 70, AUTO, 50)),
             "table" to Look("columns", "border", "bar", sizes(70, 70, 50, 50)),
             "icons" to Look("icons", "gradient", "fade", sizes(85, 70, 70, 50)),
             "large" to Look("large", "bar", "pages", sizes(85, 50, 50, 50)),
@@ -40,6 +45,9 @@ class Look(
             when (new["tooltips.scroll"]?.asString) {
                 "true" -> new.remove("tooltips.scroll")
                 "false" -> new.add("tooltips.scroll", JsonPrimitive("off"))
+            }
+            for ((old, name) in listOf("menu.shift" to "tooltips.wornSet", "menu.where" to "tooltips.where")) {
+                new.remove(old)?.let { new.add(name, it) }
             }
             return new.takeIf { it != all }
         }

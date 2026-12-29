@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Enchants
+import dev.omega24.geode.module.tooltips.Line
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.View
@@ -57,7 +58,17 @@ class TooltipReaderTest {
 
     @Test
     fun `each line is in one section, in its order, and with Alt all are there`() {
-        for ((key, item) in items) check(key, item, read(item))
+        for ((key, item) in items) {
+            check(key, item, read(item))
+            if (item.id.isEmpty()) continue
+            for (block in read(item)) {
+                if (block.section ==
+                    Section.OTHER
+                ) {
+                    println("UNKNOWN $key ${block.lines.map(Reader::plain)}")
+                }
+            }
+        }
     }
 
     @Test
@@ -107,7 +118,7 @@ class TooltipReaderTest {
         assertTrue("Engine +150 Mining Speed, +15 Mining Fortune" in drill, "$drill")
         assertTrue("Fuel: 6,798/25k" in drill)
         assertTrue("Ability: Pickobulus  50s" in drill, "$drill")
-        assertTrue("Auspicious" in drill)
+        assertTrue("Auspicious  +1% Mining Fortune" in drill, "$drill")
         assertTrue(drill.any { it.startsWith("Flowstate III, Compact IX, Efficiency X") }, "$drill")
 
         val other = short("drill-gemstone")
@@ -116,7 +127,44 @@ class TooltipReaderTest {
         assertFalse(other.any { "with part" in it || "Mechanic" in it || "multiple" in it }, "$other")
         assertFalse(short("gauntlet").any { "reforged" in it })
         assertTrue(short("divan").any { it.endsWith("left click") })
-        assertTrue("Yogs Killed: 577" in short("helmet"))
+        assertTrue(short("helmet").none { it.startsWith("Mining Speed: 115") }, "${short("helmet")}")
+    }
+
+    @Test
+    fun `a counter and what it gives are one line`() {
+        assertTrue("Yogs Killed: 577   +115 Mining Speed" in short("helmet"), "${short("helmet")}")
+        val axe = short("axe")
+        assertTrue("Logs Cut: 200,000   +20 Sweep" in axe, "$axe")
+        assertFalse(axe.any { "Current Bonus" in it }, "$axe")
+        // One that gives nothing stays alone.
+        assertTrue("Kills: 778" in short("bow"), "${short("bow")}")
+    }
+
+    @Test
+    fun `brackets are apart from the number, in the order of the game`() {
+        val stats = View.whole(read("axe"), enchants).filterIsInstance<Line.Numbers>().single()
+        assertTrue(stats.isWhole)
+        val fortune = stats.cells.single { it.name == "Foraging Fortune" }
+        assertEquals("§6+90.27", fortune.number)
+        assertEquals(listOf("§9(+10)", "§d(+16)", "§2(+10)"), fortune.parts)
+        val short = View.short(read("axe"), View.HIDDEN, enchants).filterIsInstance<Line.Numbers>().single()
+        assertTrue(short.cells.all { it.parts.isEmpty() })
+    }
+
+    @Test
+    fun `the gear score is one of the stats`() {
+        val lines = listOf(
+            "§6Fierce Unstable Dragon Helmet",
+            "§7Gear Score: §d502 §8(1021)",
+            "§7Health: §c+149.2 §9(+8) §8(+314.65)",
+            "",
+            "§6§lLEGENDARY DUNGEON HELMET",
+        )
+        val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
+        assertEquals(listOf(Section.NAME, Section.STATS, Section.RARITY), blocks.map { it.section })
+        val short = View.text(View.short(blocks, View.HIDDEN, enchants)).map { it.replace(CODE, "") }
+        assertTrue("Gear Score: 502" in short, "$short")
+        assertTrue("Health: +149.2" in short, "$short")
     }
 
     @Test
@@ -129,14 +177,32 @@ class TooltipReaderTest {
     }
 
     @Test
+    fun `sentences are text, and what a shop or a menu adds is apart`() {
+        assertEquals(2, read("frozen-scythe").of(Section.ACTION).flatMap { it.lines }.count { "reclaim" in it })
+        assertEquals(1, read("sorrow-boots").of(Section.BONUS).count { "2-Piece" in it.lines[0] })
+        assertEquals(1, read("treasure-hook").of(Section.NEEDS).size)
+        assertEquals(1, read("treasure-hook").of(Section.VALUE).size)
+        assertTrue(read("vacuum").of(Section.TEXT).isNotEmpty())
+        assertTrue(
+            "Applicable on: Axes, Fishing Rods, Mining Tools, Weapons" in short("book-looting"),
+            "${short("book-looting")}",
+        )
+        val book = short("book-looting", View.HIDDEN - "enchants")
+        assertTrue("Looting VI" in book && "Grants +20 Magic Find." in book, "$book")
+        // The second slot has the colour of the first one.
+        val gems = View.short(read("hyperion"), View.HIDDEN, enchants).filterIsInstance<Line.Gems>().single()
+        assertEquals(listOf("§8[\uE003]", "§8[⚔]"), gems.slots)
+    }
+
+    @Test
     fun `a line that nobody knows stays word for word in its place`() {
         val strange =
             listOf(
                 "§9New Thing",
                 "§7Damage: §c+5",
                 "",
-                "§dOdd words: §7of a new kind.",
-                "§7More.",
+                "§dOdd words §7of a new kind",
+                "§7More",
                 "",
                 "§9§lRARE SWORD",
             )

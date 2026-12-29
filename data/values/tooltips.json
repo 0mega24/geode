@@ -1,7 +1,7 @@
 {
   "soulbound": {
-    "match": "^\\* (?:Co-op )?Soulbound \\*$",
-    "yes": ["* Co-op Soulbound *", "* Soulbound *"]
+    "match": "^(?:\\* (?:Co-op )?Soulbound \\*|. Rift-Transferable .)$",
+    "yes": ["* Co-op Soulbound *", "* Soulbound *", "X Rift-Transferable X"]
   },
   "reforge": {
     "match": "^This item can be reforged!$",
@@ -43,8 +43,8 @@
     "yes": ["Cooldown: 50s", "Mana Cost: 45", "Mana Cost: 50% of max", "Soulflow Cost: 1"]
   },
   "set_bonus": {
-    "match": "^(?:Full Set|Tiered|Piece) Bonus: ",
-    "yes": ["Full Set Bonus: Absorb (0/4)", "Piece Bonus: Salesperson"]
+    "match": "^(?:Full Set|Tiered|Piece|\\d+-Piece Set) Bonus: ",
+    "yes": ["Full Set Bonus: Absorb (0/4)", "Piece Bonus: Salesperson", "2-Piece Set Bonus: Mist Aura"]
   },
   "reforge_bonus": {
     "match": "^(.+) Bonus$",
@@ -57,6 +57,39 @@
   "meter": {
     "match": "^[A-Z][\\w' -]+: (?:[^.!]|\\.(?=\\d))*[^.!,]$",
     "yes": ["Fuel: 6,798/25k", "Stored: 0/20.2k", "Yogs Killed: 577", "Selected: Snowflake"]
+  },
+  "needs": {
+    "match": "^(?:[❣☠] )?Requires ",
+    "yes": ["❣ Requires Fishing Skill 25.", "☠ Requires Enderman Slayer 7."]
+  },
+  "notice": {
+    "match": "^This item (?:can be reclaimed|has unused Gemstones)!",
+    "yes": ["This item can be reclaimed! Use", "This item has unused Gemstones! Visit"]
+  },
+  "price": {
+    "match": "^(?:Cost|Stock|Items Required|Ingredients:)$",
+    "yes": ["Cost", "Stock", "Items Required", "Ingredients:"]
+  },
+  "goes_on": {
+    "match": "^Applicable on: ",
+    "yes": ["Applicable on: Axes, Fishing Rods,"]
+  },
+  "effect": {
+    "match": "^[A-Z][A-Za-z ]+ [IVX]+ \\(\\d+:[\\d:]+\\)$",
+    "yes": ["Strength IV (40:00)"]
+  },
+  "gear_score": {
+    "match": "^Gear Score: ",
+    "yes": ["Gear Score: 502 (1021)"]
+  },
+  "counter": {
+    "match": "^[A-Z][\\w' -]+: [\\d,]+$",
+    "yes": ["Yogs Killed: 577", "Mining Speed: 115", "Logs Cut: 200,000"],
+    "no": ["Fuel: 6,798/25k", "Max Storage: 20 Stacks"]
+  },
+  "current_bonus": {
+    "match": "^Current Bonus: ([+-][\\d,.]+%?)(.*)$",
+    "yes": ["Current Bonus: +20\uE023", "Current Bonus: +0.9\uE051 Cocoa Beans Fortune"]
   },
   "built_in": {
     "match": "^(?:Grants|Earn|Gain) ",

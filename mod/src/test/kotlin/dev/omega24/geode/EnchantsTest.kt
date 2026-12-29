@@ -53,6 +53,15 @@ class EnchantsTest {
         assertTrue("Looting" in enchants.missing("SWORD", setOf("critical"), listOf("Critical VI")))
     }
 
+    /** Hypixel's own book: "Looting VI ... Applicable on: Axes, Fishing Rods, Mining Tools, Weapons". */
+    @Test
+    fun `looting goes on each tool and weapon that its book names`() {
+        for (type in listOf("AXE", "FISHING_ROD", "PICKAXE", "DRILL", "GAUNTLET", "SWORD", "BOW")) {
+            assertTrue("Looting" in enchants.missing(type, setOf("experience")), type)
+        }
+        assertFalse("Looting" in enchants.missing("HELMET", setOf("growth")))
+    }
+
     @Test
     fun `growing enchants tell the next level`() {
         assertEquals(

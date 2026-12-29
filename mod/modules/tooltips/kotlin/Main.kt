@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.TallTooltip
@@ -81,12 +82,24 @@ class Main : Module() {
 
         fun part(choices: List<String>) = Kind.Choice(listOf(Look.DESIGN) + choices)
         val percents = part((100 downTo 50 step 5).map { "$it%" })
-        val design by setting("design", "Design", "table", Kind.Choice(Look.DESIGNS.keys.toList()), again)
+        val design by setting(
+            "design",
+            "Design",
+            Look.DESIGNS.keys.first(),
+            Kind.Choice(Look.DESIGNS.keys.toList()),
+            again,
+        )
         val layout by setting("layout", "Stats", Look.DESIGN, part(Look.STATS), again)
         val rarity by setting("rarity", "Rarity shown as", Look.DESIGN, part(Look.RARITY), again)
         val nameSize by setting("nameSize", "Size of the name", Look.DESIGN, percents, again)
         val size by setting("size", "Size of stats and titles", Look.DESIGN, percents, again)
-        val enchantSize by setting("enchantSize", "Size of enchants", Look.DESIGN, percents, again)
+        val enchantSize by setting(
+            "enchantSize",
+            "Size of enchants",
+            Look.DESIGN,
+            part(listOf("auto") + percents.choices.drop(1)),
+            again,
+        )
         val textSize by setting("textSize", "Size of descriptions", Look.DESIGN, percents, again)
         val scroll by setting("scroll", "Tall tooltips", Look.DESIGN, part(Look.SCROLL), again)
         val highest by setting("height", "Highest height", 75, Kind.Number(40..100, 5, "%"), again)
@@ -98,7 +111,7 @@ class Main : Module() {
         val sources by setting(
             "sources",
             "Where stats come from",
-            "shift",
+            "off",
             Kind.Choice(listOf("shift", "always", "off")),
             again,
         )
@@ -111,6 +124,9 @@ class Main : Module() {
         val date by switch("date", "The day you got it", changed = again)
         val color by switch("color", "Dye colour", changed = again)
         val id by switch("id", "SkyBlock id", false, changed = again)
+        val wornSet by switch("wornSet", "Full set tooltip with Shift")
+        val where by switch("where", "Where you have more of an item")
+        MenuTips.own(this, { !wornSet || isDown(adviceKey) }, { where })
         val given = Museum()
         Menus.filled.listen { if (museum) given.see(it.slots) }
 
@@ -118,7 +134,11 @@ class Main : Module() {
         fun look(): Look {
             val of = Look.DESIGNS.getValue(design)
 
-            fun size(chosen: String, kind: Size) = chosen.removeSuffix("%").toIntOrNull() ?: of.sizes.getValue(kind)
+            fun size(chosen: String, kind: Size) = when (chosen) {
+                Look.DESIGN -> of.sizes.getValue(kind)
+                "auto" -> Look.AUTO
+                else -> chosen.removeSuffix("%").toInt()
+            }
             return Look(
                 layout.takeIf { it != Look.DESIGN } ?: of.stats,
                 rarity.takeIf { it != Look.DESIGN } ?: of.rarity,
@@ -188,7 +208,10 @@ class Main : Module() {
             val look = look()
             val words = hidden.split(',').map(String::trim).toSet()
             // Without a sign for it the word has to stay.
-            val away = if (look.rarity == "off") words - Section.RARITY.word else words
+            val away = words
+                .minus(if (look.rarity == "off") setOf(Section.RARITY.word) else emptySet())
+                // A book is about what its enchant does.
+                .minus(if (id == "ENCHANTED_BOOK") setOf("enchants") else emptySet())
             val full = View.whole(place(item, read.whole), enchants, ::paint)
             val short = View.short(place(item, read.whole), away, enchants, ::paint)
 
@@ -239,6 +262,11 @@ class Main : Module() {
             again(it)
         }
         Menus.tooltip.listen { tip ->
+            // Buttons of a menu are no items, and keep the look of the game.
+            if (tip.stack.hidden?.contains("id") != true) {
+                last = null
+                return@listen
+            }
             val read = last?.takeIf { it.stack === tip.stack } ?: read(tip).also { last = it }
             val window = Minecraft.getInstance().window
             val state = State(
@@ -366,6 +394,7 @@ class Main : Module() {
             .find(line.trim())
             ?.groupValues
             ?.get(1)
+            ?.removePrefix("SLAYER ")
             ?.replace(' ', '_')
     }
 

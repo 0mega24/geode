@@ -4,104 +4,217 @@ import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.TallTooltip
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
+import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.TooltipDisplay
+import java.awt.image.BufferedImage
+import java.nio.file.Path
+import javax.imageio.ImageIO
+import kotlin.io.path.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.name
 
-class TableTooltipTest : TooltipDesigns("table")
+class PickedToolsTest : PickedTooltips("Tools", "Fishing", "Hunting")
 
-class IconsTooltipTest : TooltipDesigns("icons")
+class PickedArmsTest : PickedTooltips("Dungeon", "Kuudra", "Slayer", "Weapons", "Armor", "Equipment")
 
-class LargeTooltipTest : TooltipDesigns("large")
+class PickedOthersTest : PickedTooltips("Accessories", "Pets", "Upgrades", "Other", "Materials", "Buttons")
 
 /**
- * A picture of each kind of item in one [design], and how high it is. The items are real ones, from recordings. Each
- * design is a test, so they can run beside each other.
+ * A picture of only the card for each real item of these [kinds], without a key, with Alt and with Shift, and a line
+ * for each with its size. With Alt every line of the game has to be there. With Hypixel's own pack in
+ * `~/.cache/geode/hypixel-pack.zip` its signs and items show too; it is not ours, so it is never in the repo.
  */
-abstract class TooltipDesigns(private val design: String) : FabricClientGameTest {
+abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGameTest {
     @Volatile private var seen: TallTooltip.Seen? = null
+
+    @Volatile private var lines = emptyList<String>()
+    private val wrong = mutableListOf<String>()
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
+        val home = Path(System.getProperty("user.home"), ".cache/geode")
         writeItemData()
+        home.resolve("neu.zip").takeIf { it.exists() }?.copyTo(dataDir.resolve("neu.zip"), overwrite = true)
+        home.resolve("hypixel-pack.zip").takeIf { it.exists() }?.let { load(context, it) }
         context.runOnClient<RuntimeException> { listOf("recipes off", "recipes on").forEach(Commands::run) }
         TallTooltip.seen = { seen = it }
+        // After ours, so these are the lines that everything else gets.
+        ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
-            val items = context.computeOnClient<Map<String, ItemStack>, RuntimeException> { realItems() }
-            val slots = items.keys.withIndex().associate { (i, key) -> key to i }
-            context.runOnClient<RuntimeException> { listOf("menu", "storage").forEach { Modules.set(it, false) } }
-            context.waitTicks(5)
-
-            fun open(scale: Int, width: Int, height: Int) {
-                context.input.resizeWindow(width, height)
-                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
-                context.waitTicks(3)
-                fake.menu("Chest", slots.entries.associate { (key, slot) -> slot to items.getValue(key) }, 3)
-                context.waitTicks(3)
-            }
-
-            fun look(name: String, key: String) {
-                context.hover(slots.getValue(key))
-                context.waitTicks(2)
-                context.takeScreenshot(name)
-                val at = seen!!
-                println("TIP $name ${at.sides?.first} ${at.top} ${at.sides?.last} ${at.bottom} ${at.most}")
-            }
-            open(6, 2576, 1440)
-            if (design == "table") {
-                context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
-                for (key in items.keys) look("game-$key", key)
-                context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
-                // Beside all slots: what Geode needs without a tooltip.
-                context.input.setCursorPos(5.0, 5.0)
-                speed(context, "TIP none", 5.0)
-            }
-            context.runOnClient<RuntimeException> { Commands.run("tooltips design $design") }
-            for (key in items.keys) look("$design-$key", key)
-            context.hover(slots.getValue("drill"))
-            speed(context, "TIP $design drill", 5.0)
-            context.input.holdAlt()
-            look("$design-drill-alt", "drill")
-            context.input.scroll(-4.0)
-            context.waitTicks(2)
-            look("$design-drill-alt-scrolled", "drill")
-            context.input.releaseAlt()
-            context.waitTicks(3)
-            context.input.holdShift()
-            for (key in listOf("drill", "pet", "gauntlet")) look("$design-$key-shift", key)
-            context.input.releaseShift()
-            open(3, 1920, 1056)
-            look("$design-drill-scale3", "drill")
+            context.input.resizeWindow(2576, 1440)
             context.runOnClient<RuntimeException> {
-                Commands.run("tooltips design reset")
-                listOf("menu", "storage").forEach { Modules.set(it, true) }
+                it.options.guiScale().set(6)
+                listOf("menu", "storage").forEach { id -> Modules.set(id, false) }
             }
-            context.setScreen { null }
+            context.waitTicks(5)
+            val items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems() }
+            for (page in items.entries.filter { it.value.kind in kinds }.chunked(27)) {
+                fake.menu("Chest", page.withIndex().associate { (slot, entry) -> slot to entry.value.stack }, 3)
+                context.waitTicks(5)
+                page.forEachIndexed { slot, (key, item) -> pictures(context, fake, slot, key, item) }
+                context.setScreen { null }
+            }
+            context.runOnClient<RuntimeException> { listOf("menu", "storage").forEach { Modules.set(it, true) } }
         }
         TallTooltip.seen = null
+        check(wrong.isEmpty()) { wrong.joinToString("\n", "Tooltips:\n") }
+    }
+
+    private fun load(context: ClientGameTestContext, pack: Path) {
+        context.runOnClient<RuntimeException> { game ->
+            pack.copyTo(game.resourcePackDirectory.createDirectories().resolve(pack.name), overwrite = true)
+            game.resourcePackRepository.reload()
+            check(game.resourcePackRepository.addPack("file/${pack.name}")) { "the game does not take the pack" }
+            game.options.updateResourcePacks(game.resourcePackRepository)
+        }
+        waitFor(context) { Minecraft.getInstance().gui.overlay() == null }
+    }
+
+    private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem) {
+        context.hover(slot)
+        val name = "${item.kind.lowercase()}--$key"
+        context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
+        context.waitTicks(2)
+        val tall = seen!!.let { (it.bottom - it.top + 2 * EDGE) * 6 }
+        context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
+
+        fun take(view: String): TallTooltip.Seen {
+            context.waitTicks(2)
+            val at = seen!!
+            val file = context.takeScreenshot("$name--$view")
+            val size = if (at.sides == null) plain(context, fake, slot, item, file) else cut(file, at)
+            println("PICK\t${item.kind}\t$key\t$view\t${file.name}\t$size\t$tall\t${at.most}")
+            return at
+        }
+        take("normal")
+        // The game draws a button, and no key changes it.
+        if (seen!!.sides == null) return
+        val hint = lines.last()
+        if (key in LISTED) {
+            context.runOnClient<RuntimeException> { Commands.run("tooltips layout list") }
+            take("normal-list")
+            context.runOnClient<RuntimeException> { Commands.run("tooltips layout reset") }
+        }
+        context.input.holdAlt()
+        val most = take("alt").most
+        val all = squeeze(lines.joinToString(""))
+        val lore = item.stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
+        for (line in lore + item.stack.hoverName) {
+            if (squeeze(line.string) !in all) wrong += "$key lost with Alt: ${line.string}"
+        }
+        if (most > 0) {
+            context.input.scroll(-100.0)
+            take("alt-2")
+        }
+        context.input.releaseAlt()
+        if ("what you can do" in hint) {
+            context.input.holdShift()
+            take("shift")
+            context.input.releaseShift()
+        }
+        context.waitTicks(1)
+    }
+
+    /** Leaves only the card, with nothing in the steps of its corners. */
+    private fun cut(file: Path, at: TallTooltip.Seen): String {
+        val sides = at.sides!!
+        val all = ImageIO.read(file.toFile())
+        val out = BufferedImage(sides.last - sides.first, at.bottom - at.top, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until out.height) {
+            for (x in 0 until out.width) {
+                val (right, low) = out.width - 1 - x to out.height - 1 - y
+                val isOut = minOf(x, right) / DOTS + minOf(y, low) / DOTS < CORNER
+                if (!isOut) out.setRGB(x, y, all.getRGB(sides.first + x, at.top + y) or (0xFF shl 24))
+            }
+        }
+        ImageIO.write(out, "png", file.toFile())
+        return "${out.width}\t${out.height}"
+    }
+
+    /** What the game draws does not say where it is: it is all that is gone when the item has no tooltip. */
+    private fun plain(
+        context: ClientGameTestContext,
+        fake: FakeSkyBlock,
+        slot: Int,
+        item: RealItem,
+        file: Path,
+    ): String {
+        val with = ImageIO.read(file.toFile())
+        fake
+            .answer(
+                mapOf(
+                    slot to
+                        item.stack.copy().apply {
+                            set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay(true, sortedSetOf()))
+                        },
+                ),
+            )
+        context.waitTicks(3)
+        val other = context.takeScreenshot("without")
+        val without = ImageIO.read(other.toFile())
+        val columns =
+            (0 until with.width).filter { x ->
+                (0 until with.height).any { with.getRGB(x, it) != without.getRGB(x, it) }
+            }
+        val rows = (0 until with.height).filter { y -> columns.any { with.getRGB(it, y) != without.getRGB(it, y) } }
+        val out =
+            with
+                .getSubimage(
+                    columns.first(),
+                    rows.first(),
+                    columns.last() - columns.first() + 1,
+                    rows.last() - rows.first() + 1,
+                )
+        ImageIO.write(out, "png", file.toFile())
+        other.deleteExisting()
+        return "${out.width}\t${out.height}"
+    }
+
+    private fun squeeze(text: String) = text.replace(CODE, "").filterNot(Char::isWhitespace)
+
+    private companion object {
+        val CODE = Regex("§.")
+        val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
+
+        /** Around the text of a tooltip of the game, in its pixels. */
+        const val EDGE = 4
+
+        /** Screen pixels for one of the card, and how many of them its corners take. */
+        const val DOTS = 4
+        const val CORNER = 3
     }
 }
 
+internal class RealItem(val kind: String, val stack: ItemStack)
+
 /** What a player had, without who it was and when. */
-internal fun realItems(): Map<String, ItemStack> =
+internal fun realItems(): Map<String, RealItem> =
     JsonParser
-        .parseString(TooltipDesigns::class.java.getResource("/tooltips.json")!!.readText())
+        .parseString(PickedTooltips::class.java.getResource("/tooltips.json")!!.readText())
         .asJsonObject
         .entrySet()
         .associate { (key, json) ->
             val item = json.asJsonObject
             val data = CompoundTag.CODEC.parse(JsonOps.INSTANCE, item["data"]).getOrThrow()
-            key to FakeSkyBlock
+            val stack = FakeSkyBlock
                 .item(
                     BuiltInRegistries.ITEM.getValue(Identifier.parse(item["item"].asString)),
                     data.getStringOr("id", ""),
@@ -115,4 +228,5 @@ internal fun realItems(): Map<String, ItemStack> =
                         TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true),
                     )
                 }
+            key to RealItem(item["kind"].asString, stack)
         }

@@ -429,6 +429,11 @@ hash = "c58c2833133c443be550bcdec3a2438b2dadeae2ebc2c6799e820cce86ce4b95"
 metafile = true
 
 [[files]]
+file = "mods/geode.pw.toml"
+hash = "ea839c0d2f3f9aac5bae11582fa2af8f082e13870cd28f2b3f76592b505fad5b"
+metafile = true
+
+[[files]]
 file = "mods/immediatelyfast.pw.toml"
 hash = "640dda7b799a6ac12a7c78878faf1cfcaa5c8bd1bff5135a245c1bb1a968ca44"
 metafile = true

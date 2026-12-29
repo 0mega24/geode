@@ -1,0 +1,8 @@
+name = "Geode"
+filename = "geode-26.3-0.1.0.jar"
+side = "client"
+
+[download]
+url = "https://github.com/0mega24/geode/releases/download/v0.1.0/geode-26.3-0.1.0.jar"
+hash-format = "sha256"
+hash = "a2944b1fe239c215090922b400e0d1eb285d9569656cfc2e512edcaf4caff6aa"

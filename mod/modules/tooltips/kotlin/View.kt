@@ -666,7 +666,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
 
         /** A sign of Hypixel's font before the word that says the same, and one that stands for the word. */
         private val SIGN =
-            Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*([A-Z][a-z]*(?:(?: |§.)+[A-Z][a-z]+)*))""")
+            Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*([A-Z][a-z]*(?:(?: |§.)+[A-Z][a-z]+){0,4}))""")
         private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎⎋⸙ꕮ४]""")
         private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
         private val SKIN by Values.pattern("tooltips.skin")

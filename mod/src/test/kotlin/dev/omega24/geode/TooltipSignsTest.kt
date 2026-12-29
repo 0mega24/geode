@@ -55,6 +55,15 @@ class TooltipSignsTest {
     }
 
     @Test
+    fun `a long text in capitals after a sign does not stop the module`() {
+        val enchants = Enchants.load()
+        val lore = listOf("§6Ability: Odd", "§7Grants \uE053 Abc") + List(100) { "§7" + "Abc ".repeat(14) }
+        val blocks = Reader.read(listOf("§6Odd Thing") + lore, enchants, emptySet(), isItem = true, isPet = false)
+        val text = View.text(View(Way(hasTexts = true), enchants).short(blocks)).joinToString(" ")
+        assertEquals(1 + 100 * 14, Regex("Abc").findAll(text).count())
+    }
+
+    @Test
     fun `a text has the sign of the stat that it names`() {
         val enchants = Enchants.load()
         val lore =

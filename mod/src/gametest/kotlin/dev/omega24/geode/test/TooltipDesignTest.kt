@@ -120,11 +120,9 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
         context.waitTicks(2)
         val tall = seen!!.let { (it.bottom - it.top + 2 * EDGE) * 6 }
-        if (key in BEFORE) {
-            plain(context, fake, slot, item, context.takeScreenshot("$name--before"))
-            fake.answer(mapOf(slot to item.stack))
-            context.waitTicks(2)
-        }
+        plain(context, fake, slot, item, context.takeScreenshot("$name--before"))
+        fake.answer(mapOf(slot to item.stack))
+        context.waitTicks(2)
         context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
 
         fun take(view: String): TallTooltip.Seen {
@@ -155,6 +153,15 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             }
             context.runOnClient<RuntimeException> { Commands.run("tooltips line reset") }
         }
+        for ((view, options) in OPTIONS.filterKeys { it.startsWith("normal") }) {
+            options(
+                context,
+                key,
+                view,
+                options,
+                ::take,
+            )
+        }
         if (key in MOVING) moving(context, name)
         if (key == "drill") speed(context, "SLOW normal", 5.0)
         context.input.holdAlt()
@@ -171,6 +178,15 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             context.input.scroll(-100.0)
             take("alt-2")
         }
+        for ((view, options) in OPTIONS.filterKeys { it.startsWith("alt") }) {
+            options(
+                context,
+                key,
+                view,
+                options,
+                ::take,
+            )
+        }
         context.input.releaseAlt()
         context.waitTicks(1)
         context.input.holdShift()
@@ -178,6 +194,18 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         if (lines != short) take("shift")
         context.input.releaseShift()
         context.waitTicks(1)
+    }
+
+    /** What a few of the options do, each on two items. */
+    private fun options(context: ClientGameTestContext, key: String, view: String, on: Options, take: (String) -> Any) {
+        if (key !in on.items) return
+
+        fun set(value: (String) -> String) = context.runOnClient<RuntimeException> {
+            for ((option, own) in on.set) Commands.run("tooltips $option ${value(own)}")
+        }
+        set { it }
+        take(view)
+        set { "reset" }
     }
 
     /** Once through all that moves, a picture for each step. */
@@ -280,8 +308,21 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
         val LINED = setOf("unstable-helmet", "spirit-leap")
 
-        /** Those that also show what the game itself draws. */
-        val BEFORE = setOf("drill", "unstable-helmet", "pet", "axe", "dye-carmine", "gauntlet")
+        val OPTIONS = mapOf(
+            "normal-names" to Options(listOf("divan", "rod"), mapOf("layout" to "list")),
+            "alt-order" to
+                Options(
+                    listOf("hyperion", "drill-gemstone"),
+                    mapOf("altOrder" to "abilities,parts,stats,gems,enchants,bonuses,text"),
+                ),
+            "normal-full" to Options(listOf("unstable-helmet", "axe"), mapOf("enchantTexts" to "on")),
+            "normal-least" to
+                Options(
+                    listOf("hyperion", "drill"),
+                    listOf("gems", "enchants", "text", "parts", "counters", "abilities", "bonuses", "needs", "foot")
+                        .associateWith { "never" } + mapOf("line" to "off"),
+                ),
+        )
 
         /** One of each rarity that shines, and a dye. */
         val MOVING = setOf("dye", "drill", "divan", "starstone", "god-potion", "annihilator", "skin-terror")
@@ -301,6 +342,9 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         const val CORNER = 3
     }
 }
+
+/** What to [set] to see it on these [items]. */
+private class Options(val items: List<String>, val set: Map<String, String>)
 
 internal class RealItem(val kind: String, val stack: ItemStack)
 

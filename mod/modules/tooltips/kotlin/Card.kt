@@ -170,7 +170,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
         if (piece.gem != null) return item(piece, piece.gem, 2, 2, 1f)
         val sign = Reader.plain(piece.coded)[1]
         val icon = Signs.slot(sign)
-        val size = side / Piece.SLOT
+        val size = piece.grown
         val (wide, high) = if (icon == null) font.width("$sign") - 1 to Piece.LETTER - 1 else icon.width to icon.height
         at((side - wide * size) / 2f, (side - high * size) / 2f, size.toFloat()) {
             if (icon == null) text("$sign", 0, 0, inside) else icon.draw(this, 0, 0, inside)

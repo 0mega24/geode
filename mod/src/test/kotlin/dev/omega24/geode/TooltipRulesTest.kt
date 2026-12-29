@@ -191,12 +191,13 @@ class TooltipRulesTest {
         Rule("slots") { seen, _ ->
             val rows = seen.layout.rows.filter { row -> row.pieces.any { it is Piece.Slot } }
             val sizes = seen.lines.filterIsInstance<Line.Gems>().map { it.slots.size }
-            val drawn = rows.sumOf { it.pieces.size }
+            val boxes = rows.flatMap { it.pieces }
+            val side = (if (seen.view == "alt") Piece.GEM else Piece.SLOT) * seen.layout.unit
             when {
-                drawn != sizes.sum() -> "$drawn boxes for ${sizes.sum()} slots"
-                rows.any { row -> row.pieces.any { it !is Piece.Slot } } -> "a word beside the slots"
+                boxes.size != sizes.sum() -> "${boxes.size} boxes for ${sizes.sum()} slots"
+                boxes.any { it !is Piece.Slot } -> "a word beside the slots"
                 rows.any { it.pieces[0].x != 0 } -> "the slots do not start at the left"
-                rows.any { row -> row.pieces.distinctBy { it.width }.size > 1 } -> "boxes of different sizes"
+                boxes.any { it.width != side } -> "boxes ${boxes.map { it.width }} wide, not $side"
                 else -> null
             }
         },

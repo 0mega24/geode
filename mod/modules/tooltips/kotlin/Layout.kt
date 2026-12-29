@@ -106,6 +106,9 @@ sealed interface Piece {
         override val width = side * size
         override val height = width
 
+        /** How much larger its sign is: all but the edge of the box is for it. */
+        val grown = (side - 2) / (SLOT - 2)
+
         enum class State { FILLED, OPEN, LOCKED }
 
         /**
@@ -268,7 +271,7 @@ class Layout(
         }
 
         is Line.Gems -> {
-            minOf(line.slots.size, MOST_SLOTS) * (side(gems(line)) + 2) * unit
+            minOf(line.slots.size, MOST_SLOTS) * (side(line) + 2) * unit
         }
     }
 
@@ -739,7 +742,7 @@ class Layout(
     /** The frame has the colour of how good the gem is, the sign in it that of the gem. No word says that they are slots. */
     private fun slots(line: Line.Gems) {
         val gems = gems(line)
-        val side = side(gems)
+        val side = side(line)
         val step = (side + 2) * unit
         val rows = line.slots.zip(gems).chunked(maxOf(1, (inner + 2 * unit) / step))
         rows.forEachIndexed { i, row ->
@@ -748,8 +751,8 @@ class Layout(
         }
     }
 
-    /** All boxes of a row are as large as its largest. */
-    private fun side(gems: List<Thing?>) = if (gems.any { it != null }) Piece.GEM else Piece.SLOT
+    /** With the key there is room for a gem in every box, also in an empty one. */
+    private fun side(line: Line.Gems) = if (line.isWhole) Piece.GEM else Piece.SLOT
 
     private companion object {
         /** In pixels of the font, as the letters: 7 high, one below, and one between two rows. */

@@ -67,7 +67,8 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             }
             context.waitTicks(5)
             val items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems() }
-            for (page in items.entries.filter { it.value.kind in kinds }.chunked(27)) {
+            // Each kind has its own page: the shine of a book beside a button would count as its tooltip.
+            for (page in kinds.flatMap { kind -> items.entries.filter { it.value.kind == kind }.chunked(27) }) {
                 fake.menu("Chest", page.withIndex().associate { (slot, entry) -> slot to entry.value.stack }, 3)
                 context.waitTicks(5)
                 page.forEachIndexed { slot, (key, item) -> pictures(context, fake, slot, key, item) }

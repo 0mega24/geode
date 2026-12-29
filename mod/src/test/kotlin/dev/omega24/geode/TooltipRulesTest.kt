@@ -53,6 +53,7 @@ class TooltipRulesTest {
     /** Letters as the game has them, without a window. */
     private val measure = StringSplitter { letter, style ->
         val width = when {
+            letter == Signs.BOUND.code -> 4
             letter in 0xF700..0xF7FF -> 8
             letter < 0x80 -> WIDTHS[letter]
             else -> 9
@@ -266,6 +267,11 @@ class TooltipRulesTest {
                     ' ' !in next.trim() && ' ' in one.trim() &&
                         texts.any { it.length > 1 && it.endsWith(squeeze(one + next)) }
                 }?.let { (one, next) -> "'$next' is alone below '$one'" }
+                ?: rows
+                    .dropLast(1)
+                    .firstOrNull { row ->
+                        DANGLING.containsMatchIn(row) && texts.any { squeeze(row) in it && !it.endsWith(squeeze(row)) }
+                    }?.let { "'$it' ends with a sign, its word is below" }
         },
         Rule("alt-whole") { seen, _ ->
             if (seen.view != "alt") return@Rule null
@@ -489,7 +495,7 @@ class TooltipRulesTest {
     }
 
     private companion object {
-        fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.icon(it) != null }
+        fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
 
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
         val VIEWS = listOf("normal", "normal-list", "alt", "shift")
@@ -499,6 +505,7 @@ class TooltipRulesTest {
         const val MOST_GAP = 14
         const val LEAST_CONTRAST = 3f
         val STARS = Regex("[✪➊-➎]+")
+        val DANGLING = Regex("""\S [^\x00-\u00FF]\s*$""")
         val COST = Regex("""(?:Cooldown|\w+ Cost): [\d,.]+[s%]?\W*""")
         val BRACKETS = Regex("""\([+-][\d,.]+%?\)""")
         val RARITY =

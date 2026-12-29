@@ -77,6 +77,7 @@ object View {
     private val SLOT = Regex("""(?:§.)?\[(?:§.)*[^\]§]*(?:§.)*]""")
     private val PARTS = Regex("""(?:§.|\s)*\([+-]?[\d,.]+%?\)""")
     private const val ENDS = ".!?)"
+    private const val STARTS = "+-0123456789"
 
     /** What stands together; between all others there is a gap, also where Hypixel has none. */
     private val GROUPS = Section.entries.map { setOf(it) } + listOf(
@@ -242,7 +243,8 @@ object View {
             }
 
             Section.PART -> {
-                same(block, size, part = kind(block))
+                listOf(Line.Words(block.lines[0], size, part = kind(block))) +
+                    parts(block.lines.drop(1)).map { Line.Words(it, size) }
             }
 
             Section.ABILITY -> {
@@ -260,7 +262,13 @@ object View {
             }
 
             Section.METER -> {
-                commas(block.lines).map { level(it, isWhole = true) ?: meter(it) }
+                commas(block.lines).map {
+                    if (COST.matches(Reader.plain(it))) {
+                        Line.Words(it, Size.TEXT)
+                    } else {
+                        level(it, isWhole = true) ?: meter(it)
+                    }
+                }
             }
 
             Section.RARITY -> {
@@ -316,6 +324,14 @@ object View {
         return out
     }
 
+    /** The stats of a part have a line each; a sentence goes on. */
+    private fun parts(lines: List<String>): List<String> {
+        val (stats, others) = lines.withIndex().partition { (i, _) ->
+            lines.take(i + 1).all { Reader.plain(it).trim().first() in STARTS }
+        }
+        return stats.map { it.value } + join(others.map { it.value })
+    }
+
     private fun isReforge(block: Block) = REFORGE_BONUS.matches(Reader.plain(block.lines[0]))
 
     private fun lines(blocks: List<Block>, write: (Block, Size) -> List<Line>): List<Line> {
@@ -339,7 +355,10 @@ object View {
             val new = write(block, size)
             // Parts are a list with one line for each.
             val isList = before == Section.PART && block.section == Section.PART && new.size == 1
-            val isNew = before != null && before != Section.NAME && GROUPS.none { before in it && block.section in it }
+            // A small line right below a counter says what it is about.
+            val isBelow = before == Section.METER && block.section in setOf(Section.TEXT, Section.OTHER)
+            val isNew = before != null && before != Section.NAME && !isBelow &&
+                GROUPS.none { before in it && block.section in it }
             if ((block.isApart || isNew) && out.isNotEmpty() && !isList) out += Line.Gap
             out += new
             before = block.section
@@ -506,10 +525,10 @@ object View {
             return listOf(Line.Words(head, Size.STATS)) + texts(body)
         }
         val changes = body.map(::tidy).reduceOrNull { all, line ->
-            all + (if (Reader.plain(line).first() in "+-0123456789") "§7, " else " ") + line
+            all + (if (Reader.plain(line).first() in STARTS) "§7, " else " ") + line
         }
         // Numbers can be read at once; a sentence is a text as all others.
-        val isText = body.any { Reader.plain(it).trim().first() !in "+-0123456789" }
+        val isText = body.any { Reader.plain(it).trim().first() !in STARTS }
         return listOf(Line.Words("${color(head)}${kind(block)} ${changes.orEmpty()}", Size.TEXT, wraps = isText))
     }
 

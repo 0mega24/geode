@@ -101,6 +101,12 @@ object Signs {
 
     fun icon(sign: Char): Icon? = INLINE.getOrNull(sign - FIRST)
 
+    /** A space at which no row ends, so a sign stays with its word. */
+    const val BOUND = '\uF7FF'
+
+    /** A letter that is only room. */
+    fun isOurs(letter: Char) = letter == BOUND || icon(letter) != null
+
     /** Where [inline] starts; Hypixel's font has nothing there. */
     private const val FIRST = '\uF700'
     private val INLINE = (ICONS.values + YIN).distinct()

@@ -97,6 +97,7 @@ private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
     override val title get() = "Big alerts"
+    override val weight get() = Weight.BIG
 
     private class Line(val text: Component, var end: Long) {
         /** `RARE DROP!` and the like: lines of one kind are one list. */
@@ -148,6 +149,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 /** The small ones: cards at the top right, as on the look board. They slide in and out and make no sound. */
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
     override val title get() = "Small alerts"
+    override val slides get() = true
 
     private class Note(val text: Component, var end: Long) {
         var slide = 1f

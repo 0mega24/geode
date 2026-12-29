@@ -215,6 +215,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     override val inMenus get() = false
     override val width get() = (rows?.width ?: 0) + 2 * SIDE
     override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
+    override val least get() = Rows.LEAST
     override val visible get() = options.isShown && rows != null
 
     fun read() {
@@ -277,8 +278,9 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     }
 
     override fun Canvas.draw() {
-        if (card) tile(width, height)
-        rows?.draw(this, SIDE, SIDE)
+        val rows = rows?.within(room - 2 * SIDE + 3) ?: return
+        if (card) tile(width, rows.height + 2 * SIDE - 3)
+        rows.draw(this, SIDE, SIDE)
     }
 
     private companion object {

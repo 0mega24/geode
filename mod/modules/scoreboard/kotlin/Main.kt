@@ -86,6 +86,7 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
     override val inMenus get() = false
     override val width get() = refresh().width + 2 * SIDE
     override val height get() = refresh().height + 2 * TOP - 3
+    override val least get() = Rows.LEAST
     override val visible get() = refresh().height > 0
 
     private var rows: Rows? = null
@@ -179,8 +180,9 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
     }
 
     override fun Canvas.draw() {
-        if (card) tile(width, height)
-        refresh().draw(this, SIDE, TOP)
+        val rows = refresh().within(room - 2 * TOP + 3)
+        if (card) tile(width, rows.height + 2 * TOP - 3)
+        rows.draw(this, SIDE, TOP)
     }
 
     private companion object {

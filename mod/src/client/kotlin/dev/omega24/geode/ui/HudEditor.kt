@@ -7,15 +7,19 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout
+import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.Place
+import dev.omega24.geode.hud.Places
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.util.ARGB
 
 /**
- * Moves the parts of the real HUD. A part is dropped into a column and joins what stands there, so one part can
+ * Moves the parts of the real HUD. A part stays where you drop it, or beside what is there already, so one part can
  * never cover another. [parent] comes back after it.
  */
 class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
@@ -27,8 +31,17 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private val options = OptionList(clicks)
     private var scroll = 0
 
+    /** Where the mouse took hold of the chosen part; null when it did not. */
+    private var grip: Pair<Double, Double>? = null
+
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
+
+    /** Whether a part goes to lines that are near. */
+    private var snaps = true
+
+    /** The part that the arrow keys move. The panel is away until the mouse moves, or it would lie on the part. */
+    private var nudged: HudPart? = null
 
     /** In place of the title, until you choose or drag again. */
     private var note: String? = null
@@ -40,21 +53,28 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** Each step holds the settings as they were before it. */
     private val steps = ArrayDeque<List<Pair<Setting<*>, String>>>()
 
-    /** Beside the part that you chose, so you see it change; without room there, in the middle. */
+    /** Beside the part that you chose, so you see it change; without room there, where it hides the least of it. */
     private val panelX: Int
         get() {
             val rect = chosen?.let(::rect) ?: return (width - WIDTH) / 2
             return when {
                 rect.right() + GAP + WIDTH <= width -> rect.right() + GAP
                 rect.left() - GAP - WIDTH >= 0 -> rect.left() - GAP - WIDTH
-                else -> (width - WIDTH) / 2
+                rect.left() + rect.right() < width -> width - WIDTH - Hud.MARGIN
+                else -> Hud.MARGIN
             }
         }
     private val panelY: Int
         get() {
             val rect = chosen?.let(::rect) ?: return height / 4
             val isBeside = panelX >= rect.right() || panelX + WIDTH <= rect.left()
-            return if (isBeside) rect.top().coerceIn(4, maxOf(4, height - HEIGHT - 22)) else height / 4
+            val low = height - HEIGHT - Hud.STRIP_HEIGHT - Hud.MARGIN
+            return when {
+                isBeside -> rect.top().coerceIn(4, maxOf(4, low))
+                rect.bottom() + GAP <= low -> rect.bottom() + GAP
+                rect.top() - GAP - HEIGHT >= 0 -> rect.top() - GAP - HEIGHT
+                else -> height / 4
+            }
         }
 
     private fun settings(part: HudPart) = Modules.all().firstOrNull { it.module.id == Hud.owner(part) }
@@ -64,21 +84,40 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     override fun removed() {
         Hud.lifted = null
         Hud.panel = null
+        Hud.sample = { false }
         super.removed()
     }
 
-    private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn[part]
+    override fun init() {
+        // An empty part has a frame too, or you could not take hold of it.
+        Hud.sample = { it === chosen || it.layout.free != null }
+    }
+
+    /** The strip is as wide as the screen and does not say so. */
+    private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn[part]?.let {
+        if (part.zone == Zone.STRIP) ScreenRectangle(0, it.top(), width, it.height()) else it
+    }
+
+    /** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
+    private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
 
     override fun Canvas.draw() {
         checkLanding()
         val part = chosen
         val drag = dragged
-        Hud.lifted = if (part != null && drag != null) Triple(part, drag.first.toInt(), drag.second.toInt()) else null
-        for (one in Hud.movable) outline(one)
+        val target = if (part != null && drag != null) target(part, drag) else null
+        val from = part?.let(::rect)
+        Hud.lifted = if (target != null && from != null) {
+            Triple(part, target.snap.x - from.left(), target.snap.y - from.top())
+        } else {
+            null
+        }
+        for (one in parts) outline(one)
         // The panel would lie where you want to go.
-        if (part != null && drag != null) {
+        if (target != null || (part != null && part === nudged)) {
             Hud.panel = null
-            return target(part, drag)
+            target?.let { guides(it) }
+            return
         }
         val top = panelY
         Hud.panel = ScreenRectangle(panelX, top, WIDTH, HEIGHT) to part
@@ -97,7 +136,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             when {
                 info != null && !isPlacing -> settings(info, top + 26)
                 choosesIslands -> islands(part.layout, top + 28)
-                else -> choices(part.layout, top + 28)
+                else -> choices(part, top + 28)
             }
         }
         buttons(part, top + HEIGHT - 20)
@@ -120,9 +159,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private fun Canvas.outline(part: HudPart) {
         val rect = rect(part) ?: return
         val isChosen = part === chosen
-        val drag = dragged?.takeIf { isChosen }
-        val x = rect.left() - 2 + (drag?.first?.toInt() ?: 0)
-        val y = rect.top() - 2 + (drag?.second?.toInt() ?: 0)
+        val lifted = Hud.lifted?.takeIf { it.first === part }
+        val x = rect.left() - 2 + (lifted?.second ?: 0)
+        val y = rect.top() - 2 + (lifted?.third ?: 0)
         val width = rect.width() + 4
         val height = rect.height() + 4
         val color = if (isChosen) Theme.title else Theme.quiet
@@ -144,6 +183,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             note = null
             choosesIslands = false
             scroll = 0
+            nudged = null
+        }
+        // Nothing of an empty part is there but its frame, so that has the name.
+        if (!part.visible) {
+            val name = font.plainSubstrByWidth(part.title, rect.width())
+            return text(name, x + 2 + (rect.width() - font.width(name)) / 2, y + (height - 8) / 2, color)
         }
         // All names at once would lie over the other parts, and the panel has the name of the chosen one.
         if (isChosen || !over(x, y, width, height)) return
@@ -159,16 +204,18 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** All parts, also those that have nothing to show at this moment. */
     private fun Canvas.all(top: Int) {
         at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
-        val parts = Hud.movable.sortedBy { it.title }
+        val parts = parts.sortedBy { it.title }
         val width = (WIDTH - 2 * PAD - 4) / 3
+        // With all modules on there are many, and below them is a line of text.
+        val step = minOf(16, (HEIGHT - 32 - 28) / ((parts.size + 2) / 3).coerceAtLeast(1))
         parts.forEachIndexed { i, part ->
             val isHidden = part.layout.hidden.value == Layout.NOWHERE
             button(
                 if (isHidden) "§8${part.title}" else part.title,
                 panelX + PAD + i % 3 * (width + 2),
-                top + 28 + i / 3 * 16,
+                top + 28 + i / 3 * step,
                 width,
-                14,
+                step - 2,
             ) {
                 chosen = part
                 note = null
@@ -177,8 +224,13 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         text("Click a part to change it.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
     }
 
-    private fun Canvas.choices(layout: Layout, top: Int) {
+    private fun Canvas.choices(part: HudPart, top: Int) {
+        val layout = part.layout
         var y = top
+        if (part.zone == Zone.STRIP) {
+            WHY_FIXED.forEachIndexed { i, line -> text(line, panelX + PAD, top + i * 11, Theme.quiet) }
+            return
+        }
 
         fun row(name: String, vararg choices: Triple<String, Boolean, () -> Unit>) {
             text(name, panelX + PAD, y + 3, Theme.quiet)
@@ -192,11 +244,22 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
         fun pick(setting: Setting<*>, text: String, value: String) =
             Triple(text, setting.shown == value, { change { setting.set(value) } })
-        layout.card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
+        // In the strip it has the ground of that.
+        val card = layout.card?.takeIf { layout.free != null || !part.inStrip }
+        card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
         layout.size.let {
             row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))
         }
-        layout.column?.let { row("Column", pick(it, "Left", "left"), pick(it, "Right", "right")) }
+        if (layout.free != null) {
+            val name = if (layout.column != null) "Back to its column" else "Back to its usual place"
+            row("Place", Triple(name, false, { change { layout.place.set("") } }))
+        } else {
+            layout.column?.let {
+                val up = Triple("Up", false, { step(part, -1) })
+                val down = Triple("Down", false, { step(part, 1) })
+                row("Column", pick(it, "Left", "left"), pick(it, "Right", "right"), up, down)
+            }
+        }
         layout.menus?.let { row("In menus", pick(it, "Stays", "on"), pick(it, "Goes away", "off")) }
         val hidden = layout.hidden.value
         row(
@@ -204,8 +267,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             Triple("Everywhere", hidden.isEmpty(), { change { layout.hidden.set("") } }),
             Triple("Choose", hidden.isNotEmpty() && hidden != Layout.NOWHERE, { choosesIslands = true }),
         )
-        val help = if (layout.column != null) "Drag it up or down, or to the other side." else "It has a fixed place."
-        text(help, panelX + PAD, y + 2, Theme.quiet)
+        text("Drag it anywhere, or use the arrow keys.", panelX + PAD, y + 2, Theme.quiet)
     }
 
     private fun Canvas.islands(layout: Layout, top: Int) {
@@ -227,17 +289,22 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
-        val width = (WIDTH - 2 * PAD - 4) / 3
-        val isHidden = part?.layout?.hidden?.value == Layout.NOWHERE
-        if (part != null) {
-            button(if (isHidden) "Show" else "Hide", panelX + PAD, y, width, 14) {
+        val width = (WIDTH - 2 * PAD - 6) / 4
+
+        fun button(i: Int, text: String, click: () -> Unit) =
+            button(text, panelX + PAD + i * (width + 2), y, width, 14, click = click)
+        if (part == null) {
+            button(0, if (snaps) "Snap: on" else "Snap: off") { snaps = !snaps }
+            button(1, "Reset all") { reset(Hud.movable) }
+        } else if (part.zone != Zone.STRIP) {
+            val isHidden = part.layout.hidden.value == Layout.NOWHERE
+            button(0, if (isHidden) "Show" else "Hide") {
                 change { part.layout.hidden.set(if (isHidden) "" else Layout.NOWHERE) }
             }
+            button(1, "Reset") { reset(listOf(part)) }
         }
-        button("Undo", panelX + PAD + width + 2, y, width, 14) {
-            undo()
-        }
-        button(if (part == null) "Done" else "Back", panelX + PAD + 2 * (width + 2), y, width, 14) {
+        button(2, "Undo") { undo() }
+        button(3, if (part == null) "Done" else "Back") {
             if (choosesIslands) {
                 choosesIslands = false
             } else if (part != null) {
@@ -248,6 +315,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
     }
 
+    private fun reset(parts: List<HudPart>) = change {
+        parts.flatMap { it.layout.all }.forEach { it.set("reset") }
+    }
+
     /** Remembers everything that [run] may touch. */
     private fun change(run: () -> Unit) {
         val before = Hud.movable.flatMap { it.layout.all }.map { it to it.shown }
@@ -256,10 +327,49 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (changed.isNotEmpty()) steps.addLast(changed)
     }
 
-    override fun keyPressed(event: KeyEvent) = options.keyPressed(event) || super.keyPressed(event)
+    override fun keyPressed(event: KeyEvent) = options.keyPressed(event) || nudge(event) || super.keyPressed(event)
 
-    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
-        options.mouseClicked(event) || super.mouseClicked(event, isDouble)
+    /** One pixel, with Shift ten; it stops at the edge and before another part. */
+    private fun nudge(event: KeyEvent): Boolean {
+        val part = chosen?.takeIf { it.zone != Zone.STRIP && dragged == null } ?: return false
+        val (x, y) = when {
+            event.isLeft -> -1 to 0
+            event.isRight -> 1 to 0
+            event.isUp -> 0 to -1
+            event.isDown -> 0 to 1
+            else -> return false
+        }
+        val rect = rect(part) ?: return true
+        val limit = Hud.limit(width, height)
+        val others = others(part)
+        val to = ((if (minecraft.hasShiftDown()) 10 else 1) downTo 1)
+            .map { ScreenRectangle(rect.left() + x * it, rect.top() + y * it, rect.width(), rect.height()) }
+            // A part in the strip has to come out of it first.
+            .firstOrNull { (limit.encompasses(it) && others.none(it::overlaps)) }
+            ?: Places.beside(rect, others, limit)?.takeIf { !limit.encompasses(rect) }
+        if (to != null) {
+            val before = steps.size
+            put(part, to)
+            // All steps of one part in a row are one for Undo.
+            if (nudged === part && steps.size > before && before > 0) steps.removeLast()
+        }
+        nudged = part
+        return true
+    }
+
+    override fun mouseMoved(x: Double, y: Double) {
+        nudged = null
+        super.mouseMoved(x, y)
+    }
+
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
+        val (x, y) = event.x().toInt() to event.y().toInt()
+        val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
+        val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
+        // Only a drag that starts on the part moves it.
+        grip = (event.x() to event.y()).takeIf { !isOnPanel && chosen?.let(::rect)?.containsPoint(x, y) == true }
+        return isDone
+    }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         scroll -= (amount * OptionList.LINE).toInt()
@@ -267,27 +377,33 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     override fun mouseDragged(event: MouseButtonEvent, byX: Double, byY: Double): Boolean {
-        if (chosen == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
-        val old = dragged
-        if (old == null) {
-            // Only a drag that starts on the part moves it.
-            val rect = rect(chosen!!) ?: return false
-            if (!rect.containsPoint(event.x().toInt(), event.y().toInt())) return false
-            note = if (chosen!!.layout.column == null) "It cannot be moved" else null
-            if (note != null) return true
+        val part = chosen
+        val from = grip
+        if (part == null || from == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
+        if (dragged == null) {
+            note = if (part.zone == Zone.STRIP) "It cannot be moved" else null
+            if (note != null) {
+                isPlacing = true
+                return true
+            }
+            nudged = null
         }
-        dragged = (old?.first ?: 0.0) + byX to (old?.second ?: 0.0) + byY
+        dragged = event.x() - from.first to event.y() - from.second
         return true
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         options.mouseReleased()
         val part = chosen
-        val (byX, byY) = dragged ?: return super.mouseReleased(event)
+        val drag = dragged ?: return super.mouseReleased(event)
         dragged = null
-        val rect = part?.let(::rect) ?: return true
+        val land = part?.let { target(it, drag) ?: return true }?.land
+        if (part == null || land == null) {
+            note = "No room there"
+            return true
+        }
         val before = steps.size
-        drop(part, isLeft(rect, byX), rect.top() + byY)
+        put(part, land)
         if (steps.size > before) {
             landed = part
             frames = 3
@@ -295,9 +411,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         return true
     }
 
-    private fun isLeft(rect: ScreenRectangle, byX: Double) = rect.left() + byX + rect.width() / 2 < width / 2
-
-    /** A column that is full does not show what you add to it, so the part goes back. */
+    /** What is dropped where the HUD does not show it goes back. */
     private fun checkLanding() {
         val part = landed ?: return
         if (--frames > 0) return
@@ -307,42 +421,54 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         note = "No room there"
     }
 
-    private fun undo() = steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
-
-    /** A line where the part would stand if you let go now. */
-    private fun Canvas.target(part: HudPart, drag: Pair<Double, Double>) {
-        val rect = rect(part) ?: return
-        val isLeft = isLeft(rect, drag.first)
-        val (others, at) = place(part, isLeft, rect.top() + drag.second)
-        val before = others.take(at).mapNotNull(::rect).lastOrNull()
-        val after = others.drop(at).firstNotNullOfOrNull(::rect)
-        val y = when {
-            after != null -> after.top() - 3
-            before != null -> before.bottom() + 1
-            isLeft && part.home != Zone.CORNER -> Hud.LEFT_TOP - 3
-            else -> Hud.MARGIN - 3
-        }
-        val x = if (isLeft) Hud.MARGIN else this@HudEditor.width - Hud.MARGIN - rect.width()
-        fill(x, y, rect.width(), 2, Theme.title)
+    private fun undo() {
+        nudged = null
+        steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
     }
 
-    /** What stands in that column, and before which of them [part] goes: the first whose middle is lower than [top]. */
-    private fun place(part: HudPart, isLeft: Boolean, top: Double): Pair<List<HudPart>, Int> {
-        val zone = part.layout.zone(part.home, if (isLeft) "left" else "right")
-        val others = Hud.movable.filter { it !== part && it.zone == zone }
-        val at = others.indexOfFirst { other -> rect(other)?.let { it.top() + it.height() / 2 > top } == true }
-        return others to if (at < 0) others.size else at
+    /** Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room. */
+    private class Target(val snap: Places.Snap, val land: ScreenRectangle?)
+
+    private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
+        val rect = rect(part) ?: return null
+        val x = rect.left() + drag.first.toInt()
+        val y = rect.top() + drag.second.toInt()
+        val others = others(part)
+        val snap = if (snaps && !minecraft.hasAltDown()) {
+            Places.snap(ScreenRectangle(x, y, rect.width(), rect.height()), others, Hud.area(width, height))
+        } else {
+            Places.Snap(x, y, null, null)
+        }
+        val at = ScreenRectangle(snap.x, snap.y, rect.width(), rect.height())
+        return Target(snap, Places.beside(at, others, Hud.limit(width, height)))
     }
 
-    private fun drop(part: HudPart, isLeft: Boolean, top: Double) =
-        change {
-            val (others, at) = place(part, isLeft, top)
-            part.layout.column!!.set(if (isLeft) "left" else "right")
-            // The corner above the left column is a place of its own.
-            if (part.zone == Zone.CORNER) return@change
-            val order = others.toMutableList().apply { add(at, part) }
-            order.forEachIndexed { i, one -> one.layout.row.set("$i") }
+    private fun others(part: HudPart) = Hud.taken
+        .filterKeys { it !== part }
+        .values
+        .toList()
+
+    private fun Canvas.guides(target: Target) {
+        target.snap.lineX?.let { fill(it, 0, 1, this@HudEditor.height, Theme.accent) }
+        target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
+        val land = target.land ?: return
+        at(land.left() - 1f, land.top() - 1f) {
+            tile(land.width() + 2, land.height() + 2, ARGB.color(Parts.BREATH, Theme.title), Theme.title, cut = 1)
         }
+    }
+
+    private fun put(part: HudPart, at: ScreenRectangle) =
+        change { part.layout.place.set("${Place.of(at, Hud.area(width, height))}") }
+
+    /** Changes places with the next part of its column that you see. */
+    private fun step(part: HudPart, by: Int) = change {
+        val column = Hud.movable.filter { it.zone == part.zone && it.layout.free == null }
+        val shown = column.filter { it === part || rect(it) != null }
+        val next = shown.getOrNull(shown.indexOf(part) + by) ?: return@change
+        val order = (column - part).toMutableList()
+        order.add(order.indexOf(next) + maxOf(by, 0), part)
+        order.forEachIndexed { i, one -> one.layout.row.set("$i") }
+    }
 
     private companion object {
         const val WIDTH = 232
@@ -350,6 +476,11 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         const val PAD = 7
         const val GAP = 8
         const val NAMES = 56
+        val WHY_FIXED = listOf(
+            "It is as wide as the screen. The chat,",
+            "the menus and the item list stand on it,",
+            "so it stays at the bottom.",
+        )
 
         /** As the tab list calls them. */
         val ISLANDS = listOf(

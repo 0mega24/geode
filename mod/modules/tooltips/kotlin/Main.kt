@@ -15,6 +15,7 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.game.styled
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -47,8 +48,9 @@ class Main : Module() {
         val stack: ItemStack,
         val item: Item,
         /** Ours, each for its section. */
-        val whole: List<Block>,
-        val shift: List<Block>,
+        val whole: List<Block> = emptyList(),
+        val shift: List<Block> = emptyList(),
+        val isButton: Boolean = false,
     ) {
         /** Made again when the lines [from] the game, the keys or the window are other ones. */
         var card: Card? = null
@@ -102,6 +104,7 @@ class Main : Module() {
         val most by setting("widest", "Largest width", 200, Kind.Number(100..300, 10, " px"), again)
         val highest by setting("height", "Highest height", 75, Kind.Number(40..100, 5, "%"), again)
         val scroll by setting("scroll", "Tall tooltips", Look.DESIGN, part(Look.SCROLL), again)
+        val buttons by switch("buttons", "Buttons in our style", changed = again)
 
         group("Keys")
         val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key, again)
@@ -326,7 +329,11 @@ class Main : Module() {
             val item = Item(tip.lines.map { Reader.clean(it.coded) }, read.item.data, read.item.games, read.item.twice)
             val choices = choices()
             val look = choices.look
-            val plain = writer.write(item, choices, read.whole)
+            val plain = if (read.isButton) {
+                View.button(tip.lines.map { it.styled }).let { Writer.Written(it, it, null, Chroma.ALL) }
+            } else {
+                writer.write(item, choices, read.whole)
+            }
             val written = if (state.hasShift) {
                 writer.write(item, choices, read.whole + read.shift, isAdvice = true)
             } else {
@@ -355,13 +362,13 @@ class Main : Module() {
                 tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
                 { part: String -> thing(installed.part(part)) }.takeIf { partItems },
                 { slots -> installed.gems(slots).map { if (!state.hasAlt || altItems) thing(it) else null } },
-                if (hasItem) Thing { read.stack } else null,
+                if (hasItem && !read.isButton) Thing { read.stack } else null,
                 ITEM * state.guiScale * itemSize / 100,
                 written.chroma,
                 gaps,
                 line,
                 shines,
-                bars,
+                bars || read.isButton,
                 columns,
                 least * state.guiScale,
                 minOf(most, state.width - EDGES) * state.guiScale,
@@ -389,19 +396,22 @@ class Main : Module() {
             again(it)
         }
         Menus.tooltip.listen { tip ->
-            // Buttons of a menu are no items, and keep the look of the game.
-            if (tip.stack.hidden
-                    ?.getStringOr("id", "")
-                    .isNullOrEmpty()
-            ) {
+            val isButton = tip.stack.hidden
+                ?.getStringOr("id", "")
+                .isNullOrEmpty()
+            // Glass between buttons has no name.
+            if (isButton && (!buttons || tip.lines.isEmpty() || tip.lines[0].plain.isBlank())) {
                 last = null
                 return@listen
             }
-            val read = last?.takeIf { it.stack === tip.stack } ?: read(tip).also { last = it }
+            val read = last?.takeIf { it.stack === tip.stack }
+                ?: (if (isButton) Read(tip.stack, Item(emptyList(), CompoundTag()), isButton = true) else read(tip))
+                    .also { last = it }
             val window = Minecraft.getInstance().window
             val state = State(
-                isDown(wholeKey),
-                isDown(adviceKey),
+                // No key changes a button.
+                !isButton && isDown(wholeKey),
+                !isButton && isDown(adviceKey),
                 window.guiScale,
                 window.guiScaledWidth,
                 window.guiScaledHeight,

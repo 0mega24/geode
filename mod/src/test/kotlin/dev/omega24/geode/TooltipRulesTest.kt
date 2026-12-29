@@ -12,6 +12,7 @@ import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Boosters
 import dev.omega24.geode.module.tooltips.Choices
+import dev.omega24.geode.module.tooltips.Chroma
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Frame
 import dev.omega24.geode.module.tooltips.Ink
@@ -73,10 +74,19 @@ class TooltipRulesTest {
 
     private class Given(val key: String, val item: Item)
 
-    private class Seen(val key: String, val view: String, val item: Item, val lines: List<Line>, val layout: Layout) {
+    private class Seen(
+        val key: String,
+        val view: String,
+        val item: Item,
+        val lines: List<Line>,
+        val layout: Layout,
+        val advice: List<Block> = emptyList(),
+    ) {
         val texts = layout.rows.zip(layout.tops).flatMap { (row, top) ->
             row.pieces.map { Box(it, it.x, top + it.y, it.x + it.width, top + it.y + it.height) }
         }
+
+        val isWhole = view == "alt" || view == "both"
 
         /** The boxes of what is installed; the texts beside them are in the next rows. */
         val parts = layout.rows
@@ -202,7 +212,7 @@ class TooltipRulesTest {
             val rows = seen.layout.rows.filter { row -> row.pieces.any { it is Piece.Slot && it !in seen.parts } }
             val sizes = seen.lines.filterIsInstance<Line.Gems>().map { it.slots.size }
             val boxes = rows.flatMap { it.pieces }
-            val side = (if (seen.view == "alt") Piece.GEM else Piece.SLOT) * seen.layout.unit
+            val side = (if (seen.isWhole) Piece.GEM else Piece.SLOT) * seen.layout.unit
             when {
                 boxes.size != sizes.sum() -> "${boxes.size} boxes for ${sizes.sum()} slots"
                 boxes.any { it !is Piece.Slot } -> "a word beside the slots"
@@ -224,7 +234,7 @@ class TooltipRulesTest {
                 .find { "Boosters: " in it.text }
                 ?.slots
             when {
-                seen.view != "alt" && seen.view != "shift" -> {
+                !seen.isWhole && seen.view != "shift" -> {
                     val numbers = count?.gives.orEmpty().map { it.number }
                     "without what each gives: $numbers".takeIf { numbers.isEmpty() || numbers.any { '+' !in it } }
                 }
@@ -260,7 +270,7 @@ class TooltipRulesTest {
             }
         },
         Rule("parts", { parts(it).isNotEmpty() }) { seen, _ ->
-            if (seen.view != "alt") return@Rule null
+            if (!seen.isWhole) return@Rule null
             val lines = seen.item.lines
                 .map(Reader::plain)
                 .filter { PART.matches(it) }
@@ -293,7 +303,7 @@ class TooltipRulesTest {
                 }
         },
         Rule("dyed") { seen, _ ->
-            if (seen.view == "alt") return@Rule null
+            if (seen.isWhole) return@Rule null
             View
                 .text(seen.lines)
                 .map(Reader::plain)
@@ -350,7 +360,7 @@ class TooltipRulesTest {
             }
         },
         Rule("costs") { seen, _ ->
-            if (seen.view == "alt" || seen.item.lines.none { Reader.plain(it).startsWith("Ability: ") }) {
+            if (seen.isWhole || seen.item.lines.none { Reader.plain(it).startsWith("Ability: ") }) {
                 return@Rule null
             }
             val start = seen.lines.indexOfFirst { it is Line.Words && Reader.plain(it.text).startsWith("Ability: ") }
@@ -361,7 +371,7 @@ class TooltipRulesTest {
                 ?.let { "'${Reader.plain(it.text)}' is not beside its ability" }
         },
         Rule("spaces") { seen, _ ->
-            if (seen.view == "alt") return@Rule null
+            if (seen.isWhole) return@Rule null
             seen.lines
                 .filterIsInstance<Line.Words>()
                 .map { Reader.plain(it.text) }
@@ -423,7 +433,7 @@ class TooltipRulesTest {
             }
         },
         Rule("text-signs") { seen, _ ->
-            if (seen.view == "alt") return@Rule null
+            if (seen.isWhole) return@Rule null
             seen.texts
                 .mapNotNull { (it.piece as? Piece.Text)?.ink?.text?.string }
                 .firstOrNull { line -> line.any { Signs.inline(it) != null } }
@@ -435,7 +445,7 @@ class TooltipRulesTest {
                     }?.let { "a sign touches its word in '$it'" }
         },
         Rule("rarity-last") { seen, _ ->
-            if (seen.view == "alt") return@Rule null
+            if (seen.isWhole) return@Rule null
             val rarity = seen.item.lines
                 .map(Reader::plain)
                 .lastOrNull { RARITY.matches(it.trim()) } ?: return@Rule null
@@ -480,7 +490,7 @@ class TooltipRulesTest {
                     }?.let { "'$it' ends with a sign, its word is below" }
         },
         Rule("alt-whole") { seen, _ ->
-            if (seen.view != "alt") return@Rule null
+            if (!seen.isWhole) return@Rule null
             val all = squeeze(View.text(seen.lines).joinToString(""))
             val drawn = squeeze(seen.layout.texts.joinToString("") { it.string })
             seen.item.lines
@@ -516,6 +526,15 @@ class TooltipRulesTest {
                     }?.let { "'${it.string}' in #%06X".format(it.style.color?.value) }
             }
         },
+        Rule("both") { seen, _ ->
+            // The whole card and what Shift adds, not one of them.
+            if (seen.view != "both") return@Rule null
+            val all = squeeze(View.text(seen.lines).joinToString(""))
+            seen.advice
+                .flatMap { it.lines }
+                .firstOrNull { squeeze(it) !in all }
+                ?.let { "with both keys it does not say: $it" }
+        },
         Rule("one-ultimate") { seen, _ ->
             val missing = seen.lines.filterIsInstance<Line.Words>().map { Reader.plain(it.text) }
             val hasOne = seen.item.enchants.keys
@@ -544,14 +563,15 @@ class TooltipRulesTest {
         hasBars: Boolean = true,
         columns: Int = 4,
     ): Seen {
-        val advice = if (view == "shift") writer.advice(given.item, choices) else emptyList()
+        val hasShift = view == "shift" || view == "both"
+        val advice = if (hasShift) writer.advice(given.item, choices) else emptyList()
         // The game itself says these of leather.
         val item = given.item.let {
             if (view != "dyed") it else Item(it.lines.take(1) + DYED + it.lines.drop(1), it.data)
         }
         val color = if (view == "dyed") listOf(Block(Section.METER, listOf("§7$COLOUR"))) else emptyList()
-        val written = writer.write(item, choices, advice + color, isAdvice = view == "shift")
-        val lines = if (view == "alt") written.whole else written.short
+        val written = writer.write(item, choices, advice + color, isAdvice = hasShift)
+        val lines = if (view == "alt" || view == "both") written.whole else written.short
         val installed = Installed(given.item.data)
 
         // Also where the data has no such item: with a picture there is more that can meet.
@@ -574,7 +594,7 @@ class TooltipRulesTest {
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),
         )
-        return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure))
+        return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure), advice)
     }
 
     /** All of one item that is not a card: there is no room for so many. */
@@ -592,7 +612,7 @@ class TooltipRulesTest {
         val wrong = linkedMapOf<String, String>()
         val hard = linkedMapOf<String, Pair<Int, String>>()
         for ((i, screen) in SCREENS.withIndex()) {
-            for (view in VIEWS.filter { it != "shift" || hasAdvice }) {
+            for (view in VIEWS.filter { it !in listOf("shift", "both") || hasAdvice }) {
                 val seen = see(given, view, screen, writer)
                 cards["${given.item.lines.hashCode()} $view $i"] = print(seen)
                 for (rule in own.filter { it.id !in wrong }) {
@@ -702,6 +722,115 @@ class TooltipRulesTest {
         }
         check(fixture(), Catalog.read(zip), "pictures")
         assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken })
+    }
+
+    /** A button of a menu says all that it says without us, in the same order. */
+    private fun button(given: Given, screen: Screen): Seen {
+        val lines = View.button(given.item.lines)
+        val frame = Frame(
+            LOOK,
+            screen.scale,
+            emptyMap(),
+            part = null,
+            gems = { emptyList() },
+            item = null,
+            itemSize = 0,
+            Chroma.ALL,
+            hasDots = true,
+            line = Look.LINE.first(),
+            shines = true,
+            hasBars = true,
+            columns = 4,
+            screen.least * screen.scale,
+            minOf(screen.most, screen.width - 24) * screen.scale,
+            highest(screen),
+        )
+        return Seen(given.key, "button", given.item, lines, Layout(lines, null, frame, measure))
+    }
+
+    private val buttonRules = rules.filter { it.id in BUTTONS } + Rule("same") { seen, _ ->
+        val given = seen.item.lines
+        val drawn = seen.layout.rows.mapNotNull { row -> row.text?.string?.let(::squeeze) }
+        val groups =
+            given
+                .drop(1)
+                .joinToString("\n", transform = Reader::plain)
+                .trim('\n', ' ')
+                .split(Regex("\n\\s*\n"))
+        val gaps = seen.layout.rows.count { it.isGap }
+        when {
+            drawn.joinToString("") != squeeze(given.joinToString("")) -> {
+                "other words, or in another order"
+            }
+
+            given.none { "§m" in it } && given.drop(1).any { it.isNotBlank() } && gaps != groups.size -> {
+                "$gaps gaps for ${groups.size} groups"
+            }
+
+            else -> {
+                null
+            }
+        }
+    } + Rule("hanging") { seen, _ ->
+        // The rows of one line of a list start below its first word.
+        val rows = seen.texts.filter { it.piece is Piece.Text && it.piece.kind == Size.TEXT }
+        val given = seen.item.lines.mapTo(HashSet(), ::squeeze)
+        rows.zipWithNext().firstNotNullOfOrNull { (one, next) ->
+            val (above, below) = listOf(one, next).map { (it.piece as Piece.Text).ink.text.string }
+            val start = SIGN.find(above)?.value ?: return@firstNotNullOfOrNull null
+            val isOne = squeeze(above + below) in given && squeeze(above) !in given
+            val room = one.piece.let { (it as Piece.Text).size } * measure.stringWidth(start).toInt()
+            "'$below' starts at ${next.left} and not at $room".takeIf { isOne && next.left != one.left + room }
+        }
+    }
+
+    private fun buttons(all: List<Given>, what: String) {
+        for (rule in buttonRules) {
+            val broken = all.mapNotNull { given ->
+                SCREENS
+                    .firstNotNullOfOrNull { screen ->
+                        rule.check(button(given, screen), screen)
+                    }?.let { given.key to it }
+            }
+            println("RULE $what ${rule.id}: ${all.size} buttons, ${broken.size} broken ${broken.take(5)}")
+            rule.items = broken.size
+        }
+        val wide = all.count { button(it, SCREENS[1]).layout.rows.size > it.item.lines.size + 3 }
+        println("RULE $what: $wide of ${all.size} buttons have a line that wraps")
+        assertEquals(emptyMap(), buttonRules.filter { it.items > 0 }.associate { it.id to it.items })
+    }
+
+    @Test
+    fun `a button of a menu says the same as without us`() = buttons(
+        listOf(
+            listOf("§aSettings", "§7View your settings.", "", "", "§eClick to view!"),
+            listOf("§cOnly a name"),
+            // Longer than a card can be: it goes on below its first word.
+            listOf(
+                "§aList",
+                "§7All of:",
+                "§8 ■ §6" + "Golden goblins and others ".repeat(3),
+                "  §7- §2" + "Powder ".repeat(9),
+            ),
+            listOf(
+                "§aLevel",
+                "",
+                "§7Progress: §e52.7%",
+                "§2§m§l              §f§m§l            §e843,839.8§6/§e1.6M",
+                "",
+            ),
+            listOf("§dMayor", "§8§m                                      ", "§0Black §1and blue", "§a§lBold §7and not"),
+            listOf("§aLong") + (1..60).map { "§7Line $it" },
+        ).mapIndexed { i, lines -> Given("button $i", Item(lines, CompoundTag())) },
+        "own",
+    )
+
+    @Test
+    fun `all recorded buttons say the same as without us`() {
+        val all = recorded(hasId = false)?.filter { Reader.plain(it.item.lines[0]).isNotBlank() } ?: return
+        buttons(all, "buttons")
+        System.getenv("GEODE_RULES")?.let { File("$it.buttons").writeText("${all.size}") }
+        assertTrue(all.size > 1000)
     }
 
     /** One of many ways to set the options; a [seed] always has the same. */
@@ -830,11 +959,9 @@ class TooltipRulesTest {
         options(seen + public, catalog)
     }
 
-    /** All that you ever saw, and all that the item data has; null when nobody said where they are. */
-    private fun everything(): Triple<List<Given>, List<Given>, Catalog>? {
+    /** All that you ever saw with an id of the game, or all without one, which are the buttons of menus. */
+    private fun recorded(hasId: Boolean): List<Given>? {
         val recordings = System.getenv("GEODE_RECORDINGS") ?: return null
-        val catalog = Catalog.read(Path.of(System.getenv("GEODE_NEU") ?: return null))
-        enchants.learn(catalog.items.values)
         val seen = LinkedHashMap<List<String>, Given>()
         for (file in File(recordings).listFiles { it -> it.extension == "jsonl" }!!) {
             file.forEachLine { line ->
@@ -842,23 +969,36 @@ class TooltipRulesTest {
                 val json = runCatching { JsonParser.parseString(line).asJsonObject }.getOrNull() ?: return@forEachLine
                 for (slot in (json["items"] as? JsonArray ?: return@forEachLine).filter { it.isJsonObject }) {
                     val parts = slot.asJsonObject["components"] as? JsonObject ?: continue
-                    val data = parts["minecraft:custom_data"] as? JsonObject ?: continue
-                    if (data["id"] == null) continue
-                    val name = coded(parts["minecraft:custom_name"] ?: continue)
-                    val lore = parts["minecraft:lore"]?.asJsonArray?.map(::coded).orEmpty()
+                    val data = parts["minecraft:custom_data"] as? JsonObject ?: JsonObject()
+                    if ((data["id"] == null) == hasId) continue
+                    val name = coded(parts["minecraft:custom_name"] ?: continue, isFull = !hasId)
+                    val lore = parts["minecraft:lore"]?.asJsonArray?.map { coded(it, isFull = !hasId) }.orEmpty()
                     seen.getOrPut(listOf(name) + lore) {
-                        Given("${Reader.plain(name)} #${seen.size}", item(name, lore, data))
+                        // A button can name another player.
+                        val key = if (hasId) Reader.plain(name) else "button"
+                        Given(
+                            "$key #${seen.size}",
+                            if (hasId) item(name, lore, data) else Item(listOf(name) + lore, CompoundTag()),
+                        )
                     }
                 }
             }
         }
+        return seen.values.toList()
+    }
+
+    /** All that you ever saw, and all that the item data has; null when nobody said where they are. */
+    private fun everything(): Triple<List<Given>, List<Given>, Catalog>? {
+        val catalog = Catalog.read(Path.of(System.getenv("GEODE_NEU") ?: return null))
+        enchants.learn(catalog.items.values)
+        val seen = recorded(hasId = true) ?: return null
         val public = catalog.items.values.filter { !it.isBeing }.map {
             Given(
                 "${it.id} (data)",
                 item(it.name, it.lore, JsonObject().apply { addProperty("id", if (it.isPet) "PET" else it.id) }),
             )
         }
-        return Triple(seen.values.toList(), public, catalog)
+        return Triple(seen, public, catalog)
     }
 
     @Test
@@ -896,21 +1036,29 @@ class TooltipRulesTest {
         assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken.size })
     }
 
-    private fun coded(json: JsonElement, above: String = ""): String {
+    /** [isFull] with all that a text can have besides its colour. */
+    private fun coded(json: JsonElement, above: String = "", isFull: Boolean = false): String {
         if (json.isJsonPrimitive) return above + json.asString
-        if (json.isJsonArray) return json.asJsonArray.joinToString("") { coded(it, above) }
+        if (json.isJsonArray) return json.asJsonArray.joinToString("") { coded(it, above, isFull) }
         val part = json.asJsonObject
         val color = part["color"]?.asString?.let { COLORS[it] }?.let { "§$it" } ?: above
         val text = part["text"]?.asString.orEmpty()
-        return (if (text.isEmpty()) "" else color + text) +
-            part["extra"]?.asJsonArray?.joinToString("") { coded(it, color) }.orEmpty()
+        val style = FORMATS.filter { (name) -> isFull && part[name]?.asBoolean == true }.joinToString("") { it.second }
+        return (if (text.isEmpty()) "" else color + style + text) +
+            part["extra"]?.asJsonArray?.joinToString("") { coded(it, color, isFull) }.orEmpty()
     }
 
     private companion object {
         fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
 
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
-        val VIEWS = listOf("normal", "normal-list", "alt", "shift", "dyed")
+        val VIEWS = listOf("normal", "normal-list", "alt", "shift", "both", "dyed")
+        val FORMATS = listOf("bold" to "§l", "strikethrough" to "§m", "obfuscated" to "§k")
+
+        /** The rules of a card that also hold for a button, which has two of its own. */
+        val BUTTONS =
+            setOf("width", "height", "inside", "apart", "name-size", "name-rows", "spacing", "readable", "no-hints")
+        val SIGN = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Signs.BOUND}])?""")
         val LOOK = Look.DESIGNS.getValue("geode")
         val LIST = Way(stats = "list", hasBrackets = true)
 

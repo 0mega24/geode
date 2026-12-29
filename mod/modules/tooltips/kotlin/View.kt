@@ -31,9 +31,11 @@ sealed interface Line {
         val isFoot: Boolean = isCalm,
         /** The name of a skin or a dye; it stands below the name when that is one row. */
         val isLook: Boolean = false,
+        /** Where it breaks, the next rows start below its first word and not below its sign. */
+        val hangs: Boolean = false,
     ) : Line {
         fun with(text: String, right: String = this.right) =
-            Words(text, size, right, part, wraps, isCalm, isFoot, isLook)
+            Words(text, size, right, part, wraps, isCalm, isFoot, isLook, hangs)
     }
 
     /** [style] is one of [Look.STATS]. */
@@ -637,6 +639,13 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         .trim()
 
     companion object {
+        /** A button of a menu: each line as it is, and an empty one is a gap. */
+        fun button(lines: List<String>): List<Line> = listOf(Line.Head(lines[0], "", emptyList())) +
+            lines.drop(1).map {
+                val isGap = Reader.plain(it).isBlank() && "§m" !in it
+                if (isGap) Line.Gap else Line.Words(it, Size.TEXT, wraps = false, hangs = true)
+            }
+
         private val ABILITY by Values.pattern("tooltips.ability")
         private val PLAIN_CLICK by Values.pattern("tooltips.plain_click")
         private val COST by Values.pattern("tooltips.cost")

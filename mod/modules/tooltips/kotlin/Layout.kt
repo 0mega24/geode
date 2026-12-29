@@ -515,8 +515,10 @@ class Layout(
                 indent + width(whole.text) * size + LEAST_GAP * unit + right.width <= inner
         )
         val room = inner - indent - if (isBeside) right.width + LEAST_GAP * unit else 0
-        wrap(whole, room / size).forEachIndexed { i, ink ->
-            val start = text(ink, indent, 0, size, line.size)
+        val sign = if (line.hangs && width(whole.text) * size > room) HANG.find(whole.text.string)?.value else null
+        val hang = if (sign == null) 0 else width(FormattedText.of(sign)) * size
+        wrap(whole, (room - hang) / size).forEachIndexed { i, ink ->
+            val start = text(ink, indent + if (i > 0) hang else 0, 0, size, line.size)
             if (i > 0 || right == null || !isBeside) {
                 placed += Row(pitch, ink.text, listOf(start))
             } else {
@@ -819,6 +821,9 @@ class Layout(
 
         /** More rows of enchants than this are small. */
         const val MOST_LARGE = 3
+
+        /** What stands before the first word: room, and the sign of a list. */
+        val HANG = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Signs.BOUND}])?""")
 
         /** The game's white and gray: the part of a bar that is not there yet. */
         val EMPTY get() = setOf(0xFFFFFF, 0xAAAAAA, 0x555555, Theme.text and 0xFFFFFF, Theme.dark and 0xFFFFFF)

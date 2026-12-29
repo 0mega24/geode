@@ -9,37 +9,12 @@ instance=$prism/instances/Geode
 game=$instance/minecraft
 mkdir -p "$game/mods"
 
-read -r minecraft fabric < <(python3 -c '
-import sys, tomllib
-v = tomllib.load(open(sys.argv[1], "rb"))["versions"]
-print(v["minecraft"], v["fabric"])' "$repo/pack/pack.toml")
-
-cat >"$instance/mmc-pack.json" <<JSON
-{
-  "formatVersion": 1,
-  "components": [
-    { "uid": "net.minecraft", "version": "$minecraft", "important": true },
-    { "uid": "net.fabricmc.intermediary", "version": "$minecraft", "dependencyOnly": true },
-    { "uid": "net.fabricmc.fabric-loader", "version": "$fabric" }
-  ]
-}
-JSON
+python3 "$repo/scripts/prism.py" parts "$repo/pack/pack.toml" >"$instance/mmc-pack.json"
 
 # Only written once: Prism owns this file afterwards.
-[ -f "$instance/instance.cfg" ] || cat >"$instance/instance.cfg" <<CFG
-[General]
-ConfigVersion=1.3
-InstanceType=OneSix
-name=Geode
-iconKey=default
-OverrideCommands=true
-PreLaunchCommand="python3 \\"$repo/pack/sync.py\\" \\"\$INST_MC_DIR/mods\\""
-OverrideMemory=true
-MinMemAlloc=512
-MaxMemAlloc=4096
-OverrideJavaArgs=true
-JvmArgs=-XX:+UseZGC
-CFG
+[ -f "$instance/instance.cfg" ] ||
+  python3 "$repo/scripts/prism.py" settings "python3 \"$repo/pack/sync.py\" \"\$INST_MC_DIR/mods\"" \
+    >"$instance/instance.cfg"
 
 config=$game/config
 if [ -d "$config" ] && [ ! -L "$config" ]; then

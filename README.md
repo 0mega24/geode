@@ -80,6 +80,22 @@ Early work. What runs now:
 - **Backup and sharing**: a copy of all you set, once a day (`/geode restore`), and your settings in the clipboard for a
   friend (`/geode share`). `/geode copy` puts an item, menu or tab list there, to make rules with.
 
+## Install
+
+The whole pack, with [Prism Launcher](https://prismlauncher.org):
+
+1. Download [Geode.zip](https://github.com/0mega24/geode/releases/latest/download/Geode.zip).
+2. In Prism: **Add Instance**, **Import**, choose the file.
+3. Press **Launch**. The first start downloads all mods, later starts only what changed.
+
+An update comes by itself at the next start. Your worlds, keys, video options and all you set in Geode stay as you left
+them; the mods and their technical settings follow the pack. Prism picks Java 25; the game may use 4 GB of memory, which you change under
+**Edit**, **Settings**.
+
+Only the mod: put `geode-26.3-<version>.jar` from the [releases](https://github.com/0mega24/geode/releases) in your
+`mods` folder. It needs Minecraft 26.3 with Fabric Loader, [Fabric API](https://modrinth.com/mod/fabric-api) and
+[Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin). It does not update itself.
+
 ## Modules that swap while you play
 
 Geode is a small core plus modules. Each module is its own jar, and the core can load, replace and
@@ -120,6 +136,26 @@ make live         # new code into the open game of that instance, no restart
 
 The modpack is a [packwiz](https://packwiz.infra.link) pack in `pack/`: add a mod there with
 `packwiz modrinth add <name>`, then `make refresh`. The instance downloads it at its next start.
+
+## Release a version
+
+The mod and the pack have one version. A merge to main reaches no player; a tag does.
+
+1. Raise `version` in `mod/gradle.properties` and in `pack/pack.toml` to the same number and merge to main.
+2. `make release files` shows what players would get, in `build/release`. It publishes nothing.
+3. Tag that commit of main:
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+GitHub then builds the jar and `Geode.zip`, puts them on the release page and moves the branch `release`, which the
+launchers read. Nobody commits to that branch by hand. When a step fails, run the failed jobs again on the page of the
+workflow. To take a version back, revert the change and release a higher number.
+
+A file under `pack/config` that players change in the game gets `preserve = true` in `pack/index.toml`: they get it
+once and then it is theirs. `make refresh` keeps these marks.
 
 ## Write a module
 

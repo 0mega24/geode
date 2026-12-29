@@ -324,7 +324,8 @@
         "SAPPHIRE_0": "FINE"
       },
       "donated_museum": 1
-    }
+    },
+    "texture": "7bf01c198f6e16965e230235cd22a5a9f4a40e40941234478948ff9a56e51775"
   },
   "bow": {
     "kind": "Weapons",
@@ -444,7 +445,8 @@
       },
       "donated_museum": 1,
       "id": "ARMOR_OF_YOG_HELMET"
-    }
+    },
+    "texture": "ac23b0bfa4e0393d6a598b3990c916507bbbf477d7ee20dca0c9b7625165b4f2"
   },
   "divan": {
     "kind": "Armor",
@@ -499,7 +501,8 @@
       "modifier": "jaded",
       "rarity_upgrades": 1,
       "id": "DIVAN_HELMET"
-    }
+    },
+    "texture": "560c90740cb23930c971844971113729cd4ab03577d5b58a075b2148a2c9b833"
   },
   "necklace": {
     "kind": "Equipment",
@@ -567,7 +570,8 @@
     "data": {
       "petInfo": "{\"type\":\"BAL\",\"active\":true,\"exp\":114039025.72667332,\"tier\":\"LEGENDARY\",\"hideInfo\":false,\"heldItem\":\"BEJEWELED_COLLAR\",\"candyUsed\":0,\"hideRightClick\":true,\"noMove\":false,\"extraData\":{},\"petSoulbound\":false}",
       "id": "PET"
-    }
+    },
+    "texture": "c469ba2047122e0a2de3c7437ad3dd5d31f1ac2d27abde9f8841e1d92a8c5b75"
   },
   "accessory": {
     "kind": "Accessories",
@@ -588,7 +592,8 @@
     ],
     "data": {
       "id": "NIBBLE_CHOCOLATE_STICK"
-    }
+    },
+    "texture": "888188d62908af6e114f73a109e15ac7f1faded39abd6a2054034ec5cc70c727"
   },
   "shovel": {
     "kind": "Tools",
@@ -860,7 +865,8 @@
       "donated_museum": 1,
       "id": "UNSTABLE_DRAGON_HELMET",
       "dungeon_item": 1
-    }
+    },
+    "texture": "605fc4e2b68c45059afef3999e9a95aa3d8943597a7894e569397d6cf5d1672a"
   },
   "unstable-chestplate": {
     "kind": "Dungeon",
@@ -896,7 +902,8 @@
       "donated_museum": 1,
       "id": "UNSTABLE_DRAGON_CHESTPLATE",
       "dungeon_item": 1
-    }
+    },
+    "color": 11670243
   },
   "soulstealer-bow": {
     "kind": "Dungeon",
@@ -1403,7 +1410,8 @@
       },
       "donated_museum": 1,
       "id": "MASTIFF_HELMET"
-    }
+    },
+    "texture": "3285950fd67858e76c439b0b5b87c69a6c52a4df936e224d843b14c22565949e"
   },
   "mineral-boots": {
     "kind": "Armor",
@@ -1453,7 +1461,8 @@
       "modifier": "light",
       "donated_museum": 1,
       "id": "GLOSSY_MINERAL_BOOTS"
-    }
+    },
+    "color": 594464
   },
   "sorrow-boots": {
     "kind": "Armor",
@@ -1510,7 +1519,8 @@
     "data": {
       "id": "FARMER_BOOTS",
       "donated_museum": 1
-    }
+    },
+    "color": 13391104
   },
   "jungle-pickaxe": {
     "kind": "Tools",
@@ -1990,7 +2000,8 @@
         "pure_reptile": 1
       },
       "id": "ATTRIBUTE_SHARD"
-    }
+    },
+    "texture": "c307eb7b115e84e9b51dd1b4f874337757a061770c63670145f84eb5f4583835"
   },
   "davids-cloak": {
     "kind": "Equipment",
@@ -2051,7 +2062,8 @@
     ],
     "data": {
       "id": "COIN_TALISMAN"
-    }
+    },
+    "texture": "35a12dc77e8969fb775b9159c9d7e1999ea31a6a6e39a729b5ef8c876fc63c6a"
   },
   "artifact-century": {
     "kind": "Accessories",
@@ -2076,7 +2088,8 @@
     ],
     "data": {
       "id": "CENTURY_ARTIFACT"
-    }
+    },
+    "texture": "dd7fb0926f588d81230093c6feddb48b2e614120363ba9c8678bfb70b5813893"
   },
   "autostep-talisman": {
     "kind": "Accessories",
@@ -2165,7 +2178,8 @@
     "data": {
       "petInfo": "{\"type\": \"DROPLET_WISP\", \"active\": false, \"exp\": 0.0, \"tier\": \"UNCOMMON\", \"hideInfo\": false, \"candyUsed\": 0}",
       "id": "PET"
-    }
+    },
+    "texture": "b412e70375ec99ee38ae94b30e9b10752d459662b54794dfe66fe6a183c672d3"
   },
   "pet-skin": {
     "kind": "Pets",
@@ -2210,7 +2224,8 @@
     "data": {
       "petInfo": "{\"type\": \"ARMADILLO\", \"active\": false, \"exp\": 62813748.725455225, \"tier\": \"LEGENDARY\", \"hideInfo\": false, \"heldItem\": \"PET_ITEM_MINING_SKILL_BOOST_RARE\", \"candyUsed\": 0}",
       "id": "PET"
-    }
+    },
+    "texture": "c0b09db95be09ac2a083bd70cd25bd4eae7c4be8acfcb241d5e08e8e7d9c9ec2"
   },
   "pet-owl": {
     "kind": "Pets",
@@ -2253,7 +2268,8 @@
     "data": {
       "petInfo": "{\"type\": \"MITHRIL_GOLEM\", \"active\": false, \"exp\": 227968347.05915698, \"tier\": \"MYTHIC\", \"hideInfo\": false, \"heldItem\": \"PET_ITEM_TITANIUM_MINECART\", \"candyUsed\": 0}",
       "id": "PET"
-    }
+    },
+    "texture": "c1b2dfe8ed5dffc5b1687bc1c249c39de2d8a6c3d90305c95f6d1a1a330a0b1"
   },
   "pet-item": {
     "kind": "Pets",
@@ -2303,7 +2319,8 @@
     ],
     "data": {
       "id": "EDIBLE_SEAWEED"
-    }
+    },
+    "texture": "ef77346f5894cf0f5eff2a4c06cb9b6eab0bf39d789191b70cf7c08d36fda248"
   },
   "reforge-stone": {
     "kind": "Upgrades",
@@ -2388,7 +2405,8 @@
       "runes": {
         "ANTLERS": 3
       }
-    }
+    },
+    "texture": "3c3b15ff40b381d6084f677c7864610c53b25a6aaa840696fcdc0da630b35f37"
   },
   "dye": {
     "kind": "Upgrades",
@@ -2408,7 +2426,8 @@
     ],
     "data": {
       "id": "DYE_SPOOKY"
-    }
+    },
+    "texture": "3b1ee229759a2c01c0273518f07afcbb2606a690596ad260e1c7e8e08c35fbea"
   },
   "skin": {
     "kind": "Upgrades",
@@ -2436,7 +2455,8 @@
     ],
     "data": {
       "id": "PET_SKIN_SHEEP_SHLEEPY"
-    }
+    },
+    "texture": "394e5bc42d99c01326fe0f4f4900c0f3d4126d16fe7fabf82ecded00f99a8c62"
   },
   "skin-terror": {
     "kind": "Upgrades",
@@ -2468,7 +2488,8 @@
     ],
     "data": {
       "id": "CHAOS_TERROR"
-    }
+    },
+    "texture": "19b74ff302f1aa327435c9f6708a36dbc375bb23b7539d068ae1c409fc3e27f"
   },
   "book-looting": {
     "kind": "Upgrades",
@@ -2538,7 +2559,8 @@
     ],
     "data": {
       "id": "COW_GENERATOR_10"
-    }
+    },
+    "texture": "3e3f56f3924106eb91414a8859e76b0962395dffaeb91ebda538332fd9774cea"
   },
   "sack": {
     "kind": "Other",
@@ -2559,7 +2581,8 @@
     ],
     "data": {
       "id": "LARGE_ENCHANTED_FORAGING_SACK"
-    }
+    },
+    "texture": "35326464c6a79362730d79fe4611b911353c1b3c5144177773591357f1cd5ca1"
   },
   "black-hole": {
     "kind": "Other",
@@ -2589,7 +2612,8 @@
     ],
     "data": {
       "id": "MEDIUM_POCKET_BLACK_HOLE"
-    }
+    },
+    "texture": "55b70f094e01679508dd5bca39640ed9ec5c6c6792fbd8f57c03b3a12f9c0a92"
   },
   "power-orb": {
     "kind": "Other",
@@ -2614,7 +2638,8 @@
     ],
     "data": {
       "id": "RADIANT_POWER_ORB"
-    }
+    },
+    "texture": "c94d0a068ea50a9de2cef23a92bca4b3678d12ca8a1815d13beac94dfd557125"
   },
   "god-potion": {
     "kind": "Other",
@@ -2642,7 +2667,8 @@
     ],
     "data": {
       "id": "GOD_POTION_2"
-    }
+    },
+    "texture": "60226d4c1d30fbebecae939da900603e4cd0fed8592a1bb3e11f9ac92391a45a"
   },
   "refined-mithril": {
     "kind": "Materials",
@@ -3006,7 +3032,8 @@
     "data": {
       "id": "PET",
       "petInfo": "{\"type\": \"AMMONITE\", \"active\": true, \"exp\": 16254733.48601328, \"tier\": \"LEGENDARY\", \"hideInfo\": false, \"candyUsed\": 0}"
-    }
+    },
+    "texture": "a074a7bd976fe6aba1624161793be547d54c835cf422243a851ba09d1e650553"
   },
   "dye-carmine": {
     "kind": "Upgrades",

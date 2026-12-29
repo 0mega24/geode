@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
 import dev.omega24.geode.core.Commands
@@ -17,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.DyedItemColor
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.TooltipDisplay
 import java.awt.image.BufferedImage
@@ -265,18 +267,24 @@ internal fun realItems(hasLooks: Boolean = false): Map<String, RealItem> =
                         games.fold(TooltipDisplay.DEFAULT) { all, part -> all.withHidden(part, true) },
                     )
                 }
-            key to RealItem(item["kind"].asString, if (hasLooks) look(stack) else stack)
+            key to RealItem(item["kind"].asString, if (hasLooks) look(stack, item) else stack)
         }
 
 private fun <T : Any> ItemStack.put(part: DataComponentType<T>, from: ItemStack) = from.get(part)?.let { set(part, it) }
 
-/** The recordings do not have the skins of heads; the public data has them, and which model Hypixel's pack uses. */
-private fun look(stack: ItemStack): ItemStack {
-    val id = SkyItems.id(stack).takeIf { SkyItems.catalog!!.items.containsKey(it) } ?: return stack
-    return SkyItems.stack(id).copy().apply {
+/**
+ * How it looked: a head has the texture that Hypixel sent, which is that of its skin and of what was chosen for it, and
+ * leather has the colour of its dye. Which model Hypixel's pack uses for the others is in the public data.
+ */
+private fun look(stack: ItemStack, item: JsonObject): ItemStack {
+    val texture = item["texture"]?.asString
+    val id = SkyItems.id(stack).takeIf { SkyItems.catalog!!.items.containsKey(it) }
+    val look = texture?.let(SkyItems::head) ?: id?.let { SkyItems.stack(it).copy() } ?: return stack
+    return look.apply {
         for (part in listOf(DataComponents.CUSTOM_NAME, DataComponents.CUSTOM_DATA, DataComponents.TOOLTIP_DISPLAY)) {
             put(part, stack)
         }
         set(DataComponents.LORE, stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY))
+        item["color"]?.let { set(DataComponents.DYED_COLOR, DyedItemColor(it.asInt)) }
     }
 }

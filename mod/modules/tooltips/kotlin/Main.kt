@@ -348,6 +348,7 @@ class Main : Module() {
                 .joinToString("") { Reader.plain(it) }
                 .filterNot(Char::isWhitespace)
             val hints = buildList {
+                if (!hint || state.hasAlt || state.hasShift) return@buildList
                 if (texts(plain.whole) != texts(plain.short)) add("§f${keyName(wholeKey)}§8 all of it")
                 if (read.shift.isNotEmpty()) add("§f${keyName(adviceKey)}§8 what you can do")
             }
@@ -358,7 +359,7 @@ class Main : Module() {
                 ?.let { SkyItems.catalog?.items?.get(it) }
                 ?.let { Thing(it.rarity) { SkyItems.stack(it.id) } }
             val room = TallTooltip.room(state.height)
-            val foot = hints.takeIf { hint && !state.hasAlt && !state.hasShift && it.isNotEmpty() }?.joinToString("   ")
+            val foot = hints.ifEmpty { null }?.joinToString("   ")
             val frame = Frame(
                 look,
                 state.guiScale,

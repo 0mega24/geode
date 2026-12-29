@@ -4,7 +4,6 @@ import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Sources
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** Colours and sources of the lines, as Hypixel writes them. */
 class TooltipRowsTest {
@@ -18,9 +17,8 @@ class TooltipRowsTest {
             "§d§lFlowstate III",
         )
         for (line in lines) {
-            val colored = enchants.color(line, "§z")
-            assertTrue(colored != null, line)
-            assertEquals(line.replace(CODE, ""), colored.replace(CODE, ""))
+            val colored = enchants.names(line, isFirst = true)!!.joinToString(", ") { enchants.paint(it, "§z") }
+            assertEquals(line.replace(CODE, "").removeSuffix(","), colored.replace(CODE, ""))
         }
     }
 

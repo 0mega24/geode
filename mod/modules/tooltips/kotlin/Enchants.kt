@@ -43,18 +43,9 @@ class Enchants private constructor(private val data: Data) {
     }
 
     /**
-     * Null when [coded] is no list of enchants, or nobody knows any of them. It has `§` colours; [top] is the one for
-     * the highest level. An enchant that is not known yet keeps the colour it has.
+     * One enchant as [names] gives it, in the colour of its level; [top] is the one for the highest. An enchant that is
+     * not known yet keeps the colour it has.
      */
-    fun color(coded: String, top: String? = null): String? {
-        val tail = COUNTER.find(coded)?.value ?: END.find(coded)?.value.orEmpty()
-        val names = names(coded, isFirst = false) ?: return null
-        val out = names.map { name -> paint(name, top) }
-        if (names.all { find(it) == null }) return null
-        return out.joinToString("§7, ") + if (tail.endsWith(",")) "§7," else tail
-    }
-
-    /** One enchant as [names] gives it, in the colour of its level. */
     fun paint(name: String, top: String? = null): String {
         val (enchant, level) = find(name) ?: return name
         return color(enchant, level, top) + name.replace(CODE, "")

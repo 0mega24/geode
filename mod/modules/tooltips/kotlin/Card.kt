@@ -170,7 +170,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
     private fun Canvas.slot(piece: Piece.Slot) {
         val side = piece.side
         val (edge, inside) = when (piece.state) {
-            Piece.Slot.State.FILLED -> edge(piece.coded) to edge(piece.coded.substringAfter('['))
+            Piece.Slot.State.FILLED -> Paint.first(piece.coded) to Paint.first(piece.coded.substringAfter('['))
             Piece.Slot.State.OPEN -> quiet(LOCKED) to Theme.accent
             Piece.Slot.State.LOCKED -> quiet(LOCKED) to quiet(LOCKED)
         }
@@ -196,15 +196,6 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
             }
         }
     }
-
-    private fun edge(coded: String) =
-        Theme
-            .paint(coded)
-            .siblings
-            .firstOrNull()
-            ?.style
-            ?.color
-            ?.let { ARGB.opaque(it.value) } ?: Theme.text
 
     private fun Canvas.ground() {
         val (wide, high) = width / unit to height / unit

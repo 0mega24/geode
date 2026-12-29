@@ -120,7 +120,6 @@ object Signs {
 
     /** Slots for combat, for mining, for all, and those of attack and defense. */
     private val SLOTS = mapOf('⚔' to SWORDS, '✦' to SPARK, '❂' to RING, '☠' to SKULL, '☤' to Icon.SHIELD)
-    val slots get() = SLOTS.keys + GEMS.keys.flatMap { stat -> GLYPHS.filterValues { it == stat }.keys }
 
     private val GLYPHS = mapOf(
         '\uE001' to "Attack Speed",

@@ -11,17 +11,18 @@ import kotlin.test.assertTrue
 class EnchantsTest {
     private val enchants = Enchants.load()
 
+    private fun colors(line: String) = enchants.names(line, isFirst = true)?.map { enchants.paint(it) }
+
     @Test
     fun `enchants show how high they are, and other lines stay`() {
-        assertEquals("§6Sharpness VII§7, §7Smite II", enchants.color("§9Sharpness VII, Smite II"))
-        assertNull(enchants.color("§7Gain §a+5 Strength II"))
-        assertNull(enchants.color(""))
+        assertEquals(listOf("§6Sharpness VII", "§7Smite II"), colors("§9Sharpness VII, Smite II"))
+        assertNull(colors("§7Gain §a+5 Strength II"))
+        assertNull(colors(""))
     }
 
     @Test
     fun `an unknown enchant keeps its text, and its line keeps its colours`() {
-        assertEquals("§6Sharpness VII§7, §9Brand New Thing IV", enchants.color("§9Sharpness VII, Brand New Thing IV"))
-        assertEquals("§9Compact IX §8899,493", enchants.color("§9Compact IX §8899,493")?.replace("§5", "§9"))
+        assertEquals(listOf("§6Sharpness VII", "§9Brand New Thing IV"), colors("§9Sharpness VII, Brand New Thing IV"))
         assertEquals(listOf("§9Compact IX"), enchants.names("§9Compact IX §8899,493", isFirst = true))
     }
 
@@ -35,12 +36,12 @@ class EnchantsTest {
             0,
             "",
         )
-        assertNull(enchants.color("§9Brand New II"))
+        assertNull(colors("§9Brand New II"))
         enchants.learn(listOf(book(1, "Brand New I"), book(2, "Brand New II")))
-        assertEquals("§6Brand New II§7, §7Brand New I", enchants.color("§9Brand New II, §9Brand New I"))
+        assertEquals(listOf("§6Brand New II", "§7Brand New I"), colors("§9Brand New II, §9Brand New I"))
         // A higher level of one that we have, which counts nothing.
         enchants.learn(listOf(book(9, "Sharpness IX")))
-        assertEquals("§5Sharpness VIII", enchants.color("§9Sharpness VIII"))
+        assertEquals(listOf("§5Sharpness VIII"), colors("§9Sharpness VIII"))
     }
 
     @Test

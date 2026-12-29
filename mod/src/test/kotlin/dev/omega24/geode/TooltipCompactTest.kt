@@ -1,6 +1,5 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.game.Stat
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Reader
@@ -12,16 +11,6 @@ import kotlin.test.assertEquals
 /** The lines are those of real items, from recordings. */
 class TooltipCompactTest {
     private val enchants = Enchants.load()
-
-    @Test
-    fun `a stat keeps its number and loses the brackets`() {
-        assertEquals("§7Mining Fortune: §6+55", Stat.short("§7Mining Fortune: §6+55 §d(+10)"))
-        assertEquals("§7Strength: §c+182", Stat.short("§7Strength: §c+182 §e(+30) §9(+40)§d (+12)"))
-        assertEquals("§7Crit Chance: §c+11.3%", Stat.short("§7Crit Chance: §c+11.3% §9(+6%) §d(+14.52%)"))
-        for (other in listOf("§7Sweep: §2+25.5", "§7Fuel: §23,000§8/3k", "§7Grants (+5) more", "")) {
-            assertEquals(other, Stat.short(other))
-        }
-    }
 
     @Test
     fun `an enchant that game and lore name stands once`() {

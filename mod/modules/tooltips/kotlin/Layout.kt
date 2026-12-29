@@ -588,7 +588,7 @@ class Layout(
     private fun give(cell: Cell, isNamed: Boolean): Give {
         val icon = if (isNamed) null else Signs.of(cell.name)
         val text = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
-        return Give(icon, color(cell.number), text, (width(text.text) + if (icon == null) 0 else SIGN) * unit)
+        return Give(icon, Paint.first(cell.number), text, (width(text.text) + if (icon == null) 0 else SIGN) * unit)
     }
 
     /** What gives more than there is room for goes on in the next row. */
@@ -674,7 +674,7 @@ class Layout(
                 val isBeside = left(one) + LEAST_GAP * unit + parts(one) + number.width <= inner
                 val low = LOW * (unit - small)
                 var x = number.x - parts(one)
-                val start = listOfNotNull(one.icon?.let { sign(it, 0, 0, color(one.cell.number)) }, name)
+                val start = listOfNotNull(one.icon?.let { sign(it, 0, 0, Paint.first(one.cell.number)) }, name)
                 if (isBeside) {
                     val pieces = start + listOfNotNull(dots(name.x + name.width, x, 0, unit)) + one.parts.map { part ->
                         text(part, x, low, small, Size.TEXT).also { x += it.width + BESIDE * small }
@@ -727,7 +727,7 @@ class Layout(
         // Two kinds of wisdom have the same sign, so only their names tell them apart.
         val signs = cells.groupingBy { Signs.of(it.name) }.eachCount()
         val (known, others) = cells.partition { cell -> Signs.of(cell.name)?.let { signs[it] == 1 } == true }
-        val all = known.map { One(Signs.of(it.name)!!, color(it.number), Ink("§7${it.name}"), Ink(it.number)) }
+        val all = known.map { One(Signs.of(it.name)!!, Paint.first(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val cell = ((all.maxOfOrNull { width(it.number.text) } ?: 0) + SIGN + APART) * unit
         val rest = if (others.isEmpty()) null else columns(others)
         val need = minOf(frame.columns, all.size) * cell - APART * unit
@@ -775,15 +775,6 @@ class Layout(
             ?.value
             ?.replace(",", "")
             ?.toBigDecimalOrNull() ?: BigDecimal.ZERO
-
-    private fun color(coded: String) =
-        Theme
-            .paint(coded)
-            .siblings
-            .firstOrNull()
-            ?.style
-            ?.color
-            ?.let { ARGB.opaque(it.value) } ?: Theme.text
 
     private fun gems(line: Line.Gems) = if (line.isLarge) frame.gems(line.slots) else line.slots.map { null }
 

@@ -133,6 +133,16 @@ object Paint {
         return out
     }
 
+    /** The colour that [coded] starts with. */
+    fun first(coded: String) =
+        Theme
+            .paint(coded)
+            .siblings
+            .firstOrNull()
+            ?.style
+            ?.color
+            ?.let { ARGB.opaque(it.value) } ?: Theme.text
+
     /** What a card is filled with. */
     val ground get() = ARGB.opaque(Theme.panel)
 

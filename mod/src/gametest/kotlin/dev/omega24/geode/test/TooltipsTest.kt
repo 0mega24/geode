@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.TallTooltip
@@ -10,11 +11,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.TooltipDisplay
@@ -32,7 +38,10 @@ class TooltipsTest : FabricClientGameTest {
 
     /** What the last thing on the screen wrote, and where. */
     private val texts = mutableListOf<Pair<String, ScreenRectangle>>()
-    private var hasOther = false
+
+    /** The name on the card is another object when the card was made anew. */
+    private var title: Component? = null
+    private var added: String? = null
 
     /** REI makes new lines of ours, none wider than it wants. */
     private var isBroken = false
@@ -63,7 +72,10 @@ class TooltipsTest : FabricClientGameTest {
             if (it.zone == Zone.STRIP) drawn += "hud"
             texts.clear()
         }
-        Texts.seen = { text, state -> state.bounds()?.let { texts += "$text" to it } }
+        Texts.seen = { text, state ->
+            if (text is Component && TITLE.containsMatchIn(text.string)) title = text
+            state.bounds()?.let { texts += "$text" to it }
+        }
         TallTooltip.seen = {
             tip = it
             drawn += "tooltip"
@@ -72,7 +84,7 @@ class TooltipsTest : FabricClientGameTest {
         }
         // Another mod may add a line of its own; it registers after us.
         ItemTooltipCallback.EVENT.register { _, _, _, lines ->
-            if (hasOther) lines += Component.literal(OTHER)
+            added?.let { lines += Component.literal(it) }
             if (isBroken) {
                 val all = lines.flatMap { it.string.replace("your ", "your\n").lines() }
                 lines.clear()
@@ -105,6 +117,9 @@ class TooltipsTest : FabricClientGameTest {
                 val button = context.computeOnClient<ItemStack, RuntimeException> { button() }
                 fake.menu("Chest", mapOf(13 to button), 3)
                 button(context, "button-$scale")
+                again(context, fake, drill, "again-$scale")
+                // Once: with a second one the chat has another height.
+                if (scale == 3) strangers(context, fake, "strangers-$scale")
                 context.runOnClient<RuntimeException> { modules(true) }
             }
         }
@@ -132,13 +147,19 @@ class TooltipsTest : FabricClientGameTest {
         context.waitTicks(3)
         if (tip!!.offset != 0) wrong += "$name: another slot starts at ${tip!!.offset}"
         val most = tip!!.most
-        hasOther = true
+        added = OTHER
         context.waitTicks(3)
         if (tip!!.sides == null || tip!!.most <= most) wrong += "$name: the line of another mod is not on the card"
+        // Each frame has a new line of it, but it says the same.
+        val made = title
+        context.waitTicks(3)
+        if (title !== made) wrong += "$name: the line of another mod makes the card anew in every frame"
+        // It breaks; that nothing runs out is looked at in every frame.
+        added = LONG
         repeat(60) { context.input.scroll(-1.0) }
         context.waitTicks(3)
         context.takeScreenshot("tooltip-$name")
-        hasOther = false
+        added = null
         context.input.releaseAlt()
         context.setScreen { null }
         context.waitTicks(2)
@@ -151,7 +172,7 @@ class TooltipsTest : FabricClientGameTest {
         context.waitTicks(3)
         val ours = tip!!
         if (ours.sides == null) wrong += "$name: the game draws it"
-        hasOther = true
+        added = OTHER
         context.waitTicks(3)
         val other = tip!!
         if (other.sides == null || other.bottom - other.top <= ours.bottom - ours.top) {
@@ -164,11 +185,95 @@ class TooltipsTest : FabricClientGameTest {
             wrong += "$name: lines that REI broke are on the card twice, or the card is gone"
         }
         isBroken = false
-        hasOther = false
+        added = null
         context.runOnClient<RuntimeException> { Commands.run("tooltips buttons off") }
         context.waitTicks(3)
         if (tip!!.sides != null) wrong += "$name: switched off it still has our card"
         context.runOnClient<RuntimeException> { Commands.run("tooltips buttons reset") }
+        context.setScreen { null }
+        context.waitTicks(2)
+    }
+
+    /** The server sends an item again and again: only one that is another one now is another card. */
+    private fun again(context: ClientGameTestContext, fake: FakeSkyBlock, drill: ItemStack, name: String) {
+        fake.menu("Chest", mapOf(13 to drill.copy()), 3)
+        context.waitTicks(5)
+        context.hover(13)
+        context.waitTicks(3)
+        val made = title
+
+        fun stack() = context.computeOnClient<ItemStack, RuntimeException> {
+            (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[13].item
+        }
+        val before = stack()
+        fake.answer(mapOf(13 to drill.copy()))
+        context.waitTicks(3)
+        check(stack() !== before) { "$name: the item was not sent again, so this tests nothing" }
+        if (title !== made) wrong += "$name: the same item sent again makes the card anew"
+        val other = drill.copy().apply { set(DataComponents.CUSTOM_NAME, Component.literal("§9Scraped Drill")) }
+        fake.answer(mapOf(13 to other))
+        context.waitTicks(3)
+        if ("Gem" in title!!.string) wrong += "$name: the card is still that of the item before"
+
+        // A mod or the server may write a line without an end, which only the game can draw.
+        fake.answer(mapOf(13 to FakeSkyBlock.item(Items.PAPER, "PAPER", "Paper", "§7Fuel: " + "ab ".repeat(2000))))
+        context.waitTicks(3)
+        if (tip!!.sides != null) wrong += "$name: a line without an end is on a card"
+        fake.answer(mapOf(13 to drill.copy()))
+        context.waitTicks(3)
+        if (tip!!.sides == null) wrong += "$name: after a line without an end there are no cards"
+
+        // A button of the mouse can be the key.
+        context.runOnClient<RuntimeException> {
+            Commands.run("tooltips wholeKey ${InputConstants.Type.MOUSE.getOrCreate(SIDE).name}")
+        }
+        context.waitTicks(3)
+        val short = tip!!.most
+        context.input.holdMouse(SIDE)
+        context.waitTicks(3)
+        if (tip!!.most <= short) wrong += "$name: a button of the mouse does not show the whole item"
+        context.input.releaseMouse(SIDE)
+        context.waitTicks(3)
+        if (tip!!.most != short) wrong += "$name: the whole item stays when the button of the mouse is up"
+        context.runOnClient<RuntimeException> { Commands.run("tooltips wholeKey reset") }
+        context.waitTicks(3)
+        check(stack().count == 1) { "$name: the button took the item" }
+        context.setScreen { null }
+        context.waitTicks(2)
+    }
+
+    /** What is no item has nothing of the item before, also with an empty line as our cards have them. */
+    private fun strangers(context: ClientGameTestContext, fake: FakeSkyBlock, name: String) {
+        val lines = listOf("Party of a friend", "", "Click to join").map(Component::literal)
+
+        fun expectGame(what: String) {
+            this.tip = null
+            context.waitTicks(4)
+            val seen = checkNotNull(tip) { "$name: $what shows no tooltip, so this tests nothing" }
+            context.takeScreenshot("tooltip-$name-${what.replace(' ', '-')}")
+            if (seen.sides != null) wrong += "$name: $what shows the card of the item before"
+        }
+        val text = Component.literal(lines.joinToString("\n") { it.string })
+        fake.chat(
+            Component.literal("Point at this text of the chat").withStyle {
+                it.withHoverEvent(HoverEvent.ShowText(text))
+            },
+        )
+        val (scale, height) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+            it.window.guiScale to it.window.guiScaledHeight
+        }
+        context.setScreen { ChatScreen("", false) }
+        context.input.setCursorPos(40.0 * scale, (height - 44.0) * scale)
+        expectGame("the chat")
+        context.setScreen {
+            object : Screen(Component.empty()) {
+                override fun extractRenderState(graphics: GuiGraphicsExtractor, x: Int, y: Int, part: Float) {
+                    super.extractRenderState(graphics, x, y, part)
+                    graphics.setTooltipForNextFrame(font, lines.map { it.visualOrderText }, x, y)
+                }
+            }
+        }
+        expectGame("another mod")
         context.setScreen { null }
         context.waitTicks(2)
     }
@@ -256,7 +361,12 @@ class TooltipsTest : FabricClientGameTest {
     }
 
     private companion object {
+        val TITLE = Regex("^Scraped (?:Gem|Drill)")
+
+        /** The first button beside left, middle and right. */
+        const val SIDE = 4
         const val OTHER = "§9Another mod"
+        const val LONG = "§9Another mod that has much more to say about this item than there is room for on any card"
         val LORE =
             """
             §8Breaking Power 9

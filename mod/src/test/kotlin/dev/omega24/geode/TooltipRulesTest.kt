@@ -9,6 +9,7 @@ import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.game.Stat
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.tooltips.Block
+import dev.omega24.geode.module.tooltips.Boosters
 import dev.omega24.geode.module.tooltips.Choices
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Frame
@@ -91,8 +92,13 @@ class TooltipRulesTest {
         override fun toString() = if (piece is Piece.Text) "'${piece.ink.text.string}'" else piece.javaClass.simpleName
     }
 
-    /** Null when the card keeps the rule, or what is wrong. */
-    private class Rule(val id: String, val check: (Seen, Screen) -> String?) {
+    /** Null when the card keeps the rule, or what is wrong. Most are for every item, others only for those [on] it. */
+    private class Rule(
+        val id: String,
+        val on: (Item) -> Boolean = { true },
+        val check: (Seen, Screen) -> String?,
+    ) {
+        var items = 0
         var checked = 0
         val broken = linkedMapOf<String, String>()
     }
@@ -192,6 +198,33 @@ class TooltipRulesTest {
                 rows.any { it.pieces[0].x != 0 } -> "the slots do not start at the left"
                 rows.any { row -> row.pieces.distinctBy { it.width }.size > 1 } -> "boxes of different sizes"
                 else -> null
+            }
+        },
+        Rule("boosters", { hasBoosters(it) || Boosters.gives(it.id).isNotEmpty() }) { seen, _ ->
+            if (!hasBoosters(seen.item)) {
+                val gives = seen.lines.filterIsInstance<Line.Numbers>().flatMap { all -> all.cells.map { it.name } }
+                return@Rule "it gives something only $gives".takeIf {
+                    gives != listOf("On axes", "On armor", "On equipment")
+                }
+            }
+            val count = seen.lines.filterIsInstance<Line.Count>().find { Reader.plain(it.text) == "Boosters" }
+            val slots = seen.lines
+                .filterIsInstance<Line.Gems>()
+                .find { "Boosters: " in it.text }
+                ?.slots
+            when {
+                seen.view != "alt" && seen.view != "shift" -> {
+                    val numbers = count?.gives.orEmpty().map { it.number }
+                    "without what each gives: $numbers".takeIf { numbers.isEmpty() || numbers.any { '+' !in it } }
+                }
+
+                slots == null || slots.any { Boosters.item(it) == null } -> {
+                    "no slot with the item: $slots"
+                }
+
+                else -> {
+                    seen.texts.find { "ooster" in "$it" }?.let { "$it says what the slots show" }
+                }
             }
         },
         Rule("centred") { seen, _ ->
@@ -443,6 +476,8 @@ class TooltipRulesTest {
         },
     )
 
+    private fun hasBoosters(item: Item) = item.lines.any { Reader.plain(it).startsWith("Boosters: ") }
+
     private fun highest(screen: Screen) = (screen.height - STRIP - 8) * screen.scale * 75 / 100
 
     private fun see(given: Given, view: String, screen: Screen, writer: Writer, catalog: Catalog?): Seen {
@@ -483,6 +518,7 @@ class TooltipRulesTest {
     private fun check(items: List<Given>, catalog: Catalog?, what: String): Map<String, List<Pair<Double, String>>> {
         val writer = Writer(enchants) { catalog }
         val hardest = linkedMapOf<String, MutableList<Pair<Double, String>>>()
+        for (rule in rules) rule.items = items.count { rule.on(it.item) }
         for (given in items) {
             for (screen in SCREENS) {
                 for (view in VIEWS) {
@@ -492,7 +528,7 @@ class TooltipRulesTest {
                         continue
                     }
                     val seen = see(given, view, screen, writer, catalog)
-                    for (rule in rules) {
+                    for (rule in rules.filter { it.on(given.item) }) {
                         rule.checked++
                         val wrong = rule.check(seen, screen) ?: continue
                         rule.broken.putIfAbsent(given.key, "$view at scale ${screen.scale}: $wrong")
@@ -513,7 +549,9 @@ class TooltipRulesTest {
             }
         }
         for (rule in rules) {
-            println("RULE $what ${rule.id}: ${items.size} items, ${rule.checked} cards, ${rule.broken.size} broken")
+            println(
+                "RULE $what ${rule.id}: ${rule.items} items, ${rule.checked} cards, ${rule.broken.size} broken",
+            )
             rule.broken.entries
                 .take(12)
                 .forEach { println("RULE    ${it.key}: ${it.value.take(260)}") }
@@ -605,7 +643,7 @@ class TooltipRulesTest {
                 out.add(
                     rule.id,
                     JsonObject().apply {
-                        addProperty("checked", seen.size + public.size)
+                        addProperty("checked", rule.items)
                         addProperty("broken", rule.broken.size)
                     },
                 )

@@ -53,7 +53,7 @@ class Packed(val size: Size, val places: List<Pair<Int, Int>>, val end: Int)
 
 /** Pages in columns, free of any rows, around your inventory. */
 object Packing {
-    const val MARGIN = 3
+    const val MARGIN = 2
     const val BETWEEN = 3
 
     private class Column(val x: Int, val start: Int, val limit: Int) {

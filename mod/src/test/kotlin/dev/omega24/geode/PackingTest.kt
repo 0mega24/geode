@@ -72,6 +72,13 @@ class PackingTest {
         assertTrue(needed > most, "$needed of $most used in size ${next.dots}: ${screen.name(rows)}")
     }
 
+    /** The window of the user at scale 6, with everything that one can own. */
+    @Test
+    fun `twenty seven pages of five rows still have items of two pixels a dot`() {
+        val packed = assertNotNull(Packing.largest(List(27) { 5 }, 6 downTo 1, 6, screens[0].room))
+        assertEquals(2, packed.size.dots)
+    }
+
     @Test
     fun `a single page stands in the middle in full size`() {
         val packed = assertNotNull(Packing.largest(listOf(3), 6 downTo 1, 6, screens[0].room))

@@ -90,7 +90,7 @@ object Kept {
     }
 
     fun drop(stack: ItemStack, slot: Int): Boolean {
-        if (!Boards.place.inSkyBlock) return false
+        if (!Boards.mayBeSkyBlock) return false
         return try {
             Drop(stack, slot).also(dropping::send).isStopped
         } catch (e: RuntimeException) {

@@ -410,12 +410,13 @@ object View {
             }
             val new = write(block, size)
             // Parts are a list with one line for each, but boxes stand apart.
-            val isList = before == Section.PART && block.section == Section.PART && new.size == 1 &&
-                (new[0] as? Line.Words)?.part == null
+            val isPart = before == Section.PART && block.section == Section.PART
+            val isBox = isPart && (new[0] as? Line.Words)?.part != null
+            val isList = isPart && !isBox && new.size == 1
             // A small line right below a counter says what it is about.
             val isBelow = before == Section.METER && block.section in setOf(Section.TEXT, Section.OTHER)
             val isNew = before != null && before != Section.NAME && !isBelow &&
-                GROUPS.none { before in it && block.section in it }
+                (isBox || GROUPS.none { before in it && block.section in it })
             if ((block.isApart || isNew) && out.isNotEmpty() && !isList) out += Line.Gap
             out += new
             before = block.section

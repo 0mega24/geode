@@ -262,11 +262,13 @@ class TooltipRulesTest {
                 .map(Reader::plain)
                 .filter { PART.matches(it) }
             val missing = lines.count(::isNoPart)
+            val boxes = seen.texts.filter { it.piece in seen.parts }
             val texts = seen.layout.rows.filter { row -> "not installed" in row.text?.string.orEmpty() }
             when {
                 seen.parts.size != lines.size -> "${seen.parts.size} boxes for ${lines.size} parts"
                 seen.parts.any { it.side != Piece.GEM || it.x != 0 } -> "a box unlike that of a gem"
                 seen.parts.count { it.state == Piece.Slot.State.OPEN } != missing -> "not $missing empty boxes"
+                boxes.zipWithNext().any { (one, next) -> next.top - one.bottom < seen.layout.pad } -> "two boxes touch"
                 texts.size != missing -> "${texts.size} say that they are missing, not $missing"
                 else -> null
             }

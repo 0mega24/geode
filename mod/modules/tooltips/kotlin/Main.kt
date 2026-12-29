@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.TallTooltip
@@ -487,23 +488,9 @@ class Main : Module() {
 
     /** Whether [key] is down; Shift and Alt are the same on both sides. */
     private fun isDown(key: String) = when {
-        key.isEmpty() -> {
-            false
-        }
-
-        key.endsWith(".shift") -> {
-            Minecraft.getInstance().hasShiftDown()
-        }
-
-        key.endsWith(".alt") -> {
-            Minecraft.getInstance().hasAltDown()
-        }
-
-        else -> {
-            InputConstants.getKey(key).let {
-                it.type == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(it.value)
-            }
-        }
+        key.endsWith(".shift") -> Minecraft.getInstance().hasShiftDown()
+        key.endsWith(".alt") -> Minecraft.getInstance().hasAltDown()
+        else -> Incoming.isDown(key)
     }
 
     private fun keyName(key: String) = when {

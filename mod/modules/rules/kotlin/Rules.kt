@@ -4,15 +4,12 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.omega24.geode.core.log
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.game.Weight
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
-import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.getLastModifiedTime
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 enum class Action(val weight: Weight = Weight.OFF) {
     HIDE,
@@ -66,7 +63,8 @@ class Rule(val find: String, val action: Action, val text: String = "", val wher
 }
 
 /** The rules and their file. The first one that fits a message counts. */
-class Rules(private val file: Path) {
+class Rules(private val path: Path) {
+    private val file = OwnFile(path)
     var all = emptyList<Rule>()
         private set
     private var read: FileTime? = null
@@ -75,22 +73,20 @@ class Rules(private val file: Path) {
         refresh()
     }
 
-    /** Reads the file when it is new. A broken file is reported, and the old rules stay. */
+    /** Reads the file when it is new. With a broken file the old rules stay. */
     fun refresh() {
-        if (!file.exists()) return
-        val time = file.getLastModifiedTime()
+        if (!path.exists()) return
+        val time = path.getLastModifiedTime()
         if (time == read) return
         read = time
-        try {
-            all = JsonParser.parseString(file.readText()).asJsonArray.map {
-                val json = it.asJsonObject
+        all = file.read(::parse) ?: return
+    }
 
-                fun text(name: String) = json.get(name)?.asString.orEmpty()
-                Rule(text("find"), Action.valueOf(text("do").uppercase()), text("text"), text("where"))
-            }
-        } catch (e: RuntimeException) {
-            log.error("{} does not fit; the old chat rules stay", file, e)
-        }
+    private fun parse(text: String) = JsonParser.parseString(text).asJsonArray.map {
+        val json = it.asJsonObject
+
+        fun text(name: String) = json.get(name)?.asString.orEmpty()
+        Rule(text("find"), Action.valueOf(text("do").uppercase()), text("text"), text("where"))
     }
 
     fun report() =
@@ -130,9 +126,8 @@ class Rules(private val file: Path) {
                 },
             )
         }
-        file.parent.createDirectories()
-        file.writeText(GSON.toJson(json) + "\n")
-        read = file.getLastModifiedTime()
+        file.write(GSON.toJson(json) + "\n")
+        read = path.getLastModifiedTime()
     }
 
     private companion object {

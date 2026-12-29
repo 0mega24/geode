@@ -6,18 +6,14 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlin.reflect.KProperty
 
 /**
  * All settings, in one file. A setting has one owner and one name; making the same one twice is an error.
  * The file holds only what differs from the default, and saving it in an editor changes the running game.
  */
-class Settings(private val file: Path) {
+class Settings(path: Path) {
+    private val file = OwnFile(path)
     private var values = JsonObject()
     private val known = LinkedHashMap<String, Setting<*>>()
 
@@ -25,15 +21,9 @@ class Settings(private val file: Path) {
         load()
     }
 
-    /** Reads the file again. A broken file is reported and changes nothing. */
+    /** Reads the file again. A broken file changes nothing. */
     fun load() {
-        if (!file.exists()) return
-        try {
-            values = JsonParser.parseString(file.readText()).asJsonObject
-        } catch (e: RuntimeException) {
-            log.error("{} is not valid JSON; the old settings stay", file, e)
-            return
-        }
+        values = file.read { JsonParser.parseString(it).asJsonObject } ?: return
         known.values.toList().forEach { it.reload() }
     }
 
@@ -83,10 +73,7 @@ class Settings(private val file: Path) {
     private fun save() {
         val sorted =
             JsonObject().also { out -> values.entrySet().sortedBy { it.key }.forEach { out.add(it.key, it.value) } }
-        file.parent.createDirectories()
-        val part = file.resolveSibling("${file.fileName}.part")
-        part.writeText(GSON.toJson(sorted) + "\n")
-        part.moveTo(file, overwrite = true)
+        file.write(GSON.toJson(sorted) + "\n")
     }
 
     private companion object {

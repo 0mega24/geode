@@ -408,9 +408,16 @@ class Main : Module() {
                 last = null
                 return@listen
             }
-            val read = last?.takeIf { it.stack === tip.stack }
-                ?: (if (isButton) Read(tip.stack, Item(emptyList(), CompoundTag()), isButton = true) else read(tip))
-                    .also { last = it }
+            // Our patterns can not take a line without an end.
+            if (last?.from != tip.lines && tip.lines.any { it.string.length > LONGEST }) {
+                last = null
+                return@listen
+            }
+            // The server sends it again and again.
+            val read =
+                last?.takeIf { it.stack === tip.stack || ItemStack.isSameItemSameComponents(it.stack, tip.stack) }
+                    ?: (if (isButton) Read(tip.stack, Item(emptyList(), CompoundTag()), isButton = true) else read(tip))
+                        .also { last = it }
             val window = Minecraft.getInstance().window
             val state = State(
                 // No key changes a button.

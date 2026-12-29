@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 
@@ -46,22 +47,24 @@ class Look(
 
             fun put(name: String, value: String) = new.add("tooltips.$name", JsonPrimitive(value))
 
-            fun take(name: String) = new.remove("tooltips.$name")?.asString
-            val size = new["tooltips.size"]?.asString
+            fun text(value: JsonElement?) = value?.takeIf { it.isJsonPrimitive }?.asString
+
+            fun take(name: String) = text(new.remove("tooltips.$name"))
+            val size = text(new["tooltips.size"])
             if (size != null && !size.endsWith("%") && size != DESIGN) put("size", "$size%")
-            if (new["tooltips.layout"]?.asString == "game") put("layout", "list")
-            when (new["tooltips.scroll"]?.asString) {
+            if (text(new["tooltips.layout"]) == "game") put("layout", "list")
+            when (text(new["tooltips.scroll"])) {
                 "true" -> new.remove("tooltips.scroll")
                 "false" -> put("scroll", "off")
             }
             for ((old, name) in listOf("menu.shift" to "tooltips.wornSet", "menu.where" to "tooltips.where")) {
-                new.remove(old)?.let { new.add(name, it) }
+                new.remove(old)?.takeIf { it.isJsonPrimitive }?.let { new.add(name, it) }
             }
             // A switch became two.
             for ((old, names) in SPLIT) {
                 if (take(old) == "false") names.forEach { new.add("tooltips.$it", JsonPrimitive(false)) }
             }
-            when (new["tooltips.date"]?.asString) {
+            when (text(new["tooltips.date"])) {
                 "true" -> new.remove("tooltips.date")
                 "false" -> put("date", When.NEVER.title)
             }

@@ -24,6 +24,14 @@ class TooltipLookTest {
             """{"tooltips.wornSet":false,"tooltips.where":false}""",
             carry("""{"menu.shift":false,"menu.where":false}"""),
         )
+        // What is no value costs only itself.
+        for (broken in listOf("{}", "[70]", "null")) {
+            assertNull(carry("""{"tooltips.size":$broken}"""), broken)
+            assertEquals(
+                """{"tooltips.size":$broken,"tooltips.scroll":"off"}""",
+                carry("""{"tooltips.size":$broken,"tooltips.scroll":false,"menu.where":$broken}"""),
+            )
+        }
         // The second start finds nothing to do.
         for (done in listOf("""{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""", "{}")) {
             assertNull(carry(done), done)

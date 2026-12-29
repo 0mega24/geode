@@ -1,17 +1,34 @@
 package dev.omega24.geode.mixin.rei;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.engine.Joined;
+import dev.omega24.geode.engine.Ports.ListPart;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
+import me.shedaniel.rei.impl.common.entry.type.collapsed.CollapsedStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** The ground of items that belong together. */
+/** The ground of items that belong together: a slot for a closed group, one shape for all of an open one. */
 @Mixin(value = EntryListStackEntry.class, remap = false)
-abstract class GroupMixin {
-    @ModifyArg(method = "drawBackground", at = @At(value = "INVOKE", target = "Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;fillGradient(IIIIII)V"), index = 4)
-    private int geode$color4(int color) { return Boot.ports.listColor(color); }
+abstract class GroupMixin implements Joined {
+    @Shadow private CollapsedStack collapsedStack;
+    @Unique private int geode$joins;
 
-    @ModifyArg(method = "drawBackground", at = @At(value = "INVOKE", target = "Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;fillGradient(IIIIII)V"), index = 5)
-    private int geode$color5(int color) { return Boot.ports.listColor(color); }
+    @Override public void geode$joins(int joins) { geode$joins = joins; }
+
+    @WrapOperation(method = "drawBackground", at = @At(value = "INVOKE", target = "Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;fillGradient(IIIIII)V"))
+    private void geode$ground(GuiGraphics graphics, int x, int y, int right, int bottom, int from, int to, Operation<Void> draw) {
+        if (!Boot.ports.listIsOurs()) {
+            draw.call(graphics, x, y, right, bottom, from, to);
+        } else if (collapsedStack.isExpanded()) {
+            Boot.ports.listGroup(graphics, x, y, right - x, geode$joins);
+        } else {
+            Boot.ports.listDraws(graphics, ListPart.SLOT, x + 1, y + 1, 16, 16, false);
+        }
+    }
 }

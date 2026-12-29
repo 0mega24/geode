@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goals
@@ -168,7 +169,12 @@ class RecipesTest : FabricClientGameTest {
         check(off(color(x + 17, y + 9), color(x + 18, y + 9)) < 8) { "there is a gap between two items of a group" }
         turn()
         context.runOnClient<RuntimeException> {
-            Commands.run("rei")
+            // The button "Open" at "Recipes and crafting" in our settings.
+            val open = Modules
+                .all()
+                .first { info -> info.module.id == "recipes" }
+                .module.screen!!
+            it.gui.setScreen(open(null))
             check("Config" in "${it.gui.screen()?.javaClass?.simpleName}") { "no settings of REI: ${it.gui.screen()}" }
         }
         context.setScreen { null }

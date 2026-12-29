@@ -103,6 +103,8 @@ class StyleTest : FabricClientGameTest {
     /** Behind you stands the world as without a menu: the corners of the box, where the player does not reach. */
     private fun clear(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
         fun compare(name: String, x: Int, y: Int, width: Int, height: Int) {
+            // A tooltip would lie over it.
+            context.input.setCursorPos(5.0, 5.0)
             context.waitTicks(5)
             val (left, top) = corner(context)
             val menu = ImageIO.read(context.takeScreenshot("clear-$name-$scale").toFile())

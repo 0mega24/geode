@@ -34,6 +34,6 @@ abstract class TabMixin {
             int width, int height, int fullWidth, int fullHeight, int color) {
         boolean isFirst = geode$isFirst;
         geode$isFirst = false;
-        return !Boot.ports.listDraws(graphics, ListPart.TAB, x, y, isFirst ? width : 0, isFirst ? height : 0, selected, 0);
+        return !Boot.ports.listDraws(graphics, ListPart.TAB, x, y, isFirst ? width : 0, isFirst ? height : 0, selected);
     }
 }

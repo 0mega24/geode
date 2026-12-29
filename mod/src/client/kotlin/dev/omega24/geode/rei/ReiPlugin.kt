@@ -14,6 +14,7 @@ import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.api.client.REIRuntime
+import me.shedaniel.rei.api.client.config.ConfigManager
 import me.shedaniel.rei.api.client.config.ConfigObject
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
@@ -52,6 +53,7 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
 
     init {
         SkyItems.showRecipe = { ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(it)).open() }
+        SkyItems.listSettings = { ConfigManager.getInstance().getConfigScreen(it) }
         SkyItems.listed = {
             val screen = Minecraft.getInstance().gui.screen()
             // While you type in REI's search box the keys are letters.

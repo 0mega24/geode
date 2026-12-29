@@ -94,7 +94,7 @@ class Main : Module() {
             again,
         )
         val rarity by setting("rarity", "Rarity shown as", Look.DESIGN, part(Look.RARITY), again)
-        val shines by switch("shines", "Mythic and higher shine", changed = again)
+        val shines by switch("shines", "Mythic and up shine", changed = again)
         val nameSize by setting("nameSize", "Size of the name", Look.DESIGN, percents, again)
         val size by setting("size", "Size of stats and titles", Look.DESIGN, percents, again)
         val textSize by setting("textSize", "Size of descriptions", Look.DESIGN, percents, again)
@@ -106,28 +106,28 @@ class Main : Module() {
         group("Keys")
         val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key, again)
         val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
-        val hint by switch("hint", "Name the keys at the bottom", false, changed = again)
-        val wornSet by switch("wornSet", "Full set tooltip with Shift")
-        val where by switch("where", "Where you have more of an item")
+        val hint by switch("hint", "Name the keys", false, changed = again)
+        val wornSet by switch("wornSet", "Full set with Shift")
+        val where by switch("where", "Where you have more")
 
         group("Order")
         val places = Kind.Order(Area.ORDER.associate { it.id to it.title })
-        val order by setting("order", "Without a key and with Shift", places.items.keys.toList(), places, again)
+        val order by setting("order", "Without Alt", places.items.keys.toList(), places, again)
         val altOrder by setting("altOrder", "With Alt", places.items.keys.toList(), places, again)
 
         group("Head")
         val hasItem by switch("picture", "Picture of the item", changed = again)
         val itemSize by setting("pictureSize", "Size of the picture", 100, Kind.Number(50..200, 25, "%"), again)
         val stars by switch("stars", "Stars", changed = again)
-        val dyeColors by switch("dyeColors", "Name of a dye in its colours", changed = again)
-        val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
+        val dyeColors by switch("dyeColors", "Dye in its colours", changed = again)
+        val petLevel by switch("petLevel", "Real level of a pet", changed = again)
         shows(Area.LOOK, Area.NOTE)
         val line by setting("line", "Line under the head", Look.LINE.first(), Kind.Choice(Look.LINE), again)
         shows(Area.TIER)
 
         group("Stats")
         shows(Area.STATS)
-        val layout by setting("layout", "Style without a key", Look.DESIGN, part(Look.STATS), again)
+        val layout by setting("layout", "Style without Alt", Look.DESIGN, part(Look.STATS), again)
         val altLayout by setting("altLayout", "Style with Alt", Way.ALT.stats, Kind.Choice(Look.STATS), again)
         val brackets by setting("brackets", "Values in brackets", Look.NAMED, Kind.Choice(Look.BRACKETS), again)
         val gaps by switch("dots", "Dots in gaps", changed = again)
@@ -144,21 +144,21 @@ class Main : Module() {
         shows(Area.BOOSTERS, Area.GEMS)
         val boosterStyle by setting(
             "boosterStyle",
-            "Boosters without a key",
+            "Boosters without Alt",
             Look.NUMBERS,
             Kind.Choice(listOf(Look.NUMBERS, "slots")),
             again,
         )
-        val shortItems by switch("shortItems", "As items without a key", false, changed = again)
-        val altItems by switch("altItems", "As items with Alt", changed = again)
+        val shortItems by switch("shortItems", "Items without Alt", false, changed = again)
+        val altItems by switch("altItems", "Items with Alt", changed = again)
         val locked by switch("locked", "Locked slots", changed = again)
-        val open by switch("open", "Empty slots stand out", changed = again)
-        val gemStats by switch("gemStats", "What a gem or a booster gives", changed = again)
+        val open by switch("open", "Mark empty slots", changed = again)
+        val gemStats by switch("gemStats", "What a gem gives", changed = again)
 
         group("Enchants")
         shows(Area.ENCHANTS)
-        val enchantTexts by switch("enchantTexts", "What each does without a key", false, changed = again)
-        val altEnchantTexts by switch("altEnchantTexts", "What each does with Alt", changed = again)
+        val enchantTexts by switch("enchantTexts", "Texts without Alt", false, changed = again)
+        val altEnchantTexts by switch("altEnchantTexts", "Texts with Alt", changed = again)
         val enchantSize by setting(
             "enchantSize",
             "Size of enchants",
@@ -166,31 +166,31 @@ class Main : Module() {
             part(listOf("auto") + percents.choices.drop(1)),
             again,
         )
-        val colors by switch("colors", "Colour enchants by level", changed = again)
-        val chroma by switch("chroma", "Maxed enchants in all colours", changed = again)
+        val colors by switch("colors", "Colour by level", changed = again)
+        val chroma by switch("chroma", "Rainbow at the top", changed = again)
 
         group("Texts")
         shows(Area.TEXT, Area.NEEDS, Area.CLICKS, Area.LIMIT, Area.COST)
-        val signs by switch("signs", "Signs of stats in texts", changed = again)
-        val told by switch("told", "Years and sources stand out", changed = again)
+        val signs by switch("signs", "Signs of stats", changed = again)
+        val told by switch("told", "Mark year and source", changed = again)
 
         group("Installed parts")
         shows(Area.PARTS)
-        val partTexts by switch("partTexts", "In full without a key", false, changed = again)
-        val partItems by switch("partItems", "In boxes with their pictures", changed = again)
+        val partTexts by switch("partTexts", "In full without Alt", false, changed = again)
+        val partItems by switch("partItems", "Boxes with pictures", changed = again)
         shows(Area.HELP)
 
         group("Counters and levels")
         shows(Area.COUNTERS)
         val bars by switch("bars", "Bars", changed = again)
-        val gives by switch("gives", "What a counter gives", changed = again)
-        val quality by switch("quality", "Quality of dungeon items", changed = again)
+        val gives by switch("gives", "What it gives", changed = again)
+        val quality by switch("quality", "Dungeon quality", changed = again)
         val color by switch("color", "Dye colour with Alt", changed = again)
         val id by switch("id", "SkyBlock id", false, changed = again)
 
         group("Abilities and bonuses")
         shows(Area.ABILITIES)
-        val abilityTexts by switch("abilityTexts", "What an ability does without a key", changed = again)
+        val abilityTexts by switch("abilityTexts", "Ability texts always", changed = again)
         val costs by setting(
             "costs",
             "Cost and cooldown",
@@ -200,17 +200,17 @@ class Main : Module() {
         )
         val click by setting("click", "How you use it", When.ALT.title, Kind.Choice(When.TITLES), again)
         shows(Area.BONUSES)
-        val bonusTexts by switch("bonusTexts", "What a bonus does without a key", changed = again)
+        val bonusTexts by switch("bonusTexts", "Bonus texts always", changed = again)
 
         group("What you can do, with Shift")
         val missing by switch("missingEnchants", "Missing enchants", changed = again)
         val growing by switch("growing", "Enchant progress", changed = again)
-        val boosters by switch("missingBoosters", "Missing and better boosters", changed = again)
-        val museum by switch("museum", "Missing in the museum", false, changed = again)
+        val boosters by switch("missingBoosters", "Missing boosters", changed = again)
+        val museum by switch("museum", "Not in the museum", false, changed = again)
 
         group("Foot")
         shows(Area.REFORGE, Area.SOULBOUND, Area.FOOT)
-        val calm by switch("calm", "Rarity small without a key", changed = again)
+        val calm by switch("calm", "Small without Alt", changed = again)
         shows(Area.DATE)
         MenuTips.own(this, { !wornSet || isDown(adviceKey) }, { where })
         val given = Museum()

@@ -21,6 +21,7 @@ class TooltipOptionsTest : FabricClientGameTest {
         ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
             window(context, 2576, 1440, 6)
             val item = context.computeOnClient<RealItem, RuntimeException> { realItems().getValue("drill") }
 
@@ -42,12 +43,9 @@ class TooltipOptionsTest : FabricClientGameTest {
 
             open(context)
             context.shot("options-page")
-            context.input.setCursorPos(2100.0, 1000.0)
-            for (part in 1..5) {
-                context.input.scroll(-8.0)
-                context.waitTicks(2)
-                context.shot("options-section-$part")
-            }
+            context.input.typeChars("gems")
+            context.waitTicks(2)
+            context.shot("options-section")
 
             open(context)
             drag(context, "options-order")

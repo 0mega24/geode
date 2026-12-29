@@ -5,7 +5,7 @@ package dev.omega24.geode.module.tooltips
  * writes them. Each stands for one or more [sections].
  */
 enum class Area(val title: String, val sections: Set<Section>, val start: When = When.ALWAYS) {
-    NOTE("Note that you can reclaim it", setOf(Section.NOTE)),
+    NOTE("That you can reclaim it", setOf(Section.NOTE)),
     LOOK("Name of the skin or dye", setOf(Section.LOOK)),
     TIER("Kind and tier", setOf(Section.TIER), When.ALT),
     STATS("Stats", setOf(Section.STATS)),

@@ -8,10 +8,12 @@ import dev.omega24.geode.hud.Zone
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.item.enchantment.Enchantments
 
 /** Each line of the longest item can be read in each kind of menu, and the HUD lies below the tooltip. */
@@ -136,6 +138,11 @@ class TooltipsTest : FabricClientGameTest {
         }
         val all = game.level!!.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
         stack.enchant(all.getOrThrow(Enchantments.EFFICIENCY), 5)
+        // Hypixel hides this and more, but not the enchantments.
+        stack.set(
+            DataComponents.TOOLTIP_DISPLAY,
+            TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true),
+        )
         return stack
     }
 

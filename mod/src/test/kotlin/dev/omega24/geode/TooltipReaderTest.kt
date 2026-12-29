@@ -294,6 +294,8 @@ class TooltipReaderTest {
         assertEquals(listOf("OPEN", "OPEN"), states("axe-slots"))
         // The item data writes a colour only where it changes.
         assertEquals(listOf("LOCKED", "LOCKED"), states("hyperion"))
+        // In the large box of Alt its sign is large too.
+        assertEquals(listOf(1, 2), listOf(Piece.SLOT, Piece.GEM).map { Piece.Slot("§8[§8…]", null, 0, 0, 1, it).grown })
     }
 
     @Test

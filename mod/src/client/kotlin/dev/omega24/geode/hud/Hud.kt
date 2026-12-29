@@ -76,7 +76,11 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
 
     /** Whether "text only" makes sense for this part. */
     open val hasCard get() = false
-    val card: Boolean get() = layout.card?.value != false
+    val card: Boolean get() = layout.card?.value != false && (isPlaced || !inStrip)
+
+    /** Whether it stands where you put it. A part of the strip has the ground of that until then. */
+    var isPlaced = false
+        internal set
 
     /** Whether the part stays while a menu with items is open, as long as you did not choose. */
     open val inMenus get() = true
@@ -499,6 +503,7 @@ object Hud {
         for (entry in placed) {
             Perf.run(entry.scope, Cost.FRAME) {
                 val part = entry.part
+                part.isPlaced = true
                 val scale = part.layout.scale(canvas.guiScale)
                 entry.look(part.layout.isHere, scale)
                 val width = maxOf(entry.mostWidth, if (entry.isSample) entry.width else 0)
@@ -660,6 +665,8 @@ object Hud {
         inMenu: Boolean,
         covered: Boolean,
     ) {
+        // A menu has all parts in their columns, also those that you placed.
+        entries.forEach { it.part.isPlaced = false }
         val width = canvas.graphics.guiWidth()
         val screenBottom = canvas.graphics.guiHeight()
         val hasStrip = Zone.STRIP in parts

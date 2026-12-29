@@ -206,14 +206,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
         val parts = parts.sortedBy { it.title }
         val width = (WIDTH - 2 * PAD - 4) / 3
+        // With all modules on there are many, and below them is a line of text.
+        val step = minOf(16, (HEIGHT - 32 - 28) / ((parts.size + 2) / 3).coerceAtLeast(1))
         parts.forEachIndexed { i, part ->
             val isHidden = part.layout.hidden.value == Layout.NOWHERE
             button(
                 if (isHidden) "§8${part.title}" else part.title,
                 panelX + PAD + i % 3 * (width + 2),
-                top + 28 + i / 3 * 16,
+                top + 28 + i / 3 * step,
                 width,
-                14,
+                step - 2,
             ) {
                 chosen = part
                 note = null
@@ -242,7 +244,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
         fun pick(setting: Setting<*>, text: String, value: String) =
             Triple(text, setting.shown == value, { change { setting.set(value) } })
-        layout.card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
+        // In the strip it has the ground of that.
+        val card = layout.card?.takeIf { layout.free != null || !part.inStrip }
+        card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
         layout.size.let {
             row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))
         }

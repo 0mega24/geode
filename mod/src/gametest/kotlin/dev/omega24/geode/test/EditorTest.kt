@@ -1,22 +1,30 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
+import dev.omega24.geode.game.Alerts
+import dev.omega24.geode.game.Session
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.math.abs
 
 /** Parts are put anywhere and back, through a restart and in a small window; the tool shows its fuel and its wait. */
 class EditorTest : FabricClientGameTest {
@@ -71,6 +79,9 @@ class EditorTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
             edits(context, fake, 6)
             context.runOnClient<RuntimeException> { cards.forEach { Modules.set(it, true) } }
+            context.input.resizeWindow(1920, 1056)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+            everyPart(context, fake)
             Fits.checkScreens()
         }
     }
@@ -214,6 +225,171 @@ class EditorTest : FabricClientGameTest {
         println("COST $scale moved %.3f ms, not moved %.3f ms".format(moved, millis(context)))
     }
 
+    /** All parts of all modules at once, each at a place of its own. */
+    private fun everyPart(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        val scale = 3
+
+        fun run(line: String) = context.runOnClient<RuntimeException> {
+            val answer = Commands.run(line)
+            check(!answer.startsWith("§c")) { "$line: $answer" }
+        }
+        val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
+        setup.forEach(::run)
+        val equipment = listOf(Items.GOLD_NUGGET, Items.LEATHER, Items.STRING, Items.FEATHER)
+        fake.menu("(1/3) Loadouts", listOf(10, 19, 28, 37).zip(equipment.map(::ItemStack)).toMap())
+        context.waitTicks(5)
+        fake.closeMenu()
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bCrystal Hollows",
+            "",
+            "§e§lPet:",
+            " §7[Lvl 100] §6Bal",
+            " §b§lMAX LEVEL",
+            "",
+            "§e§lEvent: §9Year of the Seal",
+            " Ends In: §e2d",
+        )
+        fake.level(34, 0.6f)
+        fake.boss(Component.literal("§fObjective: §eTalk to Gulliver"))
+        fake.give(8, FakeSkyBlock.item(Items.ARROW, "ARROW", "§fArrow", "§7Remaining: 120"))
+        context.runOnClient<RuntimeException> {
+            val now = System.currentTimeMillis()
+            Session.coins.add("Coins", 30_000.0, now)
+            Session.coins.add("Coins", 0.0, now + 50_000)
+        }
+        context.setScreen { HudEditor(null) }
+        var gems = 1
+        // What comes and goes is there again for each part.
+        val feed = {
+            fake.give(9, ItemStack(Items.EMERALD, gems++))
+            fake.actionBar(FULL_BAR)
+            context.runOnClient<RuntimeException> {
+                Alerts.raise("§eA big one", Weight.BIG)
+                Alerts.raise("§eA small one", Weight.SMALL)
+            }
+            context.waitTicks(4)
+        }
+        feed()
+        context.shot("parts-all")
+        val names = context.computeOnClient<List<String>, RuntimeException> { Hud.movable.map { it.name } }
+        val empty = mutableSetOf<String>()
+        context.input.holdAlt()
+        for (name in names) {
+            feed()
+            choose(context, name, scale)
+            if (!context.computeOnClient<Boolean, RuntimeException> { part(name).visible }) empty += name
+            val to = context.computeOnClient<ScreenRectangle, RuntimeException> { free(it, name) }
+            drag(context, name, scale, to.left(), to.top())
+            val now = context.computeOnClient<ScreenRectangle?, RuntimeException> { Hud.taken[part(name)] }
+            // The numbers of this line get more digits while it is dragged.
+            val slack = if (name == "info") 8 else 0
+            check(now != null && abs(now.left() - to.left()) <= slack && now.top() == to.top()) {
+                "$name was dropped at $to and is at $now"
+            }
+        }
+        context.input.releaseAlt()
+        println("PARTS ${names.size}: $names, only a frame: $empty")
+        // No test has music or a list of favourite items.
+        check(empty.all { it == "music" || it == "sacks" }) { "never seen: $empty" }
+        feed()
+        context.shot("parts-moved")
+        stands(context, names)
+        val texts =
+            context.computeOnClient<List<String>, RuntimeException> { names.map { part(it).layout.place.value } }
+        context.setScreen { null }
+        fromFile(context)
+        context.setScreen { HudEditor(null) }
+        feed()
+        context.shot("parts-restart")
+        same(
+            context.computeOnClient<List<String>, RuntimeException> { names.map { part(it).layout.place.value } },
+            texts,
+        ) { "after a restart" }
+        stands(context, names)
+        context.input.moveCursor(1.0, 0.0)
+        press(context, "Reset all", scale)
+        check(context.computeOnClient<Boolean, RuntimeException> { Hud.movable.all { it.layout.free == null } }) {
+            "Reset all left a part"
+        }
+        buttons(context, scale, feed)
+        context.setScreen { null }
+        fake.noBoss()
+        listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    /** Up and Down in a column, Snap, and Reset of one part. */
+    private fun buttons(context: ClientGameTestContext, scale: Int, feed: () -> Unit) {
+        fun row() = context.computeOnClient<List<String>, RuntimeException> {
+            Hud.drawn.entries
+                .filter { it.key.zone == Zone.NOTES }
+                .sortedBy { it.value.top() }
+                .map { it.key.name }
+        }
+        feed()
+        choose(context, "rates", scale)
+        press(context, "Place", scale)
+        val before = row()
+        val at = before.indexOf("rates")
+        check(at > 0) { "nothing is above the rates: $before" }
+        press(context, "Up", scale)
+        val up = before.toMutableList().apply { add(at - 1, removeAt(at)) }
+        same(row().filter { it in up }, up.filter { it in row() }) { "Up" }
+        press(context, "Down", scale)
+        same(row().filter { it in before }, before.filter { it in row() }) { "Down" }
+
+        val usual = place(context, "scoreboard")
+        val middle = context.computeOnClient<Int, RuntimeException> {
+            val area = Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
+            area.left() + (area.width() - usual.width()) / 2
+        }
+        press(context, "Back", scale)
+        press(context, "Snap: on", scale)
+        choose(context, "scoreboard", scale)
+        drag(context, "scoreboard", scale, middle + 2, 120)
+        same(place(context, "scoreboard").left(), middle + 2) { "Snap is off" }
+        press(context, "Back", scale)
+        press(context, "Snap: off", scale)
+        choose(context, "scoreboard", scale)
+        drag(context, "scoreboard", scale, middle + 1, 120)
+        same(place(context, "scoreboard").left(), middle) { "Snap is on" }
+        val order = context.computeOnClient<Int, RuntimeException> { part("rates").layout.row.value }
+        press(context, "Reset", scale)
+        same(place(context, "scoreboard"), usual) { "Reset of one part" }
+        same(context.computeOnClient<Int, RuntimeException> { part("rates").layout.row.value }, order) {
+            "Reset of one part changed another one"
+        }
+        press(context, "Back", scale)
+        press(context, "Reset all", scale)
+    }
+
+    /** The first room for [name] that is not where it is now, away from all others. */
+    private fun free(game: Minecraft, name: String): ScreenRectangle {
+        val area = Hud.area(game.window.guiScaledWidth, game.window.guiScaledHeight)
+        val now = Hud.drawn.getValue(part(name))
+        val others = Hud.taken.values + now
+        for (y in area.top()..area.bottom() - now.height() step 4) {
+            for (x in area.left()..area.right() - now.width() step 4) {
+                val wide = ScreenRectangle(x - 5, y - 5, now.width() + 10, now.height() + 10)
+                if (others.none(wide::overlaps)) return at(now, x, y)
+            }
+        }
+        error("no room for $name")
+    }
+
+    /** Each of [names] is where its own text says, so none had to go out of the way. */
+    private fun stands(context: ClientGameTestContext, names: List<String>) {
+        apart(context, "every part")
+        context.runOnClient<RuntimeException> {
+            val area = Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
+            for (name in names) {
+                val rect = Hud.taken[part(name)] ?: error("$name has no room")
+                val wanted = part(name).layout.free!!.on(area, rect.width(), rect.height())
+                check(rect == wanted) { "$name is at $rect and not $wanted" }
+            }
+        }
+    }
+
     /** What Geode takes of a usual frame. */
     private fun millis(context: ClientGameTestContext): Double {
         context.runOnClient<RuntimeException> { Perf.restart() }
@@ -246,7 +422,9 @@ class EditorTest : FabricClientGameTest {
         }
 
     private fun place(context: ClientGameTestContext, name: String) =
-        checkNotNull(places(context)[name]) { "$name cannot be seen" }
+        checkNotNull(context.computeOnClient<ScreenRectangle?, RuntimeException> { Hud.drawn[part(name)] }) {
+            "$name cannot be seen"
+        }
 
     private fun at(rect: ScreenRectangle, x: Int, y: Int) = ScreenRectangle(x, y, rect.width(), rect.height())
 
@@ -333,6 +511,8 @@ class EditorTest : FabricClientGameTest {
     private companion object {
         val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
         const val ACTION_BAR = "§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana"
+        const val FULL_BAR = "§61,900/1,700\uE010     §3+79 Mining (125,894,538/0)     §a336\uE008     " +
+            "§b312/848\uE003     §4111/130\uE028     §9Pressure: \uE01B40%"
         val STAYING = setOf("scoreboard", "bars", "grid", "strip")
     }
 }

@@ -161,7 +161,8 @@ class StorageTest : FabricClientGameTest {
         context.click(9)
         context.point(9 + free[0])
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.waitTicks(2)
+        // A slot counts once the mouse has moved in it.
+        context.point(9 + free[0], 3)
         context.point(9 + free[1])
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
@@ -270,8 +271,8 @@ class StorageTest : FabricClientGameTest {
     }
 
     /** Two pixels into the slot: the slots of a page may be only five wide. */
-    private fun ClientGameTestContext.point(index: Int) {
-        val (x, y) = on { slot(index).let { it.x + 2 to it.y + 2 } }
+    private fun ClientGameTestContext.point(index: Int, by: Int = 2) {
+        val (x, y) = on { slot(index).let { it.x + by to it.y + by } }
         at(x, y)
     }
 

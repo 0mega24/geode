@@ -72,7 +72,7 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
  * All pages of your storage at once, as large as it takes to have them all in sight. Your own items stand below them
  * in the middle, and the search is on the line at the bottom.
  * [live] is the page that the server has open; its slots are left to the menu, right where the page stands.
- * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [holds] tells whether an item is on
+ * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [held] is the item on
  * the mouse.
  */
 class Board(
@@ -81,7 +81,7 @@ class Board(
     private val screen: Screen,
     private val live: Pair<Shelf.Kind, Int>?,
     private val usual: (() -> Unit)?,
-    private val holds: () -> Boolean,
+    private val held: () -> ItemStack,
 ) : Clickable by clicks {
     /** Equal for two stacks that go into one slot. */
     private class Same(val stack: ItemStack) {
@@ -376,6 +376,11 @@ class Board(
         if (away.isNotEmpty()) away(away)
         if (away.isEmpty() || isOnTop) tabs() else tabs = emptyList()
         buttons()
+        // The game draws it below this line, and it would look as if it were gone.
+        val held = held()
+        if (mouseY < line - 8 || held.isEmpty) return
+        graphics.item(held, mouseX - 8, mouseY - 8)
+        graphics.itemDecorations(font, held, mouseX - 8, mouseY - 8)
     }
 
     private fun Canvas.field() {
@@ -704,7 +709,7 @@ class Board(
             return true
         }
         if (!clicks.has(x, y)) return false
-        if (!holds()) return clicks.click(x, y)
+        if (held().isEmpty) return clicks.click(x, y)
         saysUntil = Util.getMillis() + SAYS_MS
         return true
     }

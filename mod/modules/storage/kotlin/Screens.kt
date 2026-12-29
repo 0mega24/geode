@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.ItemStack
 
 /**
  * A storage menu of Hypixel, drawn as the board. The slots are the real ones and only stand elsewhere, so clicks,
@@ -37,7 +38,7 @@ class StorageMenu(
     OwnSlots,
     HasBoard,
     CoversHud {
-    override val board = Board(view, clicks, this, live, ::usual) { !menu.carried.isEmpty }
+    override val board = Board(view, clicks, this, live, ::usual) { menu.carried }
     private val places = Menus.places(menu, inventory)
     private val pageSize = menu.container.containerSize
 
@@ -149,7 +150,7 @@ class StorageScreen(private val view: View) :
     CanvasScreen("Storage"),
     HasBoard,
     CoversHud {
-    override val board = Board(view, clicks, this, null, null) { false }
+    override val board = Board(view, clicks, this, null, null) { ItemStack.EMPTY }
 
     override fun init() {
         val box = addWidget(board.open())

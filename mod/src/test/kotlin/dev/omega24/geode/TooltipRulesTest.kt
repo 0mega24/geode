@@ -712,8 +712,8 @@ class TooltipRulesTest {
                 .orElse(CompoundTag()),
         )
 
-    @Test
-    fun `every rule holds for the items of the pictures`() {
+    /** The part of the item data that is in the repo. */
+    private fun catalog(): Catalog {
         val zip = folder.resolve("neu.zip")
         val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject
         ZipOutputStream(zip.outputStream()).use { out ->
@@ -722,7 +722,22 @@ class TooltipRulesTest {
                 out.write(json.toString().toByteArray())
             }
         }
-        check(fixture(), Catalog.read(zip), "pictures")
+        return Catalog.read(zip)
+    }
+
+    @Test
+    fun `a gem gives its numbers once, one for each rarity`() {
+        val gem = fixture().first { it.item.id == "FLAWLESS_RUBY_GEM" }.item
+        val written = Writer(enchants) { catalog() }.write(gem, Choices(LOOK))
+        for (lines in listOf(written.short, written.whole)) {
+            val texts = View.text(lines).map { Reader.plain(it).filterNot(Signs::isOurs).trim() }
+            assertEquals(1, texts.count { it == "Health +5 / 7 / 10 / 14 / 18 / 22" }, "$texts")
+        }
+    }
+
+    @Test
+    fun `every rule holds for the items of the pictures`() {
+        check(fixture(), catalog(), "pictures")
         assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken })
     }
 
@@ -858,6 +873,23 @@ class TooltipRulesTest {
             }
             assertEquals("Another mod $long", said)
             assertTrue(isBold)
+        }
+    }
+
+    @Test
+    fun `every row is whole on one of the pages`() {
+        val writer = Writer(enchants) { null }
+        val choices = Choices(Look.DESIGNS.values.first { it.scroll == "pages" })
+        val tall = SCREENS
+            .flatMap { screen -> fixture().map { see(it, "alt", screen, writer, choices).layout } }
+            .filter { it.isTall }
+        assertTrue(tall.size > 9)
+        for (card in tall) {
+            val pages = card.pages zip card.pages.drop(1) + card.content
+            for ((from, end) in pages) assertTrue(end - from in 1..card.view, "$from to $end of ${card.view}")
+            for ((row, top) in card.rows zip card.tops) {
+                assertTrue(pages.any { (from, end) -> top >= from && top + row.end <= end }, "$top in $pages")
+            }
         }
     }
 

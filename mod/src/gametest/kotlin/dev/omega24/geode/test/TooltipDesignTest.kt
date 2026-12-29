@@ -135,8 +135,22 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         }
         take("normal")
         val short = lines
-        // The game draws a button, and no key changes it.
-        if (seen!!.sides == null) return
+        if (item.kind == "Buttons") {
+            if (seen!!.sides == null) wrong += "$key has the look of the game"
+            val before = seen
+            context.input.holdAlt()
+            context.input.holdShift()
+            context.waitTicks(3)
+            if (seen != before || lines != short) wrong += "a key changes $key"
+            context.input.releaseShift()
+            context.input.releaseAlt()
+            context.waitTicks(1)
+            if (before!!.most > 0) {
+                context.input.scroll(-100.0)
+                take("normal-2")
+            }
+            return
+        }
         if (key.startsWith("dye")) {
             Thread.sleep(DYE_MILLIS)
             take("normal-2")
@@ -192,6 +206,14 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.input.holdShift()
         context.waitTicks(2)
         if (lines != short) take("shift")
+        if (key in BOTH) {
+            context.input.holdAlt()
+            context.waitTicks(3)
+            // What Shift adds is at the end.
+            context.input.scroll(-100.0)
+            take("both")
+            context.input.releaseAlt()
+        }
         context.input.releaseShift()
         context.waitTicks(1)
     }
@@ -306,6 +328,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         /** Letters that are only room, for our signs. */
         val OURS = '\uF700'..'\uF7FF'
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
+        val BOTH = setOf("drill", "axe", "gauntlet")
         val LINED = setOf("unstable-helmet", "spirit-leap")
 
         val OPTIONS = mapOf(

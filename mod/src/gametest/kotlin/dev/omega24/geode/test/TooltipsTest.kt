@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Hud
@@ -91,6 +92,9 @@ class TooltipsTest : FabricClientGameTest {
                 look(context, "chest-$scale", 13)
                 fake.menu("Chest", mapOf(13 to drill, 14 to drill.copy()), 3)
                 others(context, "others-$scale")
+                val button = context.computeOnClient<ItemStack, RuntimeException> { button() }
+                fake.menu("Chest", mapOf(13 to button), 3)
+                button(context, "button-$scale")
                 context.runOnClient<RuntimeException> { modules(true) }
             }
         }
@@ -126,6 +130,29 @@ class TooltipsTest : FabricClientGameTest {
         context.takeScreenshot("tooltip-$name")
         hasOther = false
         context.input.releaseAlt()
+        context.setScreen { null }
+        context.waitTicks(2)
+    }
+
+    /** A button of a menu has our card too, with what another mod writes on it, and a switch gives it back. */
+    private fun button(context: ClientGameTestContext, name: String) {
+        context.waitTicks(5)
+        context.hover(13)
+        context.waitTicks(3)
+        val ours = tip!!
+        if (ours.sides == null) wrong += "$name: the game draws it"
+        hasOther = true
+        context.waitTicks(3)
+        val other = tip!!
+        if (other.sides == null || other.bottom - other.top <= ours.bottom - ours.top) {
+            wrong += "$name: the line of another mod is not on the card"
+        }
+        context.takeScreenshot("tooltip-$name")
+        hasOther = false
+        context.runOnClient<RuntimeException> { Commands.run("tooltips buttons off") }
+        context.waitTicks(3)
+        if (tip!!.sides != null) wrong += "$name: switched off it still has our card"
+        context.runOnClient<RuntimeException> { Commands.run("tooltips buttons reset") }
         context.setScreen { null }
         context.waitTicks(2)
     }
@@ -180,6 +207,9 @@ class TooltipsTest : FabricClientGameTest {
         context.setScreen { null }
         context.waitTicks(2)
     }
+
+    private fun button() = FakeSkyBlock
+        .item(Items.PAPER, "", "§aSettings", "§7View your settings.", "", "§eClick to view!")
 
     /** The longest item of our recordings. The game itself has the enchantment too, as on Hypixel. */
     private fun drill(game: Minecraft): ItemStack {

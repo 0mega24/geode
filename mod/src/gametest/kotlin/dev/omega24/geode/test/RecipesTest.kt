@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
@@ -18,20 +19,28 @@ import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.api.common.util.EntryStacks
+import me.shedaniel.rei.impl.client.REIRuntimeImpl
+import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl
+import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.awt.Color
 import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import javax.imageio.ImageIO
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.outputStream
 import kotlin.io.path.writeText
+import kotlin.math.abs
 
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
 class RecipesTest : FabricClientGameTest {
@@ -73,6 +82,14 @@ class RecipesTest : FabricClientGameTest {
                 check(right.isEmpty()) { "${right.map { it.name }} lies on the item list" }
             }
             context.shot("recipes-list")
+            for (scale in listOf(3, 6)) list(context, scale)
+            context.input.resizeWindow(2576, 1415)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+            context.setScreen { null }
+            context.input.pressKey { it.keyInventory }
+            context.waitTicks(5)
+            context.input.setCursorPos(1000.0, 975.0)
+            context.waitTicks(2)
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
             context.shot("recipes-crafting")
@@ -97,6 +114,65 @@ class RecipesTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** The search stands above the strip with nothing beside it, and a group is one shape with its corners cut. */
+    private fun list(context: ClientGameTestContext, scale: Int) {
+        if (scale == 6) context.input.resizeWindow(2576, 1440) else context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+        context.setScreen { null }
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
+        context.input.setCursorPos(5.0, 5.0)
+        context.waitTicks(5)
+
+        fun group() = ScreenOverlayImpl
+            .getEntryListWidget()
+            .children()
+            .filterIsInstance<EntryListStackEntry>()
+            .filter { it.collapsedStack?.ingredient?.size == GROUP }
+
+        /** Alt and a click, as you open and close a group. */
+        fun turn() {
+            context.runOnClient<RuntimeException> {
+                val at = group().first()
+                val click = MouseButtonEvent(at.bounds.centerX + 0.0, at.bounds.centerY + 0.0, MouseButtonInfo(1, 4))
+                at.mouseClicked(click, false)
+                at.mouseReleased(click)
+            }
+            context.waitTicks(3)
+        }
+        context.runOnClient<RuntimeException> { game ->
+            val field = REIRuntimeImpl.getSearchField()!!.bounds
+            val list = ScreenOverlayImpl.getInstance().bounds
+            val strip = game.window.guiScaledHeight - Hud.STRIP_HEIGHT
+            check(field.maxY in strip - 8..strip) { "the search ends at ${field.maxY} and the strip starts at $strip" }
+            check(field.maxX >= list.maxX - 8) { "beside the search is room for a button: $field in $list" }
+            val all = ScreenOverlayImpl.getEntryListWidget().children().filterIsInstance<EntryListStackEntry>()
+            check(all.isNotEmpty() && all.none { it.bounds.intersects(field) }) { "an item lies on the search" }
+        }
+        context.shot("list-closed-$scale")
+        turn()
+        val picture = ImageIO.read(context.takeScreenshot("list-open-$scale").toFile())
+        val slots =
+            context.computeOnClient<List<Pair<Int, Int>>, RuntimeException> {
+                group().map { it.bounds.x to it.bounds.y }
+            }
+        check(slots.map { it.second }.distinct().size > 1) { "the group has one row only: $slots" }
+
+        fun color(x: Int, y: Int) = Color(picture.getRGB(x * scale + scale / 2, y * scale + scale / 2))
+
+        fun off(a: Color, b: Color) = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+        val (x, y) = slots.first()
+        check(off(color(x, y), color(x + 4, y)) > 8) { "the corner of the group at scale $scale is not cut" }
+        check(off(color(x + 17, y + 9), color(x + 18, y + 9)) < 8) { "there is a gap between two items of a group" }
+        turn()
+        context.runOnClient<RuntimeException> {
+            Commands.run("rei")
+            check("Config" in "${it.gui.screen()?.javaClass?.simpleName}") { "no settings of REI: ${it.gui.screen()}" }
+        }
+        context.setScreen { null }
+        context.waitTicks(3)
     }
 
     /** A shop is a table, one click makes a part of a tree your goal, and a long id stays on one line. */
@@ -260,6 +336,8 @@ class RecipesTest : FabricClientGameTest {
     }
 }
 
+private const val GROUP = 14
+
 /** A few real files of the item data, or with -Pneu all of it. */
 internal fun writeItemData() {
     val zip = dataDir.createDirectories().resolve("neu.zip")
@@ -268,6 +346,17 @@ internal fun writeItemData() {
         return
     }
     val files = JsonParser.parseString(RecipesTest::class.java.getResource("/neu.json")!!.readText()).asJsonObject
+    // One group that is longer than a row of the list.
+    val gems = List(GROUP) { "AA_GEM_${'A' + it}" }
+    for (id in gems) {
+        val gem = files.getAsJsonObject("items/DIAMOND.json").deepCopy()
+        gem.addProperty("internalname", id)
+        gem.addProperty("displayname", "§aAa Gem ${id.last()}")
+        gem.addProperty("nbttag", gem["nbttag"].asString.replace("\"DIAMOND\"", "\"$id\""))
+        listOf("vanilla", "recipe").forEach(gem::remove)
+        files.add("items/$id.json", gem)
+    }
+    files.getAsJsonObject("constants/parents.json").add(gems[0], JsonArray().apply { gems.drop(1).forEach(::add) })
     ZipOutputStream(zip.outputStream()).use { out ->
         for ((name, json) in files.entrySet()) {
             out.putNextEntry(ZipEntry("repo/$name"))

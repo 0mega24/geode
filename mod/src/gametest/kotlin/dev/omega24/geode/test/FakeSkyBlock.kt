@@ -128,6 +128,13 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
                 )
         }
 
+    /** As the server answers a click: nothing on the mouse, and other things in the open menu. */
+    fun answer(items: Map<Int, ItemStack>) = player {
+        it.containerMenu.carried = ItemStack.EMPTY
+        items.forEach { (slot, stack) -> it.containerMenu.slots[slot].set(stack) }
+        it.containerMenu.sendAllDataToRemote()
+    }
+
     /** As Hypixel does it: the menu opens empty, and what is in it comes [late] ticks after. [each] runs every tick. */
     fun lateMenu(title: String, items: Map<Int, ItemStack>, late: Int, each: () -> Unit) {
         val chest = SimpleContainer(54)

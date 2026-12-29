@@ -626,6 +626,9 @@ object Hud {
 
     /** A text of the game at the bottom, and where it was put for what it had to go around. */
     private class GameText(val top: Int) {
+        /** What it says, and how wide that is: the item, or the rest of the action bar. */
+        var of: Any? = null
+        var width = 0
         var want: ScreenRectangle? = null
         var around = emptyList<ScreenRectangle>()
         var at: ScreenRectangle? = null
@@ -650,12 +653,16 @@ object Hud {
             return draw.run()
         }
         val isName = vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP
-        val width = if (isName) {
-            game.font.width(player.mainHandItem.hoverName)
-        } else {
-            Stats.left?.let(game.font::width)
-                ?: 0
+        val of = if (isName) player.mainHandItem else Stats.left
+        if (of !== text.of) {
+            text.of = of
+            text.width = if (isName) {
+                game.font.width(player.mainHandItem.hoverName)
+            } else {
+                Stats.left?.let(game.font::width) ?: 0
+            }
         }
+        val width = text.width
         val x = (graphics.guiWidth() - width) / 2
         // Without hearts the game puts the name lower.
         val y = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0

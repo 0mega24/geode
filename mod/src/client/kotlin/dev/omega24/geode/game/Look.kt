@@ -83,6 +83,9 @@ object Look {
     /** How loud a sound such as `entity.phantom.ambient` is: 0 is silent, 1 is as the game has it. */
     var loudness: (String) -> Float = AS_IT_IS
 
+    /** Returns true for a sound that must not play now; whoever kept it can play it later. */
+    var keepsSound: (SoundInstance) -> Boolean = NOTHING
+
     /** An outline around the entity in this colour; 0 for none. */
     var glow: (Entity) -> Int = NO_COLOR
 
@@ -151,7 +154,7 @@ object Look {
         lastSounds.remove(name)
         lastSounds += name
         if (lastSounds.size > 12) lastSounds.remove(lastSounds.first())
-        return loudness(name) <= 0
+        return loudness(name) <= 0 || keepsSound(sound)
     }
 
     fun loudness(sound: SoundInstance) = if (Boards.place.inSkyBlock) loudness(sound.identifier.path) else 1f

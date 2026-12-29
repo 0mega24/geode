@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -148,13 +149,13 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
     override val title get() = "Small alerts"
 
-    private class Note(val text: Component, val end: Long) {
+    private class Note(val text: Component, var end: Long) {
         var slide = 1f
     }
 
     private val notes = mutableListOf<Note>()
 
-    override val width = 118
+    override val width = Rows.CARD + 12
     override val height get() = notes.size * (HEIGHT + 3) - 3
     override val visible: Boolean get() {
         val now = System.currentTimeMillis()
@@ -163,7 +164,14 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     }
 
     fun add(alert: Alert) {
-        notes += Note(Theme.paint(alert.text), System.currentTimeMillis() + lifetime())
+        val text = Theme.paint(alert.text)
+        val end = System.currentTimeMillis() + lifetime()
+        // The same again keeps its card longer.
+        notes.firstOrNull { it.text == text }?.let {
+            it.end = end
+            return
+        }
+        notes += Note(text, end)
         if (notes.size > MOST) notes.removeFirst()
     }
 

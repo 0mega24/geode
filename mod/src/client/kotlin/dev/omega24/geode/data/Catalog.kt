@@ -105,6 +105,15 @@ class Catalog(
     /** Null for a name that no item has. */
     fun idOf(name: String) = names[name.replace(CODES, "").trim()]
 
+    private val people by lazy {
+        items.values.filter { it.id.endsWith("_NPC") }.associate {
+            it.name.replace(CODES, "").removeSuffix(" (NPC)") to it.id
+        }
+    }
+
+    /** The head of someone who stands around on an island. */
+    fun npc(name: String) = people[name]
+
     /** Items with [part] in their name; those that start with it come first. */
     fun find(part: String, most: Int): List<SkyItem> = items.values
         .asSequence()

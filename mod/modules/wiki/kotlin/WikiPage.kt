@@ -3,21 +3,30 @@ package dev.omega24.geode.module.wiki
 /** A piece of text in one style. [color] is a `§` code; [link] is the page that a click opens. */
 data class Span(val text: String, val color: Char = 'f', val link: String? = null)
 
-/** An item in a crafting grid. */
-data class Cell(val name: String, val count: Int)
+/** An item in a grid. [lore] has `§` codes; [picture] is the item that the wiki shows for it. */
+data class Cell(val name: String, val count: Int, val lore: List<String> = emptyList(), val picture: String? = null)
 
 sealed interface Block {
     /** [level] 2 is a chapter, 3 a part of it. */
     data class Heading(val text: String, val level: Int) : Block
 
-    data class Text(val spans: List<Span>, val depth: Int = 0) : Block
+    /** [icon] is the item whose picture stands before it. */
+    data class Text(val spans: List<Span>, val depth: Int = 0, val icon: String? = null) : Block
 
     /** One line of the box with the facts. */
     data class Fact(val name: String, val value: List<Span>) : Block
 
     /** The rows of the grid; null is an empty place. */
     data class Grid(val rows: List<List<Cell?>>, val result: Cell?) : Block
+
+    /** The slots of a menu of the game. */
+    data class Menu(val rows: List<List<Cell?>>) : Block
+
+    data class Table(val rows: List<List<Field>>) : Block
 }
+
+/** A place in a table, [across] columns wide and [down] rows high. */
+data class Field(val blocks: List<Block>, val isHead: Boolean = false, val across: Int = 1, val down: Int = 1)
 
 /** A page of the SkyBlock Wiki without what only a browser can show. [facts] is the box at its side. */
 class WikiPage(val title: String, val facts: List<Block>, val body: List<Block>) {
@@ -28,7 +37,13 @@ class WikiPage(val title: String, val facts: List<Block>, val body: List<Block>)
 
 /** Reads the HTML that MediaWiki makes. It is not for any other HTML. */
 private class Reader {
-    private class Open(val tag: String, val color: Char?, val link: String?, val end: () -> Unit)
+    private class Open(
+        val tag: String,
+        val color: Char?,
+        val link: String?,
+        val isIcon: Boolean,
+        val end: () -> Unit,
+    )
 
     private val facts = mutableListOf<Block>()
     private val body = mutableListOf<Block>()
@@ -46,6 +61,19 @@ private class Reader {
     private var rows: MutableList<MutableList<Cell?>>? = null
     private var result: Cell? = null
     private var isResult = false
+
+    /** Inside of a page of a menu that you would have to click for. */
+    private var isHidden = false
+
+    /** The table of levels of the last menu; its next pages go on with it. */
+    private var levels: MutableList<List<Field>>? = null
+
+    // The table that is being read, and what is in the place of it that is open.
+    private var table: MutableList<MutableList<Field>>? = null
+    private var field: MutableList<Block>? = null
+
+    /** The item in the picture before the text. */
+    private var icon: String? = null
 
     fun read(title: String, html: String): WikiPage {
         var skipped = 0
@@ -95,11 +123,43 @@ private class Reader {
                 else -> flush()
             }
         }
+        if (tag == "img" && rows != null) picture(decode(attribute(attributes, "alt")).removeSuffix(".png"))
         if (tag in ALONE) return
         val color = classes.firstNotNullOfOrNull { COLORS[it.removePrefix("color-")] }
         val link = if (tag == "a") link(decode(attribute(attributes, "href"))) else null
+        val isIcon = "spriteicon" in classes
+        if (link != null && spans.isEmpty() && open.any { it.isIcon }) icon = link
         var end = {}
         when {
+            "wikitable" in classes && table == null && !isInBox && fact == null -> {
+                flush()
+                table = mutableListOf()
+                end = {
+                    flush()
+                    val rows = table.orEmpty().filter { it.isNotEmpty() }
+                    table = null
+                    if (rows.isNotEmpty()) out(Block.Table(rows))
+                }
+            }
+
+            // A table inside of another one is only text.
+            table != null && field == null && tag == "tr" -> {
+                flush()
+                table?.add(mutableListOf())
+            }
+
+            table != null && field == null && (tag == "td" || tag == "th") -> {
+                flush()
+                val blocks = mutableListOf<Block>()
+                field = blocks
+                end = {
+                    flush()
+                    field = null
+                    val across = span(attributes, "colspan")
+                    table?.lastOrNull()?.add(Field(blocks, tag == "th", across, span(attributes, "rowspan")))
+                }
+            }
+
             "infobox" in classes -> {
                 flush()
                 isInBox = true
@@ -137,14 +197,27 @@ private class Reader {
                 }
             }
 
+            "sbw-ui-tab-content" in classes && "display: none" in attributes && !isHidden -> {
+                flush()
+                isHidden = true
+                end = {
+                    flush()
+                    isHidden = false
+                }
+            }
+
             "mcui" in classes -> {
                 flush()
                 rows = mutableListOf()
                 result = null
+                val isMenu = "mcui-Chest" in classes
                 end = {
+                    flush()
                     val all = rows.orEmpty().filter { it.isNotEmpty() }
-                    if (all.any { row -> row.any { it != null } }) out(Block.Grid(all, result))
                     rows = null
+                    if (all.any { row -> row.any { it != null } }) {
+                        if (isMenu) menu(all) else out(Block.Grid(all, result))
+                    }
                 }
             }
 
@@ -164,7 +237,10 @@ private class Reader {
             }
 
             "invslot-item" in classes -> {
-                cell(decode(attribute(attributes, "data-minetip-title")))
+                cell(
+                    decode(attribute(attributes, "data-minetip-title")),
+                    decode(attribute(attributes, "data-minetip-text")),
+                )
             }
 
             "invslot-stacksize" in classes -> {
@@ -189,8 +265,11 @@ private class Reader {
                 }
             }
         }
-        open.addLast(Open(tag, color ?: if (tag == "th") 'e' else null, link, end))
+        open.addLast(Open(tag, color ?: if (tag == "th") 'e' else null, link, isIcon, end))
     }
+
+    private fun span(attributes: String, name: String) =
+        attribute(attributes, name).toIntOrNull()?.coerceIn(1, MOST_SPAN) ?: 1
 
     private fun close(tag: String) {
         // Something that was never opened, or a tag that HTML lets you leave open.
@@ -214,15 +293,75 @@ private class Reader {
         }
     }
 
-    private fun cell(title: String) {
+    /** The steps of a collection or a skill as a table; any other menu keeps its slots. */
+    private fun menu(rows: List<List<Cell?>>) {
+        val steps = rows.flatten().filterNotNull().mapNotNull(::step)
+        val old = levels
+        if (steps.size < 2) return out(Block.Menu(rows))
+        if (isHidden && old != null) {
+            old += steps
+            return
+        }
+        val head =
+            listOf("Level", "Needs", "Rewards").map { Field(listOf(Block.Text(listOf(Span(it, 'e')))), isHead = true) }
+        levels = (listOf(head) + steps).toMutableList().also { out(Block.Table(it)) }
+    }
+
+    /** `Oak Log IX` with `0/25k` and its rewards as one line of a table. */
+    private fun step(cell: Cell): List<Field>? {
+        val plain = cell.lore.map { it.replace(CODES, "").replace('\u00A0', ' ').trim() }
+        val from = plain.indexOf("Rewards:").takeIf { it >= 0 } ?: return null
+        val level = cell.name.substringAfterLast(' ').takeIf(LEVEL::matches) ?: return null
+        val needs = plain
+            .firstNotNullOfOrNull { NEEDS.find(it) }
+            ?.groupValues
+            ?.get(1)
+            .orEmpty()
+        val rewards = mutableListOf<Span>()
+        for (line in cell.lore.drop(from + 1).takeWhile { it.replace(CODES, "").isNotBlank() }) {
+            if (rewards.isNotEmpty()) rewards += Span(", ", '7')
+            rewards += reward(line)
+        }
+
+        fun field(vararg spans: Span) = Field(listOf(Block.Text(spans.toList())))
+        return listOf(field(Span(level)), field(Span(needs, '6')), field(*rewards.toTypedArray()))
+    }
+
+    /** What a recipe or a trade is for has a page of its own. */
+    private fun reward(line: String): List<Span> {
+        val plain = line.replace(CODES, "").replace(SPACE, " ").trim()
+        val page = GIVES.find(plain)?.groupValues?.get(1)
+        val color = COLORED.findAll(line).map { it.groupValues[1][0] }.firstOrNull { it != '7' } ?: 'f'
+        if (page == null) return listOf(Span(plain, color))
+        return listOf(Span(page, color, page), Span(plain.removePrefix(page), '7'))
+    }
+
+    private fun cell(title: String, text: String) {
         val rows = rows ?: return
         val name = title.replace(MINETIP, "").trim().ifEmpty { return }
-        val cell = Cell(name, 1)
+        val lore = if (text.isEmpty()) {
+            emptyList()
+        } else {
+            decode(text).replace(CODE_SIGN, "§").split(LINE_END).map {
+                it.replace("\\/", "/")
+            }
+        }
+        val cell = Cell(name, 1, lore)
         // A slot that changes has several items; the first stands for all.
         if (isResult) {
             result = result ?: cell
         } else {
             rows.lastOrNull()?.let { if (it.isNotEmpty() && it.last() == null) it[it.lastIndex] = cell }
+        }
+    }
+
+    private fun picture(name: String) {
+        if (isResult) {
+            result = result?.let { it.copy(picture = it.picture ?: name) }
+        } else {
+            rows?.lastOrNull()?.let { row ->
+                row.lastOrNull()?.let { row[row.lastIndex] = it.copy(picture = it.picture ?: name) }
+            }
         }
     }
 
@@ -253,11 +392,13 @@ private class Reader {
     private fun flush() {
         if (fact != null) return
         val text = take()
-        if (text.isNotEmpty()) out(Block.Text(text, lists))
+        if (text.isNotEmpty()) out(Block.Text(text, lists, icon))
+        icon = null
     }
 
     private fun out(block: Block) {
-        if (isInBox) facts += block else body += block
+        if (isHidden) return
+        (field ?: if (isInBox) facts else body) += block
     }
 
     private companion object {
@@ -271,6 +412,7 @@ private class Reader {
         val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5")
         val CODE = setOf("style", "script")
         val EMPTY = setOf("", ",", "|")
+        const val MOST_SPAN = 40
         val LEFT_OUT =
             setOf(
                 "navbox",
@@ -309,6 +451,15 @@ private class Reader {
         val PRIVATE = Regex("[\uE000-\uF8FF]")
         val SPACE = Regex("""[\s\u00A0]+""")
         val MINETIP = Regex("&.")
+
+        /** The tooltips of the wiki have `&` for `§`, a `/` between two lines, and are escaped once more. */
+        val CODE_SIGN = Regex("&(?=[0-9a-fk-or])")
+        val LINE_END = Regex("""(?<!\\)/""")
+        val CODES = Regex("§.")
+        val COLORED = Regex("§([0-9a-f])(?=[^§\\s\u00A0])")
+        val LEVEL = Regex("[IVXLC]+|\\d+")
+        val NEEDS = Regex("""/([\d,.]+[kM]?)$""")
+        val GIVES = Regex("^(.+?) (?:Recipes?|Trade)$")
         val ENTITY = Regex("""&(#x?)?(\w+);""")
         val NAMES = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "nbsp" to " ", "apos" to "'")
 

@@ -168,7 +168,8 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
     }
 
     private fun Canvas.bar(width: Int, color: Int) {
-        fill(2, 13, 13, 2, Theme.cardEdge)
+        // As in the game: dark where it is empty, or that looks like a second bar.
+        fill(2, 13, 13, 2, Theme.meter)
         fill(2, 13, width, 1, color)
     }
 

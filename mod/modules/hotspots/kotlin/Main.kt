@@ -72,6 +72,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val ring by setting("ring", "Ring", "pink", COLOR)
+        val width by setting("width", "Line width", 10, Kind.Number(1..20))
         val radar by switch("radar", "Waypoint from the Hotspot Radar")
         val key by setting("share", "Share nearest hotspot key", "", Kind.Key)
         mobs(::look)
@@ -98,7 +99,10 @@ class Main : Module() {
         scenery {
             val color = Theme.named(ring) ?: return@scenery
             val hook = game.player?.fishing?.position()
-            for (spot in spots.values) draw(spot, if (hook != null && spot.has(hook)) Theme.green else color)
+            for (spot in spots.values) {
+                val isIn = hook != null && spot.has(hook)
+                draw(spot, if (isIn) Theme.green else color, width.toFloat())
+            }
         }
         Incoming.key.listen {
             if (key.isEmpty() || it != key || !Boards.place.inSkyBlock) return@listen
@@ -154,9 +158,9 @@ class Main : Module() {
         Waypoints.mark("Hotspot", BlockPos.containing(x, y, z), color = Theme.pink, untilThere = true)
     }
 
-    private fun Brush.draw(spot: Hotspot, color: Int) {
+    private fun Brush.draw(spot: Hotspot, color: Int, width: Float) {
         val ring = spot.ring()
-        for (i in 1..ring.lastIndex) line(ring[i - 1], ring[i], color)
+        for (i in 1..ring.lastIndex) line(ring[i - 1], ring[i], color, width)
     }
 
     private fun share(): String {

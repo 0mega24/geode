@@ -38,8 +38,8 @@ class Layout internal constructor(private val settings: Settings, private val sc
         .map { it.trim() }
         .filter { it.isNotEmpty() }
 
-    internal fun zone(home: Zone): Zone =
-        when (column?.value) {
+    internal fun zone(home: Zone, column: String? = this.column?.value): Zone =
+        when (column) {
             null -> home
             COLUMNS[home] -> home
             "left" -> Zone.LEFT

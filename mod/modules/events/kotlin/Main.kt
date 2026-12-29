@@ -90,7 +90,7 @@ private class Card : HudPart("events", Zone.NOTES, 0) {
                 Row("§7${event.zone}").takeIf { event.zone.isNotEmpty() },
             )
         }
-        rows = if (lines.isEmpty()) null else Rows(lines, Rows.wish(lines).coerceIn(NARROW, WIDE))
+        rows = if (lines.isEmpty()) null else Rows(lines, Rows.CARD)
     }
 
     override fun Canvas.draw() {
@@ -100,9 +100,5 @@ private class Card : HudPart("events", Zone.NOTES, 0) {
 
     private companion object {
         const val SIDE = 6
-
-        /** So that it does not get wider and smaller with each second. */
-        const val NARROW = 100
-        const val WIDE = 158
     }
 }

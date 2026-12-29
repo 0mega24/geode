@@ -28,6 +28,10 @@ object OwnArt : ResourceManagerReloadListener {
 
     private val LOOKS = id("looks.json")
     private var icons = emptySet<String>()
+    private var drawn = emptySet<String>()
+
+    /** Shows the icons that come with Geode in place of items of the game. Those of a texture pack always show. */
+    var isDrawn = false
     private var signs = emptyMap<String, Identifier>()
     private var looks = emptyMap<String, ArtLook>()
 
@@ -36,6 +40,7 @@ object OwnArt : ResourceManagerReloadListener {
 
     override fun onResourceManagerReload(manager: ResourceManager) {
         icons = names(manager, "items/icon", ".json")
+        drawn = names(manager, "items/drawn", ".json")
         signs = names(manager, "textures/gui/sprites/icon", ".png").associateWith { id("icon/$it") }
         looks =
             manager
@@ -67,10 +72,19 @@ object OwnArt : ResourceManagerReloadListener {
 
     /** [plain] with the own picture for [name], when there is one. */
     fun icon(name: String, plain: ItemStack): ItemStack {
-        if (name !in icons) return plain
+        val folder = if (name in icons) {
+            "icon"
+        } else if (isDrawn && name in drawn) {
+            "drawn"
+        } else {
+            return plain
+        }
         // A copy, because the item can be the one that all others show too.
-        return plain.copy().apply { set(DataComponents.ITEM_MODEL, id("icon/$name")) }
+        return plain.copy().apply { set(DataComponents.ITEM_MODEL, id("$folder/$name")) }
     }
+
+    /** Whether [stack] shows a picture of ours. */
+    fun has(stack: ItemStack) = stack.get(DataComponents.ITEM_MODEL)?.namespace == "geode"
 
     /** The sprite for a sign of the HUD, or null to draw the one out of pixels. */
     fun sign(name: String): Identifier? = signs[name]

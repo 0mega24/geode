@@ -3,16 +3,21 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Icons
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Worn
+import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
@@ -49,10 +54,21 @@ class Extras(style: Style) {
         val title: Component = Component.literal(name)
     }
 
-    private val room = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
+    private val free = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
     private val buttons = if (style.hasQuick()) pairs(style.buttons()) else emptyList()
-    private val lines = buttons.chunked(LINE).take((room - STRIP + 18) / 18)
+    private val hasNames = style.hasNames()
+    private val perLine = if (hasNames) NAMED else LINE
+    private val lines = buttons.chunked(perLine).take((free - STRIP + 18) / 18)
+
+    /** How wide a button is. */
+    val wide = if (hasNames) NAMED_WIDTH else 16
     val links = lines.flatMapIndexed { line, all ->
+        if (hasNames) {
+            return@flatMapIndexed all.mapIndexed { i, (name, command) ->
+                val x = 7 + i * (NAMED_WIDTH + 1)
+                Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
+            }
+        }
         // A few stand further apart, so the strip is always full.
         val step = if (all.size == LINE) 18f else 144f / maxOf(1, all.size - 1)
         all.mapIndexed { i, (name, command) ->
@@ -60,7 +76,12 @@ class Extras(style: Style) {
             Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
         }
     }
-    val strip = if (lines.isEmpty()) 0 else STRIP + (lines.size - 1) * 18
+    val hasStrip = lines.isNotEmpty()
+    private val whole = if (hasStrip) STRIP + (lines.size - 1) * 18 else 0
+    val strip = if (style.strip.value) whole else 0
+
+    /** With the strip, also while it is folded, so the slots do not jump when you fold it. */
+    val room = Bag.SLOTS + if (hasStrip) TOP - Bag.SLOTS + whole else 0
     val height = Bag.SLOTS + if (strip == 0) 0 else TOP - Bag.SLOTS + strip
     val sets = if (style.hasCraft() || !style.hasQuick() || !style.hasQuickSets()) emptyList() else sets(style)
 
@@ -88,12 +109,42 @@ class Extras(style: Style) {
         private const val STRIP = 24
         private const val LINE = 9
         private const val SETS = 4
+
+        /** With names there is room for so many. */
+        private const val NAMED = 3
+        private const val NAMED_WIDTH = 53
         private const val OPEN = "/loadout"
     }
 }
 
+/** Your stats as you saw them last, in the tab list of another island or in the menu of slot 9. */
+object SeenStats {
+    var rows = emptyList<Row>()
+        private set
+    var at = 0L
+        private set
+
+    fun read(tab: TabList) = tab
+        .section("Stats")
+        ?.lines
+        .orEmpty()
+        .map(Row::of)
+        .let(::keep)
+
+    fun read(menu: List<ItemStack>) {
+        val lore = menu.firstOrNull { it.plainName == "Stats & Equipment" }?.lore ?: return
+        keep(Notes.stats(lore).map { (name, value) -> Row("§f$name", "§b$value") })
+    }
+
+    private fun keep(new: List<Row>) {
+        if (new.isEmpty()) return
+        rows = new
+        at = System.currentTimeMillis()
+    }
+}
+
 /** Your stats and your pet beside the slots. It is as wide as its longest line, so no text can lie on another one. */
-class Column private constructor(rows: List<Row>, private val petRows: List<Row>) {
+class Column private constructor(rows: List<Row>, private val petRows: List<Row>, val command: String) {
     val width = Rows.wish(rows + petRows).coerceIn(LEAST, MOST)
     val pet = petRows.takeIf { it.isNotEmpty() }?.let { Rows(it, width) }
 
@@ -105,15 +156,24 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
         private const val MOST = 140
         private const val ROOM = Bag.SLOTS - 16
 
+        /** The menu of slot 9 has them too, so nobody has to change the tab list. */
+        private val HINT =
+            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they stand here").map { Row(it) }
+
         /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
-        fun read(): Column? {
+        fun read(): Column {
             val stats = Stats.tab
                 .section("Stats")
                 ?.lines
                 .orEmpty()
                 .map(Row::of)
             val pet = Cards.shortPet(Stats.tab)
-            return if (stats.isEmpty() && pet.isEmpty()) null else Column(stats, pet)
+            if (stats.isNotEmpty()) return Column(stats, pet, "/stats")
+            // Hypixel has one tab list for each island, and a full one leaves the stats out even when they are on.
+            val seen = SeenStats.rows
+            if (seen.isEmpty()) return Column(HINT, pet, "/sbmenu")
+            val age = Times.write((System.currentTimeMillis() - SeenStats.at) / 60_000 * 60_000)
+            return Column(seen + Row("§8seen", if (age == "0s") "§8just now" else "§8$age ago"), pet, "/stats")
         }
     }
 }
@@ -127,8 +187,8 @@ class Bag(
     private val isLight: Boolean,
     private val player: LocalPlayer,
     private val clicks: Clicks = Clicks(),
-    private val all: Column? = Column.read(),
-    private val column: Column? = all?.takeIf { style.bagSide.value },
+    all: Column = Column.read(),
+    private val column: Column? = all.takeIf { style.bagSide.value },
     private val extras: Extras = Extras(style),
 ) : AbstractContainerScreen<InventoryMenu>(
         player.inventoryMenu,
@@ -136,14 +196,14 @@ class Bag(
         Component.translatable("container.crafting"),
         when {
             column != null -> SIDE + column.width + 7
-            isLight && all != null -> 176 + 2 + FOLD
+            isLight -> 176 + 2 + FOLD
             else -> 176
         },
         extras.height + if (isLight) 0 else HEAD,
     ),
     Clickable by clicks,
     OwnSlots {
-    private val places = menu.slots.map { it.x to it.y }
+    private val places = Menus.places(menu, player.inventory)
     private val side = Side(style)
     private val worn = List(4) { ItemPicture() }
     private val head = if (isLight) 0 else HEAD
@@ -153,11 +213,13 @@ class Bag(
         .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
         ?.let { "§6${it.value} coins" }
         .orEmpty()
-    private val headline = Rows(listOf(Row("§fInventory", purse)), imageWidth - 16 - if (all == null) 0 else FOLD + 3)
+    private val headline =
+        Rows(listOf(Row("§fInventory", purse)), imageWidth - 19 - FOLD * if (extras.hasStrip) 2 else 1)
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
 
     override fun init() {
         super.init()
+        topPos = (height - extras.room - head) / 2
         places.forEachIndexed { i, (x, y) -> if (i in hidden) move(i, AWAY, AWAY) else move(i, x, y + head) }
     }
 
@@ -197,7 +259,7 @@ class Bag(
                 player,
             )
             for (i in 0 until 4) spot(leftPos + EQUIPMENT, top + 8 + i * 18, 16, 16) { Chats.send("/equipment") }
-            if (all != null) canvas.fold()
+            canvas.fold()
             with(side) { canvas.draw(leftPos, topPos, hoveredSlot?.item) }
         }
     }
@@ -217,7 +279,7 @@ class Bag(
 
     private fun Canvas.vanilla() {
         picture(0, 0, 0, 0, 176, SLOTS)
-        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Theme.panel) } }
+        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Parts.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
         if (hasGrid) return
         // An empty part of the same picture covers the grid, so it fits any resource pack.
@@ -231,7 +293,7 @@ class Bag(
     }
 
     private fun Canvas.dark() {
-        at(25f, 7f) { tile(51, 72, Theme.meter, Theme.cardEdge, cut = 1) }
+        at(25f, 7f) { tile(51, 72, CLEAR, Theme.cardEdge, cut = 1) }
         // What you hold in a fight stands out from what you only carry.
         at(5f, HOTBAR - 3f) { tile(166, 22, Theme.selected, Theme.cardEdge) }
         for (slot in menu.slots) if (slot.x >= 0 && slot.y - head != HOTBAR) cell(slot.x, slot.y - head)
@@ -255,7 +317,7 @@ class Bag(
         val stats = column.stats
         // Without a headline the button to fold it stands above them.
         val from = if (isLight) FOLD + 5 else 9
-        block(stats, from, column.width, "/stats")
+        block(stats, from, column.width, column.command)
         val pet = column.pet ?: return
         val y = SLOTS - 6 - pet.height
         fill(SIDE, y - 5, column.width, 1, Theme.cardEdge)
@@ -280,6 +342,15 @@ class Bag(
             style.bagSide.value = column == null
             minecraft.gui.setScreen(Bag(style, isLight, player))
         }
+        if (!extras.hasStrip) return
+        val isOpen = extras.strip > 0
+        // Beside the other one, or below it where there is no headline.
+        val (left, down) = if (isLight) at to y + FOLD + 1 else at - FOLD - 1 to y
+        button(if (isOpen) "-" else "+", left, down, FOLD, FOLD) {
+            if (!menu.carried.isEmpty) return@button
+            style.strip.value = !isOpen
+            minecraft.gui.setScreen(Bag(style, isLight, player))
+        }
     }
 
     private fun Canvas.sets() {
@@ -302,15 +373,18 @@ class Bag(
 
     private fun Canvas.strip() {
         if (extras.strip == 0) return
-        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Theme.panel) }
+        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Parts.panel) }
         for (link in extras.links) {
-            val isOver = over(leftPos + link.x, top + link.y, 16, 16)
-            link.picture.draw(graphics, link.stack, link.x, link.y)
-            if (isOver) {
-                light(link.x, link.y)
-                graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
+            val isOver = over(leftPos + link.x, top + link.y, extras.wide, 16)
+            if (isOver) light(link.x, link.y, extras.wide)
+            if (extras.wide > 16) {
+                at(link.x + 1f, link.y + 3f, 0.625f) { link.picture.draw(graphics, link.stack, 0, 0) }
+                small(link.name, link.x + 13, link.y + 5, extras.wide - 13, if (isOver) Theme.text else Theme.quiet)
+            } else {
+                link.picture.draw(graphics, link.stack, link.x, link.y)
+                if (isOver) graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
             }
-            spot(leftPos + link.x, top + link.y, 16, 16, link.run)
+            spot(leftPos + link.x, top + link.y, extras.wide, 16, link.run)
         }
     }
 
@@ -351,6 +425,7 @@ class Bag(
         private const val AWAY = -1000
         private const val EQUIPMENT = 77
         private const val OFF_HAND = 45
+        private const val CLEAR = 0
         private const val BLACK = 0xFF000000.toInt()
         private const val LIGHT = 0x80FFFFFF.toInt()
         private const val LABEL = 0xFF404040.toInt()

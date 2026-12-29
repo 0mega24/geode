@@ -91,6 +91,8 @@ class Rows(rows: List<Row>, val width: Int) {
     }
 
     companion object {
+        /** All cards of a column have lines of this length, so their edges stand in one line. */
+        const val CARD = 144
         private const val APART = 5
         private const val CUT = ".."
 

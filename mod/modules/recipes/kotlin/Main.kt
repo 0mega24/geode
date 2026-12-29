@@ -9,6 +9,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.rei.ListLook
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
@@ -21,6 +22,9 @@ class Main : Module() {
 
     override fun Scope.start() {
         if (FabricLoader.getInstance().isModLoaded("roughlyenoughitems")) SkyItems.open(this)
+        val look = setting("listLook", "Item list (REI) looks like Geode", true, Kind.Switch) { ListLook.isOurs = it }
+        ListLook.isOurs = look.value
+        onStop { ListLook.isOurs = false }
         val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key)
 
         /** Returns whether there is a way to craft it. */

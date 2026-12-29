@@ -47,6 +47,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
+import dev.omega24.geode.rei.ListLook
 import dev.omega24.geode.rei.Rei
 import dev.omega24.geode.rei.ReiPlugin
 import dev.omega24.geode.ui.ChatButtons
@@ -177,6 +178,8 @@ class Kit : Ports {
         val old = game.gui.screen() ?: return
         val player = game.player ?: return
         val menu = (old as? AbstractContainerScreen<*>)?.menu
+        // It gives the slots back their places; the new one may be the plain one of the game.
+        if (menu != null) old.removed()
         when {
             menu is ChestMenu -> {
                 game.gui.setScreen(ContainerScreen(menu, player.inventory, old.title))
@@ -297,6 +300,19 @@ class Kit : Ports {
     override fun opens(open: Runnable) = Opening.opens(open)
 
     override fun delaysClose() = Opening.delaysClose()
+
+    override fun listDraws(
+        graphics: GuiGraphicsExtractor,
+        part: Ports.ListPart,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        isLit: Boolean,
+        tint: Int,
+    ) = ListLook.draw(graphics, part, x, y, width, height, isLit, tint)
+
+    override fun listColor(color: Int) = ListLook.color(color)
 
     override fun guiScale(screen: Screen?, normal: Int) = Look.guiScale(screen, normal)
 

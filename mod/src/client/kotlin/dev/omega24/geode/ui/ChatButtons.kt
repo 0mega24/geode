@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
@@ -38,7 +39,9 @@ object ChatButtons {
 
     private fun Canvas.draw(screen: Screen) = with(clicks) {
         var x = LEFT
-        if (ChatBox.split == ChatBox.Split.TABS) {
+        // The list of commands of the game opens at the same place.
+        val isCommand = screen.children().any { it is EditBox && it.value.startsWith("/") }
+        if (ChatBox.split == ChatBox.Split.TABS && !isCommand) {
             for (source in listOf(null) + ChatBox.Source.entries) {
                 val title = source?.title ?: "All"
                 val width = font.width(title) + 12

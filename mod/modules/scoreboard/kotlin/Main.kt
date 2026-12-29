@@ -99,7 +99,7 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
         rows?.takeIf { owners == Sidebars.version }?.let { return it }
         owners = Sidebars.version
         val all = read()
-        return Rows(all, Rows.wish(all).coerceIn(NARROW, WIDE)).also { rows = it }
+        return Rows(all, Rows.CARD).also { rows = it }
     }
 
     private fun read(): List<Row> {
@@ -186,8 +186,6 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
     private companion object {
         const val SIDE = 6
         const val TOP = 6
-        const val NARROW = 122
-        const val WIDE = 158
         val NEVER = setOf(Kind.TITLE, Kind.LOBBY, Kind.ADDRESS)
 
         // The server is on the tab list and the gems are on the strip.

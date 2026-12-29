@@ -86,6 +86,11 @@ class Main : Module() {
         }
 
         Incoming.packet.listen { if (!paused) packet(it) }
+        val wantsPackets by switch("packets", "Count and sample packets")
+        val packets = Packets(tape, privacy)
+        Incoming.packet.listen { if (!paused && wantsPackets) packets.read(it) }
+        Incoming.tick.listen { packets.tick() }
+        onStop(packets::flush)
         Boards.placeChanged.listen {
             tape.write("place") {
                 addProperty("island", it.island)

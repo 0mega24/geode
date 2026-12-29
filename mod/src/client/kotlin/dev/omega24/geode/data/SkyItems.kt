@@ -24,6 +24,7 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.DyedItemColor
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.ResolvableProfile
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -166,15 +167,22 @@ object SkyItems {
         COLOR.find(item.nbt)?.let { stack.set(DataComponents.DYED_COLOR, DyedItemColor(it.groupValues[1].toInt())) }
         if ("ench:[" in item.nbt) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
         TEXTURE.find(item.nbt)?.let {
-            val skin = Property("textures", it.groupValues[1])
-            val profile = GameProfile(
-                UUID.nameUUIDFromBytes(id.toByteArray()),
-                "",
-                PropertyMap(ImmutableMultimap.of("textures", skin)),
-            )
-            stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+            stack.set(DataComponents.PROFILE, skin(id, it.groupValues[1]))
         }
         return stack
+    }
+
+    private fun skin(name: String, value: String): ResolvableProfile {
+        val skin = PropertyMap(ImmutableMultimap.of("textures", Property("textures", value)))
+        return ResolvableProfile.createResolved(GameProfile(UUID.nameUUIDFromBytes(name.toByteArray()), "", skin))
+    }
+
+    /** A head with the picture that Mojang keeps under [texture]. */
+    fun head(texture: String): ItemStack {
+        val json = """{"textures":{"SKIN":{"url":"http://textures.minecraft.net/texture/$texture"}}}"""
+        return ItemStack(Items.PLAYER_HEAD).apply {
+            set(DataComponents.PROFILE, skin(texture, Base64.getEncoder().encodeToString(json.toByteArray())))
+        }
     }
 
     private fun named(stack: ItemStack, id: String, name: String) =

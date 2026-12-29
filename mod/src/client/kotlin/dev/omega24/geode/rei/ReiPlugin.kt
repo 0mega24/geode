@@ -7,12 +7,12 @@ import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.engine.Relay
+import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
-import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
 import me.shedaniel.rei.api.client.REIRuntime
 import me.shedaniel.rei.api.client.config.ConfigObject
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
@@ -27,6 +27,7 @@ import me.shedaniel.rei.api.client.registry.screen.OverlayDecider
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
+import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.api.common.util.EntryStacks
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
@@ -60,6 +61,10 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
                 ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())?.value as? ItemStack
             }
         }
+        Hud.hasList = {
+            val screen = Minecraft.getInstance().gui.screen()
+            screen != null && hasList(screen) && REIRuntime.getInstance().isOverlayVisible
+        }
         Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             if (screen is AbstractContainerScreen<*>) {
                 ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !looksUp(screen, event) }
@@ -68,8 +73,13 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
             ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !Menus.press(event, null) }
         }
         SkyItems.changed.listen(scope) {
-            // Before you join a world there is nothing to fill; REI starts by itself then.
-            if (Minecraft.getInstance().level != null) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
+            // Before you join a world there is nothing to fill.
+            if (Minecraft.getInstance().level != null) Rei.reload()
+        }
+        // REI starts when the server sends its recipes, and Hypixel sends none.
+        Incoming.world.listen(scope) {
+            val isEmpty = EntryRegistry.getInstance().size() == 0
+            if (it != null && isEmpty && !PluginManager.areAnyReloading()) Rei.reload()
         }
     }
 

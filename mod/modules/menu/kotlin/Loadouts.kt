@@ -69,7 +69,23 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     private val missing = Sets.turn(screen, outfits, Outfits.LOADOUTS, page)
     private var pointed: ItemStack? = null
 
+    init {
+        // You wear it now, so nothing is asked for any more.
+        val asked = screen.style.outfits
+        if (cards.any { it.number == asked.wanted && it.loadout.isWorn }) asked.wanted = 0
+    }
+
     override val isWhole get() = true
+
+    /** The one that you asked for in the inventory, or the way to its page. */
+    override val aim: Int?
+        get() {
+            val wanted = screen.style.outfits.wanted
+                .takeIf { it > 0 } ?: return null
+            val there = (wanted - 1) / PLACES.size + 1
+            if (there != page) return if (there > page) NEXT else BEFORE
+            return cards.firstOrNull { it.number == wanted }?.slot
+        }
 
     /** The slots at the left keep their own text. */
     override val tip get() = if (cards.none { screen.isOver(it.tile) }) {

@@ -10,6 +10,10 @@ object Parts {
     /** Without it the parts of a menu float over the world. */
     var hasCard = true
 
+    /** How much of the theme's ground a menu has, from 0 to 1; with less you see more of the world. */
+    var solid = 1f
+    val panel get() = ARGB.color((ARGB.alpha(Theme.panel) * solid).toInt(), Theme.panel)
+
     /** The edge of a thing in this state; null for those that have another sign. */
     fun color(state: State?) = when (state) {
         State.CLAIM -> Theme.coins
@@ -28,7 +32,7 @@ object Parts {
 
 /** The ground of a menu. */
 fun Canvas.back(width: Int, height: Int) {
-    if (Parts.hasCard) tile(width, height, Theme.panel)
+    if (Parts.hasCard) tile(width, height, Parts.panel)
 }
 
 /** What the mouse is on, or what you hold: the same light as in the item grid. [x] and [y] are those of the slot. */

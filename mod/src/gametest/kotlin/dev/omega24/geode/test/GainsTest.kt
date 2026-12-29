@@ -48,6 +48,7 @@ class GainsTest : FabricClientGameTest {
                     tally.names().first().let { tally.add(it, 0.0, System.currentTimeMillis() + 50_000) }
                 }
             }
+            run("rates shown on")
             run("rates view both")
             context.waitTicks(25)
             context.takeScreenshot("rates")

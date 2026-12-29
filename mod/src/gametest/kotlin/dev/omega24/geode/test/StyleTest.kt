@@ -6,12 +6,14 @@ import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
@@ -62,6 +64,18 @@ class StyleTest : FabricClientGameTest {
         hover(context, 30)
         context.shot("style-skyblock-menu")
         speed(context, "SKYBLOCK MENU", 0.6)
+        for (look in listOf("map", "list", "you")) {
+            context.runOnClient<RuntimeException> { Commands.run("menu skyLook $look") }
+            context.waitTicks(2)
+            if (look != "you") context.shot("style-skyblock-menu-$look")
+        }
+        context.runOnClient<RuntimeException> { Commands.run("menu pictures drawn") }
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
+        context.waitTicks(5)
+        context.shot("style-skyblock-menu-drawn")
+        context.runOnClient<RuntimeException> { Commands.run("menu pictures reset") }
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it] ?: pane })
+        context.waitTicks(5)
         // The right edge of the button "Bags", far from its picture.
         context.runOnClient<RuntimeException> { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
@@ -479,6 +493,7 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(5)
         hover(context, 9)
         context.shot("style-inventory")
+        fold(context)
         speed(context, "INVENTORY", 0.6)
         val sent = mutableListOf<String>()
         ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
@@ -493,6 +508,9 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent == listOf("loadout", "craft")) { "the buttons sent $sent" }
+        aim(context, fake, sets)
+        context.input.pressKey { it.keyInventory }
+        context.waitTicks(5)
         // The first slot of the bag: the real item must be in the hand after a click.
         hover(context, 9)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -522,14 +540,18 @@ class StyleTest : FabricClientGameTest {
         pair(context)
         context.setScreen { null }
         context.waitTicks(3)
-        for ((name, command) in listOf("folded" to "bagSide off", "light" to "inventory light")) {
+        for ((name, command) in listOf(
+            "no-strip" to "strip off",
+            "folded" to "bagSide off",
+            "light" to "inventory light",
+        )) {
             context.runOnClient<RuntimeException> { Commands.run("menu $command") }
             context.input.pressKey { it.keyInventory }
             context.waitTicks(5)
             context.shot("style-inventory-$name")
             context.setScreen { null }
         }
-        listOf("bagSide", "inventory").forEach { name ->
+        listOf("strip", "bagSide", "inventory").forEach { name ->
             context.runOnClient<RuntimeException> { Commands.run("menu $name reset") }
         }
         context.runOnClient<RuntimeException> { Commands.run("menu craft on") }
@@ -549,6 +571,40 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent.isEmpty()) { "a button in a fight sent $sent" }
+    }
+
+    /** Folding makes the next screen while this one is open; the slots must not wander down. */
+    private fun fold(context: ClientGameTestContext) {
+        fun places() = context.computeOnClient<List<Pair<Int, Int>>, RuntimeException> { game ->
+            game.player!!
+                .inventoryMenu.slots
+                .map { it.x to it.y }
+        }
+        val before = places()
+        repeat(4) {
+            context.runOnClient<RuntimeException> { it.gui.setScreen(InventoryScreen(it.player!!)) }
+            context.waitTick()
+        }
+        check(places() == before) { "the slots moved from $before to ${places()}" }
+    }
+
+    /** After a click on a loadout in the inventory the mouse stands on it in the menu, or on the way to its page. */
+    private fun aim(context: ClientGameTestContext, fake: FakeSkyBlock, sets: Map<Int, ItemStack>) {
+        fun slotUnder(title: String): Int? {
+            val arrows = listOf(44 to "§aNext Page", 17 to "§aPrevious Page").associate { (slot, name) ->
+                slot to item(Items.ARROW, "", name)
+            }
+            fake.menu(title, sets + arrows)
+            context.waitTicks(5)
+            context.shot("style-aim-${title.substring(1, 2)}")
+            return context.computeOnClient<Int?, RuntimeException> {
+                ((it.gui.screen() as AbstractContainerScreen<*>) as MenuSizeAccessor).`geode$pointed`()?.index
+            }
+        }
+        check(slotUnder("(1/3) Loadouts") == 15) { "the mouse is not on the loadout" }
+        check(slotUnder("(2/3) Loadouts") == 17) { "the mouse is not on the way back" }
+        fake.closeMenu()
+        context.waitTicks(3)
     }
 
     private fun hover(context: ClientGameTestContext, slot: Int, right: Double = 8.0, down: Double = 8.0) =
@@ -582,9 +638,19 @@ class StyleTest : FabricClientGameTest {
         }
 
         /** The menu as it was recorded, without most of the text. */
+        val SEEN = arrayOf(
+            "  §f✦ Speed 349.9",
+            "  §c❁ Strength 362.75",
+            "  §a❈ Defense 320",
+            "  §9☠ Crit Damage 489.31%",
+            "  §9☣ Crit Chance 80.5%",
+            "  §c❤ Health 2,150",
+            "  §b✎ Intelligence 748",
+            "§8and more...",
+        )
         val SKY: Map<Int, ItemStack> by lazy {
             mapOf(
-                13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", "  §cHealth 2,156.5"),
+                13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", *SEEN),
                 19 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§632.2 Skill Avg. §8(non-cosmetic)"),
                 20 to item(Items.PAINTING, "", "§aCollections", "§7Collections Unlocked: §e81.3%", "      §e74§6/§e91"),
                 21 to item(Items.BOOK, "", "§aRecipe Book", "§7Recipes Unlocked: §e71.1%", "       §e786§6/§e1.1k"),

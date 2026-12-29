@@ -73,6 +73,10 @@ class ChatTest : FabricClientGameTest {
                 check(server.any { "Stash" in it } && server.none { "mineshaft" in it || "Only" in it }) { "$server" }
             }
             context.takeScreenshot("chat-mods")
+            context.input.typeChars("/ge")
+            context.waitTicks(5)
+            // The list of commands stands where the buttons were.
+            context.takeScreenshot("chat-command")
             context.setScreen { null }
             check(context.computeOnClient<Boolean, RuntimeException> { ChatBox.only == null && texts().size > 3 })
             for (split in listOf("boxes", "lines")) {

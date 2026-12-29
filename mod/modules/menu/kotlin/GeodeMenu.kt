@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.data.Values
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
@@ -64,6 +65,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** The slots for the keys of the first, second and so on; null leaves it to the menu of Hypixel. */
     open val order: List<Int>? get() = null
 
+    /** The slot that the mouse should stand on, once; null leaves it where it is. */
+    open val aim: Int? get() = null
+
     /** The wheel of the mouse; true when something moved. */
     open fun scroll(by: Int) = false
 
@@ -118,7 +122,7 @@ class GeodeMenu(
     Clickable by clicks,
     OwnSlots {
     val name = title.plain
-    val places = menu.slots.map { it.x to it.y }
+    val places = Menus.places(menu, inventory)
 
     /** A button that you clicked: the game takes it on the mouse until the server says no. */
     private var pressed: Pressed? = null
@@ -219,18 +223,20 @@ class GeodeMenu(
     fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        val found = listOfNotNull(
-            if (style.hasSky() && name == "SkyBlock Menu") SkyMenu.of(this) else null,
-            if (style.hasShops()) Shop.of(this) else null,
-            if (style.hasLists()) Lines.of(this) else null,
-            if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
-            if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
-            if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
-            if (!isEditing) Pets.of(this) else null,
-            if (style.hasPowers()) Powers.of(this) else null,
-            if (style.hasMinions()) Minion.of(this) else null,
-            if (style.hasAnvil()) Anvil.of(this) else null,
-            if (style.hasStash()) Stash.of(this) else null,
+        val sky = if (name == "SkyBlock Menu") SkyMenu.of(this, style.sky()) else emptyList()
+        val found = (
+            sky + listOfNotNull(
+                if (style.hasShops()) Shop.of(this) else null,
+                if (style.hasLists()) Lines.of(this) else null,
+                if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
+                if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
+                if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
+                if (!isEditing) Pets.of(this) else null,
+                if (style.hasPowers()) Powers.of(this) else null,
+                if (style.hasMinions()) Minion.of(this) else null,
+                if (style.hasAnvil()) Anvil.of(this) else null,
+                if (style.hasStash()) Stash.of(this) else null,
+            )
         ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
         // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
         if (found == null && plan !is Plain && !isSure) {
@@ -242,6 +248,19 @@ class GeodeMenu(
         rail = rail(plan)
         side.changed()
         arrange()
+    }
+
+    private var hasAimed = false
+
+    /** In the first picture: until then the game itself puts the mouse in the middle. */
+    private fun aim() {
+        if (hasAimed) return
+        val slot = menu.slots[plan.aim ?: return]
+        // What the server did not send yet has no place.
+        if (slot.x == AWAY) return
+        hasAimed = true
+        val tile = tile(slot.x, slot.y) ?: Tile(slot.x, slot.y, slot.x, slot.y, 16, 16)
+        Menus.pointAt(leftPos + tile.x + tile.width / 2, topPos + tile.y + tile.height / 2)
     }
 
     override fun init() {
@@ -293,6 +312,7 @@ class GeodeMenu(
 
     /** What you pressed stands where it was, so that it does not jump to the mouse and back. */
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        aim()
         val button = pressed?.takeIf { !menu.carried.isEmpty && Util.getMillis() - it.at < ANSWER }
         if (button == null) return super.extractRenderState(graphics, mouseX, mouseY, delta)
         val carried = menu.carried

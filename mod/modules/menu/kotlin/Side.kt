@@ -5,6 +5,7 @@ import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
@@ -31,7 +32,7 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
         val x = right - WIDTH - 2 * PAD - GAP
         if (x < 0) return
         at(x.toFloat(), top.toFloat()) {
-            tile(WIDTH + 2 * PAD, rows.height + 2 * PAD - 2, Theme.panel)
+            tile(WIDTH + 2 * PAD, rows.height + 2 * PAD - 2, Parts.panel)
             rows.draw(this, PAD, PAD)
         }
     }

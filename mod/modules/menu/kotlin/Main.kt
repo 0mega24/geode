@@ -11,6 +11,8 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.OwnArt
+import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Parts
 import net.minecraft.client.Minecraft
 
@@ -34,8 +36,15 @@ class Main : Module() {
         val look by switch("look", "Menus as cards")
         val card = setting("card", "Menu background", true, Kind.Switch) { Parts.hasCard = it }
         Parts.hasCard = card.value
+        val solid = setting("solid", "How solid menus are", 65, Kind.Number(0..100, 5)) { Parts.solid = it / 100f }
+        Parts.solid = solid.value / 100f
         val panes by switch("panes", "Hide glass panes")
-        val sky by switch("sky", "SkyBlock menu")
+        val sky by setting(
+            "skyLook",
+            "SkyBlock menu",
+            "you",
+            Kind.Choice(listOf("you", "map", "list", "chest")),
+        ) { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed(isSure = true) }
         val shops by switch("shops", "Shops")
         val lists by switch("lists", "Commissions, slayer and quests")
         val bag by setting(
@@ -92,6 +101,12 @@ class Main : Module() {
         val where by switch("where", "Where you have more of an item")
         val quickSets by switch("quickSets", "Loadouts in the inventory")
         val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
+        val names by switch("buttonNames", "Names on the buttons", false)
+        val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
+        val drawn = setting("pictures", "Pictures of buttons", "items", Kind.Choice(listOf("items", "drawn"))) {
+            OwnArt.isDrawn = it == "drawn"
+        }
+        OwnArt.isDrawn = drawn.value == "drawn"
         val fights by switch("fightButtons", "Loadouts and buttons in dungeons and Kuudra", false)
         val cursor by switch("cursor", "Keep mouse position")
         val style = Style(
@@ -116,6 +131,8 @@ class Main : Module() {
             { fights || Boards.place.run { !FIGHTS.containsMatchIn("$island $area") } },
             { quickSets },
             { links },
+            { names },
+            strip,
             view,
             empty,
             { edit },
@@ -131,6 +148,8 @@ class Main : Module() {
         Menus.listBeside(this) { list == "all" || WITH_ITEMS.matches(it) }
         // Before the menu is laid out, which needs what is read here.
         Menus.filled.listen(seen::read)
+        Menus.filled.listen { menu -> if (menu.title == "SkyBlock Menu") SeenStats.read(menu.slots) }
+        Stats.tabRead.listen(SeenStats::read)
         val claims = Claims()
         Menus.slotUsed.listen(claims::used)
         Menus.slotUsed.listen { use ->
@@ -158,7 +177,7 @@ class Main : Module() {
 /** What you chose; read again whenever something is drawn. */
 class Style(
     val hidesPanes: () -> Boolean,
-    val hasSky: () -> Boolean,
+    val sky: () -> String,
     val hasShops: () -> Boolean,
     val hasLists: () -> Boolean,
     val hasOutfits: () -> Boolean,
@@ -178,6 +197,8 @@ class Style(
     val hasQuick: () -> Boolean,
     val hasQuickSets: () -> Boolean,
     val buttons: () -> String,
+    val hasNames: () -> Boolean,
+    val strip: Setting<Boolean>,
     val view: Setting<String>,
     val empty: Setting<Boolean>,
     val edit: () -> String,

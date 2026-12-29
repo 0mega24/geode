@@ -8,6 +8,7 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.Items
 
 /** A part is dragged to the other column and back with Undo, and the tool shows its fuel and its wait. */
@@ -54,51 +55,83 @@ class EditorTest : FabricClientGameTest {
             }
             check(left > 0) { "no wait for the sword" }
 
-            context.setScreen { HudEditor(null) }
-            context.waitTicks(3)
-            context.shot("editor")
-            val board =
-                context.computeOnClient<HudPart, RuntimeException> { Hud.movable.first { it.name == "scoreboard" } }
-            click(context, board)
-            context.shot("editor-part")
-            drag(context, board)
-            context.waitTicks(3)
-            context.shot("editor-moved")
-            check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
-            // The panel stands at the left of the part now, with Undo in the middle of its lowest line.
-            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
-                Hud.drawn.getValue(board).let { (it.left() - 8 - 116) * 3.0 to (it.top() + 154 - 13) * 3.0 }
-            }
-            context.input.setCursorPos(x, y)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(3)
-            check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
-            context.setScreen { null }
+            edits(context, 3)
+            // The window and the scale of the user, where the panel takes half of the screen.
+            context.input.resizeWindow(2576, 1440)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+            edits(context, 6)
             Fits.checkScreens()
         }
     }
 
-    private fun middle(context: ClientGameTestContext, part: HudPart) =
-        context.computeOnClient<Pair<Double, Double>, RuntimeException> {
-            val rect = Hud.drawn.getValue(part)
-            (rect.left() + rect.width() / 2) * 3.0 to (rect.top() + rect.height() / 2) * 3.0
+    private fun edits(context: ClientGameTestContext, scale: Int) {
+        context.waitTicks(3)
+        context.setScreen { HudEditor(null) }
+        context.waitTicks(3)
+        context.shot("editor-$scale")
+        val (board, grid) = context.computeOnClient<List<HudPart>, RuntimeException> {
+            check(it.window.guiScale == scale) { "scale ${it.window.guiScale} and not $scale" }
+            listOf("scoreboard", "grid").map { name -> Hud.movable.first { part -> part.name == name } }
+        }
+        val old = place(context, grid)
+        drag(context, grid, scale, -40)
+        context.shot("editor-$scale-fixed")
+        check(place(context, grid) == old) { "the grid moved" }
+
+        val (width, left) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+            it.window.guiScaledWidth to Hud.drawn.getValue(board).let { rect -> rect.left() + rect.width() / 2 }
+        }
+        click(context, board, scale)
+        context.shot("editor-$scale-part")
+        drag(context, board, scale, width - 2 * left) {
+            context.shot("editor-$scale-drag")
+            val by = context.computeOnClient<Int?, RuntimeException> { Hud.lifted?.second }
+            check(by != null && by > width / 3) { "the scoreboard is $by beside its place while it is dragged" }
+        }
+        context.shot("editor-$scale-moved")
+        check(board.zone == Zone.NOTES) { "the scoreboard is in ${board.zone}" }
+        check(place(context, board) != null) { "the scoreboard cannot be seen" }
+        // Undo stands in the middle of the lowest line of the panel, which is beside the part when there is room.
+        val (x, y) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+            val rect = Hud.drawn.getValue(board)
+            val height = it.window.guiScaledHeight
+            val isBeside = rect.left() - 8 - 232 >= 0
+            val top = if (isBeside) rect.top().coerceIn(4, height - 154 - 22) else height / 4
+            (if (isBeside) rect.left() - 8 - 116 else width / 2) to top + 154 - 13
+        }
+        context.input.setCursorPos(x * scale.toDouble(), y * scale.toDouble())
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
+        context.setScreen { null }
+    }
+
+    private fun place(context: ClientGameTestContext, part: HudPart) =
+        context.computeOnClient<ScreenRectangle?, RuntimeException> { Hud.drawn[part] }
+
+    private fun middle(context: ClientGameTestContext, part: HudPart, scale: Int) =
+        place(context, part)!!.let {
+            (it.left() + it.width() / 2) * scale.toDouble() to (it.top() + it.height() / 2) * scale.toDouble()
         }
 
-    private fun click(context: ClientGameTestContext, part: HudPart) {
-        val (x, y) = middle(context, part)
+    private fun click(context: ClientGameTestContext, part: HudPart, scale: Int) {
+        val (x, y) = middle(context, part, scale)
         context.input.setCursorPos(x, y)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
     }
 
-    private fun drag(context: ClientGameTestContext, part: HudPart) {
-        val (x, y) = middle(context, part)
+    /** Moves the middle of [part] by [far] and lets go after [seen]. */
+    private fun drag(context: ClientGameTestContext, part: HudPart, scale: Int, far: Int, seen: () -> Unit = {}) {
+        val (x, y) = middle(context, part, scale)
         context.input.setCursorPos(x, y)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
         for (step in 1..10) {
-            context.input.setCursorPos(x + step * 150, y)
+            context.input.setCursorPos(x + step * far * scale / 10, y)
             context.waitTick()
         }
+        seen()
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(5)
     }
 }

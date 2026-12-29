@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.bars
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -45,7 +46,11 @@ class Main : Module() {
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
         val icons by switch("icons", "Health and mana icons", false)
-        val bars = Bars { icons }
+        val style by setting("style", "Bar style", "line", Kind.Choice(BarLook.STYLES))
+        val number by setting("number", "Numbers", "above", Kind.Choice(listOf("above", "inside", "off")))
+        val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
+        val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))
+        val bars = Bars({ icons }, BarLook({ style }, { thick }, { wide }, { number }))
         val skill = SkillGain()
         val wantsExtras by switch("extras", "Vitality, air and pressure")
         val speed by switch("speed", "Speed when it changes", false)
@@ -66,9 +71,13 @@ class Main : Module() {
     }
 }
 
-private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.MIDDLE, 0) {
+private class Bars(private val hasIcons: () -> Boolean, private val look: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
     override val width get() = health.width + mana.width + 2 * GAP + DEFENSE
-    override val height get() = HEIGHT
+    override val height get() = if (look.number() == "above") LINE + look.thick else maxOf(LEAST, look.thick)
+
+    /** Where the bar and the numbers start, from the top. */
+    private val line get() = if (look.number() == "above") LINE else (height - look.thick) / 2
+    private val words get() = if (look.number() == "above") TEXT else (height - 7) / 2
     override val inStrip get() = true
     override val visible get() = health.amount != null
 
@@ -117,21 +126,22 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
         if (defense.isNotEmpty()) {
             // A plain number: defense is never "half full".
             val x = health.width + GAP
-            Icon.SHIELD.draw(this, x, TEXT, Theme.green)
-            text(defense, x + ICON, TEXT, Theme.green)
+            Icon.SHIELD.draw(this, x, words, Theme.green)
+            text(defense, x + ICON, words, Theme.green)
         }
         with(mana) { draw(health.width + 2 * GAP + DEFENSE) }
     }
 
-    private class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
+    private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
         var amount: Amount? = null
             private set
         private var text = ""
         private var filled = -1f
 
+        private var letters = 0
+
         /** Large numbers need more than the usual room. */
-        var width = BAR
-            private set
+        val width get() = if (look.number() == "off") look.width() else maxOf(look.width(), letters)
 
         /** Runs behind the bar, so a hit stays visible for a moment. */
         private var trail = 0f
@@ -139,7 +149,7 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
         fun set(new: Amount, text: String) {
             amount = new
             this.text = text
-            width = maxOf(BAR, ICON + Minecraft.getInstance().font.width(text))
+            letters = ICON + Minecraft.getInstance().font.width(text)
         }
 
         fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
@@ -152,30 +162,37 @@ private class Bars(private val hasIcons: () -> Boolean) : HudPart("bars", Zone.M
             val turn = System.currentTimeMillis() % BEAT * 2 * PI / BEAT
             val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
             val shade = ARGB.srgbLerp(beat, Theme.letters(color), Theme.text)
-            if (hasIcon()) icon.draw(this, 0, TEXT, shade)
-            text(text, if (hasIcon()) ICON else 0, TEXT, shade)
-            meter(0, LINE, width, trail, ARGB.color(TRAIL, lighter(color)))
-            over(filled, color)
+            val parts = mutableListOf(
+                BarLook.Part(trail, ARGB.color(TRAIL, lighter(color))),
+                BarLook.Part(filled, color),
+            )
             // What is over the maximum is absorption; it is the last part of the line.
             if (amount.now > amount.max) {
-                over(1f, Theme.coins)
-                over(amount.max / amount.now.toFloat(), color)
+                parts += BarLook.Part(1f, Theme.coins)
+                parts += BarLook.Part(amount.max / amount.now.toFloat(), color)
+            }
+            look.draw(this, 0, line, width, parts)
+            if (look.number() == "off") return@at
+            val from = if (hasIcon()) ICON else 0
+            if (hasIcon()) icon.draw(this, if (look.isInside) 2 else 0, words, if (look.isInside) Theme.text else shade)
+            if (look.isInside) {
+                // White on the colour of the bar; low health still beats.
+                text(text, from + (width - from - font.width(text)) / 2, words, if (beat > 0) shade else Theme.text)
+            } else {
+                text(text, from, words, shade)
             }
         }
-
-        private fun Canvas.over(share: Float, color: Int) = meter(0, LINE, width, share, color, hasGround = false)
     }
 
     private companion object {
-        const val BAR = 68
         const val DEFENSE = 36
         const val GAP = 8
-        const val HEIGHT = 12
 
         /** As far from its sign, and as high, as the other numbers of the strip. */
         const val ICON = 10
-        const val TEXT = 2
-        const val LINE = 11
+        const val TEXT = 1
+        const val LINE = 10
+        const val LEAST = 9
         const val TRAIL = 150
         const val LOW = 0.3f
         const val BEAT = 900L

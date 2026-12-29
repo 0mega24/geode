@@ -20,13 +20,17 @@ object Paint {
     private val EXACT = Regex("§x((?:§[0-9a-f]){6})([^§]*)")
     private val HEX = Regex("#[0-9A-Fa-f]{6}(?![0-9A-Za-z])")
 
+    /** A sign and the space before its word. */
+    private val LOOSE = Regex("""((?:^| )(?:§.)*[^\x00-\u00FF](?:§.)*) (?=\S)""")
+
     /** The letters of a text on the ground of a card; the lowest that WCAG allows for large ones. */
     private const val CONTRAST = 3f
 
     /** A code for any colour. Everything that takes codes out of a text takes this one out too. */
     fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
 
-    fun text(coded: String): Component {
+    fun text(given: String): Component {
+        val coded = given.replace(LOOSE, "$1${Signs.BOUND}")
         if ("§x" !in coded) return special(coded, Theme.paint(coded))
         val out = Component.empty()
         var from = 0
@@ -42,7 +46,7 @@ object Paint {
 
     /** Our signs get their font, and the code of a colour the colour that it names. */
     private fun special(coded: String, text: Component): Component {
-        val isPlain = '#' !in coded && coded.none { Signs.icon(it) != null }
+        val isPlain = '#' !in coded && coded.none(Signs::isOurs)
         if (isPlain && text.siblings.none { isDark(it.style) }) return text
         val out = Component.empty()
         text.visit(
@@ -57,10 +61,10 @@ object Paint {
                 while (from < piece.length) {
                     val hex = HEX.matchAt(piece, from)
                     val next = (from + 1 until piece.length)
-                        .firstOrNull { Signs.icon(piece[it]) != null || HEX.matchesAt(piece, it) } ?: piece.length
+                        .firstOrNull { Signs.isOurs(piece[it]) || HEX.matchesAt(piece, it) } ?: piece.length
                     when {
                         hex != null -> add(from + hex.value.length, style.withColor(hex.value.drop(1).toInt(16)))
-                        Signs.icon(piece[from]) != null -> add(from + 1, style.withFont(SIGNS))
+                        Signs.isOurs(piece[from]) -> add(from + 1, style.withFont(SIGNS))
                         else -> add(next, style)
                     }
                 }
@@ -86,7 +90,7 @@ object Paint {
                 val width = measure.stringWidth(FormattedText.of(piece, style))
                 val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
                 if (style.font == SIGNS) {
-                    out += Mark(x.toInt(), ceil(width).toInt(), Signs.icon(piece[0]), color)
+                    Signs.icon(piece[0])?.let { out += Mark(x.toInt(), ceil(width).toInt(), it, color) }
                 } else if (HEX.matches(piece) && contrast(color, ground) < CONTRAST) {
                     out += Mark(x.toInt(), ceil(width).toInt(), null, Theme.quiet)
                 }

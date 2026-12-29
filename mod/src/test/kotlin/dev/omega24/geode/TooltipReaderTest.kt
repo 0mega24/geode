@@ -10,6 +10,7 @@ import dev.omega24.geode.module.tooltips.Line
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
+import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.View
 import java.io.File
 import kotlin.test.Test
@@ -144,6 +145,27 @@ class TooltipReaderTest {
         assertTrue("Bonus   +66 Defense   +132 Speed" in boots, "$boots")
         // One that gives nothing stays alone.
         assertTrue("Kills: 778" in short("bow"), "${short("bow")}")
+    }
+
+    @Test
+    fun `a small line stays below what it explains, and all other groups have a gap`() {
+        val sack = short("sack")
+        val at = sack.indexOfFirst { it.startsWith("Capacity: ") }
+        assertEquals(listOf("", "Multiple sacks sum their capacity!"), listOf(sack[at - 1], sack[at + 1]), "$sack")
+        val rod = short("magma-rod")
+        assertEquals("", rod[rod.lastIndex - 1], "$rod")
+    }
+
+    @Test
+    fun `with Alt the text of a part breaks where the card does, and its stats have a line each`() {
+        val drill = View.text(View.whole(read("drill-gemstone"), enchants)).map(::words)
+        assertTrue("Increases fuel capacity with part installed." in drill, "$drill")
+        val parts = View.text(View.whole(read("drill"), enchants)).map(::words)
+        val at = parts.indexOfFirst { "25,000 Max Fuel Capacity" in it }
+        assertTrue(parts[at + 1].startsWith("-4%"), "$parts")
+        val wand = View.whole(read("hard-wide"), enchants).filterIsInstance<Line.Words>()
+        val costs = wand.filter { "Cost: " in it.text }
+        assertEquals(setOf(Size.TEXT), costs.map { it.size }.toSet())
     }
 
     @Test

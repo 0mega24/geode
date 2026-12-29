@@ -122,6 +122,7 @@ class TooltipFilm : FabricClientGameTest {
         }
         to("gauntlet", 3.0)
         to("axe", 2.5)
+        with("Shift") { rest(2.5) }
         with("Alt") { rest(2.5) }
         to("divan", 3.0)
         to("hyperion", 3.0)
@@ -130,8 +131,7 @@ class TooltipFilm : FabricClientGameTest {
         to("rod", 2.5)
         to("dye", 3.5)
         to("rune", 2.5)
-        to("booster", 2.5)
-        with("Shift") { rest(2.0) }
+        to("booster", 3.0)
         to("annihilator", 3.0)
         to("book-flowstate", 2.5)
         to("button-craft", 2.5)

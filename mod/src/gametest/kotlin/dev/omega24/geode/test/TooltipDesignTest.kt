@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
+import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -66,7 +67,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
                 listOf("menu", "storage").forEach { id -> Modules.set(id, false) }
             }
             context.waitTicks(5)
-            val items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems() }
+            val items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems(hasLooks = true) }
             // Each kind has its own page: the shine of a book beside a button would count as its tooltip.
             for (page in kinds.flatMap { kind -> items.entries.filter { it.value.kind == kind }.chunked(27) }) {
                 fake.menu("Chest", page.withIndex().associate { (slot, entry) -> slot to entry.value.stack }, 3)
@@ -107,9 +108,13 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             return at
         }
         take("normal")
+        val short = lines
         // The game draws a button, and no key changes it.
         if (seen!!.sides == null) return
-        val hint = lines.last()
+        if (key.startsWith("dye")) {
+            Thread.sleep(DYE_MILLIS)
+            take("normal-2")
+        }
         if (key in LISTED) {
             context.runOnClient<RuntimeException> { Commands.run("tooltips layout list") }
             take("normal-list")
@@ -129,11 +134,11 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             take("alt-2")
         }
         context.input.releaseAlt()
-        if ("what you can do" in hint) {
-            context.input.holdShift()
-            take("shift")
-            context.input.releaseShift()
-        }
+        context.waitTicks(1)
+        context.input.holdShift()
+        context.waitTicks(2)
+        if (lines != short) take("shift")
+        context.input.releaseShift()
         context.waitTicks(1)
     }
 
@@ -201,6 +206,9 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val CODE = Regex("§.")
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
 
+        /** The colours of a dye come back after four seconds. */
+        const val DYE_MILLIS = 1500L
+
         /** Around the text of a tooltip of the game, in its pixels. */
         const val EDGE = 4
 
@@ -212,8 +220,8 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
 
 internal class RealItem(val kind: String, val stack: ItemStack)
 
-/** What a player had, without who it was and when. */
-internal fun realItems(): Map<String, RealItem> =
+/** What a player had, without who it was and when. With [hasLooks] each has the picture that the item data knows. */
+internal fun realItems(hasLooks: Boolean = false): Map<String, RealItem> =
     JsonParser
         .parseString(PickedTooltips::class.java.getResource("/tooltips.json")!!.readText())
         .asJsonObject
@@ -235,5 +243,18 @@ internal fun realItems(): Map<String, RealItem> =
                         TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true),
                     )
                 }
-            key to RealItem(item["kind"].asString, stack)
+            key to RealItem(item["kind"].asString, if (hasLooks) look(stack) else stack)
         }
+
+private fun <T : Any> ItemStack.put(part: DataComponentType<T>, from: ItemStack) = from.get(part)?.let { set(part, it) }
+
+/** The recordings do not have the skins of heads; the public data has them, and which model Hypixel's pack uses. */
+private fun look(stack: ItemStack): ItemStack {
+    val id = SkyItems.id(stack).takeIf { SkyItems.catalog!!.items.containsKey(it) } ?: return stack
+    return SkyItems.stack(id).copy().apply {
+        for (part in listOf(DataComponents.CUSTOM_NAME, DataComponents.CUSTOM_DATA, DataComponents.TOOLTIP_DISPLAY)) {
+            put(part, stack)
+        }
+        set(DataComponents.LORE, stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY))
+    }
+}

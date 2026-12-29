@@ -162,7 +162,8 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val most = take("alt").most
         val all = squeeze(lines.joinToString(""))
         val lore = item.stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
-        for (line in lore + item.stack.hoverName) {
+        // That a part is missing says its empty box, in our words.
+        for (line in (lore + item.stack.hoverName).filterNot { NO_PART.containsMatchIn(it.string) }) {
             if (squeeze(line.string) !in all) wrong += "$key lost with Alt: ${line.string}"
         }
         if (most > 0) {
@@ -272,6 +273,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
 
     private companion object {
         val CODE = Regex("§.")
+        val NO_PART = Regex(" NONE$|: Not Installed$")
 
         /** Letters that are only room, for our signs. */
         val OURS = '\uF700'..'\uF7FF'

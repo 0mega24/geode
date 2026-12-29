@@ -19,11 +19,12 @@ class PathTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
         context.input.resizeWindow(2576, 1415)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             world.server.runCommand("time set noon")
             blocks(context, world, fake)
+            stairs(context, world)
             souls(context, world, fake)
             rift(context, world, fake)
             mines(context, world, fake)
@@ -64,6 +65,31 @@ class PathTest : FabricClientGameTest {
         run(context, "go stop")
         context.waitTicks(3)
         check(context.computeOnClient<Boolean, RuntimeException> { Waypoints.walk == null }) { "the way stayed" }
+    }
+
+    /** Up the stairs of a mine, with a ceiling just above your head. */
+    private fun stairs(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        world.server.runCommand("effect give @p night_vision infinite 0 true")
+        world.server.runCommand("fill 36 -60 0 44 -48 20 stone")
+        world.server.runCommand("fill 39 -60 0 41 -58 3 air")
+        for (step in 0..5) {
+            val y = -60 + step
+            val z = 4 + step
+            world.server.runCommand("fill 39 $y $z 41 ${y + 3} $z air")
+            world.server.runCommand("fill 39 $y $z 41 $y $z stone_brick_stairs[facing=south]")
+        }
+        world.server.runCommand("fill 39 -54 10 41 -53 18 air")
+        world.server.runCommand("tp @p 40.5 -60 0.5 0 5")
+        context.waitTicks(20)
+        run(context, "go 40 -54 17")
+        waitFor(context) { Waypoints.walk != null }
+        context.waitTicks(3)
+        context.takeScreenshot("path-stairs")
+        world.server.runCommand("tp @p 40.5 -57 7.0 0 0")
+        context.waitTicks(10)
+        context.takeScreenshot("path-stairs-middle")
+        run(context, "go stop")
+        world.server.runCommand("effect clear @p")
     }
 
     private fun souls(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {

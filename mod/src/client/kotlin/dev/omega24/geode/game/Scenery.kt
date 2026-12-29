@@ -14,6 +14,8 @@ import net.minecraft.gizmos.Gizmos
 import net.minecraft.gizmos.TextGizmo
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import kotlin.math.abs
+import kotlin.math.ceil
 
 /** Boxes, lines and text in the world. What a module draws goes when the module stops. */
 object Scenery {
@@ -62,29 +64,32 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
         Gizmos.line(from, to, color, width).show(through)
 
     /**
-     * A line to follow, such as the points of any way that was searched for: [far] blocks of it, from [from] and then
-     * the points from [next] on. Brighter pieces run along it, so you see which way it goes. It fades at its end.
+     * A line to follow, such as the points of any way that was searched for: [PathLook.far] blocks of it, from [from]
+     * and then the points from [next] on. Brighter pieces run along it, so you see which way it goes. It fades at its
+     * end and where it comes near your eyes, so it never hides what is in front of you.
      */
     fun path(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
-        var start = from
+        val line = raise(from, points, next, look.height)
         var gone = 0.0
         val run = if (look.moves) (System.nanoTime() / 1e9 * RUN) % APART else -1.0
-        for (i in next..points.lastIndex) {
-            val end = points[i]
+        for (i in 1..line.lastIndex) {
+            val start = line[i - 1]
+            val end = line[i]
             val length = start.distanceTo(end)
             if (length < 0.01) continue
-            val share = ((look.far - gone) / length).coerceAtMost(1.0)
+            val shown = length.coerceAtMost(look.far - gone)
             val fade = (1 - gone / look.far).coerceIn(0.15, 1.0)
-            line(lift(start), lift(start.lerp(end, share)), look.color.fade(fade * 0.7), look.width, look.through)
+            piece(start, start.lerp(end, shown / length), look.color, fade * 0.7, look.width, look.through)
             if (run >= 0) {
                 var at = ((run - gone) % APART + APART) % APART
-                while (at < length * share) {
+                while (at < shown) {
                     val tip = (at + PIECE).coerceAtMost(length)
-                    val bright = lighter(look.color).fade(fade)
-                    line(
-                        lift(start.lerp(end, at / length)),
-                        lift(start.lerp(end, tip / length)),
+                    val bright = lighter(look.color)
+                    piece(
+                        start.lerp(end, at / length),
+                        start.lerp(end, tip / length),
                         bright,
+                        fade,
                         look.width * 2,
                         look.through,
                     )
@@ -93,11 +98,23 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
             }
             gone += length
             if (gone >= look.far) return
-            start = end
         }
     }
 
-    private fun lift(at: Vec3) = at.add(0.0, LIFT, 0.0)
+    /** Near your eyes it is cut in short parts, each paler than the next. */
+    private fun piece(from: Vec3, to: Vec3, color: Int, strength: Double, width: Float, through: Boolean) {
+        val way = to.subtract(from)
+        val length = way.length()
+        val nearest = (eye.subtract(from).dot(way) / (length * length)).coerceIn(0.0, 1.0)
+        if (from.lerp(to, nearest).distanceTo(eye) > CLEAR) return line(from, to, color.fade(strength), width, through)
+        val count = ceil(length / PART).toInt()
+        for (i in 0 until count) {
+            val start = from.lerp(to, i.toDouble() / count)
+            val end = from.lerp(to, (i + 1.0) / count)
+            val near = ((start.lerp(end, 0.5).distanceTo(eye) - BLIND) / (CLEAR - BLIND)).coerceAtMost(1.0)
+            if (near > 0) line(start, end, color.fade(strength * near), width, through)
+        }
+    }
 
     private fun Int.fade(share: Double) = (this and 0xFFFFFF) or ((share * 255).toInt() shl 24)
 
@@ -110,13 +127,51 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
     }
 
     private companion object {
-        /** Blocks: above the ground, how fast the bright pieces run, how long they are, and one from the next. */
-        const val LIFT = 0.12
+        /** Blocks: how fast the bright pieces run, how long they are, and one from the next. */
         const val RUN = 6.0
         const val PIECE = 0.7
         const val APART = 4.0
+
+        /** Blocks from your eyes: nothing of a path is nearer than the first, and from the second on it is all there. */
+        const val BLIND = 1.0
+        const val CLEAR = 3.0
+        const val PART = 0.5
     }
 }
 
-/** [far] is how many blocks of it you see. */
-class PathLook(val color: Int, val far: Double, val width: Float, val moves: Boolean, val through: Boolean = false)
+/** [far] is how many blocks of it you see, [height] how high above the ground it is. */
+class PathLook(
+    val color: Int,
+    val far: Double,
+    val width: Float,
+    val moves: Boolean,
+    val through: Boolean,
+    val height: Double,
+)
+
+/**
+ * The line over the ground from [from] and the points from [next] on, [height] blocks up. On the ground it has a hook
+ * in front of each step. From your waist up it goes straight from one step to the next: there you have room to walk.
+ */
+fun raise(from: Vec3, points: List<Vec3>, next: Int, height: Double): List<Vec3> {
+    val line = arrayListOf(from.add(0.0, height, 0.0))
+    var i = next
+    while (i <= points.lastIndex) {
+        if (height >= WAIST && isHook(points, i)) i += 2
+        line += points[i].add(0.0, height, 0.0)
+        i++
+    }
+    return line
+}
+
+/** Whether the line goes level to point [i], straight up or down one step, and on level. */
+private fun isHook(points: List<Vec3>, i: Int): Boolean {
+    if (i < 1 || i + 2 > points.lastIndex) return false
+    val low = points[i]
+    val high = points[i + 1]
+    return low.x == high.x && low.z == high.z && abs(low.y - high.y) in 0.01..STEP &&
+        points[i - 1].y == low.y && points[i + 2].y == high.y
+}
+
+private const val WAIST = 1.0
+private const val STEP = 1.26

@@ -16,7 +16,7 @@ import dev.omega24.geode.game.Waypoints
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 
-/** The way to the place that you marked, as a line on the ground. */
+/** The way to the place that you marked, as a line in front of you. */
 class Main : Module() {
     override val page = Page.WAYPOINTS
     override val title = "Paths"
@@ -25,6 +25,7 @@ class Main : Module() {
     override fun Scope.start() {
         val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
         val width by setting("width", "Line width", 7, Kind.Number(1..10))
+        val height by setting("height", "Height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
         val moves by switch("moves", "Light that runs along it")
         val through by switch("through", "Through blocks", false)
         val next by setting("next", "Nearest commission key", "", Kind.Key)
@@ -60,7 +61,7 @@ class Main : Module() {
                 follow.here,
                 route.points,
                 follow.next,
-                PathLook(color, ahead.toDouble(), width.toFloat(), moves, through),
+                PathLook(color, ahead.toDouble(), width.toFloat(), moves, through, HEIGHTS.getValue(height)),
             )
         }
     }
@@ -107,6 +108,9 @@ class Main : Module() {
 
     private companion object {
         val CODES = Regex("§.")
+
+        /** Blocks above the ground. Exactly at your eyes a line is only a dot, so it is a little below them. */
+        val HEIGHTS = linkedMapOf("eyes" to 1.35, "waist" to 1.0, "ground" to 0.12)
         const val ARRIVED = 3.0
         const val LATER = 60
         val TAGS =

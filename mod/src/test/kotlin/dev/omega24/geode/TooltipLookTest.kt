@@ -52,7 +52,8 @@ class TooltipLookTest {
         val long = always + mapOf("calm" to "false", "enchantTexts" to "true", "layout" to "list")
         assertEquals(emptyMap(), read("""{"tooltips.hidden":"$all"}"""))
         assertEquals(long, read("""{"tooltips.hidden":""}"""))
-        assertEquals(long, read("""{"tooltips.compact":false}"""))
+        // That one was for the installed parts too.
+        assertEquals(long + ("partTexts" to "true"), read("""{"tooltips.compact":false}"""))
         assertEquals(mapOf("limit" to "always"), read("""{"tooltips.hidden":"${all.replace("limit, ", "")}"}"""))
         assertEquals(
             mapOf("enchantTexts" to "true"),

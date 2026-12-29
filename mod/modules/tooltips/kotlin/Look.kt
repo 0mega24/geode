@@ -69,6 +69,7 @@ class Look(
                 "false" -> put("date", When.NEVER.title)
             }
             val isLong = take("compact") == "false"
+            if (isLong && !new.has("tooltips.partTexts")) new.add("tooltips.partTexts", JsonPrimitive(true))
             val hidden = take("hidden") ?: "".takeIf { isLong } ?: return new.takeIf { it != all }
             val words = hidden.split(',').map(String::trim)
             for (word in WAITED.filter { it !in words && !new.has("tooltips.$it") }) put(word, When.ALWAYS.title)

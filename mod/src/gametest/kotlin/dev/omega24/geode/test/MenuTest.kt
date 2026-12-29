@@ -55,7 +55,10 @@ class MenuTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Kept.toggleSlot(0) }
             pointAt(context, SWORD)
             context.takeScreenshot("menu-tooltip")
-            // Nothing of what Hypixel wrote may be lost when stats share a line.
+            context.input.holdShift()
+            context.waitTicks(2)
+            context.takeScreenshot("menu-tooltip-shift")
+            // Nothing of what Hypixel wrote may be lost when stats share a line; without Shift some of it is hidden.
             context.runOnClient<RuntimeException> {
                 val lines = SWORD.lore
                 val tip = Tooltip(SWORD, lines.mapTo(mutableListOf()) { Component.literal(it) })
@@ -63,9 +66,6 @@ class MenuTest : FabricClientGameTest {
                 val shown = tip.lines.joinToString("\n") { it.string }
                 check(lines.all { it in shown } && tip.lines[0].string.contains("Strength")) { shown }
             }
-            context.input.holdShift()
-            context.waitTicks(2)
-            context.takeScreenshot("menu-tooltip-shift")
             context.input.releaseShift()
             // The sword in the hotbar, in a menu that buys it.
             hover(context, 81)

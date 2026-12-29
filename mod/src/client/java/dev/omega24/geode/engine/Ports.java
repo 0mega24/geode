@@ -128,7 +128,12 @@ public interface Ports {
     default float menuDim() { return -1; }
     default boolean hidesEffects() { return false; }
     default float titleSize() { return 1; }
-    default int tooltipTop(int screenHeight, int height, int y) { return y; }
+    /** How much of the height of the screen a tooltip may take. */
+    default int tooltipRoom(int screenHeight) { return screenHeight; }
+    default float tooltipSize(int room, int height) { return 1; }
+    /** All three in the pixels of the tooltip, which can be smaller than those of the screen. */
+    default int tooltipTop(int room, int height, int y) { return y; }
+    default boolean tooltipWheel(double by) { return false; }
 
     default boolean hides(Entity entity) { return false; }
     default boolean hides(ParticleOptions particle) { return false; }

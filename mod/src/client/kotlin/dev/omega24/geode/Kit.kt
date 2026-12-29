@@ -385,7 +385,13 @@ class Kit : Ports {
 
     override fun titleSize() = Look.titles()
 
-    override fun tooltipTop(screenHeight: Int, height: Int, y: Int) = TallTooltip.place(screenHeight, height, y)
+    override fun tooltipRoom(screenHeight: Int) = TallTooltip.room(screenHeight)
+
+    override fun tooltipSize(room: Int, height: Int) = TallTooltip.size(room, height)
+
+    override fun tooltipTop(room: Int, height: Int, y: Int) = TallTooltip.place(room, height, y)
+
+    override fun tooltipWheel(by: Double) = TallTooltip.wheel(by)
 
     override fun hides(entity: Entity) = Look.hides(entity)
 

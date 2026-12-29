@@ -93,10 +93,10 @@ class TooltipsTest : FabricClientGameTest {
         expect(tip!!.top >= 0) { "it starts at ${tip!!.top}" }
         expect(tip!!.bottom > tip!!.room) { "it is not tall, so this tests nothing" }
         // With Shift down some systems send the wheel as sideways.
-        repeat(20) { context.input.scroll(-1.0, 0.0) }
+        val start = tip!!.top
+        repeat(5) { context.input.scroll(-1.0, 0.0) }
         context.waitTicks(2)
-        context.input.releaseShift()
-        context.input.holdShift()
+        expect(tip!!.top < start) { "the wheel with Shift does not move it" }
         repeat(40) { context.input.scroll(-1.0) }
         context.waitTicks(3)
         expect(tip!!.bottom <= tip!!.room) { "the last line is at ${tip!!.bottom} of ${tip!!.room}" }

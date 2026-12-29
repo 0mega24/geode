@@ -8,21 +8,15 @@ import net.minecraft.network.chat.Component
 object TwoColumns {
     private const val APART = 12
 
-    /** Wider than this, the tooltip would be broken into more lines than before. */
-    private const val WIDEST = 320
-
-    /** What the frame of the tooltip needs of the screen. */
-    private const val EDGES = 24
-
-    fun lay(lines: List<Component>): List<Component> {
+    /** Nothing changes when the rows would be wider than [widest]. */
+    fun lay(lines: List<Component>, widest: Int): List<Component> {
         val rows = Rows.of(lines.map { it.plain })
         val pairs = rows.filter { it.size == 2 }
         if (pairs.isEmpty()) return lines
-        val game = Minecraft.getInstance()
-        val font = game.font
+        val font = Minecraft.getInstance().font
         val left = pairs.maxOf { font.width(lines[it[0]]) } + APART
         val right = pairs.maxOf { font.width(lines[it[1]]) }
-        if (left + right > minOf(WIDEST, game.window.guiScaledWidth - EDGES)) return lines
+        if (left + right > widest) return lines
         return rows.map { row ->
             val first = lines[row[0]]
             if (row.size == 1) return@map first

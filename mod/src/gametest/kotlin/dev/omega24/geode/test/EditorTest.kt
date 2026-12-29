@@ -66,6 +66,9 @@ class EditorTest : FabricClientGameTest {
 
     private fun edits(context: ClientGameTestContext, scale: Int) {
         context.waitTicks(3)
+        // Nothing is moved yet: this picture stays the same with every change of the editor.
+        context.shot("hud-$scale")
+        println("PLACES $scale ${places(context)}")
         context.setScreen { HudEditor(null) }
         context.waitTicks(3)
         context.shot("editor-$scale")
@@ -105,6 +108,12 @@ class EditorTest : FabricClientGameTest {
         check(board.zone == Zone.LEFT) { "Undo left it in ${board.zone}" }
         context.setScreen { null }
     }
+
+    /** Where all parts are, by name. */
+    private fun places(context: ClientGameTestContext) =
+        context.computeOnClient<Map<String, ScreenRectangle>, RuntimeException> {
+            Hud.drawn.mapKeys { it.key.name }.toSortedMap()
+        }
 
     private fun place(context: ClientGameTestContext, part: HudPart) =
         context.computeOnClient<ScreenRectangle?, RuntimeException> { Hud.drawn[part] }

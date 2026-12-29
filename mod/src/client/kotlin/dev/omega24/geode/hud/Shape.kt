@@ -181,6 +181,9 @@ object Texts {
         graphics.guiRenderState.addText(state)
     }
 
+    /** Finished text holds on to the texture of its letters. */
+    fun forget() = ready.clear()
+
     private const val MOST = 2000
 }
 

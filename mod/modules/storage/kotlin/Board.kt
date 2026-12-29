@@ -696,6 +696,9 @@ class Board(
         icons[one.kinds.first()]?.let { graphics.item(it, x + 2, y + 2) }
         text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
         text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)
+        if (over(x, y, width, IDEA - 1)) {
+            graphics.setTooltipForNextFrame(font, Component.literal(one.text), mouseX, mouseY)
+        }
         spot(x, y, width, IDEA - 1) {
             idea = if (idea === one) null else one
             wanted.clear()

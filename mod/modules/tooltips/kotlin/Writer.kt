@@ -9,15 +9,17 @@ import net.minecraft.nbt.CompoundTag
 /** What of a tooltip you can change besides its look. */
 class Choices(
     val look: Look,
-    val hidden: Set<String> = View.HIDDEN,
+    /** Without a key, and with Alt. */
+    val short: Way = Way(),
+    val whole: Way = Way.ALT,
     val colors: Boolean = true,
     val chroma: Boolean = true,
-    val signs: Boolean = true,
     val petLevel: Boolean = true,
     val gemStats: Boolean = true,
     val dyeColors: Boolean = true,
     val growing: Boolean = true,
     val missing: Boolean = true,
+    val boosters: Boolean = true,
     val told: Boolean = true,
 )
 
@@ -58,10 +60,25 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
 
         fun all(isWhole: Boolean) = place(blocks, ours).map { block ->
             when {
-                past != null -> level(block, past, isWhole)
-                colors != null && block.section == Section.NAME -> dyed(block)
-                block.section == Section.BOOSTERS && !isWhole && !isAdvice -> boosters(block, item, type)
-                else -> block
+                past != null -> {
+                    level(block, past, isWhole)
+                }
+
+                colors != null && block.section == Section.NAME -> {
+                    dyed(block)
+                }
+
+                block.section == Section.BOOSTERS && !isWhole && !isAdvice && choices.short.hasNumbers -> {
+                    boosters(
+                        block,
+                        item,
+                        type,
+                    )
+                }
+
+                else -> {
+                    block
+                }
             }
         }
         // A pet in the menu of the pets does not say what it is.
@@ -73,10 +90,12 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val paint = { name: String ->
             if (choices.colors) enchants.paint(name, Chroma.CODE.takeIf { choices.chroma }) else name
         }
+        // A book is about what its enchant does.
+        val short = if (item.id == "ENCHANTED_BOOK") choices.short.copy(hasTexts = true) else choices.short
         val told: (Line) -> Line = { if (choices.told) Told.mark(it) else it }
         return Written(
-            View.short(all(isWhole = false) + kind, away(item, choices), enchants, choices.signs, paint).map(told),
-            View.whole(all(isWhole = true), enchants, paint).map(told),
+            View(short, enchants, paint).short(all(isWhole = false) + kind).map(told),
+            View(choices.whole, enchants, paint).whole(all(isWhole = true)).map(told),
             rarity,
             colors ?: Chroma.ALL,
         )
@@ -85,17 +104,11 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     private fun boosters(block: Block, item: Item, type: String?) =
         Block(block.section, block.lines + Boosters.numbers(block.lines[0], item.lines, type), block.isApart)
 
-    private fun away(item: Item, choices: Choices) = choices.hidden
-        // A book is about what its enchant does.
-        .minus(if (item.id == "ENCHANTED_BOOK") setOf("enchants") else emptySet())
-        // Stats with their names have room for what they are made of.
-        .minus(if (choices.look.stats == "list") setOf("brackets") else emptySet())
-
     /** What you could still put on it. */
     fun advice(item: Item, choices: Choices): List<Block> {
         val lore = item.lines.drop(1).map(Reader::plain)
-        val kind = type(lore)?.takeIf { choices.missing }
-        val type = kind?.takeIf { item.enchants.isNotEmpty() }
+        val kind = type(lore)
+        val type = kind?.takeIf { choices.missing && item.enchants.isNotEmpty() }
         val growing = if (choices.growing) {
             enchants.growing(item.enchants) { key -> item.data.getInt(key).orElse(null) }
         } else {
@@ -108,7 +121,15 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             growing,
             type?.let { list("§cMissing", enchants.missing(it, item.enchants.keys, lore)) }.orEmpty(),
             type?.let { list("§dOne ultimate", enchants.ultimates(it, item.enchants.keys, lore)) }.orEmpty(),
-        ).plus(Boosters.advice(item.data, kind)).filter { it.isNotEmpty() }.map { Block(Section.ADVICE, it) }
+        ).plus(
+            Boosters.advice(
+                item.data,
+                kind.takeIf {
+                    choices.boosters
+                },
+            ),
+        ).filter { it.isNotEmpty() }
+            .map { Block(Section.ADVICE, it) }
     }
 
     /** `LEGENDARY DUNGEON SWORD` is a sword; what comes behind the rarity is the kind. */

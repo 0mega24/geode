@@ -36,7 +36,8 @@ sealed interface Line {
             Words(text, size, right, part, wraps, isCalm, isFoot, isLook)
     }
 
-    class Numbers(val cells: List<Cell>, val isWhole: Boolean) : Line
+    /** [style] is one of [Look.STATS]. */
+    class Numbers(val cells: List<Cell>, val style: String) : Line
 
     /** What it counts, and the stats that you get for it. */
     class Count(val text: String, val gives: List<Cell>) : Line
@@ -44,10 +45,10 @@ sealed interface Line {
     /** In one row when there is room, or [text] below [name]. Both have the size of a description. */
     class Pair(val name: String, val text: String) : Line
 
-    /** Slots such as `§9[§a…§9]`; [text] is the line of the game. */
+    /** Slots such as `§9[§a…§9]`, large ones with the items in them; [text] is the line of the game. */
     class Gems(
         val slots: List<String>,
-        val isWhole: Boolean,
+        val isLarge: Boolean,
         val text: String,
     ) : Line
 
@@ -57,94 +58,33 @@ sealed interface Line {
     data object Gap : Line
 }
 
-/** Which lines of an item show, and how they are written. */
-object View {
-    private val ABILITY by Values.pattern("tooltips.ability")
-    private val PLAIN_CLICK by Values.pattern("tooltips.plain_click")
-    private val COST by Values.pattern("tooltips.cost")
-    private val REFORGE_BONUS by Values.pattern("tooltips.reforge_bonus")
-    private val PART by Values.pattern("tooltips.part")
-    private val NO_PART by Values.pattern("tooltips.no_part")
-    private val NOTHING = Regex(""":? ?(?:§.)*(?:NONE|Not Installed)$""")
-    private val METER by Values.pattern("tooltips.meter")
-    private val COUNTER by Values.pattern("tooltips.counter")
-    private val CURRENT by Values.pattern("tooltips.current_bonus")
-    private val STARS by Values.pattern("tooltips.stars")
-    private val LEVEL by Values.pattern("tooltips.level")
-    private val PROGRESS by Values.pattern("tooltips.progress")
-    private val GOES_ON by Values.pattern("tooltips.goes_on")
-    private val APPLY_COST by Values.pattern("tooltips.apply_cost")
-
-    /** All that can wait for the key. The first few are no sections: they are parts of one. */
-    val HIDDEN = setOf("brackets", "enchants", "click") + Section.entries.map { it.word }.filter { it.isNotEmpty() }
-
-    /** A sign of Hypixel's font before the word that says the same, and one that stands for the word. */
-    private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
-    private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎⎋⸙ꕮ४]""")
-    private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
-    private val SKIN by Values.pattern("tooltips.skin")
-    private val GAME_DYE by Values.pattern("tooltips.game_dye")
-    private val SHARD_ID by Values.pattern("tooltips.shard_id")
-    private val START = Regex("""^(?:§.|\s)+""")
-    private val CODES = Regex("§x(?:§.){6}|§.")
-    private val INDENT = Regex("""^(?:§.| )*""")
-    private val END = Regex("""(?:§.|\s)+$""")
-    private val SPACES = Regex(""" (?:(?:§.)* )+""")
-    private val GRANTS = Regex("""^((?:§.)*)Grants (?=(?:§.)*\+)""")
-    private val AND = Regex(""", and((?:§.)*) (?=(?:§.)*\+)""")
-    private val SLOT = Regex("""(?:§.)?\[(?:§.)*[^\]§]*(?:§.)*]""")
-    private val PARTS = Regex("""(?:§.|\s)*\([+-]?[\d,.]+%?\)""")
-    private const val ENDS = ".!?)"
-    private const val STARTS = "+-0123456789"
-
-    /** What stands together; between all others there is a gap, also where Hypixel has none. */
-    private val GROUPS = Section.entries.map { setOf(it) } + listOf(
-        setOf(Section.STATS, Section.BOOSTERS, Section.GEMS),
-        setOf(Section.TIER, Section.LOOK),
-        setOf(
-            Section.LOOK,
-            Section.TEXT,
-            Section.ACTION,
-            Section.NEEDS,
-            Section.LIMIT,
-            Section.BUILT_IN,
-            Section.OTHER,
-        ),
-        setOf(Section.PART, Section.HELP),
-        setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY, Section.DATE),
-    )
-
-    fun short(
-        given: List<Block>,
-        hidden: Set<String>,
-        enchants: Enchants,
-        hasSigns: Boolean = true,
-        paint: (String) -> String = { it },
-    ): List<Line> {
-        this.hasSigns = hasSigns
+/** Which lines of an item show, and how they are written. [paint] gives the name of an enchant its colours. */
+class View(private val way: Way, private val enchants: Enchants, private val paint: (String) -> String = { it }) {
+    /** Without what everybody knows, and as short as it can be said. */
+    fun short(given: List<Block>): List<Line> {
         // That leather is dyed you see, and the number of its colour is for the few who ask.
         val all = given
             .map { Block(it.section, it.lines.filterNot { line -> GAME_DYE.matches(Reader.plain(line)) }, it.isApart) }
             .filter { it.lines.isNotEmpty() }
+        val shown = Places.of(costs(all), way)
         // An ability can tell what a counter elsewhere on the item has brought so far.
-        val hasCounter = all.any { it.section == Section.METER && COUNTER.matches(Reader.plain(it.lines.last())) }
-        val current = all
+        val hasCounter = shown.any { it.section == Section.METER && COUNTER.matches(Reader.plain(it.lines.last())) }
+        val current = shown
             .filter { it.section != Section.METER }
             .flatMap { it.lines }
             .firstOrNull { CURRENT.matches(Reader.plain(it)) }
             ?.takeIf { hasCounter }
         val blocks = if (current == null) {
-            all
+            shown
         } else {
-            all.map { Block(it.section, it.lines - current, it.isApart) }.filter { it.lines.isNotEmpty() }
+            shown.map { Block(it.section, it.lines - current, it.isApart) }.filter { it.lines.isNotEmpty() }
         }
-        // The rarity is never away: without the key it is the last line, and small.
-        val (rarity, others) = blocks.partition { it.section == Section.RARITY && it.section.word in hidden }
-        val shown = costs(others.filter { it.section.word.isEmpty() || it.section.word !in hidden })
-        return lines(shown + rarity) { block, size ->
+        // Small it is the last line, unless you gave it another place.
+        val (rarity, others) = blocks.partition { it.section == Section.RARITY && way.isCalm }
+        return lines(if (way.order == Area.ORDER) others + rarity else blocks) { block, size ->
             when (block.section) {
                 Section.RARITY -> {
-                    if (rarity.isEmpty()) same(block, size) else block.lines.map(::calm)
+                    if (way.isCalm) block.lines.map(::calm) else same(block, size)
                 }
 
                 Section.LOOK -> {
@@ -158,7 +98,7 @@ object View {
                 }
 
                 Section.STATS -> {
-                    listOf(numbers(block, isWhole = "brackets" !in hidden))
+                    listOf(numbers(block))
                 }
 
                 Section.METER -> {
@@ -166,23 +106,17 @@ object View {
                 }
 
                 Section.BOOSTERS -> {
-                    // With the advice there are only slots, as for gems.
+                    // The numbers come with the line of the game; with the advice there are only slots, as for gems.
                     val gives = block.lines.drop(1).map(::cell)
-                    listOf(if (gives.isEmpty()) boosters(block, isWhole = false) else Line.Count("§7Boosters", gives))
+                    if (gives.isEmpty()) boosters(block) else listOf(Line.Count("§7Boosters", gives))
                 }
 
                 Section.GEMS -> {
-                    listOf(gems(block, isWhole = false))
+                    gems(block)
                 }
 
                 Section.ENCHANTS -> {
-                    if ("enchants" in
-                        hidden
-                    ) {
-                        names(block, enchants, paint)
-                    } else {
-                        texts(block, enchants, paint)
-                    }
+                    if (way.hasTexts) texts(block) else names(block)
                 }
 
                 Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT -> {
@@ -194,11 +128,11 @@ object View {
                 }
 
                 Section.PART -> {
-                    part(block, "help" !in hidden)
+                    if (way.hasParts) parts(block, size) else part(block)
                 }
 
                 Section.ABILITY -> {
-                    ability(block, "click" !in hidden)
+                    ability(block)
                 }
 
                 Section.BONUS -> {
@@ -215,7 +149,7 @@ object View {
     /** What an ability costs is a part of it, also where Hypixel says more about it in between. */
     private fun costs(blocks: List<Block>) = blocks.fold(emptyList<Block>()) { all, block ->
         val at = all.indexOfLast { it.section == Section.ABILITY }
-        val (costs, others) = block.lines.partition { COST.matches(Reader.plain(it)) }
+        val (costs, others) = block.lines.partition { isCost(it) }
         if (at < 0 || block.section == Section.ABILITY || costs.isEmpty()) return@fold all + block
         all.take(at) + Block(Section.ABILITY, all[at].lines + costs, all[at].isApart) + all.drop(at + 1) +
             if (others.isEmpty()) emptyList() else listOf(Block(block.section, others, block.isApart))
@@ -244,15 +178,13 @@ object View {
         }
 
         is Line.Numbers -> {
-            Line.Numbers(line.cells.map { Cell(it.name, own(it.number), it.parts) }, line.isWhole)
+            Line.Numbers(line.cells.map { Cell(it.name, own(it.number), it.parts) }, line.style)
         }
 
         else -> {
             line
         }
     }
-
-    private var hasSigns = true
 
     /** Such as `Rare dungeon sword`. What flickers around an upgraded one says nothing. */
     private fun calm(line: String): Line {
@@ -271,38 +203,36 @@ object View {
     }
 
     /** Every line, as Hypixel wrote it. Only a sentence goes on where Hypixel had to break it. */
-    fun whole(
-        blocks: List<Block>,
-        enchants: Enchants,
-        paint: (String) -> String = { it },
-    ) = lines(blocks) { block, size ->
+    fun whole(blocks: List<Block>) = lines(Places.of(blocks, way)) { block, size ->
         when (block.section) {
             Section.LOOK -> {
                 block.lines.map(::look)
             }
 
             Section.STATS -> {
-                listOf(Line.Numbers(block.lines.map(::cell), isWhole = true))
+                listOf(numbers(block))
             }
 
             Section.BOOSTERS -> {
-                listOf(boosters(block, isWhole = true))
+                boosters(block)
             }
 
             Section.GEMS -> {
-                listOf(gems(block, isWhole = true))
+                gems(block)
             }
 
             Section.ENCHANTS -> {
-                enchants(block, enchants, paint)
+                val hasNames = block.lines.any { enchants.names(it, isFirst = true) != null }
+                if (way.hasTexts || !hasNames) enchants(block) else names(block)
             }
 
             Section.PART -> {
-                listOf(installed(block, size)) + parts(block.lines.drop(1)).map { Line.Words(it, size) }
+                parts(block, size)
             }
 
             Section.ABILITY -> {
-                titled(block, Size.STATS)
+                val head = if (way.hasClicks) block.lines[0] else named(block.lines[0])
+                titled(Block(block.section, listOf(head) + block.lines.drop(1)), Size.STATS)
             }
 
             Section.BONUS -> {
@@ -310,14 +240,12 @@ object View {
             }
 
             Section.NOTE, Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT, Section.BUILT_IN -> {
-                whole(
-                    block.lines,
-                )
+                sentences(block.lines)
             }
 
             Section.METER -> {
                 commas(block.lines).map {
-                    if (COST.matches(Reader.plain(it))) {
+                    if (isCost(it)) {
                         Line.Words(it, Size.TEXT)
                     } else {
                         level(it, isWhole = true) ?: meter(it)
@@ -338,19 +266,19 @@ object View {
     private fun look(line: String) = Line.Words(line, Size.TEXT, isLook = true)
 
     private fun titled(block: Block, size: Size) =
-        listOf(Line.Words(block.lines[0], size)) + whole(block.lines.drop(1))
+        listOf(Line.Words(block.lines[0], size)) + sentences(block.lines.drop(1))
 
-    private fun whole(lines: List<String>) = join(lines).map { Line.Words(it, Size.TEXT) }
+    private fun sentences(lines: List<String>) = join(lines).map { Line.Words(it, Size.TEXT) }
 
     /** A row of names breaks where the card does; one with a text below it, or a counter, stays a line. */
-    private fun enchants(block: Block, enchants: Enchants, paint: (String) -> String): List<Line> {
+    private fun enchants(block: Block): List<Line> {
         val out = mutableListOf<Line>()
         var list = emptyList<String>()
         var text = emptyList<String>()
 
         fun close() {
             if (list.isNotEmpty()) out += Line.Names(list)
-            out += whole(text)
+            out += sentences(text)
             list = emptyList()
             text = emptyList()
         }
@@ -378,6 +306,13 @@ object View {
         }
         close()
         return out
+    }
+
+    /** With its picture. Without the help there is nothing to say about a part that is not there. */
+    private fun parts(block: Block, size: Size): List<Line> {
+        val hasBody = Area.HELP !in way.away || !NO_PART.matches(Reader.plain(block.lines[0]))
+        val body = if (hasBody) parts(block.lines.drop(1)) else emptyList()
+        return listOf(installed(block, size)) + body.map { Line.Words(it, size) }
     }
 
     /** The stats of a part have a line each; a sentence goes on. */
@@ -426,17 +361,18 @@ object View {
 
     private fun head(block: Block, notes: List<String>): Line {
         val line = block.lines[0]
+        val notes = block.lines.drop(1) + notes
         val start = line.indexOfFirst { STARS.matches("$it") }.takeIf { STARS.containsMatchIn(Reader.plain(line)) }
-            ?: return Line.Head(line, "", block.lines.drop(1) + notes)
+            ?: return Line.Head(line, "", notes)
         val name = line.take(start)
-        return Line.Head(name.replace(END, ""), color(name) + line.drop(start), block.lines.drop(1) + notes)
+        return Line.Head(name.replace(END, ""), if (way.hasStars) color(name) + line.drop(start) else "", notes)
     }
 
     private fun same(block: Block, size: Size) = block.lines.map { Line.Words(it, size) }
 
-    private fun numbers(block: Block, isWhole: Boolean) = Line.Numbers(
-        block.lines.map(::cell).map { if (isWhole) it else Cell(it.name, it.number) },
-        isWhole = false,
+    private fun numbers(block: Block) = Line.Numbers(
+        block.lines.map(::cell).map { if (way.hasBrackets) it else Cell(it.name, it.number) },
+        way.stats,
     )
 
     private fun cell(line: String): Cell {
@@ -467,7 +403,7 @@ object View {
             when {
                 // It counts nothing: it only gives.
                 last == null && stat != null && stat != cell.name -> {
-                    out += Line.Count("§7Bonus", listOf(Cell(stat, plus(cell.number))))
+                    out += Line.Count(BONUS, listOf(Cell(stat, plus(cell.number))))
                 }
 
                 last is Line.Count && stat != null && COUNTER.matches(Reader.plain(line)) -> {
@@ -484,6 +420,11 @@ object View {
             }
         }
         val last = out.last()
+        if (!way.hasGives) {
+            return out.map {
+                if (it is Line.Count && it.text != BONUS) Line.Count(it.text, emptyList()) else it
+            }
+        }
         if (current != null && last is Line.Count) {
             val (number, what) = CURRENT.find(Reader.plain(current))!!.destructured
             val color = color(current.substringBefore(number))
@@ -524,26 +465,32 @@ object View {
 
     private fun plus(number: String) = color(number) + "+" + Reader.plain(number)
 
-    private fun gems(block: Block, isWhole: Boolean) = block.lines.single().let { line ->
+    private fun gems(block: Block): List<Line> {
+        val line = block.lines.single()
         // A slot without a colour of its own has that of the one before it.
-        val slots = SLOT.findAll(line).map { found ->
-            if (found.value.startsWith('§')) found.value else color(line.substring(0, found.range.first)) + found.value
-        }
-        Line.Gems(slots.toList(), isWhole, line)
+        val slots = SLOT
+            .findAll(line)
+            .map { found ->
+                val start = if (found.value.startsWith('§')) "" else color(line.substring(0, found.range.first))
+                start + found.value
+            }.filter { way.hasLocked || Piece.Slot.state(it) != Piece.Slot.State.LOCKED }
+            .map { if (!way.hasOpen && Piece.Slot.state(it) == Piece.Slot.State.OPEN) it.replace("§7", "§8") else it }
+            .toList()
+        return if (slots.isEmpty()) emptyList() else listOf(Line.Gems(slots, way.hasItems, line))
     }
 
-    private fun boosters(block: Block, isWhole: Boolean) =
-        block.lines[0].let { Line.Gems(Boosters.slots(it), isWhole, it) }
+    private fun boosters(block: Block) =
+        listOf(Line.Gems(Boosters.slots(block.lines[0]), way.hasItems, block.lines[0]))
 
     /** What stands between the names is their text. */
-    private fun names(block: Block, enchants: Enchants, paint: (String) -> String): List<Line> {
+    private fun names(block: Block): List<Line> {
         val names = mutableListOf<String>()
         for (line in block.lines) names += enchants.names(line, isFirst = names.isEmpty()).orEmpty()
         return listOf(Line.Names(names.map(paint)))
     }
 
     /** Each with what it does. A book has only one, and it is what the item is about. */
-    private fun texts(block: Block, enchants: Enchants, paint: (String) -> String): List<Line> {
+    private fun texts(block: Block): List<Line> {
         val isName = block.lines.map { enchants.names(it, isFirst = true) != null }
         val size = if (isName.count { it } == 1) Size.STATS else Size.ENCHANTS
         val out = mutableListOf<Line>()
@@ -582,13 +529,13 @@ object View {
         PART.find(Reader.plain(block.lines[0]))?.groupValues?.get(1)
             ?: Reader.plain(block.lines[0]).substringBefore(' ')
 
-    private fun part(block: Block, hasHelp: Boolean): List<Line> {
+    private fun part(block: Block): List<Line> {
         val head = block.lines[0]
         val body = block.lines.drop(1)
         val text = Reader.plain(head)
         if (NO_PART.matches(text)) {
             return listOf(Line.Words(head, Size.TEXT)) +
-                if (hasHelp) texts(body) else emptyList()
+                if (Area.HELP in way.away) emptyList() else texts(body)
         }
         if (!PART.matches(text)) {
             return listOf(Line.Words(head, Size.STATS)) + texts(body)
@@ -608,30 +555,36 @@ object View {
         ?.value
         .orEmpty()
 
-    private fun ability(block: Block, hasClick: Boolean): List<Line> {
-        val head = block.lines[0]
+    /** Its name without the click that everybody knows; any other one is not as loud as Hypixel has it. */
+    private fun named(head: String): String {
         val click = ABILITY
             .find(Reader.plain(head))
             ?.groupValues
             ?.get(2)
             .orEmpty()
         val name = head.replace(Regex(""" *(?:§.)*${Regex.escape(click)}$"""), "")
-        val title = when {
-            click.isEmpty() || hasClick -> head
+        return when {
+            click.isEmpty() -> head
             PLAIN_CLICK.matches(click) -> name
             else -> "$name §e${click.lowercase()}"
         }
-        val (costs, body) = block.lines.drop(1).partition { COST.matches(Reader.plain(it)) }
+    }
+
+    private fun ability(block: Block): List<Line> {
+        val title = if (way.hasClicks) block.lines[0] else named(block.lines[0])
+        val (costs, body) = block.lines.drop(1).partition(::isCost)
         val right = costs.joinToString(" ") { line ->
             val (what, number) = COST.find(Reader.plain(line))!!.destructured
             if (what.isEmpty()) "§a$number" else "§b$number ${what.lowercase()}"
         }
-        return listOf(Line.Words(title, Size.STATS, right)) + texts(body)
+        return listOf(Line.Words(title, Size.STATS, if (way.isCostRight) right else "")) +
+            (if (way.hasAbilities) texts(body) else emptyList()) +
+            (if (way.isCostRight) emptyList() else texts(costs))
     }
 
     private fun bonus(block: Block): List<Line> {
         val head = block.lines[0]
-        val body = block.lines.drop(1)
+        val body = if (way.hasBonuses) block.lines.drop(1) else emptyList()
         if (isReforge(block)) {
             return listOf(
                 Line.Pair(head.replace(" Bonus", ""), builtIn(join(body).joinToString(" ", transform = ::tidy))),
@@ -648,7 +601,7 @@ object View {
         for (line in lines) {
             val last = out.lastOrNull()
             val isApart = last == null || Reader.plain(last).trimEnd().last() in ENDS ||
-                listOf(last, line).any { METER.matches(Reader.plain(it)) || COST.matches(Reader.plain(it)) }
+                listOf(last, line).any { METER.matches(Reader.plain(it)) || isCost(it) }
             if (isApart) {
                 out += line
             } else {
@@ -659,7 +612,7 @@ object View {
     }
 
     /** Our sign stands right before the word of the stat, also where Hypixel has room or a colour between them. */
-    private fun own(text: String) = if (!hasSigns) {
+    private fun own(text: String) = if (!way.hasSigns) {
         text
     } else {
         text
@@ -683,17 +636,100 @@ object View {
         .replace(START) { it.value.filterNot(Char::isWhitespace) }
         .trim()
 
-    /** The same as plain lines, for all that reads a tooltip. */
-    fun text(lines: List<Line>): List<String> = lines.flatMap { line ->
-        when (line) {
-            is Line.Head -> listOf(line.name, line.stars).filter { it.isNotEmpty() } + line.notes
-            is Line.Words -> listOf(line.text + if (line.right.isEmpty()) "" else "  ${line.right}")
-            is Line.Numbers -> line.cells.map { "§7${it.name}: ${(listOf(it.number) + it.parts).joinToString(" ")}" }
-            is Line.Count -> listOf(line.text + line.gives.joinToString("") { "   ${it.number} ${it.name}" })
-            is Line.Pair -> listOf("${line.name}  ${line.text}")
-            is Line.Gems -> listOf(line.text)
-            is Line.Names -> listOf(line.names.joinToString("§7, "))
-            Line.Gap -> listOf("")
+    companion object {
+        private val ABILITY by Values.pattern("tooltips.ability")
+        private val PLAIN_CLICK by Values.pattern("tooltips.plain_click")
+        private val COST by Values.pattern("tooltips.cost")
+        private val REFORGE_BONUS by Values.pattern("tooltips.reforge_bonus")
+        private val PART by Values.pattern("tooltips.part")
+        private val NO_PART by Values.pattern("tooltips.no_part")
+        private val NOTHING = Regex(""":? ?(?:§.)*(?:NONE|Not Installed)$""")
+        private val METER by Values.pattern("tooltips.meter")
+        private val COUNTER by Values.pattern("tooltips.counter")
+        private val CURRENT by Values.pattern("tooltips.current_bonus")
+        private val STARS by Values.pattern("tooltips.stars")
+        private val LEVEL by Values.pattern("tooltips.level")
+        private val PROGRESS by Values.pattern("tooltips.progress")
+        private val GOES_ON by Values.pattern("tooltips.goes_on")
+        private val APPLY_COST by Values.pattern("tooltips.apply_cost")
+
+        /** A sign of Hypixel's font before the word that says the same, and one that stands for the word. */
+        private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
+        private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎⎋⸙ꕮ४]""")
+        private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
+        private val SKIN by Values.pattern("tooltips.skin")
+        private val GAME_DYE by Values.pattern("tooltips.game_dye")
+        private val SHARD_ID by Values.pattern("tooltips.shard_id")
+        private val START = Regex("""^(?:§.|\s)+""")
+        private val CODES = Regex("§x(?:§.){6}|§.")
+        private val INDENT = Regex("""^(?:§.| )*""")
+        private val END = Regex("""(?:§.|\s)+$""")
+        private val SPACES = Regex(""" (?:(?:§.)* )+""")
+        private val GRANTS = Regex("""^((?:§.)*)Grants (?=(?:§.)*\+)""")
+        private val AND = Regex(""", and((?:§.)*) (?=(?:§.)*\+)""")
+        private val SLOT = Regex("""(?:§.)?\[(?:§.)*[^\]§]*(?:§.)*]""")
+        private val PARTS = Regex("""(?:§.|\s)*\([+-]?[\d,.]+%?\)""")
+        private const val ENDS = ".!?)"
+        private const val STARTS = "+-0123456789"
+        private const val BONUS = "§7Bonus"
+
+        /** What stands together; between all others there is a gap, also where Hypixel has none. */
+        private val GROUPS = Section.entries.map { setOf(it) } + listOf(
+            setOf(Section.STATS, Section.BOOSTERS, Section.GEMS),
+            setOf(Section.TIER, Section.LOOK),
+            setOf(
+                Section.LOOK,
+                Section.TEXT,
+                Section.ACTION,
+                Section.NEEDS,
+                Section.LIMIT,
+                Section.BUILT_IN,
+                Section.OTHER,
+            ),
+            setOf(Section.PART, Section.HELP),
+            setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY, Section.DATE),
+        )
+
+        /** Such as `Mana Cost: 45`. */
+        fun isCost(line: String) = COST.matches(Reader.plain(line))
+
+        /** The same as plain lines, for all that reads a tooltip. */
+        fun text(lines: List<Line>): List<String> = lines.flatMap { line ->
+            when (line) {
+                is Line.Head -> {
+                    listOf(line.name, line.stars).filter { it.isNotEmpty() } + line.notes
+                }
+
+                is Line.Words -> {
+                    listOf(line.text + if (line.right.isEmpty()) "" else "  ${line.right}")
+                }
+
+                is Line.Numbers -> {
+                    line.cells.map {
+                        "§7${it.name}: ${(listOf(it.number) + it.parts).joinToString(" ")}"
+                    }
+                }
+
+                is Line.Count -> {
+                    listOf(line.text + line.gives.joinToString("") { "   ${it.number} ${it.name}" })
+                }
+
+                is Line.Pair -> {
+                    listOf("${line.name}  ${line.text}")
+                }
+
+                is Line.Gems -> {
+                    listOf(line.text)
+                }
+
+                is Line.Names -> {
+                    listOf(line.names.joinToString("§7, "))
+                }
+
+                Line.Gap -> {
+                    listOf("")
+                }
+            }
         }
     }
 }

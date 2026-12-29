@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Setting
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
@@ -78,6 +79,13 @@ class Main : Module() {
 
         fun part(choices: List<String>) = Kind.Choice(listOf(Look.DESIGN) + choices)
         val percents = part((100 downTo 50 step 5).map { "$it%" })
+        val whens = linkedMapOf<Area, Setting<String>>()
+
+        fun shows(vararg areas: Area) = areas.forEach {
+            whens[it] = setting(it.id, it.title, it.start.title, Kind.Choice(When.TITLES), again)
+        }
+
+        group("Card")
         val design by setting(
             "design",
             "Design",
@@ -85,37 +93,45 @@ class Main : Module() {
             Kind.Choice(Look.DESIGNS.keys.toList()),
             again,
         )
-        val layout by setting("layout", "Stats", Look.DESIGN, part(Look.STATS), again)
         val rarity by setting("rarity", "Rarity shown as", Look.DESIGN, part(Look.RARITY), again)
+        val shines by switch("shines", "Mythic and higher shine", changed = again)
         val nameSize by setting("nameSize", "Size of the name", Look.DESIGN, percents, again)
         val size by setting("size", "Size of stats and titles", Look.DESIGN, percents, again)
-        val enchantSize by setting(
-            "enchantSize",
-            "Size of enchants",
-            Look.DESIGN,
-            part(listOf("auto") + percents.choices.drop(1)),
-            again,
-        )
         val textSize by setting("textSize", "Size of descriptions", Look.DESIGN, percents, again)
-        val scroll by setting("scroll", "Tall tooltips", Look.DESIGN, part(Look.SCROLL), again)
-        val highest by setting("height", "Highest height", 75, Kind.Number(40..100, 5, "%"), again)
-        val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key, again)
-        val hidden by setting("hidden", "Hidden until that key", View.HIDDEN.joinToString(), Kind.Text, again)
-        val pictures by switch("items", "Gems and parts as items with that key", changed = again)
-        val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
-        val hint by switch("hint", "Name the keys at the bottom", false, changed = again)
         val least by setting("narrowest", "Smallest width", 100, Kind.Number(80..200, 10, " px"), again)
         val most by setting("widest", "Largest width", 200, Kind.Number(100..300, 10, " px"), again)
-        val gaps by switch("dots", "Dots in gaps", changed = again)
+        val highest by setting("height", "Highest height", 75, Kind.Number(40..100, 5, "%"), again)
+        val scroll by setting("scroll", "Tall tooltips", Look.DESIGN, part(Look.SCROLL), again)
+
+        group("Keys")
+        val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key, again)
+        val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
+        val hint by switch("hint", "Name the keys at the bottom", false, changed = again)
+        val wornSet by switch("wornSet", "Full set tooltip with Shift")
+        val where by switch("where", "Where you have more of an item")
+
+        group("Order")
+        val places = Kind.Order(Area.ORDER.associate { it.id to it.title })
+        val order by setting("order", "Without a key and with Shift", places.items.keys.toList(), places, again)
+        val altOrder by setting("altOrder", "With Alt", places.items.keys.toList(), places, again)
+
+        group("Head")
         val hasItem by switch("picture", "Picture of the item", changed = again)
         val itemSize by setting("pictureSize", "Size of the picture", 100, Kind.Number(50..200, 25, "%"), again)
-        val line by setting("line", "Line under the head", Look.LINE.first(), Kind.Choice(Look.LINE), again)
-        val shines by switch("shines", "Mythic and higher shine", changed = again)
-        val signs by switch("signs", "Signs of stats in texts", changed = again)
-        val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
-        val gemStats by switch("gemStats", "What a gem or a booster gives", changed = again)
+        val stars by switch("stars", "Stars", changed = again)
         val dyeColors by switch("dyeColors", "Name of a dye in its colours", changed = again)
-        val told by switch("told", "Years and sources stand out", changed = again)
+        val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
+        shows(Area.LOOK, Area.NOTE)
+        val line by setting("line", "Line under the head", Look.LINE.first(), Kind.Choice(Look.LINE), again)
+        shows(Area.TIER)
+
+        group("Stats")
+        shows(Area.STATS)
+        val layout by setting("layout", "Style without a key", Look.DESIGN, part(Look.STATS), again)
+        val altLayout by setting("altLayout", "Style with Alt", Way.ALT.stats, Kind.Choice(Look.STATS), again)
+        val brackets by setting("brackets", "Values in brackets", Look.NAMED, Kind.Choice(Look.BRACKETS), again)
+        val gaps by switch("dots", "Dots in gaps", changed = again)
+        val columns by setting("columns", "Most beside each other", 4, Kind.Number(1..6), again)
         val sources by setting(
             "sources",
             "Where stats come from",
@@ -123,17 +139,79 @@ class Main : Module() {
             Kind.Choice(listOf("shift", "always", "off")),
             again,
         )
-        val missing by switch("missing", "Missing enchants and boosters with Shift", changed = again)
-        val growing by switch("growing", "Enchant progress with Shift", changed = again)
-        val museum by switch("museum", "Missing in the museum with Shift", false, changed = again)
+
+        group("Gems and boosters")
+        shows(Area.BOOSTERS, Area.GEMS)
+        val boosterStyle by setting(
+            "boosterStyle",
+            "Boosters without a key",
+            Look.NUMBERS,
+            Kind.Choice(listOf(Look.NUMBERS, "slots")),
+            again,
+        )
+        val shortItems by switch("shortItems", "As items without a key", false, changed = again)
+        val altItems by switch("altItems", "As items with Alt", changed = again)
+        val locked by switch("locked", "Locked slots", changed = again)
+        val open by switch("open", "Empty slots stand out", changed = again)
+        val gemStats by switch("gemStats", "What a gem or a booster gives", changed = again)
+
+        group("Enchants")
+        shows(Area.ENCHANTS)
+        val enchantTexts by switch("enchantTexts", "What each does without a key", false, changed = again)
+        val altEnchantTexts by switch("altEnchantTexts", "What each does with Alt", changed = again)
+        val enchantSize by setting(
+            "enchantSize",
+            "Size of enchants",
+            Look.DESIGN,
+            part(listOf("auto") + percents.choices.drop(1)),
+            again,
+        )
         val colors by switch("colors", "Colour enchants by level", changed = again)
         val chroma by switch("chroma", "Maxed enchants in all colours", changed = again)
+
+        group("Texts")
+        shows(Area.TEXT, Area.NEEDS, Area.CLICKS, Area.LIMIT, Area.COST)
+        val signs by switch("signs", "Signs of stats in texts", changed = again)
+        val told by switch("told", "Years and sources stand out", changed = again)
+
+        group("Installed parts")
+        shows(Area.PARTS)
+        val partTexts by switch("partTexts", "In full without a key", false, changed = again)
+        val partItems by switch("partItems", "In boxes with their pictures", changed = again)
+        shows(Area.HELP)
+
+        group("Counters and levels")
+        shows(Area.COUNTERS)
+        val bars by switch("bars", "Bars", changed = again)
+        val gives by switch("gives", "What a counter gives", changed = again)
         val quality by switch("quality", "Quality of dungeon items", changed = again)
-        val date by switch("date", "The day you got it", changed = again)
-        val color by switch("color", "Dye colour", changed = again)
+        val color by switch("color", "Dye colour with Alt", changed = again)
         val id by switch("id", "SkyBlock id", false, changed = again)
-        val wornSet by switch("wornSet", "Full set tooltip with Shift")
-        val where by switch("where", "Where you have more of an item")
+
+        group("Abilities and bonuses")
+        shows(Area.ABILITIES)
+        val abilityTexts by switch("abilityTexts", "What an ability does without a key", changed = again)
+        val costs by setting(
+            "costs",
+            "Cost and cooldown",
+            Look.RIGHT,
+            Kind.Choice(listOf(Look.RIGHT, "below")),
+            again,
+        )
+        val click by setting("click", "How you use it", When.ALT.title, Kind.Choice(When.TITLES), again)
+        shows(Area.BONUSES)
+        val bonusTexts by switch("bonusTexts", "What a bonus does without a key", changed = again)
+
+        group("What you can do, with Shift")
+        val missing by switch("missingEnchants", "Missing enchants", changed = again)
+        val growing by switch("growing", "Enchant progress", changed = again)
+        val boosters by switch("missingBoosters", "Missing and better boosters", changed = again)
+        val museum by switch("museum", "Missing in the museum", false, changed = again)
+
+        group("Foot")
+        shows(Area.REFORGE, Area.SOULBOUND, Area.FOOT)
+        val calm by switch("calm", "Rarity small without a key", changed = again)
+        shows(Area.DATE)
         MenuTips.own(this, { !wornSet || isDown(adviceKey) }, { where })
         val given = Museum()
         Menus.filled.listen { if (museum) given.see(it.slots) }
@@ -148,7 +226,7 @@ class Main : Module() {
                 else -> chosen.removeSuffix("%").toInt()
             }
             return Look(
-                layout.takeIf { it != Look.DESIGN } ?: of.stats,
+                of.stats,
                 rarity.takeIf { it != Look.DESIGN } ?: of.rarity,
                 scroll.takeIf { it != Look.DESIGN } ?: of.scroll,
                 mapOf(
@@ -160,19 +238,58 @@ class Main : Module() {
             )
         }
 
-        fun choices() = Choices(
-            look(),
-            hidden.split(',').map(String::trim).toSet(),
-            colors,
-            chroma,
-            signs,
-            petLevel,
-            gemStats,
-            dyeColors,
-            growing,
-            missing,
-            told,
-        )
+        /** The setting of each section, for the view with Alt or for the others. */
+        fun away(isShown: (When) -> Boolean) = whens.filterValues { !isShown(When.of(it.value)) }.keys
+
+        fun order(ids: List<String>) = ids.map { id -> Area.entries.first { it.id == id } }
+
+        fun choices(): Choices {
+            val look = look()
+            val stats = layout.takeIf { it != Look.DESIGN } ?: look.stats
+            return Choices(
+                look,
+                Way(
+                    order(order),
+                    away { it == When.ALWAYS },
+                    stats,
+                    hasBrackets = brackets == Look.NAMED && stats == "list",
+                    stars,
+                    shortItems,
+                    locked,
+                    open,
+                    hasNumbers = boosterStyle == Look.NUMBERS,
+                    enchantTexts,
+                    abilityTexts,
+                    bonusTexts,
+                    isCostRight = costs == Look.RIGHT,
+                    hasClicks = click == When.ALWAYS.title,
+                    partTexts,
+                    gives,
+                    calm,
+                    signs,
+                ),
+                Way.ALT.copy(
+                    order = order(altOrder),
+                    away = away { it != When.NEVER },
+                    stats = altLayout,
+                    hasBrackets = brackets != When.NEVER.title && altLayout == "list",
+                    hasStars = stars,
+                    hasLocked = locked,
+                    hasOpen = open,
+                    hasTexts = altEnchantTexts,
+                    hasClicks = click != When.NEVER.title,
+                ),
+                colors,
+                chroma,
+                petLevel,
+                gemStats,
+                dyeColors,
+                growing,
+                missing,
+                boosters,
+                told,
+            )
+        }
         val writer = Writer(enchants) { SkyItems.catalog }
 
         fun read(tip: Tooltip): Read {
@@ -190,7 +307,7 @@ class Main : Module() {
                 }
                 if (id) data.getStringOr("id", "").ifEmpty { null }?.let { add(Block(Section.METER, listOf("§8$it"))) }
                 if (sources == "always") sources(tip, on).ifEmpty { null }?.let { add(Block(Section.ADVICE, it)) }
-                if (date) date(data)?.let { add(Block(Section.DATE, listOf("§7Since §f$it"), isApart = false)) }
+                date(data)?.let { add(Block(Section.DATE, listOf("§7Since §f$it"), isApart = false)) }
             }
             val shift = buildList {
                 if (museum) {
@@ -228,29 +345,24 @@ class Main : Module() {
             val installed = Installed(item.data)
 
             fun thing(id: String?) = id
-                ?.takeIf { pictures && SkyItems.catalog?.items?.containsKey(it) == true }
-                ?.let { id ->
-                    Thing(
-                        SkyItems.catalog
-                            ?.items
-                            ?.get(id)
-                            ?.rarity,
-                    ) { SkyItems.stack(id) }
-                }
+                ?.let { SkyItems.catalog?.items?.get(it) }
+                ?.let { Thing(it.rarity) { SkyItems.stack(it.id) } }
             val room = TallTooltip.room(state.height)
             val foot = hints.takeIf { hint && !state.hasAlt && !state.hasShift && it.isNotEmpty() }?.joinToString("   ")
             val frame = Frame(
                 look,
                 state.guiScale,
                 tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
-                { kind: String -> thing(installed.part(kind)) }.takeIf { pictures },
-                { slots -> installed.gems(slots).map(::thing) },
+                { part: String -> thing(installed.part(part)) }.takeIf { partItems },
+                { slots -> installed.gems(slots).map { if (!state.hasAlt || altItems) thing(it) else null } },
                 if (hasItem) Thing { read.stack } else null,
                 ITEM * state.guiScale * itemSize / 100,
                 written.chroma,
                 gaps,
                 line,
                 shines,
+                bars,
+                columns,
                 least * state.guiScale,
                 minOf(most, state.width - EDGES) * state.guiScale,
                 (room - 2 * EDGE) * state.guiScale * highest / 100,

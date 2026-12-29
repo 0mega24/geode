@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -32,6 +33,7 @@ class SettingsScreen :
 
     /** Shows only what is not as Geode comes. */
     private var onlyChanged = false
+    private var moved = 0L
 
     private class Scroll {
         var at = 0
@@ -128,7 +130,7 @@ class SettingsScreen :
         val own = arrayOf(info.module.id, info.module.title, info.module.help)
         val isMeant = fits(*own)
         val settings = info.settings.filter {
-            (isMeant || fits(*own, it.title, it.name)) && (!onlyChanged || it.isChanged)
+            (isMeant || fits(*own, it.title, it.name, it.group)) && (!onlyChanged || it.isChanged)
         }
         return (info to settings).takeIf { settings.isNotEmpty() || (isMeant && !onlyChanged) }
     }
@@ -161,6 +163,7 @@ class SettingsScreen :
 
     private fun Canvas.details(info: Modules.Info, settings: List<Setting<*>>) {
         val width = optionWidth
+        if (options.isMoving) follow()
         var y = TOP + 3 - optionScroll.at
         val open = info.module.screen?.takeIf { info.isOn && info.error == null }
         text(font.plainSubstrByWidth(info.module.title, width - if (open == null) 0 else 48), optionX, y, Theme.title)
@@ -178,6 +181,15 @@ class SettingsScreen :
         options.draw(this, info.module.id, settings, optionX, y, width)
         y += options.height(settings, width)
         optionScroll.fit(y + optionScroll.at - TOP, bottom - 4 - TOP)
+    }
+
+    /** A row that you hold at the edge of a long page takes the page along. */
+    private fun follow() {
+        val now = Util.getMillis()
+        if (now - moved < STEP_MS) return
+        moved = now
+        if (mouseY < TOP + ROW) optionScroll.at -= STEP
+        if (mouseY > bottom - 4 - ROW) optionScroll.at += STEP
     }
 
     /** What the module draws on the HUD at this moment, so you see at once what a setting does. */
@@ -198,6 +210,11 @@ class SettingsScreen :
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
         options.mouseClicked(event) || super.mouseClicked(event, isDouble)
 
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        options.mouseReleased()
+        return super.mouseReleased(event)
+    }
+
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         (if (x < optionX - 8) listScroll else optionScroll).at -= (amount * 20).toInt()
         return true
@@ -209,6 +226,10 @@ class SettingsScreen :
         private const val TOP = EDGE + 30
         private const val ROW = 20
         private const val SIGHT = 90f
+
+        /** How far and how often the page goes on under a row that you hold. */
+        private const val STEP = 3
+        private const val STEP_MS = 16
 
         /** Both stay while the game runs, so you come back to where you were. */
         var page = Page.HUD

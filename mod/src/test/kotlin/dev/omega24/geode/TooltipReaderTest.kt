@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Line
@@ -14,6 +15,7 @@ import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Told
 import dev.omega24.geode.module.tooltips.View
+import dev.omega24.geode.module.tooltips.Way
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,8 +47,7 @@ class TooltipReaderTest {
 
     private fun read(key: String) = read(items.getValue(key))
 
-    private fun short(key: String, hidden: Set<String> = View.HIDDEN) =
-        View.text(View.short(read(key), hidden, enchants)).map(::words)
+    private fun short(key: String, way: Way = Way()) = View.text(View(way, enchants).short(read(key))).map(::words)
 
     /** Without colours and without our signs, which are only drawn. */
     private fun words(line: String) = line.replace(CODE, "").filterNot(Signs::isOurs)
@@ -57,7 +58,7 @@ class TooltipReaderTest {
         val before = (listOf(item.name) + item.lore).filter { it.replace(CODE, "").isNotBlank() }
         // Glass between buttons has a name of one space.
         assertEquals(before, blocks.flatMap { it.lines }.filter { it.replace(CODE, "").isNotBlank() }, name)
-        val whole = squeeze(View.text(View.whole(blocks, enchants)))
+        val whole = squeeze(View.text(View(Way.ALT, enchants).whole(blocks)))
         for (line in before) {
             // An empty box says it, and the words are ours.
             val own = line.replace(NO_PART, " not installed").replace(Regex("^§9[^a-zA-Z] (.+ not installed)$"), "$1")
@@ -164,12 +165,12 @@ class TooltipReaderTest {
 
     @Test
     fun `with Alt the text of a part breaks where the card does, and its stats have a line each`() {
-        val drill = View.text(View.whole(read("drill-gemstone"), enchants)).map(::words)
+        val drill = View.text(View(Way.ALT, enchants).whole(read("drill-gemstone"))).map(::words)
         assertTrue("Increases fuel capacity with part installed." in drill, "$drill")
-        val parts = View.text(View.whole(read("drill"), enchants)).map(::words)
+        val parts = View.text(View(Way.ALT, enchants).whole(read("drill"))).map(::words)
         val at = parts.indexOfFirst { "25,000 Max Fuel Capacity" in it }
         assertTrue(parts[at + 1].startsWith("-4%"), "$parts")
-        val wand = View.whole(read("hard-wide"), enchants).filterIsInstance<Line.Words>()
+        val wand = View(Way.ALT, enchants).whole(read("hard-wide")).filterIsInstance<Line.Words>()
         val costs = wand.filter { "Cost: " in it.text }
         assertEquals(setOf(Size.TEXT), costs.map { it.size }.toSet())
     }
@@ -203,11 +204,11 @@ class TooltipReaderTest {
     @Test
     fun `a skin or a dye that has a name is a line of its own kind`() {
         fun looks(lines: List<Line>) = lines.filterIsInstance<Line.Words>().filter { it.isLook }.map { words(it.text) }
-        assertEquals(listOf("Ablaze Skin"), looks(View.short(read("helmet"), View.HIDDEN, enchants)))
-        assertEquals(listOf("Glacial Skin"), looks(View.short(read("pet-skin"), View.HIDDEN, enchants)))
-        assertEquals(listOf("Mining Mount, Glacial Skin"), looks(View.whole(read("pet-skin"), enchants)))
-        assertEquals(1, looks(View.short(read("mineral-boots"), View.HIDDEN, enchants)).size)
-        assertEquals(emptyList(), looks(View.short(read("skin"), View.HIDDEN, enchants)))
+        assertEquals(listOf("Ablaze Skin"), looks(View(Way(), enchants).short(read("helmet"))))
+        assertEquals(listOf("Glacial Skin"), looks(View(Way(), enchants).short(read("pet-skin"))))
+        assertEquals(listOf("Mining Mount, Glacial Skin"), looks(View(Way.ALT, enchants).whole(read("pet-skin"))))
+        assertEquals(1, looks(View(Way(), enchants).short(read("mineral-boots"))).size)
+        assertEquals(emptyList(), looks(View(Way(), enchants).short(read("skin"))))
     }
 
     @Test
@@ -215,20 +216,20 @@ class TooltipReaderTest {
         val item = items.getValue("mineral-boots")
         val lines = listOf(item.name, "§7Dyed", "§9Color: #C83200") + item.lore
         val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
-        val short = View.text(View.short(blocks, View.HIDDEN, enchants)).map(::words)
+        val short = View.text(View(Way(), enchants).short(blocks)).map(::words)
         assertFalse(short.any { it == "Dyed" || it.startsWith("Color: ") }, "$short")
         assertTrue(short.any { it.endsWith("Black Ice Dyed") }, "$short")
-        assertTrue("Dyed" in View.text(View.whole(blocks, enchants)).map(::words))
+        assertTrue("Dyed" in View.text(View(Way.ALT, enchants).whole(blocks)).map(::words))
     }
 
     @Test
     fun `brackets are apart from the number, in the order of the game`() {
-        val stats = View.whole(read("axe"), enchants).filterIsInstance<Line.Numbers>().single()
-        assertTrue(stats.isWhole)
+        val stats = View(Way.ALT, enchants).whole(read("axe")).filterIsInstance<Line.Numbers>().single()
+        assertEquals("list", stats.style)
         val fortune = stats.cells.single { it.name == "Foraging Fortune" }
         assertEquals("§6+90.27", fortune.number)
         assertEquals(listOf("§9(+10)", "§d(+16)", "§2(+10)"), fortune.parts)
-        val short = View.short(read("axe"), View.HIDDEN, enchants).filterIsInstance<Line.Numbers>().single()
+        val short = View(Way(), enchants).short(read("axe")).filterIsInstance<Line.Numbers>().single()
         assertTrue(short.cells.all { it.parts.isEmpty() })
     }
 
@@ -258,7 +259,7 @@ class TooltipReaderTest {
         )
         val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
         assertEquals(listOf(Section.NAME, Section.STATS, Section.RARITY), blocks.map { it.section })
-        val short = View.text(View.short(blocks, View.HIDDEN, enchants)).map { it.replace(CODE, "") }
+        val short = View.text(View(Way(), enchants).short(blocks)).map { it.replace(CODE, "") }
         assertTrue("Gear Score: 502" in short, "$short")
         assertTrue("Health: +149.2" in short, "$short")
     }
@@ -288,8 +289,8 @@ class TooltipReaderTest {
 
     @Test
     fun `the colours of a slot say whether it is filled, open or locked`() {
-        fun states(key: String) = View
-            .short(read(key), View.HIDDEN, enchants)
+        fun states(key: String) = View(Way(), enchants)
+            .short(read(key))
             .filterIsInstance<Line.Gems>()
             .single()
             .slots
@@ -304,33 +305,33 @@ class TooltipReaderTest {
 
     @Test
     fun `a stat in a text has our sign before its word`() {
-        val text = View.text(View.short(read("dungeon-potion"), View.HIDDEN, enchants))
+        val text = View.text(View(Way(), enchants).short(read("dungeon-potion")))
         val line = text.single { "Crit Chance" in it && "Damage" in it }
         val chance = Signs.inline('\uE02C')!!
         assertTrue("$chance${Signs.BESIDE}Crit Chance" in line, line)
         assertEquals("Crit Chance", Signs.stat("Crit Chance"))
         assertTrue(Signs.icon(chance) === Signs.of("Crit Chance"))
         // The number stands first, then the sign, then the word.
-        val texts = View.text(View.short(read("cane-cutter"), View.HIDDEN - "enchants", enchants)).map(Reader::plain)
+        val texts = View.text(View(Way(hasTexts = true), enchants).short(read("cane-cutter"))).map(Reader::plain)
         assertTrue(texts.any { "+75 ${Signs.inline('\uE051')}${Signs.BESIDE}Farming Fortune" in it }, "$texts")
     }
 
     @Test
     fun `a book says what it goes on and the levels, and no more`() {
-        val book = short("book-flowstate", View.HIDDEN - "enchants")
+        val book = short("book-flowstate", Way(hasTexts = true))
         assertTrue("50 Exp Levels" in book, "$book")
         assertFalse(book.any { "Apply Cost" in it || "only have 1" in it }, "$book")
-        val whole = View.text(View.whole(read("book-flowstate"), enchants)).joinToString(" ")
+        val whole = View.text(View(Way.ALT, enchants).whole(read("book-flowstate"))).joinToString(" ")
         assertTrue("Apply Cost" in whole && "You can only have 1 Ultimate" in whole)
     }
 
     @Test
     fun `what is not hidden stays`() {
-        val all = short("drill", emptySet())
+        val all = short("drill", Way(away = emptySet(), hasClicks = true))
         for (line in listOf("Breaking Power 9", "* Co-op Soulbound *", "Ability: Pickobulus RIGHT CLICK  50s")) {
             assertTrue(line in all, "$line in $all")
         }
-        assertTrue(short("gauntlet", setOf("tier")).any { "reforged" in it })
+        assertTrue(short("gauntlet", Way(away = setOf(Area.TIER))).any { "reforged" in it })
     }
 
     @Test
@@ -350,10 +351,10 @@ class TooltipReaderTest {
             "Applicable on: Axes, Fishing Rods, Mining Tools, Weapons" in short("book-looting"),
             "${short("book-looting")}",
         )
-        val book = short("book-looting", View.HIDDEN - "enchants")
+        val book = short("book-looting", Way(hasTexts = true))
         assertTrue("Looting VI" in book && "Grants +20 Magic Find." in book, "$book")
         // The second slot has the colour of the first one.
-        val gems = View.short(read("hyperion"), View.HIDDEN, enchants).filterIsInstance<Line.Gems>().single()
+        val gems = View(Way(), enchants).short(read("hyperion")).filterIsInstance<Line.Gems>().single()
         assertEquals(listOf("§8[\uE003]", "§8[⚔]"), gems.slots)
     }
 
@@ -373,7 +374,7 @@ class TooltipReaderTest {
         assertEquals(strange.subList(3, 5), blocks.of(Section.OTHER).single().lines)
         assertEquals(
             strange.subList(3, 5),
-            View.text(View.short(blocks, View.HIDDEN, enchants)).dropLast(2).takeLast(2),
+            View.text(View(Way(), enchants).short(blocks)).dropLast(2).takeLast(2),
         )
     }
 

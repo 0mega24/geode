@@ -129,6 +129,29 @@ sealed class Kind<T : Any> {
         override fun json(value: Int) = JsonPrimitive(value)
     }
 
+    /**
+     * All of [items] in an order of your own; each id has the name that you see. In the file it is `one,two,three`.
+     * One that is missing there keeps its usual place, behind the one that usually stands before it, and a word that
+     * nobody knows is left out: no item is ever lost.
+     */
+    class Order(val items: Map<String, String>) : Kind<List<String>>() {
+        override fun parse(text: String): List<String> {
+            val usual = items.keys.toList()
+            val out = text
+                .split(',')
+                .map(String::trim)
+                .filter { it in items }
+                .distinct()
+                .toMutableList()
+            usual.forEachIndexed { i, id ->
+                if (id !in out) out.add(if (i == 0) 0 else out.indexOf(usual[i - 1]) + 1, id)
+            }
+            return out
+        }
+
+        override fun show(value: List<String>) = value.joinToString(",")
+    }
+
     /** A key as the game names it, such as `key.keyboard.f9`; empty for none. */
     data object Key : Kind<String>() {
         override fun parse(text: String) = text
@@ -151,6 +174,10 @@ class Setting<T : Any> internal constructor(
 
     /** Set in the Move HUD screen and not on the page of the module, so it has one place. */
     var isLayout = false
+        internal set
+
+    /** The heading that it stands under on the page of the module; empty for none. */
+    var group = ""
         internal set
 
     /** As you type it behind the name of the module. */

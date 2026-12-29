@@ -36,6 +36,10 @@ class Frame(
     val line: String,
     /** Whether the highest rarities have a [Shine]. */
     val shines: Boolean,
+    /** How far you are to the next level, as a bar before its number. */
+    val hasBars: Boolean,
+    /** So many stats stand beside each other at most. */
+    val columns: Int,
     val narrowest: Int,
     val widest: Int,
     val highest: Int,
@@ -117,10 +121,14 @@ sealed interface Piece {
          * The game says it with its colours: the frame has that of the quality, or is dark when nothing is in it; then
          * the sign is lighter in a slot that you have, and as dark as the frame in one that you still have to unlock.
          */
-        val state = when {
-            !coded.startsWith("§8") -> State.FILLED
-            coded.substringAfter('[').startsWith("§7") -> State.OPEN
-            else -> State.LOCKED
+        val state = state(coded)
+
+        companion object {
+            fun state(coded: String) = when {
+                !coded.startsWith("§8") -> State.FILLED
+                coded.substringAfter('[').startsWith("§7") -> State.OPEN
+                else -> State.LOCKED
+            }
         }
     }
 
@@ -493,7 +501,7 @@ class Layout(
             val end = ends(bar.number, inner, 0, unit, Size.STATS)
             val long = end.x - BETWEEN * unit
             val piece = Piece.Bar(0, (LINE / 2 - 1) * unit, long, long * bar.full / bar.all, unit)
-            placed += Row((LINE + 1) * unit, given.text, listOf(piece, end))
+            placed += Row((LINE + 1) * unit, given.text, if (frame.hasBars) listOf(piece, end) else listOf(end))
             return
         }
         val size = dots.getValue(line.size)
@@ -625,13 +633,11 @@ class Layout(
 
     private fun numbers(line: Line.Numbers): Numbers = when {
         // Brackets need the names beside them.
-        line.isWhole || line.cells.any { it.parts.isNotEmpty() } -> list(line.cells)
+        line.style == "list" || line.cells.any { it.parts.isNotEmpty() } -> list(line.cells)
 
-        frame.look.stats == "icons" -> icons(line.cells)
+        line.style == "icons" -> icons(line.cells)
 
-        frame.look.stats == "large" && line.cells.size > 2 -> large(line.cells)
-
-        frame.look.stats == "list" -> list(line.cells)
+        line.style == "large" && line.cells.size > 2 -> large(line.cells)
 
         else -> columns(line.cells)
     }
@@ -643,7 +649,7 @@ class Layout(
             val name = Ink("§7${cell.name}")
             val number = Ink(cell.number)
             val parts = cell.parts.map { Ink("", Paint.pale(Theme.paint(it), PALE)) }
-            val text = Theme.paint(View.text(listOf(Line.Numbers(listOf(cell), true))).single())
+            val text = Theme.paint(View.text(listOf(Line.Numbers(listOf(cell), "list"))).single())
         }
         val all = cells.map(::One)
         val indent = if (all.any { it.icon != null }) SIGN * unit else 0
@@ -686,7 +692,7 @@ class Layout(
         val inks = cells.map { Ink("§7${it.name}") to Ink(it.number) }
         val cell = inks.maxOf { width(it.first.text) + LEAST_GAP + width(it.second.text) } * unit
         return Numbers(cell) {
-            val count = if (2 * cell + APART * unit <= inner && cells.size > 1) 2 else 1
+            val count = if (2 * cell + APART * unit <= inner && cells.size > 1 && frame.columns > 1) 2 else 1
             val wide = (inner - (count - 1) * APART * unit) / count
             for (row in inks.chunked(count)) {
                 val pieces = row.flatMapIndexed { i, (name, number) ->
@@ -715,9 +721,9 @@ class Layout(
         val all = known.map { One(Signs.of(it.name)!!, color(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val cell = ((all.maxOfOrNull { width(it.number.text) } ?: 0) + SIGN + APART) * unit
         val rest = if (others.isEmpty()) null else columns(others)
-        val need = minOf(MOST_ICONS, all.size) * cell - APART * unit
+        val need = minOf(frame.columns, all.size) * cell - APART * unit
         return Numbers(maxOf(need, rest?.need ?: 0)) {
-            val count = ((inner + APART * unit) / cell).coerceIn(1, MOST_ICONS)
+            val count = ((inner + APART * unit) / cell).coerceIn(1, frame.columns)
             val step = maxOf(cell, (inner + APART * unit) / count)
             for (row in all.chunked(count)) {
                 val pieces = row.flatMapIndexed { i, one ->
@@ -740,6 +746,8 @@ class Layout(
         val wide = inks.maxOf { (name, number) -> maxOf(width(name.text) * unit, width(number.text) * size) }
         val rest = columns(cells - top.toSet())
         return Numbers(maxOf(2 * wide + APART * unit, rest.need)) {
+            // On a narrow card there is no room for two.
+            if (2 * wide + APART * unit > inner) return@Numbers columns(cells).lay()
             val step = (inner + APART * unit) / 2
             val pieces = inks.flatMapIndexed { i, (name, number) ->
                 listOf(
@@ -768,7 +776,7 @@ class Layout(
             ?.color
             ?.let { ARGB.opaque(it.value) } ?: Theme.text
 
-    private fun gems(line: Line.Gems) = if (line.isWhole) frame.gems(line.slots) else line.slots.map { null }
+    private fun gems(line: Line.Gems) = if (line.isLarge) frame.gems(line.slots) else line.slots.map { null }
 
     /** The frame has the colour of how good the gem is, the sign in it that of the gem. No word says that they are slots. */
     private fun slots(line: Line.Gems) {
@@ -782,8 +790,8 @@ class Layout(
         }
     }
 
-    /** With the key there is room for a gem in every box, also in an empty one. */
-    private fun side(line: Line.Gems) = if (line.isWhole) Piece.GEM else Piece.SLOT
+    /** Where gems are items there is room for one in every box, also in an empty one. */
+    private fun side(line: Line.Gems) = if (line.isLarge) Piece.GEM else Piece.SLOT
 
     private companion object {
         /** In pixels of the font, as the letters: 7 high, one below, and one between two rows. */
@@ -799,7 +807,6 @@ class Layout(
         const val ICON = 7
         const val BESIDE = 3
         const val SHORT_BAR = 60
-        const val MOST_ICONS = 4
 
         /** A card gets wider for so many slots. */
         const val MOST_SLOTS = 5

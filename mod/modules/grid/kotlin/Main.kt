@@ -7,6 +7,7 @@ import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -52,6 +53,9 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
     override val title get() = "Item grid"
     override val width get() = 9 * (SLOT_WIDTH + 1) - 1
     override val height get() = 4 * (SLOT_HEIGHT + 1) - 1
+
+    override val weight get() = Weight.BIG
+    override val holdsItems get() = true
 
     // The menu shows the same items, larger.
     override val inMenus get() = false

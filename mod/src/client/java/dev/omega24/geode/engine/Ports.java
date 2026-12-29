@@ -70,6 +70,8 @@ public interface Ports {
     default void hudLast(GuiGraphicsExtractor graphics) {}
     default void underTooltip(GuiGraphicsExtractor graphics) {}
     default boolean covers(Identifier vanilla) { return false; }
+    /** Draws a part of the game's own HUD, maybe in another place. */
+    default void vanilla(Identifier vanilla, GuiGraphicsExtractor graphics, Runnable draw) { draw.run(); }
 
     default void packet(Packet<?> packet) {}
     default void press(boolean begins) {}

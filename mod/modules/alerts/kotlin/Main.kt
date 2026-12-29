@@ -97,6 +97,7 @@ private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
     override val title get() = "Big alerts"
+    override val weight get() = Weight.BIG
 
     private class Line(val text: Component, var end: Long) {
         /** `RARE DROP!` and the like: lines of one kind are one list. */

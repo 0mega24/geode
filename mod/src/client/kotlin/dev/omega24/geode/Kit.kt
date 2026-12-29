@@ -254,6 +254,9 @@ class Kit : Ports {
 
     override fun covers(vanilla: Identifier) = Hud.covers(vanilla)
 
+    override fun vanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) =
+        Hud.drawVanilla(vanilla, graphics, draw)
+
     override fun packet(packet: Packet<*>) = Incoming.handled(packet)
 
     override fun press(begins: Boolean) = if (begins) Press.begin() else Press.end()

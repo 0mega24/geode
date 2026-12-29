@@ -6,6 +6,8 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.ui.Clickable
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
@@ -91,6 +93,19 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
 
     /** Whether a part for the whole screen takes the place of the others. */
     open val isAlone get() = true
+
+    /** How much it matters when two parts that you placed want the same room. */
+    open val weight get() = Weight.SMALL
+
+    /** How high it is with only its first lines; null for a part that cannot be made shorter. */
+    open val least: Int? get() = null
+
+    /** How high it may be now, in its own pixels. Only a part with a [least] ever gets less than its height. */
+    var room = Int.MAX_VALUE
+        internal set
+
+    /** Whether it shows what you hold. The game writes the name of that above it. */
+    open val holdsItems get() = false
 
     abstract fun Canvas.draw()
 }
@@ -245,7 +260,7 @@ interface CoversHud
 object Hud {
     const val STRIP_HEIGHT = 18
     internal const val MARGIN = 4
-    private const val GAP = 4
+    private const val GAP = Places.GAP
 
     // The pickups stand above the left column.
     internal const val LEFT_TOP = 42
@@ -278,9 +293,58 @@ object Hud {
     /** Where the parts of the lower right start, from the top. */
     private var rightTop = 0
 
-    private class Entry(val part: HudPart, val scope: Scope)
+    /** The part that the Move HUD screen shows the place of, although it is empty now. */
+    var sample: (HudPart) -> Boolean = { false }
+
+    /**
+     * What each part of the last frame takes, but for those in the strip. One that you placed also keeps the room that
+     * it needs when it is at its largest, so it and its neighbours do not jump when it is empty.
+     */
+    val taken = LinkedHashMap<HudPart, ScreenRectangle>()
+
+    private class Entry(val part: HudPart, val scope: Scope) {
+        var isShown = false
+        var isSample = false
+
+        /** In screen units, as all that follows. */
+        var width = 0
+        var height = 0
+
+        /** The largest that it was in its place. */
+        var mostWidth = 0
+        var mostHeight = 0
+        var wish: Places.Wish? = null
+        var room: ScreenRectangle? = null
+
+        fun look(canShow: Boolean, scale: Float) {
+            isShown = canShow && part.visible
+            isSample = canShow && !isShown && sample(part)
+            if (isShown) {
+                width = ceil(part.width * scale).toInt()
+                height = ceil(part.height * scale).toInt()
+                mostWidth = maxOf(mostWidth, width)
+                mostHeight = maxOf(mostHeight, height)
+            } else if (isSample) {
+                width = if (mostWidth > 0) mostWidth else SAMPLE_WIDTH
+                height = if (mostHeight > 0) mostHeight else SAMPLE_HEIGHT
+            }
+        }
+
+        fun forget() {
+            mostWidth = 0
+            mostHeight = 0
+        }
+    }
 
     private var parts = emptyMap<Zone, List<Entry>>()
+
+    /** Those that you placed, and the zones without them. */
+    private var placed = emptyList<Entry>()
+    private var columns = emptyMap<Zone, List<Entry>>()
+
+    /** For what the placed parts were arranged: the screen, the GUI scale and the island. */
+    private var arrangedFor: Any? = null
+    private var isStale = true
     private val hidden = HashMap<Identifier, Int>()
     private lateinit var settings: Settings
 
@@ -333,15 +397,34 @@ object Hud {
     }
 
     private fun put(entries: List<Entry>) {
+        isStale = true
         parts =
             entries
                 .sortedBy {
                     it.part.layout.row.value
                         .takeIf { row -> row >= 0 } ?: it.part.order
                 }.groupBy { it.part.zone }
+        placed = parts.values.flatten().filter { it.part.layout.free != null }
+        columns = if (placed.isEmpty()) parts else (parts.values.flatten() - placed.toSet()).groupBy { it.part.zone }
     }
 
-    internal fun sort() = put(parts.values.flatten())
+    internal fun changed(part: HudPart) {
+        parts.values
+            .flatten()
+            .firstOrNull { it.part === part }
+            ?.forget()
+        put(parts.values.flatten())
+    }
+
+    /** Where a part may be: not outside of the screen and not under the strip. */
+    fun limit(width: Int, height: Int) =
+        ScreenRectangle(0, 0, width, height - if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT else 0)
+
+    /** The same without the margin that the parts of Geode keep. */
+    fun area(width: Int, height: Int): ScreenRectangle {
+        val low = if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT + 3 else MARGIN
+        return ScreenRectangle(MARGIN, MARGIN, width - 2 * MARGIN, height - MARGIN - low)
+    }
 
     /** Takes a vanilla part off the screen while the module runs. */
     fun hide(scope: Scope, vararg vanilla: Identifier) {
@@ -375,6 +458,7 @@ object Hud {
         lowBottom = STRIP_HEIGHT
         rightTop = graphics.guiHeight() - STRIP_HEIGHT
         drawn.clear()
+        taken.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
         val game = Minecraft.getInstance()
         if (isForeign(game.gui.screen())) return
@@ -382,6 +466,9 @@ object Hud {
         val inMenu = game.gui.screen() is AbstractContainerScreen<*>
         val covered =
             game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible && it.part.isAlone } == true
+        // In a menu the middle is not ours, so all parts are in their columns then.
+        val zones = if (inMenu) parts else columns
+        if (!inMenu && !covered) placed(canvas)
         // The strip comes first, because others ask it for room.
         val hasList = inMenu && hasList()
         for (zone in DRAW_ORDER) {
@@ -389,16 +476,175 @@ object Hud {
             // You need the left side for the chat while you write, and the line that you write is on the strip.
             if (ChatBox.isOpen && (zone == Zone.STRIP || (ChatBox.isOurs && zone == Zone.LOW))) continue
             if (ChatBox.isOurs && ChatBox.isTall && zone == Zone.LEFT) continue
-            parts[zone]?.let { stack(canvas, zone, it, inMenu, covered) }
+            zones[zone]?.let { stack(canvas, zone, it, zones, inMenu, covered) }
+        }
+        chat(graphics.guiHeight())
+    }
+
+    /** Draws the parts that you placed. Where they go is worked out only when one of them or the screen has changed. */
+    private fun placed(canvas: Canvas) {
+        if (placed.isEmpty()) return
+        val area = area(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
+        val limit = limit(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
+        val now = listOf(area, limit, canvas.guiScale, Boards.place.island)
+        if (now != arrangedFor) {
+            arrangedFor = now
+            isStale = true
+            placed.forEach { it.forget() }
+        }
+        for (entry in placed) {
+            Perf.run(entry.scope, Cost.FRAME) {
+                val part = entry.part
+                val scale = part.layout.scale(canvas.guiScale)
+                entry.look(part.layout.isHere, scale)
+                val width = maxOf(entry.mostWidth, if (entry.isSample) entry.width else 0)
+                val height = maxOf(entry.mostHeight, if (entry.isSample) entry.height else 0)
+                val least = part.least?.let { minOf(height, ceil(it * scale).toInt()) } ?: height
+                val wish = part.layout.free
+                    ?.takeIf { part.layout.isHere && width > 0 && height > 0 }
+                    ?.let { Places.Wish(it, width, height, least, part.weight) }
+                if (wish != entry.wish) isStale = true
+                entry.wish = wish
+            }
+        }
+        if (isStale) {
+            isStale = false
+            placed.forEach { it.room = null }
+            val asking = placed.filter { it.wish != null }
+            Places.arrange(asking.map { it.wish!! }, area, limit).forEachIndexed { i, room -> asking[i].room = room }
+        }
+        for (entry in placed) {
+            val room = entry.room ?: continue
+            // The open chat needs its side, as it does without a placed part.
+            if (ChatBox.isOurs && ChatBox.isTall && room.left() < ChatBox.right) continue
+            taken[entry.part] = room
+            if (!entry.isShown && !entry.isSample) continue
+            val place = entry.wish!!.place
+            val height = minOf(entry.height, room.height())
+            val at = ScreenRectangle(
+                room.left() + place.side.start(room.width(), entry.width),
+                if (place.level == Place.Side.END) room.bottom() - height else room.top(),
+                entry.width,
+                height,
+            )
+            Perf.run(entry.scope, Cost.FRAME) {
+                // Some slide in from outside of the screen, and here that would be over a neighbour.
+                val byX = lifted?.takeIf { it.first === entry.part }?.second ?: 0
+                val byY = lifted?.takeIf { it.first === entry.part }?.third ?: 0
+                canvas.graphics.enableScissor(
+                    at.left() + byX - MARGIN,
+                    at.top() + byY - MARGIN,
+                    at.right() + byX + MARGIN,
+                    at.bottom() + byY + MARGIN,
+                )
+                try {
+                    draw(canvas, entry, at, entry.part.layout.scale(canvas.guiScale))
+                } finally {
+                    canvas.graphics.disableScissor()
+                }
+            }
         }
     }
 
-    private fun stack(canvas: Canvas, zone: Zone, entries: List<Entry>, inMenu: Boolean, covered: Boolean) {
+    private fun draw(canvas: Canvas, entry: Entry, at: ScreenRectangle, scale: Float) {
+        val part = entry.part
+        drawn[part] = at
+        part.room = if (at.height() < entry.height) (at.height() / scale).toInt() else Int.MAX_VALUE
+        if (entry.isSample) return
+        val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
+        val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
+        if (!isUnder) {
+            canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { with(part) { canvas.draw() } }
+        }
+        seen?.invoke(part)
+    }
+
+    /** A part that you put where the chat is: the chat keeps the larger side of it. */
+    private fun chat(screenBottom: Int) {
+        if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
+        for (entry in placed) {
+            val at = taken[entry.part] ?: continue
+            val bottom = screenBottom - lowBottom
+            if (at.left() >= ChatBox.right || at.bottom() <= leftBottom || at.top() >= bottom) continue
+            if (bottom - at.bottom() >= at.top() - leftBottom) {
+                leftBottom = at.bottom()
+            } else {
+                lowBottom = screenBottom - at.top() + 3
+            }
+        }
+    }
+
+    /** A text of the game at the bottom, and where it was put for what it had to go around. */
+    private class GameText(val top: Int) {
+        var want: ScreenRectangle? = null
+        var around = emptyList<ScreenRectangle>()
+        var at: ScreenRectangle? = null
+    }
+
+    private val texts = mapOf(
+        VanillaHudElements.HELD_ITEM_TOOLTIP to GameText(59),
+        VanillaHudElements.OVERLAY_MESSAGE to GameText(72),
+    )
+
+    /**
+     * The game draws the name of a new item in your hand and what is left of the action bar by itself, in the middle.
+     * They go out of the way of what you placed, and the name goes along with the item grid.
+     */
+    fun drawVanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
+        val text = texts[vanilla]
+        val game = Minecraft.getInstance()
+        val player = game.player
+        if (text == null) return draw.run()
+        if (placed.isEmpty() || taken.isEmpty() || player == null) {
+            text.at = null
+            return draw.run()
+        }
+        val isName = vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP
+        val width = if (isName) {
+            game.font.width(player.mainHandItem.hoverName)
+        } else {
+            Stats.left?.let(game.font::width)
+                ?: 0
+        }
+        val x = (graphics.guiWidth() - width) / 2
+        // Without hearts the game puts the name lower.
+        val y = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
+        val grid = placed.firstOrNull { isName && it.part.holdsItems }?.let { drawn[it.part] }
+        val want = if (grid == null) {
+            ScreenRectangle(x, y, width, TEXT_HEIGHT)
+        } else {
+            val left = (grid.left() + grid.right() - width) / 2
+            val most = maxOf(MARGIN, graphics.guiWidth() - width - MARGIN)
+            ScreenRectangle(left.coerceIn(MARGIN, most), grid.top() - GAP - TEXT_HEIGHT, width, TEXT_HEIGHT)
+        }
+        val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
+        val around = taken.values + listOfNotNull(name.takeIf { !isName })
+        if (want != text.want || around != text.around) {
+            text.want = want
+            text.around = around
+            text.at = Places.beside(want, around, limit(graphics.guiWidth(), graphics.guiHeight()))
+        }
+        // Without any room it is better not there than on something else.
+        val at = text.at ?: return
+        graphics.pose().pushMatrix()
+        graphics.pose().translate((at.left() - x).toFloat(), (at.top() - y).toFloat())
+        draw.run()
+        graphics.pose().popMatrix()
+    }
+
+    private fun stack(
+        canvas: Canvas,
+        zone: Zone,
+        entries: List<Entry>,
+        zones: Map<Zone, List<Entry>>,
+        inMenu: Boolean,
+        covered: Boolean,
+    ) {
         val width = canvas.graphics.guiWidth()
         val screenBottom = canvas.graphics.guiHeight()
         val hasStrip = Zone.STRIP in parts
         val strip = if (ChatBox.isOpen) null else parts[Zone.STRIP]?.firstOrNull()?.part
-        val right = width - MARGIN - (parts[Zone.RIGHT]?.maxOf { size(it.part, it.part.width, canvas) + GAP } ?: 0)
+        val right = width - MARGIN - (zones[Zone.RIGHT]?.maxOf { size(it.part, it.part.width, canvas) + GAP } ?: 0)
         var y = when (zone) {
             Zone.LEFT -> LEFT_TOP
             Zone.CORNER, Zone.NOTES, Zone.TOP -> MARGIN
@@ -419,58 +665,80 @@ object Hud {
                 val part = entry.part
                 val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
                 val scale = if (nested) 1f else part.layout.scale(canvas.guiScale)
-                val shown = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
-                    !(inMenu && !(part.layout.menus?.value ?: part.inMenus)) && part.layout.isHere && part.visible
-                val height = if (shown) ceil(part.height * scale).toInt() else 0
-                if (shown && (y == top0 || y + height <= end)) {
-                    val partWidth = ceil(part.width * scale).toInt()
-                    val middle = (width - partWidth) / 2
-                    val x = when (zone) {
-                        Zone.LEFT, Zone.CORNER, Zone.LOW -> {
-                            MARGIN
-                        }
+                val canShow = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
+                    !(inMenu && !(part.layout.menus?.value ?: part.inMenus)) && part.layout.isHere
+                entry.look(canShow, scale)
+                if (!entry.isShown && !entry.isSample) return@run
+                val height = entry.height
+                val partWidth = entry.width
+                val middle = (width - partWidth) / 2
+                val x = when (zone) {
+                    Zone.LEFT, Zone.CORNER, Zone.LOW -> {
+                        MARGIN
+                    }
 
-                        Zone.ALERT, Zone.TOP -> {
-                            middle
-                        }
+                    Zone.ALERT, Zone.TOP -> {
+                        middle
+                    }
 
-                        // On a narrow screen the middle gives way to the others.
-                        Zone.MIDDLE -> {
-                            if (nested) {
-                                middle.coerceIn(strip.gapStart, strip.gapEnd - partWidth)
-                            } else {
-                                minOf(middle, right - partWidth)
-                            }
-                        }
-
-                        Zone.RIGHT, Zone.NOTES -> {
-                            width - partWidth - MARGIN
-                        }
-
-                        else -> {
-                            0
+                    // On a narrow screen the middle gives way to the others.
+                    Zone.MIDDLE -> {
+                        if (nested) {
+                            middle.coerceAtMost(strip.gapEnd - partWidth).coerceAtLeast(strip.gapStart)
+                        } else {
+                            minOf(middle, right - partWidth)
                         }
                     }
-                    val top = when {
-                        nested -> screenBottom - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
-                        zone in UPWARD -> y - height
-                        else -> y
+
+                    Zone.RIGHT, Zone.NOTES -> {
+                        width - partWidth - MARGIN
                     }
-                    drawn[part] = ScreenRectangle(x, top, partWidth, height)
-                    if (zone == Zone.LEFT) leftBottom = top + height
-                    if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
-                    if (zone == Zone.RIGHT) rightTop = top - GAP
-                    val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
-                    val isUnder =
-                        panel?.let { (at, about) -> about !== part && at.overlaps(drawn.getValue(part)) } == true
-                    if (!isUnder) {
-                        canvas.at((x + byX).toFloat(), (top + byY).toFloat(), scale) { with(part) { canvas.draw() } }
+
+                    else -> {
+                        0
                     }
-                    seen?.invoke(part)
-                    if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
+                }
+                val top = when {
+                    nested -> screenBottom - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
+                    zone in UPWARD -> y - height
+                    else -> y
+                }
+                val want = ScreenRectangle(x, top, partWidth, height)
+                val isFixed = nested || zone == Zone.STRIP || zone == Zone.OVER
+                val at = if (isFixed || placed.isEmpty() || inMenu) {
+                    want.takeIf { y == top0 || y + height <= end }
+                } else {
+                    around(entry, want, zone, y, if (y == top0) Int.MAX_VALUE else end, canvas, scale)
+                }
+                if (at != null) {
+                    if (zone == Zone.LEFT) leftBottom = at.bottom()
+                    if (zone == Zone.LOW) lowBottom = screenBottom - at.top() + 3
+                    if (zone == Zone.RIGHT) rightTop = at.top() - GAP
+                    if (!isFixed) taken[part] = at
+                    draw(canvas, entry, at, scale)
+                    if (!nested) y = if (zone in UPWARD) at.top() - GAP else at.bottom() + GAP
                 }
             }
         }
+    }
+
+    /** Where a part of a column goes when parts that you placed stand in its way. */
+    private fun around(
+        entry: Entry,
+        want: ScreenRectangle,
+        zone: Zone,
+        y: Int,
+        end: Int,
+        canvas: Canvas,
+        scale: Float,
+    ): ScreenRectangle? {
+        val limit = limit(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
+        val least = entry.part.least?.let { minOf(want.height(), ceil(it * scale).toInt()) } ?: want.height()
+        val others = taken.values.toList()
+        if (zone in UPWARD) return Places.clear(want, true, limit.top(), y, least, others)
+        return Places.clear(want, false, y, minOf(end, limit.bottom()), least, others)
+            // The middle of the screen has room on both sides.
+            ?: if (zone == Zone.ALERT) Places.clear(want, true, limit.top(), y, least, others) else null
     }
 
     private fun size(part: HudPart, length: Int, canvas: Canvas) =
@@ -479,6 +747,11 @@ object Hud {
     // Four lines of chat, the goal line and the strip.
     private const val LEAST_CHAT = 74
     private const val LONGEST_FRAME = 0.1f
+
+    /** The frame of a part that was never seen. */
+    private const val SAMPLE_WIDTH = 120
+    private const val SAMPLE_HEIGHT = 18
+    private const val TEXT_HEIGHT = 9
     private val DRAW_ORDER = listOf(
         Zone.STRIP,
         Zone.CORNER,

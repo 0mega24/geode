@@ -182,6 +182,9 @@ object ChatBox {
     /** Never as far as the middle, where the bars and the crosshair are. */
     fun width(vanilla: Int) = minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2)
 
+    /** Where it ends, from the left edge of the screen. */
+    val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + APART
+
     /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
     fun center(message: Component): Component {
         val spaces = message.string.indexOfFirst { it != ' ' }

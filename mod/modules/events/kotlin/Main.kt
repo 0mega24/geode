@@ -78,6 +78,7 @@ private class Card : HudPart("events", Zone.NOTES, 0) {
     override val hasCard get() = true
     override val width get() = (rows?.width ?: 0) + 2 * SIDE
     override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
+    override val least get() = Rows.LEAST
     override val visible get() = rows != null
 
     fun set(events: List<Happening>) {
@@ -94,8 +95,9 @@ private class Card : HudPart("events", Zone.NOTES, 0) {
     }
 
     override fun Canvas.draw() {
-        if (card) tile(width, height)
-        rows?.draw(this, SIDE, SIDE)
+        val rows = rows?.within(room - 2 * SIDE + 3) ?: return
+        if (card) tile(width, rows.height + 2 * SIDE - 3)
+        rows.draw(this, SIDE, SIDE)
     }
 
     private companion object {

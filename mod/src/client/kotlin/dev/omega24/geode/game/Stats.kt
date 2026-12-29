@@ -83,6 +83,10 @@ object Stats {
     /** The server sends it again only when it changes. */
     var last: Component? = null
 
+    /** What the vanilla line shows of it. */
+    var left: Component? = null
+        private set
+
     internal fun again(message: Component) {
         actionBar(message)
     }
@@ -91,14 +95,14 @@ object Stats {
 
     /** Returns what is left for the vanilla line. */
     private fun actionBar(message: Component): Component {
-        if (!Boards.place.inSkyBlock) return message
+        if (!Boards.place.inSkyBlock) return message.also { left = it }
         last = message
         val bar = ActionBar.read(message.coded)
         bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
         actionBarChanged.send(bar)
         val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null
-        if (barOwners == 0 || !known) return message
-        return Component.literal((bar.notes + bar.rest).joinToString("     "))
+        if (barOwners == 0 || !known) return message.also { left = it }
+        return Component.literal((bar.notes + bar.rest).joinToString("     ")).also { left = it }
     }
 
     private const val SAVE_TICKS = 20 * 60

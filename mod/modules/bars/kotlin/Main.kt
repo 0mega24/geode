@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ManaGuess
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
@@ -79,6 +80,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     private val line get() = if (look.number() == "above") LINE else (height - look.thick) / 2
     private val words get() = if (look.number() == "above") TEXT else (height - 7) / 2
     override val inStrip get() = true
+    override val weight get() = Weight.BIG
     override val visible get() = health.amount != null
 
     private val health = Bar(Icon.HEART, hasIcons) { Theme.health }

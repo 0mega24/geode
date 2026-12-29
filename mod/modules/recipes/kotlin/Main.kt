@@ -18,7 +18,8 @@ import net.minecraft.client.gui.screens.ChatScreen
 class Main : Module() {
     override val page = Page.ITEMS
     override val title = "Recipes and crafting"
-    override val help = "R recipe, U uses, C crafting helper"
+    override val help = "R recipe, U uses, C crafting helper. Open: the settings of the item list (REI)"
+    override val screen get() = SkyItems.listSettings
 
     override fun Scope.start() {
         if (FabricLoader.getInstance().isModLoaded("roughlyenoughitems")) SkyItems.open(this)

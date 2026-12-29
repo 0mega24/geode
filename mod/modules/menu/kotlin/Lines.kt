@@ -124,6 +124,9 @@ class Lines private constructor(
     private var shown = head ?: rows.first()
 
     override val isWhole get() = true
+
+    /** What waits for you stands at the top, so the next one comes to where you claimed the last. */
+    override val aim = rows.firstOrNull { it.entry.state == State.CLAIM }?.slot
     override val tip get() = if (hasDetails) ItemStack.EMPTY else null
     override val width = if (hasDetails) textX + textWidth + PAD else listWidth + 2 * PAD
     override val height = TOP + bodyHeight + PAD

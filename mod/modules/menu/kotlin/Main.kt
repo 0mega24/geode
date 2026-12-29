@@ -99,7 +99,13 @@ class Main : Module() {
             Kind.Choice(listOf("items", "all")),
         )
         val where by switch("where", "Where you have more of an item")
-        val quickSets by switch("quickSets", "Loadouts in the inventory")
+        val beside by setting(
+            "beside",
+            "Right side of the inventory",
+            "jumps",
+            Kind.Choice(listOf("jumps", "loadouts", "off")),
+        )
+        val jumps by setting("jumps", "Jumps at the right, in this order", Extras.ALL, Kind.Text)
         val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
         val names by switch("buttonNames", "Names on the buttons", false)
         val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
@@ -107,7 +113,7 @@ class Main : Module() {
             OwnArt.isDrawn = it == "drawn"
         }
         OwnArt.isDrawn = drawn.value == "drawn"
-        val fights by switch("fightButtons", "Loadouts and buttons in dungeons and Kuudra", false)
+        val fights by switch("fightButtons", "Jumps, loadouts and buttons in dungeons and Kuudra", false)
         val cursor by switch("cursor", "Keep mouse position")
         val style = Style(
             { panes },
@@ -129,7 +135,8 @@ class Main : Module() {
             { craft },
             bagSide,
             { fights || Boards.place.run { !FIGHTS.containsMatchIn("$island $area") } },
-            { quickSets },
+            { beside },
+            { jumps },
             { links },
             { names },
             strip,
@@ -195,7 +202,8 @@ class Style(
     val hasCraft: () -> Boolean,
     val bagSide: Setting<Boolean>,
     val hasQuick: () -> Boolean,
-    val hasQuickSets: () -> Boolean,
+    val beside: () -> String,
+    val jumps: () -> String,
     val buttons: () -> String,
     val hasNames: () -> Boolean,
     val strip: Setting<Boolean>,

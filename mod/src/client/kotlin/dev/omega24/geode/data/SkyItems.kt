@@ -12,6 +12,7 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Incoming
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -41,6 +42,9 @@ object SkyItems {
 
     /** Opens the recipes of an item; null without a recipe viewer. */
     var showRecipe: ((ItemStack) -> Unit)? = null
+
+    /** The settings of the item list, over the screen to go back to; null without a recipe viewer. */
+    var listSettings: ((Screen?) -> Screen)? = null
 
     /** What the mouse points at in the item list; null without a recipe viewer. */
     var listed: (() -> ItemStack?)? = null

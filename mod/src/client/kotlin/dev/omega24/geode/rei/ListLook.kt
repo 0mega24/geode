@@ -3,7 +3,6 @@ package dev.omega24.geode.rei
 import dev.omega24.geode.engine.Ports.ListPart
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
-import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.cell
@@ -12,15 +11,18 @@ import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.util.ARGB
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
 /** REI out of the same parts as our own menus. It names nothing of REI, so it also loads without it. */
 object ListLook {
     var isOurs = true
-    private val table by lazy { ItemStack(Items.CRAFTING_TABLE) }
-    private val picture = ItemPicture()
+
+    /** The strip at the bottom stays free. */
+    fun bottom() = if (isOurs && Hud.hasStrip) Hud.STRIP_HEIGHT else 0
+
+    private fun canvas(graphics: GuiGraphicsExtractor): Canvas {
+        val game = Minecraft.getInstance()
+        return Canvas(graphics, game.font, game.window.guiScale, 0f)
+    }
 
     fun draw(
         graphics: GuiGraphicsExtractor,
@@ -30,20 +32,17 @@ object ListLook {
         width: Int,
         height: Int,
         isLit: Boolean,
-        tint: Int,
     ): Boolean {
         if (!isOurs) return false
         // The second layer of a thing that is one thing with us.
         if (width == 0) return true
-        val game = Minecraft.getInstance()
-        // The strip at the bottom stays free.
-        val low = game.window.guiScaledHeight - if (Hud.hasStrip) Hud.STRIP_HEIGHT + 2 else 0
-        val canvas = Canvas(graphics, game.font, game.window.guiScale, 0f)
+        val canvas = canvas(graphics)
         if (part == ListPart.SLOT) {
             canvas.cell(x, y)
         } else if (part == ListPart.LIGHT) {
             canvas.light(x, y, width, height)
         } else {
+            val low = graphics.guiHeight() - bottom() - 2
             canvas.run {
                 at(x.toFloat(), y.toFloat()) {
                     when (part) {
@@ -51,27 +50,29 @@ object ListLook {
                         ListPart.PANEL -> tile(width, height, Parts.panel)
                         ListPart.TAB -> tile(width, height, if (isLit) Theme.selected else Theme.slot, Theme.cardEdge)
                         ListPart.FIELD -> row(width, height, isLit)
-                        else -> key(width, height, isLit || tint == ONLY_CRAFTABLE)
+                        else -> key(width, height, isLit)
                     }
                 }
             }
         }
-        if (tint == ALL || tint == ONLY_CRAFTABLE) picture.draw(graphics, table, x + 2, y + 2)
         return true
     }
 
-    fun color(color: Int) = when {
-        !isOurs -> color
-        color == ALL || color == ONLY_CRAFTABLE -> 0
-        color == GROUP || color == OPEN_GROUP -> ARGB.color(ARGB.alpha(Theme.selected), Theme.selected)
-        color == GROUP_EDGE -> Theme.cardEdge
-        else -> color
+    /** An edge where the group ends, and no pixel in a corner where two edges meet, as on a card. */
+    fun group(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, joins: Int) = canvas(graphics).run {
+        val (left, right, up, down) = List(4) { if (joins shr it and 1 == 1) 0 else 1 }
+        val (wide, high) = size - left - right to size - up - down
+        fill(x + left, y + up, wide, high, Theme.selected)
+        if (left == 1) fill(x, y + up, 1, high, Theme.cardEdge)
+        if (right == 1) fill(x + size - 1, y + up, 1, high, Theme.cardEdge)
+        if (up == 1) fill(x + left, y, wide, 1, Theme.cardEdge)
+        if (down == 1) fill(x + left, y + size - 1, wide, 1, Theme.cardEdge)
     }
 
-    // The colours that REI has for these things.
-    private const val ALL = 0x38FF0000
-    private const val ONLY_CRAFTABLE = 0x3800D907
-    private const val GROUP = 0x53FFFFFF
-    private const val OPEN_GROUP = 0x34FFFFFF
-    private const val GROUP_EDGE = 0x67FFFFFF
+    fun arrow(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, isNext: Boolean, isLit: Boolean) {
+        val canvas = canvas(graphics)
+        val text = if (isNext) ">" else "<"
+        val left = x + (size - canvas.font.width(text) + 1) / 2
+        canvas.text(text, left, y + (size - 8) / 2, if (isLit) Theme.text else Theme.quiet)
+    }
 }

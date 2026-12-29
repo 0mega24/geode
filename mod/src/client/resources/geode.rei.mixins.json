@@ -3,11 +3,15 @@
   "package": "dev.omega24.geode.mixin.rei",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AreaMixin",
     "ButtonMixin",
+    "ConfigMixin",
     "FieldMixin",
+    "GearMixin",
     "GroupEdgeMixin",
     "GroupMixin",
     "ListMixin",
+    "PageMixin",
     "PanelMixin",
     "SlotMixin",
     "TabMixin"

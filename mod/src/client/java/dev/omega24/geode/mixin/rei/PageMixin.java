@@ -1,0 +1,65 @@
+package dev.omega24.geode.mixin.rei;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.engine.Joined;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import me.shedaniel.math.Point;
+import me.shedaniel.math.Rectangle;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
+import me.shedaniel.rei.api.client.gui.widgets.Button;
+import me.shedaniel.rei.api.client.gui.widgets.Label;
+import me.shedaniel.rei.api.client.gui.widgets.Widget;
+import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
+import me.shedaniel.rei.impl.client.gui.widget.entrylist.PaginatedEntryListWidget;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** A page of the list: which items of a group touch, and the arrows and the number above them. */
+@Mixin(value = PaginatedEntryListWidget.class, remap = false)
+abstract class PageMixin {
+    @Shadow protected List<EntryListStackEntry> entries;
+    @Shadow private Button rightButton;
+
+    /** Here and not while it is drawn, because it stays the same until the page changes. */
+    @Inject(method = "updateEntries", at = @At("TAIL"))
+    private void geode$join(int size, boolean isZoomed, CallbackInfo info) {
+        Map<Point, Object> groups = new HashMap<>();
+        for (EntryListStackEntry entry : entries) {
+            if (entry.getCollapsedStack() != null) groups.put(entry.getBounds().getLocation(), entry.getCollapsedStack());
+        }
+        for (EntryListStackEntry entry : entries) {
+            Object group = entry.getCollapsedStack();
+            if (group == null) continue;
+            Point at = entry.getBounds().getLocation();
+            int joins = groups.get(new Point(at.x - size, at.y)) == group ? 1 : 0;
+            if (groups.get(new Point(at.x + size, at.y)) == group) joins |= 2;
+            if (groups.get(new Point(at.x, at.y - size)) == group) joins |= 4;
+            if (groups.get(new Point(at.x, at.y + size)) == group) joins |= 8;
+            ((Joined) entry).geode$joins(joins);
+        }
+    }
+
+    @WrapOperation(method = "renderEntries", at = @At(value = "INVOKE", target = "Lme/shedaniel/rei/api/client/gui/widgets/Widget;render(Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;IIF)V"))
+    private void geode$page(Widget widget, GuiGraphics graphics, int mouseX, int mouseY, float delta, Operation<Void> draw) {
+        if (Boot.ports.listIsOurs()) {
+            // What is neither is a picture of an arrow.
+            if (!(widget instanceof Button) && !(widget instanceof Label)) return;
+            if (widget instanceof Label label) {
+                label.setShadow(false);
+                label.setColor(Boot.ports.listTextColor());
+            }
+        }
+        draw.call(widget, graphics, mouseX, mouseY, delta);
+        if (Boot.ports.listIsOurs() && widget instanceof Button button) {
+            Rectangle at = button.getBounds();
+            Boot.ports.listArrow(graphics, at.x, at.y, at.width, button == rightButton, button.containsMouse(mouseX, mouseY));
+        }
+    }
+}

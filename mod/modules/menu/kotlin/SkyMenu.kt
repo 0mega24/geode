@@ -11,6 +11,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.row
 
@@ -65,7 +66,10 @@ object Notes {
     }
 }
 
-/** A button of the page. [slot] is its name in the menu; without it [command] opens the page. */
+/**
+ * A button of the page. [slot] is its name in the menu; where the menu does not have it, [command] opens the page.
+ * Hypixel shows the tree of the island that you are on and never the other one.
+ */
 class Button(val title: String, val slot: String, val command: String) {
     val picture = ItemPicture()
 }
@@ -113,14 +117,13 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     }
 
     protected fun Canvas.head() {
-        back(width, height)
+        graphics.around(hole) { back(width, height) }
         at(PAD.toFloat(), PAD.toFloat(), 2f) { text("SkyBlock", 0, 0) }
         val right = width - PAD
         if (profile != null) textRight(profile, right, PAD - 1, Theme.quiet)
         if (level == null) return
         meter(right - METER, PAD + 14, METER, share ?: 0f, Theme.aqua, thick = 3)
         textRight("Level $level", right - METER - 5, PAD + 10, Theme.aqua)
-        if (way != null) small(way, right - METER, PAD + 6, METER)
     }
 
     protected fun Canvas.buttons() = spots.forEach { draw(it) }
@@ -130,23 +133,21 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     private fun Canvas.draw(spot: Place) {
         val entry = spot.entry
-        val isMissing = entry.slot.isNotEmpty() && entry.slot !in found
-        val isOver = !isMissing && screen.isOver(spot.tile)
-        val color = if (isMissing) Theme.dark else Theme.text
+        val isOver = screen.isOver(spot.tile)
         val note = notes[entry]
         at(spot.x.toFloat(), spot.y.toFloat()) {
             row(spot.width, spot.height, isOver)
             when (spot.look) {
                 Look.CARD -> {
                     entry.picture.draw(graphics, picture(entry), 5, 5)
-                    fitted(entry.title, 25, if (note == null) 9 else 4, spot.width - 28, color)
+                    fitted(entry.title, 25, if (note == null) 9 else 4, spot.width - 28)
                     if (note != null) small(Theme.paint("§7$note"), 25, 15, spot.width - 28)
                 }
 
                 Look.LINE -> {
                     entry.picture.draw(graphics, picture(entry), 1, (spot.height - 16) / 2)
                     val name = font.width(entry.title)
-                    fitted(entry.title, 20, (spot.height - 8) / 2, spot.width - 23, color)
+                    fitted(entry.title, 20, (spot.height - 8) / 2, spot.width - 23)
                     val room = spot.width - 26 - name
                     if (note != null && room > 12) {
                         val text = Theme.paint("§7$note")
@@ -165,11 +166,11 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
                 Look.SIGN -> {
                     entry.picture.draw(graphics, picture(entry), (spot.width - 16) / 2, 2)
-                    small(entry.title, 1, spot.height - 8, spot.width - 2, if (isOver) Theme.text else color, true)
+                    small(entry.title, 1, spot.height - 8, spot.width - 2, Theme.text, true)
                 }
             }
         }
-        if (entry.slot.isEmpty()) {
+        if (entry.slot !in found) {
             screen.spot(screen.left + spot.x, screen.top + spot.y, spot.width, spot.height) {
                 Chats.send(entry.command)
             }
@@ -202,11 +203,11 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         val YOU = listOf(
             Button("Skills", "Your Skills", "/skills"),
             Button("Leveling", "SkyBlock Leveling", "/levels"),
-            Button("HotM", "", "/hotm"),
-            Button("HotF", "", "/hotf"),
+            Button("HotM", "Heart of the Mountain", "/hotm"),
+            Button("HotF", "Heart of the Forest", "/hotf"),
         )
         val ITEMS = listOf(
-            Button("Storage", "", "/storage"),
+            Button("Storage", "Storage", "/storage"),
             Button("Bags", "Your Bags", "/bags"),
             Button("Pets", "Pets", "/pets"),
             Button("Loadouts", "Loadouts", "/loadouts"),

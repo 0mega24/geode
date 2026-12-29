@@ -7,6 +7,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Line
+import dev.omega24.geode.module.tooltips.Piece
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
@@ -279,6 +280,20 @@ class TooltipReaderTest {
         assertEquals("Epic reforge stone", short("reforge-stone").last())
         assertEquals("Ultimate cosmetic", short("skin-terror").last())
         assertFalse(short("drill").any { "MYTHIC" in it })
+    }
+
+    @Test
+    fun `the colours of a slot say whether it is filled, open or locked`() {
+        fun states(key: String) = View
+            .short(read(key), View.HIDDEN, enchants)
+            .filterIsInstance<Line.Gems>()
+            .single()
+            .slots
+            .map { Piece.Slot(it, null, 0, 0, 1, Piece.SLOT).state.name }
+        assertEquals(listOf("FILLED", "OPEN", "LOCKED"), states("helmet-slots"))
+        assertEquals(listOf("OPEN", "OPEN"), states("axe-slots"))
+        // The item data writes a colour only where it changes.
+        assertEquals(listOf("LOCKED", "LOCKED"), states("hyperion"))
     }
 
     @Test

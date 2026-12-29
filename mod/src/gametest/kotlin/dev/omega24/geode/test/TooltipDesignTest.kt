@@ -40,7 +40,9 @@ class PickedToolsTest : PickedTooltips("Tools", "Fishing", "Hunting")
 
 class PickedArmsTest : PickedTooltips("Dungeon", "Kuudra", "Slayer", "Weapons", "Armor", "Equipment")
 
-class PickedOthersTest : PickedTooltips("Accessories", "Pets", "Upgrades", "Other", "Materials", "Buttons")
+class PickedUpgradesTest : PickedTooltips("Upgrades")
+
+class PickedOthersTest : PickedTooltips("Accessories", "Pets", "Other", "Materials", "Buttons")
 
 /**
  * A picture of only the card for each real item of these [kinds], without a key, with Alt and with Shift, and a line
@@ -118,6 +120,11 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
         context.waitTicks(2)
         val tall = seen!!.let { (it.bottom - it.top + 2 * EDGE) * 6 }
+        if (key in BEFORE) {
+            plain(context, fake, slot, item, context.takeScreenshot("$name--before"))
+            fake.answer(mapOf(slot to item.stack))
+            context.waitTicks(2)
+        }
         context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
 
         fun take(view: String): TallTooltip.Seen {
@@ -159,6 +166,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             if (squeeze(line.string) !in all) wrong += "$key lost with Alt: ${line.string}"
         }
         if (most > 0) {
+            if (key == "gauntlet") scrolling(context, name)
             context.input.scroll(-100.0)
             take("alt-2")
         }
@@ -179,6 +187,16 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             cut(context.takeScreenshot("$name--moving-%02d".format(step)), seen!!)
         }
         TallTooltip.millis = Util::getMillis
+    }
+
+    /** A picture for each step of the wheel, down to the end. */
+    private fun scrolling(context: ClientGameTestContext, name: String) {
+        for (step in 0 until STEPS) {
+            cut(context.takeScreenshot("$name--scrolling-%02d".format(step)), seen!!)
+            if (seen!!.offset == seen!!.most) break
+            context.input.scroll(-1.0)
+            context.waitTicks(2)
+        }
     }
 
     /** Leaves only the card, with nothing in the steps of its corners. */
@@ -260,8 +278,11 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
         val LINED = setOf("unstable-helmet", "spirit-leap")
 
-        /** One of each rarity that shines. */
-        val MOVING = setOf("drill", "divan", "starstone", "god-potion", "annihilator", "skin-terror")
+        /** Those that also show what the game itself draws. */
+        val BEFORE = setOf("drill", "unstable-helmet", "pet", "axe", "dye-carmine", "gauntlet")
+
+        /** One of each rarity that shines, and a dye. */
+        val MOVING = setOf("dye", "drill", "divan", "starstone", "god-potion", "annihilator", "skin-terror")
 
         /** Together they are as long as all colours and lights take to come back. */
         const val STEPS = 64

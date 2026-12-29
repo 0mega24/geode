@@ -153,23 +153,37 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
     private fun Canvas.ink(ink: Ink, x: Int, y: Int, size: Int) =
         at(x.toFloat(), y.toFloat(), size.toFloat()) {
             val marks = ink.marks(font.splitter)
-            for (mark in marks) if (mark.icon == null) fill(mark.x - 1, -1, mark.width + 1, 9, mark.color)
             text(ink.now(), 0, 0)
-            for (mark in marks) mark.icon?.let { it.draw(this, mark.x + (ICON - it.width) / 2, 0, mark.color) }
+            for (mark in marks) mark.icon.draw(this, mark.x + (ICON - mark.icon.width) / 2, 0, mark.color)
         }
 
     private fun Canvas.slot(piece: Piece.Slot) {
-        val side = piece.width / piece.size
-        tile(side, side, Theme.slot, edge(piece.coded), cut = 1)
+        val side = piece.side
+        val (edge, inside) = when (piece.state) {
+            Piece.Slot.State.FILLED -> edge(piece.coded) to edge(piece.coded.substringAfter('['))
+            Piece.Slot.State.OPEN -> quiet(LOCKED) to Theme.accent
+            Piece.Slot.State.LOCKED -> quiet(LOCKED) to quiet(LOCKED)
+        }
+        tile(side, side, Theme.slot, edge, cut = 1)
+        // No quality has a frame that is open at its sides: here is room for a gem.
+        if (piece.state == Piece.Slot.State.OPEN) corners(side)
         if (piece.gem != null) return item(piece, piece.gem, 2, 2, 1f)
         val sign = Reader.plain(piece.coded)[1]
-        val inside = edge(piece.coded.substringAfter('['))
         val icon = Signs.slot(sign)
-        if (icon == null) {
-            text("$sign", (side - font.width("$sign") + 1) / 2, 2, inside)
-        } else {
-            // All that has a sign here has an odd size, so the room around it is the same on each side.
-            icon.draw(this, (side - icon.width) / 2, (side - icon.height) / 2, inside)
+        val size = side / Piece.SLOT
+        val (wide, high) = if (icon == null) font.width("$sign") - 1 to Piece.LETTER - 1 else icon.width to icon.height
+        at((side - wide * size) / 2f, (side - high * size) / 2f, size.toFloat()) {
+            if (icon == null) text("$sign", 0, 0, inside) else icon.draw(this, 0, 0, inside)
+        }
+    }
+
+    private fun Canvas.corners(side: Int) {
+        val long = side / 3
+        for (far in listOf(0, side - 1)) {
+            for (start in listOf(1, side - 1 - long)) {
+                fill(start, far, long, 1, Theme.accent)
+                fill(far, start, 1, long, Theme.accent)
+            }
         }
     }
 
@@ -259,6 +273,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
         const val DOT = 0.45f
         const val CALM = 0.35f
         const val TRACK = 0.6f
+        const val LOCKED = 0.45f
         val UP = Icon("...#...", "..###..", ".#####.", "#######")
         val DOWN = Icon("#######", ".#####.", "..###..", "...#...")
     }

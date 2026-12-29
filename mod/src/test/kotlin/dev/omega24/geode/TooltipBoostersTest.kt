@@ -10,6 +10,8 @@ import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Writer
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
+import net.minecraft.nbt.StringTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -50,15 +52,16 @@ class TooltipBoostersTest {
     }
 
     @Test
-    fun `with Alt the line of the game is there, with the items`() {
+    fun `with Alt and with Shift there are only slots`() {
         val line = "§7Boosters: §f⎋§8/§aꕮ"
-        val gems = writer
-            .write(item("AXE", "AN_AXE", listOf("§7Sweep: §2+3", line)), choices)
-            .whole
-            .filterIsInstance<Line.Gems>()
-            .single()
-        assertEquals(listOf(line), View.text(listOf(gems)))
-        assertEquals(listOf("FORAGING_FORTUNE_BOOSTER", "SWEEP_BOOSTER_UNCOMMON"), gems.slots.map(Boosters::item))
+        val axe = item("AXE", "AN_AXE", listOf("§7Sweep: §2+3", line))
+        val advice = writer.write(axe, choices, writer.advice(axe, choices), isAdvice = true)
+        for (lines in listOf(writer.write(axe, choices).whole, advice.short)) {
+            val gems = lines.filterIsInstance<Line.Gems>().single()
+            assertEquals(listOf(line), View.text(listOf(gems)))
+            assertEquals(listOf("FORAGING_FORTUNE_BOOSTER", "SWEEP_BOOSTER_UNCOMMON"), gems.slots.map(Boosters::item))
+            assertEquals(emptyList(), View.text(lines - gems).filter { "ooster" in it })
+        }
     }
 
     @Test
@@ -66,12 +69,15 @@ class TooltipBoostersTest {
         val all = listOf("sweep", "foraging_fortune", "foraging_wisdom", "hunting_wisdom").map { it to 1 }
         assertEquals(
             listOf(
-                "Missing boosters: Fighting +5%",
-                "Better boosters: Sweep +5 → +10, Foraging Fortune +10 → +20, " +
-                    "Foraging Wisdom +2 → +3, Hunting Wisdom +2 → +3",
+                "Missing: ४ Fighting +5%",
+                "Next tier: ꕮ Sweep +5 → +10, ⎋ Foraging Fortune +10 → +20, " +
+                    "⸙ Foraging Wisdom +2 → +3, ☯ Hunting Wisdom +2 → +3",
             ),
             advice(item("AXE", "AN_AXE", emptyList(), *all.toTypedArray())),
         )
+        val old = item("AXE", "AN_AXE", emptyList())
+        old.data.put("boosters", ListTag().apply { add(StringTag.valueOf("sweep")) })
+        assertEquals("Next tier: ꕮ Sweep +5 → +10", advice(old)[1])
         // All axes are for foraging, but not all belts.
         assertEquals(1, advice(item("AXE", "AN_AXE", emptyList())).size)
         assertEquals(emptyList(), advice(item("BELT", "A_BELT", emptyList())))

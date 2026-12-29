@@ -129,8 +129,8 @@
     "yes": ["Grants +10% Gemstone Powder, and", "Grants +40% Mithril Powder."]
   },
   "game_dye": {
-    "match": "^(?:Dyed|Color: #[0-9A-Fa-f]{6})$",
-    "yes": ["Dyed", "Color: #C83200"],
+    "match": "^(?:Dyed|Colou?r:? #[0-9A-Fa-f]{6})$",
+    "yes": ["Dyed", "Color: #C83200", "Colour #C83200"],
     "no": ["✿ Black Ice Dyed"]
   },
   "skin": {
@@ -165,12 +165,13 @@
   },
   "boosters": {
     "match": "^Boosters: ",
-    "yes": [
-      "Boosters: ⎋/⸙/ꕮ"
-    ],
-    "no": [
-      "Use boosters: they help"
-    ]
+    "yes": ["Boosters: ⎋/⸙/ꕮ"],
+    "no": ["Use boosters: they help"]
+  },
+  "shard_id": {
+    "match": " \\(ID \\w+\\)$",
+    "yes": ["RARE COMBAT SHARD (ID R45)"],
+    "no": ["RARE COMBAT SHARD"]
   },
   "gems": {
     "match": "^Gemstones: \\[",

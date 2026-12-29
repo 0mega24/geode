@@ -94,10 +94,29 @@ sealed interface Piece {
         override val y = 0
     }
 
-    /** A slot for a gem such as `§9[§a…§9]`, with its sign or the gem in it. */
-    class Slot(val coded: String, val gem: Thing?, override val x: Int, override val y: Int, val size: Int) : Piece {
-        override val width = (if (gem == null) SLOT else GEM) * size
+    /** A slot for a gem such as `§9[§a…§9]`, with its sign or the gem in it, [side] of its own pixels wide. */
+    class Slot(
+        val coded: String,
+        val gem: Thing?,
+        override val x: Int,
+        override val y: Int,
+        val size: Int,
+        val side: Int,
+    ) : Piece {
+        override val width = side * size
         override val height = width
+
+        enum class State { FILLED, OPEN, LOCKED }
+
+        /**
+         * The game says it with its colours: the frame has that of the quality, or is dark when nothing is in it; then
+         * the sign is lighter in a slot that you have, and as dark as the frame in one that you still have to unlock.
+         */
+        val state = when {
+            !coded.startsWith("§8") -> State.FILLED
+            coded.substringAfter('[').startsWith("§7") -> State.OPEN
+            else -> State.LOCKED
+        }
     }
 
     class Bar(override val x: Int, override val y: Int, override val width: Int, val full: Int, val size: Int) : Piece {
@@ -249,8 +268,7 @@ class Layout(
         }
 
         is Line.Gems -> {
-            val label = if (line.isWhole) width("${line.label} ", unit) else 0
-            label + gems(line).sumOf { if (it == null) Piece.SLOT + 2 else Piece.GEM + 2 } * unit
+            minOf(line.slots.size, MOST_SLOTS) * (side(gems(line)) + 2) * unit
         }
     }
 
@@ -412,8 +430,9 @@ class Layout(
         val large = name + if (line.stars.isEmpty()) emptyList() else wrap(ink(line.stars), room / size)
         val texts = large.map { text(it, start, 0, size, Size.NAME) } +
             line.notes.flatMap { wrap(ink(it), room / small) }.map { text(it, start, 0, small, Size.TEXT) }
-        val high = texts.sumOf { LINE * it.size } - size
-        if (frame.item != null) placed += Row(0, null, listOf(Piece.Picture(frame.item, 0, 0, side)))
+        val high = texts.sumOf { LINE * it.size } - 2 * texts.last().size
+        val low = maxOf(0, high - side) / 2
+        if (frame.item != null) placed += Row(0, null, listOf(Piece.Picture(frame.item, 0, low, side)))
         val above = maxOf(0, side - high) / 2
         if (above > 0) placed += Row(above, null, emptyList())
         for (text in texts) placed += Row(LINE * text.size, text.ink.text, listOf(text))
@@ -717,30 +736,20 @@ class Layout(
 
     private fun gems(line: Line.Gems) = if (line.isWhole) frame.gems(line.slots) else line.slots.map { null }
 
-    /** The frame has the colour of how good the gem is, the sign in it that of the gem. Empty ones are dark. */
+    /** The frame has the colour of how good the gem is, the sign in it that of the gem. No word says that they are slots. */
     private fun slots(line: Line.Gems) {
         val gems = gems(line)
-        val high = if (gems.any { it != null }) Piece.GEM else Piece.SLOT
-        val label = if (line.isWhole) ink(line.label) else null
-        val text = Theme.paint(line.text)
-        var pieces = mutableListOf<Piece>()
-        var x = 0
-        if (label != null) {
-            pieces += text(label, 0, (high - LINE + 1) / 2 * unit, unit, Size.STATS)
-            x = width("${line.label} ", unit)
+        val side = side(gems)
+        val step = (side + 2) * unit
+        val rows = line.slots.zip(gems).chunked(maxOf(1, (inner + 2 * unit) / step))
+        rows.forEachIndexed { i, row ->
+            val boxes = row.mapIndexed { at, (slot, gem) -> Piece.Slot(slot, gem, at * step, 0, unit, side) }
+            placed += Row(step, if (i == 0) Theme.paint(line.text) else null, boxes)
         }
-        line.slots.forEachIndexed { i, slot ->
-            val box = Piece.Slot(slot, gems[i], x, 0, unit)
-            if (x > 0 && x + box.width > inner) {
-                placed += Row((high + 2) * unit, text, pieces)
-                pieces = mutableListOf()
-                x = 0
-            }
-            pieces += Piece.Slot(slot, gems[i], x, (high * unit - box.width) / 2, unit)
-            x += box.width + 2 * unit
-        }
-        placed += Row((high + 2) * unit, text, pieces)
     }
+
+    /** All boxes of a row are as large as its largest. */
+    private fun side(gems: List<Thing?>) = if (gems.any { it != null }) Piece.GEM else Piece.SLOT
 
     private companion object {
         /** In pixels of the font, as the letters: 7 high, one below, and one between two rows. */
@@ -758,6 +767,9 @@ class Layout(
         const val ITEM = 18
         const val SHORT_BAR = 60
         const val MOST_ICONS = 4
+
+        /** A card gets wider for so many slots. */
+        const val MOST_SLOTS = 5
 
         /** What stays free between two texts at least. */
         const val LEAST_GAP = 5

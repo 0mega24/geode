@@ -143,6 +143,9 @@ class TooltipFilm : FabricClientGameTest {
 
     private fun settings() {
         fun look(seconds: Double) {
+            // Not across the list of REI, which says something at each step.
+            x = 890.0
+            y = 150.0
             fake.menu("Chest", mapOf(11 to items.getValue("hyperion").stack, 13 to items.getValue("drill").stack), 3)
             rest(0.3)
             glide(13)

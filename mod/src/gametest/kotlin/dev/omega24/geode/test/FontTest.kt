@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Letters
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
@@ -223,6 +224,11 @@ class FontTest : FabricClientGameTest {
         val off = picture("reload-off")
         reload()
         check(picture("reload-off-after").hasLettersOf(off)) { "a reload changed the letters of the game" }
+        context.runOnClient<RuntimeException> { Letters.draw = { error("cannot draw") } }
+        context.waitTick()
+        Thread.sleep(500)
+        context.waitTicks(5)
+        check(picture("reload-broken").hasLettersOf(off)) { "without a drawing the letters are not those of the game" }
         // Faster than one load of the fonts: the last word counts.
         listOf("on", "off", "on", "off", "on").forEach {
             run("font $it")
@@ -241,7 +247,7 @@ class FontTest : FabricClientGameTest {
         val pack = folder.resolve("font-test")
         val file = pack.resolve("assets/minecraft/textures/font/ascii.png")
         file.parent.createDirectories()
-        pack.resolve("pack.mcmeta").writeText("""{"pack":{"description":"","min_format":1,"max_format":999}}""")
+        pack.resolve("pack.mcmeta").writeText("""{"pack":{"description":"","min_format":97,"max_format":999}}""")
         val blocks = BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until 128) for (x in 0 until 128) if (x % 8 in 1..4 && y % 8 in 1..5) blocks.setRGB(x, y, -1)
         file.outputStream().use { ImageIO.write(blocks, "png", it) }

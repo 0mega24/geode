@@ -11,6 +11,7 @@ import net.minecraft.server.packs.resources.PreparableReloadListener
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.util.Util
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** The picture that the game cuts its letters from. One module can put another in its place while the game runs. */
 object Letters {
@@ -23,9 +24,7 @@ object Letters {
     @Volatile
     private var shown = draw
     private var isLoading = false
-
-    @Volatile
-    private var hasFailed = false
+    private val hasFailed = AtomicBoolean()
 
     /** After the modules. The game loads its fonts later by itself, but new code in a running game must ask for it. */
     fun start(core: Scope, isRunning: Boolean) {
@@ -72,9 +71,10 @@ object Letters {
     }
 
     private fun failed(plain: NativeImage, error: Throwable): NativeImage {
-        // Each font that uses the picture asks for it.
-        if (!hasFailed) log.warn("The letters could not be drawn, so those of the game stay: {}", "$error")
-        hasFailed = true
+        // Each font that uses the picture asks for it, at the same time as the others.
+        if (!hasFailed.getAndSet(true)) {
+            log.warn("The letters could not be drawn, so those of the game stay: {}", "$error")
+        }
         return plain
     }
 

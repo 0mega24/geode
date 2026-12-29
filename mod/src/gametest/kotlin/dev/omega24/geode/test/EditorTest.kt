@@ -62,11 +62,15 @@ class EditorTest : FabricClientGameTest {
             }
             check(left > 0) { "no wait for the sword" }
 
+            // Cards that come and go, or that a test before this one left, would stand where the bars go.
+            val cards = listOf("alerts", "events", "info", "rates", "sacks").filter(Modules::isRunning)
+            context.runOnClient<RuntimeException> { cards.forEach { Modules.set(it, false) } }
             edits(context, fake, 3)
             // The window and the scale of the user, where the panel takes half of the screen.
             context.input.resizeWindow(2576, 1440)
             context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
             edits(context, fake, 6)
+            context.runOnClient<RuntimeException> { cards.forEach { Modules.set(it, true) } }
             Fits.checkScreens()
         }
     }

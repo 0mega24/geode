@@ -159,6 +159,20 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(3)
     }
 
+    /** How many pixels of the window lie between the frame of the jumps and the first and the last thing in it. */
+    private fun space(context: ClientGameTestContext, scale: Int): Pair<Int, Int> {
+        context.input.setCursorPos(5.0, 5.0)
+        context.waitTicks(2)
+        val picture = ImageIO.read(context.takeScreenshot("jumps-frame-$scale").toFile())
+        val (left, top) = corner(context)
+        val inside = (top + 22) * scale until (top + 14 + 7 + 71) * scale
+
+        fun light(x: Int, y: Int) = Color(picture.getRGB((left + x) * scale + scale / 2, y)).run { red + green + blue }
+        // The last column of the frame has the ground only.
+        val full = inside.filter { y -> (100 until 160).any { abs(light(it, y) - light(168, y)) > 60 } }
+        return full.first() - inside.first to inside.last - full.last()
+    }
+
     /** One press is one command, and the list says what stands where. */
     private fun jumps(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
         fun open() {
@@ -175,6 +189,10 @@ class StyleTest : FabricClientGameTest {
         }
         open()
         context.shot("jumps-$scale")
+        val (above, below) = space(context, scale)
+        check(minOf(above, below) >= 2 * scale && abs(above - below) <= 2 * scale) {
+            "in the frame of the jumps are $above pixels above and $below below at scale $scale"
+        }
         val eight = listOf("stats", "pets", "wd", "equipment", "loadout", "loadout", "loadout", "storage")
         val sentBy = all(8, 9)
         check(sentBy == eight.map(::listOf)) { "the jumps sent $sentBy" }

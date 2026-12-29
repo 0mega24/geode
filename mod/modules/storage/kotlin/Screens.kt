@@ -1,16 +1,19 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
+import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
@@ -44,6 +47,7 @@ class StorageMenu(
 
     /** The press was for the board, so letting go is not for a slot. */
     private var isTaken = false
+    private var quiet: Scope? = null
 
     override fun init() {
         super.init()
@@ -53,7 +57,13 @@ class StorageMenu(
         addWidget(board.open())
     }
 
+    override fun added() {
+        super.added()
+        quiet = quiet()
+    }
+
     override fun removed() {
+        quiet?.stop()
         putBack()
         super.removed()
     }
@@ -145,12 +155,28 @@ class StorageMenu(
 
 private const val STEP = 36
 
+/** What the game writes at the bottom would shine through the pages. Until it stops, the lines are kept, not drawn. */
+private fun quiet() = Scope("storage").apply {
+    hide(VanillaHudElements.CHAT, VanillaHudElements.HELD_ITEM_TOOLTIP)
+}
+
 /** The same board without a menu, to look things up anywhere. */
 class StorageScreen(private val view: View) :
     CanvasScreen("Storage"),
     HasBoard,
     CoversHud {
     override val board = Board(view, clicks, this, null, null) { ItemStack.EMPTY }
+    private var quiet: Scope? = null
+
+    override fun added() {
+        super.added()
+        quiet = quiet()
+    }
+
+    override fun removed() {
+        quiet?.stop()
+        super.removed()
+    }
 
     override fun init() {
         val box = addWidget(board.open())

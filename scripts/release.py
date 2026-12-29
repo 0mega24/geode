@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One version of Geode: its jar, the pack that installs it, and the instance that players import.
 
-usage: release.py check     the version is one step after the last tag, and a patch has only repairs; with TAG set: it is
-                            this version, on main or a patch on hotfix
+usage: release.py check     the version is one step after the last tag, and says what changed; with TAG set: it is this
+                            version, on main or a patch on hotfix
        release.py files     put all of it in build/release, from the last commit and the built jar
        release.py publish   put build/release online: the GitHub release first, then the branch that players read
 """
@@ -91,13 +91,16 @@ def check_step(version, last):
     steps = [f"{major}.{minor}.{patch + 1}", f"{major}.{minor + 1}.0", f"{major + 1}.0.0"]
     if version not in steps:
         sys.exit(f"{version} is not one step after {last}; that is {', '.join(steps)}")
-    if version != steps[0]:
+    is_patch = version == steps[0]
+    if version == steps[2] or (major == 0 and not is_patch):
         return False
+    broken = r"\w+(\(.*?\))?!:"
+    kind, stops = ("patch, which has only repairs", rf"feat\b|{broken}") if is_patch else ("minor, which breaks nothing", broken)
     # The branch itself, and what a merge of main would bring into hotfix.
     done = dict.fromkeys(titles(last, "--first-parent") + titles(last, "--merges"))
-    if new := [title for title in done if re.match(r"feat\b|\w+(\(.*?\))?!:", title)]:
-        sys.exit(f"{version} is a patch, which has only repairs, but since {last} there is:\n" + "\n".join(new))
-    return True
+    if new := [title for title in done if re.match(stops, title)]:
+        sys.exit(f"{version} is a {kind}, but since {last} there is:\n" + "\n".join(new))
+    return is_patch
 
 
 def check():

@@ -147,7 +147,8 @@ The mod and the pack have one version. A merge to main reaches no player; a tag 
 | minor, 0.1.1 to 0.2.0 | anything new or changed for the player, also a new mod in the pack |
 | major, 1.0.0 and up | the player's settings or modules of others stop working; before 1.0 this is a minor |
 
-A version is one step after the last tag. A patch stops when a merge since then is a `feat` or has a `!`.
+A version is one step after the last tag. A patch stops when a merge since then is a `feat` or has a `!`;
+from 1.0 on, a minor stops at a `!` too.
 
 1. Raise `version` in `mod/gradle.properties` and in `pack/pack.toml` to the same number and merge to main.
 2. `make release files` shows what players would get, in `build/release`. It publishes nothing.

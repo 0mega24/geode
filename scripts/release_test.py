@@ -237,6 +237,20 @@ class ReleaseTest(unittest.TestCase):
                 self.version("0.1.0")
                 self.commit("chore: back")
 
+    def test_from_1_0_on_a_break_is_a_major(self):
+        self.raised("1.0.0")
+        self.merge("new", "feat: new")
+        self.raised("1.1.0")
+        self.assertEqual("1.1.0", release.check())
+        self.merge("break", "feat(core)!: other settings")
+        self.raised("1.2.0")
+        with self.assertRaises(SystemExit) as stop:
+            release.check()
+        self.assertIn("feat(core)!: other settings", str(stop.exception))
+        self.git("tag", "-d", "v1.2.0")
+        self.raised("2.0.0")
+        self.assertEqual("2.0.0", release.check())
+
     def test_the_number_is_checked_before_there_is_a_tag(self):
         self.git("tag", "v0.1.0")
         self.merge("one", "feat: one")

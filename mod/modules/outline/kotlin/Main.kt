@@ -7,12 +7,16 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
@@ -39,13 +43,23 @@ class Main : Module() {
         val tools by switch("tools", "Blocks a tool takes")
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
         var area = Area.NONE
+        val sweep = Sweep()
+        Incoming.world.listen { sweep.forget() }
+        Menus.filled.listen { menu ->
+            val player = Minecraft.getInstance().player ?: return@listen
+            sweep.menu(menu, player.mainHandItem, player.armor)
+        }
+        Chats.heard.listen { message ->
+            val player = Minecraft.getInstance().player ?: return@listen
+            sweep.chat(message.plain, player.mainHandItem, player.armor)
+        }
         Incoming.tick.listen { game ->
             val player = game.player
             val level = game.level
             val new = if (!tools || player == null || level == null || !Boards.place.inSkyBlock) {
                 emptySet()
             } else {
-                Reach.blocks(player, level).toSet()
+                Reach.blocks(player, level, sweep).toSet()
             }
             if (new == reached || level == null) return@listen
             reached = new
@@ -78,6 +92,9 @@ class Main : Module() {
         const val TOOL_FILL = 0.15f
     }
 }
+
+internal val Player.armor
+    get() = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET).map(::getItemBySlot)
 
 /** The outside of the block that you look at, made again only when that is another one. */
 private class OneBlock {

@@ -1,4 +1,11 @@
 {
+  "sweep": {
+    "match": "^Sweep Details: ([\\d,.]+)\\S? Sweep",
+    "yes": [
+      "Sweep Details: 442.76∮ Sweep",
+      "Sweep Details: 34,442.2∮ Sweep"
+    ]
+  },
   "said": {
     "match": "^(?:(Party|P|Guild|G|Officer|O|Co-op|From|To) (?:> )?)?(\\[\\d{1,3}] )?(?:[^\\w\\s\\[] )?(\\[(?:{words.ranks})\\+*] )?(\\w{3,16})(?: \\[[^]]{1,8}]| [^\\w\\s])?: (.+)$",
     "yes": [

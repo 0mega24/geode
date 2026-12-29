@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.outline
 
-import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Stats
@@ -34,7 +33,7 @@ object Reach {
     /** The ability starts a bit above your eyes; the number is from Skyblocker. */
     private const val ABOVE_EYES = 0.53625
 
-    fun blocks(player: Player, level: ClientLevel): Collection<BlockPos> {
+    fun blocks(player: Player, level: ClientLevel, sweep: Sweep): Collection<BlockPos> {
         val stack = player.mainHandItem
         if (stack.isEmpty) return emptyList()
         if (Ability.on(stack) == "Pickobulus") {
@@ -46,10 +45,14 @@ object Reach {
         }
         val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return emptyList()
         if (hit.type != HitResult.Type.BLOCK) return emptyList()
+        if (Sweep.isAxe(stack)) {
+            val log = level.getBlockState(hit.blockPos)
+            if (!log.`is`(BlockTags.LOGS)) return emptyList()
+            val now = sweep.now(Stats.tab, stack, player.armor)
+            if (now == null) sweep.missing()
+            return if (now == null) emptyList() else tree(level, hit.blockPos, logs(log.block, now))
+        }
         return when (stack.skyId) {
-            "JUNGLE_AXE" -> tree(level, hit.blockPos, 10)
-            "TREECAPITATOR_AXE" -> tree(level, hit.blockPos, 35)
-            in SWEEPERS -> tree(level, hit.blockPos, logs(level.getBlockState(hit.blockPos)))
             "BLOCK_ZAPPER" -> if (isHome) zapper(level, hit.blockPos) else emptyList()
             "BUILDERS_WAND" -> if (isHome) wand(level, hit.blockPos, hit.direction) else emptyList()
             "INFINIDIRT_WAND" -> listOf(hit.blockPos.relative(hit.direction)).filter { level.getBlockState(it).isAir }
@@ -57,25 +60,13 @@ object Reach {
         }
     }
 
-    /** How many logs one hit takes with your Sweep, as the tab list tells it. */
-    private fun logs(log: BlockState): Int {
-        val sweep = Stats.tab.sections
-            .flatMap { it.lines }
-            .firstNotNullOfOrNull { SWEEP.find(it.replace(CODES, "")) }
-            ?.groupValues
-            ?.get(1)
-            ?.replace(",", "")
-            ?.toIntOrNull() ?: return 1
-        return logs(log.block, sweep)
-    }
-
     /** From SweepOverlay of Skyblocker (LGPL-3.0): the Sweep that each further log needs. */
-    fun logs(log: Block, sweep: Int): Int {
+    fun logs(log: Block, sweep: Double): Int {
         val steps = when (log) {
             Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_SPRUCE_WOOD -> FIG
             Blocks.MANGROVE_LOG, Blocks.MANGROVE_WOOD -> MANGROVE
             in HELIX_LOGS -> HELIX
-            else -> return (1 + sweep).coerceAtMost(MOST_SOFT)
+            else -> return (1 + sweep).toInt().coerceAtMost(MOST_SOFT)
         }
         return steps.count { it <= sweep }
     }
@@ -126,6 +117,7 @@ object Reach {
         fits: (BlockPos) -> Boolean,
     ): Set<BlockPos> {
         if (!fits(start)) return emptySet()
+        if (most <= 0) return emptySet()
         val found = linkedSetOf(start)
         val open = ArrayDeque(listOf(start))
         while (open.isNotEmpty()) {
@@ -142,18 +134,7 @@ object Reach {
         return found
     }
 
-    private val SWEEP by Values.pattern("tab_list.sweep")
-    private val CODES = Regex("§.")
     private const val MOST_SOFT = 36
-    private val SWEEPERS = setOf(
-        "FIG_AXE",
-        "FIGSTONE_AXE",
-        "HELIX_CHOPPER",
-        "ROOKIE_AXE",
-        "PROMISING_AXE",
-        "SWEET_AXE",
-        "EFFICIENT_AXE",
-    )
     private val HELIX_LOGS by lazy {
         setOf(
             Blocks.STRIPPED_BIRCH_LOG,

@@ -1,11 +1,18 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.plain
+import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.ChatFormatting
+import net.minecraft.core.component.DataComponents
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.component.ItemLore
 
 /** What you see while you mine and chop, at the size of the owner's screen. Look at the pictures. */
 class MinesTest : FabricClientGameTest {
@@ -27,6 +34,7 @@ class MinesTest : FabricClientGameTest {
             world.server.runCommand("time set noon")
             carpets()
             shapes()
+            axes()
             for (line in listOf("highlights off", "outline off")) run(line)
         }
     }
@@ -77,6 +85,109 @@ class MinesTest : FabricClientGameTest {
         for (line in listOf("outline fill reset", "outline color reset")) run(line)
     }
 
+    /**
+     * A fig tree with the full tab list of Moonglade Marsh, which ends at `Stats:`. What the axes and the menu say is
+     * from the recordings of 28 December. Without a known Sweep nothing is lit, whatever the axe is called.
+     */
+    private fun axes() {
+        fake.sidebar(" §7⏣ §bMoonglade Marsh", "Purse: §6189,155")
+        val cut =
+            arrayOf(
+                "Info",
+                "Area: §bMoonglade Marsh",
+                "Moonglade Beacon: 0 Stacks",
+                " Cooldown: AVAILABLE",
+                "",
+                "Stats:",
+            )
+        fake.tab(*cut)
+        at("fill ~-1 ~ ~3 ~1 ~8 ~5 minecraft:stripped_spruce_wood")
+        val splitter = item(
+            Items.STONE_AXE,
+            "FIGSTONE_AXE",
+            "§5Moonglade Figstone Splitter",
+            "§7Sweep: §2+53.55 §2(+5)",
+            "§5§k§la §5§lEPIC AXE §5§k§la",
+        )
+        val capitator =
+            item(Items.GOLDEN_AXE, "TREECAPITATOR_AXE", "§5Moonglade Treecapitator", "§7Sweep: §2+25.5", "§5§lEPIC AXE")
+        // No feature knows this one by its name.
+        val decent =
+            item(Items.IRON_AXE, "DECENT_AXE", "§9Decent Axe", "§7Damage: §c+20", "§7Sweep: §2+24", "§9§lRARE AXE")
+        val axes = listOf(splitter, capitator, decent)
+        axes.forEachIndexed(fake::give)
+        fake.give(3, item(Items.IRON_AXE, "IRON_AXE", "§fIron Axe", "§7Damage: §c+30", "§f§lCOMMON AXE"))
+        look(0, 0)
+
+        fun lit(slot: Int): Int {
+            fake.select(slot)
+            context.waitTicks(4)
+            return number("reach")
+        }
+
+        fun all() = axes.indices.map(::lit)
+        lit(1)
+        context.waitTicks(45)
+        context.takeScreenshot("axe-unknown-capitator")
+        check(all() == listOf(0, 0, 0)) { "lit without a known Sweep: ${all()}" }
+        context.takeScreenshot("axe-unknown-splitter")
+        lit(0)
+        context.waitTicks(45)
+        val why = chat().filter { "No logs lit" in it }
+        check(why.size == 1) { "it says why $why" }
+
+        // On another island the menu has a line through it: the number does not count there.
+        stats(strikethrough = true, sweep = "149.27", slot = 0)
+        check(all() == listOf(0, 0, 0)) { "a stat that does nothing here lights ${all()}" }
+        // 53.55 of it are from the axe in the hand, so another axe has less.
+        stats(strikethrough = false, sweep = "120.55", slot = 0)
+        check(all() == listOf(14, 12, 12)) { "with the stats menu ${all()}" }
+        fake.select(0)
+        context.waitTicks(5)
+        context.takeScreenshot("axe-splitter")
+        fake.select(1)
+        context.waitTicks(5)
+        context.takeScreenshot("axe-capitator")
+        check(lit(3) == 0) { "an axe without Sweep lights logs" }
+        // Other armor gives another Sweep, and nobody told it.
+        fake.give(HEAD, item(Items.LEATHER_HELMET, "FIG_HELMET", "Fig Cap", "Sweep: +10", "EPIC HELMET"))
+        context.waitTicks(3)
+        check(lit(0) == 0) { "the old Sweep counts with other armor" }
+        fake.chat("§6Sweep Details: §r§250.4∮ Sweep")
+        check(lit(0) == 9) { "after the chat line ${lit(0)}" }
+        // The tab list is always the newest.
+        fake.tab(*cut, " Sweep: §2\uE02334")
+        check(all() == listOf(7, 7, 7)) { "with the tab list ${all()}" }
+        fake.give(HEAD, ItemStack.EMPTY)
+        fake.give(0, item(Items.STICK, "", "Stick"))
+        fake.select(0)
+        at("fill ~-1 ~ ~3 ~1 ~8 ~5 minecraft:air")
+    }
+
+    /** The menu of your stats, with the axe of [slot] in the hand. */
+    private fun stats(strikethrough: Boolean, sweep: String, slot: Int) {
+        fake.select(slot)
+        val name = if (strikethrough) {
+            Component
+                .literal("  ")
+                .append(Component.literal("\uE023 Sweep $sweep").withStyle(ChatFormatting.STRIKETHROUGH))
+        } else {
+            Component.literal("  \uE023 Sweep $sweep")
+        }
+        val stack = item(Items.JUNGLE_SAPLING, "", "§2Foraging Stats").apply {
+            set(DataComponents.LORE, ItemLore(listOf(Component.literal("you receive when foraging."), name)))
+        }
+        fake.menu("Stats & Equipment", mapOf(23 to stack))
+        context.waitTicks(10)
+        fake.closeMenu()
+        context.waitTicks(5)
+    }
+
+    /** All lines of the chat, the newest first. */
+    private fun chat() = context.computeOnClient<List<String>, RuntimeException> { game ->
+        (game.gui.hud.chat as ChatAccessor).`geode$all`().map { it.content().plain }
+    }
+
     private fun look(side: Int, down: Int) {
         world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ $side $down")
         context.waitTicks(10)
@@ -89,4 +200,9 @@ class MinesTest : FabricClientGameTest {
     private fun number(line: String) = answer(line).toInt()
 
     private fun run(line: String) = answer(line).let { check(!it.startsWith("§c")) { it } }
+
+    private companion object {
+        /** The slot of the inventory for what you wear on the head. */
+        const val HEAD = 39
+    }
 }

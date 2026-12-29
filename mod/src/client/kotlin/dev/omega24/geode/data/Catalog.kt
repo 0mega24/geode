@@ -169,56 +169,67 @@ class Catalog(
                 val pets = json("constants/petnums.json") ?: JsonObject()
                 for (path in files.keys) {
                     if (!path.startsWith("items/") || !path.endsWith(".json")) continue
-                    // One item in a form that we do not know must not cost all the others.
-                    try {
+                    tried(path) {
                         val item = json(path)!!
                         val read = item(item, pets)
                         items[read.id] = read
                         recipes += recipes(item, read)
-                    } catch (e: RuntimeException) {
-                        log.warn("The item {} could not be read: {}", path, e.toString())
                     }
                 }
-                val groups = json("constants/parents.json")?.entrySet().orEmpty().associate { (parent, children) ->
-                    parent to children.asJsonArray.map { it.asString }
-                }
+
+                fun <T> constants(name: String, read: (JsonObject) -> T) =
+                    "constants/$name.json".let { path -> tried(path) { json(path)?.let(read) } }
                 Catalog(
                     items,
-                    groups,
+                    constants("parents", ::groups).orEmpty(),
                     recipes,
-                    museum(json("constants/museum.json")),
-                    gems(json("constants/gemstones.json")),
-                    dyes(json("constants/dyes.json")),
-                    json("constants/pets.json")?.let(::PetLevels),
+                    constants("museum", ::museum).orEmpty(),
+                    constants("gemstones", ::gems).orEmpty(),
+                    constants("dyes", ::dyes).orEmpty(),
+                    constants("pets", ::PetLevels),
                 )
             }
 
-        private fun gems(json: JsonObject?) =
-            json?.getAsJsonObject("gemstoneTypes")?.entrySet().orEmpty().associate { (type, gem) ->
-                val gives = gem.asJsonObject.getAsJsonObject("stats")
-                type to
-                    Gem(
-                        gem.asJsonObject.text("statName"),
-                        gives.entrySet().associate { (quality, numbers) ->
-                            val all = numbers.asJsonObject
-                            quality to
-                                Rarity.entries
-                                    .filter { all.has(it.name) }
-                                    .associateWith { all[it.name].asBigDecimal.stripTrailingZeros().toPlainString() }
-                        },
-                    )
-            }
-
-        private fun dyes(json: JsonObject?): Map<String, List<Int>> {
-            fun colors(value: JsonElement) = (if (value.isJsonArray) value.asJsonArray.toList() else listOf(value))
-                .map { it.asString.removePrefix("#").toInt(16) }
-            return listOf("static", "animated")
-                .flatMap { json?.getAsJsonObject(it)?.entrySet().orEmpty() }
-                .associate { (id, value) -> id to colors(value) }
+        /** One thing in a form that we do not know must not cost all the others. */
+        private fun <T> tried(what: String, read: () -> T): T? = try {
+            read()
+        } catch (e: RuntimeException) {
+            log.warn("{} could not be read: {}", what, e.toString())
+            null
         }
 
-        private fun museum(json: JsonObject?): Set<String> {
-            val sets = json?.getAsJsonObject("sets_to_items") ?: return emptySet()
+        private fun <T : Any> each(json: JsonObject?, read: (JsonElement) -> T): Map<String, T> =
+            json
+                ?.entrySet()
+                .orEmpty()
+                .mapNotNull { (id, value) -> tried(id) { id to read(value) } }
+                .toMap()
+
+        private fun groups(json: JsonObject) = each(json) { all -> all.asJsonArray.map { it.asString } }
+
+        private fun gems(json: JsonObject) =
+            each(json.getAsJsonObject("gemstoneTypes")) { gem ->
+                val gives = gem.asJsonObject.getAsJsonObject("stats")
+                Gem(
+                    gem.asJsonObject.text("statName"),
+                    gives.entrySet().associate { (quality, numbers) ->
+                        val all = numbers.asJsonObject
+                        quality to
+                            Rarity.entries
+                                .filter { all.has(it.name) }
+                                .associateWith { all[it.name].asBigDecimal.stripTrailingZeros().toPlainString() }
+                    },
+                )
+            }
+
+        private fun dyes(json: JsonObject): Map<String, List<Int>> {
+            fun colors(value: JsonElement) = (if (value.isJsonArray) value.asJsonArray.toList() else listOf(value))
+                .map { it.asString.removePrefix("#").toInt(16) }
+            return each(json.getAsJsonObject("static"), ::colors) + each(json.getAsJsonObject("animated"), ::colors)
+        }
+
+        private fun museum(json: JsonObject): Set<String> {
+            val sets = json.getAsJsonObject("sets_to_items") ?: return emptySet()
             val all = json
                 .getAsJsonObject("items")
                 .entrySet()

@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
@@ -19,9 +20,9 @@ class CatalogTest {
     lateinit var folder: Path
 
     /** Real files of the data in the folders that GitHub makes, and one that is broken. */
-    private fun catalog(): Catalog {
+    private fun catalog(change: (JsonObject) -> Unit = {}): Catalog {
         val zip = folder.resolve("neu.zip")
-        val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject
+        val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject.also(change)
         ZipOutputStream(zip.outputStream()).use { out ->
             for ((name, json) in files.entrySet()) {
                 out.putNextEntry(ZipEntry("repo-1a2b/$name"))
@@ -93,6 +94,25 @@ class CatalogTest {
         )
         assertEquals(listOf(0x960018), catalog.dyes["DYE_CARMINE"])
         assertEquals(71, catalog.dyes["DYE_SPOOKY"]?.size)
+    }
+
+    /** It comes from the net as it is today. */
+    @Test
+    fun `what is new in the data costs only itself`() {
+        val whole = catalog()
+        val catalog = catalog { all ->
+            fun part(file: String, name: String) = all.getAsJsonObject("constants/$file.json").getAsJsonObject(name)
+            part("gemstones", "gemstoneTypes").add("NEW", JsonObject())
+            part("dyes", "static").addProperty("DYE_NEW", "rainbow")
+            all.getAsJsonObject("constants/museum.json").addProperty("sets_to_items", 1)
+            all.getAsJsonObject("constants/parents.json").addProperty("NEW", 1)
+            all.getAsJsonObject("constants/pets.json").addProperty("pet_levels", "many")
+        }
+        assertEquals(whole.items.keys, catalog.items.keys)
+        assertEquals(whole.gems.keys, catalog.gems.keys)
+        assertEquals(whole.dyes, catalog.dyes)
+        assertEquals(emptySet(), catalog.museum)
+        assertEquals(null, catalog.pets)
     }
 
     @Test

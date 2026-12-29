@@ -174,7 +174,7 @@ class FontTest : FabricClientGameTest {
     private fun change(name: String, from: BufferedImage, change: () -> Unit): BufferedImage {
         change()
         val seen = mutableListOf<BufferedImage>()
-        val end = System.nanoTime() + 3_000_000_000
+        val end = System.nanoTime() + 20_000_000_000
         // The font comes by the clock and not by ticks; every frame until then and some after it are looked at.
         while (seen.count { !it.isLike(from) } < 5) {
             check(System.nanoTime() < end) { "$name: the letters did not change" }

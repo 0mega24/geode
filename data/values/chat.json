@@ -1,4 +1,32 @@
 {
+  "chest_found": {
+    "match": "^You uncovered a treasure chest!$|^You have successfully picked the lock on this chest!$",
+    "yes": [
+      "You uncovered a treasure chest!"
+    ]
+  },
+  "chest_head": {
+    "match": "^ {2}(?:CHEST LOCKPICKED|LOOT CHEST COLLECTED|REWARDS) *$",
+    "yes": [
+      "  CHEST LOCKPICKED ",
+      "  LOOT CHEST COLLECTED ",
+      "  REWARDS"
+    ]
+  },
+  "chest_thing": {
+    "match": "^ {4}(?:[\\uE000-\\uF8FF] )?(\\S.*?)(?: x([\\d,]+))?$",
+    "yes": [
+      "    \uE053 Rough Jade Gemstone x80",
+      "    Gemstone Powder x1,938",
+      "    Gold Essence"
+    ]
+  },
+  "chest_doubled": {
+    "match": "^SERENDIPITOUS! ",
+    "yes": [
+      "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!"
+    ]
+  },
   "sweep": {
     "match": "^Sweep Details: ([\\d,.]+)\\S? Sweep",
     "yes": [

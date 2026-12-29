@@ -31,8 +31,10 @@ class Main : Module() {
         onStop { ChatBox.split = ChatBox.Split.TABS }
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
+        val adds by switch("adds", "Add up chests while you dig", false)
+        val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
+        var chest: Component? = null
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
         val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
@@ -47,7 +49,13 @@ class Main : Module() {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
             message.shown = ChatBox.center(message.shown)
-            if (stack && !message.isHidden) repeats.count(message)
+            if (result is Compact.Chest) {
+                // Its numbers are amounts, so it gets no count of repeats behind them.
+                if (result.isAgain) chest?.let(ChatBox::remove)
+                chest = message.shown
+            } else if (stack && !message.isHidden) {
+                repeats.count(message)
+            }
         }
     }
 
@@ -55,6 +63,7 @@ class Main : Module() {
         when (result) {
             is Compact.Hide -> message.isHidden = true
             is Compact.Short -> message.shown = small(result.text, message.text)
+            is Compact.Chest -> message.shown = small(result.text, message.text)
         }
     }
 

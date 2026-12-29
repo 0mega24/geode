@@ -17,6 +17,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     STASH("Stash"),
     CLAIMS("Rewards to claim"),
     SACKS("Sacks"),
+    CHESTS("Treasure chests"),
     COMPACTOR("Compactor"),
     COMBO("Kill combos"),
     EXP("Event and guild XP"),
@@ -40,13 +41,16 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
  * other mods have too are from SkyHanni's ChatFilter (LGPL-2.1) and Skyblocker's chat filters (LGPL-3.0); the
  * rest is from recorded chat.
  */
-class Compact(private val wanted: (Topic) -> Show = Topic::default) {
+class Compact(private val adds: () -> Boolean = { false }, private val wanted: (Topic) -> Show = Topic::default) {
     sealed interface Result
 
     data object Hide : Result
 
     /** One small line in its place, with `§` colours. */
     data class Short(val text: String) : Result
+
+    /** A line for all of a chest. With [isAgain] it takes the place of the one before. */
+    data class Chest(val text: String, val isAgain: Boolean) : Result
 
     /** [small] makes the small line; null when another message of the same topic says it already. */
     private class Rule(val topic: Topic, pattern: String, val small: (MatchResult, String) -> String?) {
@@ -55,9 +59,14 @@ class Compact(private val wanted: (Topic) -> Show = Topic::default) {
 
     // "New day! Your Lottery buff changed!" comes first and the buff itself in the next message.
     private var buff = "Buff"
+    private val loot = Loot()
 
     /** Null when the message stays as it is. [coded] has `§` colours. */
     fun read(coded: String): Result? {
+        val chests = wanted(Topic.CHESTS)
+        if (chests != Show.FULL) {
+            loot.read(coded, adds())?.let { return if (chests == Show.HIDDEN) Hide else it }
+        }
         val plain = coded.replace(CODE, "").trim()
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
         for (rule in RULES) {

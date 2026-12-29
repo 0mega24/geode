@@ -64,4 +64,52 @@ class CompactTest {
         )
         assertEquals(listOf(null, null, null), read(*lines))
     }
+
+    private val divider = "§e§l" + "▬".repeat(64)
+    private val doubled = "§a§lSERENDIPITOUS! §2Your Crystal Serendipity attribute doubled your rewards!"
+
+    private fun chest(vararg things: String) =
+        listOf(divider, "  §6§lCHEST LOCKPICKED ", "  §a§lREWARDS", *things, divider)
+
+    private val first = chest(
+        "    §f\uE008 Rough Amethyst Gemstone §8x16",
+        "    §a\uE008 Flawed Amethyst Gemstone",
+        "    §aSludge Juice §8x25",
+        "    §dGemstone Powder §8x1,056",
+    )
+    private val second = chest("    §f\uE008 Rough Amethyst Gemstone §8x48", "    §aSludge Juice §8x5")
+
+    @Test
+    fun `a chest is one line with its rare things first`() {
+        val lines = read("§aYou uncovered a treasure chest!", *first.toTypedArray(), *second.toTypedArray())
+        assertEquals(
+            listOf(
+                "§6Chest§8: §aFlawed Amethyst§8, §a25 Sludge Juice§8, §716 Rough Amethyst§8, §71,056 Gem Powder",
+                "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst",
+            ).map { Compact.Chest(it, isAgain = false) },
+            lines.filter { it != Hide },
+        )
+        // The doubled rewards may be told before or after the divider.
+        val inside = read(*second.dropLast(1).toTypedArray(), doubled, divider).last { it != Hide }
+        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", false), inside)
+        val after = read(*second.toTypedArray(), doubled).last()
+        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", true), after)
+    }
+
+    @Test
+    fun `chests add up while you dig when you want it`() {
+        val lines = Compact({ true }).let { (first + second).map(it::read) }.filter { it != Hide }
+        val sum = "§62 chests§8: §aFlawed Amethyst§8, §a30 Sludge Juice§8, §764 Rough Amethyst§8, §71,056 Gem Powder"
+        assertEquals(Compact.Chest(sum, isAgain = true), lines.last())
+        assertEquals(2, lines.size)
+    }
+
+    @Test
+    fun `the old lines of a chest and rewards of other things stay`() {
+        val old = Compact { if (it == Topic.CHESTS) Show.FULL else it.default }
+        assertEquals(first.drop(1).dropLast(1).map { null }, first.drop(1).dropLast(1).map(old::read))
+        val gift = arrayOf("    §7§fWhite Gift §8x3", "    §7§8+§610,000 Coins", "§a§l                 REWARDS")
+        assertEquals(listOf(null, null, null), read(*gift))
+        assertEquals(listOf(null, null, null), read(*first.toTypedArray(), *gift).takeLast(3))
+    }
 }

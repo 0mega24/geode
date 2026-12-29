@@ -80,6 +80,20 @@ class PackingTest {
         assertEquals(2, packed.size.dots)
     }
 
+    /** The tabs take a line at the top; it costs no size. */
+    @Test
+    fun `each kind of storage by itself is as large as without the tabs`() {
+        for (above in listOf(0, 17)) {
+            val room = Room.of(429, 240, above)
+            val ender = assertNotNull(Packing.largest(List(9) { 5 }, 6 downTo 1, 6, room))
+            assertEquals(3, ender.size.dots, "nine pages of the ender chest")
+            for (backpacks in listOf(real(27).drop(9), List(18) { 5 })) {
+                val packs = assertNotNull(Packing.largest(backpacks, 6 downTo 1, 6, room))
+                assertEquals(2, packs.size.dots, "eighteen backpacks")
+            }
+        }
+    }
+
     @Test
     fun `a single page stands in the middle in full size`() {
         val packed = assertNotNull(Packing.largest(listOf(3), 6 downTo 1, 6, screens[0].room))

@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
@@ -46,7 +47,14 @@ class StorageTest : FabricClientGameTest {
             context.waitTicks(3)
             context.shot("storage-new")
             check(context.on { Stock.shelves.size } == PAGES) { "not all pages of the storage menu are known" }
-            check(context.words().count { it.first == "not opened" } == PAGES) { "a new page looks like an empty one" }
+            check(context.words().count { it.first == "not opened" } == 9) { "a new page looks like an empty one" }
+            check(context.words().none { it.first == "All" }) {
+                "the tab with everything is there without being asked for"
+            }
+            context.press(PACKS)
+            check(context.words().count { it.first == "not opened" } == BACKPACKS) {
+                "not all backpacks are on their tab"
+            }
 
             for (page in 1..9) fake.menu("Ender Chest ($page/9)", page(page))
             // The last one stays unknown.
@@ -142,12 +150,7 @@ class StorageTest : FabricClientGameTest {
         context.waitTicks(3)
         context.at(1, 1)
         context.shot("storage-page-$scale")
-        val heads = context
-            .words()
-            .map { it.first }
-            .filter { HEAD.matches(it) }
-            .distinct()
-        check(heads.size == PAGES) { "only ${heads.size} pages are in sight: $heads" }
+        check(context.heads().size == 9 && context.heads().all { it.startsWith("E") }) { "${context.heads()}" }
         speed(context, "STORAGE $scale", 2.0)
 
         // Out and back again.
@@ -165,6 +168,7 @@ class StorageTest : FabricClientGameTest {
         }
         check(sent.isEmpty()) { "with an item on the mouse it sent $sent" }
         context.shot("storage-refused-$scale")
+        tabs(context, first, sent)
         context.click(9)
         check(context.carried().isEmpty) { "the item did not go back" }
         check(ItemStack.matches(context.on { slot(9).item.copy() }, first)) { "the item is not where it was" }
@@ -207,6 +211,13 @@ class StorageTest : FabricClientGameTest {
         context.shot("storage-search-$scale")
         val found = context.words().map { it.first }
         check(found.any { it.endsWith("places") } && found.any { it.startsWith("Sacks") }) { "$found" }
+        val finds = listOf("ender", "backpack").map { kind ->
+            context.on { Stock.shelves.filter { it.key.startsWith(kind) }.sumOf { page -> page.items.count(::isRuby) } }
+        }
+        check(finds.all { it > 0 && "$it" in found }) { "the tabs should tell of $finds finds: $found" }
+        context.press(PACKS)
+        context.shot("storage-search-packs-$scale")
+        context.press(ENDERS)
         context.input.pressKey(InputConstants.KEY_ESCAPE)
         context.waitTicks(3)
         check(context.on { it.gui.screen() == null }) { "escape did not close the storage" }
@@ -216,6 +227,45 @@ class StorageTest : FabricClientGameTest {
         context.waitTicks(2)
         context.shot("storage-find-$scale")
         context.setScreen { null }
+    }
+
+    /** Another tab with an item on the mouse: nothing is sent, nothing moves, and the open page cannot be hit. */
+    private fun tabs(context: ClientGameTestContext, held: ItemStack, sent: List<String>) {
+        val scale = context.on { it.window.guiScale }
+        var uses = 0
+        val scope = Scope("test")
+        context.runOnClient<RuntimeException> { with(scope) { Menus.slotUsed.listen { if (!it.isStopped) uses++ } } }
+        val before =
+            context.on { slot(0).let { it.container }.let { page -> (0 until 54).map { page.getItem(it).copy() } } }
+        val at = context.on { slot(9).let { it.x + 2 to it.y + 2 } }
+        repeat(2) { context.press(PACKS) }
+        context.at(1, 100)
+        context.shot("storage-packs-$scale")
+        check(context.heads().size == BACKPACKS) { "${context.heads()}" }
+        check(context.on { (0 until 54).all { slot(it).x < 0 } }) {
+            "slots of the open page are on the tab with backpacks"
+        }
+        // Where a slot of the open page was a moment ago.
+        repeat(2) {
+            context.at(at.first, at.second)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+        }
+        check(ItemStack.matches(context.carried(), held)) { "the item is lost on another tab" }
+        check(uses == 0 && sent.isEmpty()) { "another tab made $uses clicks and sent $sent" }
+        // Into a free place of your own, and from there with shift: it would go to the page that you do not see.
+        val free = context.on { (OWN until OWN + 27).first { slot(it).item.isEmpty } }
+        context.click(free)
+        check(context.carried().isEmpty) { "your own items take nothing on another tab" }
+        context.shiftClick(free)
+        check(ItemStack.matches(context.on { slot(free).item.copy() }, held)) { "the item went to a page out of sight" }
+        context.click(free)
+        context.press(ENDERS)
+        check(ItemStack.matches(context.carried(), held)) { "the item is lost on the way back" }
+        val after =
+            context.on { slot(0).let { it.container }.let { page -> (0 until 54).map { page.getItem(it).copy() } } }
+        check(before.zip(after).all { (a, b) -> ItemStack.matches(a, b) }) { "the open page changed out of sight" }
+        context.runOnClient<RuntimeException> { scope.stop() }
     }
 
     /** Three pages under a name of your own, and one of them dragged to the front. */
@@ -247,7 +297,21 @@ class StorageTest : FabricClientGameTest {
         quiet(context, fake)
         fake.menu("Ender Chest (2/9)", page(2))
         context.waitTicks(3)
-        context.press("All")
+        // Your layout has this page, so it stays. The third page of the ender chest is not in it.
+        check(context.heads().size == 3) { "the layout is gone: ${context.heads()}" }
+        context.setScreen { null }
+        fake.menu("Ender Chest (3/9)", page(3))
+        context.waitTicks(3)
+        check(context.heads().size == 9) { "the opened page is not on the tab: ${context.heads()}" }
+        fake.menu("Large Backpack (Slot #13)", page(22).filterKeys { it < 36 }, 4)
+        context.waitTicks(3)
+        check(context.heads().size == BACKPACKS) { "the opened backpack is not on the tab: ${context.heads()}" }
+        context.setScreen { null }
+        context.runOnClient<RuntimeException> { Commands.run("find") }
+        check(context.heads().size == BACKPACKS) { "the last tab did not stay: ${context.heads()}" }
+        context.press("Mining")
+        check(context.heads().size == 3) { "the layout did not come back: ${context.heads()}" }
+        context.press(ENDERS)
         context.setScreen { null }
     }
 
@@ -283,13 +347,20 @@ class StorageTest : FabricClientGameTest {
     private fun narrow(context: ClientGameTestContext, fake: FakeSkyBlock) {
         context.input.resizeWindow(1920, 1440)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        context.runOnClient<RuntimeException> { Commands.run("storage all on") }
         fake.menu("Ender Chest (2/9)", page(2))
         context.waitTicks(3)
+        context.press("All")
         context.at(1, 100)
         context.shot("storage-narrow")
         val words = context.words().map { it.first }
-        check(words.filter { HEAD.matches(it) }.distinct().size == PAGES) { "not all pages are in sight: $words" }
+        check(context.heads().size == PAGES) { "not all pages are in sight: $words" }
         check("Mining" in words && USUAL in words) { "a button is missing: $words" }
+        context.runOnClient<RuntimeException> { Commands.run("storage all off") }
+        context.setScreen { null }
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        check(context.heads().size == 9) { "without the tab for all it is not the ender chest: ${context.heads()}" }
         context.setScreen { null }
         context.input.resizeWindow(2576, 1440)
     }
@@ -417,6 +488,10 @@ class StorageTest : FabricClientGameTest {
         waitTicks(2)
     }
 
+    private fun ClientGameTestContext.heads() = words().map { it.first }.filter { HEAD.matches(it) }.distinct()
+
+    private fun isRuby(stack: ItemStack) = "Ruby" in stack.hoverName.string
+
     private fun ClientGameTestContext.carried() = on {
         it.player!!
             .containerMenu.carried
@@ -442,6 +517,11 @@ class StorageTest : FabricClientGameTest {
         const val SHIFT = 1
         const val PAGES = 9 + BACKPACKS
         const val USUAL = "Usual view"
+        const val ENDERS = "Ender chest|Ender"
+        const val PACKS = "Backpacks|Packs"
+
+        /** The first slot of your own items in a menu of six rows. */
+        const val OWN = 54
 
         /** The long name where there is room for it, else the short one. */
         const val ENDER_1 = "Ender Chest 1|Ender 1"

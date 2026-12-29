@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.Shelf
+import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
@@ -21,6 +22,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
+import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
@@ -107,6 +109,14 @@ class StorageMenu(
         } else {
             board.isSlot(left, top, x.toInt(), y.toInt())
         }
+
+    /** Stops what would reach into the open page while you do not see it: shift and click, and a double click. */
+    fun guard(use: SlotUse) {
+        val isWide = use.input == ContainerInput.QUICK_MOVE || use.input == ContainerInput.PICKUP_ALL
+        if (!isWide || live == null || board.hasOpen) return
+        use.isStopped = true
+        board.say("The open page is not on this tab")
+    }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 

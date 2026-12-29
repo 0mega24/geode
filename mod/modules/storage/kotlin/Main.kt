@@ -25,7 +25,8 @@ class Main : Module() {
         val lore by switch("lore", "Search item text", false)
         val ideas by switch("ideas", "Suggest sorting", false)
         val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
-        val view = View({ lore }, { ideas }, { pages }) { shelf ->
+        val all by switch("all", "Tab with all pages", false)
+        val view = View({ lore }, { ideas }, { pages }, { all }) { shelf ->
             Waypoints.mark("Chest", shelf.at!!, Stock.ISLAND)
             val game = Minecraft.getInstance()
             // The server has to hear that its menu is closed, or it ignores the next clicks in your inventory.
@@ -45,6 +46,7 @@ class Main : Module() {
             if (!inMenus || menu.containerId == view.plain || (page == null && name != "Storage")) return@skin null
             StorageMenu(view, menu, inventory, title, page)
         }
+        Menus.slotUsed.listen { (Minecraft.getInstance().gui.screen() as? StorageMenu)?.guard(it) }
         Stock.changed.listen {
             (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.changed()
         }

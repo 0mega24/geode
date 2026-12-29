@@ -18,6 +18,7 @@ import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
@@ -41,6 +42,7 @@ class View(
     val readsLore: () -> Boolean,
     val showsIdeas: () -> Boolean,
     val pages: () -> String,
+    val hasAll: () -> Boolean,
     val mark: (Shelf) -> Unit,
 ) {
     var scroll = 0
@@ -69,8 +71,8 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
 }
 
 /**
- * All pages of your storage at once, as large as it takes to have them all in sight. Your own items stand below them
- * in the middle, and the search is on the line at the bottom.
+ * All pages of one tab at once, as large as it takes to have them all in sight. Your own items stand below them in the
+ * middle, and the search is on the line at the bottom.
  * [live] is the page that the server has open; its slots are left to the menu, right where the page stands.
  * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [held] is the item on
  * the mouse.
@@ -151,16 +153,24 @@ class Board(
 
     private var panels = emptyList<Panel>()
 
-    /** The pages of the chosen layout, or all. While you arrange, those that you can add come after them. */
+    private var tab = Tab()
+
+    /** The pages of the tab. While you arrange, those that you can add come after them. */
     private var shown = emptyList<Panel>()
+
+    /** The page that the server has open, while it is on this tab. */
     private var open: Panel? = null
+
+    /** Whether you see the slots of the open page. */
+    val hasOpen get() = used != null
+    private var isOpened = false
     private var size = Size(1, 1)
     private var room = Room.of(screen.width, screen.height)
 
     /** Where the pages end; above your items when they scroll. */
     private var clip = 0
 
-    /** Whether tabs and buttons have a line of their own at the top, as there is no room beside the search. */
+    /** Whether the buttons are beside the tabs, as there is no room beside the search. */
     private var isOnTop = false
 
     /** While you put a layout together. The slots are out of the way then. */
@@ -180,7 +190,8 @@ class Board(
     private var sum: Double? = null
     private var isOld = true
 
-    /** Until when it says why a click did nothing. */
+    /** Why a click did nothing, and until when it says so. */
+    private var says = ""
     private var saysUntil = 0L
 
     /** What gets the name that you are typing. */
@@ -212,6 +223,8 @@ class Board(
             idea = null
             isOld = true
         }
+        // A new size of the window makes it again, and then you may be on another tab.
+        if (!isOpened) follow()
         renew()
         // The page that you opened should be in sight.
         open?.let { page ->
@@ -220,6 +233,23 @@ class Board(
             place()
         }
         return box
+    }
+
+    /** To the tab of the page that you opened. */
+    private fun follow() {
+        isOpened = true
+        val (kind, number) = live ?: return
+        val now = Layouts.tab(view.hasAll())
+        val key = Shelf(kind, number, emptyList(), 0).key
+        val next = now.after(kind, now.layout != null && key in Layouts.pages(now.layout))
+        if (next == now) return
+        Layouts.open(next)
+        view.scroll = 0
+    }
+
+    fun say(why: String) {
+        says = why
+        saysUntil = Util.getMillis() + SAYS_MS
     }
 
     /** After a page has changed. */
@@ -236,18 +266,15 @@ class Board(
         panels = Stock.shelves.filter { it.at == null }.map { shelf ->
             old[shelf]?.takeIf { it.name == Names.of(shelf) } ?: Panel(shelf)
         }
-        open = panels.firstOrNull { it.isLive }
-        val layout = Layouts.chosen
-        shown = if (layout == null) {
-            chosen = emptySet()
-            panels
-        } else {
-            val keys = Layouts.pages(layout)
-            chosen = keys.toSet()
-            val own = keys.mapNotNull { key -> panels.firstOrNull { it.shelf.key == key } }
-            // The open page is always there, or you could not use it.
-            own + if (isArranging) panels - own.toSet() else listOfNotNull(open?.takeIf { it !in own })
-        }
+        tab = Layouts.tab(view.hasAll())
+        chosen = tab.layout
+            ?.let(Layouts::pages)
+            .orEmpty()
+            .toSet()
+        shown = pages(tab)
+        if (isArranging) shown = shown + (panels - shown.toSet())
+        open = shown.firstOrNull { it.isLive }
+        count()
         places = finder.places()
         ideas = if (!view.showsIdeas()) {
             emptyList()
@@ -257,6 +284,23 @@ class Board(
         }
         place()
     }
+
+    private fun pages(tab: Tab) = when {
+        tab.layout != null -> Layouts.pages(tab.layout).mapNotNull { key -> panels.firstOrNull { it.shelf.key == key } }
+        tab.kind != null -> panels.filter { it.shelf.kind == tab.kind }
+        else -> panels
+    }
+
+    /** How many slots of each tab have what you look for; empty while you look for nothing. */
+    private var finds = emptyMap<Tab, Int>()
+
+    private fun count() {
+        finds = if (isLooking) allTabs().associateWith { tab -> pages(tab).sumOf { it.matches } } else emptyMap()
+    }
+
+    /** Those of Geode first, then yours. */
+    private fun allTabs() = listOfNotNull(Tab().takeIf { view.hasAll() }) +
+        TITLES.keys.map { Tab(it) } + Layouts.names.map { Tab(layout = it) }
 
     private fun page(shelf: Shelf): Page {
         val things = shelf.items.filter { !it.isEmpty }.map { stack ->
@@ -276,9 +320,9 @@ class Board(
 
     /** The largest size that has all pages in sight. In a window that is too small for that they scroll. */
     private fun place() {
-        isOnTop = !hasRoom()
-        val above = if (isOnTop) TAB + BETWEEN else 0
-        room = Room.of(screen.width, screen.height, above, if (view.showsIdeas()) BETWEEN + Room.OWN_WIDTH else 0)
+        isOnTop = buttonsWidth() > fieldX - MARGIN
+        room =
+            Room.of(screen.width, screen.height, TAB + BETWEEN, if (view.showsIdeas()) BETWEEN + Room.OWN_WIDTH else 0)
         val sizes = when (view.pages()) {
             "full" -> gui..gui
             "small" -> (gui + 1) / 2 downTo 1
@@ -351,7 +395,7 @@ class Board(
 
     fun Canvas.draw() {
         if (isOld) renew()
-        if (panels.isEmpty()) {
+        if (shown.isEmpty()) {
             text(
                 "Open your storage once: /storage. Geode remembers each page that you open.",
                 MARGIN + 1,
@@ -368,18 +412,21 @@ class Board(
         // Without the HUD there is nobody else to draw it.
         if (!Boards.place.inSkyBlock) bar()
         if (Util.getMillis() < saysUntil) {
-            graphics.setTooltipForNextFrame(font, Component.literal("Put the item down first"), mouseX, mouseY)
+            graphics.setTooltipForNextFrame(font, Component.literal(says), mouseX, mouseY)
         }
     }
 
-    /** The line at the bottom: layouts at the left, the search in the middle, buttons at the right. */
+    /**
+     * The line at the bottom: sacks and chests that the search found, the search, buttons. The tabs are at the top, but
+     * whatever can be clicked is drawn in one go.
+     */
     fun Canvas.bar() {
         // The bars below must not shine through the words.
         fill(0, line, screen.width, Room.STRIP, ARGB.opaque(Theme.strip))
         field()
         val away = places.filter { it.isAway() }
         if (away.isNotEmpty()) away(away)
-        if (away.isEmpty() || isOnTop) tabs() else tabs = emptyList()
+        tabs()
         buttons()
         // The game draws it below this line, and it would look as if it were gone.
         val held = held()
@@ -409,16 +456,13 @@ class Board(
         box.extractRenderState(graphics, mouseX, mouseY, 0f)
     }
 
-    private fun Finder.Place.isAway() = when {
-        name == Finder.INVENTORY -> false
-        shelf == null || shelf.at != null -> true
-        else -> shown.none { it.shelf === shelf }
-    }
+    /** The tabs tell of the pages, and your own items are in sight. */
+    private fun Finder.Place.isAway() = name != Finder.INVENTORY && (shelf == null || shelf.at != null)
 
     /** How many of [away] were passed over to see the others. */
     private var passed = 0
 
-    /** What the search found where no page shows it: sacks, chests, pages that are not in the layout. */
+    /** What the search found where no page shows it: in sacks and chests. */
     private fun Canvas.away(away: List<Finder.Place>) {
         val end = fieldX - BETWEEN - MORE - BETWEEN
         if (passed >= away.size) passed = 0
@@ -433,7 +477,7 @@ class Board(
             if (shelf == null) {
                 text(words, x + 5, line + 5, Theme.aqua)
             } else {
-                button(words, x, line + 2, width, TAB) { shelf.command?.let(Chats::send) ?: view.mark(shelf) }
+                button(words, x, line + 2, width, TAB) { view.mark(shelf) }
                 shelf.at?.takeIf { over(x, line + 2, width, TAB) }?.let {
                     val at = Component.literal("Mark the chest at ${it.x} ${it.y} ${it.z}")
                     graphics.setTooltipForNextFrame(font, at, mouseX, mouseY)
@@ -445,63 +489,79 @@ class Board(
         if (count < away.size) button("+${away.size - count}", x, line + 2, MORE, TAB) { passed += max(1, count) }
     }
 
-    private class Tab(val name: String?, val x: Int, val width: Int)
+    private class TabPlace(val tab: Tab, val x: Int, val width: Int)
 
-    private var tabs = emptyList<Tab>()
-    private val tabsY get() = if (isOnTop) MARGIN else line + 2
+    private var tabs = emptyList<TabPlace>()
+
+    private fun tabAt(x: Int, y: Int) =
+        tabs.firstOrNull { x in it.x until it.x + it.width && y in MARGIN until MARGIN + TAB }?.tab
 
     private fun wide(words: String) = font.width(words) + 10
 
     private fun buttonsWidth() = (if (usual == null) 0 else wide(USUAL) + BETWEEN) +
         if (Layouts.names.isEmpty()) 0 else wide(ARRANGE) + BETWEEN
 
-    private fun hasRoom(): Boolean {
-        val beside = fieldX - MARGIN
-        val names = (listOf(ALL) + Layouts.names).sumOf { wide(it) + BETWEEN }
-        return names + TAB + BETWEEN <= beside && buttonsWidth() <= beside
-    }
-
+    // shortcut: one line, so about eight layouts of your own; let it scroll when somebody has more.
     private fun Canvas.tabs() {
-        val chosen = Layouts.chosen
-        val names = Layouts.names
-        // With many layouts each has the same share of the line.
-        val space = screen.width - 2 * MARGIN - buttonsWidth() - wide(ALL) - TAB - 2 * BETWEEN
-        val isTight = names.sumOf { wide(it) + BETWEEN } > space
-        val share = if (isTight) space / names.size - BETWEEN else Int.MAX_VALUE
+        val all = allTabs()
+        // Three digits, so the tabs do not move with each letter that you type.
+        val count = if (isLooking) font.width(" 000") else 0
+        val space = screen.width - 2 * MARGIN - TAB - if (isOnTop) buttonsWidth() else 0
+
+        fun title(tab: Tab, titles: Map<Shelf.Kind, String>) = tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
+
+        fun length(titles: Map<Shelf.Kind, String>, tabs: List<Tab> = all) =
+            tabs.sumOf { wide(title(it, titles)) + count + BETWEEN }
+        val titles = if (length(TITLES) <= space) TITLES else SHORT_TITLES
+        // Only names of your own are cut, each to the same share of what is left.
+        val (own, fixed) = all.partition { it.layout != null }
+        val share = if (length(titles) <= space) Int.MAX_VALUE else (space - length(titles, fixed)) / own.size - BETWEEN
         var x = MARGIN
-        tabs = (listOf(null) + names).map { name ->
-            val width = if (name == null) wide(ALL) else minOf(wide(name), share)
-            Tab(name, x, width).also { x += width + BETWEEN }
+        tabs = all.map { one ->
+            val width = wide(title(one, titles)) + count
+            val place = TabPlace(one, x, if (one.layout == null) width else minOf(width, share))
+            place.also { x += it.width + BETWEEN }
         }
-        for (tab in tabs) {
-            val words = font.plainSubstrByWidth(tab.name ?: ALL, tab.width - 4)
-            button(words, tab.x, tabsY, tab.width, TAB, tab.name == chosen) { choose(tab.name) }
+        for (place in tabs) {
+            val words = font.plainSubstrByWidth(title(place.tab, titles), place.width - count - 4)
+            tab(place, words)
         }
-        button("+", x, tabsY, TAB, TAB) {
+        button("+", x, MARGIN, TAB, TAB) {
             name(
                 Naming("the new layout", "") {
                     val name = it.take(LONGEST)
                     if (name.isEmpty()) return@Naming
                     if (name !in Layouts.names) Layouts.set(name, emptyList())
-                    choose(name)
+                    choose(Tab(layout = name))
                     isArranging = true
                 },
             )
         }
     }
 
+    private fun Canvas.tab(place: TabPlace, words: String) {
+        val isLit = place.tab == tab || over(place.x, MARGIN, place.width, TAB)
+        at(place.x.toFloat(), MARGIN.toFloat()) {
+            key(place.width, TAB, isLit)
+            text(words, 5, 3, if (isLit) Theme.text else Theme.quiet)
+            finds[place.tab]?.let { textRight("$it", place.width - 5, 3, if (it > 0) Theme.aqua else Theme.quiet) }
+        }
+        spot(place.x, MARGIN, place.width, TAB) { choose(place.tab) }
+    }
+
     private fun Canvas.buttons() {
         var x = screen.width - MARGIN
+        val y = if (isOnTop) MARGIN else line + 2
         usual?.let {
             x -= wide(USUAL)
-            button(USUAL, x, tabsY, wide(USUAL), TAB, click = it)
+            button(USUAL, x, y, wide(USUAL), TAB, click = it)
             x -= BETWEEN
         }
-        val chosen = Layouts.chosen ?: return
+        if (tab.layout == null) return
         x -= wide(ARRANGE)
-        button(if (isArranging) "Done" else ARRANGE, x, tabsY, wide(ARRANGE), TAB, isArranging) {
+        button(if (isArranging) "Done" else ARRANGE, x, y, wide(ARRANGE), TAB, isArranging) {
             if (isArranging) {
-                choose(chosen)
+                choose(tab)
             } else {
                 isArranging = true
                 isOld = true
@@ -509,19 +569,19 @@ class Board(
         }
     }
 
-    /** A layout that was left without pages goes. */
-    private fun choose(name: String?) {
-        val old = Layouts.chosen
+    /** Only what you see changes; the menu stays open. A layout that was left without pages goes. */
+    private fun choose(new: Tab) {
+        val old = tab.layout
         if (isArranging && old != null && Layouts.pages(old).isEmpty()) Layouts.remove(old)
         isArranging = false
         dragged = null
         view.scroll = 0
-        Layouts.chosen = name
+        Layouts.open(new)
         isOld = true
     }
 
     private fun arrange(change: MutableList<String>.() -> Unit) {
-        val name = Layouts.chosen ?: return
+        val name = tab.layout ?: return
         Layouts.set(name, Layouts.pages(name).toMutableList().apply(change))
         isOld = true
     }
@@ -702,12 +762,13 @@ class Board(
         spot(x, y, width, IDEA - 1) {
             idea = if (idea === one) null else one
             wanted.clear()
+            count()
         }
     }
 
     /**
-     * A press on something of the board. With an item on the mouse none of it may happen: another page or another view
-     * would lose it.
+     * A press on something of the board. With an item on the mouse only another tab is fine, as the menu stays open:
+     * another page or another view would lose it.
      */
     fun click(x: Int, y: Int, button: Int): Boolean {
         if (button == RIGHT) return rename(x, y)
@@ -717,15 +778,17 @@ class Board(
             return true
         }
         if (!clicks.has(x, y)) return false
-        if (held().isEmpty) return clicks.click(x, y)
-        saysUntil = Util.getMillis() + SAYS_MS
+        if (held().isEmpty || tabAt(x, y) != null) return clicks.click(x, y)
+        say("Put the item down first")
         return true
     }
 
     /** A right click on the name of a page or a layout changes it. */
     private fun rename(x: Int, y: Int): Boolean {
-        tabs.firstOrNull { x in it.x until it.x + it.width && y in tabsY until tabsY + TAB }?.name?.let { tab ->
-            name(Naming(tab, tab) { if (it.isNotEmpty()) Layouts.rename(tab, it) })
+        tabAt(x, y)?.let { tab ->
+            // Those of Geode keep their names.
+            val old = tab.layout ?: return true
+            name(Naming(old, old) { if (it.isNotEmpty()) Layouts.rename(old, it) })
             return true
         }
         val panel = shown.firstOrNull {
@@ -783,6 +846,10 @@ class Board(
 
         /** Kept free in the headline for what a page is worth, such as `1.2M`. */
         private const val WORTH = 26
+        private val TITLES = mapOf(Shelf.Kind.ENDER to "Ender chest", Shelf.Kind.BACKPACK to "Backpacks")
+
+        /** For a line that is too short for the others. */
+        private val SHORT_TITLES = mapOf(Shelf.Kind.ENDER to "Ender", Shelf.Kind.BACKPACK to "Packs")
         private val SHORT = mapOf(Shelf.Kind.ENDER to "Ender", Shelf.Kind.BACKPACK to "Pack")
 
         private fun rows(shelf: Shelf) = (shelf.items.size + 8) / 9

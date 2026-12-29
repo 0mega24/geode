@@ -173,11 +173,6 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         for (line in (lore + item.stack.hoverName).filterNot { NO_PART.containsMatchIn(it.string.replace(CODE, "")) }) {
             if (squeeze(line.string) !in all) wrong += "$key lost with Alt: ${line.string}"
         }
-        if (most > 0) {
-            if (key == "gauntlet") scrolling(context, name)
-            context.input.scroll(-100.0)
-            take("alt-2")
-        }
         for ((view, options) in OPTIONS.filterKeys { it.startsWith("alt") }) {
             options(
                 context,
@@ -186,6 +181,11 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
                 options,
                 ::take,
             )
+        }
+        if (most > 0) {
+            if (key == "gauntlet") scrolling(context, name)
+            context.input.scroll(-100.0)
+            take("alt-2")
         }
         context.input.releaseAlt()
         context.waitTicks(1)
@@ -312,15 +312,25 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             "normal-names" to Options(listOf("divan", "rod"), mapOf("layout" to "list")),
             "alt-order" to
                 Options(
-                    listOf("hyperion", "drill-gemstone"),
+                    listOf("axe", "drill-gemstone"),
                     mapOf("altOrder" to "abilities,parts,stats,gems,enchants,bonuses,text"),
                 ),
-            "normal-full" to Options(listOf("unstable-helmet", "axe"), mapOf("enchantTexts" to "on")),
+            "normal-full" to Options(listOf("divan", "axe"), mapOf("enchantTexts" to "on")),
             "normal-least" to
                 Options(
                     listOf("hyperion", "drill"),
-                    listOf("gems", "enchants", "text", "parts", "counters", "abilities", "bonuses", "needs", "foot")
-                        .associateWith { "never" } + mapOf("line" to "off"),
+                    listOf(
+                        "gems",
+                        "enchants",
+                        "text",
+                        "parts",
+                        "counters",
+                        "abilities",
+                        "bonuses",
+                        "needs",
+                        "clicks",
+                        "foot",
+                    ).associateWith { "never" } + mapOf("line" to "off"),
                 ),
         )
 

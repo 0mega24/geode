@@ -182,7 +182,8 @@ object Menus {
 
     internal fun start() =
         Relay.of(ItemTooltipCallback.EVENT).register { stack, _, _, lines ->
-            if (isActive) tooltip.send(Tooltip(stack, lines))
+            // REI also asks on threads of its own, to search in the text; there no text can be measured.
+            if (isActive && Minecraft.getInstance().isSameThread) tooltip.send(Tooltip(stack, lines))
         }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {

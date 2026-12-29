@@ -351,9 +351,12 @@ object Hud {
 
     private var isDrawn = false
 
-    /** With a screen open the game draws its last HUD part after the tooltip, so ours would lie on that. */
+    /**
+     * With a screen open the game draws its last HUD part after the tooltip, so ours would lie on that. REI asks a
+     * second time in the same frame, when its tooltip is there already.
+     */
     fun drawUnderTooltip(graphics: GuiGraphicsExtractor) {
-        if (Minecraft.getInstance().level == null) return
+        if (isDrawn || Minecraft.getInstance().level == null) return
         draw(graphics)
         isDrawn = true
     }

@@ -42,7 +42,8 @@ abstract class MouseMixin {
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void geode$wheel(long handle, double x, double y, CallbackInfo info) {
-        if (this.minecraft.gui.screen() == null && Boot.ports.wheel(y)) {
+        // Before the screen gets it: another mod may use it up there. With Shift some systems send it sideways.
+        if (this.minecraft.gui.screen() == null ? Boot.ports.wheel(y) : Boot.ports.tooltipWheel(y == 0 ? x : y)) {
             info.cancel();
         }
     }

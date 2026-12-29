@@ -146,6 +146,12 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
     private fun cut(file: Path, at: TallTooltip.Seen): String {
         val sides = at.sides!!
         val all = ImageIO.read(file.toFile())
+        val edge =
+            (at.top + 3 * CORNER * DOTS until at.bottom - 3 * CORNER * DOTS).map { all.getRGB(sides.last - 1, it) }
+        if (edge.distinct().size > 1) {
+            wrong += "something lies on ${file.name}"
+            ImageIO.write(all, "png", file.resolveSibling("whole-${file.name}").toFile())
+        }
         val out = BufferedImage(sides.last - sides.first, at.bottom - at.top, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until out.height) {
             for (x in 0 until out.width) {
@@ -237,10 +243,15 @@ internal fun realItems(hasLooks: Boolean = false): Map<String, RealItem> =
                     *item["lore"].asJsonArray.map { it.asString }.toTypedArray(),
                 ) { merge(data) }
                 .apply {
-                    // Hypixel hides what the game says about a sword or a pickaxe.
+                    // Hypixel hides what the game says about a sword, a potion or leather.
+                    val games = listOf(
+                        DataComponents.ATTRIBUTE_MODIFIERS,
+                        DataComponents.DYED_COLOR,
+                        DataComponents.POTION_CONTENTS,
+                    )
                     set(
                         DataComponents.TOOLTIP_DISPLAY,
-                        TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true),
+                        games.fold(TooltipDisplay.DEFAULT) { all, part -> all.withHidden(part, true) },
                     )
                 }
             key to RealItem(item["kind"].asString, if (hasLooks) look(stack) else stack)

@@ -564,13 +564,15 @@ object Hud {
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
         for (entry in placed) {
             val at = taken[entry.part] ?: continue
+            // The name of the item in your hand stands above the grid.
+            val top = at.top() - if (entry.part.holdsItems) GAP + TEXT_HEIGHT else 0
             val bottom = screenBottom - lowBottom
-            if (at.left() >= ChatBox.right || at.bottom() <= leftBottom || at.top() >= bottom) continue
+            if (at.left() >= ChatBox.right || at.bottom() <= leftBottom || top >= bottom) continue
             val isEnough = screenBottom - at.bottom() >= LEAST_CHAT
-            if (isEnough || bottom - at.bottom() >= at.top() - leftBottom) {
+            if (isEnough || bottom - at.bottom() >= top - leftBottom) {
                 leftBottom = at.bottom()
             } else {
-                lowBottom = screenBottom - at.top() + 3
+                lowBottom = screenBottom - top + 3
             }
         }
     }

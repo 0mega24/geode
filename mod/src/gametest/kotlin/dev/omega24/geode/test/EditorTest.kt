@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.hud.Hud
@@ -155,6 +156,7 @@ class EditorTest : FabricClientGameTest {
         context.setScreen { null }
 
         // The game writes the name of the new item above the grid, wherever that is.
+        fake.chat("A line of chat that is as wide as the grid, or more")
         fake.select(0)
         fake.select(1)
         context.shot("hud-$scale-moved")
@@ -162,6 +164,8 @@ class EditorTest : FabricClientGameTest {
         fromFile(context)
         fake.actionBar(ACTION_BAR)
         same(places(context), before) { "after a restart" }
+
+        val moved = millis(context)
 
         // A menu of the server has the middle for itself, as without moved parts.
         fake.menu("Chest", mapOf(10 to ItemStack(Items.EMERALD)))
@@ -200,6 +204,14 @@ class EditorTest : FabricClientGameTest {
         context.waitTicks(3)
         context.shot("hud-$scale-back")
         same(places(context), usual) { "all back" }
+        println("COST $scale moved %.3f ms, not moved %.3f ms".format(moved, millis(context)))
+    }
+
+    /** What Geode takes of a usual frame. */
+    private fun millis(context: ClientGameTestContext): Double {
+        context.runOnClient<RuntimeException> { Perf.restart() }
+        context.waitTicks(60)
+        return context.computeOnClient<Double, RuntimeException> { Perf.geode.millis(0.5) }
     }
 
     /** Stops all modules and starts them again with only what stands in the file. */

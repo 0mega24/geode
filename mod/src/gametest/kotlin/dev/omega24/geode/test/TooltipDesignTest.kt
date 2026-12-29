@@ -128,7 +128,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             context.runOnClient<RuntimeException> { Commands.run("tooltips layout reset") }
         }
         if (key in LINED) {
-            for (line in listOf("bar", "dots")) {
+            for (line in listOf("tapered", "bar")) {
                 context.runOnClient<RuntimeException> { Commands.run("tooltips line $line") }
                 take("normal-$line")
             }

@@ -3520,5 +3520,240 @@
       "§cMissing ingredients!"
     ],
     "data": {}
+  },
+  "fermento-artifact": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§9Fermento Artifact",
+    "lore": [
+      "§7Accessory Power: §6+8",
+      "§7Wheat Fortune: §6+30",
+      "§7Carrot Fortune: §6+30",
+      "§7Potato Fortune: §6+30",
+      "§7Pumpkin Fortune: §6+30",
+      "§7Sugar Cane Fortune: §6+30",
+      "§7Melon Slice Fortune: §6+30",
+      "§7Cactus Fortune: §6+30",
+      "§7Cocoa Beans Fortune: §6+30",
+      "§7Mushroom Fortune: §6+30",
+      "§7Nether Wart Fortune: §6+30",
+      "",
+      "§eRight-click to view recipes!",
+      "",
+      "§8Works while in Accessory Bag!",
+      "§9§lRARE ACCESSORY"
+    ],
+    "data": {
+      "id": "FERMENTO_ARTIFACT"
+    }
+  },
+  "moonglade-artifact": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§9Moonglade Artifact",
+    "lore": [
+      "§7Accessory Power: §6+8",
+      "§7Fig Fortune: §6+15",
+      "§7Mangrove Fortune: §6+15",
+      "",
+      "§8Works while in Accessory Bag!",
+      "§9§lRARE ACCESSORY"
+    ],
+    "data": {
+      "id": "MOONGLADE_ARTIFACT"
+    }
+  },
+  "dwarven-metal": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§aDwarven Metal Talisman",
+    "lore": [
+      "§7Accessory Power: §6+5",
+      "§7Dwarven Metal Fortune: §6+15",
+      "",
+      "§4❣ §cRequires §5Heart of the Mountain Tier 8§c.",
+      "§8Works while in Accessory Bag!",
+      "§a§lUNCOMMON ACCESSORY"
+    ],
+    "data": {
+      "id": "DWARVEN_METAL"
+    }
+  },
+  "freshly-baked-relic": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§5Freshly Baked Relic",
+    "lore": [
+      "§7Accessory Power: §6+12",
+      "§7Overbloom: §e+4",
+      "",
+      "§7This item has §ex2  Overbloom §7during",
+      "§7Feast events.",
+      "",
+      "§8Works while in Accessory Bag!",
+      "§5§lEPIC ACCESSORY"
+    ],
+    "data": {
+      "id": "FRESHLY_BAKED_RELIC"
+    }
+  },
+  "future-calories": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§fFuture Calories Talisman",
+    "lore": [
+      "§7Accessory Power: §6+3",
+      "§7Tracking: §d+0.5",
+      "",
+      "§5§kX§5 Rift-Transferable §5§kX",
+      "§8Works while in Accessory Bag!",
+      "§f§lCOMMON ACCESSORY"
+    ],
+    "data": {
+      "id": "FUTURE_CALORIES"
+    }
+  },
+  "ghost-boots": {
+    "kind": "Armor",
+    "source": "item data",
+    "item": "minecraft:leather_boots",
+    "name": "§5Ghostly Boots",
+    "lore": [
+      "§7Fear: §5+1",
+      "",
+      "§8§oFor ghosts, by ghosts.",
+      "",
+      "§8This item can be reforged!",
+      "§5§lEPIC BOOTS"
+    ],
+    "data": {
+      "id": "GHOST_BOOTS"
+    }
+  },
+  "coven-leggings": {
+    "kind": "Armor",
+    "source": "item data",
+    "item": "minecraft:leather_leggings",
+    "name": "§6Leggings of the Coven",
+    "lore": [
+      "§7Rift Time: §a+80s",
+      "§7Hearts: §c+1",
+      "§7Mana Regen: §b+6%",
+      "",
+      "§6Ability: Friendship is Power",
+      "§7Gain §5+1 Rift Damage §7and §b+2 Mana",
+      "§bRegen §7for each other wearer within",
+      "§a64 §7blocks.",
+      "§8Max of 3 players!",
+      "",
+      "§dSame color = 2x stats!",
+      "§eLeft-click to pick color!",
+      "",
+      "§4☠ §cRequires §5Vampire Slayer 3§c.",
+      "§6§lLEGENDARY LEGGINGS"
+    ],
+    "data": {
+      "id": "LEGGINGS_OF_THE_COVEN"
+    }
+  },
+  "burning-hollow-boots": {
+    "kind": "Armor",
+    "source": "item data",
+    "item": "minecraft:leather_boots",
+    "name": "§6Burning Hollow Boots",
+    "lore": [
+      "§7Health: §c+234",
+      "§7Defense: §a+70",
+      "§7Intelligence: §b+135",
+      "§7Mending: §a+8",
+      "§7Speed: §f+8",
+      "§7Gemstones: §8[⚔] [⚔]",
+      "",
+      "§8Tiered Bonus: Spirit (0/4)",
+      "§7Every §a3s§7, up to 5 nearby player's attacks",
+      "§7grant §c1§7 stack of §6⚶ Spirit§7. §8(Max 20 Stacks)",
+      "§8Lose 1 after 4s of not gaining a stack.",
+      "",
+      "§7Stacks can be used with a §6Hollow Wand§7 to cast",
+      "§7spells.",
+      "",
+      "§8This item can be reforged!",
+      "§4❣ §cRequires §aCombat Skill 32§c.",
+      "§4❣ §cRequires Kuudra Burning Tier Completion.",
+      "§6§lLEGENDARY BOOTS"
+    ],
+    "data": {
+      "id": "BURNING_HOLLOW_BOOTS"
+    }
+  },
+  "fishing-net": {
+    "kind": "Fishing",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§9Medium Fishing Net",
+    "lore": [
+      "§8Hunting Tool",
+      "",
+      "§7Pull: §b+25",
+      "",
+      "§6Ability: Yoink §e§lRIGHT CLICK",
+      "§7Throw your fishing net at swimming",
+      "§7fish to catch them!",
+      "§8Cooldown: §a0.5s",
+      "",
+      "§7Throw Distance: §a+50%",
+      "",
+      "§6Ability: Grab",
+      "§7Grants §d+2.5 Hunting Fortune §7on",
+      "§9Water Shards §7caught with this net.",
+      "",
+      "§9§lRARE FISHING NET"
+    ],
+    "data": {
+      "id": "MEDIUM_FISHING_NET"
+    }
+  },
+  "chrono-pickaxe": {
+    "kind": "Tools",
+    "source": "item data",
+    "item": "minecraft:iron_pickaxe",
+    "name": "§5Chrono Pickaxe",
+    "lore": [
+      "§7Rift Damage: §5+5",
+      "",
+      "§7Allows you to break living metal,",
+      "§5Obsolite§7, §9Timite§7, and §bYoungite§7.",
+      "",
+      "§8This pickaxe is not a particular fan",
+      "§8of the like, overall vibe.",
+      "",
+      "§5§lEPIC SWORD"
+    ],
+    "data": {
+      "id": "CHRONO_PICKAXE"
+    }
+  },
+  "rusty-spoon": {
+    "kind": "Weapons",
+    "source": "item data",
+    "item": "minecraft:wooden_shovel",
+    "name": "§cRusty Spoon",
+    "lore": [
+      "§7Tetanus Chance: §c+1%",
+      "§7Determination: §a+2",
+      "",
+      "§8§oThe tried and true tool in an escape",
+      "§8§oartist's arsenal.",
+      "",
+      "§c§lSPECIAL MEMENTO"
+    ],
+    "data": {
+      "id": "RUSTY_SPOON"
+    }
   }
 }

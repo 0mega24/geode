@@ -67,6 +67,17 @@ class TooltipRulesTest {
         val texts = layout.rows.zip(layout.tops).flatMap { (row, top) ->
             row.pieces.map { Box(it, it.x, top + it.y, it.x + it.width, top + it.y + it.height) }
         }
+
+        /** The rows of the name, without its stars. */
+        val names = texts.filter { box ->
+            (box.piece as? Piece.Text)?.let {
+                it.kind == Size.NAME && !STARS.matches(
+                    it.ink.text.string
+                        .trim(),
+                )
+            } ==
+                true
+        }
     }
 
     private class Box(val piece: Piece, val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -130,6 +141,63 @@ class TooltipRulesTest {
             }
             val isMixed = names.any { STARS.containsMatchIn(it.ink.text.string) && it !in stars }
             "the stars are not alone or not as large".takeIf { isMixed || stars.any { it.size != names[0].size } }
+        },
+        Rule("line") { seen, _ ->
+            val at = seen.layout.rows.indexOfFirst { it.pieces.singleOrNull() is Piece.Divider }
+            val rest =
+                seen.lines
+                    .drop(1)
+                    .filterNot { it is Line.Words && it.isLook && seen.names.size == 1 }
+                    .dropLastWhile { it is Line.Gap || (it is Line.Words && it.isFoot) }
+            val hasRest = rest.any { it !is Line.Gap && !(it is Line.Words && it.isFoot) }
+            if (at < 0 ||
+                !hasRest
+            ) {
+                return@Rule "a line under the head: ${at >= 0}, a rest: $hasRest".takeIf { at >= 0 == !hasRest }
+            }
+            val line = seen.texts.single { it.piece is Piece.Divider }
+            val above = line.top - seen.texts.filter { it.bottom <= line.top }.maxOf { it.bottom }
+            val below = seen.texts.filter { it.top >= line.bottom }.minOf { it.top } - line.bottom
+            "$above above the line and $below below".takeIf { above != below }
+        },
+        Rule("look") { seen, _ ->
+            val looks = seen.lines
+                .filterIsInstance<Line.Words>()
+                .filter { it.isLook }
+                .map { squeeze(it.text) }
+            if (looks.isEmpty()) return@Rule null
+            val names = seen.names
+            seen.texts
+                .filter { box -> (box.piece as? Piece.Text)?.let { squeeze(it.ink.text.string) in looks } == true }
+                .firstOrNull { (it.left == names[0].left) != (names.size == 1) }
+                ?.let { "$it stands at ${it.left}, the name has ${names.size} rows" }
+                ?: "the name of the skin or dye is gone".takeIf {
+                    names.size == 1 &&
+                        looks.any { look -> look !in squeeze(seen.layout.texts.joinToString("") { it.string }) }
+                }
+        },
+        Rule("dyed") { seen, _ ->
+            if (seen.view == "alt") return@Rule null
+            View
+                .text(seen.lines)
+                .map(Reader::plain)
+                .firstOrNull { it in DYED }
+                ?.let { "it says '$it'" }
+        },
+        Rule("told") { seen, _ ->
+            seen.lines
+                .filterIsInstance<Line.Words>()
+                .filter { it.size == Size.TEXT }
+                .firstNotNullOfOrNull { line ->
+                    val text = Ink(line.text).text
+                    val colors = text.siblings.flatMap { part -> part.string.map { part.style.color?.value } }
+                    TOLD
+                        .findAll(text.string)
+                        .map { it.groups[1] ?: it.groups[2]!! }
+                        .firstOrNull {
+                            colors[it.range.first] in listOf(Theme.quiet, Theme.dark).map { it and 0xFFFFFF }
+                        }?.let { "'${it.value}' does not stand out in '${text.string}'" }
+                }
         },
         Rule("name-rows") { seen, _ ->
             val names = seen.texts
@@ -223,7 +291,7 @@ class TooltipRulesTest {
                     BRACKETS.containsMatchIn(Reader.plain(it)) && Stat.isStat(Reader.plain(it).trimEnd())
                 }
             "the brackets are gone".takeIf {
-                has && seen.view != "normal" && seen.view != "shift" &&
+                has && seen.view in listOf("alt", "normal-list") &&
                     seen.lines
                         .filterIsInstance<Line.Numbers>()
                         .flatMap { it.cells }
@@ -325,7 +393,11 @@ class TooltipRulesTest {
         val look = if (view == "normal-list") Look("list", geode.rarity, geode.scroll, geode.sizes) else geode
         val choices = Choices(look)
         val advice = if (view == "shift") writer.advice(given.item, choices) else emptyList()
-        val written = writer.write(given.item, choices, advice)
+        // The game itself says these of leather.
+        val item = given.item.let {
+            if (view != "dyed") it else Item(it.lines.take(1) + DYED + it.lines.drop(1), it.data)
+        }
+        val written = writer.write(item, choices, advice)
         val lines = if (view == "alt") written.whole else written.short
         val installed = Installed(given.item.data)
 
@@ -341,6 +413,7 @@ class TooltipRulesTest {
             16 * screen.scale,
             written.chroma,
             hasDots = true,
+            line = "tapered",
             screen.least * screen.scale,
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),
@@ -498,13 +571,19 @@ class TooltipRulesTest {
         fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
 
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
-        val VIEWS = listOf("normal", "normal-list", "alt", "shift")
+        val VIEWS = listOf("normal", "normal-list", "alt", "shift", "dyed")
         const val STRIP = 18
         const val NEAR = 14
         const val SHORT = 12
         const val MOST_GAP = 14
         const val LEAST_CONTRAST = 3f
         val STARS = Regex("[✪➊-➎]+")
+        val DYED = listOf("Dyed", "Color: #C83200")
+        val TOLD = Regex(
+            """(?:^|[.!?] )(?:Obtained|Found|Dropped|Purchased|Sold) """ +
+                """(?:from|in|by|during|at) (?:(?:the|an?) )?\W*(\w)""" +
+                """|\b[A-Z][a-z]+ (20[12]\d)(?=[.!]|$)""",
+        )
         val DANGLING = Regex("""\S [^\x00-\u00FF]\s*$""")
         val COST = Regex("""(?:Cooldown|\w+ Cost): [\d,.]+[s%]?\W*""")
         val BRACKETS = Regex("""\([+-][\d,.]+%?\)""")

@@ -24,7 +24,14 @@ sealed interface Line {
         val part: String = "",
         val wraps: Boolean = size == Size.TEXT,
         val isCalm: Boolean = false,
-    ) : Line
+        /** The rarity and the type. */
+        val isFoot: Boolean = isCalm,
+        /** The name of a skin or a dye; it stands below the name when that is one row. */
+        val isLook: Boolean = false,
+    ) : Line {
+        fun with(text: String, right: String = this.right) =
+            Words(text, size, right, part, wraps, isCalm, isFoot, isLook)
+    }
 
     class Numbers(val cells: List<Cell>, val isWhole: Boolean) : Line
 
@@ -67,6 +74,8 @@ object View {
     private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
     private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎]""")
     private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
+    private val SKIN by Values.pattern("tooltips.skin")
+    private val GAME_DYE by Values.pattern("tooltips.game_dye")
     private val START = Regex("""^(?:§.|\s)+""")
     private val CODES = Regex("§x(?:§.){6}|§.")
     private val INDENT = Regex("""^(?:§.| )*""")
@@ -82,19 +91,32 @@ object View {
     /** What stands together; between all others there is a gap, also where Hypixel has none. */
     private val GROUPS = Section.entries.map { setOf(it) } + listOf(
         setOf(Section.STATS, Section.GEMS),
-        setOf(Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT, Section.BUILT_IN, Section.OTHER),
+        setOf(Section.TIER, Section.LOOK),
+        setOf(
+            Section.LOOK,
+            Section.TEXT,
+            Section.ACTION,
+            Section.NEEDS,
+            Section.LIMIT,
+            Section.BUILT_IN,
+            Section.OTHER,
+        ),
         setOf(Section.PART, Section.HELP),
         setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY, Section.DATE),
     )
 
     fun short(
-        all: List<Block>,
+        given: List<Block>,
         hidden: Set<String>,
         enchants: Enchants,
         hasSigns: Boolean = true,
         paint: (String) -> String = { it },
     ): List<Line> {
         this.hasSigns = hasSigns
+        // The game says of leather that it is dyed; which colour it has says something, that does not.
+        val all = given
+            .map { Block(it.section, it.lines.filterNot { line -> GAME_DYE.matches(Reader.plain(line)) }, it.isApart) }
+            .filter { it.lines.isNotEmpty() }
         // An ability can tell what a counter elsewhere on the item has brought so far.
         val hasCounter = all.any { it.section == Section.METER && COUNTER.matches(Reader.plain(it.lines.last())) }
         val current = all
@@ -114,6 +136,12 @@ object View {
             when (block.section) {
                 Section.RARITY -> {
                     if (rarity.isEmpty()) same(block, size) else block.lines.map(::calm)
+                }
+
+                Section.LOOK -> {
+                    block.lines.map {
+                        look(it.take(2) + (SKIN.find(Reader.plain(it))?.groupValues?.get(1) ?: Reader.plain(it)))
+                    }
                 }
 
                 Section.NOTE -> {
@@ -185,7 +213,7 @@ object View {
         }
 
         is Line.Words -> {
-            Line.Words(even(own(line.text)), line.size, own(line.right), line.part, line.wraps, line.isCalm)
+            line.with(even(own(line.text)), own(line.right))
         }
 
         is Line.Count -> {
@@ -230,6 +258,10 @@ object View {
         paint: (String) -> String = { it },
     ) = lines(blocks) { block, size ->
         when (block.section) {
+            Section.LOOK -> {
+                block.lines.map(::look)
+            }
+
             Section.STATS -> {
                 listOf(Line.Numbers(block.lines.map(::cell), isWhole = true))
             }
@@ -272,7 +304,7 @@ object View {
             }
 
             Section.RARITY -> {
-                block.lines.map { Line.Words(it, size, wraps = false) }
+                block.lines.map { Line.Words(it, size, wraps = false, isFoot = true) }
             }
 
             else -> {
@@ -280,6 +312,8 @@ object View {
             }
         }
     }
+
+    private fun look(line: String) = Line.Words(line, Size.TEXT, isLook = true)
 
     private fun titled(block: Block, size: Size) =
         listOf(Line.Words(block.lines[0], size)) + whole(block.lines.drop(1))

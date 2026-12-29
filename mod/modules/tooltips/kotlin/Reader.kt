@@ -14,6 +14,9 @@ enum class Section(val word: String = "") {
     /** What you should know before all else. */
     NOTE,
     TIER("tier"),
+
+    /** The name of its skin or its dye. */
+    LOOK,
     STATS,
     GEMS,
     ENCHANTS,
@@ -67,6 +70,8 @@ class Block(val section: Section, val lines: List<String>, val isApart: Boolean 
 /** Splits an item into its sections. Every line is in one of them, in its order. */
 object Reader {
     private val CODE = Regex("§.")
+    private val SKIN by Values.pattern("tooltips.skin")
+    private val DYE by Values.pattern("tooltips.dye")
     private val SOULBOUND by Values.pattern("tooltips.soulbound")
     private val REFORGE by Values.pattern("tooltips.reforge")
     private val ACTION by Values.pattern("tooltips.action")
@@ -157,8 +162,14 @@ object Reader {
 
         fun rest() = 1 + left.drop(1).takeWhile { bottom(plain(it)) == null && !ABILITY.matches(plain(it)) }.size
         bottom(text)?.let { return it to 1 }
-        val tiers = if (isTop) left.takeWhile { it.startsWith("§8") } else emptyList()
+
+        fun isSkin(line: String) = line.startsWith("§8") && SKIN.matches(plain(line))
+        val tiers = if (isTop) left.takeWhile { it.startsWith("§8") && !isSkin(it) } else emptyList()
         return when {
+            DYE.matches(text) || (isTop && isSkin(head)) -> {
+                Section.LOOK to 1
+            }
+
             tiers.isNotEmpty() && tiers.none { plain(it).last() in ENDS } -> {
                 Section.TIER to tiers.size
             }

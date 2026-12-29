@@ -128,6 +128,41 @@
     "match": "^(?:Grants|Earn|Gain) ",
     "yes": ["Grants +10% Gemstone Powder, and", "Grants +40% Mithril Powder."]
   },
+  "game_dye": {
+    "match": "^(?:Dyed|Color: #[0-9A-Fa-f]{6})$",
+    "yes": ["Dyed", "Color: #C83200"],
+    "no": ["✿ Black Ice Dyed"]
+  },
+  "skin": {
+    "match": "^(?!Minion Skin$)(?:.*, )?([A-Z][^,.:!]* Skin)$",
+    "yes": ["Ablaze Skin", "Glacial Divan Helmet Skin", "Mining Mount, Glacial Skin"],
+    "no": ["Minion Skin", "Fishing Pet", "You can insert a Minion Skin here to"]
+  },
+  "dye": {
+    "match": "^✿ (.+) Dyed$",
+    "yes": ["✿ Black Ice Dyed"],
+    "no": ["Dyed"]
+  },
+  "source_start": {
+    "match": "(?:^|(?<=[.!?] ))(?:(?:Obtained|Found|Dropped|Purchased|Sold)(?: \\w+ly)?|Upgraded [^.!?]*?(?= from [^.!?]+ (?:at|in) ))(?= (?:from|in|at|on|by|during) )",
+    "yes": [
+      "A set of beautiful antlers adorn your head. Obtained from the Taylor 2025 Winter Bundle.",
+      "Dropped rarely from Trick or Treat Chests during Spooky Festivals.",
+      "Dropped by Werewolf sea creatures during the Spooky Festival.",
+      "Found in the Mines of Divan, an area",
+      "Upgraded using items purchased from Liz at the Trade Center!"
+    ],
+    "no": ["Found: 21/295", "Purchased slots: 6/28", "Holds various items obtained from Mining!", "Upgraded using Runeblade Rings."]
+  },
+  "source": {
+    "match": " (?:from|in|at|on|by|during) +(?:(?:the|a|an) )?([^.!?,;]+?)(?= (?:from|in|at|on|by|during|with|for|while|which|that|and|but|or|to|when)\\b|[.!?,;]|$)",
+    "yes": [" from the Taylor 2025 Winter Bundle.", " during Spooky Festivals.", " from killing a sea creature with a nearby"]
+  },
+  "year": {
+    "match": "(?:^|(?<=\\b(?:in|of|since|from|the|during|[A-Z][a-z]{1,20}) ))20[1-4]\\d(?=$|[.!,;]|'s| (?!Coins|Bits|Gems|Motes|Copper|XP|Exp)[A-Z])",
+    "yes": ["Obtained from the Taylor 2025 Winter Bundle.", "To SkyBlock Advent Calendar 2026", "2025 Winter Bundle."],
+    "no": ["Costs 2025 Coins", "Deals 2025 damage", "Grants +2025 Health", "Gear Score: 945 (2082)", "2025/3000", "12,025 Kills"]
+  },
   "gems": {
     "match": "^Gemstones: \\[",
     "yes": ["Gemstones: [✦] [❂]"]

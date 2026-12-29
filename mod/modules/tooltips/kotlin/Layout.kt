@@ -30,6 +30,8 @@ class Frame(
     val itemSize: Int,
     val chroma: Chroma,
     val hasDots: Boolean,
+    /** What stands between the head and the rest, one of [Look.LINE]. */
+    val line: String,
     val narrowest: Int,
     val widest: Int,
     val highest: Int,
@@ -78,6 +80,12 @@ sealed interface Piece {
 
     class Picture(val thing: Thing, override val x: Int, override val y: Int, override val width: Int) : Piece {
         override val height = width
+    }
+
+    /** Between the head and the rest. */
+    class Divider(override val width: Int, override val height: Int) : Piece {
+        override val x = 0
+        override val y = 0
     }
 
     /** A slot for a gem such as `§9[§a…§9]`, with its sign or the gem in it. */
@@ -162,7 +170,7 @@ class Layout(
             breaks(line, inner).let { rows -> rows.size > MOST_LARGE || rows.any { width(it, names) > inner } }
         }
         if (frame.look.sizes[Size.ENCHANTS] == Look.AUTO && isMany) names = small
-        lay(lines)
+        lay(nestle(lines))
         for (text in others) {
             placed += Row((LINE + 1) * unit, null, listOf(Piece.Other(text, 0, unit, width(text) * unit)))
         }
@@ -287,10 +295,10 @@ class Layout(
             indent = 0
             need = 0
         }
-        for (line in lines) {
+        for ((i, line) in lines.withIndex()) {
             when (line) {
                 is Line.Head -> {
-                    head(line)
+                    head(line, isAlone = lines.drop(i + 1).all { it is Line.Gap || (it is Line.Words && it.isFoot) })
                 }
 
                 is Line.Words -> {
@@ -330,24 +338,47 @@ class Layout(
 
                 Line.Gap -> {
                     close()
-                    placed += Row(GAP * unit, Component.empty(), emptyList())
+                    // The line below the head has its own room.
+                    val isBelow = placed.takeLast(2).any { it.pieces.singleOrNull() is Piece.Divider }
+                    if (!isBelow) placed += Row(GAP * unit, Component.empty(), emptyList())
                 }
             }
         }
         close()
     }
 
-    /** The name gets smaller, down to the stats, before it breaks. The picture takes a third of the card at most. */
-    private fun head(line: Line.Head) {
-        val side = if (frame.item == null) 0 else minOf(frame.itemSize, inner / 3)
-        val start = if (side == 0) 0 else side + BETWEEN * unit
-        val room = inner - start
+    /** The picture of the item takes a third of the card at most. */
+    private fun side() = if (frame.item == null) 0 else minOf(frame.itemSize, inner / 3)
+
+    /** The name gets smaller, down to the stats, before it breaks. */
+    private fun name(line: Line.Head, room: Int): Pair<List<Ink>, Int> {
         val name = Ink(line.name, frame.given[line.name], frame.chroma)
         val largest = dots.getValue(Size.NAME)
         val size =
             (largest downTo minOf(unit, largest)).firstOrNull { width(name.text) * it <= room } ?: minOf(unit, largest)
-        val large = wrap(name, room / size, more = 0) +
-            if (line.stars.isEmpty()) emptyList() else wrap(ink(line.stars), room / size)
+        return wrap(name, room / size, more = 0) to size
+    }
+
+    private fun start(side: Int) = if (side == 0) 0 else side + BETWEEN * unit
+
+    /** The skin and the dye stand right below a name of one row. When the name breaks they stay where they are. */
+    private fun nestle(lines: List<Line>): List<Line> {
+        val looks = lines.filterIsInstance<Line.Words>().filter { it.isLook }
+        val head = lines.firstOrNull() as? Line.Head
+        if (looks.isEmpty() || head == null || name(head, inner - start(side())).first.size > 1) return lines
+        val out = mutableListOf<Line>(Line.Head(head.name, head.stars, looks.map { it.text } + head.notes))
+        for (line in lines.drop(1)) {
+            if (line !in looks && !(line is Line.Gap && out.last() is Line.Gap)) out += line
+        }
+        return out
+    }
+
+    private fun head(line: Line.Head, isAlone: Boolean) {
+        val side = side()
+        val start = start(side)
+        val room = inner - start
+        val (name, size) = name(line, room)
+        val large = name + if (line.stars.isEmpty()) emptyList() else wrap(ink(line.stars), room / size)
         val texts = large.map { text(it, start, 0, size, Size.NAME) } +
             line.notes.flatMap { wrap(ink(it), room / small) }.map { text(it, start, 0, small, Size.TEXT) }
         val high = texts.sumOf { LINE * it.size } - size
@@ -355,9 +386,24 @@ class Layout(
         val above = maxOf(0, side - high) / 2
         if (above > 0) placed += Row(above, null, emptyList())
         for (text in texts) placed += Row(LINE * text.size, text.ink.text, listOf(text))
-        val below = side - above - high - size
-        // Below the picture there is room by itself, below a text that is higher there is not.
-        if (side > 0) placed += Row(maxOf(below + unit, 2 * unit), null, emptyList())
+        val rows = above + texts.sumOf { LINE * it.size }
+        if (frame.line == "off" || isAlone) {
+            // Below the picture there is room by itself, below a text that is higher there is not.
+            if (side > 0) placed += Row(maxOf(side - rows + unit, 2 * unit), null, emptyList())
+            return
+        }
+        val end = maxOf(side, rows - texts.last().size)
+        val thick = when (frame.line) {
+            // Odd, so that it has a middle.
+            "tapered" -> unit / 2 * 2 + 1
+
+            "bar" -> (unit + 1) / 2
+
+            else -> small
+        }
+        placed += Row(end - rows + AROUND * unit, null, emptyList())
+        placed += Row(thick, null, listOf(Piece.Divider(inner, thick)))
+        placed += Row(AROUND * unit, null, emptyList())
     }
 
     private fun words(line: Line.Words, indent: Int) {
@@ -672,6 +718,9 @@ class Layout(
         const val LINE = 9
         const val LOW = 7
         const val GAP = 4
+
+        /** Above and below the line under the head. */
+        const val AROUND = 3
         const val PAD = 6
         const val SIDE = 2
         const val APART = 10

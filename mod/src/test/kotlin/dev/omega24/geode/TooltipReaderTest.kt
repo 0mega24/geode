@@ -48,7 +48,7 @@ class TooltipReaderTest {
         View.text(View.short(read(key), hidden, enchants)).map(::words)
 
     /** Without colours and without our signs, which are only drawn. */
-    private fun words(line: String) = line.replace(CODE, "").filter { Signs.icon(it) == null }
+    private fun words(line: String) = line.replace(CODE, "").filterNot(Signs::isOurs)
 
     private fun List<Block>.of(section: Section) = filter { it.section == section }
 
@@ -286,12 +286,12 @@ class TooltipReaderTest {
         val text = View.text(View.short(read("dungeon-potion"), View.HIDDEN, enchants))
         val line = text.single { "Crit Chance" in it && "Damage" in it }
         val chance = Signs.inline('\uE02C')!!
-        assertTrue("${chance}Crit Chance" in line, line)
+        assertTrue("$chance${Signs.BESIDE}Crit Chance" in line, line)
         assertEquals("Crit Chance", Signs.stat("Crit Chance"))
         assertTrue(Signs.icon(chance) === Signs.of("Crit Chance"))
         // The number stands first, then the sign, then the word.
         val texts = View.text(View.short(read("cane-cutter"), View.HIDDEN - "enchants", enchants)).map(Reader::plain)
-        assertTrue(texts.any { "+75 ${Signs.inline('\uE051')}Farming Fortune" in it }, "$texts")
+        assertTrue(texts.any { "+75 ${Signs.inline('\uE051')}${Signs.BESIDE}Farming Fortune" in it }, "$texts")
     }
 
     @Test

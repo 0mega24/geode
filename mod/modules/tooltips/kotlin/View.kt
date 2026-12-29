@@ -629,7 +629,8 @@ object View {
     } else {
         text
             .replace(SIGN) { found ->
-                Signs.inline(found.groupValues[1].single())?.let { found.groupValues[2] + it } ?: found.value
+                Signs.inline(found.groupValues[1].single())?.let { found.groupValues[2] + it + Signs.BESIDE }
+                    ?: found.value
             }.replace(ALONE) { found -> "${Signs.inline(found.value.single()) ?: found.value}" }
     }
 

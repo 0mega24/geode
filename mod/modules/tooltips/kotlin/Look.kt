@@ -3,6 +3,8 @@ package dev.omega24.geode.module.tooltips
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.log
 
 /** How a card looks. Each part of it is a setting too, and a design is a set of them that go together. */
 class Look(
@@ -51,14 +53,19 @@ class Look(
 
             fun take(name: String) = text(new.remove("tooltips.$name"))
             val size = text(new["tooltips.size"])
-            if (size != null && !size.endsWith("%") && size != DESIGN) put("size", "$size%")
+            if ("$size%" in PERCENTS) put("size", "$size%")
             if (text(new["tooltips.layout"]) == "game") put("layout", "list")
             when (text(new["tooltips.scroll"])) {
                 "true" -> new.remove("tooltips.scroll")
                 "false" -> put("scroll", "off")
             }
             for ((old, name) in listOf("menu.shift" to "tooltips.wornSet", "menu.where" to "tooltips.where")) {
-                new.remove(old)?.takeIf { it.isJsonPrimitive }?.let { new.add(name, it) }
+                val value = new.remove(old) ?: continue
+                if (Kind.Switch.parse(text(value).orEmpty()) != null) {
+                    new.add(name, value)
+                } else {
+                    log.warn("{} has a value that does not fit and is not carried over: {}", old, value)
+                }
             }
             // A switch became two.
             for ((old, names) in SPLIT) {
@@ -79,6 +86,9 @@ class Look(
             if ("brackets" !in words) put("layout", "list")
             return new
         }
+
+        /** How large a text can be. */
+        val PERCENTS = (100 downTo 50 step 5).map { "$it%" }
 
         private val SPLIT = mapOf(
             "items" to listOf("altItems", "partItems"),

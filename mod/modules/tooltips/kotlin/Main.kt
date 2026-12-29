@@ -86,7 +86,7 @@ class Main : Module() {
         val again: (Any) -> Unit = { last = null }
 
         fun part(choices: List<String>) = Kind.Choice(listOf(Look.DESIGN) + choices)
-        val percents = part((100 downTo 50 step 5).map { "$it%" })
+        val percents = part(Look.PERCENTS)
         val whens = linkedMapOf<Area, Setting<String>>()
 
         fun shows(vararg areas: Area) = areas.forEach {

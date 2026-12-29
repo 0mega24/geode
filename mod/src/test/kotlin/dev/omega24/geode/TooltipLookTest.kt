@@ -32,6 +32,15 @@ class TooltipLookTest {
                 carry("""{"tooltips.size":$broken,"tooltips.scroll":false,"menu.where":$broken}"""),
             )
         }
+        // The same for one that does not fit: the others come along, and all of them fit what there is today.
+        assertNull(carry("""{"tooltips.size":"abc"}"""))
+        for (broken in listOf("\"abc\"", "72", "5")) {
+            assertEquals(
+                """{"tooltips.size":$broken,"tooltips.wornSet":false}""",
+                carry("""{"tooltips.size":$broken,"menu.shift":false}"""),
+            )
+            assertEquals("""{"tooltips.where":false}""", carry("""{"menu.shift":$broken,"menu.where":false}"""))
+        }
         // The second start finds nothing to do.
         for (done in listOf("""{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""", "{}")) {
             assertNull(carry(done), done)

@@ -413,7 +413,7 @@ class TooltipRulesTest {
             16 * screen.scale,
             written.chroma,
             hasDots = true,
-            line = "tapered",
+            line = Look.LINE.first(),
             screen.least * screen.scale,
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),

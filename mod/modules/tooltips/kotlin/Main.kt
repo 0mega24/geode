@@ -427,9 +427,17 @@ class Main : Module() {
             x,
             y,
             ->
-            val read = last?.takeIf { read -> texts.any { it in read.texts } } ?: return@own false
+            val read = last?.takeIf { read ->
+                texts.any { it in read.texts } ||
+                    (texts.isNotEmpty() && squeezed(texts[0]) == squeezed(read.shown[0].visualOrderText))
+            } ?: return@own false
             // shortcut: a mod that makes its lines anew in every frame has the card laid out in every frame too.
-            val others = texts.filterNot { it in read.texts }
+            var others = texts.filterNot { it in read.texts }
+            // REI breaks long lines into rows of its own, which are still ours.
+            if (texts.size - others.size < read.shown.size) {
+                val ours = read.shown.joinToString("") { squeezed(it.visualOrderText) }
+                others = others.filterNot { squeezed(it) in ours }
+            }
             if (others != read.others) {
                 read.others = others
                 read.card = read.make?.invoke(others)
@@ -455,6 +463,13 @@ class Main : Module() {
         val key = listOf(Menus.pointed ?: card.texts.firstOrNull()?.string, state?.hasAlt, state?.hasShift)
         val (at, most) = card.draw(graphics, x, y, key)
         TallTooltip.seen?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width))
+    }
+
+    private fun squeezed(text: FormattedCharSequence) = buildString {
+        text.accept { _, _, letter ->
+            if (!Character.isWhitespace(letter)) appendCodePoint(letter)
+            true
+        }
     }
 
     /** Whether [key] is down; Shift and Alt are the same on both sides. */

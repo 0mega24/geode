@@ -33,6 +33,9 @@ class TooltipsTest : FabricClientGameTest {
     /** What the last thing on the screen wrote, and where. */
     private val texts = mutableListOf<Pair<String, ScreenRectangle>>()
     private var hasOther = false
+
+    /** REI makes new lines of ours, none wider than it wants. */
+    private var isBroken = false
     private val wrong = linkedSetOf<String>()
 
     private fun fits(tip: TallTooltip.Seen) {
@@ -68,7 +71,14 @@ class TooltipsTest : FabricClientGameTest {
             texts.clear()
         }
         // Another mod may add a line of its own; it registers after us.
-        ItemTooltipCallback.EVENT.register { _, _, _, lines -> if (hasOther) lines += Component.literal(OTHER) }
+        ItemTooltipCallback.EVENT.register { _, _, _, lines ->
+            if (hasOther) lines += Component.literal(OTHER)
+            if (isBroken) lines.replaceAll { Component.literal(it.string) }
+            if (isBroken) {
+                lines[1] =
+                    Component.literal("View your").also { lines.add(2, Component.literal("settings.")) }
+            }
+        }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
@@ -148,6 +158,12 @@ class TooltipsTest : FabricClientGameTest {
             wrong += "$name: the line of another mod is not on the card"
         }
         context.takeScreenshot("tooltip-$name")
+        isBroken = true
+        context.waitTicks(3)
+        if (tip!!.sides != other.sides || tip!!.bottom - tip!!.top != other.bottom - other.top) {
+            wrong += "$name: lines that REI broke are on the card twice, or the card is gone"
+        }
+        isBroken = false
         hasOther = false
         context.runOnClient<RuntimeException> { Commands.run("tooltips buttons off") }
         context.waitTicks(3)

@@ -31,6 +31,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private val options = OptionList(clicks)
     private var scroll = 0
 
+    /** Where the mouse took hold of the chosen part; null when it did not. */
+    private var grip: Pair<Double, Double>? = null
+
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
 
@@ -355,8 +358,14 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         super.mouseMoved(x, y)
     }
 
-    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
-        options.mouseClicked(event) || super.mouseClicked(event, isDouble)
+    override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
+        val (x, y) = event.x().toInt() to event.y().toInt()
+        val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
+        val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
+        // Only a drag that starts on the part moves it.
+        grip = (event.x() to event.y()).takeIf { !isOnPanel && chosen?.let(::rect)?.containsPoint(x, y) == true }
+        return isDone
+    }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         scroll -= (amount * OptionList.LINE).toInt()
@@ -364,20 +373,18 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     override fun mouseDragged(event: MouseButtonEvent, byX: Double, byY: Double): Boolean {
-        if (chosen == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
-        val old = dragged
-        if (old == null) {
-            // Only a drag that starts on the part moves it.
-            val rect = rect(chosen!!) ?: return false
-            if (!rect.containsPoint(event.x().toInt(), event.y().toInt())) return false
-            note = if (chosen!!.zone == Zone.STRIP) "It cannot be moved" else null
+        val part = chosen
+        val from = grip
+        if (part == null || from == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
+        if (dragged == null) {
+            note = if (part.zone == Zone.STRIP) "It cannot be moved" else null
             if (note != null) {
                 isPlacing = true
                 return true
             }
             nudged = null
         }
-        dragged = (old?.first ?: 0.0) + byX to (old?.second ?: 0.0) + byY
+        dragged = event.x() - from.first to event.y() - from.second
         return true
     }
 

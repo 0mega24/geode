@@ -98,8 +98,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (part.zone == Zone.STRIP) ScreenRectangle(0, it.top(), width, it.height()) else it
     }
 
-    /** The parts of the list: also the strip, which says why it stays. */
-    private val parts get() = Hud.movable + Hud.drawn.keys.filter { it.zone == Zone.STRIP }
+    /** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
+    private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
 
     override fun Canvas.draw() {
         checkLanding()

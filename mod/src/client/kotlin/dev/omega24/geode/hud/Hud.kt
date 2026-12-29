@@ -559,14 +559,15 @@ object Hud {
         seen?.invoke(part)
     }
 
-    /** A part that you put where the chat is: the chat keeps the larger side of it. */
+    /** A part that you put where the chat is: the chat stays under it, or takes the larger side without room there. */
     private fun chat(screenBottom: Int) {
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
         for (entry in placed) {
             val at = taken[entry.part] ?: continue
             val bottom = screenBottom - lowBottom
             if (at.left() >= ChatBox.right || at.bottom() <= leftBottom || at.top() >= bottom) continue
-            if (bottom - at.bottom() >= at.top() - leftBottom) {
+            val isEnough = screenBottom - at.bottom() >= LEAST_CHAT
+            if (isEnough || bottom - at.bottom() >= at.top() - leftBottom) {
                 leftBottom = at.bottom()
             } else {
                 lowBottom = screenBottom - at.top() + 3

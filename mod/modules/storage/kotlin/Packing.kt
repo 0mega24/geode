@@ -51,7 +51,7 @@ class Room(val width: Int, val start: Int, val bottom: Int, val from: Int, val u
 /** Where each page stands. [end] is the end of the longest column. */
 class Packed(val size: Size, val places: List<Pair<Int, Int>>, val end: Int)
 
-/** Pages in columns, free of any rows, around your inventory. */
+/** Pages in columns around your inventory: in rows that read left to right, or free where only that fits. */
 object Packing {
     const val MARGIN = 2
     const val BETWEEN = 3
@@ -70,7 +70,7 @@ object Packing {
         val count = most(size, room).coerceIn(1, max(1, rows.size))
         val columns = line(count, size, room).map { Column(it, room.start, Int.MAX_VALUE) }
         val heights = rows.map(size::height)
-        fill(rows.indices, heights, columns) { free -> free.minBy { it.next } }
+        inRows(heights, columns)
         return packed(size, heights, columns)
     }
 
@@ -80,17 +80,16 @@ object Packing {
         val heights = rows.map(size::height)
         val most = most(size, room)
         val counts = min(most, rows.size)..most
-        val lines = counts.map { line(it, size, room) } + counts.map { aside(line(it, size, room), size, room) }
+        val lines = (counts.map { line(it, size, room) } + counts.map { aside(line(it, size, room), size, room) })
+            .map { line -> line.map { Column(it, room.start, limit(it, size, room)) } }
         val falling = rows.indices.sortedByDescending { heights[it] }
-        for (line in lines) {
-            val columns = line.map { Column(it, room.start, limit(it, size, room)) }
-            // Row by row, column by column, and only then without the order.
-            val isDone = fill(rows.indices, heights, columns) { free -> free.minBy { it.next } } ||
+        // The order wins over how the columns stand, and only the size wins over the order.
+        val done = lines.firstOrNull { inRows(heights, it) } ?: lines.firstOrNull { columns ->
+            fill(rows.indices, heights, columns) { free -> free.minBy { it.next } } ||
                 fill(rows.indices, heights, columns) { free -> free.first() } ||
                 fill(falling, heights, columns) { free -> free.minBy { it.limit - it.next } }
-            if (isDone) return packed(size, heights, columns)
         }
-        return null
+        return done?.let { packed(size, heights, it) }
     }
 
     private fun most(size: Size, room: Room) = (room.width - 2 * MARGIN + BETWEEN) / (size.width + BETWEEN)
@@ -121,7 +120,22 @@ object Packing {
         }
     }
 
-    private fun fill(
+    /** Left to right, each page straight below the one above it. A column that was too short once stays closed. */
+    private fun inRows(heights: List<Int>, columns: List<Column>): Boolean {
+        val open = columns.toMutableList()
+        var at = 0
+        return fill(heights.indices, heights, columns) { free ->
+            while (true) {
+                if (open.isEmpty()) return false
+                if (at >= open.size) at = 0
+                if (open[at] in free) break
+                open.removeAt(at)
+            }
+            open[at++]
+        }
+    }
+
+    private inline fun fill(
         order: Iterable<Int>,
         heights: List<Int>,
         columns: List<Column>,

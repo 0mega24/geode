@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.module.storage.Packed
 import dev.omega24.geode.module.storage.Packing
 import dev.omega24.geode.module.storage.Room
 import dev.omega24.geode.module.storage.Size
@@ -92,6 +93,31 @@ class PackingTest {
                 assertEquals(2, packs.size.dots, "eighteen backpacks")
             }
         }
+    }
+
+    /** The pages of each row, a row being what is first, second and so on in its column. */
+    private fun Packed.read() = places
+        .withIndex()
+        .groupBy { it.value.first }
+        .values
+        .flatMap { column -> column.sortedBy { it.value.second }.withIndex() }
+        .groupBy({ it.index }, { it.value })
+        .toSortedMap()
+        .values
+        .map { row -> row.sortedBy { it.value.first }.map { it.index + 1 } }
+
+    @Test
+    fun `pages read left to right and row by row where the size allows it`() {
+        val room = Room.of(429, 240, 17)
+        val rows = listOf((1..7).toList(), (8..14).toList(), (15..18).toList())
+        for (backpacks in listOf(real(27).drop(9), List(18) { 5 }, List(18) { if (it == 6) 1 else 4 })) {
+            val packs = assertNotNull(Packing.largest(backpacks, 6 downTo 1, 6, room))
+            assertEquals(2, packs.size.dots, "$backpacks")
+            assertEquals(rows, packs.read(), "$backpacks")
+            assertEquals(rows, Packing.endless(backpacks, packs.size, room).read(), "$backpacks, to scroll")
+        }
+        val ender = assertNotNull(Packing.largest(List(9) { 5 }, 6 downTo 1, 6, room))
+        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5, 6, 7, 8), listOf(9)), ender.read())
     }
 
     @Test

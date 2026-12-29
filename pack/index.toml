@@ -33,7 +33,7 @@ preserve = true
 
 [[files]]
 file = "config/crash_assistant/config.toml"
-hash = "6707739c011662bd565007eb85537a5b63ee7a98a02dfea2f51e3423033aec45"
+hash = "8a69a9010676786282868ea7c102dc0593307d96c6f5d0cc7381eecc7c381972"
 
 [[files]]
 file = "config/dynamic_fps.json"
@@ -227,10 +227,6 @@ hash = "06772f65a65f64615942d065a7d5d6fe0299d7b66c4744e023021ee336134d55"
 file = "config/skinlayers.json"
 hash = "45162f45aa2db525a0edc483959f35b6d958ba2e54066a4f87e7f3c3f0f99166"
 preserve = true
-
-[[files]]
-file = "config/smoothscroll.json"
-hash = "c009540653ad4e6caf34ada0ee6e0b768992bdc6533a9ab8f80e9f2e1a297943"
 
 [[files]]
 file = "config/sodium-extra-options.json"

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """One version of Geode: its jar, the pack that installs it, and the instance that players import.
 
-usage: release.py check     the versions agree; with TAG set: it is this version, on main, and no step back
+usage: release.py check     the version is one step after the last tag, and a patch has only repairs; with TAG set: it is
+                            this version, on main or a patch on hotfix
        release.py files     put all of it in build/release, from the last commit and the built jar
        release.py publish   put build/release online: the GitHub release first, then the branch that players read
 """
@@ -27,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build/release"
 REPO = "0mega24/geode"
 PLAYERS = "release"  # the branch that the launchers read
+HOTFIX = "hotfix"  # the branch of a repair that does not wait for main
 MADE = ("pack/mods/geode.pw.toml", "pack/index.toml", "pack/pack.toml")
 BOOT = "https://github.com/packwiz/packwiz-installer-bootstrap/releases/download/v0.0.3/packwiz-installer-bootstrap.jar"
 BOOT_SHA256 = "a8fbb24dc604278e97f4688e82d3d91a318b98efc08d5dbfcbcbcab6443d116c"
@@ -69,6 +71,35 @@ def address(version):
     return f"https://github.com/{REPO}/releases/download/v{version}/{jar_name(version)}"
 
 
+def last_tag():
+    """The newest version without the commit at hand in it, or nothing."""
+    names = git("tag", "--no-contains", "HEAD", "--sort=-version:refname").split()
+    return next((name for name in names if re.fullmatch(r"v\d+\.\d+\.\d+", name)), "")
+
+
+def titles(before, which):
+    """What was done since a tag. GitHub's own title of a merge names an account, so there the body counts."""
+    log = git("log", which, "--format=%s%n%b%x00", f"{before}..HEAD" if before else "HEAD")
+    texts = [[line for line in text.splitlines() if line.strip()] for text in log.split("\0") if text.strip()]
+    found = [next((line for line in lines if not line.startswith("Merge ")), None) for lines in texts]
+    return [title for title in found if title]
+
+
+def check_step(version, last):
+    """Stops when the number does not say what changed since the last tag. True for a patch."""
+    major, minor, patch = map(int, last[1:].split("."))
+    steps = [f"{major}.{minor}.{patch + 1}", f"{major}.{minor + 1}.0", f"{major + 1}.0.0"]
+    if version not in steps:
+        sys.exit(f"{version} is not one step after {last}; that is {', '.join(steps)}")
+    if version != steps[0]:
+        return False
+    # The branch itself, and what a merge of main would bring into hotfix.
+    done = dict.fromkeys(titles(last, "--first-parent") + titles(last, "--merges"))
+    if new := [title for title in done if re.match(r"feat\b|\w+(\(.*?\))?!:", title)]:
+        sys.exit(f"{version} is a patch, which has only repairs, but since {last} there is:\n" + "\n".join(new))
+    return True
+
+
 def check():
     version = gradle("version")
     pack = tomllib.loads(git("show", "HEAD:pack/pack.toml"))["version"]
@@ -79,11 +110,20 @@ def check():
             sys.exit(f"the tag is {tag}, not v{version} as in the files")
         if commit(f"refs/tags/{tag}") != commit("HEAD"):
             sys.exit(f"{tag} is another commit than the one here")
-        if not is_in("HEAD", "origin/main"):
-            sys.exit(f"{tag} is not on main")
-        # The branch is the commit of a tag and one more.
-        if commit(f"origin/{PLAYERS}") and not is_in(f"origin/{PLAYERS}^", "HEAD"):
-            sys.exit(f"players have a newer version than {tag} already")
+    elif commit(f"refs/tags/v{version}"):
+        return version  # Between two versions the files still have the last one.
+    last = last_tag()
+    # The branch is the commit of a tag and one more.
+    for name in (last, f"origin/{PLAYERS}^"):
+        if name and commit(name) and not is_in(name, "HEAD"):
+            sys.exit(
+                f"players have a newer version already, and v{version} is without it: "
+                f"merge the branch {HOTFIX} into main first (a {HOTFIX} itself starts at the last tag)"
+            )
+    patch = bool(last) and check_step(version, last)
+    if tag and not is_in("HEAD", "origin/main"):
+        if not (patch and commit(f"origin/{HOTFIX}") and is_in("HEAD", f"origin/{HOTFIX}")):
+            sys.exit(f"{tag} is not on main, and not a patch on the branch {HOTFIX}")
     return version
 
 
@@ -93,14 +133,7 @@ def kept(index):
 
 
 def notes():
-    """The titles of the merges since the last tag. GitHub's own title names an account, so there the body counts."""
-    before = subprocess.run(
-        ["git", "describe", "--tags", "--match", "v*", "--abbrev=0", "HEAD^"], cwd=ROOT, capture_output=True, text=True
-    ).stdout.strip()
-    log = git("log", "--first-parent", "--merges", "--format=%s%n%b%x00", f"{before}..HEAD" if before else "HEAD")
-    merges = [[line for line in text.splitlines() if line.strip()] for text in log.split("\0") if text.strip()]
-    titles = [next((line for line in lines if not line.startswith("Merge ")), None) for lines in merges]
-    return "".join(f"- {title}\n" for title in titles if title)
+    return "".join(f"- {title}\n" for title in titles(last_tag(), "--first-parent"))
 
 
 def files():

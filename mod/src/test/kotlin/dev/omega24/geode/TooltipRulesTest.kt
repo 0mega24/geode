@@ -36,6 +36,8 @@ import net.minecraft.network.chat.Style
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
+import java.util.concurrent.Callable
+import java.util.concurrent.ForkJoinPool
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
@@ -100,7 +102,6 @@ class TooltipRulesTest {
         val check: (Seen, Screen) -> String?,
     ) {
         var items = 0
-        var checked = 0
         val broken = linkedMapOf<String, String>()
     }
 
@@ -534,48 +535,95 @@ class TooltipRulesTest {
         return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure))
     }
 
-    private fun check(items: List<Given>, catalog: Catalog?, what: String): Map<String, List<Pair<Double, String>>> {
-        val writer = Writer(enchants) { catalog }
-        val hardest = linkedMapOf<String, MutableList<Pair<Double, String>>>()
-        for (rule in rules) rule.items = items.count { rule.on(it.item) }
-        for (given in items) {
-            for (screen in SCREENS) {
-                for (view in VIEWS) {
-                    if (view == "shift" &&
-                        writer.advice(given.item, Choices(Look.DESIGNS.getValue("geode"))).isEmpty()
-                    ) {
-                        continue
-                    }
-                    val seen = see(given, view, screen, writer, catalog)
-                    for (rule in rules.filter { it.on(given.item) }) {
-                        rule.checked++
-                        val wrong = rule.check(seen, screen) ?: continue
-                        rule.broken.putIfAbsent(given.key, "$view at scale ${screen.scale}: $wrong")
-                    }
-                    if (screen !== SCREENS[1]) continue
+    /** All of one item that is not a card: there is no room for so many. */
+    private class Found(
+        val given: Given,
+        val cards: Map<String, Int>,
+        val wrong: Map<String, String>,
+        val hard: Map<String, Pair<Int, String>>,
+    )
 
-                    fun rank(kind: String, value: Int) = hardest
-                        .getOrPut(kind, ::mutableListOf)
-                        .add(value.toDouble() to "${given.key} $view")
-                    rank("widest", seen.layout.inner)
-                    rank("tallest", seen.layout.content)
-                    rank("longest name", Reader.plain(given.item.lines[0]).length)
-                    rank(
-                        "most brackets",
-                        seen.lines.filterIsInstance<Line.Numbers>().sumOf { all -> all.cells.sumOf { it.parts.size } },
-                    )
+    private fun look(given: Given, writer: Writer, catalog: Catalog?): Found {
+        val own = rules.filter { it.on(given.item) }
+        val hasAdvice = writer.advice(given.item, Choices(Look.DESIGNS.getValue("geode"))).isNotEmpty()
+        val cards = linkedMapOf<String, Int>()
+        val wrong = linkedMapOf<String, String>()
+        val hard = linkedMapOf<String, Pair<Int, String>>()
+        for ((i, screen) in SCREENS.withIndex()) {
+            for (view in VIEWS.filter { it != "shift" || hasAdvice }) {
+                val seen = see(given, view, screen, writer, catalog)
+                cards["${given.item.lines.hashCode()} $view $i"] = print(seen)
+                for (rule in own.filter { it.id !in wrong }) {
+                    rule.check(seen, screen)?.let { wrong[rule.id] = "$view at scale ${screen.scale}: $it" }
                 }
+                if (screen !== SCREENS[1]) continue
+
+                fun rank(kind: String, value: Int) =
+                    hard.merge(kind, value to "${given.key} $view") { a, b -> if (b.first > a.first) b else a }
+                rank("widest", seen.layout.inner)
+                rank("tallest", seen.layout.content)
+                rank("longest name", Reader.plain(given.item.lines[0]).length)
+                rank(
+                    "most brackets",
+                    seen.lines.filterIsInstance<Line.Numbers>().sumOf { all -> all.cells.sumOf { it.parts.size } },
+                )
             }
         }
+        return Found(given, cards, wrong, hard)
+    }
+
+    private fun check(items: List<Given>, catalog: Catalog?, what: String): Map<String, List<Pair<Int, String>>> {
+        val writer = Writer(enchants) { catalog }
+        val all = all(items) { look(it, writer, catalog) }
         for (rule in rules) {
+            val own = all.filter { rule.on(it.given.item) }
+            rule.items = own.size
+            for (found in own) found.wrong[rule.id]?.let { rule.broken.putIfAbsent(found.given.key, it) }
             println(
-                "RULE $what ${rule.id}: ${rule.items} items, ${rule.checked} cards, ${rule.broken.size} broken",
+                "RULE $what ${rule.id}: ${own.size} items, ${own.sumOf { it.cards.size }} cards, ${rule.broken.size} broken",
             )
             rule.broken.entries
                 .take(12)
                 .forEach { println("RULE    ${it.key}: ${it.value.take(260)}") }
         }
-        return hardest
+        System.getenv("GEODE_CARDS")?.let { path ->
+            same(
+                File("$path.$what"),
+                all.flatMap { it.cards.entries }.associate { it.key to "${it.value}" }.toSortedMap(),
+            )
+        }
+        return all.flatMap { it.hard.entries }.groupBy({ it.key }, { it.value })
+    }
+
+    /** Not on all processors: the game may run beside it. */
+    private fun <A, B> all(given: List<A>, work: (A) -> B): List<B> = ForkJoinPool(THREADS).use { pool ->
+        pool.submit(Callable { given.parallelStream().map(work).toList() }).get()
+    }
+
+    /** All that stands on the card, and where, in one number. */
+    private fun print(seen: Seen): Int {
+        fun ink(text: Component) = text.toFlatList().map { it.string to it.style }
+        val rows = seen.layout.rows.map { row ->
+            listOf(row.height, row.text?.let(::ink)) + row.pieces.map { piece ->
+                listOf(piece.javaClass.simpleName, piece.x, piece.y, piece.width, piece.height) + when (piece) {
+                    is Piece.Text -> listOf(piece.size, piece.isRight, ink(piece.ink.text))
+                    is Piece.Sign -> listOf(piece.size, piece.color)
+                    is Piece.Slot -> listOf(piece.coded, piece.gem != null)
+                    is Piece.Bar -> listOf(piece.full)
+                    else -> emptyList()
+                }
+            }
+        }
+        return seen.layout.run { listOf(rows, width, height, view, texts.map(::ink)) }.hashCode()
+    }
+
+    /** The first run writes how all cards are, the next ones say which are other ones. */
+    private fun same(file: File, cards: Map<String, String>) {
+        if (!file.exists()) return file.writeText(cards.entries.joinToString("\n") { "${it.key}=${it.value}" })
+        val before = file.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }
+        val other = before.filter { (key, card) -> cards[key] != card }.keys
+        println("CARDS ${before.size} before, ${other.size} are other ones now: ${other.take(5)}")
+        assertEquals(emptySet(), other)
     }
 
     private fun fixture() = JsonParser
@@ -653,7 +701,7 @@ class TooltipRulesTest {
                         .sortedByDescending { it.first }
                         .distinctBy { it.second.substringBefore(" #") }
                         .take(8)
-                        .joinToString(" | ") { "${it.first.toInt()} ${it.second}" },
+                        .joinToString(" | ") { "${it.first} ${it.second}" },
             )
         }
         System.getenv("GEODE_RULES")?.let { path ->
@@ -689,6 +737,7 @@ class TooltipRulesTest {
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
         val VIEWS = listOf("normal", "normal-list", "alt", "shift", "dyed")
         const val STRIP = 18
+        const val THREADS = 6
         const val NEAR = 14
         const val SHORT = 12
         const val MOST_GAP = 14

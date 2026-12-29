@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.exists
@@ -174,10 +176,7 @@ class StorageTest : FabricClientGameTest {
         // With shift it goes over by itself.
         val moved = context.on { slot(9 + free[0]).item.copy() }
         val before = context.owned(moved)
-        context.input.holdShift()
-        context.click(9 + free[0])
-        context.input.releaseShift()
-        context.waitTicks(3)
+        context.shiftClick(9 + free[0])
         check(context.on { slot(9 + free[0]).item.isEmpty }) { "shift and click left the item there" }
         check(context.owned(moved) == before + moved.count) { "shift and click did not bring the item" }
         check(context.on { shelf("ender_2").items[free[0]].isEmpty }) { "the page was not read again" }
@@ -270,6 +269,19 @@ class StorageTest : FabricClientGameTest {
         waitTicks(3)
     }
 
+    /** The test input never tells the game about shift, so the screen gets the press itself. */
+    private fun ClientGameTestContext.shiftClick(index: Int) {
+        point(index)
+        runOnClient<RuntimeException> { game ->
+            val at = slot(index).let { it.x + 2.5 to it.y + 2.5 }
+            val press = MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, SHIFT)
+            val event = MouseButtonEvent(at.first, at.second, press)
+            game.gui.screen()!!.mouseClicked(event, false)
+            game.gui.screen()!!.mouseReleased(event)
+        }
+        waitTicks(4)
+    }
+
     /** Two pixels into the slot: the slots of a page may be only five wide. */
     private fun ClientGameTestContext.point(index: Int, by: Int = 2) {
         val (x, y) = on { slot(index).let { it.x + by to it.y + by } }
@@ -329,6 +341,7 @@ class StorageTest : FabricClientGameTest {
 
     private companion object {
         const val BACKPACKS = 18
+        const val SHIFT = 1
         const val PAGES = 9 + BACKPACKS
         const val USUAL = "Usual view"
 

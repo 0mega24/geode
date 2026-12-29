@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
@@ -22,12 +23,16 @@ class Main : Module() {
         val inMenus by switch("menus", "Replace storage menus")
         val key by setting("key", "Storage key", "", Kind.Key)
         val lore by switch("lore", "Search item text", false)
-        val ideas by switch("ideas", "Suggest sorting")
+        val ideas by switch("ideas", "Suggest sorting", false)
         val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
-        val view = View({ lore }, { ideas }, { pages }) { shelf ->
+        val all by switch("all", "Tab with all pages", false)
+        val view = View({ lore }, { ideas }, { pages }, { all }) { shelf ->
             Waypoints.mark("Chest", shelf.at!!, Stock.ISLAND)
-            Minecraft.getInstance().gui.setScreen(null)
+            val game = Minecraft.getInstance()
+            // The server has to hear that its menu is closed, or it ignores the next clicks in your inventory.
+            if (game.gui.screen() is StorageMenu) game.player?.closeContainer() else game.gui.setScreen(null)
         }
+        show(Bar())
 
         fun open(search: String) {
             if (search.isNotEmpty()) view.search = search
@@ -41,11 +46,9 @@ class Main : Module() {
             if (!inMenus || menu.containerId == view.plain || (page == null && name != "Storage")) return@skin null
             StorageMenu(view, menu, inventory, title, page)
         }
+        Menus.slotUsed.listen { (Minecraft.getInstance().gui.screen() as? StorageMenu)?.guard(it) }
         Stock.changed.listen {
-            when (val screen = Minecraft.getInstance().gui.screen()) {
-                is StorageMenu -> screen.changed()
-                is StorageScreen -> screen.changed()
-            }
+            (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.changed()
         }
         Incoming.key.listen { if (key.isNotEmpty() && it == key && Boards.place.inSkyBlock) open("") }
         command("find", "all that you own on one screen, and where the words behind it are") { words ->

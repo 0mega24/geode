@@ -50,9 +50,16 @@ public interface Ports {
     default void stop(Map<String, Object> carry) {}
     default @Nullable Object rei() { return null; }
 
-    /** Draws a part of REI our way; false leaves it to REI. [tint] is 0 for none. */
-    default boolean listDraws(GuiGraphicsExtractor graphics, ListPart part, int x, int y, int width, int height, boolean isLit, int tint) { return false; }
-    default int listColor(int color) { return color; }
+    /** Whether REI looks like Geode; then these things of the list are ours. */
+    default boolean listIsOurs() { return false; }
+    /** Draws a part of REI our way; false leaves it to REI. */
+    default boolean listDraws(GuiGraphicsExtractor graphics, ListPart part, int x, int y, int width, int height, boolean isLit) { return false; }
+    /** The ground of an item in an open group; [joins] has a bit for each side where the group goes on: left, right, up, down. */
+    default void listGroup(GuiGraphicsExtractor graphics, int x, int y, int size, int joins) {}
+    default void listArrow(GuiGraphicsExtractor graphics, int x, int y, int size, boolean isNext, boolean isLit) {}
+    default int listTextColor() { return -1; }
+    /** So much at the bottom of the screen is not for the list. */
+    default int listBottom() { return 0; }
 
     default long itemKey(ItemStack stack) { return 0; }
 

@@ -21,15 +21,18 @@ import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.window
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
@@ -39,7 +42,10 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 
-/** Your loadouts where the crafting grid was, and your buttons in a strip of their own below the slots. */
+/** A menu that you open from the inventory. [tree] is the slot in it that you want, on which the mouse then stands. */
+private class Jump(val name: String, val command: String, val picture: String = command, val tree: Int? = null)
+
+/** Jumps or loadouts where the crafting grid was, and your buttons in a strip of their own below the slots. */
 class Extras(style: Style) {
     /** A button with a picture. [x] and [y] count from the corner of the slots of the game. */
     class Link(
@@ -47,7 +53,8 @@ class Extras(style: Style) {
         val stack: ItemStack,
         val x: Int,
         val y: Int,
-        val isWorn: Boolean,
+        val isWorn: Boolean = false,
+        val high: Int = 16,
         val run: () -> Unit,
     ) {
         val picture = ItemPicture()
@@ -55,7 +62,15 @@ class Extras(style: Style) {
     }
 
     private val free = Minecraft.getInstance().window.guiScaledHeight - Bag.SLOTS - Bag.HEAD - 2 * Hud.STRIP_HEIGHT
-    private val buttons = if (style.hasQuick()) pairs(style.buttons()) else emptyList()
+    private val hasSide = style.hasQuick() && !style.hasCraft()
+    private val jumps = if (hasSide && style.beside() == "jumps") jumps(style.jumps()) else emptyList()
+
+    // What stands at the right already is not here a second time.
+    private val buttons = if (!style.hasQuick()) {
+        emptyList()
+    } else {
+        pairs(style.buttons()).filter { (_, command) -> jumps.none { it.tree == null && it.command == command } }
+    }
     private val hasNames = style.hasNames()
     private val perLine = if (hasNames) NAMED else LINE
     private val lines = buttons.chunked(perLine).take((free - STRIP + 18) / 18)
@@ -66,14 +81,14 @@ class Extras(style: Style) {
         if (hasNames) {
             return@flatMapIndexed all.mapIndexed { i, (name, command) ->
                 val x = 7 + i * (NAMED_WIDTH + 1)
-                Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
+                Link(name, Icons.of(command), x, TOP + 4 + line * 18) { Chats.send(command) }
             }
         }
         // A few stand further apart, so the strip is always full.
         val step = if (all.size == LINE) 18f else 144f / maxOf(1, all.size - 1)
         all.mapIndexed { i, (name, command) ->
             val x = 8 + if (all.size > LINE / 2) (i * step).toInt() else i * 20
-            Link(name, Icons.of(command), x, TOP + 4 + line * 18, false) { Chats.send(command) }
+            Link(name, Icons.of(command), x, TOP + 4 + line * 18) { Chats.send(command) }
         }
     }
     val hasStrip = lines.isNotEmpty()
@@ -83,7 +98,27 @@ class Extras(style: Style) {
     /** With the strip, also while it is folded, so the slots do not jump when you fold it. */
     val room = Bag.SLOTS + if (hasStrip) TOP - Bag.SLOTS + whole else 0
     val height = Bag.SLOTS + if (strip == 0) 0 else TOP - Bag.SLOTS + strip
-    val sets = if (style.hasCraft() || !style.hasQuick() || !style.hasQuickSets()) emptyList() else sets(style)
+    val beside = when {
+        jumps.isNotEmpty() -> links(style)
+        hasSide && style.beside() == "loadouts" -> sets(style)
+        else -> emptyList()
+    }
+
+    /** The jumps in your order. More than four are lines of small text, as high as the player beside them. */
+    private fun jumps(names: String) = names
+        .split(',')
+        .mapNotNull { name -> JUMPS.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } }
+        .distinct()
+
+    private fun links(style: Style): List<Link> {
+        val isSmall = jumps.size > SETS
+        return jumps.mapIndexed { i, jump ->
+            val y = if (isSmall) 7 + PAD + i * LOW else 7 + i * PITCH
+            Link(jump.name, Icons.of(jump.picture), Bag.FREE, y, high = if (isSmall) LOW else PITCH - 1) {
+                if (Chats.send(jump.command) && jump.tree != null) style.outfits.wanted = -jump.tree
+            }
+        }
+    }
 
     private fun sets(style: Style): List<Link> {
         val all = style.outfits.cards
@@ -102,7 +137,7 @@ class Extras(style: Style) {
     }
 
     private fun set(name: String, stack: ItemStack, line: Int, isWorn: Boolean, run: () -> Unit) =
-        Link(name, stack, Bag.FREE, 7 + line * 18, isWorn, run)
+        Link(name, stack, Bag.FREE, 7 + line * PITCH, isWorn, PITCH - 1, run)
 
     companion object {
         const val TOP = Bag.SLOTS + 4
@@ -114,6 +149,28 @@ class Extras(style: Style) {
         private const val NAMED = 3
         private const val NAMED_WIDTH = 53
         private const val OPEN = "/loadout"
+
+        /** From one line at the right to the next. */
+        private const val PITCH = 18
+        const val LOW = 8
+
+        /** Above the first and below the last small line. Eight of them and this are as high as the player. */
+        const val PAD = 4
+
+        // Each was seen to open its menu in a recording. The trees have no command of their own there.
+        private val JUMPS = listOf(
+            Jump("Stats", "/stats"),
+            Jump("Pets", "/pets"),
+            Jump("Wardrobe", "/wd", "/wardrobe"),
+            Jump("Equipment", "/equipment"),
+            Jump("HotM loadout", OPEN, "/hotm", Loadouts.HOTM),
+            Jump("HotF loadout", OPEN, "/hotf", Loadouts.HOTF),
+            Jump("Loadouts", OPEN),
+            Jump("Storage", "/storage"),
+        )
+
+        /** All of them, as the setting has them. */
+        val ALL = JUMPS.joinToString { it.name }
     }
 }
 
@@ -235,23 +292,23 @@ class Bag(
     }
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
+        graphics.around(HOLE, leftPos, top) { extractTransparentBackground(graphics) }
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             if (!isLight) canvas.at(leftPos.toFloat(), topPos.toFloat()) { canvas.head() }
             canvas.at(leftPos.toFloat(), top.toFloat()) {
                 if (isLight) canvas.vanilla() else canvas.dark()
                 canvas.equipment()
-                canvas.sets()
+                canvas.beside()
                 canvas.strip()
                 column?.let { canvas.stats(it) }
             }
             InventoryScreen.extractEntityInInventoryFollowsMouse(
                 graphics,
-                leftPos + 26,
-                top + 8,
-                leftPos + 75,
-                top + 78,
+                leftPos + HOLE.left(),
+                top + HOLE.top(),
+                leftPos + HOLE.right(),
+                top + HOLE.bottom(),
                 30,
                 0.0625f,
                 mouseX.toFloat(),
@@ -278,7 +335,7 @@ class Bag(
     )
 
     private fun Canvas.vanilla() {
-        picture(0, 0, 0, 0, 176, SLOTS)
+        graphics.around(HOLE) { picture(0, 0, 0, 0, 176, SLOTS) }
         column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Parts.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
         if (hasGrid) return
@@ -287,13 +344,13 @@ class Bag(
     }
 
     private fun Canvas.head() {
-        back(imageWidth, HEAD + SLOTS)
+        graphics.around(HOLE, y = HEAD) { back(imageWidth, HEAD + SLOTS) }
         headline.draw(this, 8, 7)
         if (column != null) fill(SIDE - 6, HEAD + 7, 1, SLOTS - 14, Theme.cardEdge)
     }
 
     private fun Canvas.dark() {
-        at(25f, 7f) { tile(51, 72, CLEAR, Theme.cardEdge, cut = 1) }
+        window(HOLE)
         // What you hold in a fight stands out from what you only carry.
         at(5f, HOTBAR - 3f) { tile(166, 22, Theme.selected, Theme.cardEdge) }
         for (slot in menu.slots) if (slot.x >= 0 && slot.y - head != HOTBAR) cell(slot.x, slot.y - head)
@@ -353,22 +410,38 @@ class Bag(
         }
     }
 
-    private fun Canvas.sets() {
-        for (set in extras.sets) {
-            val isOver = over(leftPos + set.x, top + set.y, FREE_WIDTH, 17)
-            at(set.x.toFloat(), set.y.toFloat()) {
-                // The letters are light, so they need something dark behind them.
-                if (isLight) fill(1, 1, FREE_WIDTH - 2, 15, Theme.panel or BLACK)
-                row(FREE_WIDTH, 17, isOver, State.CHOSEN.takeIf { set.isWorn })
-                at(2f, 2.5f, 0.75f) { set.picture.draw(graphics, set.stack, 0, 0) }
-                fitted(set.name, 17, 5, FREE_WIDTH - 19, if (isOver || set.isWorn) Theme.text else Theme.quiet)
+    private fun Canvas.beside() {
+        val isSmall = extras.beside.firstOrNull()?.high == Extras.LOW
+        if (isSmall) {
+            val high = extras.beside.size * Extras.LOW + 2 * Extras.PAD
+            at(FREE.toFloat(), 7f) {
+                if (isLight) fill(1, 1, FREE_WIDTH - 2, high - 2, Theme.panel or BLACK)
+                row(FREE_WIDTH, high, false)
             }
-            // The name says it all, unless there was no room for it.
-            if (isOver && font.width(set.name) > FREE_WIDTH - 19) {
-                graphics.setTooltipForNextFrame(font, set.title, mouseX, mouseY)
-            }
-            spot(leftPos + set.x, top + set.y, FREE_WIDTH, 17, set.run)
         }
+        for (link in extras.beside) {
+            val isOver = over(leftPos + link.x, top + link.y, FREE_WIDTH, link.high)
+            at(link.x.toFloat(), link.y.toFloat()) { if (isSmall) low(link, isOver) else line(link, isOver) }
+            // The name says it all, unless there was no room for it.
+            if (isOver && !isSmall && font.width(link.name) > FREE_WIDTH - 19) {
+                graphics.setTooltipForNextFrame(font, link.title, mouseX, mouseY)
+            }
+            spot(leftPos + link.x, top + link.y, FREE_WIDTH, link.high, link.run)
+        }
+    }
+
+    private fun Canvas.line(link: Extras.Link, isOver: Boolean) {
+        // The letters are light, so they need something dark behind them.
+        if (isLight) fill(1, 1, FREE_WIDTH - 2, 15, Theme.panel or BLACK)
+        row(FREE_WIDTH, link.high, isOver, State.CHOSEN.takeIf { link.isWorn })
+        at(2f, 2.5f, 0.75f) { link.picture.draw(graphics, link.stack, 0, 0) }
+        fitted(link.name, 17, 5, FREE_WIDTH - 19, if (isOver || link.isWorn) Theme.text else Theme.quiet)
+    }
+
+    private fun Canvas.low(link: Extras.Link, isOver: Boolean) {
+        if (isOver) spot(1, 0, FREE_WIDTH - 2, link.high, Theme.selected)
+        at(3f, 0f, 0.5f) { link.picture.draw(graphics, link.stack, 0, 0) }
+        small(link.name, 14, 1, FREE_WIDTH - 16, if (isOver) Theme.text else Theme.quiet)
     }
 
     private fun Canvas.strip() {
@@ -414,6 +487,9 @@ class Bag(
         /** The headline above them. */
         const val HEAD = 14
 
+        /** Where you stand, from the corner of the slots. */
+        private val HOLE = ScreenRectangle(26, 8, 49, 70)
+
         /** The room where the crafting grid was. */
         const val FREE = 98
         const val FREE_WIDTH = 72
@@ -425,7 +501,6 @@ class Bag(
         private const val AWAY = -1000
         private const val EQUIPMENT = 77
         private const val OFF_HAND = 45
-        private const val CLEAR = 0
         private const val BLACK = 0xFF000000.toInt()
         private const val LIGHT = 0x80FFFFFF.toInt()
         private const val LABEL = 0xFF404040.toInt()

@@ -21,7 +21,7 @@ abstract class FieldMixin {
     @Inject(method = "renderBorder", at = @At("HEAD"), cancellable = true)
     private void geode$draw(GuiGraphics graphics, CallbackInfo info) {
         Rectangle at = getBounds();
-        if (hasBorder() && Boot.ports.listDraws(graphics, ListPart.FIELD, at.x, at.y, at.width, at.height, focused, 0)) {
+        if (hasBorder() && Boot.ports.listDraws(graphics, ListPart.FIELD, at.x, at.y, at.width, at.height, focused)) {
             info.cancel();
         }
     }

@@ -3,18 +3,44 @@ package dev.omega24.geode.module.storage
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dev.omega24.geode.game.ProfileFile
+import dev.omega24.geode.game.Shelf
+
+/** What is on the board: all pages of one [kind], or a [layout] of yours. Without both it is everything. */
+data class Tab(val kind: Shelf.Kind? = null, val layout: String? = null) {
+    /** The tab for a page of [opened] that you open now. [isIn] tells whether your layout has that page. */
+    fun after(opened: Shelf.Kind, isIn: Boolean) = when {
+        layout != null && isIn -> this
+        layout == null && (kind == null || kind == opened) -> this
+        else -> Tab(opened)
+    }
+}
 
 /** Pages that you want to see together, under a name and in your order. */
 object Layouts {
     private const val CHOSEN = "chosen"
     private const val ALL = "layouts"
+    private const val TAB = "tab"
+    private const val EVERYTHING = "ALL"
     private val file = ProfileFile("layouts.json")
     private val all get() = file.json.getAsJsonObject(ALL) ?: JsonObject()
 
     val names get() = all.keySet().toList()
 
-    /** Null while all pages are shown. */
-    var chosen: String?
+    /** The tab that you used last. The one with everything is only there with [hasAll]. */
+    fun tab(hasAll: Boolean): Tab {
+        chosen?.let { return Tab(layout = it) }
+        val name = file.json[TAB]?.asString
+        if (name == EVERYTHING && hasAll) return Tab()
+        return Tab(Shelf.Kind.entries.firstOrNull { it.name == name } ?: Shelf.Kind.ENDER)
+    }
+
+    fun open(tab: Tab) {
+        chosen = tab.layout
+        if (tab.layout == null) file.change { addProperty(TAB, tab.kind?.name ?: EVERYTHING) }
+    }
+
+    /** Null while no layout of yours is shown. */
+    private var chosen: String?
         get() = file.json[CHOSEN]?.asString?.takeIf { all.has(it) }
         set(value) = file.change { if (value == null) remove(CHOSEN) else addProperty(CHOSEN, value) }
 

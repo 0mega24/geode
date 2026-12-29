@@ -18,6 +18,6 @@ abstract class PanelMixin {
             float alpha, float red, float green, float blue, CallbackInfo info) {
         // REI draws a light one and a dark one over it; ours is one.
         int wide = isDark ? 0 : width;
-        if (Boot.ports.listDraws(graphics, ListPart.PANEL, x, y, wide, isDark ? 0 : height, false, 0)) info.cancel();
+        if (Boot.ports.listDraws(graphics, ListPart.PANEL, x, y, wide, isDark ? 0 : height, false)) info.cancel();
     }
 }

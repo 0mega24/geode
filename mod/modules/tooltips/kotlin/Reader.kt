@@ -151,22 +151,74 @@ object Reader {
         bottom(text)?.let { return it to 1 }
         val tiers = if (isTop) left.takeWhile { it.startsWith("§8") } else emptyList()
         return when {
-            tiers.isNotEmpty() && tiers.none { plain(it).last() in ENDS } -> Section.TIER to tiers.size
-            isStat(head) || GEAR_SCORE.containsMatchIn(text) -> Section.STATS to 1
-            GEMS.containsMatchIn(text) -> Section.GEMS to 1
-            before == Section.STATS && METER.matches(text) -> Section.STATS to 1
-            enchants.names(head, isFirst = true) != null -> Section.ENCHANTS to rest()
-            PART.matches(text) || HELD.containsMatchIn(text) -> Section.PART to rest()
-            HELP.matches(text) -> Section.HELP to rest()
-            ABILITY.matches(text) || (isPet && head.startsWith("§6")) -> Section.ABILITY to rest()
-            SET.containsMatchIn(text) || REFORGE_BONUS.matches(text) -> Section.BONUS to rest()
-            LEVEL.containsMatchIn(text) -> Section.METER to rest()
-            NEEDS.containsMatchIn(text) -> Section.NEEDS to sentence(left)
-            ACTION.containsMatchIn(text) || NOTICE.containsMatchIn(text) -> Section.ACTION to sentence(left)
-            GOES_ON.containsMatchIn(text) -> Section.METER to rest()
-            METER.matches(text) -> Section.METER to 1
-            BUILT_IN.containsMatchIn(text) || EFFECT.containsMatchIn(text) -> Section.BUILT_IN to rest()
-            else -> text(left)
+            tiers.isNotEmpty() && tiers.none { plain(it).last() in ENDS } -> {
+                Section.TIER to tiers.size
+            }
+
+            isStat(head) || GEAR_SCORE.containsMatchIn(text) -> {
+                Section.STATS to 1
+            }
+
+            GEMS.containsMatchIn(text) -> {
+                Section.GEMS to 1
+            }
+
+            before == Section.STATS && METER.matches(text) -> {
+                Section.STATS to 1
+            }
+
+            enchants.names(head, isFirst = true) != null -> {
+                Section.ENCHANTS to rest()
+            }
+
+            PART.matches(text) -> {
+                Section.PART to
+                    minOf(rest(), 1 + left.drop(1).takeWhile { !PART.matches(plain(it)) }.size)
+            }
+
+            HELD.containsMatchIn(text) -> {
+                Section.PART to rest()
+            }
+
+            HELP.matches(text) -> {
+                Section.HELP to rest()
+            }
+
+            ABILITY.matches(text) || (isPet && head.startsWith("§6")) -> {
+                Section.ABILITY to rest()
+            }
+
+            SET.containsMatchIn(text) || REFORGE_BONUS.matches(text) -> {
+                Section.BONUS to rest()
+            }
+
+            LEVEL.containsMatchIn(text) -> {
+                Section.METER to rest()
+            }
+
+            NEEDS.containsMatchIn(text) -> {
+                Section.NEEDS to sentence(left)
+            }
+
+            ACTION.containsMatchIn(text) || NOTICE.containsMatchIn(text) -> {
+                Section.ACTION to sentence(left)
+            }
+
+            GOES_ON.containsMatchIn(text) -> {
+                Section.METER to rest()
+            }
+
+            METER.matches(text) -> {
+                Section.METER to 1
+            }
+
+            BUILT_IN.containsMatchIn(text) || EFFECT.containsMatchIn(text) -> {
+                Section.BUILT_IN to rest()
+            }
+
+            else -> {
+                text(left)
+            }
         }
     }
 

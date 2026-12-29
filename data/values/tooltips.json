@@ -30,7 +30,7 @@
     "yes": ["Held Item: Bejeweled Collar"]
   },
   "ability": {
-    "match": "^Ability: (.+?)(?: +((?:[A-Z]{4,} )*(?:CLICK|SNEAK)))?$",
+    "match": "^Ability: (.+?)(?: +((?:(?:SNEAK|HOLD|SHIFT|DOUBLE|LEFT|RIGHT) )*(?:CLICK|SNEAK)))?$",
     "yes": ["Ability: Pickobulus RIGHT CLICK", "Ability: Kinetic", "Ability: Color Swapper LEFT CLICK"]
   },
   "plain_click": {

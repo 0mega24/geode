@@ -46,7 +46,8 @@ object View {
     val HIDDEN = setOf("brackets", "enchants", "click") + Section.entries.map { it.word }.filter { it.isNotEmpty() }
 
     /** A sign that only Hypixel's own font has, before the word that says the same. */
-    private val SIGN = Regex("""[\uE000-\uF8FF\u1805]((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
+    private val SIGN = Regex("""[\uE000-\uF8FF\u1805☯]((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
+    private val START = Regex("""^(?:§.|\s)+""")
     private val SPACES = Regex(""" ((?:§.)*) +""")
     private val GRANTS = Regex("""^((?:§.)*)Grants (?=(?:§.)*\+)""")
     private val AND = Regex(""", and((?:§.)*) (?=(?:§.)*\+)""")
@@ -197,6 +198,11 @@ object View {
             val last = out.lastOrNull()
             val stat = Signs.stat(cell.name.removePrefix("Bonus "))
             when {
+                // It counts nothing: it only gives.
+                last == null && stat != null && stat != cell.name -> {
+                    out += Line.Count("§7Bonus", listOf(Cell(stat, plus(cell.number))))
+                }
+
                 last is Line.Count && stat != null && COUNTER.matches(Reader.plain(line)) -> {
                     out[out.lastIndex] = Line.Count(last.text, last.gives + Cell(stat, plus(cell.number)))
                 }
@@ -331,7 +337,11 @@ object View {
         return out.map(::tidy)
     }
 
-    private fun tidy(text: String) = text.replace(SIGN, "$1").replace(SPACES, "$1 ").trim()
+    private fun tidy(text: String) = text
+        .replace(SIGN, "$1")
+        .replace(SPACES, "$1 ")
+        .replace(START) { it.value.filterNot(Char::isWhitespace) }
+        .trim()
 
     /** The same as plain lines, for all that reads a tooltip. */
     fun text(lines: List<Line>): List<String> = lines.flatMap { line ->

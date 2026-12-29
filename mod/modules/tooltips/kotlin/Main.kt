@@ -239,7 +239,7 @@ class Main : Module() {
             val frame = Frame(
                 look,
                 state.guiScale,
-                Rarity.of(read.stack)?.color,
+                (Rarity.of(read.stack) ?: installed.tier)?.color,
                 tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
                 { picture(installed.part(it)) },
                 { slots -> installed.gems(slots).map(::picture) },
@@ -263,7 +263,10 @@ class Main : Module() {
         }
         Menus.tooltip.listen { tip ->
             // Buttons of a menu are no items, and keep the look of the game.
-            if (tip.stack.hidden?.contains("id") != true) {
+            if (tip.stack.hidden
+                    ?.getStringOr("id", "")
+                    .isNullOrEmpty()
+            ) {
                 last = null
                 return@listen
             }
@@ -294,11 +297,11 @@ class Main : Module() {
                 read.others = others
                 read.card = read.make?.invoke(others)
             }
-            read.card?.let { show(graphics, it, x, y) } != null
+            read.card?.let { show(graphics, it, x, y, read.state) } != null
         }
     }
 
-    private fun show(graphics: GuiGraphicsExtractor, card: Card, mouseX: Int, mouseY: Int) {
+    private fun show(graphics: GuiGraphicsExtractor, card: Card, mouseX: Int, mouseY: Int, state: State?) {
         val window = Minecraft.getInstance().window
         val scale = window.guiScale
         val room = TallTooltip.room(window.guiScaledHeight)
@@ -311,7 +314,8 @@ class Main : Module() {
         val least = EDGE * scale
         val y = ((mouseY - BESIDE) * scale).coerceIn(least, maxOf(least, (room - EDGE) * scale - card.height))
         // The server sends an item again while you read; the slot stays.
-        val key = Menus.pointed ?: card.texts.firstOrNull()?.string
+        // With another key it is another text, which starts at its top.
+        val key = listOf(Menus.pointed ?: card.texts.firstOrNull()?.string, state?.hasAlt, state?.hasShift)
         val (at, most) = card.draw(graphics, x, y, key)
         TallTooltip.seen?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width))
     }

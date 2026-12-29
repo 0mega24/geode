@@ -232,7 +232,7 @@ class Card(
         at(x.toFloat(), y.toFloat(), size.toFloat()) { text(ink.now(), 0, 0) }
 
     private fun words(line: Line.Words, indent: Int) {
-        frame.given[line.text]?.let(::bar)?.let {
+        bar(frame.given[line.text] ?: Theme.paint(line.text))?.let {
             rows += it
             return
         }
@@ -460,7 +460,9 @@ class Card(
 
     private fun icons(cells: List<Cell>): Numbers {
         class One(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
-        val (known, others) = cells.partition { Signs.of(it.name) != null }
+        // Two kinds of wisdom have the same sign, so only their names tell them apart.
+        val signs = cells.groupingBy { Signs.of(it.name) }.eachCount()
+        val (known, others) = cells.partition { cell -> Signs.of(cell.name)?.let { signs[it] == 1 } == true }
         val all = known.map { One(Signs.of(it.name)!!, color(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val wide = (all.maxOfOrNull { font.width(it.number.text) } ?: 0) * unit + (SIGN + APART) * unit
         val count = (frame.widest / wide).coerceIn(1, minOf(MOST_ICONS, maxOf(all.size, 1)))
@@ -604,7 +606,9 @@ class Card(
     private fun Canvas.ground() {
         val (wide, high) = width / unit to height / unit
         val color = frame.rarity?.let(ARGB::opaque)
-        tile(wide, high, ground, color.takeIf { frame.look.rarity == "border" } ?: Theme.cardEdge)
+        // The edge of the theme is glass; what is below must not show through a tooltip.
+        val edge = ARGB.srgbLerp(ARGB.alpha(Theme.cardEdge) / 255f, ground, ARGB.opaque(Theme.cardEdge))
+        tile(wide, high, ground, color.takeIf { frame.look.rarity == "border" } ?: edge)
         if (color == null) return
         when (frame.look.rarity) {
             "gradient" -> {
@@ -687,7 +691,7 @@ class Card(
         const val SLOT = 11
 
         /** The game's white and gray: the part of a bar that is not there yet. */
-        val EMPTY = setOf(0xFFFFFF, 0xAAAAAA, 0x555555)
+        val EMPTY get() = setOf(0xFFFFFF, 0xAAAAAA, 0x555555, Theme.text and 0xFFFFFF, Theme.dark and 0xFFFFFF)
         const val ITEM = 18
         const val READS = 190
         const val FADE = 14

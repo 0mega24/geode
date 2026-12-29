@@ -136,6 +136,8 @@ class TooltipReaderTest {
         val axe = short("axe")
         assertTrue("Logs Cut: 200,000   +20 Sweep" in axe, "$axe")
         assertFalse(axe.any { "Current Bonus" in it }, "$axe")
+        val boots = short("farmer-boots")
+        assertTrue("Bonus   +66 Defense   +132 Speed" in boots, "$boots")
         // One that gives nothing stays alone.
         assertTrue("Kills: 778" in short("bow"), "${short("bow")}")
     }
@@ -149,6 +151,21 @@ class TooltipReaderTest {
         assertEquals(listOf("§9(+10)", "§d(+16)", "§2(+10)"), fortune.parts)
         val short = View.short(read("axe"), View.HIDDEN, enchants).filterIsInstance<Line.Numbers>().single()
         assertTrue(short.cells.all { it.parts.isEmpty() })
+    }
+
+    @Test
+    fun `parts below each other are one each, and a name in capitals is no click`() {
+        val rod = short("magma-rod")
+        for (part in listOf("Hook", "Line", "Sinker")) {
+            assertTrue(
+                rod.any { it.endsWith("$part NONE") },
+                "$part in $rod",
+            )
+        }
+        val sword = short("pooch-sword")
+        assertTrue(sword.any { it.startsWith("Ability: ME SMASH HEAD  200 mana") }, "$sword")
+        assertTrue(short("entangler-lasso").none { it.startsWith(" ") }, "${short("entangler-lasso")}")
+        assertTrue(sword.none { '☯' in it }, "$sword")
     }
 
     @Test

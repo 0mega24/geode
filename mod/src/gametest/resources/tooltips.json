@@ -2028,31 +2028,29 @@
       "donated_museum": 1
     }
   },
-  "bait-talisman": {
+  "coin-talisman": {
     "kind": "Accessories",
     "source": "recording",
-    "item": "minecraft:paper",
-    "name": "§aBait Talisman",
+    "item": "minecraft:player_head",
+    "name": "§fTalisman of Coins",
     "lore": [
-      "§7Accessory Power: §6+5",
+      "§8Amateur Game Stage",
       "",
-      "§7Grants a §a+2.5%§7 chance to not",
-      "§7consume §6Fishing Bait§7.",
+      "§7Accessory Power: §6+3",
       "",
-      "§eRight-click to view recipes!",
+      "§7Spawns §6Coins §7occasionally on §fPublic",
+      "§fIslands §7that you can pick up.",
       "",
-      "§8Works while in Accessory Bag!",
-      "§a§lUNCOMMON ACCESSORY",
+      "§f§lCOMMON ACCESSORY",
+      "§8§m                                  ",
+      "§7Upgraded using items purchased",
+      "§7from §fLiz§7 at the §7 §bTrade Center§7!",
       "",
-      "§8§m-----------------",
-      "§9Craftable: §b1x",
-      "§9Ingredients:",
-      "§772x Enchanted Raw Cod",
-      "",
-      "§eClick to craft!"
+      "§eLeft-click to remove!",
+      "§eRight-click to view recipes!"
     ],
     "data": {
-      "id": "BAIT_TALISMAN"
+      "id": "COIN_TALISMAN"
     }
   },
   "artifact-century": {

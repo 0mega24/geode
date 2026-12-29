@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonParser
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.module.tooltips.Installed
 import dev.omega24.geode.module.tooltips.Look
 import dev.omega24.geode.module.tooltips.Signs
@@ -71,5 +72,11 @@ class TooltipLookTest {
         assertEquals("TITANIUM_DRILL_ENGINE", installed.part("Engine"))
         assertNull(installed.part("Tank"))
         assertNull(installed.part("Held"))
+        val pet =
+            Installed(
+                CompoundTag().apply { putString("petInfo", """{"tier":"MYTHIC","heldItem":"BEJEWELED_COLLAR"}""") },
+            )
+        assertEquals(Rarity.MYTHIC, pet.tier)
+        assertEquals("BEJEWELED_COLLAR", pet.part("Held"))
     }
 }

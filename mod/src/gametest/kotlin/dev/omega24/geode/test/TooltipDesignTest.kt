@@ -113,7 +113,9 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             take("normal-list")
             context.runOnClient<RuntimeException> { Commands.run("tooltips layout reset") }
         }
+        if (key == "drill") speed(context, "SLOW normal", 5.0)
         context.input.holdAlt()
+        if (key == "drill") speed(context, "SLOW alt", 5.0)
         val most = take("alt").most
         val all = squeeze(lines.joinToString(""))
         val lore = item.stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()

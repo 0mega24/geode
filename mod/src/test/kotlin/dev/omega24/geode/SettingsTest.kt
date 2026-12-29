@@ -8,6 +8,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SettingsTest {
@@ -48,6 +49,20 @@ class SettingsTest {
         assertEquals("{\n  \"chat.lines\": 7\n}\n", file.readText())
         assertTrue(room.set("reset"))
         assertEquals(5, room.value)
+    }
+
+    @Test
+    fun `a broken value costs only itself when others change`() {
+        file.writeText("""{"hud.scale":"nonsense","menu.where":false}""")
+        val settings = Settings(file)
+        val scale = settings.add("hud.scale", "Scale", 100, Kind.Number(50..200))
+        val new = settings.all().apply { add("tooltips.where", remove("menu.where")) }
+        assertTrue(settings.replace(new))
+        assertEquals(new, settings.all())
+        assertEquals(100, scale.value)
+        // One that is new has to fit.
+        assertFalse(settings.replace(settings.all().apply { addProperty("hud.scale", "other nonsense") }))
+        assertEquals(new, settings.all())
     }
 
     @Test

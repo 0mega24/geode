@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
@@ -74,7 +75,9 @@ class Main : Module() {
     )
 
     override fun Scope.start() {
-        Look.carry(settings.all())?.let(settings::replace)
+        Look.carry(settings.all())?.let {
+            if (!settings.replace(it)) log.warn("The settings of the old tooltips do not fit and are not carried over")
+        }
         var last: Read? = null
         // The item under the mouse can be the same one before and after you change a setting.
         val again: (Any) -> Unit = { last = null }

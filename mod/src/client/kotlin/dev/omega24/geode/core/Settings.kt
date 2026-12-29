@@ -56,10 +56,11 @@ class Settings(private val file: Path) {
     /** All that differs from the default. */
     fun all(): JsonObject = values.deepCopy()
 
-    /** Takes [new] for all that is there. False when one value does not fit; nothing changes then. */
+    /** Takes [new] for all that is there. False when a value that is new does not fit; nothing changes then. */
     fun replace(new: JsonObject): Boolean {
         val isRight = new.entrySet().all { (key, value) ->
-            value.isJsonPrimitive && known[key].let { it == null || it.kind.parse(value.asString) != null }
+            value == values[key] ||
+                (value.isJsonPrimitive && known[key].let { it == null || it.kind.parse(value.asString) != null })
         }
         if (!isRight) return false
         values = new.deepCopy()

@@ -35,6 +35,7 @@ import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
+import net.minecraft.util.FormattedCharSequence
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
@@ -562,6 +563,7 @@ class TooltipRulesTest {
         choices: Choices = Choices(LOOK, if (view == "normal-list") LIST else Way()),
         hasBars: Boolean = true,
         columns: Int = 4,
+        others: List<FormattedCharSequence> = emptyList(),
     ): Seen {
         val hasShift = view == "shift" || view == "both"
         val advice = if (hasShift) writer.advice(given.item, choices) else emptyList()
@@ -594,7 +596,7 @@ class TooltipRulesTest {
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),
         )
-        return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure), advice)
+        return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure, others), advice)
     }
 
     /** All of one item that is not a card: there is no room for so many. */
@@ -831,6 +833,32 @@ class TooltipRulesTest {
         buttons(all, "buttons")
         System.getenv("GEODE_RULES")?.let { File("$it.buttons").writeText("${all.size}") }
         assertTrue(all.size > 1000)
+    }
+
+    /** Another mod writes what it wants, and no line of it may leave the card. */
+    @Test
+    fun `the lines of other mods are on the card, and break where it ends`() {
+        val long = "Obtained from a very long line that some other mod adds to the tooltip of each of your items"
+        val others = listOf("Another mod", long).map { Component.literal(it).withStyle { it.withBold(true) } }
+        val writer = Writer(enchants) { null }
+        for (screen in SCREENS) {
+            val layout =
+                see(fixture().first(), "alt", screen, writer, others = others.map { it.visualOrderText }).layout
+            val rows = layout.rows.flatMap { it.pieces }.filterIsInstance<Piece.Other>()
+            assertTrue(rows.all { it.width <= layout.inner }, "${rows.map { it.width }} of ${layout.inner}")
+            var isBold = true
+            val said = rows.joinToString(" ") { row ->
+                buildString {
+                    row.text.accept { _, style, letter ->
+                        isBold = isBold && style.isBold
+                        appendCodePoint(letter)
+                        true
+                    }
+                }.trim()
+            }
+            assertEquals("Another mod $long", said)
+            assertTrue(isBold)
+        }
     }
 
     /** One of many ways to set the options; a [seed] always has the same. */

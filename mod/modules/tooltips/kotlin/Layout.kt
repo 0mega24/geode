@@ -215,7 +215,7 @@ class Layout(
         }
         if (frame.look.sizes[Size.ENCHANTS] == Look.AUTO && isMany) names = small
         lay(nestle(lines))
-        for (text in others) {
+        for (text in others.flatMap(::broken)) {
             placed += Row((LINE + 1) * unit, null, listOf(Piece.Other(text, 0, unit, width(text) * unit)))
         }
         tops = rows.runningFold(0) { y, row -> y + row.height }
@@ -231,6 +231,13 @@ class Layout(
         val low = rows.zip(tops).maxOfOrNull { (row, top) -> top + row.low } ?: 0
         height = up(view + foot + 2 * pad - if (hasFoot || isTall) small else content - low)
         texts = rows.mapNotNull { it.text } + listOfNotNull(hint?.text)
+    }
+
+    /** Also a line of another mod breaks where the card ends. One that fits stays as it is. */
+    private fun broken(line: FormattedCharSequence) = if (width(line) * unit <= inner) {
+        listOf(line)
+    } else {
+        wrap(Ink("", Paint.text(line)), inner / unit).map { it.text.visualOrderText }
     }
 
     /** The tile is drawn in whole units. */

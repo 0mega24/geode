@@ -9,6 +9,7 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
+import net.minecraft.util.FormattedCharSequence
 import java.util.Optional
 import kotlin.math.pow
 
@@ -44,6 +45,26 @@ object Paint {
         }
         if (from < coded.length) out.append(Theme.paint(coded.substring(from)))
         return special(coded, out)
+    }
+
+    /** What another mod wrote, which only comes as single letters. */
+    fun text(given: FormattedCharSequence): Component {
+        val out = Component.empty()
+        val part = StringBuilder()
+        var style = Style.EMPTY
+
+        fun add() {
+            if (part.isNotEmpty()) out.append(Component.literal("$part").withStyle(style))
+            part.clear()
+        }
+        given.accept { _, new, letter ->
+            if (new != style) add()
+            style = new
+            part.appendCodePoint(letter)
+            true
+        }
+        add()
+        return out
     }
 
     /** Our signs get their font, and the code of a colour the colour that it names, as near as it can be read. */

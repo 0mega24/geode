@@ -568,6 +568,9 @@ class Main : Module() {
         /** What an item in a menu has, in pixels of the menus. */
         const val ITEM = 16
 
+        /** The longest line of a real item has 56 letters. */
+        const val LONGEST = 1000
+
         /** What stays free at the edges of the screen. */
         const val EDGES = 24
         const val EDGE = 4

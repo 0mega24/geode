@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code format full game pack words
+NOUNS := code files format full game pack publish scripts words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -38,7 +38,7 @@ $(NOUNS):
 
 .PHONY: help
 help: ## List the targets
-	@awk 'BEGIN {FS = ":.*##"} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z\/-]+:.*##/ {sub("/", " ", $$1); printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z\/-]+:.*##/ {sub("/", " ", $$1); printf "  make %-15s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ Build
 .PHONY: build modules run install live clean
@@ -67,7 +67,7 @@ clean: ## Remove build output
 	$(GRADLE) clean
 
 ##@ Quality
-.PHONY: fmt lint quick check/format check/words
+.PHONY: fmt lint quick check/format check/scripts check/words
 fmt: ## Format Kotlin and Nix files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
@@ -82,12 +82,15 @@ check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the wo
 	$(DEV) gitleaks git --no-banner --redact .
 	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
 
+check/scripts: ## Tests of the release script
+	$(DEV) python3 scripts/release_test.py --buffer
+
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
 
-quick: ## Format, spelling, secrets and workflow checks; no compile
+quick: ## Format, spelling, secrets, workflow and script checks; no compile
 	@# One shell for all of them: each start of the dev shell costs time.
-	$(DEV) $(MAKE) DEV= -j3 --output-sync=target check/format check/words
+	$(DEV) $(MAKE) DEV= -j3 --output-sync=target check/format check/scripts check/words
 
 ##@ Tests
 .PHONY: test test/game test/pack
@@ -134,6 +137,19 @@ sync: ## Download the pinned mods to the shared cache
 
 refresh: ## List every mod and config file in the packwiz index; run it before a commit under pack/
 	cd pack && $(DEV) packwiz refresh
+
+##@ Release
+# A tag on main runs both in .github/workflows/release.yml; TAG is its name there. Make never puts it in a shell line.
+.PHONY: release release/files release/publish
+release: release/$(or $(NOUN),files)
+
+release/files: ## Jar, pack and Geode.zip of the last commit in build/release; publishes nothing
+	$(DEV) python3 scripts/release.py check
+	$(MAKE) check/code
+	$(DEV) python3 scripts/release.py files
+
+release/publish: ## Put build/release online for all players; only the workflow runs this
+	python3 scripts/release.py publish
 
 ##@ Aggregate
 .PHONY: check check/code check/full fix

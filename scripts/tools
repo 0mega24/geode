@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The tools of `make quick` without Nix, for CI. The dev shell has them too, and both must be the same version.
-# usage: scripts/tools fetch DIR | scripts/tools check
+# usage: scripts/tools fetch DIR | scripts/tools check | scripts/tools packwiz DIR
 set -euo pipefail
 
 gh=https://github.com
@@ -34,6 +34,10 @@ case ${1-} in
       jobs+=($!)
     done < <(grep . <<<"$tools")
     for job in "${jobs[@]}"; do wait "$job"; done
+    ;;
+  packwiz)
+    # Only a release needs it. It has no builds to download; this is the commit that flake.lock has, and Go checks its sum.
+    GOBIN=$(realpath -m "$2") go install github.com/packwiz/packwiz@170b22d785959dda5876b54b7f16e1b807a57fb6
     ;;
   check)
     while read -r name version _; do

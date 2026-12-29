@@ -5,7 +5,6 @@ import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.util.Util
 import kotlin.math.roundToInt
 
 /**
@@ -19,7 +18,10 @@ object TallTooltip {
     private val isOn get() = isOwned && Boards.place.inSkyBlock
     private var offset = 0
     private var height = 0
-    private var tallUntil = 0L
+
+    /** Whether the wheel can move one in this frame, and whether there was one in the last whole frame. */
+    private var isTall = false
+    private var wasTall = false
 
     /** Tests hear here where a tooltip starts and ends, and how much room there is, all in its own pixels. */
     var seen: ((top: Int, bottom: Int, room: Int) -> Unit)? = null
@@ -34,7 +36,8 @@ object TallTooltip {
     internal fun start() =
         Relay.of(ScreenEvents.AFTER_INIT).register { _, _, _, _ ->
             offset = 0
-            tallUntil = 0
+            isTall = false
+            wasTall = false
         }
 
     /** The strip stays free. */
@@ -63,13 +66,19 @@ object TallTooltip {
         if (height != this.height) offset = 0
         this.height = height
         offset = offset.coerceIn(room - height - 2 * EDGE, 0)
-        tallUntil = Util.getMillis() + STILL_THERE_MS
+        isTall = true
         return EDGE + offset
+    }
+
+    /** Called once a frame: nobody says that a tooltip is gone. */
+    fun frame() {
+        wasTall = isTall
+        isTall = false
     }
 
     /** Returns true when the wheel belongs to the tooltip, also at its end: the menu below must not move then. */
     fun wheel(by: Double): Boolean {
-        if (Util.getMillis() > tallUntil) return false
+        if (!wasTall) return false
         offset += (
             by * Minecraft
                 .getInstance()
@@ -82,7 +91,4 @@ object TallTooltip {
 
     private const val STEP = 20
     private const val EDGE = 6
-
-    /** Nobody says that a tooltip is gone. This is longer than a slow frame, and too short to notice. */
-    private const val STILL_THERE_MS = 250
 }

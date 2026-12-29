@@ -246,6 +246,7 @@ class Kit : Ports {
 
     override fun hudLast(graphics: GuiGraphicsExtractor) {
         Hud.drawLast(graphics)
+        TallTooltip.frame()
         Perf.frame(Minecraft.getInstance())
     }
 

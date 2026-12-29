@@ -27,6 +27,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.name
+import kotlin.math.abs
 
 class PickedToolsTest : PickedTooltips("Tools", "Fishing", "Hunting")
 
@@ -172,11 +173,14 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.waitTicks(3)
         val other = context.takeScreenshot("without")
         val without = ImageIO.read(other.toFile())
-        val columns =
-            (0 until with.width).filter { x ->
-                (0 until with.height).any { with.getRGB(x, it) != without.getRGB(x, it) }
-            }
-        val rows = (0 until with.height).filter { y -> columns.any { with.getRGB(it, y) != without.getRGB(it, y) } }
+
+        // The sky behind the menu gets a little darker between the two.
+        fun isGone(x: Int, y: Int): Boolean {
+            val (a, b) = with.getRGB(x, y) to without.getRGB(x, y)
+            return (0..16 step 8).any { abs((a shr it and 0xFF) - (b shr it and 0xFF)) > 12 }
+        }
+        val columns = (0 until with.width).filter { x -> (0 until with.height).any { isGone(x, it) } }
+        val rows = (0 until with.height).filter { y -> columns.any { isGone(it, y) } }
         val out =
             with
                 .getSubimage(

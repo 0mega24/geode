@@ -7,6 +7,8 @@ import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
+import dev.omega24.geode.game.Gain
+import dev.omega24.geode.game.Gains
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
@@ -253,18 +255,18 @@ class EditorTest : FabricClientGameTest {
         fake.level(34, 0.6f)
         fake.boss(Component.literal("§fObjective: §eTalk to Gulliver"))
         fake.give(8, FakeSkyBlock.item(Items.ARROW, "ARROW", "§fArrow", "§7Remaining: 120"))
-        context.runOnClient<RuntimeException> {
-            val now = System.currentTimeMillis()
-            Session.coins.add("Coins", 30_000.0, now)
-            Session.coins.add("Coins", 0.0, now + 50_000)
-        }
         context.setScreen { HudEditor(null) }
-        var gems = 1
         // What comes and goes is there again for each part.
         val feed = {
-            fake.give(9, ItemStack(Items.EMERALD, gems++))
             fake.actionBar(FULL_BAR)
             context.runOnClient<RuntimeException> {
+                // Nothing that comes into the inventory counts while a screen is open.
+                Gains.changed.send(Gain("§fTest Stone", 1, Gain.Source.INVENTORY))
+                // Rates need some time before they say anything.
+                if (Session.items.busy < 30_000) {
+                    Session.items.add("§fTest Stone", 0.0, System.currentTimeMillis() + 50_000)
+                    Session.changed.send(Unit)
+                }
                 Alerts.raise("§eA big one", Weight.BIG)
                 Alerts.raise("§eA small one", Weight.SMALL)
             }
@@ -315,6 +317,7 @@ class EditorTest : FabricClientGameTest {
         buttons(context, scale, feed)
         context.setScreen { null }
         fake.noBoss()
+        context.runOnClient<RuntimeException> { Session.clear() }
         listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby").forEach(::run)
     }
 

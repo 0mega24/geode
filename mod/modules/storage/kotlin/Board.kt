@@ -359,7 +359,7 @@ class Board(
         seen.forEach { if (isArranging) handle(it) else hover(it) }
         own()
         if (view.showsIdeas()) ideas()
-        dragged?.let { text(it.name, mouseX + 8, mouseY - 4, Theme.title) }
+        dragged?.let { graphics.setTooltipForNextFrame(font, Component.literal(it.name), mouseX, mouseY) }
         // Without the HUD there is nobody else to draw it.
         if (!Boards.place.inSkyBlock) bar()
         if (Util.getMillis() < saysUntil) {
@@ -398,7 +398,7 @@ class Board(
             else -> "%,d in %d places".format(places.sumOf { it.count }, places.size)
         }
         val width = font.width(total)
-        textRight(total, fieldX + FIELD - 5, line + 5, if (sum == null) Theme.quiet else Theme.green)
+        textRight(total, fieldX + FIELD - 5, line + 5, if (total.startsWith("=")) Theme.green else Theme.quiet)
         box.width = FIELD - 10 - if (width == 0) 0 else width + 6
         box.setHint(Component.literal(if (width == 0) HINT else ""))
         box.extractRenderState(graphics, mouseX, mouseY, 0f)

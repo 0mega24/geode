@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -91,6 +92,14 @@ class StorageTest : FabricClientGameTest {
             context.setScreen { null }
 
             layout(context, fake)
+
+            narrow(context, fake)
+
+            ideas(context, fake)
+
+            world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 25")
+            world.server.runCommand("execute at @p run setblock ~ ~ ~2 minecraft:chest")
+            chest(context, fake)
 
             usual(context, fake)
 
@@ -232,6 +241,60 @@ class StorageTest : FabricClientGameTest {
         val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
         check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
         context.press("All")
+        context.setScreen { null }
+    }
+
+    /** The smallest window at scale 6, where tabs and buttons need a line of their own. */
+    private fun narrow(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.input.resizeWindow(1920, 1440)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        context.at(1, 100)
+        context.shot("storage-narrow")
+        val words = context.words().map { it.first }
+        check(words.filter { HEAD.matches(it) }.distinct().size == PAGES) { "not all pages are in sight: $words" }
+        check("Mining" in words && USUAL in words) { "a button is missing: $words" }
+        context.setScreen { null }
+        context.input.resizeWindow(2576, 1440)
+    }
+
+    /** Sort ideas are there only when you ask for them. */
+    private fun ideas(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        check(context.words().none { it.first == "Sort ideas" }) { "sort ideas are there without being asked for" }
+        context.runOnClient<RuntimeException> { Commands.run("storage ideas on") }
+        context.setScreen { null }
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        val (x, y) = context.find("Sort ideas")
+        context.at(x, y + 16)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        context.shot("storage-ideas")
+        context.runOnClient<RuntimeException> { Commands.run("storage ideas off") }
+        context.setScreen { null }
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+    }
+
+    /** A chest that the search found is marked, and the server hears that its menu is closed. */
+    private fun chest(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.fillChest(gem("ruby", "§9", 33))
+        context.waitTicks(5)
+        context.input.pressKey { it.keyUse }
+        waitFor(context) { Stock.shelves.any { it.at != null } }
+        context.setScreen { null }
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("find ruby") }
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        context.shot("storage-chest")
+        context.press("Chest 33")
+        waitFor(context) { Waypoints.goal?.name == "Chest" }
+        check(context.on { it.player!!.containerMenu === it.player!!.inventoryMenu }) { "the menu is still open" }
+        context.runOnClient<RuntimeException> { Commands.run("find") }
         context.setScreen { null }
     }
 

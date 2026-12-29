@@ -87,14 +87,16 @@ object Signs {
         GLYPHS[word.singleOrNull()] ?: word.takeIf { it in ICONS || it in GLYPHS.values || KIND.containsMatchIn(it) }
 
     /** The sign in a gem slot says which stat its gem gives, or which kinds of gems it takes. */
-    fun slot(sign: Char) = SLOTS[sign] ?: GLYPHS[sign]?.let(ICONS::get)
+    fun slot(sign: Char) = SLOTS[sign] ?: of(sign)
+
+    private fun of(glyph: Char) = if (glyph == '☯') YIN else GLYPHS[glyph]?.let(::of)
 
     /** The gem whose slot has this sign; null for a slot that takes several. */
     fun gem(sign: Char) = GEMS[GLYPHS[sign]]
 
     /** Our own sign for one of Hypixel's in a text: a letter that is only room, over which [icon] is drawn. */
     fun inline(glyph: Char): Char? =
-        INLINE.indexOf(if (glyph == '☯') YIN else GLYPHS[glyph]?.let(ICONS::get)).takeIf { it >= 0 }?.let { FIRST + it }
+        INLINE.indexOf(of(glyph)).takeIf { it >= 0 }?.let { FIRST + it }
 
     /** The same for the name of a stat. */
     fun letter(stat: String): Char? = INLINE.indexOf(of(stat)).takeIf { it >= 0 }?.let { FIRST + it }
@@ -159,6 +161,11 @@ object Signs {
         '\uE053' to "Mining Fortune",
         '\uE054' to "Foraging Fortune",
         '\uE05B' to "Hunting Fortune",
+        // Those of the boosters.
+        '⎋' to "Foraging Fortune",
+        '⸙' to "Foraging Wisdom",
+        'ꕮ' to "Sweep",
+        '४' to "Damage",
     )
     private val GEMS = mapOf(
         "Intelligence" to "SAPPHIRE",

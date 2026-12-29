@@ -49,12 +49,18 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val past = if (choices.petLevel && isPet && rarity != null) past(item, rarity) else null
         val colors = dye(item).takeIf { choices.dyeColors }
         val gem = if (choices.gemStats) gem(item) else null
-        val ours = own + listOfNotNull(gem?.let { Block(Section.METER, listOf(it)) })
+        val gives = if (choices.gemStats) Boosters.gives(item.id) else emptyList()
+        val ours = own + listOfNotNull(
+            gem?.let { Block(Section.METER, listOf(it)) },
+            gives.ifEmpty { null }?.let { Block(Section.STATS, it) },
+        )
+        val type = type(item.lines.map(Reader::plain))
 
         fun all(isWhole: Boolean) = place(blocks, ours).map { block ->
             when {
                 past != null -> level(block, past, isWhole)
                 colors != null && block.section == Section.NAME -> dyed(block)
+                block.section == Section.BOOSTERS && !isWhole -> boosters(block, item, type)
                 else -> block
             }
         }
@@ -76,6 +82,9 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         )
     }
 
+    private fun boosters(block: Block, item: Item, type: String?) =
+        Block(block.section, listOf("§7Boosters") + Boosters.numbers(block.lines[0], item.lines, type), block.isApart)
+
     private fun away(item: Item, choices: Choices) = choices.hidden
         // A book is about what its enchant does.
         .minus(if (item.id == "ENCHANTED_BOOK") setOf("enchants") else emptySet())
@@ -85,7 +94,8 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     /** What you could still put on it. */
     fun advice(item: Item, choices: Choices): List<Block> {
         val lore = item.lines.drop(1).map(Reader::plain)
-        val type = type(lore)?.takeIf { item.enchants.isNotEmpty() && choices.missing }
+        val kind = type(lore)?.takeIf { choices.missing }
+        val type = kind?.takeIf { item.enchants.isNotEmpty() }
         val growing = if (choices.growing) {
             enchants.growing(item.enchants) { key -> item.data.getInt(key).orElse(null) }
         } else {
@@ -98,7 +108,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             growing,
             type?.let { list("§cMissing", enchants.missing(it, item.enchants.keys, lore)) }.orEmpty(),
             type?.let { list("§dOne ultimate", enchants.ultimates(it, item.enchants.keys, lore)) }.orEmpty(),
-        ).filter { it.isNotEmpty() }.map { Block(Section.ADVICE, it) }
+        ).plus(Boosters.advice(item.data, kind)).filter { it.isNotEmpty() }.map { Block(Section.ADVICE, it) }
     }
 
     /** `LEGENDARY DUNGEON SWORD` is a sword; what comes behind the rarity is the kind. */

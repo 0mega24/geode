@@ -3249,5 +3249,49 @@
     "data": {
       "id": "GAME_ANNIHILATOR"
     }
+  },
+  "booster": {
+    "kind": "Upgrades",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§fCommon Fighting Booster",
+    "lore": [
+      "§8Booster",
+      "§8Combinable in Anvil",
+      "",
+      "§7Applies the §b४ Fighting §7booster when",
+      "§7combined with Foraging Armor,",
+      "§7Equipment, or Axes.",
+      "",
+      "§7Increases damage against §2Foraging",
+      "§2Island §7mobs.",
+      "",
+      "§f§lCOMMON BOOSTER"
+    ],
+    "data": {
+      "id": "FIGHTING_BOOSTER"
+    }
+  },
+  "booster-uncommon": {
+    "kind": "Upgrades",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§aUncommon Foraging Fortune Booster Upgrade",
+    "lore": [
+      "§8Booster",
+      "§8Combinable in Anvil",
+      "",
+      "§7Apply to an item with a §fCommon",
+      "§fForaging Fortune Booster §7to",
+      "§7upgrade it to an §aUncommon Foraging",
+      "§aFortune Booster§7, which increases",
+      "§7the amount of §6 Foraging Fortune §7it",
+      "§7gives.",
+      "",
+      "§a§lUNCOMMON BOOSTER"
+    ],
+    "data": {
+      "id": "FORAGING_FORTUNE_BOOSTER_UNCOMMON"
+    }
   }
 }

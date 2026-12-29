@@ -241,7 +241,7 @@ class Layout(
         }
 
         is Line.Count -> {
-            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it).width }
+            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it, isNamed = false).width }
         }
 
         is Line.Numbers -> {
@@ -515,8 +515,8 @@ class Layout(
     private class Give(val icon: Icon?, val color: Int, val text: Ink, val width: Int)
 
     /** The number and its sign, as in the stats, or the word when there is no sign. */
-    private fun give(cell: Cell): Give {
-        val icon = Signs.of(cell.name)
+    private fun give(cell: Cell, isNamed: Boolean): Give {
+        val icon = if (isNamed) null else Signs.of(cell.name)
         val text = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
         return Give(icon, color(cell.number), text, (width(text.text) + if (icon == null) 0 else SIGN) * unit)
     }
@@ -525,7 +525,9 @@ class Layout(
     private fun count(line: Line.Count) {
         val name = ink(line.text)
         val text = Theme.paint(View.text(listOf(line)).single())
-        val gives = line.gives.map(::give)
+        // Two kinds of wisdom have the same sign, so only their names tell them apart.
+        val signs = line.gives.groupingBy { Signs.of(it.name) }.eachCount()
+        val gives = line.gives.map { give(it, isNamed = signs.getValue(Signs.of(it.name)) > 1) }
         var pieces = mutableListOf<Piece>(text(name, 0, 0, unit, Size.STATS))
         var x = pieces[0].width + APART * unit
         if (x + gives.sumOf { it.width + APART * unit } - APART * unit > inner && gives.isNotEmpty()) {
@@ -720,7 +722,7 @@ class Layout(
         val gems = gems(line)
         val high = if (gems.any { it != null }) Piece.GEM else Piece.SLOT
         val label = if (line.isWhole) ink(line.label) else null
-        val text = Theme.paint((listOf(line.label) + line.slots).joinToString(" "))
+        val text = Theme.paint(line.text)
         var pieces = mutableListOf<Piece>()
         var x = 0
         if (label != null) {

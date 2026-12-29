@@ -28,7 +28,14 @@ object TallTooltip {
      * All in the pixels of the tooltip. [offset] is how far it is scrolled, [most] how far it can be. Only a card of
      * ours, which is in the pixels of the screen, knows its [sides].
      */
-    class Seen(val top: Int, val bottom: Int, val room: Int, val offset: Int, val most: Int, val sides: IntRange? = null)
+    class Seen(
+        val top: Int,
+        val bottom: Int,
+        val room: Int,
+        val offset: Int,
+        val most: Int,
+        val sides: IntRange? = null,
+    )
 
     private var percent: () -> Int = { 100 }
     private var canScroll: () -> Boolean = { false }
@@ -101,8 +108,11 @@ object TallTooltip {
         val most = height + 2 * EDGE - room
         val top = when {
             !isOn -> y
+
             most <= 0 -> maxOf(y, EDGE)
+
             !canScroll() -> y
+
             // Another height is another item.
             else -> EDGE - scroll(height, most, STEP)
         }

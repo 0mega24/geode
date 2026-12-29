@@ -132,8 +132,8 @@ class StyleTest : FabricClientGameTest {
 
     /** Each thing is there once: as our button or on the rail. What the menu does not have goes by its command. */
     private fun once(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
-        // At scale 6 the map has no room; there the chest of the server stays.
-        for (look in if (scale == 6) listOf("list", "you") else listOf("map", "list", "you")) {
+        // At scale 6 the map and the list have no room; there the chest of the server stays.
+        for (look in if (scale == 6) listOf("you") else listOf("map", "list", "you")) {
             context.runOnClient<RuntimeException> { Commands.run("menu skyLook $look") }
             skyMenu(fake)
             context.waitTicks(5)

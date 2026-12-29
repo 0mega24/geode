@@ -120,6 +120,8 @@ class RecipesTest : FabricClientGameTest {
         context.waitTicks(5)
         context.input.setCursorPos(5.0, 5.0)
         context.waitTicks(5)
+        // They lie on the list.
+        context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
 
         fun group() = ScreenOverlayImpl
             .getEntryListWidget()
@@ -131,7 +133,12 @@ class RecipesTest : FabricClientGameTest {
         fun turn() {
             context.runOnClient<RuntimeException> {
                 val at = group().first()
-                val click = MouseButtonEvent(at.bounds.centerX + 0.0, at.bounds.centerY + 0.0, MouseButtonInfo(1, 4))
+                val click =
+                    MouseButtonEvent(
+                        at.bounds.centerX + 0.0,
+                        at.bounds.centerY + 0.0,
+                        MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_ALT),
+                    )
                 at.mouseClicked(click, false)
                 at.mouseReleased(click)
             }

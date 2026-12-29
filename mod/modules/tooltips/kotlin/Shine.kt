@@ -33,7 +33,7 @@ class Shine(color: Int, private val wide: Int, private val high: Int, private va
     /** The middles of the sparks, far from the corners and from each other. */
     val sparks = List(SPARKS) { path[((it + 0.5f + 0.3f * sin(7f * it)) / SPARKS * path.size).toInt()] }
         .filter { it.inX != 0 || it.inY != 0 }
-        .map { Spot(it.x + it.inX * room / 2, it.y + it.inY * room / 2, it.inX, it.inY) }
+        .map { Spot(it.x + it.inX * room / 3, it.y + it.inY * room / 3, it.inX, it.inY) }
 
     private val colors = colors(color)
 
@@ -68,8 +68,11 @@ class Shine(color: Int, private val wide: Int, private val high: Int, private va
         return color(at / 2, now, light)
     }
 
-    /** How near the place is behind one of the two lights. */
-    private fun light(at: Float, now: Float) = (1 - Mth.frac((now - at) * 2) / TAIL).coerceAtLeast(0f).let { it * it }
+    /** How near the place is to one of the two lights: short before it, long behind it. */
+    private fun light(at: Float, now: Float): Float {
+        val behind = Mth.frac((now - at) * 2)
+        return maxOf(1 - behind / TAIL, 1 - (1 - behind) / FRONT, 0f).let { it * it }
+    }
 
     private fun color(at: Float, now: Float, light: Float): Int {
         val place = Mth.frac(at * 2 - now) * colors.size
@@ -88,6 +91,7 @@ class Shine(color: Int, private val wide: Int, private val high: Int, private va
 
         /** How much of the way between the two lights has light. */
         private const val TAIL = 0.45f
+        private const val FRONT = 0.08f
         private const val WHITE = 0.8f
         private const val GOLDEN = 0.618f
 
@@ -97,7 +101,7 @@ class Shine(color: Int, private val wide: Int, private val high: Int, private va
         private fun colors(color: Int): List<Int> {
             val (hue, full, bright) =
                 Color.RGBtoHSB(ARGB.red(color), ARGB.green(color), ARGB.blue(color), null).toList()
-            return listOf(0f, 0.09f, 0f, -0.12f).map { ARGB.opaque(Color.HSBtoRGB(hue + it, full, bright)) }
+            return listOf(0f, 0.08f, 0f, -0.08f).map { ARGB.opaque(Color.HSBtoRGB(hue + it, full, bright)) }
         }
     }
 }

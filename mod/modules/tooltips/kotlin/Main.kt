@@ -108,7 +108,7 @@ class Main : Module() {
         val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
         val hint by switch("hint", "Name the keys", false, changed = again)
         val wornSet by switch("wornSet", "Full set with Shift")
-        val where by switch("where", "Where you have more")
+        val where by switch("where", "Where you have it")
 
         group("Order")
         val places = Kind.Order(Area.ORDER.associate { it.id to it.title })
@@ -172,7 +172,7 @@ class Main : Module() {
         group("Texts")
         shows(Area.TEXT, Area.NEEDS, Area.CLICKS, Area.LIMIT, Area.COST)
         val signs by switch("signs", "Signs of stats", changed = again)
-        val told by switch("told", "Mark year and source", changed = again)
+        val told by switch("told", "Year and source", changed = again)
 
         group("Installed parts")
         shows(Area.PARTS)

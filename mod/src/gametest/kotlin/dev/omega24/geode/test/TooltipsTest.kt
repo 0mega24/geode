@@ -49,9 +49,9 @@ class TooltipsTest : FabricClientGameTest {
 
                 context.input.pressKey { it.keyInventory }
                 look(context, "inventory-$scale", 36)
-                // The hotbar below a menu of ours, a page of the storage, and a chest as the game draws it.
+                // A list of ours with one row in the middle, a page of the storage, and a chest as the game draws it.
                 fake.menu("Your Skills", mapOf(20 to drill))
-                look(context, "menu-$scale", 81)
+                look(context, "menu-$scale", null)
                 fake.menu("Ender Chest (2/9)", mapOf(9 to drill))
                 look(context, "storage-$scale", 9)
                 context.runOnClient<RuntimeException> { modules(false) }
@@ -70,12 +70,19 @@ class TooltipsTest : FabricClientGameTest {
 
     private fun modules(on: Boolean) = listOf("menu", "storage").forEach { Modules.set(it, on) }
 
-    private fun look(context: ClientGameTestContext, name: String, slot: Int) {
+    private fun look(context: ClientGameTestContext, name: String, slot: Int?) {
         fun expect(isRight: Boolean, says: () -> String) {
             if (!isRight) wrong += "$name: ${says()}"
         }
         context.waitTicks(5)
-        context.hover(slot)
+        if (slot != null) {
+            context.hover(slot)
+        } else {
+            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+                it.window.width / 2.0 to it.window.height / 2.0 + 6 * it.window.guiScale
+            }
+            context.input.setCursorPos(x, y)
+        }
         context.waitTicks(3)
         context.runOnClient<RuntimeException> {
             tip = null
@@ -83,7 +90,7 @@ class TooltipsTest : FabricClientGameTest {
         }
         context.waitTicks(4)
         val order = context.computeOnClient<List<String>, RuntimeException> { drawn.toList() }
-        expect("tooltip" in order) { "no tooltip" }
+        check("tooltip" in order) { "$name: no tooltip" }
         expect(order.zipWithNext().all { (one, next) -> one != next }) { "not one HUD below each tooltip: $order" }
         context.takeScreenshot("tooltip-$name")
 

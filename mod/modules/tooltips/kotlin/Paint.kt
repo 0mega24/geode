@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import java.util.Optional
-import kotlin.math.ceil
 import kotlin.math.pow
 
 /** Coded texts with what the codes of the game can not say: exact colours and our own signs. */
@@ -47,7 +46,7 @@ object Paint {
         return special(coded, out)
     }
 
-    /** Our signs get their font, and the code of a colour the colour that it names. */
+    /** Our signs get their font, and the code of a colour the colour that it names, as near as it can be read. */
     private fun special(coded: String, text: Component): Component {
         val isPlain = '#' !in coded && coded.none(Signs::isOurs)
         if (isPlain && text.siblings.none { isDark(it.style) }) return text
@@ -66,9 +65,20 @@ object Paint {
                     val next = (from + 1 until piece.length)
                         .firstOrNull { Signs.isOurs(piece[it]) || HEX.matchesAt(piece, it) } ?: piece.length
                     when {
-                        hex != null -> add(from + hex.value.length, style.withColor(hex.value.drop(1).toInt(16)))
-                        Signs.isOurs(piece[from]) -> add(from + 1, style.withFont(SIGNS))
-                        else -> add(next, style)
+                        hex != null -> {
+                            add(
+                                from + hex.value.length,
+                                style.withColor(readable(hex.value.drop(1).toInt(16))),
+                            )
+                        }
+
+                        Signs.isOurs(piece[from]) -> {
+                            add(from + 1, style.withFont(SIGNS))
+                        }
+
+                        else -> {
+                            add(next, style)
+                        }
                     }
                 }
                 Optional.empty<Unit>()
@@ -81,23 +91,20 @@ object Paint {
     /** The black and the dark blue of the game can not be read on a card. */
     private fun isDark(style: Style) = style.color?.let { contrast(it.value, ground) < CONTRAST } == true
 
-    /** Something that is drawn with a text, at [x] in the pixels of its letters. */
-    class Mark(val x: Int, val width: Int, val icon: Icon?, val color: Int)
+    /** A sign that is drawn with a text, at [x] in the pixels of its letters. */
+    class Mark(val x: Int, val icon: Icon, val color: Int)
 
-    /** Our signs in [text], and light ground below the code of a colour that is too dark to read on a card. */
+    /** Our signs in [text]. */
     fun marks(text: Component, measure: StringSplitter): List<Mark> {
         val out = mutableListOf<Mark>()
         var x = 0f
         text.visit(
             { style, piece ->
-                val width = measure.stringWidth(FormattedText.of(piece, style))
-                val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
                 if (style.font == SIGNS) {
-                    Signs.icon(piece[0])?.let { out += Mark(x.toInt(), ceil(width).toInt(), it, color) }
-                } else if (HEX.matches(piece) && contrast(color, ground) < CONTRAST) {
-                    out += Mark(x.toInt(), ceil(width).toInt(), null, Theme.quiet)
+                    val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
+                    Signs.icon(piece[0])?.let { out += Mark(x.toInt(), it, color) }
                 }
-                x += width
+                x += measure.stringWidth(FormattedText.of(piece, style))
                 Optional.empty<Unit>()
             },
             Style.EMPTY,

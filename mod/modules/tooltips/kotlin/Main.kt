@@ -210,7 +210,11 @@ class Main : Module() {
             val choices = choices()
             val look = choices.look
             val plain = writer.write(item, choices, read.whole)
-            val written = if (state.hasShift) writer.write(item, choices, read.whole + read.shift) else plain
+            val written = if (state.hasShift) {
+                writer.write(item, choices, read.whole + read.shift, isAdvice = true)
+            } else {
+                plain
+            }
 
             fun texts(lines: List<Line>) = View
                 .text(lines)

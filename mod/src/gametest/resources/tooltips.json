@@ -3293,5 +3293,130 @@
     "data": {
       "id": "FORAGING_FORTUNE_BOOSTER_UNCOMMON"
     }
+  },
+  "dye-black": {
+    "kind": "Upgrades",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§8Pure Black Dye",
+    "lore": [
+      "§8Combinable in Anvil",
+      "",
+      "§7Changes the color of an armor piece",
+      "§7to §8#000000§7!",
+      "",
+      "§5§lEPIC DYE"
+    ],
+    "data": {
+      "id": "DYE_PURE_BLACK"
+    }
+  },
+  "helmet-slots": {
+    "kind": "Armor",
+    "source": "recording, the amber gem taken out",
+    "item": "minecraft:player_head",
+    "name": "§5Wise Yog Helmet §5✦",
+    "lore": [
+      "§8Ablaze Skin",
+      "",
+      "§7Health: §c+137 §9(+12)",
+      "§7Defense: §a+35",
+      "§7Intelligence: §b+100 §9(+100)",
+      "§7Mining Speed: §6+53 §d(+28)",
+      "§7Pristine: §5+1.6 §d(+1.6)",
+      "§7Mining Fortune: §6+20",
+      "§7Speed: §f+2 §9(+2)",
+      "§7Heat Resistance: §c+10",
+      "§7Respiration: §3+45",
+      "§7Gemstones: §5[§e❂§5] §8[§7§8] §8[§8§8]",
+      "",
+      "§9Aqua Affinity I",
+      "§7Increases your underwater mining",
+      "§7rate.",
+      "§9Growth V",
+      "§7Grants §a+75 §c Health§7.",
+      "§9Protection V",
+      "§7Grants §a+20 §a Defense§7.",
+      "§9Respiration III",
+      "§7Grants §3+45 Respiration§7, which",
+      "§7increases the amount of time you",
+      "§7can stay under water.",
+      "§9Thorns III",
+      "§7Grants a §a50% §7chance to rebound §a9%",
+      "§7of damage dealt back at the attacker.",
+      "",
+      "§6Full Set Bonus: Absorb §7(0/4)",
+      "§7Every §95 Yogs killed§7 grants the",
+      "§7wearer §6+1 Mining Speed§7. §8(Max 500).",
+      "",
+      "§7Yogs Killed: §a577",
+      "§7Mining Speed: §a115",
+      "",
+      "§8§l* §8Co-op Soulbound §8§l*",
+      "§5§lEPIC HELMET"
+    ],
+    "data": {
+      "skin": "YOG_ABLAZE",
+      "enchantments": {
+        "thorns": 3,
+        "aqua_affinity": 1,
+        "protection": 5,
+        "respiration": 3,
+        "growth": 5
+      },
+      "modifier": "wise",
+      "gems": {
+        "UNIVERSAL_0_gem": "TOPAZ",
+        "unlocked_slots": [
+          "AMBER_0"
+        ],
+        "UNIVERSAL_0": {
+          "quality": "FLAWLESS"
+        }
+      },
+      "donated_museum": 1,
+      "id": "ARMOR_OF_YOG_HELMET"
+    },
+    "texture": "ac23b0bfa4e0393d6a598b3990c916507bbbf477d7ee20dca0c9b7625165b4f2"
+  },
+  "axe-slots": {
+    "kind": "Tools",
+    "source": "recording",
+    "item": "minecraft:golden_axe",
+    "name": "§5Toil Treecapitator",
+    "lore": [
+      "§7Sweep: §2+25.5",
+      "§7Foraging Wisdom: §3+4.08 §9(+4)",
+      "§7Gemstones: §8[§7§8] §8[§7§8]",
+      "",
+      "§9Efficiency V",
+      "§7Increases how quickly your tool",
+      "§7breaks blocks.",
+      "§9Silk Touch I",
+      "§7Allows you to collect normally",
+      "§7unobtainable block drops.",
+      "",
+      "§6Ability: Throwing Axe §eRIGHT CLICK",
+      "§7While on §2Foraging Islands§7, throw your Axe at a",
+      "§7tree! It will sweep §c50% §7of the logs it normally",
+      "§7would!",
+      "§8Cooldown: §a1s",
+      "",
+      "§6Ability: Park Enthusiast",
+      "§7Gain §6+100 Foraging Fortune §7while in §7 §aThe",
+      "§aPark§7.",
+      "",
+      "§5EPIC AXE"
+    ],
+    "data": {
+      "enchantments": {
+        "telekinesis": 1,
+        "silk_touch": 1,
+        "efficiency": 5
+      },
+      "id": "TREECAPITATOR_AXE",
+      "modifier": "toil",
+      "originTag": "TREECAPITATOR_AXE"
+    }
   }
 }

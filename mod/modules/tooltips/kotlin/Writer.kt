@@ -39,8 +39,8 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     /** The lines without a key and with the one for the whole item. */
     class Written(val short: List<Line>, val whole: List<Line>, val rarity: Rarity?, val chroma: Chroma)
 
-    /** [own] are lines of ours, each for its section. */
-    fun write(item: Item, choices: Choices, own: List<Block> = emptyList()): Written {
+    /** [own] are lines of ours, each for its section; [isAdvice] when they say what you can do with the item. */
+    fun write(item: Item, choices: Choices, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
         val isPet = item.id == "PET"
         val lines = Reader.once(item.lines, item.twice)
         val blocks = Reader.read(lines, enchants, item.games - item.twice, item.id.isNotEmpty(), isPet)
@@ -60,7 +60,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             when {
                 past != null -> level(block, past, isWhole)
                 colors != null && block.section == Section.NAME -> dyed(block)
-                block.section == Section.BOOSTERS && !isWhole -> boosters(block, item, type)
+                block.section == Section.BOOSTERS && !isWhole && !isAdvice -> boosters(block, item, type)
                 else -> block
             }
         }
@@ -83,7 +83,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     }
 
     private fun boosters(block: Block, item: Item, type: String?) =
-        Block(block.section, listOf("§7Boosters") + Boosters.numbers(block.lines[0], item.lines, type), block.isApart)
+        Block(block.section, block.lines + Boosters.numbers(block.lines[0], item.lines, type), block.isApart)
 
     private fun away(item: Item, choices: Choices) = choices.hidden
         // A book is about what its enchant does.

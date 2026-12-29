@@ -8,6 +8,7 @@ import com.mojang.serialization.JsonOps
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.game.Stat
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Choices
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Frame
@@ -20,6 +21,7 @@ import dev.omega24.geode.module.tooltips.Look
 import dev.omega24.geode.module.tooltips.Paint
 import dev.omega24.geode.module.tooltips.Piece
 import dev.omega24.geode.module.tooltips.Reader
+import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Thing
@@ -36,6 +38,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
 import kotlin.io.path.outputStream
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -179,6 +182,28 @@ class TooltipRulesTest {
                 else -> null
             }
         },
+        Rule("slots") { seen, _ ->
+            val rows = seen.layout.rows.filter { row -> row.pieces.any { it is Piece.Slot } }
+            val sizes = seen.lines.filterIsInstance<Line.Gems>().map { it.slots.size }
+            val drawn = rows.sumOf { it.pieces.size }
+            when {
+                drawn != sizes.sum() -> "$drawn boxes for ${sizes.sum()} slots"
+                rows.any { row -> row.pieces.any { it !is Piece.Slot } } -> "a word beside the slots"
+                rows.any { it.pieces[0].x != 0 } -> "the slots do not start at the left"
+                rows.any { row -> row.pieces.distinctBy { it.width }.size > 1 } -> "boxes of different sizes"
+                else -> null
+            }
+        },
+        Rule("centred") { seen, _ ->
+            val picture = seen.texts.firstOrNull { it.piece is Piece.Picture && it.left == 0 }
+            val names = seen.names
+            if (picture == null || names.isEmpty() || seen.lines[0] !is Line.Head) return@Rule null
+            val line = seen.texts.firstOrNull { it.piece is Piece.Divider }?.top ?: seen.layout.content
+            val beside = seen.texts.filter { it.left == names[0].left && it.top < line }
+            val off = picture.top + picture.bottom - beside.minOf { it.top } -
+                beside.maxOf { it.top - it.piece.y + it.piece.low }
+            "the picture is ${off / 2} from the middle of its name".takeIf { abs(off) > 2 * seen.layout.unit }
+        },
         Rule("look") { seen, _ ->
             val looks = seen.lines
                 .filterIsInstance<Line.Words>()
@@ -200,7 +225,7 @@ class TooltipRulesTest {
             View
                 .text(seen.lines)
                 .map(Reader::plain)
-                .firstOrNull { it in DYED }
+                .firstOrNull { it in DYED || it == COLOUR || "(id " in it }
                 ?.let { "it says '$it'" }
         },
         Rule("told") { seen, _ ->
@@ -403,11 +428,10 @@ class TooltipRulesTest {
         },
         Rule("readable") { seen, _ ->
             seen.texts.map { it.piece }.filterIsInstance<Piece.Text>().firstNotNullOfOrNull { text ->
-                val marks = text.ink.marks(measure).any { it.icon == null }
                 text.ink.text.siblings
                     .firstOrNull { part ->
                         val color = part.style.color?.value ?: return@firstOrNull false
-                        part.string.isNotBlank() && !marks && Paint.contrast(color, Paint.ground) < LEAST_CONTRAST
+                        part.string.isNotBlank() && Paint.contrast(color, Paint.ground) < LEAST_CONTRAST
                     }?.let { "'${it.string}' in #%06X".format(it.style.color?.value) }
             }
         },
@@ -430,7 +454,8 @@ class TooltipRulesTest {
         val item = given.item.let {
             if (view != "dyed") it else Item(it.lines.take(1) + DYED + it.lines.drop(1), it.data)
         }
-        val written = writer.write(item, choices, advice)
+        val color = if (view == "dyed") listOf(Block(Section.METER, listOf("§7$COLOUR"))) else emptyList()
+        val written = writer.write(item, choices, advice + color, isAdvice = view == "shift")
         val lines = if (view == "alt") written.whole else written.short
         val installed = Installed(given.item.data)
 
@@ -613,6 +638,7 @@ class TooltipRulesTest {
         const val LEAST_CONTRAST = 3f
         val STARS = Regex("[✪➊-➎]+")
         val DYED = listOf("Dyed", "Color: #C83200")
+        const val COLOUR = "Colour #C83200"
         val TOLD = Regex(
             """(?:^|[.!?] )(?:Obtained|Found|Dropped|Purchased|Sold) """ +
                 """(?:from|in|by|during|at) (?:(?:the|an?) )?\W*(\w)""" +

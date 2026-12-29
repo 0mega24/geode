@@ -19,6 +19,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedToolsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedArmsTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedUpgradesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedOthersTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathTest" },

@@ -57,7 +57,7 @@ object Boosters {
         }.toList()
 
     /** The same line as slots, as those of gems. */
-    fun slots(line: String) = signs(line).map { (color, sign) -> "$color[$sign]" }.toList()
+    fun slots(line: String) = signs(line).map { (color, sign) -> "$color[$color$sign$color]" }.toList()
 
     /** The item in a slot of [slots]; null for any other. */
     fun item(slot: String): String? {
@@ -78,11 +78,15 @@ object Boosters {
     /** Those that are not on the item yet, and what the next tier would give. */
     fun advice(item: CompoundTag, type: String?): List<List<String>> {
         val kind = kind(type) ?: return emptyList()
-        val on = item.getCompoundOrEmpty("booster_tiers")
+        // An item from before there were tiers has only a list of names.
+        val old = item.getListOrEmpty("boosters").mapNotNull { it.asString().orElse(null) }.associateWith { 1 }
+        val on = item.getCompoundOrEmpty("booster_tiers").let { all ->
+            old + all.keySet().associateWith { all.getIntOr(it, 0) }
+        }
         // Not all armor is for foraging, and only one that has a booster says so. All axes are.
-        if (on.isEmpty && kind != "axes") return emptyList()
-        val (missing, others) = data.boosters.entries.partition { on.getIntOr(it.key, 0) == 0 }
-        val better = others.filter { (id, booster) -> booster.give(kind, on.getIntOr(id, 0) + 1) != null }
+        if (on.isEmpty() && kind != "axes") return emptyList()
+        val (missing, others) = data.boosters.entries.partition { it.key !in on }
+        val better = others.filter { (id, booster) -> booster.give(kind, on.getValue(id) + 1) != null }
 
         fun list(title: String, all: List<Map.Entry<String, Booster>>) =
             if (all.isEmpty()) {
@@ -90,14 +94,14 @@ object Boosters {
             } else {
                 listOf(
                     "$title: " + all.joinToString("§7, ") { (id, booster) ->
-                        val tier = on.getIntOr(id, 0)
+                        val tier = on[id] ?: 0
                         val now = booster.give(kind, tier)?.let { "$it §8→ " }.orEmpty()
-                        "§7${booster.name} $now${booster.give(kind, tier + 1)}"
+                        "§7${booster.sign} ${booster.name} $now${booster.give(kind, tier + 1)}"
                     },
                 )
             }
-        return listOf(list("§cMissing boosters", missing), list("§aBetter boosters", better))
+        return listOf(list("§cMissing", missing), list("§aNext tier", better))
     }
 
-    private val SLOT = Regex("""(§.)\[(.)]""")
+    private val SLOT = Regex("""(§.)\[§.(.)§.]""")
 }

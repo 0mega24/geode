@@ -41,12 +41,11 @@ sealed interface Line {
     /** In one row when there is room, or [text] below [name]. Both have the size of a description. */
     class Pair(val name: String, val text: String) : Line
 
-    /** Slots such as `§9[§a…§9]`. */
+    /** Slots such as `§9[§a…§9]`; [text] is the line of the game. */
     class Gems(
-        val label: String,
         val slots: List<String>,
         val isWhole: Boolean,
-        val text: String = (listOf(label) + slots).joinToString(" "),
+        val text: String,
     ) : Line
 
     /** As many in a row as there is room for. */
@@ -81,6 +80,7 @@ object View {
     private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
     private val SKIN by Values.pattern("tooltips.skin")
     private val GAME_DYE by Values.pattern("tooltips.game_dye")
+    private val SHARD_ID by Values.pattern("tooltips.shard_id")
     private val START = Regex("""^(?:§.|\s)+""")
     private val CODES = Regex("§x(?:§.){6}|§.")
     private val INDENT = Regex("""^(?:§.| )*""")
@@ -118,7 +118,7 @@ object View {
         paint: (String) -> String = { it },
     ): List<Line> {
         this.hasSigns = hasSigns
-        // The game says of leather that it is dyed; which colour it has says something, that does not.
+        // That leather is dyed you see, and the number of its colour is for the few who ask.
         val all = given
             .map { Block(it.section, it.lines.filterNot { line -> GAME_DYE.matches(Reader.plain(line)) }, it.isApart) }
             .filter { it.lines.isNotEmpty() }
@@ -162,7 +162,9 @@ object View {
                 }
 
                 Section.BOOSTERS -> {
-                    listOf(Line.Count(block.lines[0], block.lines.drop(1).map(::cell)))
+                    // With the advice there are only slots, as for gems.
+                    val gives = block.lines.drop(1).map(::cell)
+                    listOf(if (gives.isEmpty()) boosters(block, isWhole = false) else Line.Count("§7Boosters", gives))
                 }
 
                 Section.GEMS -> {
@@ -250,7 +252,11 @@ object View {
 
     /** Such as `Rare dungeon sword`. What flickers around an upgraded one says nothing. */
     private fun calm(line: String): Line {
-        val text = Reader.plain(line).trim().removeSurrounding("a ", " a")
+        val text = Reader
+            .plain(line)
+            .trim()
+            .removeSurrounding("a ", " a")
+            .replace(SHARD_ID, "")
         val color =
             CODES
                 .findAll(line.substringBefore(text.take(2)))
@@ -276,7 +282,7 @@ object View {
             }
 
             Section.BOOSTERS -> {
-                block.lines.map { Line.Gems(it.substringBefore(':') + ":", Boosters.slots(it), isWhole = true, it) }
+                listOf(boosters(block, isWhole = true))
             }
 
             Section.GEMS -> {
@@ -519,8 +525,11 @@ object View {
         val slots = SLOT.findAll(line).map { found ->
             if (found.value.startsWith('§')) found.value else color(line.substring(0, found.range.first)) + found.value
         }
-        Line.Gems(line.substringBefore(':') + ":", slots.toList(), isWhole)
+        Line.Gems(slots.toList(), isWhole, line)
     }
+
+    private fun boosters(block: Block, isWhole: Boolean) =
+        block.lines[0].let { Line.Gems(Boosters.slots(it), isWhole, it) }
 
     /** What stands between the names is their text. */
     private fun names(block: Block, enchants: Enchants, paint: (String) -> String): List<Line> {

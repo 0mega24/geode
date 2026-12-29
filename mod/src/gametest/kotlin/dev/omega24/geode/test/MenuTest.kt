@@ -67,7 +67,10 @@ class MenuTest : FabricClientGameTest {
                 val tip = Tooltip(SWORD, lines.mapTo(mutableListOf()) { Component.literal(it) })
                 Menus.tooltip.send(tip)
                 val shown = tip.lines.joinToString("\n") { it.string }
-                check(lines.all { it in shown }) { shown }
+
+                // A row of names ends where the card does, not where Hypixel's does.
+                fun squeeze(text: String) = text.filterNot(Char::isWhitespace)
+                check(lines.all { squeeze(it) in squeeze(shown) }) { shown }
             }
             context.input.releaseAlt()
             // The sword in the hotbar, in a menu that buys it.

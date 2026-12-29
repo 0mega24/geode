@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Film a hidden game with OBS: smooth, 60 pictures a second, no sound. OBS runs hidden too, with settings of its own, and
 # takes only the game that starts here, never the desktop.
-# usage: scripts/obs-film OUT.mkv SECONDS COMMAND...
+# usage: [SCREEN_W=1920 SCREEN_H=1080] scripts/obs-film OUT.mkv SECONDS COMMAND...
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(realpath "$1") limit=$2
+export SCREEN_W=${SCREEN_W:-1920} SCREEN_H=${SCREEN_H:-1080}
 shift 2
 command -v obs-gamecapture >/dev/null || { echo "obs-gamecapture is missing"; exit 1; }
-if pgrep -x '.obs-wrapped_|obs' >/dev/null; then echo "OBS is open; its game capture would take this game"; exit 1; fi
+if pgrep -x '\.obs-wrapped_?|obs' >/dev/null; then echo "OBS is open; its game capture would take this game"; exit 1; fi
 home=$(mktemp -d)
 base=$home/obs-studio
 mkdir -p "$base/basic/profiles/geode" "$base/basic/scenes" "$home/film"
@@ -19,6 +20,7 @@ I
 cat >"$base/user.ini" <<'I'
 [General]
 FirstRun=true
+ConfirmOnExit=false
 [Basic]
 Profile=geode
 ProfileDir=geode
@@ -37,20 +39,20 @@ RecFormat2=mkv
 RecQuality=HQ
 RecEncoder=${OBS_ENCODER:-x264}
 [Video]
-BaseCX=1920
-BaseCY=1080
-OutputCX=1920
-OutputCY=1080
+BaseCX=$SCREEN_W
+BaseCY=$SCREEN_H
+OutputCX=$SCREEN_W
+OutputCY=$SCREEN_H
 FPSType=0
 FPSCommon=60
 I
-cat >"$base/basic/scenes/geode.json" <<'I'
+cat >"$base/basic/scenes/geode.json" <<I
 {"name":"geode","current_scene":"film","current_program_scene":"film","scene_order":[{"name":"film"}],
 "sources":[
 {"id":"vkcapture-source","name":"game","settings":{"show_cursor":true,"allow_transparency":false},"enabled":true},
 {"id":"scene","name":"film","settings":{"id_counter":1,"custom_size":false,"items":[
 {"name":"game","id":1,"visible":true,"pos":{"x":0.0,"y":0.0},"scale":{"x":1.0,"y":1.0},"align":5,
-"bounds_type":2,"bounds_align":0,"bounds":{"x":1920.0,"y":1080.0}}]}}]}
+"bounds_type":2,"bounds_align":0,"bounds":{"x":$SCREEN_W,"y":$SCREEN_H}}]}}]}
 I
 XDG_CONFIG_HOME=$home scripts/headless "$((limit + 40))" obs --multi --profile geode --collection geode --scene film \
   --startrecording --disable-updater --disable-shutdown-check >"$home/obs.log" 2>&1 &
@@ -63,8 +65,8 @@ ls "$home"/film/*.mkv >/dev/null 2>&1 || { tail -40 "$home/obs.log"; kill "$stag
 code=0
 scripts/headless "$limit" obs-gamecapture "$@" || code=$?
 # Only the OBS that belongs to this run; it closes its file when it is asked to end.
-for pid in $(pgrep -x '.obs-wrapped_|obs'); do
-  if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "XDG_CONFIG_HOME=$home"; then kill -INT "$pid"; fi
+for pid in $(pgrep -x '\.obs-wrapped_?|obs'); do
+  if grep -qzx "XDG_CONFIG_HOME=$home" "/proc/$pid/environ" 2>/dev/null; then kill -INT "$pid"; fi
 done
 wait "$stage" || true
 mv "$home"/film/*.mkv "$out"

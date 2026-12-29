@@ -132,6 +132,8 @@ public interface Ports {
     default String words(String text) { return text; }
     default FormattedCharSequence words(FormattedCharSequence text) { return text; }
     default boolean changesWords() { return false; }
+    /** The letters that finished text was made of are gone. */
+    default void newLetters() {}
     default boolean isFlat() { return false; }
     default float menuDim() { return -1; }
     default boolean hidesEffects() { return false; }

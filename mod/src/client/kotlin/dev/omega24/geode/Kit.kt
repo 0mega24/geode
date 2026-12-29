@@ -45,6 +45,7 @@ import dev.omega24.geode.game.Worn
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
+import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.rei.ListLook
@@ -386,6 +387,8 @@ class Kit : Ports {
     override fun words(text: FormattedCharSequence) = Words.change(text)
 
     override fun changesWords() = Words.isOn
+
+    override fun newLetters() = Texts.forget()
 
     override fun isFlat() = Layers.isFlat
 

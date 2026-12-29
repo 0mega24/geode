@@ -19,6 +19,7 @@
     "EntityRendererMixin",
     "FluidFogMixin",
     "FontMixin",
+    "FontsMixin",
     "GuiScaleMixin",
     "HandMixin",
     "HeldNameMixin",

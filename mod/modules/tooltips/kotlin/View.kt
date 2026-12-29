@@ -181,6 +181,10 @@ object View {
             Line.Pair(own(line.name), own(line.text))
         }
 
+        is Line.Numbers -> {
+            Line.Numbers(line.cells.map { Cell(it.name, own(it.number), it.parts) }, line.isWhole)
+        }
+
         else -> {
             line
         }

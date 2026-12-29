@@ -29,6 +29,14 @@ object Signs {
     private val FLAME = Icon("...#...", "..##...", "..###..", ".##+##.", "..#...#", ".#....#", "#......")
     private val FLAKE = Icon("...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#...")
     private val CLAW = Icon("#..#..#", "#..#..#", ".#..#.#", ".#..#..", "..#..#.", "..#..#.", "...#..#")
+    private val WAND = Icon("....#.#", ".....#.", "....#.#", "...#...", "..#....", ".#.....", "#......")
+    private val BLOCK = Icon("#######", "#..#..#", "#.##..#", "#..##.#", "#.#...#", "#..#..#", "#######")
+    private val HOOKS = Icon("..#...#", "..#...#", "..#...#", "#.#.#.#", "#.#.#.#", "#.#.#.#", ".#...#.")
+    private val PAW = Icon("...#...", ".#.#.#.", ".#...#.", "...#...", ".#####.", ".#####.", ".#...#.")
+    private val SPREAD = Icon("##...##", "#.....#", "...#...", "..###..", "...#...", "#.....#", "##...##")
+    private val BUG = Icon("#..#..#", ".#####.", "..###..", "#######", "..###..", ".#####.", "#..#..#")
+    private val ARROW = Icon("...####", ".....##", "....#.#", "...#..#", "..#....", ".#.....", "#......")
+    private val SWING = Icon("..###..", ".#...#.", "#.....#", "......#", "..#..#.", ".#.##..", "####...")
     private val CROSS = Icon("..###..", "..#+#..", "###+###", "#+++++#", "###+###", "..#+#..", "..###..")
 
     private val ICONS = mapOf(
@@ -41,6 +49,9 @@ object Signs {
         "Health" to Icon.HEART,
         "Health Regen" to CROSS,
         "Vitality" to CROSS,
+        "Mending" to CROSS,
+        "Ability Damage" to WAND,
+        "Swing Range" to SWING,
         "Intelligence" to Icon.STAR,
         "Magic Find" to SPARK,
         "Speed" to Icon.BOLT,
@@ -48,6 +59,12 @@ object Signs {
         "Ferocity" to CLAW,
         "Mining Speed" to PICK,
         "Mining Fortune" to CLOVER,
+        "Mining Spread" to SPREAD,
+        "Breaking Power" to BLOCK,
+        "Hunting Fortune" to ARROW,
+        "Bonus Pest Chance" to BUG,
+        "Pet Growth" to PAW,
+        "Double Hook" to HOOKS,
         "Gemstone Fortune" to Icon.GEM,
         "Pristine" to DIAMOND,
         "Farming Fortune" to WHEAT,
@@ -75,6 +92,19 @@ object Signs {
     /** The gem whose slot has this sign; null for a slot that takes several. */
     fun gem(sign: Char) = GEMS[GLYPHS[sign]]
 
+    /** Our own sign for one of Hypixel's in a text: a letter that is only room, over which [icon] is drawn. */
+    fun inline(glyph: Char): Char? =
+        INLINE.indexOf(if (glyph == '☯') YIN else GLYPHS[glyph]?.let(ICONS::get)).takeIf { it >= 0 }?.let { FIRST + it }
+
+    /** The same for the name of a stat. */
+    fun letter(stat: String): Char? = INLINE.indexOf(of(stat)).takeIf { it >= 0 }?.let { FIRST + it }
+
+    fun icon(sign: Char): Icon? = INLINE.getOrNull(sign - FIRST)
+
+    /** Where [inline] starts; Hypixel's font has nothing there. */
+    private const val FIRST = '\uF700'
+    private val INLINE = (ICONS.values + YIN).distinct()
+
     private val KIND = Regex(" (?:Fortune|Wisdom)$")
 
     /** Slots for combat, for mining, for all, and those of attack and defense. */
@@ -83,17 +113,26 @@ object Signs {
 
     private val GLYPHS = mapOf(
         '\uE001' to "Attack Speed",
+        '\uE002' to "Ability Damage",
         '\uE003' to "Intelligence",
+        '✎' to "Intelligence",
+        '\uE005' to "Breaking Power",
         '\uE006' to "Cold Resistance",
         '\uE007' to "Crit Damage",
         '\uE008' to "Defense",
+        '\uE009' to "Double Hook",
         '\uE00B' to "Ferocity",
         '\uE00C' to "Fishing Speed",
         '\uE00D' to "Strength",
         '\uE010' to "Health",
+        '❤' to "Health",
         '\uE011' to "Health Regen",
         '\uE012' to "Heat Resistance",
+        '\uE013' to "Pet Growth",
+        '\uE014' to "Mending",
         '\uE015' to "Mining Speed",
+        '\uE016' to "Mining Spread",
+        '\uE019' to "Bonus Pest Chance",
         '\uE01A' to "Magic Find",
         '\uE01B' to "Pressure Resistance",
         '\uE01C' to "Pristine",
@@ -101,6 +140,7 @@ object Signs {
         '\uE021' to "Sea Creature Chance",
         '\uE022' to "Speed",
         '\uE023' to "Sweep",
+        '\uE024' to "Swing Range",
         '\uE025' to "Treasure Chance",
         '\uE027' to "True Defense",
         '\uE028' to "Vitality",
@@ -109,6 +149,7 @@ object Signs {
         '\uE051' to "Farming Fortune",
         '\uE053' to "Mining Fortune",
         '\uE054' to "Foraging Fortune",
+        '\uE05B' to "Hunting Fortune",
     )
     private val GEMS = mapOf(
         "Intelligence" to "SAPPHIRE",

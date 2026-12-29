@@ -8,7 +8,6 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
@@ -45,10 +44,7 @@ class Main : Module() {
     /** What does not change while you point at the item. */
     private class Read(
         val stack: ItemStack,
-        val on: Map<String, Int>,
-        /** The lines that the game writes for its own enchantments. [twice] are those that stand in the lore as well. */
-        val game: Set<String>,
-        val twice: Set<String>,
+        val item: Item,
         /** Ours, each for its section. */
         val whole: List<Block>,
         val shift: List<Block>,
@@ -107,7 +103,16 @@ class Main : Module() {
         val hidden by setting("hidden", "Hidden until that key", View.HIDDEN.joinToString(), Kind.Text, again)
         val pictures by switch("items", "Gems and parts as items with that key", changed = again)
         val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
-        val hint by switch("hint", "Name the keys at the bottom", changed = again)
+        val hint by switch("hint", "Name the keys at the bottom", false, changed = again)
+        val least by setting("narrowest", "Smallest width", 100, Kind.Number(80..200, 10, " px"), again)
+        val most by setting("widest", "Largest width", 200, Kind.Number(100..300, 10, " px"), again)
+        val gaps by switch("dots", "Dots in gaps", changed = again)
+        val hasItem by switch("picture", "Picture of the item", changed = again)
+        val itemSize by setting("pictureSize", "Size of the picture", 100, Kind.Number(50..200, 25, "%"), again)
+        val signs by switch("signs", "Signs of stats in texts", changed = again)
+        val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
+        val gemStats by switch("gemStats", "What a gem gives", changed = again)
+        val dyeColors by switch("dyeColors", "Name of a dye in its colours", changed = again)
         val sources by setting(
             "sources",
             "Where stats come from",
@@ -152,13 +157,26 @@ class Main : Module() {
             )
         }
 
-        fun paint(name: String) = if (colors) enchants.paint(name, Chroma.CODE.takeIf { chroma }) else name
+        fun choices() = Choices(
+            look(),
+            hidden.split(',').map(String::trim).toSet(),
+            colors,
+            chroma,
+            signs,
+            petLevel,
+            gemStats,
+            dyeColors,
+            growing,
+            missing,
+        )
+        val writer = Writer(enchants) { SkyItems.catalog }
 
         fun read(tip: Tooltip): Read {
             val data = tip.stack.hidden ?: CompoundTag()
-            val on = data.getCompoundOrEmpty("enchantments").let { all ->
-                all.keySet().associateWith { all.getIntOr(it, 0) }
-            }
+            val game = own(tip.stack)
+            val coded = tip.lines.map { Reader.clean(it.coded) }
+            val item = Item(coded, data, game.keys, enchants.twice(game, tip.stack.lore))
+            val on = item.enchants
             val whole = buildList {
                 if (quality) quality(data)?.let { add(Block(Section.METER, listOf(it))) }
                 if (color && data.getStringOr("id", "") != "") {
@@ -176,79 +194,59 @@ class Main : Module() {
                     if (given.isMissing(tip.stack)) add(Block(Section.YOURS, listOf("§7Not in your museum")))
                 }
                 if (sources == "shift") add(Block(Section.ADVICE, sources(tip, on)))
-                if (growing) {
-                    add(Block(Section.ADVICE, enchants.growing(on) { key -> data.getInt(key).orElse(null) }))
-                }
-                if (missing) {
-                    val names = type(tip.stack)?.takeIf { on.isNotEmpty() }?.let {
-                        enchants.missing(it, on.keys, tip.stack.lore)
-                    }
-                    if (!names.isNullOrEmpty()) {
-                        add(Block(Section.ADVICE, listOf("§cMissing: §7" + names.joinToString(", "))))
-                    }
-                }
+                addAll(writer.advice(Item(listOf("") + tip.stack.lore, data), choices()))
             }.filter { it.lines.isNotEmpty() }
-            val game = own(tip.stack)
-            return Read(tip.stack, on, game.keys, enchants.twice(game, tip.stack.lore), whole, shift)
+            return Read(tip.stack, item, whole, shift)
         }
 
         fun lay(tip: Tooltip, read: Read, state: State) {
             read.from = tip.lines.toList()
             read.state = state
-            val coded = tip.lines.map { Reader.clean(it.coded) }
-            val data = read.stack.hidden ?: CompoundTag()
-            val id = data.getStringOr("id", "")
-            val item = Reader.read(
-                Reader.once(coded, read.twice),
-                enchants,
-                read.game - read.twice,
-                isItem = id.isNotEmpty(),
-                isPet = id == "PET",
-            )
-            val look = look()
-            val words = hidden.split(',').map(String::trim).toSet()
-            // Without a sign for it the word has to stay.
-            val away = words
-                .minus(if (look.rarity == "off") setOf(Section.RARITY.word) else emptySet())
-                // A book is about what its enchant does.
-                .minus(if (id == "ENCHANTED_BOOK") setOf("enchants") else emptySet())
-            val full = View.whole(place(item, read.whole), enchants, ::paint)
-            val short = View.short(place(item, read.whole), away, enchants, ::paint)
+            val item = Item(tip.lines.map { Reader.clean(it.coded) }, read.item.data, read.item.games, read.item.twice)
+            val choices = choices()
+            val look = choices.look
+            val plain = writer.write(item, choices, read.whole)
+            val written = if (state.hasShift) writer.write(item, choices, read.whole + read.shift) else plain
 
             fun texts(lines: List<Line>) = View
                 .text(lines)
                 .joinToString("") { Reader.plain(it) }
                 .filterNot(Char::isWhitespace)
             val hints = buildList {
-                if (texts(full) != texts(short)) add("§f${keyName(wholeKey)}§8 all of it")
+                if (texts(plain.whole) != texts(plain.short)) add("§f${keyName(wholeKey)}§8 all of it")
                 if (read.shift.isNotEmpty()) add("§f${keyName(adviceKey)}§8 what you can do")
             }
-            val all = if (state.hasShift) place(item, read.whole + read.shift) else place(item, read.whole)
-            val lines = if (state.hasAlt) {
-                View.whole(all, enchants, ::paint)
-            } else {
-                View
-                    .short(all, away, enchants, ::paint)
-            }
-            val installed = Installed(data)
+            val lines = if (state.hasAlt) written.whole else written.short
+            val installed = Installed(item.data)
 
-            fun picture(id: String?) =
-                id?.takeIf { pictures && SkyItems.catalog?.items?.containsKey(it) == true }?.let(SkyItems::stack)
+            fun thing(id: String?) = id
+                ?.takeIf { pictures && SkyItems.catalog?.items?.containsKey(it) == true }
+                ?.let { Thing { SkyItems.stack(it) } }
             val room = TallTooltip.room(state.height)
-            val foot = if (hint && !state.hasAlt && !state.hasShift) hints.joinToString("   ") else ""
+            val foot = hints.takeIf { hint && !state.hasAlt && !state.hasShift && it.isNotEmpty() }?.joinToString("   ")
             val frame = Frame(
                 look,
                 state.guiScale,
-                (Rarity.of(read.stack) ?: installed.tier)?.color,
                 tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
-                { picture(installed.part(it)) },
-                { slots -> installed.gems(slots).map(::picture) },
-                minOf(WIDEST * state.guiScale, (state.width - EDGES) * state.guiScale),
+                { thing(installed.part(it)) },
+                { slots -> installed.gems(slots).map(::thing) },
+                if (hasItem) Thing { read.stack } else null,
+                ITEM * state.guiScale * itemSize / 100,
+                written.chroma,
+                gaps,
+                least * state.guiScale,
+                minOf(most, state.width - EDGES) * state.guiScale,
                 (room - 2 * EDGE) * state.guiScale * highest / 100,
             )
-            val card = Card(lines, foot, frame)
+
+            fun card(others: List<FormattedCharSequence>) = Card(
+                Layout(lines, foot?.let(::Ink), frame, Minecraft.getInstance().font.splitter, others),
+                frame,
+                written.rarity?.color,
+            )
+            val card = card(emptyList())
             read.card = card
-            read.make = { Card(lines, foot, frame, it) }
+            read.make = ::card
             read.others = emptyList()
             read.shown = card.texts
             read.texts = card.texts.mapTo(Collections.newSetFromMap(IdentityHashMap())) { it.visualOrderText }
@@ -320,13 +318,6 @@ class Main : Module() {
         TallTooltip.seen?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width))
     }
 
-    /** Ours stand before the last lines of the item, and the date after them. */
-    private fun place(item: List<Block>, ours: List<Block>): List<Block> {
-        val last = item.indexOfFirst { it.section in BOTTOM }.let { if (it < 0) item.size else it }
-        val (dates, others) = ours.partition { it.section == Section.DATE }
-        return item.take(last) + others.sortedBy { it.section } + item.drop(last) + dates
-    }
-
     /** Whether [key] is down; Shift and Alt are the same on both sides. */
     private fun isDown(key: String) = when {
         key.isEmpty() -> {
@@ -392,16 +383,6 @@ class Main : Module() {
         )
     }
 
-    /** `LEGENDARY DUNGEON SWORD` is a sword; what comes behind the rarity is the kind. */
-    private fun type(stack: ItemStack) = stack.lore.asReversed().firstNotNullOfOrNull { line ->
-        TYPE
-            .find(line.trim())
-            ?.groupValues
-            ?.get(1)
-            ?.removePrefix("SLAYER ")
-            ?.replace(' ', '_')
-    }
-
     private fun quality(data: CompoundTag): String? {
         val boost = data.getIntOr("baseStatBoostPercentage", 0).takeIf { it > 0 } ?: return null
         val floor = FLOORS.getOrNull(data.getIntOr("item_tier", -1))?.let { " §7from $it" }.orEmpty()
@@ -417,8 +398,8 @@ class Main : Module() {
     }
 
     private companion object {
-        /** In pixels of the menus. */
-        const val WIDEST = 200
+        /** What an item in a menu has, in pixels of the menus. */
+        const val ITEM = 16
 
         /** What stays free at the edges of the screen. */
         const val EDGES = 24
@@ -426,10 +407,6 @@ class Main : Module() {
 
         /** How far from the mouse. */
         const val BESIDE = 10
-        val BOTTOM = setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY)
-        val TYPE = Regex(
-            """^(?:a )?(?:SHINY )?(?:VERY )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) (?:DUNGEON )?([A-Z ]+?)(?: a)?$""",
-        )
         val FLOORS =
             listOf("the Entrance", "F1", "F2", "F3", "F4 or M1", "F5 or M2", "F6 or M3", "F7 or M4", "M5", "M6", "M7")
         val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)

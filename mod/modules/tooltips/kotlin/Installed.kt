@@ -41,7 +41,7 @@ class Installed(private val data: CompoundTag) {
 
     private fun held() = pet("heldItem")
 
-    private fun pet(key: String) = try {
+    fun pet(key: String) = try {
         val pet = JsonParser.parseString(data.getStringOr("petInfo", "{}")).asJsonObject
         pet[key]?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
     } catch (e: RuntimeException) {

@@ -9,6 +9,7 @@ import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Line
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.Section
+import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.View
 import java.io.File
 import kotlin.test.Test
@@ -42,7 +43,10 @@ class TooltipReaderTest {
     private fun read(key: String) = read(items.getValue(key))
 
     private fun short(key: String, hidden: Set<String> = View.HIDDEN) =
-        View.text(View.short(read(key), hidden, enchants)).map { it.replace(CODE, "") }
+        View.text(View.short(read(key), hidden, enchants)).map(::words)
+
+    /** Without colours and without our signs, which are only drawn. */
+    private fun words(line: String) = line.replace(CODE, "").filter { Signs.icon(it) == null }
 
     private fun List<Block>.of(section: Section) = filter { it.section == section }
 
@@ -185,6 +189,51 @@ class TooltipReaderTest {
     }
 
     @Test
+    fun `stars stand below the name, and what you can reclaim comes next`() {
+        val helmet = short("unstable-helmet")
+        assertEquals(listOf("Fierce Unstable Dragon Helmet", "✪✪✪"), helmet.take(2))
+        val scythe = short("frozen-scythe")
+        assertEquals("Heroic Frozen Scythe", scythe[0])
+        assertTrue("/reclaim" in scythe[1], "$scythe")
+        assertEquals(1, scythe.count { "reclaim" in it }, "$scythe")
+        // A pet with a skin has a sign behind its name, which is no star.
+        assertEquals("[Lvl 100] Armadillo ✦", short("pet-skin")[0])
+    }
+
+    @Test
+    fun `the last line is the rarity and the type`() {
+        assertEquals("Rare dungeon bow", short("machine-gun-bow").last())
+        assertEquals("Mythic drill", short("drill").last())
+        assertEquals("Common", short("book-flowstate").last())
+        // Below its rarity the menu of a shop says more, but the rarity stays the last.
+        assertEquals("Epic reforge stone", short("reforge-stone").last())
+        assertEquals("Ultimate cosmetic", short("skin-terror").last())
+        assertFalse(short("drill").any { "MYTHIC" in it })
+    }
+
+    @Test
+    fun `a stat in a text has our sign before its word`() {
+        val text = View.text(View.short(read("dungeon-potion"), View.HIDDEN, enchants))
+        val line = text.single { "Crit Chance" in it && "Damage" in it }
+        val chance = Signs.inline('\uE02C')!!
+        assertTrue("${chance}Crit Chance" in line, line)
+        assertEquals("Crit Chance", Signs.stat("Crit Chance"))
+        assertTrue(Signs.icon(chance) === Signs.of("Crit Chance"))
+        // The number stands first, then the sign, then the word.
+        val texts = View.text(View.short(read("cane-cutter"), View.HIDDEN - "enchants", enchants)).map(Reader::plain)
+        assertTrue(texts.any { "+75 ${Signs.inline('\uE051')}Farming Fortune" in it }, "$texts")
+    }
+
+    @Test
+    fun `a book says what it goes on and the levels, and no more`() {
+        val book = short("book-flowstate", View.HIDDEN - "enchants")
+        assertTrue("50 Exp Levels" in book, "$book")
+        assertFalse(book.any { "Apply Cost" in it || "only have 1" in it }, "$book")
+        val whole = View.text(View.whole(read("book-flowstate"), enchants)).joinToString(" ")
+        assertTrue("Apply Cost" in whole && "You can only have 1 Ultimate" in whole)
+    }
+
+    @Test
     fun `what is not hidden stays`() {
         val all = short("drill", emptySet())
         for (line in listOf("Breaking Power 9", "* Co-op Soulbound *", "Ability: Pickobulus RIGHT CLICK  50s")) {
@@ -195,7 +244,13 @@ class TooltipReaderTest {
 
     @Test
     fun `sentences are text, and what a shop or a menu adds is apart`() {
-        assertEquals(2, read("frozen-scythe").of(Section.ACTION).flatMap { it.lines }.count { "reclaim" in it })
+        assertEquals(
+            3,
+            read("frozen-scythe")
+                .of(Section.NOTE)
+                .single()
+                .lines.size,
+        )
         assertEquals(1, read("sorrow-boots").of(Section.BONUS).count { "2-Piece" in it.lines[0] })
         assertEquals(1, read("treasure-hook").of(Section.NEEDS).size)
         assertEquals(1, read("treasure-hook").of(Section.VALUE).size)
@@ -225,7 +280,10 @@ class TooltipReaderTest {
             )
         val blocks = Reader.read(strange, enchants, emptySet(), isItem = true, isPet = false)
         assertEquals(strange.subList(3, 5), blocks.of(Section.OTHER).single().lines)
-        assertEquals(strange.subList(3, 5), View.text(View.short(blocks, View.HIDDEN, enchants)).takeLast(2))
+        assertEquals(
+            strange.subList(3, 5),
+            View.text(View.short(blocks, View.HIDDEN, enchants)).dropLast(2).takeLast(2),
+        )
     }
 
     @Test

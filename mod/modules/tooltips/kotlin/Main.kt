@@ -432,7 +432,8 @@ class Main : Module() {
             y,
             ->
             val read = last?.takeIf { read ->
-                texts.any { it in read.texts } ||
+                // The game has one empty text for all.
+                texts.any { it in read.texts && it !== FormattedCharSequence.EMPTY } ||
                     (texts.isNotEmpty() && squeezed(texts[0]) == squeezed(read.shown[0].visualOrderText))
             } ?: return@own false
             // shortcut: a mod that makes its lines anew in every frame has the card laid out in every frame too.

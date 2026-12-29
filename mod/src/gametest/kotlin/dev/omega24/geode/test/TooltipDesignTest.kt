@@ -120,6 +120,13 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             take("normal-list")
             context.runOnClient<RuntimeException> { Commands.run("tooltips layout reset") }
         }
+        if (key in LINED) {
+            for (line in listOf("bar", "dots")) {
+                context.runOnClient<RuntimeException> { Commands.run("tooltips line $line") }
+                take("normal-$line")
+            }
+            context.runOnClient<RuntimeException> { Commands.run("tooltips line reset") }
+        }
         if (key == "drill") speed(context, "SLOW normal", 5.0)
         context.input.holdAlt()
         if (key == "drill") speed(context, "SLOW alt", 5.0)
@@ -206,11 +213,15 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         return "${out.width}\t${out.height}"
     }
 
-    private fun squeeze(text: String) = text.replace(CODE, "").filterNot(Char::isWhitespace)
+    private fun squeeze(text: String) = text.replace(CODE, "").filterNot { it.isWhitespace() || it in OURS }
 
     private companion object {
         val CODE = Regex("§.")
+
+        /** Letters that are only room, for our signs. */
+        val OURS = '\uF700'..'\uF7FF'
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
+        val LINED = setOf("unstable-helmet", "spirit-leap")
 
         /** The colours of a dye come back after four seconds. */
         const val DYE_MILLIS = 1500L

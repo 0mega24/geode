@@ -3,17 +3,110 @@ package dev.omega24.geode.module.paths
 import dev.omega24.geode.data.Spot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.Sight
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.DyeColor
+import net.minecraft.world.level.block.BeaconBeamBlock
+import net.minecraft.world.level.block.state.BlockState
 
-/** Where a commission can be done: at the known place whose name stands in the name of the commission. */
+/** Where a commission can be done: at a vein in sight, or the known place whose name stands in the commission. */
 object Work {
     private val CODES = Regex("§.")
 
+    private const val TUNNELS = "glacite_tunnels"
+
     /** The Crystal Hollows are made anew each time, so its map knows no places for them. */
-    private val MAPS = setOf("dwarven_mines", "glacite_tunnels")
+    private val MAPS = setOf("dwarven_mines", TUNNELS)
+
+    /**
+     * The colour of the glass of each gem. By name, because the game has no other word for it;
+     * from OreBlock of SkyHanni (LGPL-2.1).
+     */
+    private val GEMS = mapOf(
+        "Ruby" to DyeColor.RED,
+        "Amber" to DyeColor.ORANGE,
+        "Sapphire" to DyeColor.LIGHT_BLUE,
+        "Jade" to DyeColor.LIME,
+        "Amethyst" to DyeColor.PURPLE,
+        "Topaz" to DyeColor.YELLOW,
+        "Onyx" to DyeColor.BLACK,
+        "Aquamarine" to DyeColor.BLUE,
+        "Citrine" to DyeColor.BROWN,
+        "Peridot" to DyeColor.GREEN,
+    )
+
+    /** Blocks: how far a vein is looked for, how many of the nearest are looked at, and how far two veins are apart. */
+    private const val FAR = 40
+    private const val MOST = 200
+    private const val APART = 8.0
+    private const val OFTEN = 20
+
+    /** Where the way led to, and where you just finished one: the next one is not there. */
+    private val been = ArrayList<BlockPos>()
+
+    /** The place of the map that the way leads to for a gem, and the commission. */
+    private var place: Pair<Waypoint, TabList.Commission>? = null
+    private var vein: Waypoint? = null
+
+    /** Another world has other veins. */
+    fun forget() {
+        been.clear()
+        place = null
+        vein = null
+    }
+
+    /** You finished one here, so its vein is mined. */
+    fun finished() {
+        been += Minecraft.getInstance().player?.blockPosition() ?: return
+    }
+
+    /** Whether you can mine the vein that the way leads to. */
+    fun isThere(player: Player) =
+        vein != null && vein === Waypoints.goal && player.isWithinBlockInteractionRange(vein!!.at, 0.0)
+
+    /** On the way to a place of the map, a vein that comes in sight is nearer. */
+    fun tick(player: Player) {
+        val (goal, work) = place ?: return
+        if (player.tickCount % OFTEN != 0 || goal !== Waypoints.goal) return
+        // The place itself is no reason to pass by its own vein.
+        val found = seen(listOf(work), been.dropLast(1)) ?: return
+        markVein(found.first, work)
+    }
+
+    /** The gem that this commission wants, such as `Amber`. */
+    fun gem(commission: String) = GEMS.keys.firstOrNull { "$it Gemstone" in commission }
+
+    /** The nearest one that is not where you have been. After all of them it starts again, but not with the last one. */
+    fun <T> pick(all: List<T>, been: List<BlockPos>, at: (T) -> BlockPos): T? =
+        listOf(been, been.takeLast(1), emptyList()).firstNotNullOfOrNull { left ->
+            all.firstOrNull { isNew(at(it), left) }
+        }
+
+    private fun isNew(at: BlockPos, been: List<BlockPos>) = been.none { it.closerThan(at, APART) }
+
+    private fun seen(open: List<TabList.Commission>, been: List<BlockPos>): Pair<BlockPos, TabList.Commission>? {
+        val game = Minecraft.getInstance()
+        val level = game.level ?: return null
+        val player = game.player ?: return null
+        val wanted = open.mapNotNull { work -> gem(work.name)?.let { GEMS.getValue(it) to work } }.toMap()
+        if (Routes.map != TUNNELS || wanted.isEmpty()) return null
+        val here = player.blockPosition()
+
+        fun color(state: BlockState) = (state.block as? BeaconBeamBlock)?.color
+        return Sight
+            .near(level, here, FAR) { color(it) in wanted }
+            .filter { isNew(it, been) }
+            .sortedBy(here::distSqr)
+            .take(MOST)
+            .firstOrNull { Sight.isSeen(level, player, it) }
+            ?.let { it to wanted.getValue(color(level.getBlockState(it))!!) }
+    }
 
     /** The longest name says the most: `Glacite Walker` and not `Glacite`. People are no place to mine. */
     fun spots(commission: String, all: List<Spot>): List<Spot> {
@@ -25,7 +118,10 @@ object Work {
         return fitting.filter { it.name.replace(CODES, "").length == longest }
     }
 
-    /** Marks the nearest place on foot for one that is open, or an emissary when one is ready and none is open. */
+    /**
+     * Marks a vein in sight or else the nearest place on foot for one that is open, or an emissary when one is
+     * ready and none is open. Each time it is another one.
+     */
     fun next(typed: String): String {
         if (Routes.map !in MAPS) return "§cOnly in the Dwarven Mines and the Glacite Tunnels"
         val feet = Minecraft.getInstance().player?.position() ?: return "§cYou are nowhere"
@@ -35,14 +131,31 @@ object Work {
         val spots = Routes.spots()
         val far = Routes.distances(feet) ?: return "§7The map is not ready yet"
 
-        fun nearest(among: List<Spot>) = among.minByOrNull { far[spots.indexOf(it)] }
-        val found = open
-            .mapNotNull { work -> nearest(spots(work.name, spots))?.let { work to it } }
-            .minByOrNull { (_, spot) -> far[spots.indexOf(spot)] }
-        if (found != null) return mark(found.second, found.first)
+        seen(open, been)?.let { (at, work) -> return markVein(at, work) }
+        val places = open
+            .flatMap { work -> spots(work.name, spots).map { work to it } }
+            .sortedBy { (_, spot) -> far[spots.indexOf(spot)] }
+        val found = pick(places, been) { (_, spot) -> spot.at }
+        if (found != null) {
+            // All were shown once, so it starts again.
+            if (!isNew(found.second.at, been)) been.subList(0, been.size - 1).clear()
+            been += found.second.at
+            val answer = mark(found.second, found.first)
+            place = Waypoints.goal?.takeIf { gem(found.first.name) != null }?.let { it to found.first }
+            return answer
+        }
         if (done.isEmpty()) return "§7No known place for §f${open.joinToString { it.name }}"
-        val emissary = nearest(spots.filter { it.name.startsWith("Emissary") }) ?: return "§7No emissary on this map"
+        val emissary = spots.filter { it.name.startsWith("Emissary") }.minByOrNull { far[spots.indexOf(it)] }
+            ?: return "§7No emissary on this map"
         return mark(emissary, null)
+    }
+
+    private fun markVein(at: BlockPos, work: TabList.Commission): String {
+        been += at
+        place = null
+        val name = "${gem(work.name)} Gemstone"
+        vein = Waypoints.mark(name, at, where = Boards.place.island, untilThere = true)
+        return "§7To §f$name§7 in sight for §f${work.name}"
     }
 
     private fun mark(spot: Spot, work: TabList.Commission?): String {

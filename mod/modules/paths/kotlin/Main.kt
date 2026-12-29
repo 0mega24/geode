@@ -28,32 +28,44 @@ class Main : Module() {
         val height by setting("height", "Height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
         val moves by switch("moves", "Light that runs along it")
         val through by switch("through", "Through blocks", false)
-        val next by setting("next", "Nearest commission key", "", Kind.Key)
+        val next by setting("next", "Key for the next place of a commission", "", Kind.Key)
         val goesOn by switch("goesOn", "Path to the next commission", false)
         val follow = Follow()
 
         command(
             "commission",
-            "the way to the nearest place for one of your commissions",
+            "the way to a vein in sight or the nearest place for a commission; again shows the next one",
             { if (it.isEmpty()) Stats.tab.commissions.map { work -> work.name } else emptyList() },
             Work::next,
         )
         Incoming.key.listen { if (it == next && Boards.place.inSkyBlock) Chats.tell(Work.next("")) }
         var waits = -1
-        Chats.heard.listen { if (goesOn && "Commission Complete!" in it.plain) waits = LATER }
+        Chats.heard.listen {
+            if ("Commission Complete!" !in it.plain) return@listen
+            Work.finished()
+            if (goesOn) waits = LATER
+        }
         command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
-        Incoming.world.listen { follow.forget() }
+        Incoming.world.listen {
+            follow.forget()
+            Work.forget()
+        }
         Incoming.tick.listen { game ->
             // The tab list tells it a little later than the chat.
             if (waits >= 0 && waits-- == 0) Work.next("").takeUnless { it.startsWith("§c") }?.let(Chats::tell)
             val goal = Waypoints.goal
-            if (goal?.untilThere == true && game.player?.position()?.closerThan(goal.middle, ARRIVED) == true) {
-                Waypoints.clear()
+            val player = game.player
+            if (player != null && goal?.untilThere == true) {
+                if (player.position().closerThan(goal.middle, ARRIVED) || Work.isThere(player)) Waypoints.clear()
+                Work.tick(player)
             }
             follow.tick(game, Waypoints.goal?.at, ahead)
             Waypoints.walk = follow.left
         }
-        onStop { Waypoints.walk = null }
+        onStop {
+            Waypoints.walk = null
+            Work.forget()
+        }
         scenery {
             val route = follow.route ?: return@scenery
             val color = Waypoints.goal?.color ?: return@scenery

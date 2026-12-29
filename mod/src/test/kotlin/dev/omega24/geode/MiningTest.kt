@@ -66,4 +66,20 @@ class MiningTest {
         assertEquals(listOf(4), place("Onyx Gemstone Collector"))
         assertEquals(emptyList(), place("Lucky Raffle"))
     }
+
+    @Test
+    fun `the next place is not the one that you come from`() {
+        val all = listOf(0, 3, 20, 40).map { BlockPos(it, 0, 0) }
+
+        fun pick(vararg been: Int) = Work.pick(all, been.map { BlockPos(it, 0, 0) }) { it }?.x
+        assertEquals(0, pick())
+        // The second is a part of the same vein.
+        assertEquals(20, pick(0))
+        assertEquals(40, pick(0, 20))
+        // All were shown, so it starts again.
+        assertEquals(0, pick(0, 20, 40))
+        assertEquals(20, pick(20, 40, 0))
+        assertEquals("Amber", Work.gem("Amber Gemstone Collector"))
+        assertEquals(null, Work.gem("Amber Crystal Hunter"))
+    }
 }

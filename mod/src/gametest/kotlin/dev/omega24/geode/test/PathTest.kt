@@ -28,6 +28,7 @@ class PathTest : FabricClientGameTest {
             souls(context, world, fake)
             rift(context, world, fake)
             mines(context, world, fake)
+            tunnels(context, world, fake)
             own(context, world, fake)
         }
     }
@@ -170,6 +171,46 @@ class PathTest : FabricClientGameTest {
         fake.chat("§e[NPC] Fetchur§f: theyre red and soft")
         context.waitTicks(5)
         context.takeScreenshot("puzzler")
+        run(context, "go stop")
+    }
+
+    /** A vein that you see comes before the places on the map, and never the same one twice in a row. */
+    private fun tunnels(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §bDwarven Base Camp", "Purse: §6189,155")
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bDwarven Mines",
+            "",
+            "§9§lCommissions:",
+            " §fAmber Gemstone Collector: §c0%",
+        )
+        waitFor(context) { Routes.map == "glacite_tunnels" && Routes.graph != null }
+        world.server.runCommand("tp @p 9.5 121 233.5 0 5")
+        context.waitTicks(30)
+        world.server.runCommand("fill 0 120 222 18 120 250 stone")
+        world.server.runCommand("tp @p 9.5 121 233.5 0 5")
+        // One behind a wall and near, one that you see; and another gem.
+        world.server.runCommand("fill 4 121 229 14 126 229 stone")
+        world.server.runCommand("fill 8 121 226 10 122 227 orange_stained_glass")
+        world.server.runCommand("fill 7 121 245 9 123 246 orange_stained_glass")
+        world.server.runCommand("fill 2 121 238 2 122 238 blue_stained_glass")
+        context.waitTicks(20)
+
+        fun next(): BlockPos {
+            run(context, "commission")
+            return context.computeOnClient<BlockPos, RuntimeException> { Waypoints.goal!!.at }
+        }
+        val first = next()
+        context.waitTicks(20)
+        context.takeScreenshot("path-vein")
+        check(first.z == 245) { "not the vein in sight but $first" }
+        val places = List(9) { next() }
+        check((listOf(first) + places).zipWithNext().none { (a, b) -> a.closerThan(b, 8.0) }) { "twice: $places" }
+        check(places.take(5).toSet().size == 5) { "the same place again: $places" }
+        // One that comes in sight on the way to a place of the map.
+        context.waitTicks(25)
+        world.server.runCommand("fill 16 121 235 16 122 236 orange_stained_glass_pane")
+        waitFor(context) { Waypoints.goal?.at?.x == 16 }
         run(context, "go stop")
     }
 

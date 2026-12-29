@@ -41,6 +41,10 @@ loom {
             }
             // -Ponly=RecipesTest runs one test class.
             (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
+            // -Pwindow=2576x1440 is the size of the real window, which a film takes.
+            (findProperty("window") as String?)?.split("x")?.let { (width, height) ->
+                programArgs("--width", width, "--height", height)
+            }
             // -Ponly=ReplayTest -Preplay=<recording> -Pfrom=60 -Pto=120 plays a part of a recording.
             for (name in listOf("replay", "from", "to", "film", "studio", "records", "looks")) {
                 (findProperty(name) as String?)?.let { vmArgs("-Dgeode.$name=$it") }

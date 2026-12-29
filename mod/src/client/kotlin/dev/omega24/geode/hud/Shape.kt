@@ -42,6 +42,10 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
         numbers[at + 4] = color
     }
 
+    fun clear() {
+        size = 0
+    }
+
     /** With its corners taken off; three rectangles. */
     fun spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
         fill(x + 1, y, width - 2, 1, color)
@@ -83,6 +87,18 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
         override fun scissorArea() = scissor
 
         override fun bounds() = bounds
+    }
+}
+
+/** A shape that is another one in every frame. The one before may still wait to be drawn, so there are two in turn. */
+class MovingShape(width: Int, height: Int, most: Int) {
+    private val both = List(2) { Shape(width, height, most) }
+    private var turn = 0
+
+    /** An empty one. */
+    fun next() = both[turn].also {
+        it.clear()
+        turn = 1 - turn
     }
 }
 

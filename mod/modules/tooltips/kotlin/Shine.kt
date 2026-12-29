@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.game.TallTooltip
-import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.hud.MovingShape
 import net.minecraft.util.ARGB
 import net.minecraft.util.Mth
 import java.awt.Color
@@ -14,7 +14,7 @@ import kotlin.math.sin
  * small sparks. All of it stays in the free room at the edge, so nothing is ever below a text. [wide], [high] and all
  * places are in pixels of the border, [room] is how many of them are free, and [cut] is how much its corners lack.
  */
-class Shine(color: Int, private val wide: Int, private val high: Int, private val room: Int, private val cut: Int) {
+class Shine(color: Int, wide: Int, high: Int, room: Int, cut: Int) {
     /** A pixel of the border, and the way from there into the card. */
     class Spot(val x: Int, val y: Int, val inX: Int, val inY: Int)
 
@@ -36,9 +36,10 @@ class Shine(color: Int, private val wide: Int, private val high: Int, private va
         .map { Spot(it.x + it.inX * room / 3, it.y + it.inY * room / 3, it.inX, it.inY) }
 
     private val colors = colors(color)
+    private val shapes = MovingShape(wide, high, path.size * (1 + DEEP) + sparks.size * 3)
 
     /** The whole of it at [now], from 0 to 1; it ends as it starts. */
-    fun shape(now: Float) = Shape(wide, high, path.size * (1 + DEEP) + sparks.size * 3).apply {
+    fun shape(now: Float) = shapes.next().apply {
         for ((i, spot) in path.withIndex()) {
             val at = i.toFloat() / path.size
             val light = light(at, now)

@@ -5,6 +5,7 @@ import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.MovingShape
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -21,6 +22,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
     private val pictures = HashMap<Piece, ItemPicture>()
     private val shapes = HashMap<Piece, Shape>()
     private var glow: Shape? = null
+    private var dots: MovingShape? = null
     private val ground = Paint.ground
     private val shine = kind
         ?.takeIf { frame.shines && it >= Rarity.MYTHIC && frame.look.rarity != "off" }
@@ -101,7 +103,13 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
             }
 
             is Piece.Divider -> {
-                val shape = if (shine == null) shapes.getOrPut(piece) { divider(piece) } else divider(piece)
+                val moving = shine?.takeIf { frame.line == "dots" }
+                val shape = if (moving == null) {
+                    shapes.getOrPut(piece) { divider(piece) }
+                } else {
+                    val dots = dots ?: MovingShape(piece.width, piece.height, count(piece)).also { dots = it }
+                    dots.next().apply { dots(piece) { moving.wave(it, Shine.now()) } }
+                }
                 shape.draw(graphics)
             }
 
@@ -116,25 +124,27 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
     private fun divider(piece: Piece.Divider): Shape {
         val color = ARGB.srgbLerp(CALM, rarity?.let(ARGB::opaque) ?: ARGB.opaque(Theme.dark), ground)
         val (width, height) = piece.width to piece.height
-        if (frame.line == "dots") {
-            val step = 2 * height
-            val count = (width - height) / step + 1
-            val start = (width - (count - 1) * step - height) / 2
-            return Shape(width, height, count).apply {
-                for (i in 0 until count) {
-                    // From the middle to both ends they fade out.
-                    val far = abs(2 * i - (count - 1)) / count.toFloat()
-                    val own = shine?.wave(far, Shine.now()) ?: color
-                    fill(start + i * step, 0, height, height, ARGB.color(((1 - far * far) * 255).toInt(), own))
-                }
-            }
-        }
+        if (frame.line == "dots") return Shape(width, height, count(piece)).apply { dots(piece) { color } }
         return Shape(width, height, height).apply {
             for (row in 0 until height) {
                 // Each row away from the middle is shorter, so both ends are a point.
                 val cut = if (frame.line == "bar") 0 else width * abs(row - height / 2) / (height + 1)
                 fill(cut, row, width - 2 * cut, 1, color)
             }
+        }
+    }
+
+    private fun count(piece: Piece.Divider) = (piece.width - piece.height) / (2 * piece.height) + 1
+
+    /** [color] gets how far a dot is from the middle, from 0 to 1. */
+    private inline fun Shape.dots(piece: Piece.Divider, color: (Float) -> Int) {
+        val (step, count) = 2 * piece.height to count(piece)
+        val start = (piece.width - (count - 1) * step - piece.height) / 2
+        for (i in 0 until count) {
+            // From the middle to both ends they fade out.
+            val far = abs(2 * i - (count - 1)) / count.toFloat()
+            val alpha = ((1 - far * far) * 255).toInt()
+            fill(start + i * step, 0, piece.height, piece.height, ARGB.color(alpha, color(far)))
         }
     }
 

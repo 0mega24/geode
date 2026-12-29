@@ -18,6 +18,8 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.awt.Color
+import javax.imageio.ImageIO
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 
@@ -240,8 +242,41 @@ class StorageTest : FabricClientGameTest {
         context.shot("storage-layout")
         val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
         check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
+        quiet(context, fake)
+        context.runOnClient<RuntimeException> { Commands.run("find") }
+        quiet(context, fake)
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
         context.press("All")
         context.setScreen { null }
+    }
+
+    /** A fresh line of the chat does not shine through the open screen, and is there once you close it. */
+    private fun quiet(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.waitTicks(3)
+        val name = context.on {
+            it.gui
+                .screen()!!
+                .javaClass.simpleName
+        }
+        fake.chat("§d████████ a fresh line of $name")
+        context.waitTicks(5)
+        val behind = context.pink("storage-chat-$name")
+        check(behind == 0) { "$behind pixels of the chat show through $name" }
+        context.setScreen { null }
+        context.waitTicks(3)
+        check(context.pink("storage-chat-after-$name") > 0) { "the line is lost after $name" }
+    }
+
+    /** How many pixels at the lower left, where the chat is and no page of the layout, are pink. */
+    private fun ClientGameTestContext.pink(name: String): Int {
+        val picture = ImageIO.read(takeScreenshot(name).toFile())
+        return (0 until picture.width / 3).sumOf { x ->
+            (picture.height * 3 / 4 until picture.height * 15 / 16).count { y ->
+                val color = Color(picture.getRGB(x, y))
+                minOf(color.red, color.blue) > color.green + 25
+            }
+        }
     }
 
     /** The smallest window at scale 6, where tabs and buttons need a line of their own. */

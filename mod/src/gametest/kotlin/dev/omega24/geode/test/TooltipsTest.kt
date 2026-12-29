@@ -113,6 +113,10 @@ class TooltipsTest : FabricClientGameTest {
         repeat(60) { context.input.scroll(1.0) }
         context.waitTicks(3)
         expect(tip!!.top >= 0) { "the first line does not come back: ${tip!!.top}" }
+        // A touchpad sends many small steps, each less than a pixel.
+        repeat(600) { context.input.scroll(-0.04) }
+        context.waitTicks(3)
+        expect(tip!!.bottom <= tip!!.room) { "small steps end at ${tip!!.bottom} of ${tip!!.room}" }
         context.input.releaseShift()
         context.setScreen { null }
         context.waitTicks(2)

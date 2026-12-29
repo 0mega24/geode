@@ -210,7 +210,9 @@ class StyleTest : FabricClientGameTest {
             "",
             *if (isDone) arrayOf("§a§lCOMPLETED", "", "§eClick to claim rewards!") else arrayOf("§9Progress", "§b40%"),
         )
-        val start = mapOf(
+
+        // A click takes the stack out of the menu, so each menu has its own.
+        fun start() = mapOf(
             11 to task(1, false),
             12 to task(2, true),
             14 to task(3, false),
@@ -219,7 +221,7 @@ class StyleTest : FabricClientGameTest {
         )
         for (comesAgain in listOf(false, true)) {
             context.input.setCursorPos(5.0, 5.0)
-            fake.menu("Commissions", start, 4)
+            fake.menu("Commissions", start(), 4)
             context.waitTicks(5)
             context.shot("claims-$scale")
             check(pointed(context) == 12) { "the mouse is on ${pointed(context)} and not on the first finished one" }
@@ -227,7 +229,7 @@ class StyleTest : FabricClientGameTest {
             context.waitTicks(3)
             check("#2" in carried(context)) { "the first click took ${carried(context)}" }
             if (comesAgain) {
-                fake.menu("Commissions", start + (12 to task(2, false)), 4)
+                fake.menu("Commissions", start() + (12 to task(2, false)), 4)
             } else {
                 // One row less makes the card lower for a moment.
                 fake.answer(mapOf(12 to ItemStack.EMPTY))

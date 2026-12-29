@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.enchantment.Enchantment
 import java.time.Instant
 import java.time.LocalDateTime
@@ -80,6 +81,7 @@ class Main : Module() {
             if (!settings.replace(it)) log.warn("The settings of the old tooltips do not fit and are not carried over")
         }
         var last: Read? = null
+        var isWarm = false
         // The item under the mouse can be the same one before and after you change a setting.
         val again: (Any) -> Unit = { last = null }
 
@@ -392,6 +394,19 @@ class Main : Module() {
             read.shown = card.texts
             read.texts = card.texts.mapTo(Collections.newSetFromMap(IdentityHashMap())) { it.visualOrderText }
         }
+
+        /** The first card of all takes 30 ms: here it is one that nobody sees, while the world loads. */
+        fun warm() {
+            val item = SkyItems.catalog?.items?.values?.maxByOrNull { it.lore.size } ?: return
+            val stack = SkyItems.stack(item.id)
+            val lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
+            val tip = Tooltip(stack, (listOf(stack.hoverName) + lore).toMutableList())
+            val window = Minecraft.getInstance().window
+            val state = State(false, false, window.guiScale, window.guiScaledWidth, window.guiScaledHeight)
+            lay(tip, read(tip), state)
+            isWarm = true
+        }
+        Incoming.world.listen { if (it != null && !isWarm) warm() }
 
         fun learn() = SkyItems.catalog?.let { enchants.learn(it.items.values) }
         learn()

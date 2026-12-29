@@ -83,6 +83,8 @@ class EditorTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { cards.forEach { Modules.set(it, true) } }
             context.input.resizeWindow(1920, 1056)
             context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+            // Its alert would come again in the middle of the test and need more room.
+            world.server.runCommand("kill @e[type=armor_stand]")
             everyPart(context, fake)
             Fits.checkScreens()
         }

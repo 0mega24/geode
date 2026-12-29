@@ -108,11 +108,15 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
         val color = ARGB.srgbLerp(CALM, rarity?.let(ARGB::opaque) ?: ARGB.opaque(Theme.dark), ground)
         val (width, height) = piece.width to piece.height
         if (frame.line == "dots") {
-            val step = Piece.STEP * height
+            val step = 2 * height
             val count = (width - height) / step + 1
             val start = (width - (count - 1) * step - height) / 2
             return Shape(width, height, count).apply {
-                for (i in 0 until count) fill(start + i * step, 0, height, height, color)
+                for (i in 0 until count) {
+                    // From the middle to both ends they fade out.
+                    val far = abs(2 * i - (count - 1)) / count.toFloat()
+                    fill(start + i * step, 0, height, height, ARGB.color(((1 - far * far) * 255).toInt(), color))
+                }
             }
         }
         return Shape(width, height, height).apply {

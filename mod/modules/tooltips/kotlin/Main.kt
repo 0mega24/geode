@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.log
@@ -27,7 +28,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.enchantment.Enchantment
 import java.time.Instant
 import java.time.LocalDateTime
@@ -395,21 +395,14 @@ class Main : Module() {
             read.texts = card.texts.mapTo(Collections.newSetFromMap(IdentityHashMap())) { it.visualOrderText }
         }
 
-        /** The first card of all takes 30 ms: here it is one that nobody sees, while the world loads. */
+        /** The first card of all takes 30 ms. One of a sample while the world loads takes the most of it. */
         fun warm() {
-            val item = SkyItems.catalog
-                ?.items
-                ?.values
-                ?.maxByOrNull { it.lore.size } ?: return
-            val stack = SkyItems.stack(item.id)
-            val lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
-            val tip = Tooltip(stack, (listOf(stack.hoverName) + lore).toMutableList())
+            val tip = sample()
             val window = Minecraft.getInstance().window
-            val state = State(false, false, window.guiScale, window.guiScaledWidth, window.guiScaledHeight)
-            lay(tip, read(tip), state)
+            lay(tip, read(tip), State(false, false, window.guiScale, window.guiScaledWidth, window.guiScaledHeight))
             isWarm = true
         }
-        Incoming.world.listen { if (it != null && !isWarm) warm() }
+        Incoming.world.listen { if (it != null && !isWarm) Perf.meant(::warm) }
 
         fun learn() = SkyItems.catalog?.let { enchants.learn(it.items.values) }
         learn()

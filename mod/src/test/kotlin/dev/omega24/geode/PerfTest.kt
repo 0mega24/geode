@@ -32,4 +32,13 @@ class PerfTest {
         assertTrue(inner.meter.last(Cost.TICK) >= 20_000_000)
         assertTrue(outer.meter.last(Cost.TICK) < 10_000_000)
     }
+
+    @Test
+    fun `work that is meant to take long is no reason for a warning`() {
+        val scope = Scope("scope")
+        Perf.run(scope, Cost.TICK) { Perf.meant { Thread.sleep(20) } }
+        scope.meter.roll()
+        // What is logged goes by the same number.
+        assertTrue(scope.meter.last(Cost.TICK) < 5_000_000)
+    }
 }

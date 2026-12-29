@@ -33,7 +33,7 @@ class TooltipCompactTest {
         assertEquals(listOf("Treecapitator", "Aqua Affinity I") + lore, lines)
         val blocks = Reader.read(lines, enchants, own.keys - twice, isItem = true, isPet = false)
         assertEquals(
-            listOf("Treecapitator", "Aqua Affinity I", "§7Sweep: +25.5", "", "Efficiency X"),
+            listOf("Treecapitator", "Aqua Affinity I", "", "§7Sweep: +25.5", "", "Efficiency X"),
             View.text(View.short(blocks, View.HIDDEN, enchants)),
         )
     }

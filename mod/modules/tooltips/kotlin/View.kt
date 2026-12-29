@@ -69,13 +69,22 @@ object View {
     private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
     private val START = Regex("""^(?:§.|\s)+""")
     private val CODES = Regex("§x(?:§.){6}|§.")
+    private val INDENT = Regex("""^(?:§.| )*""")
     private val END = Regex("""(?:§.|\s)+$""")
-    private val SPACES = Regex(""" ((?:§.)*) +""")
+    private val SPACES = Regex(""" (?:(?:§.)* )+""")
     private val GRANTS = Regex("""^((?:§.)*)Grants (?=(?:§.)*\+)""")
     private val AND = Regex(""", and((?:§.)*) (?=(?:§.)*\+)""")
     private val SLOT = Regex("""(?:§.)?\[(?:§.)*[^\]§]*(?:§.)*]""")
     private val PARTS = Regex("""(?:§.|\s)*\([+-]?[\d,.]+%?\)""")
     private const val ENDS = ".!?)"
+
+    /** What stands together; between all others there is a gap, also where Hypixel has none. */
+    private val GROUPS = Section.entries.map { setOf(it) } + listOf(
+        setOf(Section.STATS, Section.GEMS),
+        setOf(Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT, Section.BUILT_IN, Section.OTHER),
+        setOf(Section.PART, Section.HELP),
+        setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY, Section.DATE),
+    )
 
     fun short(
         all: List<Block>,
@@ -99,7 +108,7 @@ object View {
         }
         // The rarity is never away: without the key it is the last line, and small.
         val (rarity, others) = blocks.partition { it.section == Section.RARITY && it.section.word in hidden }
-        val shown = others.filter { it.section.word.isEmpty() || it.section.word !in hidden }
+        val shown = costs(others.filter { it.section.word.isEmpty() || it.section.word !in hidden })
         return lines(shown + rarity) { block, size ->
             when (block.section) {
                 Section.RARITY -> {
@@ -159,6 +168,15 @@ object View {
         }.map(::signed)
     }
 
+    /** What an ability costs is a part of it, also where Hypixel says more about it in between. */
+    private fun costs(blocks: List<Block>) = blocks.fold(emptyList<Block>()) { all, block ->
+        val at = all.indexOfLast { it.section == Section.ABILITY }
+        val (costs, others) = block.lines.partition { COST.matches(Reader.plain(it)) }
+        if (at < 0 || block.section == Section.ABILITY || costs.isEmpty()) return@fold all + block
+        all.take(at) + Block(Section.ABILITY, all[at].lines + costs, all[at].isApart) + all.drop(at + 1) +
+            if (others.isEmpty()) emptyList() else listOf(Block(block.section, others, block.isApart))
+    }
+
     /** The signs that are still those of Hypixel's font, wherever they stand, become ours. */
     private fun signed(line: Line) = when (line) {
         is Line.Head -> {
@@ -166,7 +184,7 @@ object View {
         }
 
         is Line.Words -> {
-            Line.Words(own(line.text), line.size, own(line.right), line.part, line.wraps, line.isCalm)
+            Line.Words(even(own(line.text)), line.size, own(line.right), line.part, line.wraps, line.isCalm)
         }
 
         is Line.Count -> {
@@ -321,7 +339,8 @@ object View {
             val new = write(block, size)
             // Parts are a list with one line for each.
             val isList = before == Section.PART && block.section == Section.PART && new.size == 1
-            if (block.isApart && out.isNotEmpty() && !isList) out += Line.Gap
+            val isNew = before != null && before != Section.NAME && GROUPS.none { before in it && block.section in it }
+            if ((block.isApart || isNew) && out.isNotEmpty() && !isList) out += Line.Gap
             out += new
             before = block.section
         }
@@ -561,9 +580,17 @@ object View {
             }.replace(ALONE) { found -> "${Signs.inline(found.value.single()) ?: found.value}" }
     }
 
+    /** One space between two words. Two or more before the first are a list under its title. */
+    private fun even(text: String): String {
+        val start = INDENT.find(text)?.value.orEmpty()
+        val isList = start.count(Char::isWhitespace) > 1
+        return (if (isList) start else start.filterNot(Char::isWhitespace)) +
+            text.drop(start.length).replace(SPACES) { found -> found.value.filterNot(Char::isWhitespace) + " " }
+    }
+
     private fun tidy(text: String) = own(text)
         .replace(SIGN, "$2")
-        .replace(SPACES, "$1 ")
+        .replace(SPACES) { found -> found.value.filterNot(Char::isWhitespace) + " " }
         .replace(START) { it.value.filterNot(Char::isWhitespace) }
         .trim()
 

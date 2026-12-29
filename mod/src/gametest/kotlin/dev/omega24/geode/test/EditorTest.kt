@@ -48,7 +48,7 @@ class EditorTest : FabricClientGameTest {
                 ),
             )
             fake.select(1)
-            fake.actionBar("§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana")
+            fake.actionBar(ACTION_BAR)
             world.server.runCommand(
                 "execute at @p run summon armor_stand ~ ~ ~3 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Radiant 4s\"}",
             )
@@ -160,6 +160,7 @@ class EditorTest : FabricClientGameTest {
         context.shot("hud-$scale-moved")
         same(places(context), before) { "closed" }
         fromFile(context)
+        fake.actionBar(ACTION_BAR)
         same(places(context), before) { "after a restart" }
 
         // A menu of the server has the middle for itself, as without moved parts.
@@ -307,6 +308,7 @@ class EditorTest : FabricClientGameTest {
 
     private companion object {
         val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+        const val ACTION_BAR = "§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana"
         val STAYING = setOf("scoreboard", "bars", "grid", "strip")
     }
 }

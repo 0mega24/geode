@@ -8,6 +8,8 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.TallTooltip
+import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
+import me.shedaniel.rei.api.common.plugins.PluginManager
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
@@ -70,6 +72,9 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             }
             context.waitTicks(5)
             val items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems(hasLooks = true) }
+            // Until its list is there REI says so in a box, which stands on the card.
+            waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }
+            context.waitTicks(20)
             // Each kind has its own page: the shine of a book beside a button would count as its tooltip.
             for (page in kinds.flatMap { kind -> items.entries.filter { it.value.kind == kind }.chunked(27) }) {
                 fake.menu("Chest", page.withIndex().associate { (slot, entry) -> slot to entry.value.stack }, 3)

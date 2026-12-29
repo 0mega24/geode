@@ -246,6 +246,7 @@ class Kit : Ports {
 
     override fun hudLast(graphics: GuiGraphicsExtractor) {
         Hud.drawLast(graphics)
+        TallTooltip.frame()
         Perf.frame(Minecraft.getInstance())
     }
 
@@ -309,10 +310,19 @@ class Kit : Ports {
         width: Int,
         height: Int,
         isLit: Boolean,
-        tint: Int,
-    ) = ListLook.draw(graphics, part, x, y, width, height, isLit, tint)
+    ) = ListLook.draw(graphics, part, x, y, width, height, isLit)
 
-    override fun listColor(color: Int) = ListLook.color(color)
+    override fun listIsOurs() = ListLook.isOurs
+
+    override fun listGroup(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, joins: Int) =
+        ListLook.group(graphics, x, y, size, joins)
+
+    override fun listArrow(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, isNext: Boolean, isLit: Boolean) =
+        ListLook.arrow(graphics, x, y, size, isNext, isLit)
+
+    override fun listTextColor() = Theme.quiet
+
+    override fun listBottom() = ListLook.bottom()
 
     override fun guiScale(screen: Screen?, normal: Int) = Look.guiScale(screen, normal)
 
@@ -385,7 +395,13 @@ class Kit : Ports {
 
     override fun titleSize() = Look.titles()
 
-    override fun tooltipTop(screenHeight: Int, height: Int, y: Int) = TallTooltip.place(screenHeight, height, y)
+    override fun tooltipRoom(screenHeight: Int) = TallTooltip.room(screenHeight)
+
+    override fun tooltipSize(room: Int, height: Int) = TallTooltip.size(room, height)
+
+    override fun tooltipTop(room: Int, height: Int, y: Int) = TallTooltip.place(room, height, y)
+
+    override fun tooltipWheel(by: Double) = TallTooltip.wheel(by)
 
     override fun hides(entity: Entity) = Look.hides(entity)
 

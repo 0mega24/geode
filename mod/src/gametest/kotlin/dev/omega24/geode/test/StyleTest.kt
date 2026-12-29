@@ -19,6 +19,9 @@ import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ItemLike
+import java.awt.Color
+import javax.imageio.ImageIO
+import kotlin.math.abs
 
 /** Menus of the server and the inventory in our look. A click must reach the slot that it reached before. */
 class StyleTest : FabricClientGameTest {
@@ -44,6 +47,15 @@ class StyleTest : FabricClientGameTest {
             OWN.forEach(fake::give)
             fake.select(0)
             context.waitTicks(5)
+            ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
+            for (scale in listOf(3, 6)) {
+                scale(context, scale)
+                clear(context, fake, scale)
+                once(context, fake, scale)
+                jumps(context, fake, scale)
+                claims(context, fake, scale)
+            }
+            scale(context, 3)
             skyBlockMenu(context, fake)
             late(context, fake)
             shop(context, fake)
@@ -54,6 +66,210 @@ class StyleTest : FabricClientGameTest {
             carry(context, fake)
             bag(context, fake)
             Fits.checkScreens()
+        }
+    }
+
+    private val sent = mutableListOf<String>()
+
+    /** The larger one is what the owner plays with. */
+    private fun scale(context: ClientGameTestContext, scale: Int) {
+        if (scale == 6) context.input.resizeWindow(2576, 1440) else context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+        context.waitTicks(3)
+    }
+
+    private fun corner(context: ClientGameTestContext) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+        val screen = it.gui.screen() as AbstractContainerScreen<*>
+        field(screen, "leftPos") to field(screen, "topPos")
+    }
+
+    /** A click on a point that counts from the corner of the menu. */
+    private fun press(context: ClientGameTestContext, x: Int, y: Int) {
+        val (left, top) = corner(context)
+        val scale = context.computeOnClient<Int, RuntimeException> { it.window.guiScale }
+        context.input.setCursorPos((left + x + 0.5) * scale, (top + y + 0.5) * scale)
+        context.waitTicks(2)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        // Two commands at once are one too many for the server.
+        Thread.sleep(300)
+    }
+
+    private fun skyMenu(fake: FakeSkyBlock, without: Set<Int> = emptySet()) {
+        val pane = item(Items.STAINED_GLASS_PANE.black(), "", " ")
+        fake.menu("SkyBlock Menu", (0..53).associateWith { SKY[it].takeIf { _ -> it !in without } ?: pane })
+    }
+
+    /** Behind you stands the world as without a menu: the corners of the box, where the player does not reach. */
+    private fun clear(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
+        fun compare(name: String, x: Int, y: Int, width: Int, height: Int) {
+            // A tooltip would lie over it.
+            context.input.setCursorPos(5.0, 5.0)
+            context.waitTicks(5)
+            val (left, top) = corner(context)
+            val menu = ImageIO.read(context.takeScreenshot("clear-$name-$scale").toFile())
+            context.setScreen { null }
+            context.waitTicks(3)
+            val world = ImageIO.read(context.takeScreenshot("clear-$name-$scale-world").toFile())
+            for (right in listOf(1, width - 2)) {
+                for (down in listOf(1, height - 2)) {
+                    val at = (left + x + right) * scale + scale / 2 to (top + y + down) * scale + scale / 2
+                    val (seen, real) = listOf(menu, world).map { Color(it.getRGB(at.first, at.second)) }
+                    val off = maxOf(abs(seen.red - real.red), abs(seen.green - real.green), abs(seen.blue - real.blue))
+                    check(off <= 6) { "$name at scale $scale: behind you is $seen and not $real at $at" }
+                }
+            }
+        }
+        for (dark in listOf("off", "on")) {
+            context.runOnClient<RuntimeException> { Commands.run("dim $dark") }
+            context.input.pressKey { it.keyInventory }
+            compare("inventory-dim-$dark", 26, 22, 49, 70)
+            skyMenu(fake)
+            compare("you-dim-$dark", 129, 62, 50, 109)
+        }
+        context.runOnClient<RuntimeException> { Commands.run("dim off") }
+    }
+
+    /** Each thing is there once: as our button or on the rail. What the menu does not have goes by its command. */
+    private fun once(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
+        // At scale 6 the map and the list have no room; there the chest of the server stays.
+        for (look in if (scale == 6) listOf("you") else listOf("map", "list", "you")) {
+            context.runOnClient<RuntimeException> { Commands.run("menu skyLook $look") }
+            skyMenu(fake)
+            context.waitTicks(5)
+            context.shot("once-$look-$scale")
+            val rail = context.computeOnClient<List<Int>, RuntimeException> { game ->
+                val slots = (game.gui.screen() as AbstractContainerScreen<*>).menu.slots
+                check(slots.count { it.x > -100 } == SKY.size - 1) { "slots are missing in $look" }
+                slots.filter { it.x in -100 until 0 }.map { it.index }
+            }
+            check(rail == listOf(45)) { "$look at scale $scale: on the rail are the slots $rail" }
+        }
+        sent.clear()
+        // HotF is the fourth line at the left, HotM above it, Storage the first at the right.
+        press(context, 60, 131)
+        check(sent == listOf("hotf")) { "HotF, which this menu does not have, sent $sent" }
+        skyMenu(fake, without = setOf(10, 25))
+        context.waitTicks(5)
+        context.shot("once-missing-$scale")
+        press(context, 60, 113)
+        press(context, 330, 77)
+        check(sent == listOf("hotf", "hotm", "storage")) { "the buttons without a slot sent $sent" }
+        fake.closeMenu()
+        context.waitTicks(3)
+    }
+
+    /** How many pixels of the window lie between the frame of the jumps and the first and the last thing in it. */
+    private fun space(context: ClientGameTestContext, scale: Int): Pair<Int, Int> {
+        context.input.setCursorPos(5.0, 5.0)
+        context.waitTicks(2)
+        val picture = ImageIO.read(context.takeScreenshot("jumps-frame-$scale").toFile())
+        val (left, top) = corner(context)
+        val inside = (top + 22) * scale until (top + 92) * scale
+
+        fun light(x: Int, y: Int) = Color(picture.getRGB((left + x) * scale + scale / 2, y)).run { red + green + blue }
+        // The last column of the frame has the ground only.
+        val full = inside.filter { y -> (100 until 160).any { abs(light(it, y) - light(168, y)) > 60 } }
+        return full.first() - inside.first to inside.last - full.last()
+    }
+
+    /** One press is one command, and the list says what stands where. */
+    private fun jumps(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
+        fun open() {
+            context.setScreen { null }
+            context.input.pressKey { it.keyInventory }
+            context.waitTicks(5)
+        }
+
+        fun all(rows: Int, pitch: Int, pad: Int = 0) = (0 until rows).map { row ->
+            sent.clear()
+            open()
+            press(context, 140, 14 + 7 + pad + row * pitch + pitch / 2)
+            sent.toList()
+        }
+        open()
+        context.shot("jumps-$scale")
+        val (above, below) = space(context, scale)
+        check(minOf(above, below) >= 2 * scale && abs(above - below) <= 2 * scale) {
+            "in the frame of the jumps are $above pixels above and $below below at scale $scale"
+        }
+        val eight = listOf("stats", "pets", "wd", "equipment", "loadout", "loadout", "loadout", "storage")
+        val sentBy = all(8, 8, pad = 4)
+        check(sentBy == eight.map(::listOf)) { "the jumps sent $sentBy" }
+        context.runOnClient<RuntimeException> { Commands.run("menu jumps storage, Nothing, Stats, Pets") }
+        val three = all(4, 18)
+        check(three == listOf(listOf("storage"), listOf("stats"), listOf("pets"), emptyList())) { "in order: $three" }
+        open()
+        context.shot("jumps-few-$scale")
+        context.runOnClient<RuntimeException> { Commands.run("menu jumps HotM loadout, HotF loadout") }
+        for ((row, slot) in listOf(18, 9).withIndex()) {
+            open()
+            press(context, 140, 14 + 7 + row * 18 + 9)
+            fake.menu("(1/3) Loadouts", mapOf(slot to item(Items.PLAYER_HEAD, "", "§aHeart of the Something Slot")))
+            context.waitTicks(5)
+            val under = pointed(context)
+            check(under == slot) { "the mouse is on $under and not on the slot of the tree, $slot" }
+            fake.closeMenu()
+            context.waitTicks(3)
+        }
+        context.runOnClient<RuntimeException> { Commands.run("menu jumps reset") }
+    }
+
+    private fun pointed(context: ClientGameTestContext) = context.computeOnClient<Int?, RuntimeException> {
+        ((it.gui.screen() as AbstractContainerScreen<*>) as MenuSizeAccessor).`geode$pointed`()?.index
+    }
+
+    /** Two that are finished take two clicks and no move, whether the menu changes or comes again. */
+    private fun claims(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
+        fun task(number: Int, isDone: Boolean) = item(
+            Items.WRITABLE_BOOK,
+            "",
+            "§6Commission #$number",
+            "§7Commissions are tasks",
+            "",
+            "§9Task $number",
+            "",
+            *if (isDone) arrayOf("§a§lCOMPLETED", "", "§eClick to claim rewards!") else arrayOf("§9Progress", "§b40%"),
+        )
+
+        // A click takes the stack out of the menu, so each menu has its own.
+        fun start() = mapOf(
+            11 to task(1, false),
+            12 to task(2, true),
+            14 to task(3, false),
+            15 to task(4, true),
+            30 to item(Items.FILLED_MAP, "", "§aCommission Milestones"),
+        )
+        for (comesAgain in listOf(false, true)) {
+            context.input.setCursorPos(5.0, 5.0)
+            fake.menu("Commissions", start(), 4)
+            context.waitTicks(5)
+            context.shot("claims-$scale")
+            check(pointed(context) == 12) { "the mouse is on ${pointed(context)} and not on the first finished one" }
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            check("#2" in carried(context)) { "the first click took ${carried(context)}" }
+            if (comesAgain) {
+                fake.menu("Commissions", start() + (12 to task(2, false)), 4)
+            } else {
+                // One row less makes the card lower for a moment.
+                fake.answer(mapOf(12 to ItemStack.EMPTY))
+                context.waitTicks(3)
+                check(pointed(context) == 15) { "while the slot is empty the mouse is on ${pointed(context)}" }
+                fake.answer(mapOf(12 to task(2, false)))
+            }
+            context.waitTicks(3)
+            check(pointed(context) == 15) { "after the claim the mouse is on ${pointed(context)}" }
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            check("#4" in carried(context)) { "the second click took ${carried(context)}" }
+            // Who moves the mouse away keeps it there.
+            context.input.setCursorPos(5.0, 5.0)
+            fake.answer(mapOf(12 to task(2, true), 15 to task(4, false)))
+            context.waitTicks(3)
+            check(pointed(context) == null) { "the mouse was taken back to ${pointed(context)}" }
+            fake.closeMenu()
+            context.waitTicks(3)
         }
     }
 
@@ -485,6 +701,7 @@ class StyleTest : FabricClientGameTest {
             16 to set(Items.GOLDEN_HOE, "A loadout with a very long name"),
             23 to set(Items.FISHING_ROD, "Fishing"),
         )
+        context.runOnClient<RuntimeException> { Commands.run("menu beside loadouts") }
         fake.menu("(1/3) Loadouts", sets)
         context.waitTicks(3)
         fake.closeMenu()
@@ -495,8 +712,7 @@ class StyleTest : FabricClientGameTest {
         context.shot("style-inventory")
         fold(context)
         speed(context, "INVENTORY", 0.6)
-        val sent = mutableListOf<String>()
-        ClientSendMessageEvents.ALLOW_COMMAND.register { line -> false.also { sent += line } }
+        sent.clear()
         // The second loadout is where the crafting was, the first button below the hotbar.
         hover(context, 9, right = 116.0, down = -50.0)
         context.shot("style-inventory-loadout")
@@ -571,6 +787,7 @@ class StyleTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(3)
         check(sent.isEmpty()) { "a button in a fight sent $sent" }
+        context.runOnClient<RuntimeException> { Commands.run("menu beside reset") }
     }
 
     /** Folding makes the next screen while this one is open; the slots must not wander down. */
@@ -597,9 +814,7 @@ class StyleTest : FabricClientGameTest {
             fake.menu(title, sets + arrows)
             context.waitTicks(5)
             context.shot("style-aim-${title.substring(1, 2)}")
-            return context.computeOnClient<Int?, RuntimeException> {
-                ((it.gui.screen() as AbstractContainerScreen<*>) as MenuSizeAccessor).`geode$pointed`()?.index
-            }
+            return pointed(context)
         }
         check(slotUnder("(1/3) Loadouts") == 15) { "the mouse is not on the loadout" }
         check(slotUnder("(2/3) Loadouts") == 17) { "the mouse is not on the way back" }
@@ -650,6 +865,8 @@ class StyleTest : FabricClientGameTest {
         )
         val SKY: Map<Int, ItemStack> by lazy {
             mapOf(
+                // On an island with trees this one is the Heart of the Forest; the menu never has both.
+                10 to item(Items.PLAYER_HEAD, "", "§aHeart of the Mountain", "§7Glacite Powder: §b99,647"),
                 13 to item(Items.PLAYER_HEAD, "", "§aStats & Equipment", *SEEN),
                 19 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§632.2 Skill Avg. §8(non-cosmetic)"),
                 20 to item(Items.PAINTING, "", "§aCollections", "§7Collections Unlocked: §e81.3%", "      §e74§6/§e91"),
@@ -671,6 +888,7 @@ class StyleTest : FabricClientGameTest {
                     "§7Next Event: §e447th Election Booth Opens",
                     "§7Starting in: §e18h 10m 10s",
                 ),
+                25 to item(Items.CHEST, "", "§aStorage", "§7Store global items"),
                 29 to item(Items.BUNDLE, "", "§aYour Bags", "§7Different bags"),
                 30 to item(Items.BONE, "", "§aPets", "§7Selected pet: §6Sheep", "", "§eClick to view!"),
                 31 to item(Items.CRAFTING_TABLE, "", "§aCrafting Table", "§7Opens the crafting grid."),

@@ -5,10 +5,12 @@ import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SlotUse
+import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.light
@@ -18,6 +20,7 @@ import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
@@ -30,6 +33,7 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import kotlin.math.abs
 
 /** A slot that takes more room than its picture. All numbers count from the corner of the menu. */
 class Tile(val iconX: Int, val iconY: Int, val x: Int, val y: Int, val width: Int, val height: Int)
@@ -51,6 +55,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     abstract fun Canvas.draw()
 
+    /** Where you see the world as without a menu, because you stand there. */
+    open val hole: ScreenRectangle? get() = null
+
     /** Your own slots, as in every menu of the game. */
     protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
         for (i in 0 until YOURS) move(screen.size + i, x + i % 9 * 18, y + i / 9 * 18 + if (i >= 27) 4 else 0)
@@ -65,7 +72,7 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** The slots for the keys of the first, second and so on; null leaves it to the menu of Hypixel. */
     open val order: List<Int>? get() = null
 
-    /** The slot that the mouse should stand on, once; null leaves it where it is. */
+    /** The slot that the mouse should stand on until you move it; null leaves it where it is. */
     open val aim: Int? get() = null
 
     /** The wheel of the mouse; true when something moved. */
@@ -251,16 +258,39 @@ class GeodeMenu(
     }
 
     private var hasAimed = false
+    private val openedAt = Util.getMillis()
 
-    /** In the first picture: until then the game itself puts the mouse in the middle. */
-    private fun aim() {
-        if (hasAimed) return
+    /** Where the mouse was put, or where you claimed something. When you move it away, it is yours again. */
+    private var restX = 0.0
+    private var restY = 0.0
+
+    private fun rest() {
+        hasAimed = true
+        restX = minecraft.mouseHandler.xpos()
+        restY = minecraft.mouseHandler.ypos()
+    }
+
+    private fun isResting() = abs(minecraft.mouseHandler.xpos() - restX) <= STILL &&
+        abs(minecraft.mouseHandler.ypos() - restY) <= STILL
+
+    /**
+     * From the first picture on: until then the game itself puts the mouse in the middle. When the menu changes, what
+     * you want may move away under a mouse that rests, and then the mouse goes along.
+     */
+    private fun aim(mouseX: Int, mouseY: Int) {
+        // Something that is finished only later must not pull the mouse away.
+        val isFree = if (hasAimed) isResting() else Util.getMillis() - openedAt < SOON
+        if (!isFree) return
         val slot = menu.slots[plan.aim ?: return]
         // What the server did not send yet has no place.
         if (slot.x == AWAY) return
-        hasAimed = true
         val tile = tile(slot.x, slot.y) ?: Tile(slot.x, slot.y, slot.x, slot.y, 16, 16)
+        val isThere = mouseX - leftPos - tile.x in 0 until tile.width && mouseY - topPos - tile.y in 0 until tile.height
+        if (hasAimed && isThere) return
         Menus.pointAt(leftPos + tile.x + tile.width / 2, topPos + tile.y + tile.height / 2)
+        rest()
+        // On the way back from the loadouts of a tree you want something else.
+        if (style.outfits.wanted < 0) style.outfits.wanted = 0
     }
 
     override fun init() {
@@ -308,11 +338,12 @@ class GeodeMenu(
         val slot = use.slot?.index?.takeIf { it < size } ?: return
         if (use.input != ContainerInput.PICKUP || !use.held.isEmpty || use.stack.isEmpty) return
         pressed = Pressed(slot, use.stack.copy(), Util.getMillis())
+        if (State.of(use.stack) == State.CLAIM) rest()
     }
 
     /** What you pressed stands where it was, so that it does not jump to the mouse and back. */
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        aim()
+        aim(mouseX, mouseY)
         val button = pressed?.takeIf { !menu.carried.isEmpty && Util.getMillis() - it.at < ANSWER }
         if (button == null) return super.extractRenderState(graphics, mouseX, mouseY, delta)
         val carried = menu.carried
@@ -330,7 +361,7 @@ class GeodeMenu(
     private class Pressed(val slot: Int, val stack: ItemStack, val at: Long)
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
+        graphics.around(plan.hole, leftPos, topPos) { extractTransparentBackground(graphics) }
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {
@@ -392,6 +423,9 @@ class GeodeMenu(
 
     companion object {
         private const val AWAY = -1000
+
+        /** The system may round where the mouse is. */
+        private const val STILL = 2.0
         private const val EDGE = 4
         private const val DOUBT = 6
 

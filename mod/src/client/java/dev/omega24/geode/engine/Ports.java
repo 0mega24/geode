@@ -49,9 +49,16 @@ public interface Ports {
     default void stop(Map<String, Object> carry) {}
     default @Nullable Object rei() { return null; }
 
-    /** Draws a part of REI our way; false leaves it to REI. [tint] is 0 for none. */
-    default boolean listDraws(GuiGraphicsExtractor graphics, ListPart part, int x, int y, int width, int height, boolean isLit, int tint) { return false; }
-    default int listColor(int color) { return color; }
+    /** Whether REI looks like Geode; then these things of the list are ours. */
+    default boolean listIsOurs() { return false; }
+    /** Draws a part of REI our way; false leaves it to REI. */
+    default boolean listDraws(GuiGraphicsExtractor graphics, ListPart part, int x, int y, int width, int height, boolean isLit) { return false; }
+    /** The ground of an item in an open group; [joins] has a bit for each side where the group goes on: left, right, up, down. */
+    default void listGroup(GuiGraphicsExtractor graphics, int x, int y, int size, int joins) {}
+    default void listArrow(GuiGraphicsExtractor graphics, int x, int y, int size, boolean isNext, boolean isLit) {}
+    default int listTextColor() { return -1; }
+    /** So much at the bottom of the screen is not for the list. */
+    default int listBottom() { return 0; }
 
     default long itemKey(ItemStack stack) { return 0; }
 
@@ -128,7 +135,12 @@ public interface Ports {
     default float menuDim() { return -1; }
     default boolean hidesEffects() { return false; }
     default float titleSize() { return 1; }
-    default int tooltipTop(int screenHeight, int height, int y) { return y; }
+    /** How much of the height of the screen a tooltip may take. */
+    default int tooltipRoom(int screenHeight) { return screenHeight; }
+    default float tooltipSize(int room, int height) { return 1; }
+    /** All three in the pixels of the tooltip, which can be smaller than those of the screen. */
+    default int tooltipTop(int room, int height, int y) { return y; }
+    default boolean tooltipWheel(double by) { return false; }
 
     default boolean hides(Entity entity) { return false; }
     default boolean hides(ParticleOptions particle) { return false; }

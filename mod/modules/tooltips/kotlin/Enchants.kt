@@ -42,6 +42,34 @@ class Enchants private constructor(private val data: Data) {
         else -> "§7"
     }
 
+    /**
+     * The enchants of a line, each with its colour; null when it is no list of them. The [isFirst] has to be known,
+     * below it a new enchant of Hypixel is seen by its form.
+     */
+    fun names(coded: String, isFirst: Boolean): List<String>? {
+        if (isFirst && color(coded) == null) return null
+        var code = ""
+        return coded.split(", ").map { part ->
+            val name = part.trim().replace(END, "")
+            val plain = name.replace(CODE, "")
+            if (color(plain) == null && !NEW.matches(plain)) return null
+            (if (name.startsWith('§')) name else code + name).also {
+                code = CODES.findAll(part).lastOrNull()?.value ?: code
+            }
+        }
+    }
+
+    /** Which lines of the game, each with the id of its enchantment, name an enchant that [lore] names as well. */
+    fun twice(game: Map<String, String>, lore: List<String>): Set<String> {
+        val named = lore
+            .flatMap { names(it, isFirst = true).orEmpty() }
+            .mapTo(HashSet()) { it.replace(CODE, "").substringBeforeLast(' ').lowercase() }
+        return game
+            .filter { (line, id) ->
+                (data.enchants[id]?.name ?: line.substringBeforeLast(' ')).lowercase() in named
+            }.keys
+    }
+
     /** What fits on [type], such as `SWORD`, is not on it and does not exclude something that is. */
     fun missing(type: String, has: Set<String>, lore: List<String> = emptyList()): List<String> {
         val hasUltimate = has.any { data.enchants[it]?.kind == "ultimate" }
@@ -68,6 +96,9 @@ class Enchants private constructor(private val data: Data) {
 
     companion object {
         private val CODE = Regex("§.")
+        private val CODES = Regex("(?:§.)+")
+        private val END = Regex("(?:§.|,)+$")
+        private val NEW = Regex("""^[A-Z][\w'-]*(?: (?:of|the|[A-Z][\w'-]*))* [IVXLC]+$""")
         private val ENCHANT = Regex("""^(.+) ([IVXLC]+|\d+)$""")
 
         fun load() = Enchants(

@@ -81,7 +81,8 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     override val aim: Int?
         get() {
             val wanted = screen.style.outfits.wanted
-                .takeIf { it > 0 } ?: return null
+            // The slot of a tree is on every page.
+            if (wanted <= 0) return (-wanted).takeIf { it > 0 }
             val there = (wanted - 1) / PLACES.size + 1
             if (there != page) return if (there > page) NEXT else BEFORE
             return cards.firstOrNull { it.number == wanted }?.slot
@@ -191,10 +192,14 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         private const val BACK = 48
         private const val NEXT = 44
         private val HINT = "click: wear, right click: edit"
+
+        /** The slots that open the loadouts of the trees. */
+        const val HOTM = 18
+        const val HOTF = 9
         val PLACES = (1..4).flatMap { row -> List(3) { row * 9 + 5 + it } }
         private val WORN = listOf(9, 10, 11, 18, 19, 20, 21, 27, 28, 29, 36, 37, 38)
         private val OTHERS =
-            mapOf("HOTM" to 18, "HOTF" to 9, "Power Stone" to 27, "Tuning Template Slot" to 36)
+            mapOf("HOTM" to HOTM, "HOTF" to HOTF, "Power Stone" to 27, "Tuning Template Slot" to 36)
 
         fun of(screen: GeodeMenu, outfits: Outfits): Loadouts? {
             val (page, kind) = Outfits.PAGE.find(screen.name)?.destructured ?: return null

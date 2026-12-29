@@ -29,6 +29,6 @@ abstract class SlotMixin {
 
     private boolean geode$draw(GuiGraphics graphics, ListPart part) {
         Rectangle at = getInnerBounds();
-        return Boot.ports.listDraws(graphics, part, at.x, at.y, at.width, at.height, false, 0);
+        return Boot.ports.listDraws(graphics, part, at.x, at.y, at.width, at.height, false);
     }
 }

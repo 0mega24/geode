@@ -92,7 +92,11 @@ class OptionList(private val clicks: Clickable) {
         val right = x + width
         val isSwitch = setting.kind is Kind.Switch
         // What you changed is brighter than what is as Geode came.
-        val room = if (isSwitch) width - 24 - APART else width
+        val room = when {
+            isSwitch -> width - 24 - APART
+            setting.kind is Kind.Order && setting.isChanged -> width - RESET - APART
+            else -> width
+        }
         text(font.plainSubstrByWidth(setting.title, room), x, y + 4, if (setting.isChanged) Theme.text else Theme.quiet)
         when (val kind = setting.kind) {
             is Kind.Switch -> {
@@ -125,7 +129,7 @@ class OptionList(private val clicks: Clickable) {
 
             is Kind.Order -> {
                 if (setting.isChanged) {
-                    with(clicks) { button("Reset", right - 40, y + 1, 40, 14) { setting.set("reset") } }
+                    with(clicks) { button("Reset", right - RESET, y + 1, RESET, 14) { setting.set("reset") } }
                 }
                 order(setting, kind, x, y + LINE, width)
             }
@@ -227,6 +231,7 @@ class OptionList(private val clicks: Clickable) {
         private const val HEADING = 23
         private const val APART = 8
         private const val STEPPER = 100
+        private const val RESET = 40
         private const val KEY = 78
     }
 }

@@ -290,6 +290,13 @@ class StorageTest : FabricClientGameTest {
         context.waitTicks(2)
         context.press("Done")
         context.shot("storage-layout")
+        context.input.resizeWindow(2576, 1440)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        context.waitTicks(3)
+        context.shot("storage-layout-6")
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.waitTicks(3)
         val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
         check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
         quiet(context, fake)

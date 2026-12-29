@@ -428,9 +428,9 @@ class Board(
         if (away.isNotEmpty()) away(away)
         tabs()
         buttons()
-        // The game draws it below this line, and it would look as if it were gone.
+        // The game draws it below both lines, and it would look as if it were gone.
         val held = held()
-        if (mouseY < line - 8 || held.isEmpty) return
+        if (mouseY in MARGIN + TAB + 8 until line - 8 || held.isEmpty) return
         graphics.item(held, mouseX - 8, mouseY - 8)
         graphics.itemDecorations(font, held, mouseX - 8, mouseY - 8)
     }

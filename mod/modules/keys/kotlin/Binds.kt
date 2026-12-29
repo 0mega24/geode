@@ -4,13 +4,8 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.omega24.geode.core.log
+import dev.omega24.geode.core.OwnFile
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /**
  * One key, or a key while another is held down, and what it sends. Keys have the names of the game. The rules are
@@ -41,7 +36,8 @@ data class Bind(
 }
 
 /** Your keys and short words, in `keys.json` beside the other settings. */
-class Binds(private val file: Path) {
+class Binds(path: Path) {
+    private val file = OwnFile(path)
     var keys = emptyList<Bind>()
         private set
     var words = emptyMap<String, String>()
@@ -52,22 +48,24 @@ class Binds(private val file: Path) {
     }
 
     fun load() {
-        if (!file.exists()) return
-        try {
-            val json = JsonParser.parseString(file.readText()).asJsonObject
-            keys = json["keys"]
-                ?.asJsonArray
-                ?.toList()
-                .orEmpty()
-                .map { bind(it.asJsonObject) }
-            words = json["words"]
-                ?.asJsonObject
-                ?.entrySet()
-                .orEmpty()
-                .associate { it.key to it.value.asString }
-        } catch (e: RuntimeException) {
-            log.error("{} cannot be read; the old keys stay", file, e)
-        }
+        val (keys, words) = file.read(::parse) ?: return
+        this.keys = keys
+        this.words = words
+    }
+
+    private fun parse(text: String): Pair<List<Bind>, Map<String, String>> {
+        val json = JsonParser.parseString(text).asJsonObject
+        val keys = json["keys"]
+            ?.asJsonArray
+            ?.toList()
+            .orEmpty()
+            .map { bind(it.asJsonObject) }
+        val words = json["words"]
+            ?.asJsonObject
+            ?.entrySet()
+            .orEmpty()
+            .associate { it.key to it.value.asString }
+        return keys to words
     }
 
     fun set(keys: List<Bind> = this.keys, words: Map<String, String> = this.words) {
@@ -77,10 +75,7 @@ class Binds(private val file: Path) {
         val json = JsonObject()
         json.add("keys", JsonArray().also { all -> keys.map(::json).forEach(all::add) })
         json.add("words", JsonObject().also { all -> words.forEach(all::addProperty) })
-        file.parent.createDirectories()
-        val part = file.resolveSibling("${file.fileName}.part")
-        part.writeText(GSON.toJson(json) + "\n")
-        part.moveTo(file, overwrite = true)
+        file.write(GSON.toJson(json) + "\n")
     }
 
     /** The one that [key] starts. A key with another one held down goes before the same key alone. */

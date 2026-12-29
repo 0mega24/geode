@@ -6,6 +6,7 @@ import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.sounds.SoundEventListener
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import java.util.Locale
@@ -123,6 +124,7 @@ class SightTest : FabricClientGameTest {
         context.input.pressKey { it.keyUse }
         context.waitTicks(50)
         context.takeScreenshot("hotspot-bobber")
+        bite(context, world)
         context.input.pressKey { it.keyUse }
         val told = context.computeOnClient<String, RuntimeException> { Commands.run("hotspot") }
         check("Enter" in told) { told }
@@ -132,6 +134,47 @@ class SightTest : FabricClientGameTest {
         at(world, "kill @e[type=!player]")
         at(world, "fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:grass_block")
         fake.give(0, item(Items.STICK, "", "Stick"))
+    }
+
+    /** A bite makes one sound, ours, whichever of the two of Hypixel comes first. Other plings are still there. */
+    private fun bite(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        val pling = "playsound minecraft:block.note_block.pling master @p ~ ~ ~ 1"
+        val sign =
+            "execute as @e[type=fishing_bobber] at @s run summon armor_stand ~ ~0.5 ~ {Tags:[bite],Invisible:1b,NoGravity:1b,Marker:1b,CustomName:\"!!!\"}"
+        val heard = mutableListOf<Float>()
+        val ear = SoundEventListener { sound, _, _ ->
+            if (sound.identifier.path == "block.note_block.pling") heard += sound.pitch
+        }
+
+        fun hears(name: String, wanted: List<Float>, act: () -> Unit) {
+            context.runOnClient<RuntimeException> { heard.clear() }
+            act()
+            context.waitTicks(20)
+            val got = context.computeOnClient<List<Float>, RuntimeException> { heard.toList() }
+            check(got == wanted) { "$name: heard $got and not $wanted" }
+            at(world, "kill @e[tag=bite]")
+            context.waitTicks(5)
+        }
+        context.runOnClient<RuntimeException> { it.soundManager.addListener(ear) }
+        hears("bite sound off", listOf(1f)) {
+            at(world, pling)
+            at(world, sign)
+        }
+        run(context, "alerts bite on")
+        hears("pling first", listOf(1.6f)) {
+            at(world, pling)
+            context.waitTicks(3)
+            at(world, sign)
+        }
+        hears("sign first", listOf(1.6f)) {
+            at(world, sign)
+            context.waitTicks(3)
+            at(world, pling)
+        }
+        hears("no bite", listOf(1f)) { at(world, pling) }
+        hears("other pitch", listOf(0.5f)) { at(world, "$pling 0.5") }
+        run(context, "alerts bite reset")
+        context.runOnClient<RuntimeException> { it.soundManager.removeListener(ear) }
     }
 
     private fun chests(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {

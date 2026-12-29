@@ -266,6 +266,8 @@ class GeodeMenu(
         hasAimed = true
         val tile = tile(slot.x, slot.y) ?: Tile(slot.x, slot.y, slot.x, slot.y, 16, 16)
         Menus.pointAt(leftPos + tile.x + tile.width / 2, topPos + tile.y + tile.height / 2)
+        // On the way back from the loadouts of a tree you want something else.
+        if (style.outfits.wanted < 0) style.outfits.wanted = 0
     }
 
     override fun init() {

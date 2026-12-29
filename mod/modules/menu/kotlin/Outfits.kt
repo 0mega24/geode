@@ -94,7 +94,10 @@ class Outfits {
                 }.filterNot { it.stack.isEmpty }
         }
 
-    /** The loadout that you asked for in the inventory. Its menu marks it for as long as it takes to click it. */
+    /**
+     * The loadout that you asked for in the inventory. Its menu marks it for as long as it takes to click it. Below 0
+     * it is a slot of that menu.
+     */
     var wanted = 0
         get() = if (System.currentTimeMillis() < wantedUntil) field else 0
         set(new) {

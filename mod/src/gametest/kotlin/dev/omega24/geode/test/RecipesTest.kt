@@ -83,14 +83,6 @@ class RecipesTest : FabricClientGameTest {
                 check(right.isEmpty()) { "${right.map { it.name }} lies on the item list" }
             }
             context.shot("recipes-list")
-            for (scale in listOf(3, 6)) list(context, scale)
-            context.input.resizeWindow(2576, 1415)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
-            context.setScreen { null }
-            context.input.pressKey { it.keyInventory }
-            context.waitTicks(5)
-            context.input.setCursorPos(1000.0, 975.0)
-            context.waitTicks(2)
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
             context.shot("recipes-crafting")
@@ -107,6 +99,8 @@ class RecipesTest : FabricClientGameTest {
             wiki(context)
             minion(context, fake, world)
             units(context, fake)
+            fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742", "Bits: §b26,923")
+            for (scale in listOf(3, 6)) list(context, scale)
             context.runOnClient<RuntimeException> { Commands.run("recipes off") }
             context.waitTicks(5)
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }

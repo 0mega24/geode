@@ -157,9 +157,27 @@ class TooltipRulesTest {
                 return@Rule "a line under the head: ${at >= 0}, a rest: $hasRest".takeIf { at >= 0 == !hasRest }
             }
             val line = seen.texts.single { it.piece is Piece.Divider }
-            val above = line.top - seen.texts.filter { it.bottom <= line.top }.maxOf { it.bottom }
+            val above = line.top - seen.texts.filter { it.top < line.top }.maxOf { it.top - it.piece.y + it.piece.low }
             val below = seen.texts.filter { it.top >= line.bottom }.minOf { it.top } - line.bottom
             "$above above the line and $below below".takeIf { above != below }
+        },
+        Rule("spacing") { seen, _ ->
+            val (layout, room) = seen.layout to seen.layout.pad
+
+            fun low(box: Box) = box.top - box.piece.y + box.piece.low
+            val gaps = layout.rows.indices.filter { layout.rows[it].isGap }.mapNotNull { i ->
+                val above = seen.texts.filter { it.top < layout.tops[i] && it.piece !is Piece.Divider }
+                val below = seen.texts.filter { it.top >= layout.tops[i + 1] && it.piece !is Piece.Divider }
+                if (above.isEmpty() || below.isEmpty()) null else below.minOf { it.top } - above.maxOf(::low)
+            }
+            // Pixels of the screen: the line can not always stand in the exact middle.
+            val wrong = gaps.firstOrNull { it !in room..room + 1 }
+            val end = layout.height - layout.pad - seen.texts.maxOf(::low)
+            when {
+                wrong != null -> "$wrong between two groups, not $room"
+                !layout.isTall && end !in room until room + layout.unit -> "$end below the last line, not $room"
+                else -> null
+            }
         },
         Rule("look") { seen, _ ->
             val looks = seen.lines
@@ -429,6 +447,7 @@ class TooltipRulesTest {
             written.chroma,
             hasDots = true,
             line = Look.LINE.first(),
+            shines = true,
             screen.least * screen.scale,
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),

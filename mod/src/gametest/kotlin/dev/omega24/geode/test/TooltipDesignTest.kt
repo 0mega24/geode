@@ -19,12 +19,14 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.resources.Identifier
+import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.DyedItemColor
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.TooltipDisplay
 import java.awt.image.BufferedImage
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import javax.imageio.ImageIO
 import kotlin.io.path.Path
 import kotlin.io.path.copyTo
@@ -77,6 +79,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             context.waitTicks(20)
             // Each kind has its own page: the shine of a book beside a button would count as its tooltip.
             for (page in kinds.flatMap { kind -> items.entries.filter { it.value.kind == kind }.chunked(27) }) {
+                skins(context, page.map { it.value.stack })
                 fake.menu("Chest", page.withIndex().associate { (slot, entry) -> slot to entry.value.stack }, 3)
                 context.waitTicks(5)
                 page.forEachIndexed { slot, (key, item) -> pictures(context, fake, slot, key, item) }
@@ -86,6 +89,17 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         }
         TallTooltip.seen = null
         check(wrong.isEmpty()) { wrong.joinToString("\n", "Tooltips:\n") }
+    }
+
+    /** Until its skin is there, and when it can not be had, a head has the face of a player. */
+    private fun skins(context: ClientGameTestContext, stacks: List<ItemStack>) {
+        val all = context.computeOnClient<List<CompletableFuture<Boolean>>, RuntimeException> { game ->
+            stacks.mapNotNull { it.get(DataComponents.PROFILE) }.map { profile ->
+                game.playerSkinRenderCache().lookup(profile).thenApply { it.isPresent }
+            }
+        }
+        waitFor(context) { all.all { it.isDone } }
+        check(all.all { it.join() }) { "a skin did not load" }
     }
 
     private fun load(context: ClientGameTestContext, pack: Path) {
@@ -134,6 +148,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             }
             context.runOnClient<RuntimeException> { Commands.run("tooltips line reset") }
         }
+        if (key in MOVING) moving(context, name)
         if (key == "drill") speed(context, "SLOW normal", 5.0)
         context.input.holdAlt()
         if (key == "drill") speed(context, "SLOW alt", 5.0)
@@ -154,6 +169,16 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         if (lines != short) take("shift")
         context.input.releaseShift()
         context.waitTicks(1)
+    }
+
+    /** Once through all that moves, a picture for each step. */
+    private fun moving(context: ClientGameTestContext, name: String) {
+        for (step in 0 until STEPS) {
+            TallTooltip.millis = { step * STEP_MILLIS }
+            context.waitTicks(1)
+            cut(context.takeScreenshot("$name--moving-%02d".format(step)), seen!!)
+        }
+        TallTooltip.millis = Util::getMillis
     }
 
     /** Leaves only the card, with nothing in the steps of its corners. */
@@ -229,6 +254,13 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val OURS = '\uF700'..'\uF7FF'
         val LISTED = setOf("drill", "unstable-helmet", "hyperion", "gauntlet")
         val LINED = setOf("unstable-helmet", "spirit-leap")
+
+        /** One of each rarity that shines. */
+        val MOVING = setOf("drill", "divan", "starstone", "god-potion", "annihilator", "skin-terror")
+
+        /** Together they are as long as all colours and lights take to come back. */
+        const val STEPS = 64
+        const val STEP_MILLIS = 62L
 
         /** The colours of a dye come back after four seconds. */
         const val DYE_MILLIS = 1500L

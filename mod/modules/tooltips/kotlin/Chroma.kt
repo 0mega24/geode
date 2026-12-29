@@ -1,9 +1,9 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
-import net.minecraft.util.Util
 import java.awt.Color
 
 /** Letters that run through [colors], which move slowly along the line. With one colour they stand still. */
@@ -11,7 +11,7 @@ class Chroma(colors: List<Int>) {
     private val styles = colors.map { Style.EMPTY.withColor(it and 0xFFFFFF).withItalic(false) }
 
     /** Where the colours are now. The text stays the same until this is another number. */
-    fun step() = (Util.getMillis() / EACH % styles.size).toInt()
+    fun step() = (TallTooltip.millis() / EACH % styles.size).toInt()
 
     fun paint(coded: String, step: Int): Component {
         val out = Component.empty()

@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.Util
 import kotlin.math.roundToInt
 
 /**
@@ -56,6 +57,9 @@ object TallTooltip {
 
     /** Tests hear here where a tooltip is. */
     var seen: ((Seen) -> Unit)? = null
+
+    /** The time for what moves in a tooltip; tests stop it here. */
+    var millis: () -> Long = Util::getMillis
 
     fun own(scope: Scope, percent: () -> Int, canScroll: () -> Boolean, card: Card) {
         this.percent = percent

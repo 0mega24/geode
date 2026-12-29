@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
@@ -12,14 +13,18 @@ import net.minecraft.util.ARGB
 import kotlin.math.abs
 
 /** Draws a [Layout]. */
-class Card(private val layout: Layout, private val frame: Frame, private val rarity: Int?) {
+class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) {
     private val font = Minecraft.getInstance().font
     private val unit = layout.unit
     private val pad = layout.pad
+    private val rarity = kind?.color
     private val pictures = HashMap<Piece, ItemPicture>()
     private val shapes = HashMap<Piece, Shape>()
     private var glow: Shape? = null
     private val ground = Paint.ground
+    private val shine = kind
+        ?.takeIf { frame.shines && it >= Rarity.MYTHIC && frame.look.rarity != "off" }
+        ?.let { Shine(it.color, layout.width / unit, layout.height / unit, pad / unit, CUT) }
     val width get() = layout.width
     val height get() = layout.height
     val texts get() = layout.texts
@@ -41,7 +46,10 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
         graphics.pose().pushMatrix()
         graphics.pose().scale(1f / frame.guiScale)
         graphics.pose().translate(x.toFloat(), y.toFloat())
-        canvas.at(0f, 0f, unit.toFloat()) { canvas.ground() }
+        canvas.at(0f, 0f, unit.toFloat()) {
+            canvas.ground()
+            shine?.shape(Shine.now())?.draw(graphics)
+        }
         if (layout.isTall) graphics.enableScissor(0, pad, width, pad + end - from)
         for ((i, row) in layout.rows.withIndex()) {
             val top = layout.tops[i]
@@ -57,7 +65,7 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
         return at to most
     }
 
-    private fun footY() = height - pad - 8 * layout.small
+    private fun footY() = height - pad - (Piece.LETTER - 1) * layout.small
 
     private fun Canvas.piece(piece: Piece) {
         when (piece) {
@@ -93,7 +101,8 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
             }
 
             is Piece.Divider -> {
-                shapes.getOrPut(piece) { divider(piece) }.draw(graphics)
+                val shape = if (shine == null) shapes.getOrPut(piece) { divider(piece) } else divider(piece)
+                shape.draw(graphics)
             }
 
             is Piece.Bar -> {
@@ -115,7 +124,8 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
                 for (i in 0 until count) {
                     // From the middle to both ends they fade out.
                     val far = abs(2 * i - (count - 1)) / count.toFloat()
-                    fill(start + i * step, 0, height, height, ARGB.color(((1 - far * far) * 255).toInt(), color))
+                    val own = shine?.wave(far, Shine.now()) ?: color
+                    fill(start + i * step, 0, height, height, ARGB.color(((1 - far * far) * 255).toInt(), own))
                 }
             }
         }

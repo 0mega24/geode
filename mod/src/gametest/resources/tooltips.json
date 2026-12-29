@@ -3207,5 +3207,47 @@
     "data": {
       "id": "MAXED_ENCHANT_BOOK"
     }
+  },
+  "starstone": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§bCelestial Starstone",
+    "lore": [
+      "§7Rift Time: §a+130s",
+      "§7Intelligence: §b+20",
+      "§7Speed: §f+3",
+      "",
+      "§7Defeat crux mobs to gain §a+5 Rift Time §7and",
+      "§6+5 Crux Fortune §7per kill milestone.",
+      "§8Crux Fortune boosts the chance for",
+      "§8bonus crux drops.",
+      "",
+      "§7Kill Milestones",
+      "  §2- Shy§7: §e0§7/§a10 §7kills",
+      "",
+      "§b§lDIVINE ACCESSORY"
+    ],
+    "data": {
+      "id": "CRUX_TALISMAN_7"
+    }
+  },
+  "annihilator": {
+    "kind": "Accessories",
+    "source": "item data",
+    "item": "minecraft:paper",
+    "name": "§cGame Annihilator",
+    "lore": [
+      "§7This item was given to a player who",
+      "§7reported enough game-breaking",
+      "§7bugs to make the SkyBlock",
+      "§7developers cry.",
+      "",
+      "§8§l* §8Co-op Soulbound §8§l*",
+      "§c§lVERY SPECIAL"
+    ],
+    "data": {
+      "id": "GAME_ANNIHILATOR"
+    }
   }
 }

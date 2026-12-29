@@ -32,6 +32,8 @@ class Frame(
     val hasDots: Boolean,
     /** What stands between the head and the rest, one of [Look.LINE]. */
     val line: String,
+    /** Whether the highest rarities have a [Shine]. */
+    val shines: Boolean,
     val narrowest: Int,
     val widest: Int,
     val highest: Int,
@@ -44,6 +46,9 @@ sealed interface Piece {
     val width: Int
     val height: Int
 
+    /** Where what you see of it ends; few letters go below their line. */
+    val low get() = y + height
+
     /** [size] is how many pixels of the screen one of its own has. One that [isRight] ends at the right edge. */
     class Text(
         val ink: Ink,
@@ -55,6 +60,7 @@ sealed interface Piece {
         val isRight: Boolean = false,
     ) : Piece {
         override val height = LETTER * size
+        override val low = y + (LETTER - 1) * size
     }
 
     /** A line of another mod. */
@@ -113,8 +119,14 @@ sealed interface Piece {
 class Row(val height: Int, val text: Component?, val pieces: List<Piece>) {
     val isGap get() = text == Component.empty()
 
+    /** Where its last piece ends, with the whole letters. */
+    val end = pieces.maxOfOrNull { it.y + it.height } ?: 0
+
+    /** The same for what you see of them. */
+    val low = pieces.maxOfOrNull { it.low } ?: 0
+
     /** The picture of a part has no height of its own; the texts beside it are in the next rows. */
-    val reach = maxOf(height, pieces.maxOfOrNull { it.y + it.height } ?: 0)
+    val reach = maxOf(height, end)
 }
 
 /**
@@ -175,15 +187,17 @@ class Layout(
             placed += Row((LINE + 1) * unit, null, listOf(Piece.Other(text, 0, unit, width(text) * unit)))
         }
         tops = rows.runningFold(0) { y, row -> y + row.height }
-        content = tops.last()
+        // What a row has below its texts is for the next one.
+        content = rows.zip(tops).maxOfOrNull { (row, top) -> top + row.end } ?: 0
         val room = frame.highest - 2 * pad
         val hasFoot = hint != null || (content > room && frame.look.scroll == "pages")
-        val foot = if (hasFoot) LINE * small + GAP * unit else 0
+        val foot = if (hasFoot) Piece.LETTER * small + pad else 0
         val open = maxOf(room - foot, LINE * unit)
         pages = if (content > open && frame.look.scroll == "pages") pages(open) else emptyList()
         view = minOf(content, open)
         width = inner + 2 * pad + if (content > view) SIDE * unit else 0
-        height = up(view + foot + 2 * pad)
+        val low = rows.zip(tops).maxOfOrNull { (row, top) -> top + row.low } ?: 0
+        height = up(view + foot + 2 * pad - if (hasFoot || isTall) small else content - low)
         texts = rows.mapNotNull { it.text } + listOfNotNull(hint?.text)
     }
 
@@ -349,13 +363,19 @@ class Layout(
 
                 Line.Gap -> {
                     close()
-                    // The line below the head has its own room.
-                    val isBelow = placed.takeLast(2).any { it.pieces.singleOrNull() is Piece.Divider }
-                    if (!isBelow) placed += Row(GAP * unit, Component.empty(), emptyList())
+                    if (!placed.last().isGap) gap(pad)
                 }
             }
         }
         close()
+        if (placed.lastOrNull()?.isGap == true) placed.removeLast()
+    }
+
+    /** What comes next stands [room] below what you see, whatever that is. */
+    private fun gap(room: Int, text: Component? = Component.empty()) {
+        var top = 0
+        val low = placed.maxOf { row -> (top + row.low).also { top += row.height } }
+        placed += Row(low + room - top, text, emptyList())
     }
 
     /** The picture of the item takes a third of the card at most. */
@@ -397,13 +417,7 @@ class Layout(
         val above = maxOf(0, side - high) / 2
         if (above > 0) placed += Row(above, null, emptyList())
         for (text in texts) placed += Row(LINE * text.size, text.ink.text, listOf(text))
-        val rows = above + texts.sumOf { LINE * it.size }
-        if (frame.line == "off" || isAlone) {
-            // Below the picture there is room by itself, below a text that is higher there is not.
-            if (side > 0) placed += Row(maxOf(side - rows + unit, 2 * unit), null, emptyList())
-            return
-        }
-        val end = maxOf(side, rows - texts.last().size)
+        if (frame.line == "off" || isAlone) return gap(pad)
         val thick = when (frame.line) {
             // Odd, so that it has a middle.
             "tapered" -> unit / 2 * 2 + 1
@@ -412,9 +426,11 @@ class Layout(
 
             else -> small
         }
-        placed += Row(end - rows + AROUND * unit, null, emptyList())
+        // It stands in the middle of a gap like any other.
+        val around = (pad - thick + 1) / 2
+        gap(around, null)
         placed += Row(thick, null, listOf(Piece.Divider(inner, thick)))
-        placed += Row(AROUND * unit, null, emptyList())
+        gap(around)
     }
 
     private fun words(line: Line.Words, indent: Int) {
@@ -728,10 +744,8 @@ class Layout(
         /** In pixels of the font, as the letters: 7 high, one below, and one between two rows. */
         const val LINE = 9
         const val LOW = 7
-        const val GAP = 4
 
-        /** Above and below the line under the head. */
-        const val AROUND = 3
+        /** At the edges of the card, and between two groups. */
         const val PAD = 6
         const val SIDE = 2
         const val APART = 10

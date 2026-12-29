@@ -397,7 +397,10 @@ class Main : Module() {
 
         /** The first card of all takes 30 ms: here it is one that nobody sees, while the world loads. */
         fun warm() {
-            val item = SkyItems.catalog?.items?.values?.maxByOrNull { it.lore.size } ?: return
+            val item = SkyItems.catalog
+                ?.items
+                ?.values
+                ?.maxByOrNull { it.lore.size } ?: return
             val stack = SkyItems.stack(item.id)
             val lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
             val tip = Tooltip(stack, (listOf(stack.hoverName) + lore).toMutableList())

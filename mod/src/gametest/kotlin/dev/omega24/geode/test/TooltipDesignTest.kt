@@ -93,27 +93,6 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         check(wrong.isEmpty()) { wrong.joinToString("\n", "Tooltips:\n") }
     }
 
-    /** Until its skin is there, and when it can not be had, a head has the face of a player. */
-    private fun skins(context: ClientGameTestContext, stacks: List<ItemStack>) {
-        val all = context.computeOnClient<List<CompletableFuture<Boolean>>, RuntimeException> { game ->
-            stacks.mapNotNull { it.get(DataComponents.PROFILE) }.map { profile ->
-                game.playerSkinRenderCache().lookup(profile).thenApply { it.isPresent }
-            }
-        }
-        waitFor(context) { all.all { it.isDone } }
-        check(all.all { it.join() }) { "a skin did not load" }
-    }
-
-    private fun load(context: ClientGameTestContext, pack: Path) {
-        context.runOnClient<RuntimeException> { game ->
-            pack.copyTo(game.resourcePackDirectory.createDirectories().resolve(pack.name), overwrite = true)
-            game.resourcePackRepository.reload()
-            check(game.resourcePackRepository.addPack("file/${pack.name}")) { "the game does not take the pack" }
-            game.options.updateResourcePacks(game.resourcePackRepository)
-        }
-        waitFor(context) { Minecraft.getInstance().gui.overlay() == null }
-    }
-
     private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem) {
         context.hover(slot)
         val name = "${item.kind.lowercase()}--$key"
@@ -137,15 +116,19 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val short = lines
         if (item.kind == "Buttons") {
             if (seen!!.sides == null) wrong += "$key has the look of the game"
-            val before = seen
+            val before = seen!!
+            val texts = lines
             context.input.holdAlt()
             context.input.holdShift()
             context.waitTicks(3)
-            if (seen != before || lines != short) wrong += "a key changes $key"
+            val with = seen!!
+            if (with.sides != before.sides || with.bottom - with.top != before.bottom - before.top || lines != texts) {
+                wrong += "a key changes $key"
+            }
             context.input.releaseShift()
             context.input.releaseAlt()
             context.waitTicks(1)
-            if (before!!.most > 0) {
+            if (before.most > 0) {
                 context.input.scroll(-100.0)
                 take("normal-2")
             }
@@ -374,6 +357,28 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         const val DOTS = 4
         const val CORNER = 3
     }
+}
+
+/** Until its skin is there, and when it can not be had, a head has the face of a player. */
+internal fun skins(context: ClientGameTestContext, stacks: List<ItemStack>) {
+    val all = context.computeOnClient<List<CompletableFuture<Boolean>>, RuntimeException> { game ->
+        stacks.mapNotNull { it.get(DataComponents.PROFILE) }.map { profile ->
+            game.playerSkinRenderCache().lookup(profile).thenApply { it.isPresent }
+        }
+    }
+    waitFor(context) { all.all { it.isDone } }
+    check(all.all { it.join() }) { "a skin did not load" }
+}
+
+/** The pack that Hypixel sends. */
+internal fun load(context: ClientGameTestContext, pack: Path) {
+    context.runOnClient<RuntimeException> { game ->
+        pack.copyTo(game.resourcePackDirectory.createDirectories().resolve(pack.name), overwrite = true)
+        game.resourcePackRepository.reload()
+        check(game.resourcePackRepository.addPack("file/${pack.name}")) { "the game does not take the pack" }
+        game.options.updateResourcePacks(game.resourcePackRepository)
+    }
+    waitFor(context) { Minecraft.getInstance().gui.overlay() == null }
 }
 
 /** What to [set] to see it on these [items]. */

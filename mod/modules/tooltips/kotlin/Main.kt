@@ -110,6 +110,7 @@ class Main : Module() {
         val hasItem by switch("picture", "Picture of the item", changed = again)
         val itemSize by setting("pictureSize", "Size of the picture", 100, Kind.Number(50..200, 25, "%"), again)
         val line by setting("line", "Line under the head", Look.LINE.first(), Kind.Choice(Look.LINE), again)
+        val shines by switch("shines", "Mythic and higher shine", changed = again)
         val signs by switch("signs", "Signs of stats in texts", changed = again)
         val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
         val gemStats by switch("gemStats", "What a gem gives", changed = again)
@@ -238,6 +239,7 @@ class Main : Module() {
                 written.chroma,
                 gaps,
                 line,
+                shines,
                 least * state.guiScale,
                 minOf(most, state.width - EDGES) * state.guiScale,
                 (room - 2 * EDGE) * state.guiScale * highest / 100,
@@ -246,7 +248,7 @@ class Main : Module() {
             fun card(others: List<FormattedCharSequence>) = Card(
                 Layout(lines, foot?.let(::Ink), frame, Minecraft.getInstance().font.splitter, others),
                 frame,
-                written.rarity?.color,
+                written.rarity,
             )
             val card = card(emptyList())
             read.card = card

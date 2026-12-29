@@ -229,14 +229,21 @@ class Main : Module() {
 
             fun thing(id: String?) = id
                 ?.takeIf { pictures && SkyItems.catalog?.items?.containsKey(it) == true }
-                ?.let { Thing { SkyItems.stack(it) } }
+                ?.let { id ->
+                    Thing(
+                        SkyItems.catalog
+                            ?.items
+                            ?.get(id)
+                            ?.rarity,
+                    ) { SkyItems.stack(id) }
+                }
             val room = TallTooltip.room(state.height)
             val foot = hints.takeIf { hint && !state.hasAlt && !state.hasShift && it.isNotEmpty() }?.joinToString("   ")
             val frame = Frame(
                 look,
                 state.guiScale,
                 tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
-                { thing(installed.part(it)) },
+                { kind: String -> thing(installed.part(kind)) }.takeIf { pictures },
                 { slots -> installed.gems(slots).map(::thing) },
                 if (hasItem) Thing { read.stack } else null,
                 ITEM * state.guiScale * itemSize / 100,

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
@@ -15,7 +16,7 @@ import java.util.Optional
 import kotlin.math.ceil
 
 /** An item that is drawn; it is asked for only then. */
-class Thing(val stack: () -> ItemStack?)
+class Thing(val rarity: Rarity? = null, val stack: () -> ItemStack?)
 
 /** What a card needs to know of the item and the screen. All widths and heights are in pixels of the screen. */
 class Frame(
@@ -23,7 +24,8 @@ class Frame(
     val guiScale: Int,
     /** The text of the game for lines with more than a colour, such as letters that flicker. */
     val given: Map<String, Component>,
-    val part: (String) -> Thing?,
+    /** What is installed, for a [Part.kind]. Null when parts have no boxes. */
+    val part: ((String) -> Thing?)?,
     val gems: (List<String>) -> List<Thing?>,
     /** The item itself and how large it is. */
     val item: Thing?,
@@ -147,7 +149,7 @@ class Row(val height: Int, val text: Component?, val pieces: List<Piece>) {
     /** The same for what you see of them. */
     val low = pieces.maxOfOrNull { it.low } ?: 0
 
-    /** The picture of a part has no height of its own; the texts beside it are in the next rows. */
+    /** The box of a part has no height of its own; the texts beside it are in the next rows. */
     val reach = maxOf(height, end)
 }
 
@@ -329,13 +331,19 @@ class Layout(
         return Piece.Dots(last - (count - 1) * step, y + LOW * size - small, small, count)
     }
 
-    private fun picture(line: Line.Words) = line.part.takeIf { it.isNotEmpty() }?.let(frame.part)
+    /** In a box as a gem has it; one that is missing looks like a slot with room for a gem. */
+    private fun box(part: Part, thing: (String) -> Thing?): Piece.Slot {
+        val item = if (part.isMissing) null else thing(part.kind)
+        val edge = item?.rarity?.let(Writer.LETTERS::get) ?: "§8"
+        val inside = if (part.isMissing) "§7" else edge
+        return Piece.Slot("$edge[$inside${part.sign}$edge]", item, 0, 0, unit, Piece.GEM)
+    }
 
     private fun lay(lines: List<Line>) {
         var indent = 0
         var need = 0
 
-        // The row of the picture whose lines are still coming.
+        // The row of the box whose lines are still coming.
         var at = -1
 
         fun centre() {
@@ -343,7 +351,7 @@ class Layout(
             at = -1
         }
 
-        // A picture is higher than the one line beside it.
+        // A box is higher than the one line beside it.
         fun close() {
             centre()
             if (need > 0) placed += Row(need, null, emptyList())
@@ -357,14 +365,12 @@ class Layout(
                 }
 
                 is Line.Words -> {
-                    // Another part, with a picture or without one, is not what the last picture shows.
-                    if (line.part.isNotEmpty()) centre()
-                    picture(line)?.let { thing ->
+                    if (line.part != null && frame.part != null) {
                         close()
-                        indent = ITEM * small
-                        need = ITEM * small
+                        indent = (Piece.GEM + BETWEEN) * unit
+                        need = Piece.GEM * unit
                         at = placed.size
-                        placed += Row(0, null, listOf(Piece.Picture(thing, 0, 0, 16 * small)))
+                        placed += Row(0, null, listOf(box(line.part, frame.part)))
                     }
                     val before = placed.sumOf { it.height }
                     words(line, indent)
@@ -404,13 +410,13 @@ class Layout(
         if (placed.lastOrNull()?.isGap == true) placed.removeLast()
     }
 
-    /** The picture in row [at] and the lines after it have the same middle. How far the lines went down for it. */
+    /** The box in row [at] and the lines after it have the same middle. How far the lines went down for it. */
     private fun centre(at: Int): Int {
-        val picture = placed[at].pieces.single() as Piece.Picture
+        val box = placed[at].pieces.single() as Piece.Slot
         val lines = placed.drop(at + 1)
         val high = lines.dropLast(1).sumOf { it.height } + (lines.lastOrNull() ?: return 0).low
-        val (low, above) = around(high, picture.width)
-        placed[at] = Row(0, null, listOf(Piece.Picture(picture.thing, picture.x, low, picture.width)))
+        val (low, above) = around(high, box.width)
+        placed[at] = Row(0, null, listOf(Piece.Slot(box.coded, box.gem, box.x, low, box.size, box.side)))
         if (above > 0) placed.add(at + 1, Row(above, null, emptyList()))
         return above
     }
@@ -792,7 +798,6 @@ class Layout(
         const val SIGN = 10
         const val ICON = 7
         const val BESIDE = 3
-        const val ITEM = 18
         const val SHORT_BAR = 60
         const val MOST_ICONS = 4
 

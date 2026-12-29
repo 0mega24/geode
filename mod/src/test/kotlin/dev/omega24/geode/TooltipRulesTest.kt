@@ -22,7 +22,6 @@ import dev.omega24.geode.module.tooltips.Look
 import dev.omega24.geode.module.tooltips.Paint
 import dev.omega24.geode.module.tooltips.Piece
 import dev.omega24.geode.module.tooltips.Reader
-import dev.omega24.geode.module.tooltips.Row
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
@@ -75,6 +74,12 @@ class TooltipRulesTest {
         val texts = layout.rows.zip(layout.tops).flatMap { (row, top) ->
             row.pieces.map { Box(it, it.x, top + it.y, it.x + it.width, top + it.y + it.height) }
         }
+
+        /** The boxes of what is installed; the texts beside them are in the next rows. */
+        val parts = layout.rows
+            .filter { it.height == 0 }
+            .flatMap { it.pieces }
+            .filterIsInstance<Piece.Slot>()
 
         /** The rows of the name, without its stars. */
         val names = texts.filter { box ->
@@ -191,7 +196,7 @@ class TooltipRulesTest {
             }
         },
         Rule("slots") { seen, _ ->
-            val rows = seen.layout.rows.filter { row -> row.pieces.any { it is Piece.Slot } }
+            val rows = seen.layout.rows.filter { row -> row.pieces.any { it is Piece.Slot && it !in seen.parts } }
             val sizes = seen.lines.filterIsInstance<Line.Gems>().map { it.slots.size }
             val boxes = rows.flatMap { it.pieces }
             val side = (if (seen.view == "alt") Piece.GEM else Piece.SLOT) * seen.layout.unit
@@ -231,14 +236,13 @@ class TooltipRulesTest {
             }
         },
         Rule("centred") { seen, _ ->
-            val pictures = seen.texts.filter { it.piece is Piece.Picture }
+            val pictures = seen.texts.filter { it.piece is Piece.Picture || it.piece in seen.parts }
             pictures.withIndex().firstNotNullOfOrNull { (i, picture) ->
                 val end = minOf(
                     pictures.getOrNull(i + 1)?.let { it.top - it.piece.y } ?: Int.MAX_VALUE,
-                    // The next gap, or a part without a picture below this one.
                     seen.layout.rows.indices
                         .filter { seen.layout.tops[it] > picture.top - picture.piece.y }
-                        .firstOrNull { seen.layout.rows[it].let { row -> row.isGap || isNoPart(row) } }
+                        .firstOrNull { seen.layout.rows[it].isGap }
                         ?.let { seen.layout.tops[it] } ?: Int.MAX_VALUE,
                     seen.texts.firstOrNull { it.piece is Piece.Divider && it.top > picture.top }?.top ?: Int.MAX_VALUE,
                 )
@@ -250,6 +254,21 @@ class TooltipRulesTest {
                 val off = picture.top + picture.bottom - beside.minOf { it.top } -
                     beside.maxOf { it.top - it.piece.y + it.piece.low }
                 "picture $i is ${off / 2} from the middle of its lines".takeIf { abs(off) > 2 * seen.layout.unit }
+            }
+        },
+        Rule("parts", { parts(it).isNotEmpty() }) { seen, _ ->
+            if (seen.view != "alt") return@Rule null
+            val lines = seen.item.lines
+                .map(Reader::plain)
+                .filter { PART.matches(it) }
+            val missing = lines.count(::isNoPart)
+            val texts = seen.layout.rows.filter { row -> "not installed" in row.text?.string.orEmpty() }
+            when {
+                seen.parts.size != lines.size -> "${seen.parts.size} boxes for ${lines.size} parts"
+                seen.parts.any { it.side != Piece.GEM || it.x != 0 } -> "a box unlike that of a gem"
+                seen.parts.count { it.state == Piece.Slot.State.OPEN } != missing -> "not $missing empty boxes"
+                texts.size != missing -> "${texts.size} say that they are missing, not $missing"
+                else -> null
             }
         },
         Rule("look") { seen, _ ->
@@ -452,6 +471,7 @@ class TooltipRulesTest {
             val all = squeeze(View.text(seen.lines).joinToString(""))
             val drawn = squeeze(seen.layout.texts.joinToString("") { it.string })
             seen.item.lines
+                .filterNot { isNoPart(Reader.plain(it)) }
                 .firstOrNull { line ->
                     squeeze(line).let {
                         it !in all ||
@@ -491,10 +511,12 @@ class TooltipRulesTest {
         },
     )
 
-    private fun isNoPart(row: Row) = row.text
-        ?.string
-        .orEmpty()
-        .let { "NONE" in it || "Not Installed" in it }
+    private fun parts(item: Item) = item.lines
+        .drop(1)
+        .map(Reader::plain)
+        .filter { PART.matches(it) }
+
+    private fun isNoPart(line: String) = line.endsWith(" NONE") || line.endsWith(": Not Installed")
 
     private fun hasBoosters(item: Item) = item.lines.any { Reader.plain(it).startsWith("Boosters: ") }
 
@@ -622,7 +644,8 @@ class TooltipRulesTest {
         if (!file.exists()) return file.writeText(cards.entries.joinToString("\n") { "${it.key}=${it.value}" })
         val before = file.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }
         val other = before.filter { (key, card) -> cards[key] != card }.keys
-        println("CARDS ${before.size} before, ${other.size} are other ones now: ${other.take(5)}")
+        val views = other.groupingBy { it.split(' ')[1] }.eachCount()
+        println("CARDS ${before.size} before, ${other.size} are other ones now: $views")
         assertEquals(emptySet(), other)
     }
 
@@ -749,6 +772,10 @@ class TooltipRulesTest {
             """(?:^|[.!?] )(?:Obtained|Found|Dropped|Purchased|Sold) """ +
                 """(?:from|in|by|during|at) (?:(?:the|an?) )?\W*(\w)""" +
                 """|\b[A-Z][a-z]+ (20[12]\d)(?=[.!]|$)""",
+        )
+        val PART = Regex(
+            """Held Item: .+|(?:\W )?(?!Grants |Put )(?:.+ )?(?:Tank|Engine|Module|Hook|Line|Sinker)""" +
+                """(?:: Not Installed| NONE)?""",
         )
         val DANGLING = Regex("""\S[ \d%][^\x00-\u00FF]\s*$""")
 

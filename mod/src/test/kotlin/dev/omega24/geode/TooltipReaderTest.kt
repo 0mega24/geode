@@ -58,7 +58,11 @@ class TooltipReaderTest {
         // Glass between buttons has a name of one space.
         assertEquals(before, blocks.flatMap { it.lines }.filter { it.replace(CODE, "").isNotBlank() }, name)
         val whole = squeeze(View.text(View.whole(blocks, enchants)))
-        for (line in before) assertTrue(squeeze(listOf(line)) in whole, "$name lost with Alt: $line")
+        for (line in before) {
+            // An empty box says it, and the words are ours.
+            val own = line.replace(NO_PART, " not installed").replace(Regex("^§9[^a-zA-Z] (.+ not installed)$"), "$1")
+            assertTrue(squeeze(listOf(own)) in whole, "$name lost with Alt: $line")
+        }
     }
 
     private fun squeeze(lines: List<String>) = lines.joinToString("").replace(CODE, "").filterNot(Char::isWhitespace)
@@ -425,6 +429,7 @@ class TooltipReaderTest {
     }
 
     private companion object {
+        val NO_PART = Regex(""":? ?(?:§.)*(?:NONE|Not Installed)$""")
         val CODE = Regex("§.")
         val COLORS = (
             "black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red " +

@@ -21,8 +21,10 @@ class SkyItem(
     /** Mobs and people stand in the data as items too. */
     val isBeing = BEINGS.any(id::endsWith)
     val isPet get() = name.contains("[Lvl")
+    val rarity get() = lore.asReversed().firstNotNullOfOrNull { Rarity.read(it.replace(CODES, "")) }
 
     private companion object {
+        val CODES = Regex("§.")
         val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
     }
 }

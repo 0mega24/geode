@@ -73,10 +73,10 @@ class TooltipsTest : FabricClientGameTest {
         // Another mod may add a line of its own; it registers after us.
         ItemTooltipCallback.EVENT.register { _, _, _, lines ->
             if (hasOther) lines += Component.literal(OTHER)
-            if (isBroken) lines.replaceAll { Component.literal(it.string) }
             if (isBroken) {
-                lines[1] =
-                    Component.literal("View your").also { lines.add(2, Component.literal("settings.")) }
+                val all = lines.flatMap { it.string.replace("your ", "your\n").lines() }
+                lines.clear()
+                lines += all.map(Component::literal)
             }
         }
         context.worldBuilder().create().use { world ->

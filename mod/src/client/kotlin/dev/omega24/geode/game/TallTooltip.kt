@@ -16,7 +16,9 @@ object TallTooltip {
     private var canScroll: () -> Boolean = { false }
     private var isOwned = false
     private val isOn get() = isOwned && Boards.place.inSkyBlock
-    private var offset = 0
+
+    /** With the part of a pixel: a touchpad sends steps smaller than one. */
+    private var offset = 0f
     private var height = 0
 
     /** Whether the wheel can move one in this frame, and whether there was one in the last whole frame. */
@@ -35,7 +37,7 @@ object TallTooltip {
 
     internal fun start() =
         Relay.of(ScreenEvents.AFTER_INIT).register { _, _, _, _ ->
-            offset = 0
+            offset = 0f
             isTall = false
             wasTall = false
         }
@@ -63,11 +65,11 @@ object TallTooltip {
         if (height + 2 * EDGE <= room) return maxOf(y, EDGE)
         if (!canScroll()) return y
         // Another height is another item.
-        if (height != this.height) offset = 0
+        if (height != this.height) offset = 0f
         this.height = height
-        offset = offset.coerceIn(room - height - 2 * EDGE, 0)
+        offset = offset.coerceIn((room - height - 2 * EDGE).toFloat(), 0f)
         isTall = true
-        return EDGE + offset
+        return EDGE + offset.roundToInt()
     }
 
     /** Called once a frame: nobody says that a tooltip is gone. */
@@ -79,13 +81,12 @@ object TallTooltip {
     /** Returns true when the wheel belongs to the tooltip, also at its end: the menu below must not move then. */
     fun wheel(by: Double): Boolean {
         if (!wasTall) return false
-        offset += (
-            by * Minecraft
-                .getInstance()
-                .options
-                .mouseWheelSensitivity()
-                .get() * STEP
-        ).toInt()
+        val sensitivity = Minecraft
+            .getInstance()
+            .options
+            .mouseWheelSensitivity()
+            .get()
+        offset += (by * sensitivity * STEP).toFloat()
         return true
     }
 

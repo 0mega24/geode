@@ -20,6 +20,7 @@ class Look(
         const val SOFT_BAR = "soft bar"
         val STATS = listOf("columns", "icons", "large", "list")
         val RARITY = listOf("border", "gradient", "bar", "off")
+        val LINE = listOf("tapered", "bar", "dots", "off")
         val SCROLL = listOf(SOFT_BAR, "bar", "fade", "pages", "off")
 
         private fun sizes(name: Int, stats: Int, enchants: Int, text: Int) =

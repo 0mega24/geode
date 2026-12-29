@@ -9,6 +9,7 @@ import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.util.ARGB
+import kotlin.math.abs
 
 /** Draws a [Layout]. */
 class Card(private val layout: Layout, private val frame: Frame, private val rarity: Int?) {
@@ -91,9 +92,34 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
                 at(piece.x.toFloat(), piece.y.toFloat()) { shape.draw(graphics) }
             }
 
+            is Piece.Divider -> {
+                shapes.getOrPut(piece) { divider(piece) }.draw(graphics)
+            }
+
             is Piece.Bar -> {
                 fill(piece.x, piece.y, piece.width, piece.height, quiet(TRACK))
                 fill(piece.x, piece.y, piece.full, piece.height, Theme.green)
+            }
+        }
+    }
+
+    /** In the colour of the rarity, but calmer than the border. */
+    private fun divider(piece: Piece.Divider): Shape {
+        val color = ARGB.srgbLerp(CALM, rarity?.let(ARGB::opaque) ?: ARGB.opaque(Theme.dark), ground)
+        val (width, height) = piece.width to piece.height
+        if (frame.line == "dots") {
+            val step = Piece.STEP * height
+            val count = (width - height) / step + 1
+            val start = (width - (count - 1) * step - height) / 2
+            return Shape(width, height, count).apply {
+                for (i in 0 until count) fill(start + i * step, 0, height, height, color)
+            }
+        }
+        return Shape(width, height, height).apply {
+            for (row in 0 until height) {
+                // Each row away from the middle is shorter, so both ends are a point.
+                val cut = if (frame.line == "bar") 0 else width * abs(row - height / 2) / (height + 1)
+                fill(cut, row, width - 2 * cut, 1, color)
             }
         }
     }
@@ -217,6 +243,7 @@ class Card(private val layout: Layout, private val frame: Frame, private val rar
         const val NOTCH = 20
         const val GLOW = 0x60
         const val DOT = 0.45f
+        const val CALM = 0.35f
         const val TRACK = 0.6f
         val UP = Icon("...#...", "..###..", ".#####.", "#######")
         val DOWN = Icon("#######", ".#####.", "..###..", "...#...")

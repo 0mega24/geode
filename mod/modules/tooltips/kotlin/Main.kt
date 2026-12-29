@@ -109,10 +109,12 @@ class Main : Module() {
         val gaps by switch("dots", "Dots in gaps", changed = again)
         val hasItem by switch("picture", "Picture of the item", changed = again)
         val itemSize by setting("pictureSize", "Size of the picture", 100, Kind.Number(50..200, 25, "%"), again)
+        val line by setting("line", "Line under the head", Look.LINE.first(), Kind.Choice(Look.LINE), again)
         val signs by switch("signs", "Signs of stats in texts", changed = again)
         val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
         val gemStats by switch("gemStats", "What a gem gives", changed = again)
         val dyeColors by switch("dyeColors", "Name of a dye in its colours", changed = again)
+        val told by switch("told", "Years and sources stand out", changed = again)
         val sources by setting(
             "sources",
             "Where stats come from",
@@ -168,6 +170,7 @@ class Main : Module() {
             dyeColors,
             growing,
             missing,
+            told,
         )
         val writer = Writer(enchants) { SkyItems.catalog }
 
@@ -234,6 +237,7 @@ class Main : Module() {
                 ITEM * state.guiScale * itemSize / 100,
                 written.chroma,
                 gaps,
+                line,
                 least * state.guiScale,
                 minOf(most, state.width - EDGES) * state.guiScale,
                 (room - 2 * EDGE) * state.guiScale * highest / 100,

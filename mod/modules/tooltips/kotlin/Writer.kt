@@ -18,6 +18,7 @@ class Choices(
     val dyeColors: Boolean = true,
     val growing: Boolean = true,
     val missing: Boolean = true,
+    val told: Boolean = true,
 )
 
 /** An item as Hypixel sends it. [lines] are its name and its lore. */
@@ -66,9 +67,10 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val paint = { name: String ->
             if (choices.colors) enchants.paint(name, Chroma.CODE.takeIf { choices.chroma }) else name
         }
+        val told: (Line) -> Line = { if (choices.told) Told.mark(it) else it }
         return Written(
-            View.short(all(isWhole = false) + kind, away(item, choices), enchants, choices.signs, paint),
-            View.whole(all(isWhole = true), enchants, paint),
+            View.short(all(isWhole = false) + kind, away(item, choices), enchants, choices.signs, paint).map(told),
+            View.whole(all(isWhole = true), enchants, paint).map(told),
             rarity,
             colors ?: Chroma.ALL,
         )

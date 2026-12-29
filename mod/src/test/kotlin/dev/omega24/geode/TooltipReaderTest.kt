@@ -11,6 +11,7 @@ import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
+import dev.omega24.geode.module.tooltips.Told
 import dev.omega24.geode.module.tooltips.View
 import java.io.File
 import kotlin.test.Test
@@ -166,6 +167,53 @@ class TooltipReaderTest {
         val wand = View.whole(read("hard-wide"), enchants).filterIsInstance<Line.Words>()
         val costs = wand.filter { "Cost: " in it.text }
         assertEquals(setOf(Size.TEXT), costs.map { it.size }.toSet())
+    }
+
+    @Test
+    fun `sources and years stand out in a quiet text, and what has a colour keeps it`() {
+        assertEquals(
+            "§7Obtained from the §bTaylor §e2025§b Winter Bundle§7.",
+            Told.mark("§7Obtained from the Taylor 2025 Winter Bundle."),
+        )
+        assertEquals(
+            "§7Dropped by §bWerewolf sea creatures§7 during the §6Spooky Festival§7.",
+            Told.mark("§7Dropped by Werewolf sea creatures during the §6Spooky Festival§7."),
+        )
+        assertEquals(
+            "§7Upgraded using items purchased from §fLiz §7at the §bTrade Center§7!",
+            Told.mark("§7Upgraded using items purchased from §fLiz §7at the Trade Center!"),
+        )
+        assertEquals("§7To SkyBlock Advent Calendar §e2026", Told.mark("§7To SkyBlock Advent Calendar 2026"))
+        for (same in listOf(
+            "§7Costs 2025 Coins",
+            "§7Deals 2025 damage to Zombies.",
+            "§7Grants 2,025 Health",
+            "§7Christmas §c2025",
+            "§7Found: 21/295",
+        )) {
+            assertEquals(same, Told.mark(same))
+        }
+    }
+
+    @Test
+    fun `a skin or a dye that has a name is a line of its own kind`() {
+        fun looks(lines: List<Line>) = lines.filterIsInstance<Line.Words>().filter { it.isLook }.map { words(it.text) }
+        assertEquals(listOf("Ablaze Skin"), looks(View.short(read("helmet"), View.HIDDEN, enchants)))
+        assertEquals(listOf("Glacial Skin"), looks(View.short(read("pet-skin"), View.HIDDEN, enchants)))
+        assertEquals(listOf("Mining Mount, Glacial Skin"), looks(View.whole(read("pet-skin"), enchants)))
+        assertEquals(1, looks(View.short(read("mineral-boots"), View.HIDDEN, enchants)).size)
+        assertEquals(emptyList(), looks(View.short(read("skin"), View.HIDDEN, enchants)))
+    }
+
+    @Test
+    fun `that leather is dyed stands only with Alt, the dye that Hypixel names always`() {
+        val item = items.getValue("mineral-boots")
+        val lines = listOf(item.name, "§7Dyed", "§9Color: #C83200") + item.lore
+        val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
+        val short = View.text(View.short(blocks, View.HIDDEN, enchants)).map(::words)
+        assertFalse(short.any { it == "Dyed" || it.startsWith("Color: ") }, "$short")
+        assertTrue(short.any { it.endsWith("Black Ice Dyed") }, "$short")
+        assertTrue("Dyed" in View.text(View.whole(blocks, enchants)).map(::words))
     }
 
     @Test

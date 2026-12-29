@@ -8,13 +8,24 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.TallTooltip
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.TooltipDisplay
 
-/** A picture of each kind of item in each design, and how high it is. The items are real ones, from recordings. */
-class TooltipDesignTest : FabricClientGameTest {
+class TableTooltipTest : TooltipDesigns("table")
+
+class IconsTooltipTest : TooltipDesigns("icons")
+
+class LargeTooltipTest : TooltipDesigns("large")
+
+/**
+ * A picture of each kind of item in one [design], and how high it is. The items are real ones, from recordings. Each
+ * design is a test, so they can run beside each other.
+ */
+abstract class TooltipDesigns(private val design: String) : FabricClientGameTest {
     @Volatile private var seen: TallTooltip.Seen? = null
 
     override fun runTest(context: ClientGameTestContext) {
@@ -47,30 +58,31 @@ class TooltipDesignTest : FabricClientGameTest {
                 println("TIP $name ${at.sides?.first} ${at.top} ${at.sides?.last} ${at.bottom} ${at.most}")
             }
             open(6, 2576, 1440)
+            // Beside all slots: what Geode needs without a tooltip.
+            context.input.setCursorPos(5.0, 5.0)
+            speed(context, "TIP $design none", 5.0)
             context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
             for (key in items.keys) look("game-$key", key)
-            context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
-            speed(context, "TIP game", 5.0)
-            for (design in listOf("table", "icons", "large")) {
-                context.runOnClient<RuntimeException> { Commands.run("tooltips design $design") }
-                for (key in items.keys) look("$design-$key", key)
-                context.input.holdAlt()
-                look("$design-drill-alt", "drill")
-                context.input.scroll(-4.0)
-                context.waitTicks(2)
-                look("$design-drill-alt-scrolled", "drill")
-                context.input.releaseAlt()
-                context.input.holdShift()
-                look("$design-drill-shift", "drill")
-                context.input.releaseShift()
-                context.hover(slots.getValue("drill"))
-                speed(context, "TIP $design", 5.0)
+            context.runOnClient<RuntimeException> {
+                Modules.set("tooltips", true)
+                Commands.run("tooltips design $design")
             }
+            for (key in items.keys) look("$design-$key", key)
+            speed(context, "TIP $design button", 5.0)
+            context.hover(slots.getValue("drill"))
+            speed(context, "TIP $design drill", 5.0)
+            context.input.holdAlt()
+            look("$design-drill-alt", "drill")
+            context.input.scroll(-4.0)
+            context.waitTicks(2)
+            look("$design-drill-alt-scrolled", "drill")
+            context.input.releaseAlt()
+            context.waitTicks(3)
+            context.input.holdShift()
+            for (key in listOf("drill", "pet", "gauntlet")) look("$design-$key-shift", key)
+            context.input.releaseShift()
             open(3, 1920, 1056)
-            for (design in listOf("table", "icons", "large")) {
-                context.runOnClient<RuntimeException> { Commands.run("tooltips design $design") }
-                look("$design-drill-scale3", "drill")
-            }
+            look("$design-drill-scale3", "drill")
             context.runOnClient<RuntimeException> {
                 Commands.run("tooltips design reset")
                 listOf("menu", "storage").forEach { Modules.set(it, true) }
@@ -84,16 +96,24 @@ class TooltipDesignTest : FabricClientGameTest {
 /** What a player had, without who it was and when. */
 internal fun realItems(): Map<String, ItemStack> =
     JsonParser
-        .parseString(TooltipDesignTest::class.java.getResource("/tooltips.json")!!.readText())
+        .parseString(TooltipDesigns::class.java.getResource("/tooltips.json")!!.readText())
         .asJsonObject
         .entrySet()
         .associate { (key, json) ->
             val item = json.asJsonObject
             val data = CompoundTag.CODEC.parse(JsonOps.INSTANCE, item["data"]).getOrThrow()
-            key to FakeSkyBlock.item(
-                BuiltInRegistries.ITEM.getValue(Identifier.parse(item["item"].asString)),
-                data.getStringOr("id", ""),
-                item["name"].asString,
-                *item["lore"].asJsonArray.map { it.asString }.toTypedArray(),
-            ) { merge(data) }
+            key to FakeSkyBlock
+                .item(
+                    BuiltInRegistries.ITEM.getValue(Identifier.parse(item["item"].asString)),
+                    data.getStringOr("id", ""),
+                    item["name"].asString,
+                    *item["lore"].asJsonArray.map { it.asString }.toTypedArray(),
+                ) { merge(data) }
+                .apply {
+                    // Hypixel hides what the game says about a sword or a pickaxe.
+                    set(
+                        DataComponents.TOOLTIP_DISPLAY,
+                        TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true),
+                    )
+                }
         }

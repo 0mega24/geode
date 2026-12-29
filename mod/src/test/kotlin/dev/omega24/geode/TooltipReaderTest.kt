@@ -22,14 +22,18 @@ class TooltipReaderTest {
     private class Item(val name: String, val lore: List<String>, val id: String)
 
     private val items =
-        JsonParser.parseString(File("src/gametest/resources/tooltips.json").readText()).asJsonObject.entrySet().associate {
-            val item = it.value.asJsonObject
-            it.key to Item(
-                item["name"].asString,
-                item["lore"].asJsonArray.map(JsonElement::getAsString),
-                item["data"].asJsonObject["id"]?.asString.orEmpty(),
-            )
-        }
+        JsonParser
+            .parseString(File("src/gametest/resources/tooltips.json").readText())
+            .asJsonObject
+            .entrySet()
+            .associate {
+                val item = it.value.asJsonObject
+                it.key to Item(
+                    item["name"].asString,
+                    item["lore"].asJsonArray.map(JsonElement::getAsString),
+                    item["data"].asJsonObject["id"]?.asString.orEmpty(),
+                )
+            }
 
     private fun read(item: Item) =
         Reader.read(listOf(item.name) + item.lore, enchants, emptySet(), item.id.isNotEmpty(), item.id == "PET")
@@ -87,6 +91,13 @@ class TooltipReaderTest {
     }
 
     @Test
+    fun `the colour that the game puts before that of Hypixel changes nothing`() {
+        assertEquals("§8Breaking Power 9", Reader.clean("§5§8Breaking Power 9"))
+        assertEquals("§d§lFlowstate III", Reader.clean("§5§d§lFlowstate III"))
+        assertEquals("§8§l* §8Co-op", Reader.clean("§5§8§l* §8Co-op"))
+    }
+
+    @Test
     fun `without a key only what you want to see`() {
         val drill = short("drill")
         for (gone in listOf("Breaking Power 9", "RIGHT CLICK", "Bonus", "Soulbound", "MYTHIC", "899,493", "(+75)")) {
@@ -119,7 +130,16 @@ class TooltipReaderTest {
 
     @Test
     fun `a line that nobody knows stays word for word in its place`() {
-        val strange = listOf("§9New Thing", "§7Damage: §c+5", "", "§dOdd words: §7of a new kind.", "§7More.", "", "§9§lRARE SWORD")
+        val strange =
+            listOf(
+                "§9New Thing",
+                "§7Damage: §c+5",
+                "",
+                "§dOdd words: §7of a new kind.",
+                "§7More.",
+                "",
+                "§9§lRARE SWORD",
+            )
         val blocks = Reader.read(strange, enchants, emptySet(), isItem = true, isPet = false)
         assertEquals(strange.subList(3, 5), blocks.of(Section.OTHER).single().lines)
         assertEquals(strange.subList(3, 5), View.text(View.short(blocks, View.HIDDEN, enchants)).takeLast(2))
@@ -150,12 +170,19 @@ class TooltipReaderTest {
             check(item.name, item, blocks)
             if (item.id.isEmpty()) continue
             blocks.forEach { counts.merge(it.section, it.lines.size, Int::plus) }
-            blocks.filter { it.section == Section.OTHER }.forEach { strange.merge(it.lines[0].replace(CODE, ""), 1, Int::plus) }
+            blocks.filter { it.section == Section.OTHER }.forEach {
+                strange.merge(it.lines[0].replace(CODE, ""), 1, Int::plus)
+            }
         }
         val lines = counts.values.sum()
         val known = lines - (counts[Section.OTHER] ?: 0)
-        println("TOOLTIPS ${all.size} items, $lines lines on SkyBlock items, known ${known * 100 / lines} of 100: $counts")
-        strange.entries.sortedByDescending { it.value }.take(60).forEach { println("TOOLTIPS ${it.value} x ${it.key}") }
+        println(
+            "TOOLTIPS ${all.size} items, $lines lines on SkyBlock items, known ${known * 100 / lines} of 100: $counts",
+        )
+        strange.entries
+            .sortedByDescending { it.value }
+            .take(60)
+            .forEach { println("TOOLTIPS ${it.value} x ${it.key}") }
         assertTrue(all.size > 1000)
     }
 

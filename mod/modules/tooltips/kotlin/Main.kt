@@ -65,7 +65,13 @@ class Main : Module() {
     }
 
     /** What a card depends on besides the item. */
-    private data class State(val hasAlt: Boolean, val hasShift: Boolean, val guiScale: Int, val width: Int, val height: Int)
+    private data class State(
+        val hasAlt: Boolean,
+        val hasShift: Boolean,
+        val guiScale: Int,
+        val width: Int,
+        val height: Int,
+    )
 
     override fun Scope.start() {
         Look.carry(settings.all())?.let(settings::replace)
@@ -169,7 +175,7 @@ class Main : Module() {
         fun lay(tip: Tooltip, read: Read, state: State) {
             read.from = tip.lines.toList()
             read.state = state
-            val coded = tip.lines.map { it.coded }
+            val coded = tip.lines.map { Reader.clean(it.coded) }
             val data = read.stack.hidden ?: CompoundTag()
             val id = data.getStringOr("id", "")
             val item = Reader.read(
@@ -186,13 +192,21 @@ class Main : Module() {
             val full = View.whole(place(item, read.whole), enchants, ::paint)
             val short = View.short(place(item, read.whole), away, enchants, ::paint)
 
-            fun texts(lines: List<Line>) = View.text(lines).joinToString("") { Reader.plain(it) }.filterNot(Char::isWhitespace)
+            fun texts(lines: List<Line>) = View
+                .text(lines)
+                .joinToString("") { Reader.plain(it) }
+                .filterNot(Char::isWhitespace)
             val hints = buildList {
                 if (texts(full) != texts(short)) add("§f${keyName(wholeKey)}§8 all of it")
                 if (read.shift.isNotEmpty()) add("§f${keyName(adviceKey)}§8 what you can do")
             }
             val all = if (state.hasShift) place(item, read.whole + read.shift) else place(item, read.whole)
-            val lines = if (state.hasAlt) View.whole(all, enchants, ::paint) else View.short(all, away, enchants, ::paint)
+            val lines = if (state.hasAlt) {
+                View.whole(all, enchants, ::paint)
+            } else {
+                View
+                    .short(all, away, enchants, ::paint)
+            }
             val installed = Installed(data)
 
             fun picture(id: String?) =
@@ -203,7 +217,7 @@ class Main : Module() {
                 look,
                 state.guiScale,
                 Rarity.of(read.stack)?.color,
-                tip.lines.filterIndexed { i, line -> i == 0 || isSpecial(line) }.associateBy { it.coded },
+                tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
                 { picture(installed.part(it)) },
                 { slots -> installed.gems(slots).map(::picture) },
                 minOf(WIDEST * state.guiScale, (state.width - EDGES) * state.guiScale),
@@ -239,7 +253,12 @@ class Main : Module() {
             tip.lines.clear()
             tip.lines += read.shown
         }
-        TallTooltip.own(this, { look().sizes.getValue(Size.STATS) }, { look().scroll != "off" }) { graphics, texts, x, y ->
+        TallTooltip.own(this, { look().sizes.getValue(Size.STATS) }, { look().scroll != "off" }) {
+            graphics,
+            texts,
+            x,
+            y,
+            ->
             val read = last?.takeIf { read -> texts.any { it in read.texts } } ?: return@own false
             // shortcut: a mod that makes its lines anew in every frame has the card laid out in every frame too.
             val others = texts.filterNot { it in read.texts }
@@ -278,10 +297,23 @@ class Main : Module() {
 
     /** Whether [key] is down; Shift and Alt are the same on both sides. */
     private fun isDown(key: String) = when {
-        key.isEmpty() -> false
-        key.endsWith(".shift") -> Minecraft.getInstance().hasShiftDown()
-        key.endsWith(".alt") -> Minecraft.getInstance().hasAltDown()
-        else -> InputConstants.getKey(key).let { it.type == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(it.value) }
+        key.isEmpty() -> {
+            false
+        }
+
+        key.endsWith(".shift") -> {
+            Minecraft.getInstance().hasShiftDown()
+        }
+
+        key.endsWith(".alt") -> {
+            Minecraft.getInstance().hasAltDown()
+        }
+
+        else -> {
+            InputConstants.getKey(key).let {
+                it.type == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(it.value)
+            }
+        }
     }
 
     private fun keyName(key: String) = when {

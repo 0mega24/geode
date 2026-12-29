@@ -61,7 +61,9 @@ class Card(
     private val unit = dots.getValue(Size.STATS)
     private val small = dots.getValue(Size.TEXT)
 
-    private class Row(val height: Int, val text: Component?, val draw: Canvas.(y: Int) -> Unit)
+    private class Row(val height: Int, val text: Component?, val draw: Canvas.(y: Int) -> Unit) {
+        val isGap get() = text == Component.empty()
+    }
 
     private val rows = mutableListOf<Row>()
     private val tops: List<Int>
@@ -106,9 +108,14 @@ class Card(
     /** The tile is drawn in whole units. */
     private fun up(pixels: Int) = (pixels + unit - 1) / unit * unit
 
+    /** A page ends between two texts when that leaves it more than half full. */
     private fun pages(room: Int): List<Int> {
         val out = mutableListOf(0)
-        for (i in rows.indices) if (tops[i + 1] - out.last() > room) out += tops[i]
+        for (i in rows.indices) {
+            if (tops[i + 1] - out.last() <= room) continue
+            val gap = (i downTo 1).firstOrNull { rows[it - 1].isGap && tops[it] - out.last() > room / 2 }
+            out += tops[gap?.takeIf { tops[i + 1] - tops[it] <= room } ?: i]
+        }
         return out
     }
 
@@ -118,7 +125,8 @@ class Card(
     private fun wish(line: Line): Int = when (line) {
         is Line.Words -> {
             val size = dots.getValue(line.size)
-            val whole = width(line.text, size) + if (line.right.isEmpty()) 0 else APART * unit + width(line.right, small)
+            val whole =
+                width(line.text, size) + if (line.right.isEmpty()) 0 else APART * unit + width(line.right, small)
             val indent = if (picture(line) == null) 0 else ITEM * small
             if (line.size == Size.TEXT) minOf(whole, READS * unit) + indent else whole + indent
         }
@@ -128,11 +136,17 @@ class Card(
             minOf(line.names.sumOf { width("$it, ", size) }, READS * unit)
         }
 
-        is Line.Numbers -> numbers(line).wish
+        is Line.Numbers -> {
+            numbers(line).wish
+        }
 
-        is Line.Gems -> gemWidth(line)
+        is Line.Gems -> {
+            gemWidth(line)
+        }
 
-        Line.Gap -> 0
+        Line.Gap -> {
+            0
+        }
     }
 
     private fun picture(line: Line.Words) = line.part.takeIf { it.isNotEmpty() }?.let(frame.part)
@@ -155,18 +169,27 @@ class Card(
                         indent = ITEM * small
                         need = ITEM * small
                         val drawing = ItemPicture()
-                        rows += Row(0, null) { y -> at(0f, y.toFloat(), small.toFloat()) { drawing.draw(graphics, stack, 0, 0) } }
+                        rows +=
+                            Row(0, null) { y ->
+                                at(0f, y.toFloat(), small.toFloat()) { drawing.draw(graphics, stack, 0, 0) }
+                            }
                     }
                     val before = rows.sumOf { it.height }
                     words(line, indent)
                     need -= rows.sumOf { it.height } - before
                 }
 
-                is Line.Names -> names(line)
+                is Line.Names -> {
+                    names(line)
+                }
 
-                is Line.Numbers -> numbers(line).lay()
+                is Line.Numbers -> {
+                    numbers(line).lay()
+                }
 
-                is Line.Gems -> gems(line)
+                is Line.Gems -> {
+                    gems(line)
+                }
 
                 Line.Gap -> {
                     close()
@@ -194,7 +217,15 @@ class Card(
         val parts = if (font.width(whole.text) * size <= room) listOf(whole) else wrap(whole.text, room / size)
         parts.forEachIndexed { i, ink ->
             val end = right.takeIf { i == 0 }
-            val text = if (end == null) ink.text else Component.empty().append(ink.text).append("  ").append(end.text)
+            val text = if (end == null) {
+                ink.text
+            } else {
+                Component
+                    .empty()
+                    .append(ink.text)
+                    .append("  ")
+                    .append(end.text)
+            }
             rows += Row(pitch, text) { y ->
                 ink(ink, indent, y, size)
                 // Both stand on the same line, also with two sizes.
@@ -280,7 +311,11 @@ class Card(
     }
 
     private fun text(cells: List<Pair<Ink, Ink>>) = cells.foldIndexed(Component.empty()) { i, all, (name, number) ->
-        all.append(if (i == 0) "" else "   ").append(name.text).append(": ").append(number.text)
+        all
+            .append(if (i == 0) "" else "   ")
+            .append(name.text)
+            .append(": ")
+            .append(number.text)
     }
 
     private fun icons(cells: List<Pair<String, String>>): Numbers {
@@ -324,10 +359,20 @@ class Card(
     }
 
     private fun value(number: String) =
-        NUMBER.find(Reader.plain(number))?.value?.replace(",", "")?.toBigDecimalOrNull() ?: BigDecimal.ZERO
+        NUMBER
+            .find(Reader.plain(number))
+            ?.value
+            ?.replace(",", "")
+            ?.toBigDecimalOrNull() ?: BigDecimal.ZERO
 
     private fun color(coded: String) =
-        Theme.paint(coded).siblings.firstOrNull()?.style?.color?.let { ARGB.opaque(it.value) } ?: Theme.text
+        Theme
+            .paint(coded)
+            .siblings
+            .firstOrNull()
+            ?.style
+            ?.color
+            ?.let { ARGB.opaque(it.value) } ?: Theme.text
 
     private fun gemItems(line: Line.Gems) =
         if (line.isWhole) frame.gems(line.slots) else line.slots.map { null }
@@ -431,7 +476,9 @@ class Card(
                 shape.draw(graphics)
             }
 
-            "bar" -> fill(1, CUT, 2, high - 2 * CUT, color)
+            "bar" -> {
+                fill(1, CUT, 2, high - 2 * CUT, color)
+            }
         }
     }
 
@@ -488,7 +535,7 @@ class Card(
         const val MOST_ICONS = 4
 
         /** Letters of the menu below must not shine through. */
-        const val GROUND = 0xF4
+        const val GROUND = 0xFF
         const val GLOW = 0x60
         val NUMBER = Regex("""\d[\d,]*(?:\.\d+)?""")
         val UP = Icon("...#...", "..###..", ".#####.", "#######")

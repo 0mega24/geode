@@ -69,7 +69,12 @@ object Reader {
     private val BUILT_IN by Values.pattern("tooltips.built_in")
     private val GEMS by Values.pattern("tooltips.gems")
 
+    /** The game gives lore a colour of its own, which stands before that of Hypixel and colours nothing. */
+    private val UNUSED = Regex("§[0-9a-fr](?=(?:§.)*§[0-9a-fr])")
+
     fun plain(coded: String) = coded.replace(CODE, "")
+
+    fun clean(coded: String) = coded.replace(UNUSED, "")
 
     /** Without the first line for each of [twice]: the game writes its own enchantments above the lore. */
     fun once(lines: List<String>, twice: Set<String>): List<String> {

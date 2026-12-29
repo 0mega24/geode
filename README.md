@@ -139,20 +139,35 @@ The modpack is a [packwiz](https://packwiz.infra.link) pack in `pack/`: add a mo
 
 ## Release a version
 
-The mod and the pack have one version. A merge to main reaches no player; a tag does.
+The mod and the pack have one version. A merge to main reaches no player; a tag does. The number says what changed:
+
+| Number | When |
+|---|---|
+| patch, 0.1.0 to 0.1.1 | only repairs; nothing new |
+| minor, 0.1.1 to 0.2.0 | anything new or changed for the player, also a new mod in the pack |
+| major, 1.0.0 and up | the player's settings or modules of others stop working; before 1.0 this is a minor |
+
+A version is one step after the last tag. A patch stops when a merge since then is a `feat` or has a `!`;
+from 1.0 on, a minor stops at a `!` too.
 
 1. Raise `version` in `mod/gradle.properties` and in `pack/pack.toml` to the same number and merge to main.
 2. `make release files` shows what players would get, in `build/release`. It publishes nothing.
 3. Tag that commit of main:
 
 ```sh
-git tag v0.2.0
+git tag -m "Geode 0.2.0" v0.2.0
 git push origin v0.2.0
 ```
 
 GitHub then builds the jar and `Geode.zip`, puts them on the release page and moves the branch `release`, which the
 launchers read. Nobody commits to that branch by hand. When a step fails, run the failed jobs again on the page of the
 workflow. To take a version back, revert the change and release a higher number.
+
+When main already has new things that must wait, a repair goes out from the branch `hotfix`:
+
+1. `git switch -c hotfix v0.2.0`, from the last tag. Commit the fix and the version 0.2.1 in both files.
+2. `git push origin hotfix`, then tag that commit `v0.2.1` and push the tag, as above.
+3. Merge `hotfix` into main with a merge commit, not a squash, and delete the branch. Until then main can release nothing.
 
 A file under `pack/config` that players change in the game gets `preserve = true` in `pack/index.toml`: they get it
 once and then it is theirs. `make refresh` keeps these marks.

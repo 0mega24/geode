@@ -125,7 +125,7 @@ class ReleaseTest(unittest.TestCase):
         self.git("merge", "-q", "--no-ff", branch, *(part for text in message for part in ("-m", text)))
 
     def tag(self, name):
-        self.git("tag", name)
+        self.git("tag", "-m", name, name)
         os.environ["TAG"] = name
 
     def made(self):
@@ -187,6 +187,144 @@ class ReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "newer"):
             release.check()
 
+    # Does the number say what changed?
+
+    def raised(self, version, title="chore: raise the version"):
+        """The commit at hand is this version, with its tag, and pushed."""
+        self.version(version)
+        self.commit(title)
+        self.tag(f"v{version}")
+        self.git("fetch", "-q", "origin")
+
+    def test_a_version_is_one_step_after_the_last(self):
+        self.raised("0.1.9")
+        for good in ("0.1.10", "0.2.0", "1.0.0"):
+            with self.subTest(good):
+                self.raised(good)
+                self.assertEqual(good, release.check())
+                self.git("tag", "-d", f"v{good}")
+        for bad in ("0.1.8", "0.1.11", "0.2.1", "0.3.0", "1.1.0", "2.0.0"):
+            with self.subTest(bad):
+                self.raised(bad)
+                with self.assertRaisesRegex(SystemExit, "one step after v0.1.9"):
+                    release.check()
+                self.git("tag", "-d", f"v{bad}")
+
+    def test_a_patch_has_only_repairs(self):
+        self.tag("v0.1.0")
+        self.merge("one", "fix(hud): one")
+        self.merge("two", "Merge pull request #2 from somebody/two", "perf: two, a feat!")
+        self.raised("0.1.1")
+        self.assertEqual("0.1.1", release.check())
+
+    def test_a_patch_with_something_new_stops_and_names_it(self):
+        for title in ("feat: new", "feat(hud): new", "fix!: new", "refactor(core)!: new"):
+            with self.subTest(title):
+                self.git("tag", "-f", "v0.1.0")
+                self.merge("new", "Merge pull request #2 from somebody/new", title)
+                self.git("branch", "-D", "new")
+                self.merge("old", "fix: old")
+                self.git("branch", "-D", "old")
+                self.raised("0.1.1")
+                with self.assertRaises(SystemExit) as stop:
+                    release.check()
+                self.assertIn(title, str(stop.exception))
+                self.assertNotIn("fix: old", str(stop.exception))
+                self.git("tag", "-d", "v0.1.1")
+                self.raised("0.2.0")
+                self.assertEqual("0.2.0", release.check())
+                self.git("tag", "-d", "v0.2.0")
+                self.version("0.1.0")
+                self.commit("chore: back")
+
+    def test_from_1_0_on_a_break_is_a_major(self):
+        self.raised("1.0.0")
+        self.merge("new", "feat: new")
+        self.raised("1.1.0")
+        self.assertEqual("1.1.0", release.check())
+        self.merge("break", "feat(core)!: other settings")
+        self.raised("1.2.0")
+        with self.assertRaises(SystemExit) as stop:
+            release.check()
+        self.assertIn("feat(core)!: other settings", str(stop.exception))
+        self.git("tag", "-d", "v1.2.0")
+        self.raised("2.0.0")
+        self.assertEqual("2.0.0", release.check())
+
+    def test_the_number_is_checked_before_there_is_a_tag(self):
+        self.git("tag", "v0.1.0")
+        self.merge("one", "feat: one")
+        self.assertEqual("0.1.0", release.check())
+        self.version("0.1.1")
+        self.commit("chore: raise the version")
+        with self.assertRaisesRegex(SystemExit, "feat: one"):
+            release.check()
+
+    # A repair while main has new things
+
+    def hotfix(self, version="0.1.1", title="fix: repair"):
+        """v0.1.0, then something new on main, then this version on the branch hotfix."""
+        self.git("tag", "v0.1.0")
+        self.merge("new", "feat: new")
+        self.git("push", "-q", "origin", "main")
+        self.git("switch", "-qc", "hotfix", "v0.1.0")
+        self.raised(version, title)
+
+    def test_a_patch_may_come_from_hotfix(self):
+        self.hotfix()
+        self.assertEqual("0.1.1", release.check())
+        self.assertEqual("- fix: repair\n", release.notes())
+
+    def test_only_a_patch_comes_from_hotfix(self):
+        self.hotfix("0.2.0")
+        with self.assertRaisesRegex(SystemExit, "not on main"):
+            release.check()
+
+    def test_a_patch_from_another_branch_stops(self):
+        self.hotfix()
+        self.git("push", "-q", "origin", "hotfix:other", ":hotfix")
+        self.git("fetch", "-q", "--prune", "origin")
+        with self.assertRaisesRegex(SystemExit, "not on main"):
+            release.check()
+
+    def test_hotfix_has_only_repairs(self):
+        self.hotfix(title="feat: more")
+        with self.assertRaisesRegex(SystemExit, "feat: more"):
+            release.check()
+
+    def test_hotfix_does_not_bring_main_along(self):
+        self.hotfix()
+        self.git("tag", "-d", "v0.1.1")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.git("push", "-q", "origin", "hotfix")
+        self.tag("v0.1.1")
+        with self.assertRaisesRegex(SystemExit, "feat: new"):
+            release.check()
+
+    def test_hotfix_starts_at_the_last_tag(self):
+        self.git("tag", "v0.1.0")
+        self.raised("0.2.0")
+        self.git("switch", "-qc", "hotfix", "v0.1.0")
+        self.raised("0.1.1", "fix: repair")
+        with self.assertRaisesRegex(SystemExit, "newer.*last tag"):
+            release.check()
+
+    def test_the_next_version_has_the_hotfix_in_it(self):
+        self.hotfix()
+        self.write(f"mod/build/libs/{JAR.replace('0.2.0', '0.1.1')}", "the jar")
+        release.files()
+        release.publish()
+        self.git("switch", "-q", "main")
+        self.raised("0.2.0")
+        with self.assertRaisesRegex(SystemExit, "newer.*merge the branch hotfix into main"):
+            release.check()
+        self.git("tag", "-d", "v0.2.0")
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "hotfix")
+        self.git("push", "-qf", "origin", "main")
+        self.raised("0.2.0")
+        self.assertEqual("0.2.0", release.check())
+
     # The files
 
     def test_the_pack_has_the_jar_and_comes_from_git(self):
@@ -237,7 +375,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual([["view", False], ["create", False]], self.gh()["calls"])
         self.assertEqual({JAR, "Geode.zip"}, set(self.gh()["assets"]))
         new = self.online_branch()
-        self.assertEqual(self.git("rev-parse", "v0.2.0"), self.git("rev-parse", f"{new}^"))
+        self.assertEqual(self.git("rev-parse", "v0.2.0^{commit}"), self.git("rev-parse", f"{new}^"))
         changed = self.git("diff", "--name-only", "v0.2.0", new).split()
         self.assertEqual(["pack/mods/geode.pw.toml"], changed)
         self.assertIn(JAR, self.git("show", f"{new}:pack/mods/geode.pw.toml"))

@@ -5,7 +5,9 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -161,6 +163,7 @@ class EditorTest : FabricClientGameTest {
         fake.select(1)
         context.shot("hud-$scale-moved")
         same(places(context), before) { "closed" }
+        apart(context, "closed")
         fromFile(context)
         fake.actionBar(ACTION_BAR)
         same(places(context), before) { "after a restart" }
@@ -251,7 +254,12 @@ class EditorTest : FabricClientGameTest {
         val limit = Hud.limit(it.window.guiScaledWidth, it.window.guiScaledHeight)
         val all = Hud.taken.map { (part, rect) -> part.name to rect }
         check(all.isNotEmpty()) { "$name: nothing is there" }
-        println("APART $name $all")
+        val lines = it.gui.hud.chat.linesPerPage
+        val top = it.window.guiScaledHeight - ChatBox.bottom() - lines * 9
+        val chat = ScreenRectangle(0, top, ChatBox.right, lines * 9)
+        println("APART $name $all, $lines lines of chat at $chat")
+        val under = Hud.taken.filter { (part, rect) -> part.layout.free != null && rect.overlaps(chat) }
+        check(lines == 0 || under.isEmpty()) { "$name: the chat at $chat lies on ${under.keys.map(HudPart::name)}" }
         all.forEachIndexed { i, (part, rect) ->
             check(limit.encompasses(rect)) { "$name: $part is outside: $rect of $limit" }
             all.drop(i + 1).forEach { (other, at) -> check(!at.overlaps(rect)) { "$name: $part lies on $other" } }

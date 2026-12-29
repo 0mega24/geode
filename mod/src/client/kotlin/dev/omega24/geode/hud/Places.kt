@@ -143,6 +143,18 @@ object Places {
         return ScreenRectangle(want.left(), if (isUpward) bottom - height else top, want.width(), height)
     }
 
+    /**
+     * The lowest room between [from] and [to] that is at least [enough] high, or else the highest one. [taken] is what
+     * stands there, each from its top to its bottom.
+     */
+    fun room(from: Int, to: Int, enough: Int, taken: List<Pair<Int, Int>>): Pair<Int, Int> {
+        var edge = to
+        val rooms = taken.sortedByDescending { it.second }.map { (top, bottom) ->
+            (bottom to edge).also { edge = minOf(edge, top) }
+        } + (from to edge)
+        return rooms.firstOrNull { (top, bottom) -> bottom - top >= enough } ?: rooms.maxBy { it.second - it.first }
+    }
+
     /** Where it goes from near a line, and those lines; null where there is none. */
     class Snap(val x: Int, val y: Int, val lineX: Int?, val lineY: Int?)
 

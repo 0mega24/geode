@@ -209,4 +209,16 @@ class PlacesTest {
         assertNull(again.free)
         assertEquals("right" to 2, again.column!!.value to again.row.value)
     }
+
+    @Test
+    fun `the chat takes the lowest room that is enough, or the highest one`() {
+        val grid = 128 to 219
+        val board = 88 to 128
+        assertEquals(42 to 219, Places.room(42, 219, 62, emptyList()))
+        assertEquals(128 to 219, Places.room(0, 219, 62, listOf(board)))
+        // Between the two is nothing, so it goes above both, in any order.
+        assertEquals(0 to 88, Places.room(0, 219, 62, listOf(grid, board)))
+        assertEquals(0 to 88, Places.room(0, 219, 62, listOf(board, grid)))
+        assertEquals(42 to 88, Places.room(42, 219, 62, listOf(board, grid)))
+    }
 }

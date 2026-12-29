@@ -273,6 +273,10 @@ object Hud {
     var lowBottom = STRIP_HEIGHT
         private set
 
+    /** Whether the chat has only the room that the parts at its side leave, and that may be none. */
+    var isChatTight = false
+        private set
+
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
     /** Whether the list of a recipe viewer stands at the right of the open menu, where our right column would be. */
@@ -554,27 +558,39 @@ object Hud {
         val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
+            // The panel stands at one side of the screen and hides that end of the part that it is about.
+            val over = panel?.first?.takeIf { it.overlaps(at) }
+            if (over != null) {
+                val isLeft = over.left() <= at.left()
+                canvas.graphics.enableScissor(
+                    if (isLeft) over.right() else at.left(),
+                    at.top(),
+                    if (isLeft) maxOf(over.right(), at.right()) else over.left(),
+                    at.bottom(),
+                )
+            }
             canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { with(part) { canvas.draw() } }
+            if (over != null) canvas.graphics.disableScissor()
         }
         seen?.invoke(part)
     }
 
-    /** A part that you put where the chat is: the chat stays under it, or takes the larger side without room there. */
+    /** The chat stands between the parts that you put at its side, as low as it can. */
     private fun chat(screenBottom: Int) {
+        isChatTight = false
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
-        for (entry in placed) {
-            val at = taken[entry.part] ?: continue
-            // The name of the item in your hand stands above the grid.
-            val top = at.top() - if (entry.part.holdsItems) GAP + TEXT_HEIGHT else 0
-            val bottom = screenBottom - lowBottom
-            if (at.left() >= ChatBox.right || at.bottom() <= leftBottom || top >= bottom) continue
-            val isEnough = screenBottom - at.bottom() >= LEAST_CHAT
-            if (isEnough || bottom - at.bottom() >= top - leftBottom) {
-                leftBottom = at.bottom()
-            } else {
-                lowBottom = screenBottom - top + 3
-            }
-        }
+        val bottom = screenBottom - lowBottom
+        val there = placed
+            .mapNotNull { entry ->
+                val at = taken[entry.part]?.takeIf { it.left() < ChatBox.right } ?: return@mapNotNull null
+                // The name of the item in your hand stands above the grid.
+                (at.top() - if (entry.part.holdsItems) GAP + TEXT_HEIGHT else 0) - 3 to at.bottom()
+            }.filter { (top, end) -> end > leftBottom && top < bottom }
+        if (there.isEmpty()) return
+        isChatTight = true
+        val (top, end) = Places.room(leftBottom, bottom, ENOUGH_CHAT, there)
+        leftBottom = top
+        lowBottom = screenBottom - end
     }
 
     /** A text of the game at the bottom, and where it was put for what it had to go around. */
@@ -749,6 +765,9 @@ object Hud {
 
     // Four lines of chat, the goal line and the strip.
     private const val LEAST_CHAT = 74
+
+    // Both boxes of the chat, with their names.
+    private const val ENOUGH_CHAT = 62
     private const val LONGEST_FRAME = 0.1f
 
     /** The frame of a part that was never seen. */

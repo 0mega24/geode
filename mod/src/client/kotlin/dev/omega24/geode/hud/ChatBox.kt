@@ -170,20 +170,24 @@ object ChatBox {
     fun height(vanilla: Int): Int {
         val all = whole(vanilla)
         if (!hasBoxes) return all
+        // Without room for both there is one, for people.
+        if (Hud.isChatTight && !isTall && all < LEAST + 2 * BETWEEN + LINE) return if (isUpper) 0 else all
         val lower = lower(all)
         return if (isUpper) (all - lower - 2 * BETWEEN).coerceAtLeast(LINE) else lower
     }
 
     private fun whole(vanilla: Int): Int {
         val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else Hud.leftBottom + APART
+        // What you put at this side goes before the chat, which has all of the side again when you open it.
+        if (Hud.isChatTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
         return if (isTall) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
     }
 
     /** Never as far as the middle, where the bars and the crosshair are. */
     fun width(vanilla: Int) = minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2)
 
-    /** Where it ends, from the left edge of the screen. */
-    val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + APART
+    /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
+    val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART
 
     /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
     fun center(message: Component): Component {

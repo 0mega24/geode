@@ -22,6 +22,7 @@ import dev.omega24.geode.module.tooltips.Look
 import dev.omega24.geode.module.tooltips.Paint
 import dev.omega24.geode.module.tooltips.Piece
 import dev.omega24.geode.module.tooltips.Reader
+import dev.omega24.geode.module.tooltips.Row
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
@@ -229,14 +230,26 @@ class TooltipRulesTest {
             }
         },
         Rule("centred") { seen, _ ->
-            val picture = seen.texts.firstOrNull { it.piece is Piece.Picture && it.left == 0 }
-            val names = seen.names
-            if (picture == null || names.isEmpty() || seen.lines[0] !is Line.Head) return@Rule null
-            val line = seen.texts.firstOrNull { it.piece is Piece.Divider }?.top ?: seen.layout.content
-            val beside = seen.texts.filter { it.left == names[0].left && it.top < line }
-            val off = picture.top + picture.bottom - beside.minOf { it.top } -
-                beside.maxOf { it.top - it.piece.y + it.piece.low }
-            "the picture is ${off / 2} from the middle of its name".takeIf { abs(off) > 2 * seen.layout.unit }
+            val pictures = seen.texts.filter { it.piece is Piece.Picture }
+            pictures.withIndex().firstNotNullOfOrNull { (i, picture) ->
+                val end = minOf(
+                    pictures.getOrNull(i + 1)?.let { it.top - it.piece.y } ?: Int.MAX_VALUE,
+                    // The next gap, or a part without a picture below this one.
+                    seen.layout.rows.indices
+                        .filter { seen.layout.tops[it] > picture.top - picture.piece.y }
+                        .firstOrNull { seen.layout.rows[it].let { row -> row.isGap || isNoPart(row) } }
+                        ?.let { seen.layout.tops[it] } ?: Int.MAX_VALUE,
+                    seen.texts.firstOrNull { it.piece is Piece.Divider && it.top > picture.top }?.top ?: Int.MAX_VALUE,
+                )
+                val beside = seen.texts.filter {
+                    it.piece is Piece.Text && it.left >= picture.right &&
+                        it.top in picture.top - picture.piece.y until end
+                }
+                if (beside.isEmpty()) return@firstNotNullOfOrNull "a picture without a text"
+                val off = picture.top + picture.bottom - beside.minOf { it.top } -
+                    beside.maxOf { it.top - it.piece.y + it.piece.low }
+                "picture $i is ${off / 2} from the middle of its lines".takeIf { abs(off) > 2 * seen.layout.unit }
+            }
         },
         Rule("look") { seen, _ ->
             val looks = seen.lines
@@ -476,6 +489,11 @@ class TooltipRulesTest {
             "it names another ultimate".takeIf { hasOne && missing.any { it.startsWith("One ultimate") } }
         },
     )
+
+    private fun isNoPart(row: Row) = row.text
+        ?.string
+        .orEmpty()
+        .let { "NONE" in it || "Not Installed" in it }
 
     private fun hasBoosters(item: Item) = item.lines.any { Reader.plain(it).startsWith("Boosters: ") }
 

@@ -21,19 +21,19 @@ class TooltipSignsTest {
             "Mining Fortune" to listOf("Ore Fortune", "Dwarven Metal Fortune"),
             "Foraging Fortune" to listOf("Fig Fortune", "Mangrove Fortune"),
             "Hunting Fortune" to listOf("Hunter Fortune"),
-            "Health Regen" to listOf("Vitality", "Mending"),
         )
         for ((stat, kinds) in families) {
-            assertTrue(Signs.isAlone(stat), stat)
+            assertTrue(Signs.isKnown(stat), stat)
             for (kind in kinds) {
                 assertSame(Signs.of(stat), assertNotNull(Signs.of(kind), kind), kind)
-                assertFalse(Signs.isAlone(kind), kind)
+                assertFalse(Signs.isKnown(kind), kind)
             }
         }
         assertSame(Signs.of("Mining Wisdom"), Signs.of("Combat Wisdom"))
-        assertFalse(Signs.isAlone("Combat Wisdom"))
+        // Those that had one before the others need no name.
+        for (stat in listOf("Combat Wisdom", "Vitality", "Mending")) assertTrue(Signs.isKnown(stat), stat)
         // It has a sign of its own.
-        assertTrue(Signs.isAlone("Gemstone Fortune") && Signs.of("Gemstone Fortune") !== Signs.of("Mining Fortune"))
+        assertTrue(Signs.isKnown("Gemstone Fortune") && Signs.of("Gemstone Fortune") !== Signs.of("Mining Fortune"))
     }
 
     @Test

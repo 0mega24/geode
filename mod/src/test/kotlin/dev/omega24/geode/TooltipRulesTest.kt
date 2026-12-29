@@ -410,21 +410,26 @@ class TooltipRulesTest {
                 .map { it.piece }
                 .filterIsInstance<Piece.Sign>()
                 .map { it.icon }
-            val cells = seen.lines.filterIsInstance<Line.Numbers>().flatMap { it.cells } +
-                seen.lines.filterIsInstance<Line.Count>().flatMap { it.gives }
+            val groups = seen.lines.filterIsInstance<Line.Numbers>().map { it.cells } +
+                seen.lines.filterIsInstance<Line.Count>().map { it.gives }
             val words = seen.layout.rows.flatMap { row ->
                 row.pieces.filterIsInstance<Piece.Text>().map { Reader.plain(it.ink.text.string) }
             }
-            cells.firstNotNullOfOrNull { cell ->
-                val sign = Signs.of(cell.name)
+
+            // As the user picked it: without a key a known sign is enough.
+            fun isNamed(name: String) = seen.layout.rows.any { row ->
+                row.pieces.any { it is Piece.Sign && it.icon === Signs.of(name) } &&
+                    row.pieces.any { it is Piece.Text && Reader.plain(it.ink.text.string) == name }
+            }
+            groups.flatMap { cells -> cells.map { it.name to cells } }.firstNotNullOfOrNull { (name, cells) ->
+                val sign = Signs.of(name)
+                val isTwice = cells.count { Signs.isKnown(it.name) && Signs.of(it.name) === sign } > 1
                 when {
-                    sign == null -> "${cell.name} has no sign".takeIf { STAT_NAME.matches(cell.name) }
-
-                    sign !in drawn -> "${cell.name} is without its sign"
-
-                    // Its sign is that of another stat, or one that nobody knows yet.
-                    !Signs.isAlone(cell.name) && cell.name !in words -> "nothing says that a sign is ${cell.name}"
-
+                    sign == null -> "$name has no sign".takeIf { STAT_NAME.matches(name) }
+                    !Signs.isKnown(name) -> "the sign of $name is without its name".takeIf { !isNamed(name) }
+                    isTwice -> "two have the sign of $name".takeIf { words.none { name in it } }
+                    sign !in drawn -> "$name is without its sign"
+                    seen.view == "normal" && isNamed(name) -> "$name has a name that it does not need"
                     else -> null
                 }
             }

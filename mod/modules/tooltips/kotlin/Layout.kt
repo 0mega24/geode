@@ -280,7 +280,7 @@ class Layout(
         }
 
         is Line.Count -> {
-            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it).width }
+            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it, isNamed = false).width }
         }
 
         is Line.Numbers -> {
@@ -584,11 +584,19 @@ class Layout(
 
     private class Give(val icon: Icon?, val color: Int, val number: Ink, val name: Ink?, val width: Int)
 
-    /** The number, its sign, and the name when the sign does not say all. */
-    private fun give(cell: Cell): Give {
-        val icon = Signs.of(cell.name)
+    /** Two kinds of wisdom have the same sign, so only their names tell them apart. */
+    private fun twice(cells: List<Cell>) = cells
+        .filter { Signs.isKnown(it.name) }
+        .groupBy { Signs.of(it.name) }
+        .values
+        .filter { it.size > 1 }
+        .flatten()
+
+    /** The number and its sign, as in the stats, and the name when the sign does not say enough. */
+    private fun give(cell: Cell, isNamed: Boolean): Give {
+        val icon = if (isNamed) null else Signs.of(cell.name)
         val number = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
-        val name = if (icon == null || Signs.isAlone(cell.name)) null else Ink("§7${cell.name}")
+        val name = if (icon == null || Signs.isKnown(cell.name)) null else Ink("§7${cell.name}")
         val wide = width(number.text) + (if (icon == null) 0 else SIGN) + (name?.let { 2 + width(it.text) } ?: 0)
         return Give(icon, Paint.first(cell.number), number, name, wide * unit)
     }
@@ -597,7 +605,8 @@ class Layout(
     private fun count(line: Line.Count) {
         val name = ink(line.text)
         val text = Theme.paint(View.text(listOf(line)).single())
-        val gives = line.gives.map(::give)
+        val twice = twice(line.gives)
+        val gives = line.gives.map { give(it, isNamed = it in twice) }
         var pieces = mutableListOf<Piece>(text(name, 0, 0, unit, Size.STATS))
         var x = pieces[0].width + APART * unit
         if (x + gives.sumOf { it.width + APART * unit } - APART * unit > inner && gives.isNotEmpty()) {
@@ -725,13 +734,13 @@ class Layout(
 
     private fun icons(cells: List<Cell>): Numbers {
         class One(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
-        // Every crop has the sign of farming, so only their names tell them apart.
-        val (known, others) = cells.partition { Signs.isAlone(it.name) }
+        val twice = twice(cells)
+        val (known, others) = cells.partition { Signs.isKnown(it.name) && it !in twice }
         val all = known.map { One(Signs.of(it.name)!!, Paint.first(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val cell = ((all.maxOfOrNull { width(it.number.text) } ?: 0) + SIGN + APART) * unit
         val rest = when {
             others.isEmpty() -> null
-            others.any { Signs.of(it.name) != null } -> list(others)
+            others.any { !Signs.isKnown(it.name) && Signs.of(it.name) != null } -> list(others)
             else -> columns(others)
         }
         val need = minOf(frame.columns, all.size) * cell - APART * unit

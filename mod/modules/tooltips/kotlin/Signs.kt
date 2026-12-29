@@ -61,6 +61,8 @@ object Signs {
         "True Defense" to OPEN_SHIELD,
         "Health" to Icon.HEART,
         "Health Regen" to CROSS,
+        "Vitality" to CROSS,
+        "Mending" to CROSS,
         "Ability Damage" to WAND,
         "Swing Range" to SWING,
         "Intelligence" to Icon.STAR,
@@ -120,8 +122,8 @@ object Signs {
         else -> (LIKE[stat] ?: stat).let { ICONS[it] ?: NAMED[it] }
     }
 
-    /** Whether the sign of [stat] says all: no other stat has it, and it is clear what it is. */
-    fun isAlone(stat: String) = stat in ICONS
+    /** Whether the sign of [stat] says enough where no other one is the same; else its name stands beside it. */
+    fun isKnown(stat: String) = stat in ICONS || stat.endsWith(" Wisdom")
 
     /** The whole name of what a line calls [word]: a stat, or the sign of one; null when it is none. */
     fun stat(word: String) =

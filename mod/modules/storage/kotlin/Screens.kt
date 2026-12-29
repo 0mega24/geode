@@ -1,10 +1,12 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
+import dev.omega24.geode.hud.light
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.Clickable
@@ -16,6 +18,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
+import net.minecraft.world.inventory.Slot
 
 /**
  * A storage menu of Hypixel, drawn as the board. The slots are the real ones and only stand elsewhere, so clicks,
@@ -31,24 +34,28 @@ class StorageMenu(
     private val clicks: Clicks = Clicks(),
 ) : ContainerScreen(menu, inventory, title),
     Clickable by clicks,
+    OwnSlots,
+    HasBoard,
     CoversHud {
-    private val board = Board(view, clicks, this, live, true)
+    override val board = Board(view, clicks, this, live, ::usual) { !menu.carried.isEmpty }
     private val places = Menus.places(menu, inventory)
     private val pageSize = menu.container.containerSize
+
+    /** The press was for the board, so letting go is not for a slot. */
+    private var isTaken = false
 
     override fun init() {
         super.init()
         leftPos = 0
         topPos = 0
-        addRenderableWidget(board.open())
+        // The board draws it, on the line that lies over this screen.
+        addWidget(board.open())
     }
 
     override fun removed() {
         putBack()
         super.removed()
     }
-
-    fun changed() = board.changed()
 
     /** The next screen may show the same menu in the usual way. */
     private fun putBack() = menu.slots.indices.forEach { move(it, places[it]) }
@@ -62,13 +69,7 @@ class StorageMenu(
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         extractTransparentBackground(graphics)
         clicks.draw(mouseX, mouseY) {
-            with(board) {
-                Canvas(graphics, font, minecraft.window.guiScale, delta).apply {
-                    draw()
-                    own()
-                    button("Usual view", this@StorageMenu.width - 80, 10, 70, 18) { usual() }
-                }
-            }
+            with(board) { Canvas(graphics, font, minecraft.window.guiScale, delta).draw() }
             menu.slots.indices.forEach(::place)
         }
     }
@@ -90,32 +91,44 @@ class StorageMenu(
     }
 
     override fun isHovering(left: Int, top: Int, width: Int, height: Int, x: Double, y: Double) =
-        super.isHovering(left, top, width, height, x, y) || board.isInGrid(left, top, x.toInt(), y.toInt())
+        if (board.isOwn(left, top)) {
+            super.isHovering(left, top, width, height, x, y)
+        } else {
+            board.isSlot(left, top, x.toInt(), y.toInt())
+        }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val canvas = Canvas(graphics, font, minecraft.window.guiScale, 0f)
-        for (slot in menu.slots) {
-            if (slot.x < 0) continue
+
+        fun draw(slot: Slot) {
             extractSlot(graphics, slot, mouseX, mouseY)
             with(board) { canvas.shade(slot.x, slot.y, slot.item) }
+            if (slot === hoveredSlot) canvas.light(slot.x, slot.y)
         }
+        val (page, own) = menu.slots.filter { it.x >= 0 }.partition { it.index < pageSize }
+        with(board) {
+            canvas.clipped {
+                for (slot in page) canvas.inPage(slot.index - Stock.ROW, slot.x, slot.y) { draw(slot) }
+            }
+        }
+        own.forEach(::draw)
     }
 
     /** Beside the panels is not outside: a wrong click there would throw the item away. */
     override fun hasClickedOutside(x: Double, y: Double, left: Int, top: Int) = false
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        val x = event.x().toInt()
-        val y = event.y().toInt()
-        if (event.button() == RIGHT && board.rename(x, y)) return true
-        if (event.button() == LEFT && clicks.click(x, y)) return true
-        return super.mouseClicked(event, isDouble)
+        isTaken = board.click(event.x().toInt(), event.y().toInt(), event.button())
+        return isTaken || super.mouseClicked(event, isDouble)
     }
 
-    override fun mouseReleased(event: MouseButtonEvent) =
-        board.drop(event.x().toInt(), event.y().toInt()) || super.mouseReleased(event)
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val isDone = isTaken
+        isTaken = false
+        return board.drop(event.x().toInt(), event.y().toInt()) || isDone || super.mouseReleased(event)
+    }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         if (!super.mouseScrolled(x, y, sideways, amount)) board.scroll((amount * STEP).toInt())
@@ -126,24 +139,22 @@ class StorageMenu(
 
     private companion object {
         val AWAY = -1000 to -1000
-        const val STEP = 36
-        const val LEFT = 1
-        const val RIGHT = 3
     }
 }
+
+private const val STEP = 36
 
 /** The same board without a menu, to look things up anywhere. */
 class StorageScreen(private val view: View) :
     CanvasScreen("Storage"),
+    HasBoard,
     CoversHud {
-    private val board = Board(view, clicks, this, null, false)
+    override val board = Board(view, clicks, this, null, null) { false }
 
     override fun init() {
-        val box = addRenderableWidget(board.open())
+        val box = addWidget(board.open())
         setInitialFocus(box)
     }
-
-    fun changed() = board.changed()
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         extractTransparentBackground(graphics)
@@ -153,14 +164,13 @@ class StorageScreen(private val view: View) :
     override fun Canvas.draw() = with(board) { draw() }
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =
-        (event.button() == 3 && board.rename(event.x().toInt(), event.y().toInt())) ||
-            super.mouseClicked(event, isDouble)
+        board.click(event.x().toInt(), event.y().toInt(), event.button()) || super.mouseClicked(event, isDouble)
 
     override fun mouseReleased(event: MouseButtonEvent) =
         board.drop(event.x().toInt(), event.y().toInt()) || super.mouseReleased(event)
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        board.scroll((amount * 36).toInt())
+        board.scroll((amount * STEP).toInt())
         return true
     }
 

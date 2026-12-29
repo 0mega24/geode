@@ -2,6 +2,7 @@ package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Sums
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Names
@@ -11,23 +12,29 @@ import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.light
+import dev.omega24.geode.module.storage.Packing.BETWEEN
+import dev.omega24.geode.module.storage.Packing.MARGIN
+import dev.omega24.geode.module.storage.Size.Companion.PAD
+import dev.omega24.geode.module.storage.Size.Companion.SLOT
 import dev.omega24.geode.ui.Clickable
+import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
+import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
-import kotlin.math.ceil
+import java.util.WeakHashMap
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** What stays while you go from page to page: each page of Hypixel is a new screen. */
 class View(
@@ -43,28 +50,39 @@ class View(
     var plain = -1
 }
 
+/** A screen that is the board. */
+interface HasBoard {
+    val board: Board
+}
+
+/** The line at the bottom. It is a part of the HUD, because the HUD lies over a screen and it has to cover the bars. */
+class Bar : HudPart("bar", Zone.OVER, 0) {
+    private val board get() = (Minecraft.getInstance().gui.screen() as? HasBoard)?.board
+    override val width get() = 0
+    override val height get() = 0
+    override val visible get() = board != null
+    override val isAlone get() = false
+
+    override fun Canvas.draw() {
+        board?.run { bar() }
+    }
+}
+
 /**
- * All pages of your storage at the left, as small as it takes to have them all in sight, and always at the same place.
- * At the right the page that is open in full size, your own items right below it, and what you look for.
- * [live] is the page that the server has open; its slots are left to the menu. Without one, the page under the mouse
- * is shown large.
+ * All pages of your storage at once, as large as it takes to have them all in sight. Your own items stand below them
+ * in the middle, and the search is on the line at the bottom.
+ * [live] is the page that the server has open; its slots are left to the menu, right where the page stands.
+ * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [holds] tells whether an item is on
+ * the mouse.
  */
 class Board(
     private val view: View,
-    private val clicks: Clickable,
+    private val clicks: Clicks,
     private val screen: Screen,
     private val live: Pair<Shelf.Kind, Int>?,
-    private val hasOwn: Boolean,
+    private val usual: (() -> Unit)?,
+    private val holds: () -> Boolean,
 ) : Clickable by clicks {
-    /** How a page is drawn at [scale]. The title stays larger than the items, or nobody could read it. */
-    private class Size(val scale: Float, val title: Float) {
-        val pad = if (scale < 1) 3 else PAD
-        val head = if (scale < 1) 11 else HEAD
-        val width = ceil(9 * SLOT * scale).toInt() + 2 * pad
-
-        fun height(shelf: Shelf) = head + ceil(rows(shelf) * SLOT * scale).toInt() + pad
-    }
-
     /** Equal for two stacks that go into one slot. */
     private class Same(val stack: ItemStack) {
         private val hash = ItemStack.hashItemAndComponents(stack)
@@ -79,17 +97,44 @@ class Board(
         val pictures = List(shelf.items.size) { ItemPicture() }
         val counts = shelf.items.map { if (it.count > 1) "${it.count}" else "" }
         val isLive = live == shelf.kind to shelf.number
+
+        /** What is in a page that you have not opened yet is not known. */
+        val isKnown = shelf.read > 0 || isLive
         val name = Names.of(shelf)
         var x = 0
         var y = 0
-        val height get() = size.height(shelf)
+        val height get() = size.height(rows(shelf))
         val backs = backs(true)
 
         /** For the page that is open: the menu colours the slots itself. */
         val plain by lazy { backs(false) }
+        val matches get() = shelf.items.count(::wants)
+
+        private var cutFor: Size? = null
+        var head = ""
+            private set
+        var free = ""
+            private set
+
+        /** Fits the name into the headline, beside the free slots and the place for what the page is worth. */
+        fun fit(width: Int) {
+            if (cutFor === size) return
+            cutFor = size
+            free = when {
+                shelf.read == 0L -> "?"
+                size.scale == 1f -> "${shelf.free} free"
+                else -> "${shelf.free}"
+            }
+            val font = Minecraft.getInstance().font
+            val room = width - font.width(free) - WORTH
+            // The number is what tells two pages apart, so it is never what is cut off.
+            val short = if (name == shelf.title) "${SHORT[shelf.kind]} ${shelf.number}" else name
+            head = if (font.width(name) <= room) name else font.plainSubstrByWidth(short, room)
+        }
 
         private fun backs(isTinted: Boolean) =
             Shape(9 * SLOT, rows(shelf) * SLOT, 6 * shelf.items.size.coerceAtLeast(1)).apply {
+                if (!isKnown) return@apply
                 shelf.items.forEachIndexed { i, stack ->
                     val left = i % 9 * SLOT
                     val top = i / 9 * SLOT
@@ -97,22 +142,26 @@ class Board(
                     if (isTinted) Rarity.of(stack)?.let { spot(left, top, 17, 17, ARGB.color(TINT, it.color)) }
                 }
             }
-
-        val matches get() = shelf.items.count(finder::has)
     }
 
     private var panels = emptyList<Panel>()
 
-    /** The pages of the chosen layout, or all. */
+    /** The pages of the chosen layout, or all. While you arrange, those that you can add come after them. */
     private var shown = emptyList<Panel>()
-    private var size = FULL
+    private var open: Panel? = null
+    private var size = Size(1, 1)
+    private var room = Room.of(screen.width, screen.height)
+
+    /** Where the pages end; above your items when they scroll. */
+    private var clip = 0
+
+    /** Whether tabs and buttons have a line of their own at the top, as there is no room beside the search. */
+    private var isOnTop = false
 
     /** While you put a layout together. The slots are out of the way then. */
     private var isArranging = false
+    private var chosen = emptySet<String>()
     private var dragged: Panel? = null
-
-    /** The page that stands large at the right. */
-    private var large: Panel? = null
     private var places = emptyList<Finder.Place>()
 
     /** One stack for each kind, to show with an idea. */
@@ -121,9 +170,13 @@ class Board(
 
     /** The idea that you clicked shows its items like a search does. */
     private var idea: Idea? = null
+    private val wanted = WeakHashMap<ItemStack, Boolean>()
     private var finder = Finder("", false)
     private var sum: Double? = null
     private var isOld = true
+
+    /** Until when it says why a click did nothing. */
+    private var saysUntil = 0L
 
     /** What gets the name that you are typing. */
     private class Naming(val title: String, val old: String, val set: (String) -> Unit)
@@ -131,17 +184,23 @@ class Board(
     private var naming: Naming? = null
     private lateinit var box: EditBox
 
+    /** Your own items, where no menu draws them. */
+    private val own by lazy { List(OWN_SLOTS) { ItemPicture() } }
+
     /** Whether you type; then no key may do anything else. */
     val isTyping get() = box.isFocused
 
-    private val side get() = screen.width - EDGE - PANEL
-    private val bottom get() = screen.height - (if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0) - GAP
+    private val gui get() = Minecraft.getInstance().window.guiScale
+    private val font get() = Minecraft.getInstance().font
+    private val line get() = screen.height - Room.STRIP
+    private val fieldX get() = (screen.width - FIELD) / 2
 
     fun open(): EditBox {
-        box = EditBox(Minecraft.getInstance().font, EDGE, EDGE, SEARCH, 18, Component.literal("Search"))
+        box = EditBox(font, fieldX + 5, line + 5, FIELD - 10, 9, Component.literal("Search"))
+        box.setBordered(false)
         box.setMaxLength(60)
         box.value = view.search
-        box.setHint(Component.literal("Search or sum, Ctrl+F"))
+        box.setHint(Component.literal(HINT))
         box.setResponder {
             if (naming != null) return@setResponder
             view.search = it
@@ -150,9 +209,9 @@ class Board(
         }
         renew()
         // The page that you opened should be in sight.
-        shown.firstOrNull { it.isLive }?.let { page ->
-            if (page.y < GRID) view.scroll += page.y - GRID
-            if (page.y + page.height > bottom) view.scroll += page.y + page.height - bottom
+        open?.let { page ->
+            if (page.y < room.start) view.scroll += page.y - room.start
+            if (page.y + page.height > clip) view.scroll += page.y + page.height - clip
             place()
         }
         return box
@@ -167,17 +226,23 @@ class Board(
         isOld = false
         sum = Sums.of(view.search)
         finder = Finder(if (sum == null) view.search else "", view.readsLore())
+        wanted.clear()
         val old = panels.associateBy { it.shelf }
         panels = Stock.shelves.filter { it.at == null }.map { shelf ->
             old[shelf]?.takeIf { it.name == Names.of(shelf) } ?: Panel(shelf)
         }
+        open = panels.firstOrNull { it.isLive }
         val layout = Layouts.chosen
         shown = if (layout == null) {
+            chosen = emptySet()
             panels
         } else {
-            Layouts.pages(layout).mapNotNull { key -> panels.firstOrNull { it.shelf.key == key } }
+            val keys = Layouts.pages(layout)
+            chosen = keys.toSet()
+            val own = keys.mapNotNull { key -> panels.firstOrNull { it.shelf.key == key } }
+            // The open page is always there, or you could not use it.
+            own + if (isArranging) panels - own.toSet() else listOfNotNull(open?.takeIf { it !in own })
         }
-        large = panels.firstOrNull { it.isLive || it.shelf.key == large?.shelf?.key }
         places = finder.places()
         ideas = if (!view.showsIdeas()) {
             emptyList()
@@ -197,42 +262,34 @@ class Board(
         return Page(Names.of(shelf), if (shelf.read == 0L) 0 else shelf.free, things)
     }
 
-    private fun wants(stack: ItemStack) = idea?.let { Same(stack) in it.kinds } ?: finder.has(stack)
+    private fun wants(stack: ItemStack): Boolean {
+        val idea = idea ?: return finder.has(stack)
+        return !stack.isEmpty && wanted.getOrPut(stack) { Same(stack) in idea.kinds }
+    }
 
     private val isLooking get() = idea != null || !finder.isEmpty
 
-    private fun columns(size: Size) = max(1, (side - EDGE) / (size.width + BETWEEN))
-
-    private fun bottomOf(pages: List<Panel>, size: Size) =
-        GRID + pages.chunked(columns(size)).sumOf { row -> row.maxOf { size.height(it.shelf) } + BETWEEN } - BETWEEN
-
-    /**
-     * Rows of pages in the largest size that has them all in sight. An item is 16 pixels wide, so only sizes with
-     * whole pixels look clean. While all are in sight each page keeps its place; else those with what you look for
-     * come first.
-     */
+    /** The largest size that has all pages in sight. In a window that is too small for that they scroll. */
     private fun place() {
-        val gui = Minecraft.getInstance().window.guiScale
-        val title = max(1, (gui * 0.75f).roundToInt()) / gui.toFloat()
-        val least = (gui + 1) / 2
-        val sizes = (gui downTo least).map { if (it == gui) FULL else Size(it / gui.toFloat(), title) }
-        size = when (view.pages()) {
-            "full" -> sizes.first()
-            "small" -> sizes.last()
-            else -> sizes.firstOrNull { bottomOf(shown, it) <= bottom } ?: sizes.last()
+        isOnTop = !hasRoom()
+        val above = if (isOnTop) TAB + BETWEEN else 0
+        room = Room.of(screen.width, screen.height, above, if (view.showsIdeas()) BETWEEN + Room.OWN_WIDTH else 0)
+        val sizes = when (view.pages()) {
+            "full" -> gui..gui
+            "small" -> (gui + 1) / 2 downTo 1
+            else -> gui downTo 1
         }
-        val isAll = bottomOf(shown, size) <= bottom
-        val order = if (finder.isEmpty || isAll) shown else shown.sortedByDescending { it.matches > 0 }
-        var y = GRID
-        for (row in order.chunked(columns(size))) {
-            row.forEachIndexed { i, panel ->
-                panel.x = EDGE + i * (size.width + BETWEEN)
-                panel.y = y
-            }
-            y += row.maxOf { it.height } + BETWEEN
+        val all = Packing.largest(shown.map { rows(it.shelf) }, sizes, gui, room)
+        clip = if (all == null) room.top - BETWEEN else room.bottom
+        // Not all are in sight: those with what you look for come first.
+        val order = if (all != null || finder.isEmpty) shown else shown.sortedByDescending { it.matches > 0 }
+        val packed = all ?: Packing.endless(order.map { rows(it.shelf) }, Size(sizes.last, gui), room)
+        size = packed.size
+        view.scroll = view.scroll.coerceIn(0, max(0, packed.end - clip))
+        for ((panel, at) in order.zip(packed.places)) {
+            panel.x = at.first
+            panel.y = at.second - view.scroll
         }
-        view.scroll = view.scroll.coerceIn(0, max(0, y - BETWEEN - bottom))
-        shown.forEach { it.y -= view.scroll }
     }
 
     fun scroll(by: Int) {
@@ -240,107 +297,177 @@ class Board(
         place()
     }
 
+    private val used get() = open?.takeIf { !isArranging }
+
+    private fun left(page: Panel, index: Int) = page.x + PAD + index % 9 * SLOT * size.scale
+
+    private fun top(page: Panel, index: Int) = page.y + size.head + index / 9 * SLOT * size.scale
+
     /** Where slot [index] of the open page stands; null while that page is not known yet. */
-    fun slot(index: Int) = large?.takeIf { !isArranging && it.isLive && index in it.shelf.items.indices }?.let {
-        side + PAD + index % 9 * SLOT to TOP + HEAD + index / 9 * SLOT
+    fun slot(index: Int) = used?.takeIf { index in it.shelf.items.indices }?.let {
+        left(it, index).toInt() to top(it, index).toInt()
     }
 
     /** The same for your own items; the hotbar is the lowest row. */
-    fun ownSlot(
-        index: Int,
-    ) = if (isArranging) null else side + PAD + index % 9 * SLOT to OWN_TOP + PAD + index / 9 * SLOT
+    fun ownSlot(index: Int) =
+        room.from + Room.OWN_PAD + index % 9 * SLOT to room.top + Room.OWN_PAD + index / 9 * SLOT
 
-    /** Whether [x], [y] is on that same slot of the open page in the grid, so it works there too. */
-    fun isInGrid(left: Int, top: Int, x: Int, y: Int): Boolean {
-        if (isArranging || left < side + PAD || top !in TOP + HEAD until OWN_TOP ||
-            y !in GRID until bottom
-        ) {
-            return false
-        }
-        val page = shown.firstOrNull { it.isLive } ?: return false
-        return cell(page, x, y) == (top - TOP - HEAD) / SLOT * 9 + (left - side - PAD) / SLOT
+    fun isOwn(x: Int, y: Int) = x in room.from until room.from + Room.OWN_WIDTH && y >= room.top
+
+    /** Whether the slot of the open page that stands at [left], [top] is the one under [x], [y]. */
+    fun isSlot(left: Int, top: Int, x: Int, y: Int): Boolean {
+        val page = used ?: return false
+        if (y !in room.start until clip) return false
+        val index = cell(page, x, y) ?: return false
+        return left == left(page, index).toInt() && top == top(page, index).toInt()
     }
 
-    /** The slot of [panel] in the grid that is at [x], [y]. */
+    /** Draws what the menu has for slot [index], which it puts at [x], [y], in the size of the page. */
+    fun Canvas.inPage(index: Int, x: Int, y: Int, draw: () -> Unit) {
+        val page = used ?: return
+        at(left(page, index), top(page, index), size.scale) { at(-x.toFloat(), -y.toFloat()) { draw() } }
+    }
+
+    fun Canvas.clipped(draw: () -> Unit) {
+        graphics.enableScissor(0, room.start, screen.width, clip)
+        draw()
+        graphics.disableScissor()
+    }
+
+    /** The slot of [panel] that is at [x], [y]. In whole numbers, so what is lit is what is clicked. */
     private fun cell(panel: Panel, x: Int, y: Int): Int? {
-        val left = x - panel.x - size.pad
+        val left = x - panel.x - PAD
         val top = y - panel.y - size.head
         if (left < 0 || top < 0) return null
-        val column = (left / (SLOT * size.scale)).toInt()
-        val index = (top / (SLOT * size.scale)).toInt() * 9 + column
+        val column = left * gui / (SLOT * size.dots)
+        val index = top * gui / (SLOT * size.dots) * 9 + column
         return index.takeIf { column < 9 && it in panel.shelf.items.indices }
     }
 
     fun Canvas.draw() {
         if (isOld) renew()
-        val sum = sum
-        val total = when {
-            naming != null -> {
-                "Enter to keep the name"
-            }
-
-            sum != null -> {
-                "= " + number(sum)
-            }
-
-            finder.isEmpty -> {
-                ""
-            }
-
-            places.isEmpty() -> {
-                "Nowhere that I know"
-            }
-
-            else -> {
-                "%,d in %d %s".format(
-                    places.sumOf { it.count },
-                    places.size,
-                    if (places.size == 1) "place" else "places",
-                )
-            }
-        }
-        text(total, EDGE + SEARCH + 6, EDGE + 5, if (sum == null) Theme.quiet else Theme.green)
-        tabs()
         if (panels.isEmpty()) {
             text(
                 "Open your storage once: /storage. Geode remembers each page that you open.",
-                EDGE,
-                GRID + 4,
+                MARGIN + 1,
+                room.start + 4,
                 Theme.quiet,
             )
-        } else if (shown.isEmpty()) {
-            text(if (isArranging) "Click on the pages that you want here." else "Empty.", EDGE, GRID + 4, Theme.quiet)
         }
-        graphics.enableScissor(EDGE, GRID, side - BETWEEN, bottom)
-        val seen = shown.filter { it.y < bottom && it.y + it.height > GRID }
-        pages(seen, size) { it.x to it.y }
-        graphics.disableScissor()
-        seen.forEach { if (isArranging) handle(it) else small(it) }
+        val seen = shown.filter { it.y < clip && it.y + it.height > room.start }
+        clipped { pages(seen) }
+        seen.forEach { if (isArranging) handle(it) else hover(it) }
+        own()
+        if (view.showsIdeas()) ideas()
         dragged?.let { text(it.name, mouseX + 8, mouseY - 4, Theme.title) }
-        if (isArranging) {
-            choice()
-        } else {
-            large()
-            side()
+        // Without the HUD there is nobody else to draw it.
+        if (!Boards.place.inSkyBlock) bar()
+        if (Util.getMillis() < saysUntil) {
+            graphics.setTooltipForNextFrame(font, Component.literal("Put the item down first"), mouseX, mouseY)
         }
+    }
+
+    /** The line at the bottom: layouts at the left, the search in the middle, buttons at the right. */
+    fun Canvas.bar() {
+        // The bars below must not shine through the words.
+        fill(0, line, screen.width, Room.STRIP, ARGB.opaque(Theme.strip))
+        field()
+        val away = places.filter { it.isAway() }
+        if (away.isNotEmpty()) away(away)
+        if (away.isEmpty() || isOnTop) tabs() else tabs = emptyList()
+        buttons()
+    }
+
+    private fun Canvas.field() {
+        at(fieldX.toFloat(), line + 1f) {
+            tile(FIELD, 16, Theme.slot, if (isTyping) Theme.selectedTop else Theme.cardEdge, cut = 1)
+        }
+        val sum = sum
+        val total = when {
+            naming != null -> "Enter keeps it"
+            isArranging -> "Click adds, drag moves"
+            sum != null -> "= " + number(sum)
+            finder.isEmpty -> ""
+            places.isEmpty() -> "Nowhere"
+            places.size == 1 -> "%,d in 1 place".format(places[0].count)
+            else -> "%,d in %d places".format(places.sumOf { it.count }, places.size)
+        }
+        val width = font.width(total)
+        textRight(total, fieldX + FIELD - 5, line + 5, if (sum == null) Theme.quiet else Theme.green)
+        box.width = FIELD - 10 - if (width == 0) 0 else width + 6
+        box.setHint(Component.literal(if (width == 0) HINT else ""))
+        box.extractRenderState(graphics, mouseX, mouseY, 0f)
+    }
+
+    private fun Finder.Place.isAway() = when {
+        name == Finder.INVENTORY -> false
+        shelf == null || shelf.at != null -> true
+        else -> shown.none { it.shelf === shelf }
+    }
+
+    /** How many of [away] were passed over to see the others. */
+    private var passed = 0
+
+    /** What the search found where no page shows it: sacks, chests, pages that are not in the layout. */
+    private fun Canvas.away(away: List<Finder.Place>) {
+        val end = fieldX - BETWEEN - MORE - BETWEEN
+        if (passed >= away.size) passed = 0
+        var x = MARGIN
+        var count = 0
+        for (place in away.drop(passed)) {
+            val shelf = place.shelf
+            val name = if (shelf?.at != null) "Chest" else place.name
+            val words = font.plainSubstrByWidth("$name %,d".format(place.count), end - MARGIN - 10)
+            val width = font.width(words) + 10
+            if (x + width > end) break
+            if (shelf == null) {
+                text(words, x + 5, line + 5, Theme.aqua)
+            } else {
+                button(words, x, line + 2, width, TAB) { shelf.command?.let(Chats::send) ?: view.mark(shelf) }
+                shelf.at?.takeIf { over(x, line + 2, width, TAB) }?.let {
+                    val at = Component.literal("Mark the chest at ${it.x} ${it.y} ${it.z}")
+                    graphics.setTooltipForNextFrame(font, at, mouseX, mouseY)
+                }
+            }
+            x += width + BETWEEN
+            count++
+        }
+        if (count < away.size) button("+${away.size - count}", x, line + 2, MORE, TAB) { passed += max(1, count) }
     }
 
     private class Tab(val name: String?, val x: Int, val width: Int)
 
     private var tabs = emptyList<Tab>()
+    private val tabsY get() = if (isOnTop) MARGIN else line + 2
 
-    // shortcut: one row of tabs, so about eight layouts; let it scroll when somebody has more.
+    private fun wide(words: String) = font.width(words) + 10
+
+    private fun buttonsWidth() = (if (usual == null) 0 else wide(USUAL) + BETWEEN) +
+        if (Layouts.names.isEmpty()) 0 else wide(ARRANGE) + BETWEEN
+
+    private fun hasRoom(): Boolean {
+        val beside = fieldX - MARGIN
+        val names = (listOf(ALL) + Layouts.names).sumOf { wide(it) + BETWEEN }
+        return names + TAB + BETWEEN <= beside && buttonsWidth() <= beside
+    }
+
     private fun Canvas.tabs() {
         val chosen = Layouts.chosen
-        var x = EDGE
-        tabs = (listOf(null) + Layouts.names).map { name ->
-            val width = font.width(name ?: "All") + 12
+        val names = Layouts.names
+        // With many layouts each has the same share of the line.
+        val space = screen.width - 2 * MARGIN - buttonsWidth() - wide(ALL) - TAB - 2 * BETWEEN
+        val isTight = names.sumOf { wide(it) + BETWEEN } > space
+        val share = if (isTight) space / names.size - BETWEEN else Int.MAX_VALUE
+        var x = MARGIN
+        tabs = (listOf(null) + names).map { name ->
+            val width = if (name == null) wide(ALL) else minOf(wide(name), share)
             Tab(name, x, width).also { x += width + BETWEEN }
         }
         for (tab in tabs) {
-            button(tab.name ?: "All", tab.x, TABS, tab.width, TAB, tab.name == chosen) { choose(tab.name) }
+            val words = font.plainSubstrByWidth(tab.name ?: ALL, tab.width - 4)
+            button(words, tab.x, tabsY, tab.width, TAB, tab.name == chosen) { choose(tab.name) }
         }
-        button("+", x, TABS, TAB, TAB) {
+        button("+", x, tabsY, TAB, TAB) {
             name(
                 Naming("the new layout", "") {
                     val name = it.take(LONGEST)
@@ -351,9 +478,23 @@ class Board(
                 },
             )
         }
-        if (chosen != null) {
-            button(if (isArranging) "Done" else "Arrange", side - GAP - 54, TABS, 54, TAB, isArranging) {
-                if (isArranging) choose(chosen) else isArranging = true
+    }
+
+    private fun Canvas.buttons() {
+        var x = screen.width - MARGIN
+        usual?.let {
+            x -= wide(USUAL)
+            button(USUAL, x, tabsY, wide(USUAL), TAB, click = it)
+            x -= BETWEEN
+        }
+        val chosen = Layouts.chosen ?: return
+        x -= wide(ARRANGE)
+        button(if (isArranging) "Done" else ARRANGE, x, tabsY, wide(ARRANGE), TAB, isArranging) {
+            if (isArranging) {
+                choose(chosen)
+            } else {
+                isArranging = true
+                isOld = true
             }
         }
     }
@@ -375,29 +516,12 @@ class Board(
         isOld = true
     }
 
-    /** All pages that are not in the layout yet. */
-    private fun Canvas.choice() {
-        val left = panels - shown.toSet()
-        val most = (bottom - TOP - 2 * PAD) / LINE - 2
-        at(side.toFloat(), TOP.toFloat()) { tile(PANEL, (minOf(left.size, most) + 2) * LINE + 2 * PAD) }
-        text("Click to add", side + PAD + 1, TOP + PAD, Theme.title)
-        left.take(most).forEachIndexed { i, page ->
-            val y = TOP + PAD + (i + 1) * LINE
-            val isOver = over(side + PAD, y, PANEL - 2 * PAD, LINE)
-            text(page.name, side + PAD + 1, y, if (isOver) Theme.title else Theme.text)
-            textRight("${page.shelf.items.size} slots", side + PANEL - PAD - 1, y, Theme.quiet)
-            spot(side + PAD, y, PANEL - 2 * PAD, LINE) { arrange { add(page.shelf.key) } }
-        }
-        val end = TOP + PAD + (minOf(left.size, most) + 1) * LINE
-        text("Drag to move, x takes it out.", side + PAD + 1, end + 1, Theme.quiet)
-    }
-
     /** Where the page that you drag was let go. Returns whether there was one. */
     fun drop(x: Int, y: Int): Boolean {
         val page = dragged ?: return false
         dragged = null
         val target = shown.firstOrNull { x in it.x until it.x + size.width && y in it.y until it.y + it.height }
-        if (target != null && target !== page) {
+        if (target != null && target !== page && target.shelf.key in chosen) {
             arrange {
                 val to = indexOf(target.shelf.key)
                 remove(page.shelf.key)
@@ -407,110 +531,109 @@ class Board(
         return true
     }
 
-    /** One page while you arrange: it can be dragged, and taken out. */
+    /** One page while you arrange: a dark one can be added; the others can be dragged, and taken out. */
     private fun Canvas.handle(panel: Panel) {
-        val isOver = over(panel.x, panel.y, size.width, panel.height) && mouseY in GRID until bottom
+        val key = panel.shelf.key
+        val isIn = key in chosen
+        val isOver = over(panel.x, panel.y, size.width, panel.height) && mouseY in room.start until clip
+        if (!isIn && !isOver) spot(panel.x, panel.y, size.width, panel.height, Theme.hide)
         if (isOver || dragged === panel) {
-            val isTarget = dragged != null && dragged !== panel
+            val isTarget = isIn && dragged != null && dragged !== panel
             at(panel.x.toFloat(), panel.y.toFloat()) {
                 tile(size.width, panel.height, Theme.selected, if (isTarget) Theme.aqua else Theme.selectedTop)
             }
         }
-        if (mouseY !in GRID until bottom) return
+        if (mouseY !in room.start until clip) return
+        if (!isIn) return spot(panel.x, panel.y, size.width, panel.height) { arrange { add(key) } }
         spot(panel.x, panel.y, size.width, panel.height) { dragged = panel }
         if (isOver && dragged == null) {
-            val x = panel.x + size.width - 11
-            button("x", x, panel.y, 11, 11) { arrange { remove(panel.shelf.key) } }
+            button("x", panel.x + size.width - 11, panel.y, 11, 11) { arrange { remove(key) } }
         }
     }
 
     private fun number(value: Double) = if (value % 1 == 0.0) "%,.0f".format(value) else "%,.2f".format(value)
 
-    private fun Canvas.small(panel: Panel) {
-        val shelf = panel.shelf
-        val isOver = mouseY in GRID until bottom && over(panel.x, panel.y, size.width, panel.height)
-        if (mouseY in GRID until bottom && !panel.isLive) {
+    private fun Canvas.hover(panel: Panel) {
+        if (mouseY !in room.start until clip) return
+        if (!panel.isLive) {
             // Hypixel opens only one page, so a click on another one asks for that.
             spot(panel.x, panel.y, size.width, panel.height) {
                 Menus.keepCursor()
-                shelf.command?.let(Chats::send)
+                panel.shelf.command?.let(Chats::send)
             }
         }
-        if (!isOver) return
-        if (large?.isLive != true) large = panel
+        if (!over(panel.x, panel.y, size.width, panel.height)) return
+        if (mouseY < panel.y + size.head && panel.head != panel.name) {
+            graphics.setTooltipForNextFrame(font, Component.literal(panel.name), mouseX, mouseY)
+        }
+        // The menu itself lights the slots of the open page and tells what is in them.
+        if (panel.isLive || !panel.isKnown) return
         val index = cell(panel, mouseX, mouseY) ?: return
-        at(panel.x.toFloat() + size.pad, panel.y.toFloat() + size.head, size.scale) {
-            light(index % 9 * SLOT, index / 9 * SLOT)
-        }
-        val stack = shelf.items[index]
-        // The menu itself tells what is in the open page.
-        if (panel.isLive || stack.isEmpty) return
-        graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
+        at(left(panel, index), top(panel, index), size.scale) { light(0, 0) }
+        val stack = panel.shelf.items[index]
+        if (!stack.isEmpty) graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
     }
 
-    private fun Canvas.large() {
-        val panel = large
-        if (panel != null) return pages(listOf(panel), FULL, panel.isLive) { side to TOP }
-        at(side.toFloat(), TOP.toFloat()) { tile(PANEL, LARGE) }
-        text("Point at a page to see it large.", side + PAD + 1, TOP + 6, Theme.quiet)
-        if (hasOwn) text("Click on it to open it.", side + PAD + 1, TOP + 6 + LINE, Theme.quiet)
-    }
-
-    /** One layer after the other, as nothing in a layer overlaps. With [isMenu] the menu draws what is in the slots. */
-    private fun Canvas.pages(
-        pages: List<Panel>,
-        size: Size,
-        isMenu: Boolean = false,
-        place: (Panel) -> Pair<Int, Int>,
-    ) {
-        fun layer(draw: (Panel) -> Unit) = Layers.flat(graphics) {
-            for (page in pages) {
-                val (x, y) = place(page)
-                at(x.toFloat(), y.toFloat()) { draw(page) }
-            }
+    /** One layer after the other, as nothing in a layer overlaps. The menu draws what is in the slots of the open page. */
+    private fun Canvas.pages(pages: List<Panel>) {
+        fun layer(pages: List<Panel>, draw: (Panel) -> Unit) = Layers.flat(graphics) {
+            for (page in pages) at(page.x.toFloat(), page.y.toFloat()) { draw(page) }
         }
 
-        fun items(draw: (Panel, Int, ItemStack, Int, Int) -> Unit) = layer { page ->
-            at(size.pad.toFloat(), size.head.toFloat(), size.scale) {
+        val closed = if (isArranging) pages else pages.filter { !it.isLive }
+
+        fun items(pages: List<Panel>, draw: (Panel, Int, ItemStack, Int, Int) -> Unit) = layer(pages) { page ->
+            at(PAD.toFloat(), size.head.toFloat(), size.scale) {
                 page.shelf.items.forEachIndexed { i, stack ->
                     if (!stack.isEmpty) draw(page, i, stack, i % 9 * SLOT, i / 9 * SLOT)
                 }
             }
         }
-        layer {
-            tile(size.width, size.height(it.shelf), Theme.card, if (it.isLive) Theme.selectedTop else Theme.cardEdge)
-        }
-        layer { page ->
-            title(page, size)
-            at(size.pad.toFloat(), size.head.toFloat(), size.scale) {
-                (if (isMenu) page.plain else page.backs).draw(graphics)
+        val found = if (isLooking) pages.filter { it.matches > 0 } else emptyList()
+        layer(pages) {
+            val edge = when (it) {
+                in found -> Theme.aqua
+                open -> Theme.selectedTop
+                else -> Theme.cardEdge
             }
+            tile(size.width, it.height, Theme.card, edge)
         }
-        if (isMenu) return
-        items { page, i, stack, x, y -> page.pictures[i].draw(graphics, stack, x, y) }
-        items { page, i, _, x, y ->
+        layer(pages) { page ->
+            title(page, page in found)
+            at(PAD.toFloat(), size.head.toFloat(), size.scale) {
+                (if (page in closed) page.backs else page.plain).draw(graphics)
+            }
+            if (!page.isKnown) unknown(page)
+        }
+        items(closed) { page, i, stack, x, y -> page.pictures[i].draw(graphics, stack, x, y) }
+        items(closed) { page, i, _, x, y ->
             val count = page.counts[i]
             if (count.isNotEmpty()) text(count, x + 17 - font.width(count), y + 9)
         }
-        if (isLooking) items { _, _, stack, x, y -> shade(x, y, stack) }
+        if (!isLooking) return
+        items(closed.filter { it in found }) { _, _, stack, x, y -> shade(x, y, stack) }
+        layer(closed.filter { it !in found }) { spot(0, 0, size.width, it.height, Theme.hide) }
     }
 
-    private fun Canvas.title(panel: Panel, size: Size) {
-        val shelf = panel.shelf
+    private fun Canvas.title(panel: Panel, isFound: Boolean) {
         val color = when {
+            isFound -> Theme.aqua
             panel.isLive -> Theme.title
-            isLooking && shelf.items.any(::wants) -> Theme.aqua
             else -> Theme.text
         }
-        val free = when {
-            shelf.read > 0 -> if (size === FULL) "${shelf.free} free" else "${shelf.free}"
-            size === FULL -> "not opened yet"
-            else -> "?"
+        at(PAD + 1f, 2f, size.title) {
+            val width = ((size.width - 2 * PAD - 2) / size.title).toInt()
+            panel.fit(width)
+            text(panel.head, 0, 0, color)
+            // The button that takes it out of the layout is there.
+            if (!isArranging) textRight(panel.free, width, 0, Theme.quiet)
         }
-        at(size.pad + 1f, if (size === FULL) 6f else 3f, size.title) {
-            val width = ((size.width - 2 * size.pad - 2) / size.title).toInt()
-            text(font.plainSubstrByWidth(panel.name, width - font.width(free) - 4), 0, 0, color)
-            textRight(free, width, 0, Theme.quiet)
+    }
+
+    private fun Canvas.unknown(panel: Panel) {
+        val middle = size.head + (panel.height - size.head - PAD - 8 * size.title) / 2
+        at(size.width / 2f, middle, size.title) {
+            text(UNKNOWN, -font.width(UNKNOWN) / 2, 0, Theme.quiet)
         }
     }
 
@@ -524,81 +647,76 @@ class Board(
         }
     }
 
-    private fun Canvas.side() {
-        val top = if (hasOwn) OWN_TOP + OWN_HEIGHT + GAP else OWN_TOP
-        val lines = (bottom - top - 2 * PAD) / LINE - 1
-        val found = if (places.size <= lines) places else places.take(max(0, lines - 1))
-        val rows = if (places.isEmpty()) 0 else 1 + found.size + if (found.size < places.size) 1 else 0
-        val room = bottom - top - 2 * PAD - rows * LINE - (if (rows > 0) 4 else 0)
-        val shown = ideas.take(((room - 2 * LINE) / IDEA).coerceIn(0, MOST_IDEAS))
-        if (rows == 0 && shown.isEmpty()) return
-        val height = rows * LINE + if (shown.isEmpty()) 0 else (if (rows > 0) 4 else 0) + 2 * LINE + shown.size * IDEA
-        at(side.toFloat(), top.toFloat()) { tile(PANEL, height + 2 * PAD) }
-        var y = top + PAD
-        if (rows > 0) {
-            text("Where it is", side + PAD + 1, y, Theme.title)
-            y += LINE
-            for (place in found) y = place(place, y)
-            if (found.size < places.size) {
-                text("and ${places.size - found.size} more", side + PAD + 1, y, Theme.quiet)
-                y += LINE
-            }
-            y += 4
-        }
-        if (shown.isNotEmpty()) {
-            text("Sort ideas", side + PAD + 1, y, Theme.title)
-            y += LINE
-            for (one in shown) y = idea(one, y)
-            text("Shows the move. You make it.", side + PAD + 1, y + 1, Theme.quiet)
-        }
-    }
-
-    private fun Canvas.place(place: Finder.Place, y: Int): Int {
-        val at = place.shelf?.at
-        val isOver = over(side + PAD, y, PANEL - 2 * PAD, LINE)
-        at(side + PAD + 1f, y - 1f, 0.6f) { graphics.item(place.icon, 0, 0) }
-        val name = if (at == null) place.name else "Chest ${at.x} ${at.y} ${at.z}"
-        text(name, side + PAD + 14, y, if (isOver && place.shelf != null) Theme.title else Theme.text)
-        textRight("%,d".format(place.count), side + PANEL - PAD - 1, y, Theme.aqua)
-        place.shelf?.let { shelf ->
-            spot(side + PAD, y, PANEL - 2 * PAD, LINE) { shelf.command?.let(Chats::send) ?: view.mark(shelf) }
-        }
-        return y + LINE
-    }
-
-    private fun Canvas.idea(one: Idea, y: Int): Int {
-        val width = PANEL - 2 * PAD
-        val isOver = over(side + PAD, y, width, IDEA - 2)
-        spot(side + PAD, y, width, IDEA - 2, if (isOver || one === idea) Theme.cardEdge else Theme.slot)
-        icons[one.kinds.first()]?.let { graphics.item(it, side + PAD + 2, y + 3) }
-        text(font.plainSubstrByWidth(one.title, width - 24), side + PAD + 21, y + 2)
-        text(one.text, side + PAD + 21, y + 12, Theme.quiet)
-        spot(side + PAD, y, width, IDEA - 2) { idea = if (idea === one) null else one }
-        return y + IDEA
-    }
-
-    /** The panel behind your own items, for a menu that has them. */
-    fun Canvas.own() = if (isArranging) {
-        Unit
-    } else {
-        at(side.toFloat(), OWN_TOP.toFloat()) {
-            tile(PANEL, OWN_HEIGHT)
+    /** The panel for your own items. A menu has them itself; without one they are only to look at. */
+    private fun Canvas.own() {
+        at(room.from.toFloat(), room.top.toFloat()) {
+            tile(Room.OWN_WIDTH, Room.OWN_HEIGHT)
             OWN.draw(graphics)
         }
+        if (usual != null) return
+        val inventory = Minecraft.getInstance().player?.inventory ?: return
+        for (i in 0 until OWN_SLOTS) {
+            val stack = inventory.getItem(if (i < OWN_SLOTS - 9) i + 9 else i - (OWN_SLOTS - 9))
+            if (stack.isEmpty) continue
+            val (x, y) = ownSlot(i)
+            own[i].draw(graphics, stack, x, y)
+            graphics.itemDecorations(font, stack, x, y)
+            shade(x, y, stack)
+            if (over(x, y, 17, 17)) {
+                light(x, y)
+                graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
+            }
+        }
+    }
+
+    private fun Canvas.ideas() {
+        val x = room.from + Room.OWN_WIDTH + BETWEEN
+        val width = minOf(Room.OWN_WIDTH, screen.width - MARGIN - x)
+        at(x.toFloat(), room.top.toFloat()) { tile(width, Room.OWN_HEIGHT) }
+        val title = if (ideas.isEmpty()) "Nothing to sort" else "Sort ideas"
+        text(font.plainSubstrByWidth(title, width - 8), x + 4, room.top + 3, Theme.title)
+        ideas.take((Room.OWN_HEIGHT - LINE - 3) / IDEA).forEachIndexed { i, one ->
+            idea(one, x + 3, room.top + 2 + LINE + i * IDEA, width - 6)
+        }
+    }
+
+    private fun Canvas.idea(one: Idea, x: Int, y: Int, width: Int) {
+        val isLit = one === idea || over(x, y, width, IDEA - 1)
+        spot(x, y, width, IDEA - 1, if (isLit) Theme.cardEdge else Theme.slot)
+        icons[one.kinds.first()]?.let { graphics.item(it, x + 2, y + 2) }
+        text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
+        text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)
+        spot(x, y, width, IDEA - 1) {
+            idea = if (idea === one) null else one
+            wanted.clear()
+        }
+    }
+
+    /**
+     * A press on something of the board. With an item on the mouse none of it may happen: another page or another view
+     * would lose it.
+     */
+    fun click(x: Int, y: Int, button: Int): Boolean {
+        if (button == RIGHT) return rename(x, y)
+        if (button != LEFT) return false
+        if (x in fieldX until fieldX + FIELD && y >= line && !box.isMouseOver(x.toDouble(), y.toDouble())) {
+            screen.setFocused(box)
+            return true
+        }
+        if (!clicks.has(x, y)) return false
+        if (!holds()) return clicks.click(x, y)
+        saysUntil = Util.getMillis() + SAYS_MS
+        return true
     }
 
     /** A right click on the name of a page or a layout changes it. */
-    fun rename(x: Int, y: Int): Boolean {
-        tabs.firstOrNull { x in it.x until it.x + it.width && y in TABS until TABS + TAB }?.name?.let { tab ->
+    private fun rename(x: Int, y: Int): Boolean {
+        tabs.firstOrNull { x in it.x until it.x + it.width && y in tabsY until tabsY + TAB }?.name?.let { tab ->
             name(Naming(tab, tab) { if (it.isNotEmpty()) Layouts.rename(tab, it) })
             return true
         }
-        val panel = if (x in side until side + PANEL && y in TOP until TOP + HEAD) {
-            large
-        } else {
-            shown.firstOrNull {
-                y in GRID until bottom && x in it.x until it.x + size.width && y in it.y until it.y + size.head
-            }
+        val panel = shown.firstOrNull {
+            y in room.start until clip && x in it.x until it.x + size.width && y in it.y until it.y + size.head
         }
         val shelf = panel?.shelf ?: return false
         name(Naming(shelf.title, Names.of(shelf).takeIf { it != shelf.title }.orEmpty()) { Names.set(shelf, it) })
@@ -608,7 +726,6 @@ class Board(
     private fun name(new: Naming) {
         naming = new
         box.value = new.old
-        box.setHint(Component.literal("Name for ${new.title}"))
         screen.setFocused(box)
     }
 
@@ -623,7 +740,6 @@ class Board(
             naming?.let {
                 it.set(box.value.trim())
                 naming = null
-                box.setHint(Component.literal("Search or sum, Ctrl+F"))
                 box.value = view.search
                 isOld = true
             }
@@ -635,36 +751,34 @@ class Board(
     }
 
     companion object {
-        const val SLOT = 18
-        private const val PAD = 6
-        private const val PANEL = 9 * SLOT + 2 * PAD
-        private const val HEAD = 18
-        private const val EDGE = 10
-        private const val GAP = 5
-        private const val BETWEEN = 3
-        private const val LARGE = HEAD + 5 * SLOT + PAD
-        private const val SEARCH = 160
-        private const val TOP = EDGE + 18 + GAP
-        private const val TABS = EDGE + 18 + 3
-        private const val TAB = 13
-        private const val GRID = TABS + TAB + 4
+        private const val LEFT = 1
+        private const val RIGHT = 3
+        private const val FIELD = Room.OWN_WIDTH
+        private const val HINT = "Search or sum, Ctrl+F"
+        private const val ALL = "All"
+        private const val USUAL = "Usual view"
+        private const val ARRANGE = "Arrange"
+        private const val UNKNOWN = "not opened"
+        private const val TAB = 14
+        private const val MORE = 24
         private const val LONGEST = 16
-
-        /** Always below a page of five rows, so your own items stay where they are. */
-        private const val OWN_TOP = TOP + LARGE + GAP
-        private const val OWN_HEIGHT = 4 * SLOT + 2 * PAD
+        private const val OWN_SLOTS = 36
         private const val LINE = 11
-        private const val IDEA = 24
-        private const val MOST_IDEAS = 4
+        private const val IDEA = 21
         private const val TINT = 64
+        private const val SAYS_MS = 2000
 
-        private val FULL = Size(1f, 1f)
+        /** Kept free in the headline for what a page is worth, such as `1.2M`. */
+        private const val WORTH = 26
+        private val SHORT = mapOf(Shelf.Kind.ENDER to "Ender", Shelf.Kind.BACKPACK to "Pack")
 
         private fun rows(shelf: Shelf) = (shelf.items.size + 8) / 9
 
         private val OWN by lazy {
-            Shape(PANEL, OWN_HEIGHT, 36 * 3).apply {
-                for (i in 0 until 36) spot(PAD + i % 9 * SLOT, PAD + i / 9 * SLOT, 17, 17, Theme.slot)
+            Shape(Room.OWN_WIDTH, Room.OWN_HEIGHT, OWN_SLOTS * 3).apply {
+                for (i in 0 until OWN_SLOTS) {
+                    spot(Room.OWN_PAD + i % 9 * SLOT, Room.OWN_PAD + i / 9 * SLOT, 17, 17, Theme.slot)
+                }
             }
         }
     }

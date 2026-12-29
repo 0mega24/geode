@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
@@ -39,10 +40,12 @@ class StorageTest : FabricClientGameTest {
             fake.menu("Storage", overview())
             context.waitTicks(3)
             context.shot("storage-new")
-            check(context.on { Stock.shelves.size } == 22) { "not all pages of the storage menu are known" }
+            check(context.on { Stock.shelves.size } == PAGES) { "not all pages of the storage menu are known" }
+            check(context.words().count { it.first == "not opened" } == PAGES) { "a new page looks like an empty one" }
 
             for (page in 1..9) fake.menu("Ender Chest ($page/9)", page(page))
-            for (page in 1..13) {
+            // The last one stays unknown.
+            for (page in 1 until BACKPACKS) {
                 val slots = page(page + 9).filterKeys { it < 9 + backpack(page) && (it < 9 || it % 5 != page % 5) }
                 fake.menu("${kind(page)} Backpack (Slot #$page)", slots, 1 + backpack(page) / 9)
             }
@@ -50,58 +53,25 @@ class StorageTest : FabricClientGameTest {
             context.waitTicks(3)
             check(context.on { Sacks.count("ROUGH_RUBY_GEM") } == 12_480L) { "the sack was not read" }
 
-            fake.menu("Ender Chest (2/9)", page(2))
-            context.waitTicks(3)
-            context.shot("storage-page")
-            speed(context, "STORAGE", 1.0)
-            // The first item of the page goes into the first free slot of the inventory, as in any other menu.
-            val moved = context.on { slot(9).item.copy() }
-            context.click(9)
-            context.click(INVENTORY)
-            context.waitTicks(4)
-            val own = context.on { game ->
-                game.player!!
-                    .inventory
-                    .getItem(9)
-                    .copy()
-            }
-            check(ItemStack.matches(own, moved)) { "$moved should be in the inventory, there is $own" }
-            check(context.on { shelf("ender_2").items[0].isEmpty }) { "the page was not read again after the click" }
-
-            // The open page also takes clicks where it stands small, in the grid.
-            for (isTaken in listOf(true, false)) {
-                context.at(116, 63)
-                if (isTaken) context.shot("storage-grid")
-                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            for (scale in listOf(6, 3)) {
+                context.input.resizeWindow(2576, 1440)
+                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
                 context.waitTicks(3)
-                val held = context.on { game ->
-                    !game.player!!
-                        .containerMenu.carried.isEmpty
-                }
-                check(held == isTaken) { "after a click in the grid the mouse holds something: $held" }
+                check(context.on { it.window.guiScale } == scale) { "the scale is not $scale" }
+                use(context, fake, sent)
             }
-
-            // A click on another page asks for it, once.
-            sent.clear()
-            context.at(40, 70)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            waitFor(context) { sent.isNotEmpty() }
-            check(sent == listOf("enderchest 1")) { "a click on the first page sent $sent" }
+            context.input.resizeWindow(2576, 1415)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
 
             // The next page puts the cursor where it was. The test cannot see where: it holds the real mouse back.
+            fake.menu("Ender Chest (2/9)", page(2))
+            context.waitTicks(3)
+            context.press(ENDER_1)
             context.setScreen { null }
             fake.menu("Ender Chest (1/9)", page(1))
             context.waitTicks(3)
             check(context.on { Menus.keptCursor() } == null) { "the next page did not take the cursor over" }
-
-            context.at(40, 18)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.input.typeChars("ruby")
-            context.waitTicks(3)
-            context.shot("storage-search")
-            context.input.pressKey(InputConstants.KEY_ESCAPE)
-            context.waitTicks(3)
-            check(context.on { it.gui.screen() == null }) { "escape did not close the storage" }
+            context.setScreen { null }
 
             otherProfile(context, fake)
 
@@ -142,9 +112,7 @@ class StorageTest : FabricClientGameTest {
     private fun usual(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fake.menu("Ender Chest (3/9)", page(3))
         context.waitTicks(3)
-        val right = context.on { it.gui.screen()!!.width - 45 }
-        context.at(right, 19)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.press(USUAL)
         context.waitTicks(3)
         context.shot("storage-usual")
         val placed = context.on { game ->
@@ -154,34 +122,116 @@ class StorageTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
-    /** Three pages under a name of your own, and one of them dragged to the front. */
-    private fun layout(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        fun press(x: Int, y: Int) {
-            context.at(x, y)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(2)
-        }
+    /** All that you do with a page, right where it stands among the others. */
+    private fun use(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList<String>) {
+        val scale = context.on { it.window.guiScale }
         fake.menu("Ender Chest (2/9)", page(2))
         context.waitTicks(3)
-        press(49, 37)
+        context.at(1, 1)
+        context.shot("storage-page-$scale")
+        val heads = context
+            .words()
+            .map { it.first }
+            .filter { HEAD.matches(it) }
+            .distinct()
+        check(heads.size == PAGES) { "only ${heads.size} pages are in sight: $heads" }
+        speed(context, "STORAGE $scale", 2.0)
+
+        // Out and back again.
+        val first = context.on { slot(9).item.copy() }
+        context.click(9)
+        check(ItemStack.matches(context.carried(), first)) { "the mouse should hold $first" }
+        context.shot("storage-carried-$scale")
+
+        // With an item on the mouse nothing of the board does anything, and it says so.
+        sent.clear()
+        for (words in listOf(USUAL, ENDER_1, "+")) {
+            repeat(2) { context.press(words) }
+            check(ItemStack.matches(context.carried(), first)) { "the item is lost after a click on $words" }
+            check(context.isBoard()) { "the board is gone after a click on $words" }
+        }
+        check(sent.isEmpty()) { "with an item on the mouse it sent $sent" }
+        context.shot("storage-refused-$scale")
+        context.click(9)
+        check(context.carried().isEmpty) { "the item did not go back" }
+        check(ItemStack.matches(context.on { slot(9).item.copy() }, first)) { "the item is not where it was" }
+
+        // Over two free slots of the page, half in each.
+        val free = context.on { shelf("ender_2").items.indices.filter { shelf("ender_2").items[it].isEmpty } }
+        context.click(9)
+        context.point(9 + free[0])
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(2)
+        context.point(9 + free[1])
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        val halves = free.take(2).map { index -> context.on { slot(9 + index).item.count } }
+        check(halves == List(2) { first.count / 2 }) { "dragging ${first.count} over two slots left $halves" }
+        if (!context.carried().isEmpty) context.click(9)
+        check(context.carried().isEmpty) { "something is left on the mouse" }
+
+        // With shift it goes over by itself.
+        val moved = context.on { slot(9 + free[0]).item.copy() }
+        val before = context.owned(moved)
+        context.input.holdShift()
+        context.click(9 + free[0])
+        context.input.releaseShift()
+        context.waitTicks(3)
+        check(context.on { slot(9 + free[0]).item.isEmpty }) { "shift and click left the item there" }
+        check(context.owned(moved) == before + moved.count) { "shift and click did not bring the item" }
+        check(context.on { shelf("ender_2").items[free[0]].isEmpty }) { "the page was not read again" }
+
+        // A click on another page asks for it, once.
+        sent.clear()
+        context.press(ENDER_1)
+        waitFor(context) { sent.isNotEmpty() }
+        context.waitTicks(5)
+        check(sent == listOf("enderchest 1")) { "a click on the first page sent $sent" }
+
+        val (width, height) = context.on { it.gui.screen()!!.let { screen -> screen.width to screen.height } }
+        context.at(width / 2 - 40, height - 9)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.input.typeChars("ruby")
+        context.waitTicks(3)
+        context.shot("storage-search-$scale")
+        val found = context.words().map { it.first }
+        check(found.any { it.endsWith("places") } && found.any { it.startsWith("Sacks") }) { "$found" }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitTicks(3)
+        check(context.on { it.gui.screen() == null }) { "escape did not close the storage" }
+        context.runOnClient<RuntimeException> { Commands.run("find") }
+        context.waitTicks(3)
+        repeat(4) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
+        context.waitTicks(2)
+        context.shot("storage-find-$scale")
+        context.setScreen { null }
+    }
+
+    /** Three pages under a name of your own, and one of them dragged to the front. */
+    private fun layout(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fake.menu("Ender Chest (2/9)", page(2))
+        context.waitTicks(3)
+        context.press("+")
         context.input.typeChars("Mining")
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitTicks(2)
-        // The tenth in the list is the first backpack.
-        press(480, 154)
-        press(480, 55)
-        press(480, 55)
-        context.at(60, 230)
+        context.press(PACK_1)
+        context.press(ENDER_2)
+        context.press(ENDER_1)
+        val (x, y) = context.find(ENDER_2)
+        context.at(x, y)
         context.shot("storage-arrange")
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.at(60, 80)
+        val (toX, toY) = context.find(PACK_1)
+        context.at(toX, toY)
         context.shot("storage-drag")
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTicks(2)
-        press(425, 37)
+        context.press("Done")
         context.shot("storage-layout")
         val saved = dataDir.resolve("stock/Coconut/layouts.json").readText()
         check("""{"Mining":["ender_2","backpack_1","ender_1"]}""" in saved) { "the layout is $saved" }
+        context.press("All")
         context.setScreen { null }
     }
 
@@ -214,22 +264,78 @@ class StorageTest : FabricClientGameTest {
         ).menu.slots[index]
 
     private fun ClientGameTestContext.click(index: Int) {
-        val (x, y) = on { slot(index).let { it.x + 8 to it.y + 8 } }
-        at(x, y)
+        point(index)
         input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        waitTicks(3)
+    }
+
+    /** Two pixels into the slot: the slots of a page may be only five wide. */
+    private fun ClientGameTestContext.point(index: Int) {
+        val (x, y) = on { slot(index).let { it.x + 2 to it.y + 2 } }
+        at(x, y)
     }
 
     private fun ClientGameTestContext.at(x: Int, y: Int) {
-        input.setCursorPos(x * 4.0, y * 4.0)
+        val scale = on { it.window.guiScale }
+        input.setCursorPos((x + 0.5) * scale, (y + 0.5) * scale)
         waitTicks(2)
+    }
+
+    /** All texts of the last pictures, each with the middle of its place. */
+    private fun ClientGameTestContext.words(): List<Pair<String, Pair<Int, Int>>> {
+        val found = LinkedHashSet<Pair<String, Pair<Int, Int>>>()
+        val old = Texts.seen
+        Texts.seen = { text, state ->
+            state.bounds()?.let { found += "$text" to (it.left() + it.width() / 2 to it.top() + it.height() / 2) }
+        }
+        waitTicks(2)
+        Texts.seen = old
+        return found.toList()
+    }
+
+    /** Where one of these [names], with bars between, is written. */
+    private fun ClientGameTestContext.find(names: String): Pair<Int, Int> {
+        val all = words()
+        return all.lastOrNull { it.first in names.split("|") }?.second ?: error("no $names in ${all.map { it.first }}")
+    }
+
+    private fun ClientGameTestContext.press(names: String) {
+        val (x, y) = find(names)
+        at(x, y)
+        input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        waitTicks(2)
+    }
+
+    private fun ClientGameTestContext.carried() = on {
+        it.player!!
+            .containerMenu.carried
+            .copy()
+    }
+
+    private fun ClientGameTestContext.isBoard() = on {
+        it.gui
+            .screen()!!
+            .javaClass.simpleName == "StorageMenu"
+    }
+
+    private fun ClientGameTestContext.owned(stack: ItemStack) = on { game ->
+        val inventory = game.player!!.inventory
+        (0 until 36).map(inventory::getItem).filter { ItemStack.isSameItemSameComponents(it, stack) }.sumOf { it.count }
     }
 
     private fun <T> ClientGameTestContext.on(run: (net.minecraft.client.Minecraft) -> T): T =
         computeOnClient<T, RuntimeException> { run(it) }
 
     private companion object {
-        /** The first slot behind the six rows of the menu. */
-        const val INVENTORY = 54
+        const val BACKPACKS = 18
+        const val PAGES = 9 + BACKPACKS
+        const val USUAL = "Usual view"
+
+        /** The long name where there is room for it, else the short one. */
+        const val ENDER_1 = "Ender Chest 1|Ender 1"
+        const val ENDER_2 = "Ender Chest 2|Ender 2"
+        const val PACK_1 = "Backpack 1|Pack 1"
+        val HEAD = Regex("""(Ender Chest|Ender|Backpack|Pack) \d+""")
     }
 
     /** As many slots as a real player has: some large ones, more small ones. */
@@ -252,11 +358,11 @@ class StorageTest : FabricClientGameTest {
             val lore = arrayOf("", "§7Also accessible via §e/enderchest $page", "", "§eLeft-click to open!")
             put(8 + page, FakeSkyBlock.item(Items.PAPER, "", "§aEnder Chest Page $page", *lore))
         }
-        for (page in 1..13) {
+        for (page in 1..BACKPACKS) {
             val lore = arrayOf("§6${kind(page)} Backpack", "§7This backpack has §a${backpack(page)} §7slots.")
             put(26 + page, FakeSkyBlock.item(Items.PLAYER_HEAD, "", "§aBackpack Slot $page", *lore))
         }
-        put(40, FakeSkyBlock.item(Items.GUNPOWDER, "", "§cLocked Backpack Slot 14", "§7Talk to Tia the Fairy"))
+        put(45, FakeSkyBlock.item(Items.GUNPOWDER, "", "§cLocked Backpack Slot 19", "§7Talk to Tia the Fairy"))
     }
 
     /** The buttons of Hypixel in the first row, and below them a mix that is the same in each run. */

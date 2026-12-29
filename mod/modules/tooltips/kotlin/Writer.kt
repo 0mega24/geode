@@ -159,7 +159,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val (quality, type) = GEM.find(item.id)?.destructured ?: return null
         val gem = catalog()?.gems?.get(type) ?: return null
         val gives = gem.gives[quality]?.takeIf { it.isNotEmpty() } ?: return null
-        val sign = Signs.letter(gem.stat)?.let { "$it" }.orEmpty()
+        val sign = Signs.letter(gem.stat)?.let { "$it${Signs.BESIDE}" }.orEmpty()
         return "§7$sign${gem.stat} " + gives.entries
             .joinToString("§8 / ") { (rarity, number) ->
                 Paint.code(rarity.color) + number

@@ -104,8 +104,11 @@ object Signs {
     /** A space at which no row ends, so a sign stays with its word. */
     const val BOUND = '\uF7FF'
 
+    /** What is free between a sign and its word, so that it is as much as in the stats. No row ends here either. */
+    const val BESIDE = '\uF7FE'
+
     /** A letter that is only room. */
-    fun isOurs(letter: Char) = letter == BOUND || icon(letter) != null
+    fun isOurs(letter: Char) = letter == BOUND || letter == BESIDE || icon(letter) != null
 
     /** Where [inline] starts; Hypixel's font has nothing there. */
     private const val FIRST = '\uF700'

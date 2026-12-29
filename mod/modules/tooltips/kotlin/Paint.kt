@@ -21,7 +21,10 @@ object Paint {
     private val HEX = Regex("#[0-9A-Fa-f]{6}(?![0-9A-Za-z])")
 
     /** A sign and the space before its word. */
-    private val LOOSE = Regex("""((?:^| )(?:§.)*[^\x00-\u00FF](?:§.)*) (?=\S)""")
+    private val LOOSE = Regex("""((?:^|[ \d%\uF7FF])(?:§.)*[^\x00-\u00FF](?:§.)*) (?=\S)""")
+
+    /** A number and the space before the sign of what it counts. */
+    private val NUMBER = Regex("""(\d%?(?:§.)*) (?=(?:§.)*[^\x00-\u00FF])""")
 
     /** The letters of a text on the ground of a card; the lowest that WCAG allows for large ones. */
     private const val CONTRAST = 3f
@@ -30,7 +33,7 @@ object Paint {
     fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
 
     fun text(given: String): Component {
-        val coded = given.replace(LOOSE, "$1${Signs.BOUND}")
+        val coded = given.replace(NUMBER, "$1${Signs.BOUND}").replace(LOOSE, "$1${Signs.BOUND}")
         if ("§x" !in coded) return special(coded, Theme.paint(coded))
         val out = Component.empty()
         var from = 0
@@ -161,9 +164,8 @@ class Ink(private val coded: String, given: Component? = null, private val chrom
 
     fun marks(measure: StringSplitter): List<Paint.Mark> = marks ?: Paint.marks(text, measure).also { marks = it }
 
-    /** In rows of [width] at most, in the pixels of the letters. */
-    fun rows(measure: StringSplitter, width: Int): List<Ink> {
-        val parts = measure.splitLines(text, width, Style.EMPTY)
+    /** The same in rows; [parts] are what stands in each. */
+    fun rows(parts: List<FormattedText>): List<Ink> {
         // All of it moves, so each row does.
         if (isMoving && coded.startsWith(Chroma.CODE) && coded.lastIndexOf('§') == 0) {
             return parts.map { Ink(Chroma.CODE + it.string, null, chroma) }

@@ -253,17 +253,28 @@ class Layout(
     }
 
     private fun isAlone(rows: List<FormattedText>) =
-        rows.size > 1 && ' ' !in rows.last().string.trim() && ' ' in rows[rows.size - 2].string.trim()
+        rows.size > 1 && !hasMany(rows.last()) && hasMany(rows[rows.size - 2])
+
+    /** A sign or a number and its word are two. */
+    private fun hasMany(row: FormattedText) = row.string.trim().any { it == ' ' || it == Signs.BOUND }
 
     /** In rows. For the last one not to be a word alone they are a little shorter, and there can be [more] of them. */
     private fun wrap(ink: Ink, room: Int, more: Int = 1): List<Ink> {
         if (width(ink.text) <= room) return listOf(ink)
         val rows = measure.splitLines(ink.text, room, Style.EMPTY)
-        if (!isAlone(rows)) return ink.rows(measure, room)
+        if (!isAlone(rows)) return ink.rows(rows)
         val better = (room - 2 downTo room / 2 step 2).firstOrNull { width ->
             measure.splitLines(ink.text, width, Style.EMPTY).let { it.size <= rows.size + more && !isAlone(it) }
         }
-        return ink.rows(measure, better ?: room)
+        return ink.rows(better?.let { measure.splitLines(ink.text, it, Style.EMPTY) } ?: together(rows, room))
+    }
+
+    /** The last word of the row before goes down to the one that is alone, when there is room for both. */
+    private fun together(rows: List<FormattedText>, room: Int): List<FormattedText> {
+        val before = rows[rows.size - 2]
+        val parts = measure.splitLines(before, width(before) - 1, Style.EMPTY)
+        val last = FormattedText.composite(parts.last(), FormattedText.of(" "), rows.last())
+        return if (parts.size != 2 || width(last) > room) rows else rows.dropLast(2) + parts[0] + last
     }
 
     private fun text(ink: Ink, x: Int, y: Int, size: Int, kind: Size) =

@@ -54,6 +54,7 @@ class TooltipRulesTest {
     private val measure = StringSplitter { letter, style ->
         val width = when {
             letter == Signs.BOUND.code -> 4
+            letter == Signs.BESIDE.code -> 2
             letter in 0xF700..0xF7FF -> 8
             letter < 0x80 -> WIDTHS[letter]
             else -> 9
@@ -304,6 +305,11 @@ class TooltipRulesTest {
                 .mapNotNull { (it.piece as? Piece.Text)?.ink?.text?.string }
                 .firstOrNull { line -> line.any { Signs.inline(it) != null } }
                 ?.let { "a sign of Hypixel's font in '$it'" }
+                ?: seen.texts
+                    .mapNotNull { (it.piece as? Piece.Text)?.ink?.text?.string }
+                    .firstOrNull { line ->
+                        line.zipWithNext().any { (one, next) -> Signs.icon(one) != null && next.isLetter() }
+                    }?.let { "a sign touches its word in '$it'" }
         },
         Rule("rarity-last") { seen, _ ->
             if (seen.view == "alt") return@Rule null
@@ -332,9 +338,18 @@ class TooltipRulesTest {
             rows
                 .zipWithNext()
                 .firstOrNull { (one, next) ->
-                    ' ' !in next.trim() && ' ' in one.trim() &&
+                    // A sign or a number and its word are two.
+                    listOf(' ', Signs.BOUND).let { gaps ->
+                        next.trim().none { it in gaps } && one.trim().any { it in gaps }
+                    } &&
                         texts.any { it.length > 1 && it.endsWith(squeeze(one + next)) }
                 }?.let { (one, next) -> "'$next' is alone below '$one'" }
+                ?: rows
+                    .zipWithNext()
+                    .firstOrNull { (one, next) ->
+                        NUMBER.containsMatchIn(one) && SIGNED.containsMatchIn(next) &&
+                            texts.any { squeeze(one + next) in it }
+                    }?.let { (one, next) -> "'$one' ends with the number of '$next'" }
                 ?: rows
                     .dropLast(1)
                     .firstOrNull { row ->
@@ -584,7 +599,11 @@ class TooltipRulesTest {
                 """(?:from|in|by|during|at) (?:(?:the|an?) )?\W*(\w)""" +
                 """|\b[A-Z][a-z]+ (20[12]\d)(?=[.!]|$)""",
         )
-        val DANGLING = Regex("""\S [^\x00-\u00FF]\s*$""")
+        val DANGLING = Regex("""\S[ \d%][^\x00-\u00FF]\s*$""")
+
+        /** A number at the end of a row, and what belongs to one at the start of the next. */
+        val NUMBER = Regex("""\d%?\s*$""")
+        val SIGNED = Regex("""^\s*[^\x00-\u00FF•▶►]""")
         val COST = Regex("""(?:Cooldown|\w+ Cost): [\d,.]+[s%]?\W*""")
         val BRACKETS = Regex("""\([+-][\d,.]+%?\)""")
         val RARITY =

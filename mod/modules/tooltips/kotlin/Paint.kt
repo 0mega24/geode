@@ -141,8 +141,8 @@ object Paint {
 class Ink(private val coded: String, given: Component? = null, private val chroma: Chroma = Chroma.ALL) {
     private val isMoving = given == null && Chroma.CODE in coded
     private var step = -1
-    private var now = given ?: if (isMoving) chroma.paint(coded, 0) else Paint.text(coded)
-    val text = now
+    private var now: Component = given ?: if (isMoving) chroma.paint(coded, 0) else Paint.text(coded)
+    val text: Component = now
     private var marks: List<Paint.Mark>? = null
 
     fun now(): Component {
@@ -155,7 +155,7 @@ class Ink(private val coded: String, given: Component? = null, private val chrom
         return now
     }
 
-    fun marks(measure: StringSplitter) = marks ?: Paint.marks(text, measure).also { marks = it }
+    fun marks(measure: StringSplitter): List<Paint.Mark> = marks ?: Paint.marks(text, measure).also { marks = it }
 
     /** In rows of [width] at most, in the pixels of the letters. */
     fun rows(measure: StringSplitter, width: Int): List<Ink> {

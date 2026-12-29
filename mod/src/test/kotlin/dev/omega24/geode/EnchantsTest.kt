@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.module.tooltips.Enchants
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +16,28 @@ class EnchantsTest {
         assertEquals("§6Sharpness VII§7, §7Smite II", enchants.color("§9Sharpness VII, Smite II"))
         assertNull(enchants.color("§7Gain §a+5 Strength II"))
         assertNull(enchants.color(""))
+    }
+
+    @Test
+    fun `an unknown enchant keeps its text, and its line keeps its colours`() {
+        assertEquals("§6Sharpness VII§7, §9Brand New Thing IV", enchants.color("§9Sharpness VII, Brand New Thing IV"))
+        assertEquals("§9Compact IX §8899,493", enchants.color("§9Compact IX §8899,493")?.replace("§5", "§9"))
+        assertEquals(listOf("§9Compact IX"), enchants.names("§9Compact IX §8899,493", isFirst = true))
+    }
+
+    @Test
+    fun `new enchants come from the item data`() {
+        fun book(level: Int, name: String) = SkyItem(
+            "BRAND_NEW;$level",
+            "§fEnchanted Book",
+            listOf("§8Combinable in Anvil", "", "§9$name"),
+            "minecraft:enchanted_book",
+            0,
+            "",
+        )
+        assertNull(enchants.color("§9Brand New II"))
+        enchants.learn(listOf(book(1, "Brand New I"), book(2, "Brand New II")))
+        assertEquals("§6Brand New II§7, §7Brand New I", enchants.color("§9Brand New II, §9Brand New I"))
     }
 
     @Test

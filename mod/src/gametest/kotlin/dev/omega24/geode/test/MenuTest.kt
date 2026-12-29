@@ -58,15 +58,18 @@ class MenuTest : FabricClientGameTest {
             context.input.holdShift()
             context.waitTicks(2)
             context.takeScreenshot("menu-tooltip-shift")
-            // Nothing of what Hypixel wrote may be lost when stats share a line; without Shift some of it is hidden.
+            context.input.releaseShift()
+            context.input.holdAlt()
+            context.waitTicks(2)
+            // Nothing of what Hypixel wrote may be lost when stats share a line; without Alt some of it is hidden.
             context.runOnClient<RuntimeException> {
                 val lines = SWORD.lore
                 val tip = Tooltip(SWORD, lines.mapTo(mutableListOf()) { Component.literal(it) })
                 Menus.tooltip.send(tip)
                 val shown = tip.lines.joinToString("\n") { it.string }
-                check(lines.all { it in shown } && tip.lines[0].string.contains("Strength")) { shown }
+                check(lines.all { it in shown } && lines.size > tip.lines.size) { shown }
             }
-            context.input.releaseShift()
+            context.input.releaseAlt()
             // The sword in the hotbar, in a menu that buys it.
             hover(context, 81)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)

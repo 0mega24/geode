@@ -197,9 +197,13 @@ class RecipesTest : FabricClientGameTest {
             Menus.tooltip.send(tip)
             tip.lines.any { "museum" in it.string }
         }
+        // What is missing is what you can do, so it waits for Shift.
+        check(!tip(given = false)) { "it says without a key that the museum has none" }
+        context.input.holdShift()
         check(tip(given = false)) { "it does not say that the museum has none" }
         check(!tip(given = true)) { "it was given" }
         check(!tip(given = false)) { "it forgot what was given" }
+        context.input.releaseShift()
         listOf("rates shown reset", "rates unit reset", "rates view reset", "tooltips museum reset").forEach(::run)
     }
 

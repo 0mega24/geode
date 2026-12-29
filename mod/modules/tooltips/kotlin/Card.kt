@@ -1,0 +1,497 @@
+package dev.omega24.geode.module.tooltips
+
+import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.hud.Theme
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import net.minecraft.util.ARGB
+import net.minecraft.util.FormattedCharSequence
+import net.minecraft.world.item.ItemStack
+import java.math.BigDecimal
+import java.util.Optional
+
+/** Text of a card. It is made once, but for letters that change their colour. */
+class Ink(private val coded: String, given: Component? = null) {
+    private val isChroma = Chroma.CODE in coded
+    private var step = -1
+    private var now = given ?: if (isChroma) Chroma.paint(coded, 0) else Theme.paint(coded)
+    val text = now
+
+    fun now(): Component {
+        val step = Chroma.step()
+        if (isChroma && step != this.step) {
+            this.step = step
+            now = Chroma.paint(coded, step)
+        }
+        return now
+    }
+}
+
+/** What a card needs to know of the item and the screen. The two last are in pixels of the screen, like all here. */
+class Frame(
+    val look: Look,
+    val guiScale: Int,
+    val rarity: Int?,
+    /** The text of the game for lines with more than a colour, such as a bar out of crossed out spaces. */
+    val given: Map<String, Component>,
+    val part: (String) -> ItemStack?,
+    val gems: (List<String>) -> List<ItemStack?>,
+    val widest: Int,
+    val highest: Int,
+)
+
+/** A tooltip laid out once and drawn many times. All numbers are pixels of the screen, so letters stay sharp. */
+class Card(
+    lines: List<Line>,
+    private val hint: String,
+    private val frame: Frame,
+    /** What other mods add to the tooltip; it stands below ours. */
+    others: List<FormattedCharSequence> = emptyList(),
+) {
+    private val font = Minecraft.getInstance().font
+
+    /** Screen pixels for one pixel of a text of this size. */
+    private val dots = Size.entries.associateWith { TallTooltip.dots(frame.guiScale, frame.look.sizes.getValue(it)) }
+    private val unit = dots.getValue(Size.STATS)
+    private val small = dots.getValue(Size.TEXT)
+
+    private class Row(val height: Int, val text: Component?, val draw: Canvas.(y: Int) -> Unit)
+
+    private val rows = mutableListOf<Row>()
+    private val tops: List<Int>
+    private val inner: Int
+    private val content: Int
+
+    /** How much of [content] shows at once. */
+    private val view: Int
+    private val foot: Int
+    val width: Int
+    val height: Int
+
+    /** Where each page starts; empty when it does not have pages. */
+    private val pages: List<Int>
+
+    /** The rows as text, for all that reads tooltips and for the game when we can not draw. */
+    val texts: List<Component>
+    private val isTall get() = content > view
+
+    init {
+        val wishes = lines.map(::wish) + others.map { font.width(it) * unit } + font.width(hint) * small
+        inner = wishes.max().coerceAtMost(frame.widest)
+        lay(lines)
+        for (text in others) {
+            rows += Row((LINE + 1) * unit, null) { y -> at(0f, y.toFloat(), unit.toFloat()) { text(text, 0, 0) } }
+        }
+        tops = rows.runningFold(0) { y, row -> y + row.height }
+        content = tops.last()
+        val pad = 2 * PAD * unit
+        val most = frame.highest - pad
+        val line = LINE * small + GAP * unit
+        val hasFoot = hint.isNotEmpty() || (content > most && frame.look.scroll == "pages")
+        foot = if (hasFoot) line else 0
+        val room = maxOf(most - foot, LINE * unit)
+        pages = if (content > room && frame.look.scroll == "pages") pages(room) else emptyList()
+        view = minOf(content, room)
+        width = up(inner + pad + if (content > view) SIDE * unit else 0)
+        height = up(view + foot + pad)
+        texts = rows.mapNotNull { it.text } + if (hint.isEmpty()) emptyList() else listOf(Theme.paint(hint))
+    }
+
+    /** The tile is drawn in whole units. */
+    private fun up(pixels: Int) = (pixels + unit - 1) / unit * unit
+
+    private fun pages(room: Int): List<Int> {
+        val out = mutableListOf(0)
+        for (i in rows.indices) if (tops[i + 1] - out.last() > room) out += tops[i]
+        return out
+    }
+
+    private fun width(coded: String, size: Int) = font.width(frame.given[coded] ?: Theme.paint(coded)) * size
+
+    /** How wide a line would like to be. Texts are broken, so they ask for no more than what reads well. */
+    private fun wish(line: Line): Int = when (line) {
+        is Line.Words -> {
+            val size = dots.getValue(line.size)
+            val whole = width(line.text, size) + if (line.right.isEmpty()) 0 else APART * unit + width(line.right, small)
+            val indent = if (picture(line) == null) 0 else ITEM * small
+            if (line.size == Size.TEXT) minOf(whole, READS * unit) + indent else whole + indent
+        }
+
+        is Line.Names -> {
+            val size = dots.getValue(Size.ENCHANTS)
+            minOf(line.names.sumOf { width("$it, ", size) }, READS * unit)
+        }
+
+        is Line.Numbers -> numbers(line).wish
+
+        is Line.Gems -> gemWidth(line)
+
+        Line.Gap -> 0
+    }
+
+    private fun picture(line: Line.Words) = line.part.takeIf { it.isNotEmpty() }?.let(frame.part)
+
+    private fun lay(lines: List<Line>) {
+        var indent = 0
+        var need = 0
+
+        // A picture is higher than the one line beside it.
+        fun close() {
+            if (need > 0) gap(need)
+            indent = 0
+            need = 0
+        }
+        for (line in lines) {
+            when (line) {
+                is Line.Words -> {
+                    picture(line)?.let { stack ->
+                        close()
+                        indent = ITEM * small
+                        need = ITEM * small
+                        val drawing = ItemPicture()
+                        rows += Row(0, null) { y -> at(0f, y.toFloat(), small.toFloat()) { drawing.draw(graphics, stack, 0, 0) } }
+                    }
+                    val before = rows.sumOf { it.height }
+                    words(line, indent)
+                    need -= rows.sumOf { it.height } - before
+                }
+
+                is Line.Names -> names(line)
+
+                is Line.Numbers -> numbers(line).lay()
+
+                is Line.Gems -> gems(line)
+
+                Line.Gap -> {
+                    close()
+                    rows += Row(GAP * unit, Component.empty()) {}
+                }
+            }
+        }
+        close()
+    }
+
+    private fun gap(height: Int) {
+        rows += Row(height, null) {}
+    }
+
+    private fun Canvas.ink(ink: Ink, x: Int, y: Int, size: Int) =
+        at(x.toFloat(), y.toFloat(), size.toFloat()) { text(ink.now(), 0, 0) }
+
+    private fun words(line: Line.Words, indent: Int) {
+        val size = dots.getValue(line.size)
+        val pitch = (if (line.size == Size.TEXT) LINE else LINE + 1) * size
+        val right = line.right.takeIf { it.isNotEmpty() }?.let(::Ink)
+        val rightWidth = if (right == null) 0 else font.width(right.text) * small
+        val room = inner - indent - if (right == null) 0 else rightWidth + APART * small
+        val whole = Ink(line.text, frame.given[line.text])
+        val parts = if (font.width(whole.text) * size <= room) listOf(whole) else wrap(whole.text, room / size)
+        parts.forEachIndexed { i, ink ->
+            val end = right.takeIf { i == 0 }
+            val text = if (end == null) ink.text else Component.empty().append(ink.text).append("  ").append(end.text)
+            rows += Row(pitch, text) { y ->
+                ink(ink, indent, y, size)
+                // Both stand on the same line, also with two sizes.
+                if (end != null) ink(end, inner - rightWidth, y + BASE * (size - small), small)
+            }
+        }
+    }
+
+    private fun wrap(text: Component, width: Int) = font.splitter.splitLines(text, width, Style.EMPTY).map { part ->
+        val out = Component.empty()
+        part.visit(
+            { style, piece ->
+                out.append(Component.literal(piece).withStyle(style))
+                Optional.empty<Unit>()
+            },
+            Style.EMPTY,
+        )
+        Ink("", out)
+    }
+
+    private fun names(line: Line.Names) {
+        val size = dots.getValue(Size.ENCHANTS)
+        var row = ""
+        val out = mutableListOf<String>()
+        for (name in line.names) {
+            val longer = if (row.isEmpty()) name else "$row§7, $name"
+            if (row.isEmpty() || width("$longer,", size) <= inner) {
+                row = longer
+            } else {
+                out += "$row§7,"
+                row = name
+            }
+        }
+        for (text in out + row) {
+            val ink = Ink(text)
+            rows += Row(LINE * size, ink.text) { y -> ink(ink, 0, y, size) }
+        }
+    }
+
+    private class Numbers(val wish: Int, val lay: () -> Unit)
+
+    private fun numbers(line: Line.Numbers): Numbers = when {
+        // Brackets need the names beside them.
+        line.cells.any { "(" in it.second } -> columns(line.cells)
+
+        frame.look.stats == "icons" -> icons(line.cells)
+
+        frame.look.stats == "large" && line.cells.size > 2 -> large(line.cells)
+
+        frame.look.stats == "list" -> list(line.cells)
+
+        else -> columns(line.cells)
+    }
+
+    private fun list(cells: List<Pair<String, String>>): Numbers {
+        val inks = cells.map { (name, number) -> Ink("§7$name: $number") }
+        return Numbers(inks.maxOf { font.width(it.text) } * unit) {
+            for (ink in inks) rows += Row((LINE + 1) * unit, ink.text) { y -> ink(ink, 0, y, unit) }
+        }
+    }
+
+    /** Two beside each other with their numbers in one line, or one when there is no room. */
+    private fun columns(cells: List<Pair<String, String>>): Numbers {
+        val inks = cells.map { (name, number) -> Ink("§7$name") to Ink(number) }
+        val names = inks.maxOf { font.width(it.first.text) } * unit
+        val numbers = inks.maxOf { font.width(it.second.text) } * unit
+        val cell = names + BETWEEN * unit + numbers
+        val both = 2 * cell + APART * unit
+        val count = if (both <= frame.widest && cells.size > 1) 2 else 1
+        return Numbers(if (count == 2) both else cell) {
+            // With one column the numbers stay near their names.
+            val wide = if (count == 2) (inner - APART * unit) / 2 else cell
+            for (row in inks.chunked(count)) {
+                rows += Row((LINE + 1) * unit, text(row)) { y ->
+                    row.forEachIndexed { i, (name, number) ->
+                        val x = i * (wide + APART * unit)
+                        ink(name, x, y, unit)
+                        ink(number, x + wide - font.width(number.text) * unit, y, unit)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun text(cells: List<Pair<Ink, Ink>>) = cells.foldIndexed(Component.empty()) { i, all, (name, number) ->
+        all.append(if (i == 0) "" else "   ").append(name.text).append(": ").append(number.text)
+    }
+
+    private fun icons(cells: List<Pair<String, String>>): Numbers {
+        class Cell(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
+        val (known, others) = cells.partition { Signs.of(it.first) != null }
+        val all = known.map { (name, number) -> Cell(Signs.of(name)!!, color(number), Ink("§7$name"), Ink(number)) }
+        val wide = (all.maxOfOrNull { font.width(it.number.text) } ?: 0) * unit + (SIGN + APART) * unit
+        val count = (frame.widest / wide).coerceIn(1, minOf(MOST_ICONS, maxOf(all.size, 1)))
+        val rest = if (others.isEmpty()) null else columns(others)
+        return Numbers(maxOf(if (all.isEmpty()) 0 else count * wide - APART * unit, rest?.wish ?: 0)) {
+            val step = maxOf(wide, (inner + APART * unit) / MOST_ICONS)
+            for (row in all.chunked(count)) {
+                rows += Row((LINE + 2) * unit, text(row.map { it.name to it.number })) { y ->
+                    row.forEachIndexed { i, cell ->
+                        at((i * step).toFloat(), y.toFloat(), unit.toFloat()) { cell.icon.draw(this, 0, 0, cell.color) }
+                        ink(cell.number, i * step + SIGN * unit, y, unit)
+                    }
+                }
+            }
+            rest?.lay?.invoke()
+        }
+    }
+
+    /** The two highest numbers are what the item is for: no list of ours has to know it. */
+    private fun large(cells: List<Pair<String, String>>): Numbers {
+        val top = cells.sortedByDescending { value(it.second) }.take(2)
+        val inks = top.map { (name, number) -> Ink("§7$name") to Ink(number) }
+        val size = 2 * unit
+        val wide = inks.maxOf { (name, number) -> maxOf(font.width(name.text) * unit, font.width(number.text) * size) }
+        val rest = columns(cells - top.toSet())
+        return Numbers(maxOf(2 * wide + APART * unit, rest.wish)) {
+            val step = (inner + APART * unit) / 2
+            rows += Row((LINE + 1) * size + (LINE + 2) * unit, text(inks)) { y ->
+                inks.forEachIndexed { i, (name, number) ->
+                    ink(number, i * step, y, size)
+                    ink(name, i * step, y + LINE * size, unit)
+                }
+            }
+            rest.lay()
+        }
+    }
+
+    private fun value(number: String) =
+        NUMBER.find(Reader.plain(number))?.value?.replace(",", "")?.toBigDecimalOrNull() ?: BigDecimal.ZERO
+
+    private fun color(coded: String) =
+        Theme.paint(coded).siblings.firstOrNull()?.style?.color?.let { ARGB.opaque(it.value) } ?: Theme.text
+
+    private fun gemItems(line: Line.Gems) =
+        if (line.isWhole) frame.gems(line.slots) else line.slots.map { null }
+
+    private fun gemWidth(line: Line.Gems): Int {
+        val label = if (line.isWhole) width("${line.label} ", unit) else 0
+        return label + gemItems(line).sumOf { if (it == null) SLOT + 2 else ITEM } * unit
+    }
+
+    /** The frame has the colour of how good the gem is, the sign in it that of the gem. Empty ones are dark. */
+    private fun gems(line: Line.Gems) {
+        val label = if (line.isWhole) Ink(line.label) else null
+        val items = gemItems(line)
+        val pictures = items.map { ItemPicture() }
+        val high = if (items.any { it != null }) ITEM else SLOT + 2
+        val text = Theme.paint((listOf(line.label) + line.slots).joinToString(" "))
+        rows += Row(high * unit, text) { y ->
+            var x = 0
+            if (label != null) {
+                ink(label, 0, y + (high - LINE) / 2 * unit, unit)
+                x += width("${line.label} ", unit)
+            }
+            line.slots.forEachIndexed { i, slot ->
+                val stack = items[i]
+                if (stack != null) {
+                    at(x.toFloat(), y.toFloat(), unit.toFloat()) { pictures[i].draw(graphics, stack, 0, 0) }
+                    x += ITEM * unit
+                } else {
+                    at(x.toFloat(), y + (high - SLOT) / 2f * unit, unit.toFloat()) { slot(slot) }
+                    x += (SLOT + 2) * unit
+                }
+            }
+        }
+    }
+
+    private fun Canvas.slot(coded: String) {
+        tile(SLOT, SLOT, Theme.slot, color(coded), cut = 1)
+        val sign = Reader.plain(coded)[1]
+        val inside = color(coded.substringAfter('['))
+        val icon = Signs.slot(sign)
+        if (icon == null) {
+            text("$sign", (SLOT - font.width("$sign") + 1) / 2, 1, inside)
+        } else {
+            icon.draw(this, (SLOT - icon.width) / 2, (SLOT - icon.height) / 2, inside)
+        }
+    }
+
+    private val ground get() = ARGB.color(GROUND, Theme.panel)
+    private var glow: Shape? = null
+    private val foots = Ink(hint)
+
+    /** [key] is another one for another slot. Returns how far it is scrolled, and how far it can be. */
+    fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, key: Any?): Pair<Int, Int> {
+        val canvas = Canvas(graphics, font, frame.guiScale, 0f)
+        val canMove = frame.look.scroll != "off"
+        val most = when {
+            !isTall || !canMove -> 0
+            pages.isNotEmpty() -> pages.size - 1
+            else -> content - view
+        }
+        val at = TallTooltip.scroll(key, most, if (pages.isEmpty()) NOTCH * unit else 1)
+        val from = pages.getOrNull(at) ?: at
+        // A page ends where the next one starts, so that no row shows by half.
+        val end = pages.getOrNull(at + 1) ?: minOf(from + view, content)
+        graphics.nextStratum()
+        graphics.pose().pushMatrix()
+        graphics.pose().scale(1f / frame.guiScale)
+        graphics.pose().translate(x.toFloat(), y.toFloat())
+        canvas.at(0f, 0f, unit.toFloat()) { canvas.ground() }
+        val pad = PAD * unit
+        if (isTall) graphics.enableScissor(0, pad, width, pad + end - from)
+        for (i in rows.indices) {
+            // The picture of a part has no height of its own, and is as high as an item.
+            if (tops[i + 1] + (if (rows[i].height == 0) ITEM * small else 0) <= from || tops[i] >= end) continue
+            canvas.at(pad.toFloat(), 0f) { with(rows[i]) { canvas.draw(pad + tops[i] - from) } }
+        }
+        if (isTall) {
+            graphics.disableScissor()
+            canvas.scrolled(from, at, most)
+        }
+        if (hint.isNotEmpty()) canvas.at(pad.toFloat(), 0f) { canvas.ink(foots, 0, footY(), small) }
+        graphics.pose().popMatrix()
+        return at to most
+    }
+
+    private fun footY() = height - PAD * unit - LINE * small + small
+
+    private fun Canvas.ground() {
+        val (wide, high) = width / unit to height / unit
+        val color = frame.rarity?.let(ARGB::opaque)
+        tile(wide, high, ground, color.takeIf { frame.look.rarity == "border" } ?: Theme.cardEdge)
+        if (color == null) return
+        when (frame.look.rarity) {
+            "gradient" -> {
+                val shape = glow ?: Shape(wide, high, high).also { glow = it }.apply {
+                    for (row in 1 until high - 1) {
+                        val cut = maxOf(1, CUT - row, CUT - (high - 1 - row))
+                        fill(cut, row, wide - 2 * cut, 1, ARGB.color(GLOW * (high - row) / high, color))
+                    }
+                }
+                shape.draw(graphics)
+            }
+
+            "bar" -> fill(1, CUT, 2, high - 2 * CUT, color)
+        }
+    }
+
+    /** Says that there is more, and where. */
+    private fun Canvas.scrolled(from: Int, at: Int, most: Int) {
+        val pad = PAD * unit
+        when (frame.look.scroll) {
+            "bar" -> {
+                val x = width - pad / 2 - unit
+                val long = maxOf(view * view / content, 4 * unit)
+                fill(x, pad, unit, view, Theme.meter)
+                fill(x, pad + (view - long) * from / maxOf(1, content - view), unit, long, Theme.accent)
+            }
+
+            "fade" -> {
+                val high = FADE * unit
+                if (from > 0) {
+                    graphics.fillGradient(unit, pad, width - unit, pad + high, ground, ARGB.color(0, ground))
+                    arrow(UP, pad)
+                }
+                if (at < most) {
+                    val end = pad + view
+                    graphics.fillGradient(unit, end - high, width - unit, end, ARGB.color(0, ground), ground)
+                    arrow(DOWN, end - DOWN.height * unit)
+                }
+            }
+
+            "pages" -> {
+                val text = Ink("§7${at + 1}§8/${pages.size}")
+                ink(text, width - pad - font.width(text.text) * small, footY(), small)
+            }
+        }
+    }
+
+    private fun Canvas.arrow(icon: Icon, y: Int) =
+        at((width - icon.width * unit) / 2f, y.toFloat(), unit.toFloat()) { icon.draw(this, 0, 0, Theme.accent) }
+
+    private companion object {
+        /** In pixels of the font, as the letters: 8 high and one below. */
+        const val LINE = 9
+        const val BASE = 7
+        const val GAP = 4
+        const val PAD = 6
+        const val SIDE = 2
+        const val APART = 10
+        const val BETWEEN = 5
+        const val SIGN = 10
+        const val SLOT = 11
+        const val ITEM = 18
+        const val READS = 190
+        const val FADE = 14
+        const val CUT = 3
+        const val NOTCH = 20
+        const val MOST_ICONS = 4
+
+        /** Letters of the menu below must not shine through. */
+        const val GROUND = 0xF4
+        const val GLOW = 0x60
+        val NUMBER = Regex("""\d[\d,]*(?:\.\d+)?""")
+        val UP = Icon("...#...", "..###..", ".#####.", "#######")
+        val DOWN = Icon("#######", ".#####.", "..###..", "...#...")
+    }
+}

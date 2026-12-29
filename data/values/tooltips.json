@@ -1,0 +1,69 @@
+{
+  "soulbound": {
+    "match": "^\\* (?:Co-op )?Soulbound \\*$",
+    "yes": ["* Co-op Soulbound *", "* Soulbound *"]
+  },
+  "reforge": {
+    "match": "^This item can be reforged!$",
+    "yes": ["This item can be reforged!"]
+  },
+  "action": {
+    "match": "^(?:Shift[ -])?(?:(?:Left|Right|Left/Right)[ -])?[Cc]lick (?:to|for|on) ",
+    "yes": ["Right-click to equip!", "Click to view!", "Shift Left-click to toggle as favorite!", "Right Click to open!"],
+    "no": ["Right-click shiny pigs with this item."]
+  },
+  "part": {
+    "match": "^(?:\\W )?(?!Grants |Put )(?:.+ )?(Tank|Engine|Module|Hook|Line|Sinker)(?:: Not Installed| NONE)?$",
+    "yes": ["Titanium-Infused Fuel Tank", "Titanium Drill Engine", "Upgrade Module: Not Installed", "ථ Common Hook", "ꨃ Line NONE", "࿉ Junk Sinker"],
+    "no": ["Grants 0.5→+1 Double Hook", "Put this item in the Upgrade Module"]
+  },
+  "no_part": {
+    "match": "^(?:.+: Not Installed|.+ NONE)$",
+    "yes": ["Fuel Tank: Not Installed", "ꨃ Line NONE"]
+  },
+  "part_help": {
+    "match": "^Apply Drill Parts to this Drill by$",
+    "yes": ["Apply Drill Parts to this Drill by"]
+  },
+  "held_item": {
+    "match": "^Held Item: ",
+    "yes": ["Held Item: Bejeweled Collar"]
+  },
+  "ability": {
+    "match": "^Ability: (.+?)(?: +((?:[A-Z]{4,} )*(?:CLICK|SNEAK)))?$",
+    "yes": ["Ability: Pickobulus RIGHT CLICK", "Ability: Kinetic", "Ability: Color Swapper LEFT CLICK"]
+  },
+  "plain_click": {
+    "match": "^RIGHT CLICK$",
+    "yes": ["RIGHT CLICK"],
+    "no": ["SNEAK RIGHT CLICK", "HOLD RIGHT CLICK", "LEFT CLICK"]
+  },
+  "cost": {
+    "match": "^(?:Cooldown|(\\w+) Cost): ([\\d,.]+(?:s|%)?)(?: of max)?\\W*$",
+    "yes": ["Cooldown: 50s", "Mana Cost: 45", "Mana Cost: 50% of max", "Soulflow Cost: 1"]
+  },
+  "set_bonus": {
+    "match": "^(?:Full Set|Tiered|Piece) Bonus: ",
+    "yes": ["Full Set Bonus: Absorb (0/4)", "Piece Bonus: Salesperson"]
+  },
+  "reforge_bonus": {
+    "match": "^(.+) Bonus$",
+    "yes": ["Auspicious Bonus", "Salty Bonus"]
+  },
+  "level": {
+    "match": "^(?:MAX LEVEL$|Progress to Level \\d+: |Level \\d+ -> \\d+ )",
+    "yes": ["MAX LEVEL", "Progress to Level 52: 29.7%", "Level 23 -> 24   (214.1k/450k)"]
+  },
+  "meter": {
+    "match": "^[A-Z][\\w' -]+: (?:[^.!]|\\.(?=\\d))*[^.!,]$",
+    "yes": ["Fuel: 6,798/25k", "Stored: 0/20.2k", "Yogs Killed: 577", "Selected: Snowflake"]
+  },
+  "built_in": {
+    "match": "^(?:Grants|Earn|Gain) ",
+    "yes": ["Grants +10% Gemstone Powder, and", "Grants +40% Mithril Powder."]
+  },
+  "gems": {
+    "match": "^Gemstones: \\[",
+    "yes": ["Gemstones: [✦] [❂]"]
+  }
+}

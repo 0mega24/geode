@@ -17,6 +17,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GainsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MenuTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipsTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipDesignTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SafetyTest" },

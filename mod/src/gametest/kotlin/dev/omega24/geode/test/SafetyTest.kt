@@ -3,10 +3,17 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.Menus
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 
 /** Nothing is sent without a press, one key stops all of Geode, and a module can be blocked for everyone. */
 class SafetyTest : FabricClientGameTest {
@@ -16,13 +23,76 @@ class SafetyTest : FabricClientGameTest {
         if (!isWanted()) return
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
-            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            val fake = FakeSkyBlock(context, world)
+            locks(context, world, fake)
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
             sending(context)
             wheel(context)
             coop(context)
             offKey(context)
             blocked(context)
         }
+    }
+
+    /**
+     * Right after a warp neither the sidebar nor the tab list is there; the recordings have 0.1 to 0.2 seconds of it.
+     * A lock holds then too, and lets go when a sidebar shows that this is not SkyBlock.
+     */
+    private fun locks(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fun held() = context.computeOnClient<Int, RuntimeException> {
+            it.player!!
+                .inventory
+                .getItem(0)
+                .count
+        }
+
+        fun drop() {
+            context.input.pressKey { it.keyDrop }
+            context.waitTicks(3)
+        }
+        fake.give(0, FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") })
+        fake.give(1, ItemStack(Items.DIRT, 2))
+        fake.select(0)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            check(!Boards.place.inSkyBlock) { "the test needs a place that is not known yet" }
+            check(Kept.toggle(game.player!!.inventory.getItem(0)) == true)
+            check(Kept.toggleSlot(1))
+        }
+        drop()
+        check(held() == 1) { "a kept item fell before the place was known" }
+        fake.select(1)
+        drop()
+        fake.select(0)
+        val dirt = context.computeOnClient<Int, RuntimeException> {
+            it.player!!
+                .inventory
+                .getItem(1)
+                .count
+        }
+        check(dirt == 2) { "a locked slot let go before the place was known" }
+        val stopped = context.computeOnClient<Boolean, RuntimeException> { game ->
+            val slot = game.player!!
+                .inventoryMenu.slots
+                .first { it.item.`is`(Items.DIAMOND_PICKAXE) }
+            Menus.use(slot, ItemStack.EMPTY, ContainerInput.THROW, 0)
+        }
+        check(stopped) { "a menu threw a kept item before the place was known" }
+        world.server.runCommand("scoreboard objectives add lobby dummy \"HYPIXEL\"")
+        world.server.runCommand("scoreboard objectives setdisplay sidebar lobby")
+        world.server.runCommand("scoreboard players set Lobby: lobby 1")
+        context.waitTicks(5)
+        drop()
+        check(held() == 0) { "a kept item stays outside of SkyBlock too" }
+        context.runOnClient<RuntimeException> {
+            Kept
+                .toggle(
+                    FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") },
+                )
+            Kept.toggleSlot(1)
+        }
+        fake.give(1, ItemStack.EMPTY)
+        world.server.runCommand("scoreboard objectives remove lobby")
     }
 
     private fun sending(context: ClientGameTestContext) {

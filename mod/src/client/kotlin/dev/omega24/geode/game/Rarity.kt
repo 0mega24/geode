@@ -13,6 +13,7 @@ enum class Rarity(val color: Int) {
     MYTHIC(0xFF82F0),
     DIVINE(0x54DCEC),
     SPECIAL(0xFF5050),
+    ULTIMATE(0xE0525C),
     ;
 
     companion object {

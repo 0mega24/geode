@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.Times
@@ -101,7 +102,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
 
         override val buttons = listOf(BACK, BEFORE, NEXT)
         override val isWhole get() = true
-        override val tip get() = pointed?.takeIf { style.hasTips() } ?: ItemStack.EMPTY
+        override val tip get() = pointed?.takeIf { MenuTips.hasSet() } ?: ItemStack.EMPTY
         override val order get() = (if (kind == Outfits.ARMOR) dolls else lines).map { it.slot }
         private val title = if (lines.isEmpty() || dolls.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
         private val right = missing +

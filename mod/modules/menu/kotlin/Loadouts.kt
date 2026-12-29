@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -91,7 +92,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     /** The slots at the left keep their own text. */
     override val tip get() = if (cards.none { screen.isOver(it.tile) }) {
         null
-    } else if (screen.style.hasTips()) {
+    } else if (MenuTips.hasSet()) {
         pointed
     } else {
         ItemStack.EMPTY

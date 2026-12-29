@@ -40,8 +40,11 @@ object Incoming {
     val hud = Signal<GuiGraphicsExtractor>(dev.omega24.geode.core.Cost.FRAME)
 
     /** Whether the key with this name is down, while no screen is open. */
-    fun isHeld(key: String): Boolean {
-        if (key.isEmpty() || Minecraft.getInstance().gui.screen() != null) return false
+    fun isHeld(key: String) = Minecraft.getInstance().gui.screen() == null && isDown(key)
+
+    /** The same, also in a menu. */
+    fun isDown(key: String): Boolean {
+        if (key.isEmpty()) return false
         val code = InputConstants.getKey(key)
         return if (code.type == InputConstants.Type.MOUSE) key in mouseDown else InputConstants.isKeyDown(code.value)
     }

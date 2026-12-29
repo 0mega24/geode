@@ -1,9 +1,11 @@
 package dev.omega24.geode
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.Recipe.Kind
+import dev.omega24.geode.game.Rarity
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
@@ -18,9 +20,9 @@ class CatalogTest {
     lateinit var folder: Path
 
     /** Real files of the data in the folders that GitHub makes, and one that is broken. */
-    private fun catalog(): Catalog {
+    private fun catalog(change: (JsonObject) -> Unit = {}): Catalog {
         val zip = folder.resolve("neu.zip")
-        val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject
+        val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject.also(change)
         ZipOutputStream(zip.outputStream()).use { out ->
             for ((name, json) in files.entrySet()) {
                 out.putNextEntry(ZipEntry("repo-1a2b/$name"))
@@ -52,6 +54,65 @@ class CatalogTest {
         assertEquals("TOMIOKA_NPC", catalog.recipesFor("SHARPNESS;6").single().by)
         val drops = catalog.usesOf("ZEALOT_BRUISER_MONSTER").single { it.kind == Kind.DROPS }
         assertEquals("§7Chance: §a5%", drops.outputs[1].note)
+    }
+
+    /** The experience is that of the pets of a player; the levels are those that SkyHanni's ladder gives. */
+    @Test
+    fun `a pet goes on past its highest level`() {
+        val pets = catalog().pets!!
+
+        fun level(type: String, rarity: Rarity, exp: Double) = pets.past(type, rarity, exp)?.level
+        assertEquals(146, level("BAL", Rarity.LEGENDARY, 113_653_395.8))
+        assertEquals(207, level("MITHRIL_GOLEM", Rarity.MYTHIC, 227_968_347.0))
+        assertEquals(119, level("ARMADILLO", Rarity.LEGENDARY, 62_813_748.7))
+        // Each rarity has steps of its own.
+        assertEquals(102, level("TIGER", Rarity.EPIC, 22_592_423.5))
+        assertEquals(228, level("SHEEP", Rarity.COMMON, 54_774_037.4))
+        assertEquals(null, level("AMMONITE", Rarity.LEGENDARY, 16_351_945.8))
+        assertEquals(null, level("DROPLET_WISP", Rarity.UNCOMMON, 0.0))
+        // One that goes to 200, just below and at it.
+        val dragon = 25_353_230.0 + 100 * 1_886_700
+        assertEquals(null, level("GOLDEN_DRAGON", Rarity.LEGENDARY, dragon - 1))
+        assertEquals(200, level("GOLDEN_DRAGON", Rarity.LEGENDARY, dragon))
+        assertEquals(201, level("GOLDEN_DRAGON", Rarity.LEGENDARY, dragon + 1_886_700))
+        val bal = pets.past("BAL", Rarity.LEGENDARY, 113_653_395.8)!!
+        assertEquals(1_886_700, bal.step)
+        assertEquals(113_653_395L - 25_353_230 - 46 * 1_886_700, bal.now)
+    }
+
+    @Test
+    fun `knows what a gem gives and the colours of a dye`() {
+        val catalog = catalog()
+        val ruby = catalog.gems.getValue("RUBY")
+        assertEquals("Health", ruby.stat)
+        assertEquals(
+            "5 7 10 14 18 22",
+            ruby.gives
+                .getValue("FLAWLESS")
+                .values
+                .joinToString(" "),
+        )
+        assertEquals(listOf(0x960018), catalog.dyes["DYE_CARMINE"])
+        assertEquals(71, catalog.dyes["DYE_SPOOKY"]?.size)
+    }
+
+    /** It comes from the net as it is today. */
+    @Test
+    fun `what is new in the data costs only itself`() {
+        val whole = catalog()
+        val catalog = catalog { all ->
+            fun part(file: String, name: String) = all.getAsJsonObject("constants/$file.json").getAsJsonObject(name)
+            part("gemstones", "gemstoneTypes").add("NEW", JsonObject())
+            part("dyes", "static").addProperty("DYE_NEW", "rainbow")
+            all.getAsJsonObject("constants/museum.json").addProperty("sets_to_items", 1)
+            all.getAsJsonObject("constants/parents.json").addProperty("NEW", 1)
+            all.getAsJsonObject("constants/pets.json").addProperty("pet_levels", "many")
+        }
+        assertEquals(whole.items.keys, catalog.items.keys)
+        assertEquals(whole.gems.keys, catalog.gems.keys)
+        assertEquals(whole.dyes, catalog.dyes)
+        assertEquals(emptySet(), catalog.museum)
+        assertEquals(null, catalog.pets)
     }
 
     @Test

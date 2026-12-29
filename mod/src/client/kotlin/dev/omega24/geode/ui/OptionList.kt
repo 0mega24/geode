@@ -14,6 +14,16 @@ import net.minecraft.client.input.MouseButtonEvent
 /** The settings of one module below each other, each with the control that fits it. Two screens show them. */
 class OptionList(private val clicks: Clickable) {
     private var waitsFor: Setting<*>? = null
+
+    /** The row of a list that you picked last. It follows the mouse until you let it go. */
+    private class Held(val setting: Setting<*>, val id: String) {
+        var isMoving = true
+    }
+
+    private var held: Held? = null
+
+    /** Whether a row follows the mouse now. */
+    val isMoving get() = held?.isMoving == true
     private val game = Minecraft.getInstance()
 
     private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(it) + 12 }
@@ -33,8 +43,18 @@ class OptionList(private val clicks: Clickable) {
         }
     }
 
+    private fun height(setting: Setting<*>, width: Int) = when (val kind = setting.kind) {
+        is Kind.Order -> LINE + kind.items.size * ROW + 3
+        else -> if (isTall(setting, width)) 2 * LINE else LINE
+    }
+
+    /** The first of each group has its heading above it. */
+    private fun headings(settings: List<Setting<*>>) = settings.mapIndexed { i, setting ->
+        setting.group.takeIf { it.isNotEmpty() && it != settings.getOrNull(i - 1)?.group }
+    }
+
     fun height(settings: List<Setting<*>>, width: Int) =
-        settings.sumOf { if (isTall(it, width)) 2 * LINE else LINE }
+        settings.sumOf { height(it, width) } + headings(settings).count { it != null } * HEADING
 
     /** Only what is wholly in [seen] is there. */
     fun draw(
@@ -46,14 +66,25 @@ class OptionList(private val clicks: Clickable) {
         width: Int,
         seen: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
     ) {
+        if (settings.none { it === held?.setting }) held = null
         var y = top
-        for (setting in settings) {
-            val isTall = isTall(setting, width)
-            if (y in seen && y + LINE * (if (isTall) 2 else 1) in seen) {
-                with(clicks) { canvas.option(module, setting, x, y, width, if (isTall) y + LINE - 2 else y) }
+        for ((setting, heading) in settings.zip(headings(settings))) {
+            if (heading != null) {
+                if (y in seen && y + HEADING in seen) canvas.heading(heading, x, y, width)
+                y += HEADING
             }
-            y += if (isTall) 2 * LINE else LINE
+            val height = height(setting, width)
+            if (y in seen && y + height in seen) {
+                val line = if (isTall(setting, width)) y + LINE - 2 else y
+                with(clicks) { canvas.option(module, setting, x, y, width, line) }
+            }
+            y += height
         }
+    }
+
+    private fun Canvas.heading(text: String, x: Int, y: Int, width: Int) {
+        text(text, x, y + 9, Theme.title)
+        fill(x, y + 19, width, 1, Theme.cardEdge)
     }
 
     context(clicks: Clickable)
@@ -61,7 +92,11 @@ class OptionList(private val clicks: Clickable) {
         val right = x + width
         val isSwitch = setting.kind is Kind.Switch
         // What you changed is brighter than what is as Geode came.
-        val room = if (isSwitch) width - 24 - APART else width
+        val room = when {
+            isSwitch -> width - 24 - APART
+            setting.kind is Kind.Order && setting.isChanged -> width - RESET - APART
+            else -> width
+        }
         text(font.plainSubstrByWidth(setting.title, room), x, y + 4, if (setting.isChanged) Theme.text else Theme.quiet)
         when (val kind = setting.kind) {
             is Kind.Switch -> {
@@ -92,6 +127,13 @@ class OptionList(private val clicks: Clickable) {
                 }
             }
 
+            is Kind.Order -> {
+                if (setting.isChanged) {
+                    with(clicks) { button("Reset", right - RESET, y + 1, RESET, 14) { setting.set("reset") } }
+                }
+                order(setting, kind, x, y + LINE, width)
+            }
+
             is Kind.Key -> {
                 val name = when {
                     waitsFor === setting -> "press a key"
@@ -117,6 +159,31 @@ class OptionList(private val clicks: Clickable) {
     }
 
     context(clicks: Clickable)
+    private fun Canvas.order(setting: Setting<*>, kind: Kind.Order, x: Int, top: Int, width: Int) {
+        val own = held?.takeIf { it.setting === setting }
+        if (own?.isMoving == true) move(own) { (clicks.mouseY - top).floorDiv(ROW) }
+        ids(setting).forEachIndexed { i, id ->
+            val y = top + i * ROW
+            val isHeld = own?.id == id
+            val isLit = isHeld || (!isMoving && clicks.over(x, y, width, ROW - 1))
+            fill(x, y, width, ROW - 1, if (isLit) Theme.selected else Theme.slot)
+            if (isHeld) fill(x, y, 1, ROW - 1, Theme.accent)
+            for (line in 0..2) fill(x + 4, y + 3 + 2 * line, 6, 1, if (isLit) Theme.text else Theme.dark)
+            val name = font.plainSubstrByWidth(kind.items.getValue(id), width - 16)
+            text(name, x + 14, y + 2, if (isLit) Theme.text else Theme.quiet)
+            clicks.spot(x, y, width, ROW) { held = Held(setting, id) }
+        }
+    }
+
+    private fun ids(setting: Setting<*>) = setting.shown.split(',')
+
+    private fun move(held: Held, to: (Int) -> Int) {
+        val ids = ids(held.setting)
+        val at = to(ids.indexOf(held.id)).coerceIn(ids.indices)
+        held.setting.set((ids - held.id).toMutableList().apply { add(at, held.id) }.joinToString(","))
+    }
+
+    context(clicks: Clickable)
     private fun Canvas.stepper(right: Int, y: Int, value: String, step: (Int) -> Unit) = with(clicks) {
         val shown = font.plainSubstrByWidth(value, STEPPER - 34)
         button("+", right - 14, y + 1, 14, 14) { step(1) }
@@ -124,12 +191,27 @@ class OptionList(private val clicks: Clickable) {
         button("-", right - STEPPER, y + 1, 14, 14) { step(-1) }
     }
 
-    /** Escape takes the key away. True when a setting waited for one. */
+    /** Escape takes the key away. True when a setting waited for one, or a row that you picked went up or down. */
     fun keyPressed(event: KeyEvent): Boolean {
-        val setting = waitsFor ?: return false
+        val setting = waitsFor ?: return step(event)
         waitsFor = null
         setting.set(if (event.isEscape) "" else InputConstants.getKey(event).name)
         return true
+    }
+
+    private fun step(event: KeyEvent): Boolean {
+        val by = when {
+            event.isUp -> -1
+            event.isDown -> 1
+            else -> return false
+        }
+        move(held ?: return false) { it + by }
+        return true
+    }
+
+    /** The row stays where it is now, and the keys can still move it. */
+    fun mouseReleased() {
+        held?.isMoving = false
     }
 
     /** A button of the mouse can be the key; the left one is needed to click here. */
@@ -143,8 +225,13 @@ class OptionList(private val clicks: Clickable) {
 
     companion object {
         const val LINE = 17
+
+        /** One of the rows that you can put in another order. */
+        private const val ROW = 13
+        private const val HEADING = 23
         private const val APART = 8
         private const val STEPPER = 100
+        private const val RESET = 40
         private const val KEY = 78
     }
 }

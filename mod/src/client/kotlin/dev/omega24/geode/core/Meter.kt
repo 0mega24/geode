@@ -163,6 +163,13 @@ object Perf {
         log.warn("{} held the game for {} ms in one {}", scope.name, nanos / 1_000_000, cost.name.lowercase())
     }
 
+    /** Work that holds the game on purpose, such as while a world loads. It counts for nobody. */
+    fun meant(run: () -> Unit) {
+        val start = System.nanoTime()
+        run()
+        inner += System.nanoTime() - start
+    }
+
     /** Work beside the game, such as reading files: how long you wait for it. */
     fun <T> work(name: String, run: () -> T): T {
         val start = System.nanoTime()

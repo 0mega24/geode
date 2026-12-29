@@ -153,6 +153,25 @@ val Component.coded: String get() {
     return out.toString()
 }
 
+/** The same with all that a text can have besides its colour, also where it is only a line through spaces. */
+val Component.styled: String get() {
+    val out = StringBuilder()
+    visit(
+        { style, text ->
+            out.append('§').append(style.color?.let { code(it.value) } ?: 'r')
+            if (style.isBold) out.append("§l")
+            if (style.isItalic) out.append("§o")
+            if (style.isUnderlined) out.append("§n")
+            if (style.isStrikethrough) out.append("§m")
+            if (style.isObfuscated) out.append("§k")
+            out.append(text)
+            Optional.empty<Unit>()
+        },
+        Style.EMPTY,
+    )
+    return out.toString()
+}
+
 /** Hypixel writes some texts with `#55FF55` in place of `green`. Any other colour becomes the nearest code. */
 private fun code(rgb: Int) = CODES[rgb] ?: CODES.minBy { (known, _) -> distance(known, rgb) }.value
 

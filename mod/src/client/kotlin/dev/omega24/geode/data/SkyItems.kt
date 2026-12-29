@@ -25,6 +25,7 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.DyedItemColor
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.ResolvableProfile
+import net.minecraft.world.item.component.TooltipDisplay
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -169,6 +170,11 @@ object SkyItems {
             }
         }
         COLOR.find(item.nbt)?.let { stack.set(DataComponents.DYED_COLOR, DyedItemColor(it.groupValues[1].toInt())) }
+        // Hypixel hides what the game itself says of leather, a potion or a sword.
+        stack.set(
+            DataComponents.TOOLTIP_DISPLAY,
+            GAMES.fold(TooltipDisplay.DEFAULT) { all, part -> all.withHidden(part, true) },
+        )
         if ("ench:[" in item.nbt) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
         TEXTURE.find(item.nbt)?.let {
             stack.set(DataComponents.PROFILE, skin(id, it.groupValues[1]))
@@ -205,6 +211,8 @@ object SkyItems {
     }
 
     private const val MOST = 9999L
+    private val GAMES =
+        listOf(DataComponents.ATTRIBUTE_MODIFIERS, DataComponents.DYED_COLOR, DataComponents.POTION_CONTENTS)
     private val TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
     private val CODES = Regex("§.")
     private val SIGN = Regex("""^[^\p{L}\d\[]+""")

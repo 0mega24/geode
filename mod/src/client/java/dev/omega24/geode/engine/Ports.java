@@ -6,6 +6,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -143,6 +144,8 @@ public interface Ports {
     /** All three in the pixels of the tooltip, which can be smaller than those of the screen. */
     default int tooltipTop(int room, int height, int y) { return y; }
     default boolean tooltipWheel(double by) { return false; }
+    /** Draws the tooltip at the mouse our way; false leaves it to the game. */
+    default boolean tooltipDraws(GuiGraphicsExtractor graphics, List<ClientTooltipComponent> lines, int x, int y) { return false; }
 
     default boolean hides(Entity entity) { return false; }
     default boolean hides(ParticleOptions particle) { return false; }

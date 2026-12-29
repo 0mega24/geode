@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
@@ -38,7 +39,7 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
     }
 
     private fun where(stack: ItemStack): List<Row> {
-        if (!style.hasWhere() || stack.isEmpty) return emptyList()
+        if (!MenuTips.hasWhere() || stack.isEmpty) return emptyList()
         val id = SkyItems.id(stack).ifEmpty { return emptyList() }
         val places = Owned.places(id).ifEmpty { return emptyList() }
         // What you have in front of you needs no card.

@@ -64,6 +64,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.client.multiplayer.chat.GuiMessage
@@ -405,6 +406,9 @@ class Kit : Ports {
     override fun tooltipTop(room: Int, height: Int, y: Int) = TallTooltip.place(room, height, y)
 
     override fun tooltipWheel(by: Double) = TallTooltip.wheel(by)
+
+    override fun tooltipDraws(graphics: GuiGraphicsExtractor, lines: List<ClientTooltipComponent>, x: Int, y: Int) =
+        TallTooltip.draw(graphics, lines, x, y)
 
     override fun hides(entity: Entity) = Look.hides(entity)
 

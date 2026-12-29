@@ -72,7 +72,6 @@ class Main : Module() {
             "grid",
             Kind.Choice(listOf("grid", "list", "chest")),
         )
-        val tips by switch("shift", "Full set tooltip with Shift")
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
         val perks by setting(
             "perks",
@@ -98,7 +97,6 @@ class Main : Module() {
             "items",
             Kind.Choice(listOf("items", "all")),
         )
-        val where by switch("where", "Where you have more of an item")
         val beside by setting(
             "beside",
             "Right side of the inventory",
@@ -121,7 +119,6 @@ class Main : Module() {
             { shops },
             { lists },
             { outfits },
-            { !tips || Minecraft.getInstance().hasShiftDown() },
             { trees },
             { perks },
             { powers },
@@ -131,7 +128,6 @@ class Main : Module() {
             seen,
             details,
             { rewards == "beside" || rewards == "both" },
-            { where },
             { craft },
             bagSide,
             { fights || Boards.place.run { !FIGHTS.containsMatchIn("$island $area") } },
@@ -188,7 +184,6 @@ class Style(
     val hasShops: () -> Boolean,
     val hasLists: () -> Boolean,
     val hasOutfits: () -> Boolean,
-    val hasTips: () -> Boolean,
     val hasTrees: () -> Boolean,
     val perks: () -> String,
     val hasPowers: () -> Boolean,
@@ -198,7 +193,6 @@ class Style(
     val outfits: Outfits,
     private val details: Setting<String>,
     val hasRewards: () -> Boolean,
-    val hasWhere: () -> Boolean,
     val hasCraft: () -> Boolean,
     val bagSide: Setting<Boolean>,
     val hasQuick: () -> Boolean,

@@ -1,0 +1,180 @@
+{
+  "soulbound": {
+    "match": "^(?:\\* (?:Co-op )?Soulbound \\*|. Rift-Transferable .)$",
+    "yes": ["* Co-op Soulbound *", "* Soulbound *", "X Rift-Transferable X"]
+  },
+  "reforge": {
+    "match": "^This item can be reforged!$",
+    "yes": ["This item can be reforged!"]
+  },
+  "action": {
+    "match": "^(?:Shift[ -])?(?:(?:Left|Right|Left/Right)[ -])?[Cc]lick (?:to|for|on) ",
+    "yes": ["Right-click to equip!", "Click to view!", "Shift Left-click to toggle as favorite!", "Right Click to open!"],
+    "no": ["Right-click shiny pigs with this item."]
+  },
+  "part": {
+    "match": "^(?:\\W )?(?!Grants |Put )(?:.+ )?(Tank|Engine|Module|Hook|Line|Sinker)(?:: Not Installed| NONE)?$",
+    "yes": ["Titanium-Infused Fuel Tank", "Titanium Drill Engine", "Upgrade Module: Not Installed", "ථ Common Hook", "ꨃ Line NONE", "࿉ Junk Sinker"],
+    "no": ["Grants 0.5→+1 Double Hook", "Put this item in the Upgrade Module"]
+  },
+  "no_part": {
+    "match": "^(?:.+: Not Installed|.+ NONE)$",
+    "yes": ["Fuel Tank: Not Installed", "ꨃ Line NONE"]
+  },
+  "part_help": {
+    "match": "^Apply Drill Parts to this Drill by$",
+    "yes": ["Apply Drill Parts to this Drill by"]
+  },
+  "held_item": {
+    "match": "^Held Item: ",
+    "yes": ["Held Item: Bejeweled Collar"]
+  },
+  "ability": {
+    "match": "^Ability: (.+?)(?: +((?:(?:SNEAK|HOLD|SHIFT|DOUBLE|LEFT|RIGHT) )*(?:CLICK|SNEAK)))?$",
+    "yes": ["Ability: Pickobulus RIGHT CLICK", "Ability: Kinetic", "Ability: Color Swapper LEFT CLICK"]
+  },
+  "plain_click": {
+    "match": "^RIGHT CLICK$",
+    "yes": ["RIGHT CLICK"],
+    "no": ["SNEAK RIGHT CLICK", "HOLD RIGHT CLICK", "LEFT CLICK"]
+  },
+  "cost": {
+    "match": "^(?:Cooldown|(\\w+) Cost): ([\\d,.]+(?:s|%)?)(?: of max)?\\W*$",
+    "yes": ["Cooldown: 50s", "Mana Cost: 45", "Mana Cost: 50% of max", "Soulflow Cost: 1"]
+  },
+  "set_bonus": {
+    "match": "^(?:Full Set|Tiered|Piece|\\d+-Piece Set) Bonus: ",
+    "yes": ["Full Set Bonus: Absorb (0/4)", "Piece Bonus: Salesperson", "2-Piece Set Bonus: Mist Aura"]
+  },
+  "reforge_bonus": {
+    "match": "^(.+) Bonus$",
+    "yes": ["Auspicious Bonus", "Salty Bonus"]
+  },
+  "level": {
+    "match": "^(?:MAX LEVEL$|Progress to Level \\d+: |Level \\d+ -> \\d+ )",
+    "yes": ["MAX LEVEL", "Progress to Level 52: 29.7%", "Level 23 -> 24   (214.1k/450k)"]
+  },
+  "meter": {
+    "match": "^[A-Z][\\w' -]+: (?:[^.!]|\\.(?=\\d))*[^.!,]$",
+    "yes": ["Fuel: 6,798/25k", "Stored: 0/20.2k", "Yogs Killed: 577", "Selected: Snowflake"]
+  },
+  "needs": {
+    "match": "^(?:[❣☠] )?Requires ",
+    "yes": ["❣ Requires Fishing Skill 25.", "☠ Requires Enderman Slayer 7."]
+  },
+  "notice": {
+    "match": "^This item has unused Gemstones!",
+    "yes": ["This item has unused Gemstones! Visit"]
+  },
+  "reclaim": {
+    "match": "^This item can be reclaimed!",
+    "yes": ["This item can be reclaimed! Use"]
+  },
+  "one_ultimate": {
+    "match": "^You can only have 1 Ultimate",
+    "yes": ["You can only have 1 Ultimate"]
+  },
+  "apply_cost": {
+    "match": "^Apply Cost: ",
+    "yes": ["Apply Cost: 75 Exp Levels"]
+  },
+  "stars": {
+    "match": "[✪➊-➎]+$",
+    "yes": ["Fierce Unstable Dragon Helmet ✪✪✪", "Heroic Hyperion ✪✪✪✪✪➍"],
+    "no": ["[Lvl 100] Armadillo ✦"]
+  },
+  "pet_level": {
+    "match": "^(?:⭐ )?\\[Lvl (\\d+)] ",
+    "yes": ["[Lvl 100] Bal", "⭐ [Lvl 100] Seal"]
+  },
+  "max_level": {
+    "match": "^MAX LEVEL$",
+    "yes": ["MAX LEVEL"]
+  },
+  "progress": {
+    "match": "^(Progress to Level \\d+): ",
+    "yes": ["Progress to Level 52: 29.7%"]
+  },
+  "gem": {
+    "match": "^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_(\\w+)_GEM$",
+    "yes": ["FLAWLESS_RUBY_GEM"]
+  },
+  "price": {
+    "match": "^(?:Cost|Stock|Items Required|Ingredients:)$",
+    "yes": ["Cost", "Stock", "Items Required", "Ingredients:"]
+  },
+  "goes_on": {
+    "match": "^Applicable on: ",
+    "yes": ["Applicable on: Axes, Fishing Rods,"]
+  },
+  "effect": {
+    "match": "^[A-Z][A-Za-z ]+ [IVX]+ \\(\\d+:[\\d:]+\\)$",
+    "yes": ["Strength IV (40:00)"]
+  },
+  "gear_score": {
+    "match": "^(?:Gear Score|Rift Time): ",
+    "yes": ["Gear Score: 502 (1021)", "Rift Time: +50s"]
+  },
+  "counter": {
+    "match": "^[A-Z][\\w' -]+: [\\d,]+$",
+    "yes": ["Yogs Killed: 577", "Mining Speed: 115", "Logs Cut: 200,000"],
+    "no": ["Fuel: 6,798/25k", "Max Storage: 20 Stacks"]
+  },
+  "current_bonus": {
+    "match": "^Current Bonus: ([+-][\\d,.]+%?)(.*)$",
+    "yes": ["Current Bonus: +20\uE023", "Current Bonus: +0.9\uE051 Cocoa Beans Fortune"]
+  },
+  "built_in": {
+    "match": "^(?:Grants|Earn|Gain) ",
+    "yes": ["Grants +10% Gemstone Powder, and", "Grants +40% Mithril Powder."]
+  },
+  "game_dye": {
+    "match": "^(?:Dyed|Colou?r:? #[0-9A-Fa-f]{6})$",
+    "yes": ["Dyed", "Color: #C83200", "Colour #C83200"],
+    "no": ["✿ Black Ice Dyed"]
+  },
+  "skin": {
+    "match": "^(?!Minion Skin$)(?:.*, )?([A-Z][^,.:!]* Skin)$",
+    "yes": ["Ablaze Skin", "Glacial Divan Helmet Skin", "Mining Mount, Glacial Skin"],
+    "no": ["Minion Skin", "Fishing Pet", "You can insert a Minion Skin here to"]
+  },
+  "dye": {
+    "match": "^✿ (.+) Dyed$",
+    "yes": ["✿ Black Ice Dyed"],
+    "no": ["Dyed"]
+  },
+  "source_start": {
+    "match": "(?:^|(?<=[.!?] ))(?:(?:Obtained|Found|Dropped|Purchased|Sold)(?: \\w+ly)?|Upgraded [^.!?]*?(?= from [^.!?]+ (?:at|in) ))(?= (?:from|in|at|on|by|during) )",
+    "yes": [
+      "A set of beautiful antlers adorn your head. Obtained from the Taylor 2025 Winter Bundle.",
+      "Dropped rarely from Trick or Treat Chests during Spooky Festivals.",
+      "Dropped by Werewolf sea creatures during the Spooky Festival.",
+      "Found in the Mines of Divan, an area",
+      "Upgraded using items purchased from Liz at the Trade Center!"
+    ],
+    "no": ["Found: 21/295", "Purchased slots: 6/28", "Holds various items obtained from Mining!", "Upgraded using Runeblade Rings."]
+  },
+  "source": {
+    "match": " (?:from|in|at|on|by|during) +(?:(?:the|a|an) )?([^.!?,;]+?)(?= (?:from|in|at|on|by|during|with|for|while|which|that|and|but|or|to|when)\\b|[.!?,;]|$)",
+    "yes": [" from the Taylor 2025 Winter Bundle.", " during Spooky Festivals.", " from killing a sea creature with a nearby"]
+  },
+  "year": {
+    "match": "(?:^|(?<=\\b(?:in|of|since|from|the|during|[A-Z][a-z]{1,20}) ))20[1-4]\\d(?=$|[.!,;]|'s| (?!Coins|Bits|Gems|Motes|Copper|XP|Exp)[A-Z])",
+    "yes": ["Obtained from the Taylor 2025 Winter Bundle.", "To SkyBlock Advent Calendar 2026", "2025 Winter Bundle."],
+    "no": ["Costs 2025 Coins", "Deals 2025 damage", "Grants +2025 Health", "Gear Score: 945 (2082)", "2025/3000", "12,025 Kills"]
+  },
+  "boosters": {
+    "match": "^Boosters: ",
+    "yes": ["Boosters: ⎋/⸙/ꕮ"],
+    "no": ["Use boosters: they help"]
+  },
+  "shard_id": {
+    "match": " \\(ID \\w+\\)$",
+    "yes": ["RARE COMBAT SHARD (ID R45)"],
+    "no": ["RARE COMBAT SHARD"]
+  },
+  "gems": {
+    "match": "^Gemstones: \\[",
+    "yes": ["Gemstones: [✦] [❂]"]
+  }
+}

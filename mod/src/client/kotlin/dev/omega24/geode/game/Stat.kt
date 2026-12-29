@@ -9,12 +9,6 @@ class Stat(val name: String, val value: BigDecimal, val unit: String, val parts:
         private val LINE = Regex("""^([A-Z][A-Za-z ]+): ([+-][\d,]+(?:\.\d+)?)(%?)((?: \([+-][\d,.]+%?\))*)\s*$""")
         private val PART = Regex("""§([0-9a-f])(?:§[k-or])*\(([+-][\d,]+(?:\.\d+)?)%?\)""")
 
-        // Its colour and the space before it can come in any order.
-        private val BRACKETS = Regex("""(?:§.|\s)*\([+-][\d,.]+%?\)""")
-
-        /** The line without its brackets; any other line stays as it is. */
-        fun short(coded: String) = if (isStat(coded.replace(CODES, ""))) coded.replace(BRACKETS, "") else coded
-
         fun isStat(plain: String) = LINE.matches(plain)
 
         fun read(coded: String): Stat? {

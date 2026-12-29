@@ -382,6 +382,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        options.mouseReleased()
         val part = chosen
         val drag = dragged ?: return super.mouseReleased(event)
         dragged = null

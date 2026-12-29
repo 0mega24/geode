@@ -338,7 +338,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val rect = rect(part) ?: return true
         val limit = Hud.limit(width, height)
         val others = others(part)
-        val to = ((if (event.hasShiftDown()) 10 else 1) downTo 1)
+        val to = ((if (minecraft.hasShiftDown()) 10 else 1) downTo 1)
             .map { ScreenRectangle(rect.left() + x * it, rect.top() + y * it, rect.width(), rect.height()) }
             // A part in the strip has to come out of it first.
             .firstOrNull { (limit.encompasses(it) && others.none(it::overlaps)) }

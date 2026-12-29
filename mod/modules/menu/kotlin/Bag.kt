@@ -21,15 +21,18 @@ import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.window
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
@@ -235,7 +238,7 @@ class Bag(
     }
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
+        graphics.around(HOLE, leftPos, top) { extractTransparentBackground(graphics) }
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             if (!isLight) canvas.at(leftPos.toFloat(), topPos.toFloat()) { canvas.head() }
@@ -248,10 +251,10 @@ class Bag(
             }
             InventoryScreen.extractEntityInInventoryFollowsMouse(
                 graphics,
-                leftPos + 26,
-                top + 8,
-                leftPos + 75,
-                top + 78,
+                leftPos + HOLE.left(),
+                top + HOLE.top(),
+                leftPos + HOLE.right(),
+                top + HOLE.bottom(),
                 30,
                 0.0625f,
                 mouseX.toFloat(),
@@ -278,7 +281,7 @@ class Bag(
     )
 
     private fun Canvas.vanilla() {
-        picture(0, 0, 0, 0, 176, SLOTS)
+        graphics.around(HOLE) { picture(0, 0, 0, 0, 176, SLOTS) }
         column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Parts.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
         if (hasGrid) return
@@ -287,13 +290,13 @@ class Bag(
     }
 
     private fun Canvas.head() {
-        back(imageWidth, HEAD + SLOTS)
+        graphics.around(HOLE, y = HEAD) { back(imageWidth, HEAD + SLOTS) }
         headline.draw(this, 8, 7)
         if (column != null) fill(SIDE - 6, HEAD + 7, 1, SLOTS - 14, Theme.cardEdge)
     }
 
     private fun Canvas.dark() {
-        at(25f, 7f) { tile(51, 72, CLEAR, Theme.cardEdge, cut = 1) }
+        window(HOLE)
         // What you hold in a fight stands out from what you only carry.
         at(5f, HOTBAR - 3f) { tile(166, 22, Theme.selected, Theme.cardEdge) }
         for (slot in menu.slots) if (slot.x >= 0 && slot.y - head != HOTBAR) cell(slot.x, slot.y - head)
@@ -414,6 +417,9 @@ class Bag(
         /** The headline above them. */
         const val HEAD = 14
 
+        /** Where you stand, from the corner of the slots. */
+        private val HOLE = ScreenRectangle(26, 8, 49, 70)
+
         /** The room where the crafting grid was. */
         const val FREE = 98
         const val FREE_WIDTH = 72
@@ -425,7 +431,6 @@ class Bag(
         private const val AWAY = -1000
         private const val EQUIPMENT = 77
         private const val OFF_HAND = 45
-        private const val CLEAR = 0
         private const val BLACK = 0xFF000000.toInt()
         private const val LIGHT = 0x80FFFFFF.toInt()
         private const val LABEL = 0xFF404040.toInt()

@@ -1,6 +1,8 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.game.State
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -35,6 +37,30 @@ fun Canvas.back(width: Int, height: Int) {
     if (Parts.hasCard) tile(width, height, Parts.panel)
 }
 
+/**
+ * Draws [draw] all around [hole], so that you see the world there as without a menu. The hole counts from [x] and [y].
+ */
+fun GuiGraphicsExtractor.around(hole: ScreenRectangle?, x: Int = 0, y: Int = 0, draw: () -> Unit) {
+    if (hole == null) return draw()
+    val (left, right) = x + hole.left() to x + hole.right()
+    val (top, bottom) = y + hole.top() to y + hole.bottom()
+
+    fun part(fromX: Int, fromY: Int, toX: Int, toY: Int) {
+        enableScissor(fromX, fromY, toX, toY)
+        draw()
+        disableScissor()
+    }
+    part(-FAR, -FAR, FAR, top)
+    part(-FAR, top, left, bottom)
+    part(right, top, FAR, bottom)
+    part(-FAR, bottom, FAR, FAR)
+}
+
+/** The edge around a hole in the ground. */
+fun Canvas.window(hole: ScreenRectangle) = at(hole.left() - 1f, hole.top() - 1f) {
+    tile(hole.width() + 2, hole.height() + 2, CLEAR, Theme.cardEdge, cut = 1)
+}
+
 /** What the mouse is on, or what you hold: the same light as in the item grid. [x] and [y] are those of the slot. */
 fun Canvas.light(x: Int, y: Int, width: Int = 16, height: Int = 16) = at(x - 1f, y - 1f) {
     // Its corners are those of a slot, or the slot would look out from under it.
@@ -59,7 +85,10 @@ fun Canvas.row(width: Int, height: Int, isLit: Boolean, state: State? = null) {
 fun Canvas.key(width: Int, height: Int, isLit: Boolean) = if (isLit) {
     tile(width, height, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
 } else {
-    tile(width, height, Theme.slot, NO_EDGE)
+    tile(width, height, Theme.slot, CLEAR)
 }
 
-private const val NO_EDGE = 0
+private const val CLEAR = 0
+
+/** Outside of every window. */
+private const val FAR = 100_000

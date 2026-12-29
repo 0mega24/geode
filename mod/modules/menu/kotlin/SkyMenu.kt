@@ -11,6 +11,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.row
 
@@ -113,7 +114,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     }
 
     protected fun Canvas.head() {
-        back(width, height)
+        graphics.around(hole) { back(width, height) }
         at(PAD.toFloat(), PAD.toFloat(), 2f) { text("SkyBlock", 0, 0) }
         val right = width - PAD
         if (profile != null) textRight(profile, right, PAD - 1, Theme.quiet)

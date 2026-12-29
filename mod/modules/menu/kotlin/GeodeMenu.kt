@@ -9,6 +9,7 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.light
@@ -18,6 +19,7 @@ import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
@@ -50,6 +52,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
     abstract fun place(move: (slot: Int, x: Int, y: Int) -> Unit)
 
     abstract fun Canvas.draw()
+
+    /** Where you see the world as without a menu, because you stand there. */
+    open val hole: ScreenRectangle? get() = null
 
     /** Your own slots, as in every menu of the game. */
     protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
@@ -330,7 +335,7 @@ class GeodeMenu(
     private class Pressed(val slot: Int, val stack: ItemStack, val at: Long)
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
+        graphics.around(plan.hole, leftPos, topPos) { extractTransparentBackground(graphics) }
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {

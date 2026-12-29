@@ -9,9 +9,12 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.window
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
 import kotlin.math.abs
@@ -36,6 +39,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
     override val width get() = 392
     override val height get() = low + SIGN + PAD
     override val spots get() = lines + signs
+    override val hole = ScreenRectangle(you.x + 4, you.y + 4, FIGURE - 8, you.height - 8)
 
     private fun side(x: Int, entries: List<Button>) = entries.mapIndexed { i, entry ->
         Place(entry, Look.LINE, x, top + TITLE + i * LINE, SIDE, LINE - 2)
@@ -91,7 +95,10 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
     }
 
     private fun Canvas.you() {
-        at(you.x.toFloat(), you.y.toFloat()) { row(you.width, you.height, screen.isOver(you.tile)) }
+        graphics.around(hole) {
+            at(you.x.toFloat(), you.y.toFloat()) { row(you.width, you.height, screen.isOver(you.tile)) }
+        }
+        window(hole)
         val x = you.x + FIGURE
         text("Stats", x, you.y + 5, Theme.title)
         val space = (you.height - 18) / maxOf(7, stats.size)
@@ -106,10 +113,10 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         // This one counts from the corner of the window, not of the card.
         InventoryScreen.extractEntityInInventoryFollowsMouse(
             graphics,
-            screen.left + you.x + 2,
-            screen.top + you.y + 4,
-            screen.left + you.x + FIGURE - 4,
-            screen.top + you.y + you.height - 4,
+            screen.left + hole.left(),
+            screen.top + hole.top(),
+            screen.left + hole.right(),
+            screen.top + hole.bottom(),
             44,
             0.0625f,
             screen.mouseX.toFloat(),

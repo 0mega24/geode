@@ -202,7 +202,13 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
     }
 
     /** What a few of the options do, each on two items. */
-    private fun options(context: ClientGameTestContext, key: String, view: String, on: Options, take: (String) -> Any) {
+    private fun options(
+        context: ClientGameTestContext,
+        key: String,
+        view: String,
+        on: Options,
+        take: (String) -> Unit,
+    ) {
         if (key !in on.items) return
 
         fun set(value: (String) -> String) = context.runOnClient<RuntimeException> {

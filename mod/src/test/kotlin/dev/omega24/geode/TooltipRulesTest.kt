@@ -973,14 +973,14 @@ class TooltipRulesTest {
                     if ((data["id"] == null) == hasId) continue
                     val name = coded(parts["minecraft:custom_name"] ?: continue, isFull = !hasId)
                     val lore = parts["minecraft:lore"]?.asJsonArray?.map { coded(it, isFull = !hasId) }.orEmpty()
-                    seen.getOrPut(listOf(name) + lore) {
-                        // A button can name another player.
-                        val key = if (hasId) Reader.plain(name) else "button"
-                        Given(
-                            "$key #${seen.size}",
-                            if (hasId) item(name, lore, data) else Item(listOf(name) + lore, CompoundTag()),
-                        )
-                    }
+                    val lines = listOf(name) + lore
+                    if (lines in seen) continue
+                    // A button can name another player.
+                    val key = if (hasId) Reader.plain(name) else "button"
+                    seen[lines] = Given(
+                        "$key #${seen.size}",
+                        if (hasId) item(name, lore, data) else Item(lines, CompoundTag()),
+                    )
                 }
             }
         }

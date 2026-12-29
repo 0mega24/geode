@@ -182,13 +182,15 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     private fun dyed(block: Block) =
         Block(block.section, listOf(Chroma.CODE + Reader.plain(block.lines[0])), block.isApart)
 
-    private companion object {
-        val PET_LEVEL by Values.pattern("tooltips.pet_level")
-        val MAX_LEVEL by Values.pattern("tooltips.max_level")
-        val GEM by Values.pattern("tooltips.gem")
-        val CODE = Regex("§[0-9a-f]")
-        const val BAR = 100
-        val BOTTOM = setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY)
+    companion object {
+        private val PET_LEVEL by Values.pattern("tooltips.pet_level")
+        private val MAX_LEVEL by Values.pattern("tooltips.max_level")
+        private val GEM by Values.pattern("tooltips.gem")
+        private val CODE = Regex("§[0-9a-f]")
+        private const val BAR = 100
+        private val BOTTOM = setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY)
+
+        /** The colour that the game has for a rarity. */
         val LETTERS = mapOf(
             Rarity.COMMON to "§f",
             Rarity.UNCOMMON to "§a",
@@ -196,8 +198,10 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             Rarity.EPIC to "§5",
             Rarity.LEGENDARY to "§6",
             Rarity.MYTHIC to "§d",
+            Rarity.DIVINE to "§b",
+            Rarity.SPECIAL to "§c",
         )
-        val TYPE = Regex(
+        private val TYPE = Regex(
             """^(?:a )?(?:SHINY )?(?:VERY )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) (?:DUNGEON )?([A-Z ]+?)(?: a)?$""",
         )
     }

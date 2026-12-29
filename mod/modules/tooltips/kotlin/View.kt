@@ -8,20 +8,23 @@ enum class Size { NAME, STATS, ENCHANTS, TEXT }
 /** A stat. [parts] are its brackets: what of the number comes from where, and what it is in a dungeon. */
 class Cell(val name: String, val number: String, val parts: List<String> = emptyList())
 
+/** Something installed: [sign] is the one that the game has for it, or a space. */
+class Part(val kind: String, val sign: Char = ' ', val isMissing: Boolean = false)
+
 /** What a card is made of. All texts have `§` colours. */
 sealed interface Line {
     /** What stands beside the picture of the item. [stars] have the size of the [name]. */
     class Head(val name: String, val stars: String, val notes: List<String>) : Line
 
     /**
-     * [right] stands at the right edge. [part] is the kind of the part that it is about, for its picture. A text that
+     * [right] stands at the right edge. [part] is what it is about, for its box. A text that
      * [wraps] takes the width that the others need; any other line makes the card wider.
      */
     class Words(
         val text: String,
         val size: Size,
         val right: String = "",
-        val part: String = "",
+        val part: Part? = null,
         val wraps: Boolean = size == Size.TEXT,
         val isCalm: Boolean = false,
         /** The rarity and the type. */
@@ -62,6 +65,7 @@ object View {
     private val REFORGE_BONUS by Values.pattern("tooltips.reforge_bonus")
     private val PART by Values.pattern("tooltips.part")
     private val NO_PART by Values.pattern("tooltips.no_part")
+    private val NOTHING = Regex(""":? ?(?:§.)*(?:NONE|Not Installed)$""")
     private val METER by Values.pattern("tooltips.meter")
     private val COUNTER by Values.pattern("tooltips.counter")
     private val CURRENT by Values.pattern("tooltips.current_bonus")
@@ -294,8 +298,7 @@ object View {
             }
 
             Section.PART -> {
-                listOf(Line.Words(block.lines[0], size, part = kind(block))) +
-                    parts(block.lines.drop(1)).map { Line.Words(it, size) }
+                listOf(installed(block, size)) + parts(block.lines.drop(1)).map { Line.Words(it, size) }
             }
 
             Section.ABILITY -> {
@@ -406,8 +409,9 @@ object View {
                 else -> Size.TEXT
             }
             val new = write(block, size)
-            // Parts are a list with one line for each.
-            val isList = before == Section.PART && block.section == Section.PART && new.size == 1
+            // Parts are a list with one line for each, but boxes stand apart.
+            val isList = before == Section.PART && block.section == Section.PART && new.size == 1 &&
+                (new[0] as? Line.Words)?.part == null
             // A small line right below a counter says what it is about.
             val isBelow = before == Section.METER && block.section in setOf(Section.TEXT, Section.OTHER)
             val isNew = before != null && before != Section.NAME && !isBelow &&
@@ -427,8 +431,7 @@ object View {
         return Line.Head(name.replace(END, ""), color(name) + line.drop(start), block.lines.drop(1) + notes)
     }
 
-    private fun same(block: Block, size: Size, part: String = "", paint: (String) -> String = { it }) =
-        block.lines.mapIndexed { i, line -> Line.Words(paint(line), size, part = if (i == 0) part else "") }
+    private fun same(block: Block, size: Size) = block.lines.map { Line.Words(it, size) }
 
     private fun numbers(block: Block, isWhole: Boolean) = Line.Numbers(
         block.lines.map(::cell).map { if (isWhole) it else Cell(it.name, it.number) },
@@ -563,6 +566,15 @@ object View {
 
     private fun builtIn(text: String) = text.replace(GRANTS, "$1").replace(AND, ",$1 ").let {
         if (it.count { sign -> sign == '.' } == 1) it.removeSuffix(".") else it
+    }
+
+    /** The first line of a part. Where nothing is, the box says it, and has the sign. */
+    private fun installed(block: Block, size: Size): Line {
+        val line = block.lines[0]
+        val sign = Reader.plain(line)[0].takeIf { Reader.plain(line).getOrNull(1) == ' ' } ?: ' '
+        if (!NO_PART.matches(Reader.plain(line))) return Line.Words(line, size, part = Part(kind(block), sign))
+        val name = line.replace(NOTHING, "").replace("$sign ", "")
+        return Line.Words("$name §8not installed", size, part = Part(kind(block), sign, isMissing = true))
     }
 
     private fun kind(block: Block) =

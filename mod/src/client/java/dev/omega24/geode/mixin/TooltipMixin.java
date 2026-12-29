@@ -25,6 +25,9 @@ abstract class TooltipMixin {
         GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) (Object) this;
         // REI draws the tooltips of its list by itself, before the game says that it is time for them.
         Boot.ports.underTooltip(graphics);
+        if (positioner instanceof DefaultTooltipPositioner && Boot.ports.tooltipDraws(graphics, lines, x, y)) {
+            return;
+        }
         graphics.pose().pushMatrix();
         draw.call(font, lines, x, y, positioner, style, hasGap);
         graphics.pose().popMatrix();

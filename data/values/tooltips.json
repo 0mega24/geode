@@ -1,0 +1,102 @@
+{
+  "soulbound": {
+    "match": "^(?:\\* (?:Co-op )?Soulbound \\*|. Rift-Transferable .)$",
+    "yes": ["* Co-op Soulbound *", "* Soulbound *", "X Rift-Transferable X"]
+  },
+  "reforge": {
+    "match": "^This item can be reforged!$",
+    "yes": ["This item can be reforged!"]
+  },
+  "action": {
+    "match": "^(?:Shift[ -])?(?:(?:Left|Right|Left/Right)[ -])?[Cc]lick (?:to|for|on) ",
+    "yes": ["Right-click to equip!", "Click to view!", "Shift Left-click to toggle as favorite!", "Right Click to open!"],
+    "no": ["Right-click shiny pigs with this item."]
+  },
+  "part": {
+    "match": "^(?:\\W )?(?!Grants |Put )(?:.+ )?(Tank|Engine|Module|Hook|Line|Sinker)(?:: Not Installed| NONE)?$",
+    "yes": ["Titanium-Infused Fuel Tank", "Titanium Drill Engine", "Upgrade Module: Not Installed", "ථ Common Hook", "ꨃ Line NONE", "࿉ Junk Sinker"],
+    "no": ["Grants 0.5→+1 Double Hook", "Put this item in the Upgrade Module"]
+  },
+  "no_part": {
+    "match": "^(?:.+: Not Installed|.+ NONE)$",
+    "yes": ["Fuel Tank: Not Installed", "ꨃ Line NONE"]
+  },
+  "part_help": {
+    "match": "^Apply Drill Parts to this Drill by$",
+    "yes": ["Apply Drill Parts to this Drill by"]
+  },
+  "held_item": {
+    "match": "^Held Item: ",
+    "yes": ["Held Item: Bejeweled Collar"]
+  },
+  "ability": {
+    "match": "^Ability: (.+?)(?: +((?:(?:SNEAK|HOLD|SHIFT|DOUBLE|LEFT|RIGHT) )*(?:CLICK|SNEAK)))?$",
+    "yes": ["Ability: Pickobulus RIGHT CLICK", "Ability: Kinetic", "Ability: Color Swapper LEFT CLICK"]
+  },
+  "plain_click": {
+    "match": "^RIGHT CLICK$",
+    "yes": ["RIGHT CLICK"],
+    "no": ["SNEAK RIGHT CLICK", "HOLD RIGHT CLICK", "LEFT CLICK"]
+  },
+  "cost": {
+    "match": "^(?:Cooldown|(\\w+) Cost): ([\\d,.]+(?:s|%)?)(?: of max)?\\W*$",
+    "yes": ["Cooldown: 50s", "Mana Cost: 45", "Mana Cost: 50% of max", "Soulflow Cost: 1"]
+  },
+  "set_bonus": {
+    "match": "^(?:Full Set|Tiered|Piece|\\d+-Piece Set) Bonus: ",
+    "yes": ["Full Set Bonus: Absorb (0/4)", "Piece Bonus: Salesperson", "2-Piece Set Bonus: Mist Aura"]
+  },
+  "reforge_bonus": {
+    "match": "^(.+) Bonus$",
+    "yes": ["Auspicious Bonus", "Salty Bonus"]
+  },
+  "level": {
+    "match": "^(?:MAX LEVEL$|Progress to Level \\d+: |Level \\d+ -> \\d+ )",
+    "yes": ["MAX LEVEL", "Progress to Level 52: 29.7%", "Level 23 -> 24   (214.1k/450k)"]
+  },
+  "meter": {
+    "match": "^[A-Z][\\w' -]+: (?:[^.!]|\\.(?=\\d))*[^.!,]$",
+    "yes": ["Fuel: 6,798/25k", "Stored: 0/20.2k", "Yogs Killed: 577", "Selected: Snowflake"]
+  },
+  "needs": {
+    "match": "^(?:[❣☠] )?Requires ",
+    "yes": ["❣ Requires Fishing Skill 25.", "☠ Requires Enderman Slayer 7."]
+  },
+  "notice": {
+    "match": "^This item (?:can be reclaimed|has unused Gemstones)!",
+    "yes": ["This item can be reclaimed! Use", "This item has unused Gemstones! Visit"]
+  },
+  "price": {
+    "match": "^(?:Cost|Stock|Items Required|Ingredients:)$",
+    "yes": ["Cost", "Stock", "Items Required", "Ingredients:"]
+  },
+  "goes_on": {
+    "match": "^Applicable on: ",
+    "yes": ["Applicable on: Axes, Fishing Rods,"]
+  },
+  "effect": {
+    "match": "^[A-Z][A-Za-z ]+ [IVX]+ \\(\\d+:[\\d:]+\\)$",
+    "yes": ["Strength IV (40:00)"]
+  },
+  "gear_score": {
+    "match": "^Gear Score: ",
+    "yes": ["Gear Score: 502 (1021)"]
+  },
+  "counter": {
+    "match": "^[A-Z][\\w' -]+: [\\d,]+$",
+    "yes": ["Yogs Killed: 577", "Mining Speed: 115", "Logs Cut: 200,000"],
+    "no": ["Fuel: 6,798/25k", "Max Storage: 20 Stacks"]
+  },
+  "current_bonus": {
+    "match": "^Current Bonus: ([+-][\\d,.]+%?)(.*)$",
+    "yes": ["Current Bonus: +20\uE023", "Current Bonus: +0.9\uE051 Cocoa Beans Fortune"]
+  },
+  "built_in": {
+    "match": "^(?:Grants|Earn|Gain) ",
+    "yes": ["Grants +10% Gemstone Powder, and", "Grants +40% Mithril Powder."]
+  },
+  "gems": {
+    "match": "^Gemstones: \\[",
+    "yes": ["Gemstones: [✦] [❂]"]
+  }
+}

@@ -19,6 +19,9 @@ class Icon(vararg rows: String) {
             RUN.findAll(row).map { Run(it.range.first, y, it.value.length, it.value[0]) }
         }
 
+    /** How wide and high its pixels are, without empty rows and columns. */
+    val ink = runs.maxOf { it.x + it.width } - runs.minOf { it.x } to runs.maxOf { it.y } - runs.minOf { it.y } + 1
+
     private var shape: Shape? = null
     private var color = 0
     private var name = ""

@@ -1,31 +1,55 @@
 package dev.omega24.geode.test
 
-import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.item.enchantment.Enchantments
 
-/** Each line of the longest item can be read in each kind of menu, and the HUD lies below the tooltip. */
+/**
+ * Each line of the longest item can be read in each kind of menu, no text runs out of the card or lies on another, and
+ * the HUD lies below it.
+ */
 class TooltipsTest : FabricClientGameTest {
-    private class Tip(val top: Int, val bottom: Int, val room: Int)
-
-    private var tip: Tip? = null
+    private var tip: TallTooltip.Seen? = null
 
     /** What was drawn, in its order. */
     private val drawn = mutableListOf<String>()
 
-    private val wrong = mutableListOf<String>()
+    /** What the last thing on the screen wrote, and where. */
+    private val texts = mutableListOf<Pair<String, ScreenRectangle>>()
+    private var hasOther = false
+    private val wrong = linkedSetOf<String>()
+
+    private fun fits(tip: TallTooltip.Seen) {
+        val scale = Minecraft.getInstance().window.guiScale
+        val sides = tip.sides ?: return
+        for ((i, text) in texts.withIndex()) {
+            val (words, at) = text
+            val out = maxOf(
+                maxOf(sides.first / scale - at.left(), at.right() - sides.last / scale - 1),
+                maxOf(tip.top / scale - at.top(), at.bottom() - tip.bottom / scale - 1),
+            )
+            if (out > 1) wrong += "'${words.take(80)}' runs out by $out at scale $scale"
+            for ((other, there) in texts.drop(i + 1)) {
+                val both = at.intersection(there) ?: continue
+                if (both.width() > 2 && both.height() > 2) wrong += "'${other.take(80)}' lies on '${words.take(80)}'"
+            }
+        }
+    }
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
@@ -33,11 +57,17 @@ class TooltipsTest : FabricClientGameTest {
         Hud.seen = {
             before?.invoke(it)
             if (it.zone == Zone.STRIP) drawn += "hud"
+            texts.clear()
         }
-        TallTooltip.seen = { top, bottom, room ->
-            tip = Tip(top, bottom, room)
+        Texts.seen = { text, state -> state.bounds()?.let { texts += "$text" to it } }
+        TallTooltip.seen = {
+            tip = it
             drawn += "tooltip"
+            fits(it)
+            texts.clear()
         }
+        // Another mod may add a line of its own; it registers after us.
+        ItemTooltipCallback.EVENT.register { _, _, _, lines -> if (hasOther) lines += Component.literal(OTHER) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
@@ -59,10 +89,13 @@ class TooltipsTest : FabricClientGameTest {
                 context.runOnClient<RuntimeException> { modules(false) }
                 fake.menu("Chest", mapOf(13 to drill), 3)
                 look(context, "chest-$scale", 13)
+                fake.menu("Chest", mapOf(13 to drill, 14 to drill.copy()), 3)
+                others(context, "others-$scale")
                 context.runOnClient<RuntimeException> { modules(true) }
             }
         }
         TallTooltip.seen = null
+        Texts.seen = null
         Hud.seen = before
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
@@ -71,6 +104,31 @@ class TooltipsTest : FabricClientGameTest {
     }
 
     private fun modules(on: Boolean) = listOf("menu", "storage").forEach { Modules.set(it, on) }
+
+    /** Another slot starts at the top again, and a line of another mod stands on the card. */
+    private fun others(context: ClientGameTestContext, name: String) {
+        context.waitTicks(5)
+        context.hover(13)
+        context.input.holdAlt()
+        context.waitTicks(3)
+        repeat(3) { context.input.scroll(-1.0) }
+        context.waitTicks(3)
+        if (tip!!.offset == 0) wrong += "$name: the wheel does not move it"
+        context.hover(14)
+        context.waitTicks(3)
+        if (tip!!.offset != 0) wrong += "$name: another slot starts at ${tip!!.offset}"
+        val most = tip!!.most
+        hasOther = true
+        context.waitTicks(3)
+        if (tip!!.sides == null || tip!!.most <= most) wrong += "$name: the line of another mod is not on the card"
+        repeat(60) { context.input.scroll(-1.0) }
+        context.waitTicks(3)
+        context.takeScreenshot("tooltip-$name")
+        hasOther = false
+        context.input.releaseAlt()
+        context.setScreen { null }
+        context.waitTicks(2)
+    }
 
     private fun look(context: ClientGameTestContext, name: String, slot: Int?) {
         fun expect(isRight: Boolean, says: () -> String) {
@@ -96,28 +154,29 @@ class TooltipsTest : FabricClientGameTest {
         expect(order.zipWithNext().all { (one, next) -> one != next }) { "not one HUD below each tooltip: $order" }
         context.takeScreenshot("tooltip-$name")
 
-        context.input.holdShift()
+        expect(tip!!.sides != null) { "the game draws it" }
+        context.input.holdAlt()
         context.waitTicks(3)
-        context.takeScreenshot("tooltip-$name-shift")
+        context.takeScreenshot("tooltip-$name-alt")
         expect(tip!!.top >= 0) { "it starts at ${tip!!.top}" }
-        expect(tip!!.bottom > tip!!.room) { "it is not tall, so this tests nothing" }
+        expect(tip!!.bottom <= tip!!.room) { "it ends at ${tip!!.bottom} of ${tip!!.room}" }
+        expect(tip!!.most > 0) { "it is not tall, so this tests nothing" }
         // With Shift down some systems send the wheel as sideways.
-        val start = tip!!.top
         repeat(5) { context.input.scroll(-1.0, 0.0) }
         context.waitTicks(2)
-        expect(tip!!.top < start) { "the wheel with Shift does not move it" }
-        repeat(40) { context.input.scroll(-1.0) }
+        expect(tip!!.offset > 0) { "a wheel that goes sideways does not move it" }
+        repeat(60) { context.input.scroll(-1.0) }
         context.waitTicks(3)
-        expect(tip!!.bottom <= tip!!.room) { "the last line is at ${tip!!.bottom} of ${tip!!.room}" }
+        expect(tip!!.offset == tip!!.most) { "the last line is at ${tip!!.offset} of ${tip!!.most}" }
         context.takeScreenshot("tooltip-$name-end")
-        repeat(60) { context.input.scroll(1.0) }
+        repeat(80) { context.input.scroll(1.0) }
         context.waitTicks(3)
-        expect(tip!!.top >= 0) { "the first line does not come back: ${tip!!.top}" }
+        expect(tip!!.offset == 0) { "the first line does not come back: ${tip!!.offset}" }
         // A touchpad sends many small steps, each less than a pixel.
-        repeat(600) { context.input.scroll(-0.04) }
+        repeat(900) { context.input.scroll(-0.04) }
         context.waitTicks(3)
-        expect(tip!!.bottom <= tip!!.room) { "small steps end at ${tip!!.bottom} of ${tip!!.room}" }
-        context.input.releaseShift()
+        expect(tip!!.offset == tip!!.most) { "small steps end at ${tip!!.offset} of ${tip!!.most}" }
+        context.input.releaseAlt()
         context.setScreen { null }
         context.waitTicks(2)
     }
@@ -151,6 +210,7 @@ class TooltipsTest : FabricClientGameTest {
     }
 
     private companion object {
+        const val OTHER = "§9Another mod"
         val LORE =
             """
             §8Breaking Power 9

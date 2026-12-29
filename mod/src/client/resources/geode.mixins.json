@@ -47,6 +47,7 @@
     "SwingMixin",
     "TitleMixin",
     "TooltipMixin",
+    "TooltipTextAccessor",
     "TrimMixin",
     "UnderTooltipMixin",
     "UseMixin",

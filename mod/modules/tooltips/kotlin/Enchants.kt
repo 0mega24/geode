@@ -2,6 +2,7 @@ package dev.omega24.geode.module.tooltips
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
+import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.game.roman
 
 /** The levels of all enchants, from SkyblockAddons (Fix3dll, LGPL-3.0). */
@@ -17,20 +18,51 @@ class Enchants private constructor(private val data: Data) {
         val kind: String? = null,
         /** Where the item counts for an enchant that grows with use, and what each level needs. */
         val counter: String? = null,
-        val steps: List<Int> = emptyList(),
+        val steps: List<Int>? = null,
     )
 
-    private val byName = data.enchants.values.associateBy { it.name.lowercase() }
+    private val byName = data.enchants.values.associateByTo(HashMap()) { it.name.lowercase() }
 
-    /** Null when [coded] is no list of enchants. It has `§` colours; [top] is the one for the highest level. */
-    fun color(coded: String, top: String? = null): String? {
-        val parts = coded.replace(CODE, "").split(", ")
-        val out = parts.map { part ->
-            val (name, level) = ENCHANT.find(part.trim().removeSuffix(","))?.destructured ?: return null
-            val enchant = byName[name.lowercase()] ?: return null
-            color(enchant, roman(level) ?: return null, top) + "$name $level"
+    /** Those that are newer than our list, from the books in the item data, and levels that are new. */
+    fun learn(items: Collection<SkyItem>) {
+        val books = items.filter { it.vanilla == "minecraft:enchanted_book" }.mapNotNull { book ->
+            book.lore.firstNotNullOfOrNull { ENCHANT.find(it.replace(CODE, "")) }?.let { found ->
+                val (name, level) = found.destructured
+                roman(level)?.let { name to it }
+            }
         }
-        return out.joinToString("§7, ") + if (coded.trimEnd().endsWith(",")) "§7," else ""
+        for ((name, levels) in books.groupBy({ it.first }, { it.second })) {
+            val old = byName[name.lowercase()]
+            val max = levels.max()
+            if (old == null) {
+                byName[name.lowercase()] = Enchant(name, max, max, emptyList())
+            } else if (max > old.max) {
+                byName[name.lowercase()] = Enchant(old.name, old.good, max, old.items, old.kind, old.counter, old.steps)
+            }
+        }
+    }
+
+    /**
+     * Null when [coded] is no list of enchants, or nobody knows any of them. It has `§` colours; [top] is the one for
+     * the highest level. An enchant that is not known yet keeps the colour it has.
+     */
+    fun color(coded: String, top: String? = null): String? {
+        val tail = COUNTER.find(coded)?.value ?: END.find(coded)?.value.orEmpty()
+        val names = names(coded, isFirst = false) ?: return null
+        val out = names.map { name -> paint(name, top) }
+        if (names.all { find(it) == null }) return null
+        return out.joinToString("§7, ") + if (tail.endsWith(",")) "§7," else tail
+    }
+
+    /** One enchant as [names] gives it, in the colour of its level. */
+    fun paint(name: String, top: String? = null): String {
+        val (enchant, level) = find(name) ?: return name
+        return color(enchant, level, top) + name.replace(CODE, "")
+    }
+
+    private fun find(name: String): Pair<Enchant, Int>? {
+        val (word, level) = ENCHANT.find(name.replace(CODE, ""))?.destructured ?: return null
+        return (byName[word.lowercase()] ?: return null) to (roman(level) ?: return null)
     }
 
     private fun color(enchant: Enchant, level: Int, top: String?) = when {
@@ -43,20 +75,19 @@ class Enchants private constructor(private val data: Data) {
     }
 
     /**
-     * The enchants of a line, each with its colour; null when it is no list of them. The [isFirst] has to be known,
-     * below it a new enchant of Hypixel is seen by its form.
+     * The enchants of a line, each with its colour and without the number that Hypixel counts behind it; null when it is
+     * no list of them. With [isFirst] one of them has to be known, below it a new one is seen by its form.
      */
     fun names(coded: String, isFirst: Boolean): List<String>? {
-        if (isFirst && color(coded) == null) return null
         var code = ""
-        return coded.split(", ").map { part ->
+        val names = coded.replace(COUNTER, "").split(", ").map { part ->
             val name = part.trim().replace(END, "")
-            val plain = name.replace(CODE, "")
-            if (color(plain) == null && !NEW.matches(plain)) return null
+            if (find(name) == null && !NEW.matches(name.replace(CODE, ""))) return null
             (if (name.startsWith('§')) name else code + name).also {
                 code = CODES.findAll(part).lastOrNull()?.value ?: code
             }
         }
+        return names.takeIf { !isFirst || names.any { find(it) != null } }
     }
 
     /** Which lines of the game, each with the id of its enchantment, name an enchant that [lore] names as well. */
@@ -98,6 +129,9 @@ class Enchants private constructor(private val data: Data) {
         private val CODE = Regex("§.")
         private val CODES = Regex("(?:§.)+")
         private val END = Regex("(?:§.|,)+$")
+
+        /** Such as the ores that Compact counts. */
+        private val COUNTER = Regex("""(?<=[IVXLC]) (?:§.)*[\d,]*\d$""")
         private val NEW = Regex("""^[A-Z][\w'-]*(?: (?:of|the|[A-Z][\w'-]*))* [IVXLC]+$""")
         private val ENCHANT = Regex("""^(.+) ([IVXLC]+|\d+)$""")
 

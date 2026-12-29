@@ -102,15 +102,23 @@ class Enchants private constructor(private val data: Data) {
     }
 
     /** What fits on [type], such as `SWORD`, is not on it and does not exclude something that is. */
-    fun missing(type: String, has: Set<String>, lore: List<String> = emptyList()): List<String> {
-        val hasUltimate = has.any { data.enchants[it]?.kind == "ultimate" }
+    fun missing(type: String, has: Set<String>, lore: List<String> = emptyList()) = open(type, has, lore, false)
+
+    /** An item has one ultimate: all that it could have, or none when it has one. */
+    fun ultimates(type: String, has: Set<String>, lore: List<String> = emptyList()): List<String> {
+        val names = data.enchants.filterValues { it.kind == "ultimate" }
+        val isOn = names.any { (id, enchant) -> id in has || lore.any { "${enchant.name} " in it } }
+        return if (isOn) emptyList() else open(type, has, lore, true)
+    }
+
+    private fun open(type: String, has: Set<String>, lore: List<String>, isUltimate: Boolean): List<String> {
         val excluded = data.pools
             .filter { pool -> pool.any(has::contains) }
             .flatten()
             .toSet()
         return data.enchants
             .filter { (id, enchant) ->
-                type in enchant.items && id !in has && id !in excluded && !(hasUltimate && enchant.kind == "ultimate")
+                type in enchant.items && id !in has && id !in excluded && isUltimate == (enchant.kind == "ultimate")
             }.map { it.value.name }
             // The data does not have the right id for each enchant, but what you can read is on the item.
             .filter { name -> lore.none { it.contains("$name ", ignoreCase = true) } }

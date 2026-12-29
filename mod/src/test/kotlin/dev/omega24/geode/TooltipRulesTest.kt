@@ -1,0 +1,472 @@
+package dev.omega24.geode
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.mojang.serialization.JsonOps
+import dev.omega24.geode.data.Catalog
+import dev.omega24.geode.game.Stat
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.module.tooltips.Choices
+import dev.omega24.geode.module.tooltips.Enchants
+import dev.omega24.geode.module.tooltips.Frame
+import dev.omega24.geode.module.tooltips.Installed
+import dev.omega24.geode.module.tooltips.Item
+import dev.omega24.geode.module.tooltips.Layout
+import dev.omega24.geode.module.tooltips.Line
+import dev.omega24.geode.module.tooltips.Look
+import dev.omega24.geode.module.tooltips.Paint
+import dev.omega24.geode.module.tooltips.Piece
+import dev.omega24.geode.module.tooltips.Reader
+import dev.omega24.geode.module.tooltips.Signs
+import dev.omega24.geode.module.tooltips.Size
+import dev.omega24.geode.module.tooltips.Thing
+import dev.omega24.geode.module.tooltips.View
+import dev.omega24.geode.module.tooltips.Writer
+import net.minecraft.client.StringSplitter
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import javax.imageio.ImageIO
+import kotlin.io.path.outputStream
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * One set of rules for every item: `docs/design/tooltips.md` says them, this proves them on where things stand. It
+ * runs over the items of the pictures, and with `GEODE_RECORDINGS=<folder>` and `GEODE_NEU=<neu.zip>` over all that
+ * you ever saw and all that the item data has. `GEODE_RULES=<file>` gets what was found.
+ */
+class TooltipRulesTest {
+    @TempDir
+    lateinit var folder: Path
+    private val enchants = Enchants.load()
+
+    /** Letters as the game has them, without a window. */
+    private val measure = StringSplitter { letter, style ->
+        val width = when {
+            letter in 0xF700..0xF7FF -> 8
+            letter < 0x80 -> WIDTHS[letter]
+            else -> 9
+        }
+        width + if (style.isBold) 1f else 0f
+    }
+
+    private class Given(val key: String, val item: Item)
+
+    private class Seen(val key: String, val view: String, val item: Item, val lines: List<Line>, val layout: Layout) {
+        val texts = layout.rows.zip(layout.tops).flatMap { (row, top) ->
+            row.pieces.map { Box(it, it.x, top + it.y, it.x + it.width, top + it.y + it.height) }
+        }
+    }
+
+    private class Box(val piece: Piece, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun meets(other: Box) =
+            left < other.right && other.left < right && top < other.bottom && other.top < bottom
+
+        override fun toString() = if (piece is Piece.Text) "'${piece.ink.text.string}'" else piece.javaClass.simpleName
+    }
+
+    /** Null when the card keeps the rule, or what is wrong. */
+    private class Rule(val id: String, val check: (Seen, Screen) -> String?) {
+        var checked = 0
+        val broken = linkedMapOf<String, String>()
+    }
+
+    private class Screen(val scale: Int, val width: Int, val height: Int, val least: Int, val most: Int)
+
+    private val rules = listOf(
+        Rule("width") { seen, screen ->
+            val unit = seen.layout.unit
+            "${seen.layout.width} wide".takeIf {
+                seen.layout.width !in screen.least * screen.scale - unit..screen.most * screen.scale
+            }
+        },
+        Rule("height") { seen, screen ->
+            "${seen.layout.height} high".takeIf { seen.layout.height > highest(screen) + seen.layout.unit }
+        },
+        Rule("inside") { seen, _ ->
+            seen.texts
+                .firstOrNull { it.left < 0 || it.right > seen.layout.inner || it.bottom > seen.layout.content }
+                ?.let { "$it ends at ${it.right} of ${seen.layout.inner}" }
+        },
+        Rule("apart") { seen, _ ->
+            seen.texts.withIndex().firstNotNullOfOrNull { (i, one) ->
+                // What stands far below can not meet it.
+                seen.texts
+                    .drop(i + 1)
+                    .take(NEAR)
+                    .firstOrNull { it.meets(one) }
+                    ?.let { "$one lies on $it" }
+            }
+        },
+        Rule("name-size") { seen, _ ->
+            seen.texts
+                .map { it.piece }
+                .filterIsInstance<Piece.Text>()
+                .filter { it.kind == Size.NAME }
+                .firstOrNull { it.size < seen.layout.unit }
+                ?.let { "the name has ${it.size}" }
+        },
+        Rule("stars") { seen, _ ->
+            val names = seen.texts
+                .map { it.piece }
+                .filterIsInstance<Piece.Text>()
+                .filter { it.kind == Size.NAME }
+            val stars = names.filter {
+                STARS.matches(
+                    it.ink.text.string
+                        .trim(),
+                )
+            }
+            val isMixed = names.any { STARS.containsMatchIn(it.ink.text.string) && it !in stars }
+            "the stars are not alone or not as large".takeIf { isMixed || stars.any { it.size != names[0].size } }
+        },
+        Rule("right-edge") { seen, _ ->
+            val rights = seen.texts.filter { (it.piece as? Piece.Text)?.isRight == true }
+            val isPaired = seen.lines.any { it is Line.Numbers && !it.isWhole }
+            rights.firstOrNull { it.right != seen.layout.inner && !isPaired }?.let { "$it ends at ${it.right}" }
+        },
+        Rule("dots") { seen, _ ->
+            seen.layout.rows.firstNotNullOfOrNull { row ->
+                row.pieces.filterIsInstance<Piece.Dots>().firstNotNullOfOrNull { dots ->
+                    val near = row.pieces.filter { it !== dots }.any {
+                        it.x < dots.x + dots.width + seen.layout.unit && dots.x < it.x + it.width + seen.layout.unit
+                    }
+                    "dots touch in '${row.text?.string}'".takeIf { near || dots.count < 3 }
+                }
+            }
+        },
+        Rule("gaps") { seen, _ ->
+            seen.layout.rows
+                .firstOrNull { row ->
+                    val right =
+                        row.pieces.filterIsInstance<Piece.Text>().firstOrNull { it.isRight } ?: return@firstOrNull false
+                    val before =
+                        row.pieces.filter { it !is Piece.Dots && it.x < right.x }.maxOfOrNull { it.x + it.width }
+                    before != null && row.pieces.none { it is Piece.Dots } &&
+                        right.x - before > MOST_GAP * seen.layout.unit
+                }?.let { "a gap without dots in '${it.text?.string}'" }
+        },
+        Rule("stat-signs") { seen, _ ->
+            // Two stats with the same sign are words when nothing else says which is which.
+            val drawn = seen.texts
+                .map { it.piece }
+                .filterIsInstance<Piece.Sign>()
+                .map { it.icon }
+            seen.lines.filterIsInstance<Line.Numbers>().firstNotNullOfOrNull { line ->
+                val signs = line.cells.mapNotNull { Signs.of(it.name) }
+                line.cells
+                    .firstOrNull { cell ->
+                        val sign = Signs.of(cell.name)
+                        sign != null && sign !in drawn && signs.count { it === sign } == 1
+                    }?.let { "${it.name} is without its sign" }
+            }
+        },
+        Rule("brackets") { seen, _ ->
+            val has =
+                seen.item.lines.any {
+                    BRACKETS.containsMatchIn(Reader.plain(it)) && Stat.isStat(Reader.plain(it).trimEnd())
+                }
+            "the brackets are gone".takeIf {
+                has && seen.view != "normal" && seen.view != "shift" &&
+                    seen.lines
+                        .filterIsInstance<Line.Numbers>()
+                        .flatMap { it.cells }
+                        .all { it.parts.isEmpty() }
+            }
+        },
+        Rule("text-signs") { seen, _ ->
+            if (seen.view == "alt") return@Rule null
+            seen.texts
+                .mapNotNull { (it.piece as? Piece.Text)?.ink?.text?.string }
+                .firstOrNull { line -> line.any { Signs.inline(it) != null } }
+                ?.let { "a sign of Hypixel's font in '$it'" }
+        },
+        Rule("rarity-last") { seen, _ ->
+            if (seen.view == "alt") return@Rule null
+            val rarity = seen.item.lines
+                .map(Reader::plain)
+                .lastOrNull { RARITY.matches(it.trim()) } ?: return@Rule null
+            val words = rarity.trim().removeSurrounding("a ", " a").lowercase()
+            val last =
+                seen.lines.takeLastWhile { it is Line.Words && it.isCalm }.joinToString { (it as Line.Words).text }
+            "it ends with '$last', not '$words'".takeIf { Reader.plain(last).lowercase() != words }
+        },
+        Rule("no-hints") { seen, _ -> "it names keys".takeIf { seen.layout.hint != null } },
+        Rule("alone") { seen, _ ->
+            val texts = seen.lines
+                .filterIsInstance<Line.Words>()
+                .filter { it.wraps }
+                .map { squeeze(it.text) }
+            val rows = seen.layout.rows
+                .mapNotNull { it.text?.string }
+                .filter { it.isNotBlank() }
+            rows
+                .zipWithNext()
+                .firstOrNull { (one, next) ->
+                    ' ' !in next.trim() && ' ' in one.trim() &&
+                        texts.any { it.length > 1 && it.endsWith(squeeze(one + next)) }
+                }?.let { (one, next) -> "'$next' is alone below '$one'" }
+        },
+        Rule("alt-whole") { seen, _ ->
+            if (seen.view != "alt") return@Rule null
+            val all = squeeze(View.text(seen.lines).joinToString(""))
+            val drawn = squeeze(seen.layout.texts.joinToString("") { it.string })
+            seen.item.lines
+                .firstOrNull { line ->
+                    squeeze(line).let {
+                        it !in all ||
+                            (
+                                it.isNotEmpty() &&
+                                    squeeze(line).filter { c -> c != ':' } !in drawn.filter { c -> c != ':' }
+                            )
+                    }
+                }?.let { "lost: $it" }
+        },
+        Rule("once") { seen, _ ->
+            val lines = View.text(seen.lines).map { Reader.plain(it).trim() }.filter { it.length > SHORT }
+            val given = seen.item.lines.map { Reader.plain(it).trim() }
+            lines
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .firstOrNull { (line, count) ->
+                    count > maxOf(1, given.count { squeeze(it) == squeeze(line) }) &&
+                        given.count { squeeze(it) in squeeze(line) } < count
+                }?.let { "twice: ${it.key}" }
+        },
+        Rule("readable") { seen, _ ->
+            seen.texts.map { it.piece }.filterIsInstance<Piece.Text>().firstNotNullOfOrNull { text ->
+                val marks = text.ink.marks(measure).any { it.icon == null }
+                text.ink.text.siblings
+                    .firstOrNull { part ->
+                        val color = part.style.color?.value ?: return@firstOrNull false
+                        part.string.isNotBlank() && !marks && Paint.contrast(color, Paint.ground) < LEAST_CONTRAST
+                    }?.let { "'${it.string}' in #%06X".format(it.style.color?.value) }
+            }
+        },
+        Rule("one-ultimate") { seen, _ ->
+            val missing = seen.lines.filterIsInstance<Line.Words>().map { Reader.plain(it.text) }
+            val hasOne = seen.item.enchants.keys
+                .any { it.startsWith("ultimate_") }
+            "it names another ultimate".takeIf { hasOne && missing.any { it.startsWith("One ultimate") } }
+        },
+    )
+
+    private fun highest(screen: Screen) = (screen.height - STRIP - 8) * screen.scale * 75 / 100
+
+    private fun see(given: Given, view: String, screen: Screen, writer: Writer, catalog: Catalog?): Seen {
+        val geode = Look.DESIGNS.getValue("geode")
+        val look = if (view == "normal-list") Look("list", geode.rarity, geode.scroll, geode.sizes) else geode
+        val choices = Choices(look)
+        val advice = if (view == "shift") writer.advice(given.item, choices) else emptyList()
+        val written = writer.write(given.item, choices, advice)
+        val lines = if (view == "alt") written.whole else written.short
+        val installed = Installed(given.item.data)
+
+        // Also where the data has no such item: with a picture there is more that can meet.
+        fun thing(id: String?) = id?.let { Thing { null } }
+        val frame = Frame(
+            look,
+            screen.scale,
+            emptyMap(),
+            { thing(installed.part(it)) },
+            { slots -> installed.gems(slots).map(::thing) },
+            Thing { null },
+            16 * screen.scale,
+            written.chroma,
+            hasDots = true,
+            screen.least * screen.scale,
+            minOf(screen.most, screen.width - 24) * screen.scale,
+            highest(screen),
+        )
+        return Seen(given.key, view, given.item, lines, Layout(lines, null, frame, measure))
+    }
+
+    private fun check(items: List<Given>, catalog: Catalog?, what: String): Map<String, List<Pair<Double, String>>> {
+        val writer = Writer(enchants) { catalog }
+        val hardest = linkedMapOf<String, MutableList<Pair<Double, String>>>()
+        for (given in items) {
+            for (screen in SCREENS) {
+                for (view in VIEWS) {
+                    if (view == "shift" &&
+                        writer.advice(given.item, Choices(Look.DESIGNS.getValue("geode"))).isEmpty()
+                    ) {
+                        continue
+                    }
+                    val seen = see(given, view, screen, writer, catalog)
+                    for (rule in rules) {
+                        rule.checked++
+                        val wrong = rule.check(seen, screen) ?: continue
+                        rule.broken.putIfAbsent(given.key, "$view at scale ${screen.scale}: $wrong")
+                    }
+                    if (screen !== SCREENS[1]) continue
+
+                    fun rank(kind: String, value: Int) = hardest
+                        .getOrPut(kind, ::mutableListOf)
+                        .add(value.toDouble() to "${given.key} $view")
+                    rank("widest", seen.layout.inner)
+                    rank("tallest", seen.layout.content)
+                    rank("longest name", Reader.plain(given.item.lines[0]).length)
+                    rank(
+                        "most brackets",
+                        seen.lines.filterIsInstance<Line.Numbers>().sumOf { all -> all.cells.sumOf { it.parts.size } },
+                    )
+                }
+            }
+        }
+        for (rule in rules) {
+            println("RULE $what ${rule.id}: ${items.size} items, ${rule.checked} cards, ${rule.broken.size} broken")
+            rule.broken.entries
+                .take(12)
+                .forEach { println("RULE    ${it.key}: ${it.value.take(260)}") }
+        }
+        return hardest
+    }
+
+    private fun fixture() = JsonParser
+        .parseString(File("src/gametest/resources/tooltips.json").readText())
+        .asJsonObject
+        .entrySet()
+        .map { (key, value) ->
+            val json = value.asJsonObject
+            Given(
+                key,
+                item(json["name"].asString, json["lore"].asJsonArray.map { it.asString }, json["data"].asJsonObject),
+            )
+        }.filter { it.item.id.isNotEmpty() }
+
+    private fun item(name: String, lore: List<String>, data: JsonObject) =
+        Item(
+            (listOf(name) + lore).map(Reader::clean),
+            CompoundTag.CODEC
+                .parse(JsonOps.INSTANCE, data)
+                .result()
+                .orElse(CompoundTag()),
+        )
+
+    @Test
+    fun `every rule holds for the items of the pictures`() {
+        val zip = folder.resolve("neu.zip")
+        val files = JsonParser.parseString(File("src/gametest/resources/neu.json").readText()).asJsonObject
+        ZipOutputStream(zip.outputStream()).use { out ->
+            for ((name, json) in files.entrySet()) {
+                out.putNextEntry(ZipEntry("repo/$name"))
+                out.write(json.toString().toByteArray())
+            }
+        }
+        check(fixture(), Catalog.read(zip), "pictures")
+        assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken })
+    }
+
+    @Test
+    fun `every rule holds for all items`() {
+        val recordings = System.getenv("GEODE_RECORDINGS") ?: return
+        val catalog = Catalog.read(Path.of(System.getenv("GEODE_NEU") ?: return))
+        enchants.learn(catalog.items.values)
+        val seen = LinkedHashMap<List<String>, Given>()
+        for (file in File(recordings).listFiles { it -> it.extension == "jsonl" }!!) {
+            file.forEachLine { line ->
+                if ("\"items\"" !in line) return@forEachLine
+                val json = runCatching { JsonParser.parseString(line).asJsonObject }.getOrNull() ?: return@forEachLine
+                for (slot in (json["items"] as? JsonArray ?: return@forEachLine).filter { it.isJsonObject }) {
+                    val parts = slot.asJsonObject["components"] as? JsonObject ?: continue
+                    val data = parts["minecraft:custom_data"] as? JsonObject ?: continue
+                    if (data["id"] == null) continue
+                    val name = coded(parts["minecraft:custom_name"] ?: continue)
+                    val lore = parts["minecraft:lore"]?.asJsonArray?.map(::coded).orEmpty()
+                    seen.getOrPut(listOf(name) + lore) {
+                        Given("${Reader.plain(name)} #${seen.size}", item(name, lore, data))
+                    }
+                }
+            }
+        }
+        val public = catalog.items.values.filter { !it.isBeing }.map {
+            Given(
+                "${it.id} (data)",
+                item(it.name, it.lore, JsonObject().apply { addProperty("id", if (it.isPet) "PET" else it.id) }),
+            )
+        }
+        val start = System.nanoTime()
+        val hardest = check(seen.values + public, catalog, "all")
+        println(
+            "RULE all took ${(System.nanoTime() - start) / 1_000_000} ms: ${seen.size} recorded, ${public.size} of the item data",
+        )
+        for ((kind, all) in hardest) {
+            println(
+                "HARD $kind: " +
+                    all
+                        .sortedByDescending { it.first }
+                        .distinctBy { it.second.substringBefore(" #") }
+                        .take(8)
+                        .joinToString(" | ") { "${it.first.toInt()} ${it.second}" },
+            )
+        }
+        System.getenv("GEODE_RULES")?.let { path ->
+            val out = JsonObject()
+            for (rule in rules) {
+                out.add(
+                    rule.id,
+                    JsonObject().apply {
+                        addProperty("checked", seen.size + public.size)
+                        addProperty("broken", rule.broken.size)
+                    },
+                )
+            }
+            File(path).writeText("$out\n")
+        }
+        assertTrue(seen.size > 1000)
+        assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken.size })
+    }
+
+    private fun coded(json: JsonElement, above: String = ""): String {
+        if (json.isJsonPrimitive) return above + json.asString
+        if (json.isJsonArray) return json.asJsonArray.joinToString("") { coded(it, above) }
+        val part = json.asJsonObject
+        val color = part["color"]?.asString?.let { COLORS[it] }?.let { "§$it" } ?: above
+        val text = part["text"]?.asString.orEmpty()
+        return (if (text.isEmpty()) "" else color + text) +
+            part["extra"]?.asJsonArray?.joinToString("") { coded(it, color) }.orEmpty()
+    }
+
+    private companion object {
+        fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.icon(it) != null }
+
+        val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
+        val VIEWS = listOf("normal", "normal-list", "alt", "shift")
+        const val STRIP = 18
+        const val NEAR = 14
+        const val SHORT = 12
+        const val MOST_GAP = 14
+        const val LEAST_CONTRAST = 3f
+        val STARS = Regex("[✪➊-➎]+")
+        val BRACKETS = Regex("""\([+-][\d,.]+%?\)""")
+        val RARITY =
+            Regex(
+                """(?:a )?(?:SHINY )?(?:VERY )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE)(?: [A-Z ]+?)?(?: a)?""",
+            )
+        val COLORS = (
+            "black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red " +
+                "light_purple yellow white"
+        ).split(' ').zip("0123456789abcdef".toList()).toMap()
+
+        /** From the picture of the letters: each is as wide as its last column that is not empty, and one more. */
+        val WIDTHS = IntArray(128).also { out ->
+            val image =
+                ImageIO.read(StringSplitter::class.java.getResource("/assets/minecraft/textures/font/ascii.png"))
+            for (letter in out.indices) {
+                val (left, top) = letter % 16 * 8 to letter / 16 * 8
+                val last =
+                    (7 downTo 0).firstOrNull { x -> (0..7).any { image.getRGB(left + x, top + it) ushr 24 != 0 } }
+                out[letter] = if (letter == ' '.code) 4 else (last ?: -1) + 2
+            }
+        }
+    }
+}

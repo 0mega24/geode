@@ -63,8 +63,41 @@
     "yes": ["❣ Requires Fishing Skill 25.", "☠ Requires Enderman Slayer 7."]
   },
   "notice": {
-    "match": "^This item (?:can be reclaimed|has unused Gemstones)!",
-    "yes": ["This item can be reclaimed! Use", "This item has unused Gemstones! Visit"]
+    "match": "^This item has unused Gemstones!",
+    "yes": ["This item has unused Gemstones! Visit"]
+  },
+  "reclaim": {
+    "match": "^This item can be reclaimed!",
+    "yes": ["This item can be reclaimed! Use"]
+  },
+  "one_ultimate": {
+    "match": "^You can only have 1 Ultimate",
+    "yes": ["You can only have 1 Ultimate"]
+  },
+  "apply_cost": {
+    "match": "^Apply Cost: ",
+    "yes": ["Apply Cost: 75 Exp Levels"]
+  },
+  "stars": {
+    "match": "[✪➊-➎]+$",
+    "yes": ["Fierce Unstable Dragon Helmet ✪✪✪", "Heroic Hyperion ✪✪✪✪✪➍"],
+    "no": ["[Lvl 100] Armadillo ✦"]
+  },
+  "pet_level": {
+    "match": "^(?:⭐ )?\\[Lvl (\\d+)] ",
+    "yes": ["[Lvl 100] Bal", "⭐ [Lvl 100] Seal"]
+  },
+  "max_level": {
+    "match": "^MAX LEVEL$",
+    "yes": ["MAX LEVEL"]
+  },
+  "progress": {
+    "match": "^(Progress to Level \\d+): ",
+    "yes": ["Progress to Level 52: 29.7%"]
+  },
+  "gem": {
+    "match": "^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_(\\w+)_GEM$",
+    "yes": ["FLAWLESS_RUBY_GEM"]
   },
   "price": {
     "match": "^(?:Cost|Stock|Items Required|Ingredients:)$",

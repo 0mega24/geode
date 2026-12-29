@@ -1,0 +1,179 @@
+package dev.omega24.geode.module.tooltips
+
+import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.hud.Theme
+import net.minecraft.client.StringSplitter
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.network.chat.FormattedText
+import net.minecraft.network.chat.Style
+import net.minecraft.resources.Identifier
+import net.minecraft.util.ARGB
+import java.util.Optional
+import kotlin.math.ceil
+import kotlin.math.pow
+
+/** Coded texts with what the codes of the game can not say: exact colours and our own signs. */
+object Paint {
+    /** Its letters are only room; see [Signs.inline]. */
+    private val SIGNS = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "signs"))
+    private val EXACT = Regex("§x((?:§[0-9a-f]){6})([^§]*)")
+    private val HEX = Regex("#[0-9A-Fa-f]{6}(?![0-9A-Za-z])")
+
+    /** The letters of a text on the ground of a card; the lowest that WCAG allows for large ones. */
+    private const val CONTRAST = 3f
+
+    /** A code for any colour. Everything that takes codes out of a text takes this one out too. */
+    fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
+
+    fun text(coded: String): Component {
+        if ("§x" !in coded) return special(coded, Theme.paint(coded))
+        val out = Component.empty()
+        var from = 0
+        for (found in EXACT.findAll(coded)) {
+            if (found.range.first > from) out.append(Theme.paint(coded.substring(from, found.range.first)))
+            val rgb = found.groupValues[1].replace("§", "").toInt(16)
+            out.append(Component.literal(found.groupValues[2]).withStyle(Style.EMPTY.withColor(rgb)))
+            from = found.range.last + 1
+        }
+        if (from < coded.length) out.append(Theme.paint(coded.substring(from)))
+        return special(coded, out)
+    }
+
+    /** Our signs get their font, and the code of a colour the colour that it names. */
+    private fun special(coded: String, text: Component): Component {
+        val isPlain = '#' !in coded && coded.none { Signs.icon(it) != null }
+        if (isPlain && text.siblings.none { isDark(it.style) }) return text
+        val out = Component.empty()
+        text.visit(
+            { given, piece ->
+                val style = if (isDark(given)) given.withColor(readable(given.color!!.value)) else given
+                var from = 0
+
+                fun add(to: Int, with: Style) {
+                    if (to > from) out.append(Component.literal(piece.substring(from, to)).withStyle(with))
+                    from = to
+                }
+                while (from < piece.length) {
+                    val hex = HEX.matchAt(piece, from)
+                    val next = (from + 1 until piece.length)
+                        .firstOrNull { Signs.icon(piece[it]) != null || HEX.matchesAt(piece, it) } ?: piece.length
+                    when {
+                        hex != null -> add(from + hex.value.length, style.withColor(hex.value.drop(1).toInt(16)))
+                        Signs.icon(piece[from]) != null -> add(from + 1, style.withFont(SIGNS))
+                        else -> add(next, style)
+                    }
+                }
+                Optional.empty<Unit>()
+            },
+            Style.EMPTY,
+        )
+        return out
+    }
+
+    /** The black and the dark blue of the game can not be read on a card. */
+    private fun isDark(style: Style) = style.color?.let { contrast(it.value, ground) < CONTRAST } == true
+
+    /** Something that is drawn with a text, at [x] in the pixels of its letters. */
+    class Mark(val x: Int, val width: Int, val icon: Icon?, val color: Int)
+
+    /** Our signs in [text], and light ground below the code of a colour that is too dark to read on a card. */
+    fun marks(text: Component, measure: StringSplitter): List<Mark> {
+        val out = mutableListOf<Mark>()
+        var x = 0f
+        text.visit(
+            { style, piece ->
+                val width = measure.stringWidth(FormattedText.of(piece, style))
+                val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
+                if (style.font == SIGNS) {
+                    out += Mark(x.toInt(), ceil(width).toInt(), Signs.icon(piece[0]), color)
+                } else if (HEX.matches(piece) && contrast(color, ground) < CONTRAST) {
+                    out += Mark(x.toInt(), ceil(width).toInt(), null, Theme.quiet)
+                }
+                x += width
+                Optional.empty<Unit>()
+            },
+            Style.EMPTY,
+        )
+        return out
+    }
+
+    /** What a card is filled with. */
+    val ground get() = ARGB.opaque(Theme.panel)
+
+    /** [rgb], or as near to it as letters on a card can be. */
+    fun readable(rgb: Int): Int {
+        val away = if (Theme.hasShadow) ARGB.opaque(0xFFFFFF) else ARGB.opaque(0)
+        return (0..10)
+            .map { ARGB.srgbLerp(it / 10f, ARGB.opaque(rgb), away) }
+            .first { contrast(it, ground) >= CONTRAST } and 0xFFFFFF
+    }
+
+    fun contrast(one: Int, other: Int): Float {
+        val (low, high) = listOf(light(one), light(other)).sorted()
+        return (high + 0.05f) / (low + 0.05f)
+    }
+
+    private fun light(argb: Int): Float {
+        fun part(
+            value: Int,
+        ) = (value / 255f).let { if (it <= 0.04f) it / 12.92f else ((it + 0.055f) / 1.055f).pow(2.4f) }
+        return 0.2126f * part(ARGB.red(argb)) + 0.7152f * part(ARGB.green(argb)) + 0.0722f * part(ARGB.blue(argb))
+    }
+
+    /** Nearer to the gray of what is not important; you still see which colour it is. */
+    fun pale(text: Component, share: Float): Component {
+        val out = Component.empty()
+        text.visit(
+            { style, piece ->
+                val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
+                val quiet = ARGB.srgbLerp(share, color, Theme.dark) and 0xFFFFFF
+                out.append(Component.literal(piece).withStyle(style.withColor(quiet)))
+                Optional.empty<Unit>()
+            },
+            Style.EMPTY,
+        )
+        return out
+    }
+}
+
+/** Text of a card. It is made once, but for letters that change their colour. */
+class Ink(private val coded: String, given: Component? = null, private val chroma: Chroma = Chroma.ALL) {
+    private val isMoving = given == null && Chroma.CODE in coded
+    private var step = -1
+    private var now = given ?: if (isMoving) chroma.paint(coded, 0) else Paint.text(coded)
+    val text = now
+    private var marks: List<Paint.Mark>? = null
+
+    fun now(): Component {
+        if (!isMoving) return now
+        val step = chroma.step()
+        if (step != this.step) {
+            this.step = step
+            now = chroma.paint(coded, step)
+        }
+        return now
+    }
+
+    fun marks(measure: StringSplitter) = marks ?: Paint.marks(text, measure).also { marks = it }
+
+    /** In rows of [width] at most, in the pixels of the letters. */
+    fun rows(measure: StringSplitter, width: Int): List<Ink> {
+        val parts = measure.splitLines(text, width, Style.EMPTY)
+        // All of it moves, so each row does.
+        if (isMoving && coded.startsWith(Chroma.CODE) && coded.lastIndexOf('§') == 0) {
+            return parts.map { Ink(Chroma.CODE + it.string, null, chroma) }
+        }
+        return parts.map { part ->
+            val out = Component.empty()
+            part.visit(
+                { style, piece ->
+                    out.append(Component.literal(piece).withStyle(style))
+                    Optional.empty<Unit>()
+                },
+                Style.EMPTY,
+            )
+            Ink("", out)
+        }
+    }
+}

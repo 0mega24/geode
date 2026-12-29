@@ -77,6 +77,7 @@ class ReadersTest {
         assertEquals(Rarity.MYTHIC, Rarity.read("a MYTHIC DRILL a"))
         assertEquals(Rarity.UNCOMMON, Rarity.read("UNCOMMON"))
         assertEquals(Rarity.SPECIAL, Rarity.read("VERY SPECIAL HATCESSORY"))
+        assertEquals(Rarity.ULTIMATE, Rarity.read("ULTIMATE COSMETIC"))
         assertEquals(null, Rarity.read("Grants RARE drops"))
     }
 

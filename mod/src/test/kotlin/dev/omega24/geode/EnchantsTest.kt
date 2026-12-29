@@ -51,6 +51,16 @@ class EnchantsTest {
     }
 
     @Test
+    fun `an item has one ultimate`() {
+        val none = enchants.ultimates("DRILL", setOf("experience"))
+        assertTrue("Flowstate" in none, "$none")
+        assertFalse(enchants.missing("DRILL", setOf("experience")).any(none::contains))
+        assertEquals(emptyList(), enchants.ultimates("DRILL", setOf("ultimate_flowstate")))
+        // Its name is on the item, also when our list has another id for it.
+        assertEquals(emptyList(), enchants.ultimates("DRILL", setOf("experience"), listOf("Flowstate III")))
+    }
+
+    @Test
     fun `an enchant with another id in the data is not missing`() {
         assertFalse("Looting" in enchants.missing("SWORD", setOf("looting"), listOf("Chimera V, Looting III")))
         assertTrue("Looting" in enchants.missing("SWORD", setOf("critical"), listOf("Critical VI")))
@@ -64,8 +74,8 @@ class EnchantsTest {
         }
         assertFalse("Looting" in enchants.missing("HELMET", setOf("growth")))
         // "Applied To: Sword, Longsword, Bow"
-        assertTrue("Swarm" in enchants.missing("BOW", setOf("power")))
-        assertFalse("Swarm" in enchants.missing("GAUNTLET", setOf("experience")))
+        assertTrue("Swarm" in enchants.ultimates("BOW", setOf("power")))
+        assertFalse("Swarm" in enchants.ultimates("GAUNTLET", setOf("experience")))
     }
 
     @Test

@@ -10,6 +10,9 @@ import dev.omega24.geode.game.Stat
  */
 enum class Section(val word: String = "") {
     NAME,
+
+    /** What you should know before all else. */
+    NOTE,
     TIER("tier"),
     STATS,
     GEMS,
@@ -37,6 +40,9 @@ enum class Section(val word: String = "") {
 
     /** What Hypixel says about clicks in this menu, and what you should do with the item. */
     ACTION,
+
+    /** A rule of the game that you know after the first time. */
+    LIMIT("limit"),
 
     /** What nobody knows; it stays as it is. */
     OTHER,
@@ -77,6 +83,8 @@ object Reader {
     private val GEAR_SCORE by Values.pattern("tooltips.gear_score")
     private val NEEDS by Values.pattern("tooltips.needs")
     private val NOTICE by Values.pattern("tooltips.notice")
+    private val RECLAIM by Values.pattern("tooltips.reclaim")
+    private val ONE_ULTIMATE by Values.pattern("tooltips.one_ultimate")
     private val PRICE by Values.pattern("tooltips.price")
     private val GOES_ON by Values.pattern("tooltips.goes_on")
     private val EFFECT by Values.pattern("tooltips.effect")
@@ -196,6 +204,14 @@ object Reader {
                 Section.METER to rest()
             }
 
+            RECLAIM.containsMatchIn(text) -> {
+                Section.NOTE to sentence(left)
+            }
+
+            ONE_ULTIMATE.containsMatchIn(text) -> {
+                Section.LIMIT to sentence(left)
+            }
+
             NEEDS.containsMatchIn(text) -> {
                 Section.NEEDS to sentence(left)
             }
@@ -239,7 +255,9 @@ object Reader {
             val text = plain(line)
             bottom(text) == null &&
                 !isStat(line) &&
-                listOf(ABILITY, METER, ACTION, LEVEL, NEEDS, NOTICE, PART).none { it.containsMatchIn(text) }
+                listOf(ABILITY, METER, ACTION, LEVEL, NEEDS, NOTICE, RECLAIM, ONE_ULTIMATE, PART).none {
+                    it.containsMatchIn(text)
+                }
         }
         val last = lines.indexOfLast { plain(it).trim().last() in STOPS }
         return if (last < 0) Section.OTHER to 1 else Section.TEXT to last + 1

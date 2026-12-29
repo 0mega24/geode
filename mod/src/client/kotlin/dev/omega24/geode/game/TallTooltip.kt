@@ -11,6 +11,9 @@ object TallTooltip {
     private var offset = 0
     private var height = 0
 
+    /** Tests hear here where a tooltip starts and ends, and how much room there is, all in its own pixels. */
+    var seen: ((top: Int, bottom: Int, room: Int) -> Unit)? = null
+
     fun own(scope: Scope, isWanted: () -> Boolean) {
         this.isWanted = isWanted
         scope.onStop { this.isWanted = { false } }
@@ -25,7 +28,10 @@ object TallTooltip {
             }
         }
 
-    fun place(screenHeight: Int, height: Int, y: Int): Int {
+    fun place(screenHeight: Int, height: Int, y: Int) =
+        top(screenHeight, height, y).also { seen?.invoke(it, it + height, screenHeight) }
+
+    private fun top(screenHeight: Int, height: Int, y: Int): Int {
         if (!isWanted() || height + 2 * EDGE <= screenHeight) return y
         // Another height is another item.
         if (height != this.height) offset = 0

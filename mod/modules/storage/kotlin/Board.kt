@@ -584,7 +584,7 @@ class Board(
         if (!stack.isEmpty) graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
     }
 
-    /** One layer after the other, as nothing in a layer overlaps. The menu draws what is in the slots of the open page. */
+    /** One layer after the other, as nothing in a layer overlaps. The slots of the open page are left to the menu. */
     private fun Canvas.pages(pages: List<Panel>) {
         fun layer(pages: List<Panel>, draw: (Panel) -> Unit) = Layers.flat(graphics) {
             for (page in pages) at(page.x.toFloat(), page.y.toFloat()) { draw(page) }

@@ -38,7 +38,8 @@ class PackingTest {
 
     @Test
     fun `all are inside and none lies on another one or on the inventory`() = cases.forEach { (screen, rows) ->
-        val packed = assertNotNull(Packing.largest(rows, screen.gui downTo 1, screen.gui, screen.room), screen.name(rows))
+        val packed =
+            assertNotNull(Packing.largest(rows, screen.gui downTo 1, screen.gui, screen.room), screen.name(rows))
         val room = screen.room
         val boxes = rows.indices.map { i ->
             val (x, y) = packed.places[i]

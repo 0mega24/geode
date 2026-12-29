@@ -128,8 +128,13 @@ class Board(
             val font = Minecraft.getInstance().font
             val room = width - font.width(free) - WORTH
             // The number is what tells two pages apart, so it is never what is cut off.
-            val short = if (name == shelf.title) "${SHORT[shelf.kind]} ${shelf.number}" else name
-            head = if (font.width(name) <= room) name else font.plainSubstrByWidth(short, room)
+            val short = SHORT[shelf.kind].orEmpty()
+            val names = if (name != shelf.title) {
+                listOf(name)
+            } else {
+                listOf(name, "$short ${shelf.number}", "${short.take(1)}${shelf.number}")
+            }
+            head = names.firstOrNull { font.width(it) <= room } ?: font.plainSubstrByWidth(names.last(), room)
         }
 
         private fun backs(isTinted: Boolean) =

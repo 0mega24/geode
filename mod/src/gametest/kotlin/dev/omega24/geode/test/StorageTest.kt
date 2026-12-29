@@ -412,7 +412,7 @@ class StorageTest : FabricClientGameTest {
         const val ENDER_1 = "Ender Chest 1|Ender 1"
         const val ENDER_2 = "Ender Chest 2|Ender 2"
         const val PACK_1 = "Backpack 1|Pack 1"
-        val HEAD = Regex("""(Ender Chest|Ender|Backpack|Pack) \d+""")
+        val HEAD = Regex("""(Ender Chest |Ender |E|Backpack |Pack |P)\d+""")
     }
 
     /** As many slots as a real player has: some large ones, more small ones. */

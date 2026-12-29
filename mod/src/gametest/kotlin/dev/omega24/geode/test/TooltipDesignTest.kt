@@ -58,17 +58,16 @@ abstract class TooltipDesigns(private val design: String) : FabricClientGameTest
                 println("TIP $name ${at.sides?.first} ${at.top} ${at.sides?.last} ${at.bottom} ${at.most}")
             }
             open(6, 2576, 1440)
-            // Beside all slots: what Geode needs without a tooltip.
-            context.input.setCursorPos(5.0, 5.0)
-            speed(context, "TIP $design none", 5.0)
-            context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
-            for (key in items.keys) look("game-$key", key)
-            context.runOnClient<RuntimeException> {
-                Modules.set("tooltips", true)
-                Commands.run("tooltips design $design")
+            if (design == "table") {
+                context.runOnClient<RuntimeException> { Modules.set("tooltips", false) }
+                for (key in items.keys) look("game-$key", key)
+                context.runOnClient<RuntimeException> { Modules.set("tooltips", true) }
+                // Beside all slots: what Geode needs without a tooltip.
+                context.input.setCursorPos(5.0, 5.0)
+                speed(context, "TIP none", 5.0)
             }
+            context.runOnClient<RuntimeException> { Commands.run("tooltips design $design") }
             for (key in items.keys) look("$design-$key", key)
-            speed(context, "TIP $design button", 5.0)
             context.hover(slots.getValue("drill"))
             speed(context, "TIP $design drill", 5.0)
             context.input.holdAlt()

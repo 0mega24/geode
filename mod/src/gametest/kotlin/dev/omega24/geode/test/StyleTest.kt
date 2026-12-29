@@ -165,7 +165,7 @@ class StyleTest : FabricClientGameTest {
         context.waitTicks(2)
         val picture = ImageIO.read(context.takeScreenshot("jumps-frame-$scale").toFile())
         val (left, top) = corner(context)
-        val inside = (top + 22) * scale until (top + 14 + 7 + 71) * scale
+        val inside = (top + 22) * scale until (top + 92) * scale
 
         fun light(x: Int, y: Int) = Color(picture.getRGB((left + x) * scale + scale / 2, y)).run { red + green + blue }
         // The last column of the frame has the ground only.
@@ -181,10 +181,10 @@ class StyleTest : FabricClientGameTest {
             context.waitTicks(5)
         }
 
-        fun all(rows: Int, pitch: Int) = (0 until rows).map { row ->
+        fun all(rows: Int, pitch: Int, pad: Int = 0) = (0 until rows).map { row ->
             sent.clear()
             open()
-            press(context, 140, 14 + 7 + row * pitch + pitch / 2)
+            press(context, 140, 14 + 7 + pad + row * pitch + pitch / 2)
             sent.toList()
         }
         open()
@@ -194,7 +194,7 @@ class StyleTest : FabricClientGameTest {
             "in the frame of the jumps are $above pixels above and $below below at scale $scale"
         }
         val eight = listOf("stats", "pets", "wd", "equipment", "loadout", "loadout", "loadout", "storage")
-        val sentBy = all(8, 9)
+        val sentBy = all(8, 8, pad = 4)
         check(sentBy == eight.map(::listOf)) { "the jumps sent $sentBy" }
         context.runOnClient<RuntimeException> { Commands.run("menu jumps storage, Nothing, Stats, Pets") }
         val three = all(4, 18)

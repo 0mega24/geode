@@ -111,10 +111,10 @@ class Extras(style: Style) {
         .distinct()
 
     private fun links(style: Style): List<Link> {
-        val pitch = if (jumps.size > SETS) LOW else PITCH
+        val isSmall = jumps.size > SETS
         return jumps.mapIndexed { i, jump ->
-            val high = if (pitch == LOW) LOW else PITCH - 1
-            Link(jump.name, Icons.of(jump.picture), Bag.FREE, 7 + i * pitch, high = high) {
+            val y = if (isSmall) 7 + PAD + i * LOW else 7 + i * PITCH
+            Link(jump.name, Icons.of(jump.picture), Bag.FREE, y, high = if (isSmall) LOW else PITCH - 1) {
                 if (Chats.send(jump.command) && jump.tree != null) style.outfits.wanted = -jump.tree
             }
         }
@@ -152,7 +152,10 @@ class Extras(style: Style) {
 
         /** From one line at the right to the next. */
         private const val PITCH = 18
-        const val LOW = 9
+        const val LOW = 8
+
+        /** Above the first and below the last small line. Eight of them and this are as high as the player. */
+        const val PAD = 4
 
         // Each was seen to open its menu in a recording. The trees have no command of their own there.
         private val JUMPS = listOf(
@@ -410,9 +413,10 @@ class Bag(
     private fun Canvas.beside() {
         val isSmall = extras.beside.firstOrNull()?.high == Extras.LOW
         if (isSmall) {
+            val high = extras.beside.size * Extras.LOW + 2 * Extras.PAD
             at(FREE.toFloat(), 7f) {
-                if (isLight) fill(1, 1, FREE_WIDTH - 2, extras.beside.size * Extras.LOW - 2, Theme.panel or BLACK)
-                row(FREE_WIDTH, extras.beside.size * Extras.LOW, false)
+                if (isLight) fill(1, 1, FREE_WIDTH - 2, high - 2, Theme.panel or BLACK)
+                row(FREE_WIDTH, high, false)
             }
         }
         for (link in extras.beside) {
@@ -436,8 +440,8 @@ class Bag(
 
     private fun Canvas.low(link: Extras.Link, isOver: Boolean) {
         if (isOver) spot(1, 0, FREE_WIDTH - 2, link.high, Theme.selected)
-        at(3f, 0.5f, 0.5f) { link.picture.draw(graphics, link.stack, 0, 0) }
-        small(link.name, 14, 2, FREE_WIDTH - 16, if (isOver) Theme.text else Theme.quiet)
+        at(3f, 0f, 0.5f) { link.picture.draw(graphics, link.stack, 0, 0) }
+        small(link.name, 14, 1, FREE_WIDTH - 16, if (isOver) Theme.text else Theme.quiet)
     }
 
     private fun Canvas.strip() {

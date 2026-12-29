@@ -49,13 +49,23 @@ abstract class Module {
 
     abstract fun Scope.start()
 
+    private var group = ""
+
+    /** All settings after this stand under [title] in the settings. */
+    protected fun group(title: String) {
+        group = title
+    }
+
     protected fun <T : Any> Scope.setting(
         name: String,
         title: String,
         default: T,
         kind: Kind<T>,
         changed: (T) -> Unit = {},
-    ) = settings.add("$id.$name", title, default, kind, changed).also { onStop(it::forget) }
+    ) = settings.add("$id.$name", title, default, kind, changed).also {
+        it.group = group
+        onStop(it::forget)
+    }
 
     protected fun Scope.switch(name: String, title: String, default: Boolean = true, changed: (Boolean) -> Unit = {}) =
         setting(name, title, default, Kind.Switch, changed)

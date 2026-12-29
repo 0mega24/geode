@@ -5,6 +5,7 @@ import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.View
+import dev.omega24.geode.module.tooltips.Way
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,7 +35,7 @@ class TooltipCompactTest {
         val blocks = Reader.read(lines, enchants, own.keys - twice, isItem = true, isPet = false)
         assertEquals(
             listOf("Treecapitator", "Aqua Affinity I", "", "§7Sweep: +25.5", "", "Efficiency X"),
-            View.text(View.short(blocks, View.HIDDEN, enchants)),
+            View.text(View(Way(), enchants).short(blocks)),
         )
     }
 

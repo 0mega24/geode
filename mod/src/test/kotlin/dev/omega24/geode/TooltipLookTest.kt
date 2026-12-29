@@ -18,7 +18,6 @@ class TooltipLookTest {
     @Test
     fun `what was set before the designs stays set`() {
         assertEquals("""{"bars.x":1,"tooltips.size":"85%"}""", carry("""{"bars.x":1,"tooltips.size":85}"""))
-        assertEquals("""{"tooltips.hidden":""}""", carry("""{"tooltips.compact":false}"""))
         assertEquals("""{"tooltips.scroll":"off"}""", carry("""{"tooltips.scroll":false}"""))
         assertEquals("""{"tooltips.layout":"list"}""", carry("""{"tooltips.layout":"game"}"""))
         assertEquals(
@@ -28,6 +27,43 @@ class TooltipLookTest {
         // The second start finds nothing to do.
         for (done in listOf("""{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""", "{}")) {
             assertNull(carry(done), done)
+        }
+    }
+
+    @Test
+    fun `what waited for Alt has a setting for each section`() {
+        fun read(json: String) = carry(json)?.let { new ->
+            JsonParser
+                .parseString(new)
+                .asJsonObject
+                .entrySet()
+                .associate { it.key.removePrefix("tooltips.") to it.value.asString }
+        }
+        val all = "brackets, enchants, click, tier, help, limit, reforge, soulbound, rarity, date"
+        val always = listOf("click", "tier", "help", "limit", "reforge", "soulbound", "date").associateWith { "always" }
+        val long = always + mapOf("calm" to "false", "enchantTexts" to "true", "layout" to "list")
+        assertEquals(emptyMap(), read("""{"tooltips.hidden":"$all"}"""))
+        assertEquals(long, read("""{"tooltips.hidden":""}"""))
+        assertEquals(long, read("""{"tooltips.compact":false}"""))
+        assertEquals(mapOf("limit" to "always"), read("""{"tooltips.hidden":"${all.replace("limit, ", "")}"}"""))
+        assertEquals(
+            mapOf("enchantTexts" to "true"),
+            read("""{"tooltips.hidden":"${all.replace("enchants, ", "")}"}"""),
+        )
+        // Whoever turned the date off does not get it back.
+        assertEquals("never", read("""{"tooltips.hidden":"","tooltips.date":false}""")!!["date"])
+        assertEquals(emptyMap(), read("""{"tooltips.date":true}"""))
+        assertEquals(
+            mapOf("altItems" to "false", "partItems" to "false"),
+            read("""{"tooltips.items":false}"""),
+        )
+        assertEquals(
+            mapOf("missingEnchants" to "false", "missingBoosters" to "false"),
+            read("""{"tooltips.missing":false}"""),
+        )
+        // Nothing of it is there at the second start.
+        for (old in listOf("hidden\":\"", "compact\":\"false", "date\":\"false", "items\":\"false")) {
+            assertNull(carry(carry("""{"tooltips.$old"}""")!!), old)
         }
     }
 

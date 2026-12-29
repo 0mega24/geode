@@ -8,6 +8,7 @@ import com.mojang.serialization.JsonOps
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.game.Stat
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Boosters
 import dev.omega24.geode.module.tooltips.Choices
@@ -27,6 +28,7 @@ import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Thing
 import dev.omega24.geode.module.tooltips.View
+import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.Writer
 import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
@@ -42,6 +44,7 @@ import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
 import kotlin.io.path.outputStream
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -332,6 +335,14 @@ class TooltipRulesTest {
             seen.layout.rows.zipWithNext().firstNotNullOfOrNull { (one, next) ->
                 val right = (next.pieces.singleOrNull() as? Piece.Text)?.takeIf { it.isRight }
                 val left = (one.pieces.singleOrNull() as? Piece.Text)?.takeIf { !it.isRight }
+                // The number of a bar that is turned off.
+                if (next.text
+                        ?.string
+                        .orEmpty()
+                        .startsWith("  ")
+                ) {
+                    return@firstNotNullOfOrNull null
+                }
                 "'${next.text?.string}' would fit beside '${one.text?.string}'".takeIf {
                     right != null && left != null &&
                         left.x + left.width + 5 * seen.layout.unit + right.width <= seen.layout.inner
@@ -359,7 +370,7 @@ class TooltipRulesTest {
         },
         Rule("right-edge") { seen, _ ->
             val rights = seen.texts.filter { (it.piece as? Piece.Text)?.isRight == true }
-            val isPaired = seen.lines.any { it is Line.Numbers && !it.isWhole }
+            val isPaired = seen.lines.any { it is Line.Numbers && it.style != "list" }
             rights.firstOrNull { it.right != seen.layout.inner && !isPaired }?.let { "$it ends at ${it.right}" }
         },
         Rule("dots") { seen, _ ->
@@ -524,10 +535,15 @@ class TooltipRulesTest {
 
     private fun highest(screen: Screen) = (screen.height - STRIP - 8) * screen.scale * 75 / 100
 
-    private fun see(given: Given, view: String, screen: Screen, writer: Writer, catalog: Catalog?): Seen {
-        val geode = Look.DESIGNS.getValue("geode")
-        val look = if (view == "normal-list") Look("list", geode.rarity, geode.scroll, geode.sizes) else geode
-        val choices = Choices(look)
+    private fun see(
+        given: Given,
+        view: String,
+        screen: Screen,
+        writer: Writer,
+        choices: Choices = Choices(LOOK, if (view == "normal-list") LIST else Way()),
+        hasBars: Boolean = true,
+        columns: Int = 4,
+    ): Seen {
         val advice = if (view == "shift") writer.advice(given.item, choices) else emptyList()
         // The game itself says these of leather.
         val item = given.item.let {
@@ -541,7 +557,7 @@ class TooltipRulesTest {
         // Also where the data has no such item: with a picture there is more that can meet.
         fun thing(id: String?) = id?.let { Thing { null } }
         val frame = Frame(
-            look,
+            choices.look,
             screen.scale,
             emptyMap(),
             { thing(installed.part(it)) },
@@ -552,6 +568,8 @@ class TooltipRulesTest {
             hasDots = true,
             line = Look.LINE.first(),
             shines = true,
+            hasBars = hasBars,
+            columns = columns,
             screen.least * screen.scale,
             minOf(screen.most, screen.width - 24) * screen.scale,
             highest(screen),
@@ -567,15 +585,15 @@ class TooltipRulesTest {
         val hard: Map<String, Pair<Int, String>>,
     )
 
-    private fun look(given: Given, writer: Writer, catalog: Catalog?): Found {
+    private fun look(given: Given, writer: Writer): Found {
         val own = rules.filter { it.on(given.item) }
-        val hasAdvice = writer.advice(given.item, Choices(Look.DESIGNS.getValue("geode"))).isNotEmpty()
+        val hasAdvice = writer.advice(given.item, Choices(LOOK)).isNotEmpty()
         val cards = linkedMapOf<String, Int>()
         val wrong = linkedMapOf<String, String>()
         val hard = linkedMapOf<String, Pair<Int, String>>()
         for ((i, screen) in SCREENS.withIndex()) {
             for (view in VIEWS.filter { it != "shift" || hasAdvice }) {
-                val seen = see(given, view, screen, writer, catalog)
+                val seen = see(given, view, screen, writer)
                 cards["${given.item.lines.hashCode()} $view $i"] = print(seen)
                 for (rule in own.filter { it.id !in wrong }) {
                     rule.check(seen, screen)?.let { wrong[rule.id] = "$view at scale ${screen.scale}: $it" }
@@ -598,7 +616,7 @@ class TooltipRulesTest {
 
     private fun check(items: List<Given>, catalog: Catalog?, what: String): Map<String, List<Pair<Int, String>>> {
         val writer = Writer(enchants) { catalog }
-        val all = all(items) { look(it, writer, catalog) }
+        val all = all(items) { look(it, writer) }
         for (rule in rules) {
             val own = all.filter { rule.on(it.given.item) }
             rule.items = own.size
@@ -686,10 +704,136 @@ class TooltipRulesTest {
         assertEquals(emptyMap(), rules.filter { it.broken.isNotEmpty() }.associate { it.id to it.broken })
     }
 
+    /** One of many ways to set the options; a [seed] always has the same. */
+    private class Options(seed: Int) {
+        private val random = Random(seed)
+
+        private fun flip() = random.nextBoolean()
+
+        private fun way(usual: Way) = usual
+            .copy(
+                order = if (random.nextInt(4) == 0) Area.ORDER else Area.ORDER.shuffled(random),
+                away = (Area.entries - Area.ADVICE).filter { random.nextInt(4) == 0 }.toSet(),
+                stats = Look.STATS.random(random),
+                hasStars = flip(),
+                hasItems = flip(),
+                hasLocked = flip(),
+                hasOpen = flip(),
+                hasNumbers = flip(),
+                hasTexts = flip(),
+                hasAbilities = flip(),
+                hasBonuses = flip(),
+                isCostRight = flip(),
+                hasClicks = flip(),
+                hasParts = flip(),
+                hasGives = flip(),
+                isCalm = flip(),
+            ).let { it.copy(hasBrackets = it.stats == "list" && flip()) }
+
+        val choices = Choices(LOOK, way(Way()), way(Way.ALT))
+        val hasBars = flip()
+        val columns = random.nextInt(1, 7)
+        val screen = SCREENS.random(random)
+        val views = listOf(if (flip()) "normal" else "shift", "alt")
+    }
+
+    private fun options(items: List<Given>, catalog: Catalog?) {
+        val writer = Writer(enchants) { catalog }
+        val always = rules.filter { it.id in ALWAYS }
+        val broken = (1..SETS).flatMap { seed ->
+            val options = Options(seed)
+            val screen = options.screen
+            all(items) { given ->
+                options.views.firstNotNullOfOrNull { view ->
+                    val seen = see(given, view, screen, writer, options.choices, options.hasBars, options.columns)
+                    val wrong = always.firstNotNullOfOrNull { rule ->
+                        rule.check(seen, screen)?.let { "${rule.id}: $it" }
+                    } ?: if (view == "alt") lost(seen, options.choices.whole)?.let { "lost: $it" } else null
+                    wrong?.let { "set $seed, ${given.key}, $view: $it" }
+                }
+            }.filterNotNull()
+        }
+        println("OPTIONS $SETS sets, ${items.size} items, ${2 * SETS * items.size} cards, ${broken.size} broken")
+        broken
+            .groupBy { it.substringAfter(", ").substringAfter(": ").substringBefore(':') }
+            .forEach { (rule, all) -> println("OPTIONS $rule ${all.size}: ${all.take(6).map { it.take(300) }}") }
+        assertEquals(0, broken.size)
+    }
+
+    /** A line of the game that is gone with Alt, though nobody turned it off. */
+    private fun lost(seen: Seen, way: Way): String? {
+        val all = squeeze(View.text(seen.lines).joinToString(""))
+        val item = seen.item
+        val blocks = Reader.read(item.lines, enchants, emptySet(), item.id.isNotEmpty(), item.id == "PET")
+        var above: Area? = null
+        for (block in blocks) {
+            val area = Area.of(block.section)
+            // A small line goes with the counter above it, and a cost with its ability.
+            val areas = setOf(area, above.takeIf { it == Area.COUNTERS && !block.isApart })
+            val isNoPart = area == Area.PARTS && isNoPart(Reader.plain(block.lines[0]))
+            for ((i, line) in block.lines.withIndex()) {
+                if (isNoPart && i > 0 && Area.HELP in way.away) continue
+                if ((areas + Area.ABILITIES.takeIf { View.isCost(line) }).any { it in way.away }) continue
+                squeeze(shown(line, i, area, way) ?: continue).let { if (it !in all) return "$area: $line" }
+            }
+            above = area
+        }
+        return null
+    }
+
+    /** What the options leave of a [line]; null for nothing. */
+    private fun shown(line: String, i: Int, area: Area?, way: Way): String? {
+        val text = Reader.plain(line)
+        return when (area) {
+            null -> {
+                if (way.hasStars) text else text.replace(STARS, "")
+            }
+
+            Area.STATS -> {
+                if (way.hasBrackets) text else text.substringBefore(" (")
+            }
+
+            Area.GEMS, Area.BOOSTERS -> {
+                text.takeIf { way.hasLocked || "§8[" !in line }
+            }
+
+            Area.ENCHANTS -> {
+                if (way.hasTexts) {
+                    text
+                } else {
+                    enchants.names(line, isFirst = true)?.let {
+                        Reader.plain(it[0])
+                    }
+                }
+            }
+
+            Area.ABILITIES -> {
+                text.takeIf { i > 0 || way.hasClicks }
+            }
+
+            Area.PARTS -> {
+                text.replace(MISSING, "$1 not installed")
+            }
+
+            else -> {
+                text
+            }
+        }
+    }
+
     @Test
-    fun `every rule holds for all items`() {
-        val recordings = System.getenv("GEODE_RECORDINGS") ?: return
-        val catalog = Catalog.read(Path.of(System.getenv("GEODE_NEU") ?: return))
+    fun `no options lose a line or put one where another is`() = options(fixture(), null)
+
+    @Test
+    fun `no options do that with any item`() {
+        val (seen, public, catalog) = everything() ?: return
+        options(seen + public, catalog)
+    }
+
+    /** All that you ever saw, and all that the item data has; null when nobody said where they are. */
+    private fun everything(): Triple<List<Given>, List<Given>, Catalog>? {
+        val recordings = System.getenv("GEODE_RECORDINGS") ?: return null
+        val catalog = Catalog.read(Path.of(System.getenv("GEODE_NEU") ?: return null))
         enchants.learn(catalog.items.values)
         val seen = LinkedHashMap<List<String>, Given>()
         for (file in File(recordings).listFiles { it -> it.extension == "jsonl" }!!) {
@@ -714,8 +858,14 @@ class TooltipRulesTest {
                 item(it.name, it.lore, JsonObject().apply { addProperty("id", if (it.isPet) "PET" else it.id) }),
             )
         }
+        return Triple(seen.values.toList(), public, catalog)
+    }
+
+    @Test
+    fun `every rule holds for all items`() {
+        val (seen, public, catalog) = everything() ?: return
         val start = System.nanoTime()
-        val hardest = check(seen.values + public, catalog, "all")
+        val hardest = check(seen + public, catalog, "all")
         println(
             "RULE all took ${(System.nanoTime() - start) / 1_000_000} ms: ${seen.size} recorded, ${public.size} of the item data",
         )
@@ -761,6 +911,31 @@ class TooltipRulesTest {
 
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
         val VIEWS = listOf("normal", "normal-list", "alt", "shift", "dyed")
+        val LOOK = Look.DESIGNS.getValue("geode")
+        val LIST = Way(stats = "list", hasBrackets = true)
+
+        /** So many sets of options, and the rules that hold with each of them. */
+        const val SETS = 30
+        val ALWAYS = setOf(
+            "width",
+            "height",
+            "inside",
+            "apart",
+            "name-size",
+            "name-rows",
+            "stars",
+            "line",
+            "spacing",
+            "centred",
+            "look",
+            "beside",
+            "right-edge",
+            "dots",
+            "alone",
+            "once",
+            "readable",
+            "no-hints",
+        )
         const val STRIP = 18
         const val THREADS = 6
         const val NEAR = 14
@@ -775,6 +950,7 @@ class TooltipRulesTest {
                 """(?:from|in|by|during|at) (?:(?:the|an?) )?\W*(\w)""" +
                 """|\b[A-Z][a-z]+ (20[12]\d)(?=[.!]|$)""",
         )
+        val MISSING = Regex("""^(?:\W )?(.+?)(?: NONE|: Not Installed)$""")
         val PART = Regex(
             """Held Item: .+|(?:\W )?(?!Grants |Put )(?:.+ )?(?:Tank|Engine|Module|Hook|Line|Sinker)""" +
                 """(?:: Not Installed| NONE)?""",

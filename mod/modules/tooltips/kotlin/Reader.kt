@@ -6,14 +6,14 @@ import dev.omega24.geode.game.Stat
 
 /**
  * What a part of a tooltip is about, in the order of all tooltips. A feature gives lines to one of them and never
- * draws. [word] hides it until you ask for the whole item.
+ * draws. See [Area] for what you can do with them.
  */
-enum class Section(val word: String = "") {
+enum class Section {
     NAME,
 
     /** What you should know before all else. */
     NOTE,
-    TIER("tier"),
+    TIER,
 
     /** The name of its skin or its dye. */
     LOOK,
@@ -30,7 +30,7 @@ enum class Section(val word: String = "") {
 
     /** What is installed: drill parts, parts of a rod, the item of a pet. */
     PART,
-    HELP("help"),
+    HELP,
 
     /** Numbers that count up or down, such as fuel. */
     METER,
@@ -46,7 +46,7 @@ enum class Section(val word: String = "") {
     ACTION,
 
     /** A rule of the game that you know after the first time. */
-    LIMIT("limit"),
+    LIMIT,
 
     /** What nobody knows; it stays as it is. */
     OTHER,
@@ -59,10 +59,10 @@ enum class Section(val word: String = "") {
 
     /** What you could do with it. */
     ADVICE,
-    REFORGE("reforge"),
-    SOULBOUND("soulbound"),
-    RARITY("rarity"),
-    DATE("date"),
+    REFORGE,
+    SOULBOUND,
+    RARITY,
+    DATE,
 }
 
 /** [lines] are those of Hypixel, with their colours. [isApart] when an empty line stood before them. */

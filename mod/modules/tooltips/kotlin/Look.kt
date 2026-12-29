@@ -18,6 +18,10 @@ class Look(
         /** The size of the enchants follows from how many there are. */
         const val AUTO = 0
         const val SOFT_BAR = "soft bar"
+        const val NAMED = "with names"
+        const val NUMBERS = "numbers"
+        const val RIGHT = "right"
+        val BRACKETS = listOf(NAMED, When.ALT.title, When.NEVER.title)
         val STATS = listOf("columns", "icons", "large", "list")
         val RARITY = listOf("border", "gradient", "bar", "off")
         val LINE = listOf("dots", "tapered", "bar", "off")
@@ -34,23 +38,50 @@ class Look(
         )
 
         /**
-         * What you had set before the designs, in the settings of today; null when nothing of it is there. The parts of
-         * `compact` are now a list.
+         * What you had set before, in the settings of today; null when nothing of it is there. First came one switch
+         * for the short card, then one list of words for all that waits for Alt; now each section has a setting.
          */
         fun carry(all: JsonObject): JsonObject? {
             val new = all.deepCopy()
+
+            fun put(name: String, value: String) = new.add("tooltips.$name", JsonPrimitive(value))
+
+            fun take(name: String) = new.remove("tooltips.$name")?.asString
             val size = new["tooltips.size"]?.asString
-            if (size != null && !size.endsWith("%") && size != DESIGN) new.add("tooltips.size", JsonPrimitive("$size%"))
-            if (new["tooltips.layout"]?.asString == "game") new.add("tooltips.layout", JsonPrimitive("list"))
-            if (new.remove("tooltips.compact")?.asString == "false") new.add("tooltips.hidden", JsonPrimitive(""))
+            if (size != null && !size.endsWith("%") && size != DESIGN) put("size", "$size%")
+            if (new["tooltips.layout"]?.asString == "game") put("layout", "list")
             when (new["tooltips.scroll"]?.asString) {
                 "true" -> new.remove("tooltips.scroll")
-                "false" -> new.add("tooltips.scroll", JsonPrimitive("off"))
+                "false" -> put("scroll", "off")
             }
             for ((old, name) in listOf("menu.shift" to "tooltips.wornSet", "menu.where" to "tooltips.where")) {
                 new.remove(old)?.let { new.add(name, it) }
             }
-            return new.takeIf { it != all }
+            // A switch became two.
+            for ((old, names) in SPLIT) {
+                if (take(old) == "false") names.forEach { new.add("tooltips.$it", JsonPrimitive(false)) }
+            }
+            when (new["tooltips.date"]?.asString) {
+                "true" -> new.remove("tooltips.date")
+                "false" -> put("date", When.NEVER.title)
+            }
+            val isLong = take("compact") == "false"
+            val hidden = take("hidden") ?: "".takeIf { isLong } ?: return new.takeIf { it != all }
+            val words = hidden.split(',').map(String::trim)
+            for (word in WAITED.filter { it !in words && !new.has("tooltips.$it") }) put(word, When.ALWAYS.title)
+            if ("rarity" !in words) new.add("tooltips.calm", JsonPrimitive(false))
+            if ("enchants" !in words) new.add("tooltips.enchantTexts", JsonPrimitive(true))
+            // They always had the names beside them.
+            if ("brackets" !in words) put("layout", "list")
+            return new
         }
+
+        private val SPLIT = mapOf(
+            "items" to listOf("altItems", "partItems"),
+            "missing" to listOf("missingEnchants", "missingBoosters"),
+        )
+
+        /** The words of that list that are settings today. */
+        private val WAITED = listOf("tier", "help", "limit", "reforge", "soulbound", "date", "click")
     }
 }

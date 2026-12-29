@@ -5,13 +5,18 @@ import net.minecraft.core.Direction
 import net.minecraft.gizmos.Gizmo
 import net.minecraft.gizmos.GizmoPrimitives
 import net.minecraft.util.ARGB
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.phys.shapes.VoxelShape
 
 /**
  * The outside of a group of blocks as one body: one skin without seams, and a line only where the body has an edge.
  * It is made once for each group and is then the same few corners in every frame.
  */
-class Area private constructor(private val skin: Array<Vec3>, private val edges: Array<Vec3>) {
+class Area private constructor(val skin: Array<Vec3>, private val edges: Array<Vec3>) {
     val isEmpty get() = skin.isEmpty()
 
     /** How many flat pieces and how many lines it has. */
@@ -38,6 +43,12 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
 
         val NONE = Area(emptyArray(), emptyArray())
 
+        /** As they stand in the world: each in its own shape, and without the sides that no one can see. */
+        fun of(level: BlockGetter, blocks: Collection<BlockPos>, onlyRim: Boolean = false) =
+            of(blocks, onlyRim, { level.getBlockState(it).getShape(level, it) }) { pos, side ->
+                !level.getBlockState(pos.relative(side)).canOcclude()
+            }
+
         /**
          * Sides where [isOpen] is false lie against another block and are left out. With [onlyRim] the steps inside a
          * rough wall get no lines, only the way around all of it.
@@ -45,10 +56,13 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
         fun of(
             blocks: Collection<BlockPos>,
             onlyRim: Boolean = false,
+            shape: (BlockPos) -> VoxelShape = { Shapes.block() },
             isOpen: (BlockPos, Direction) -> Boolean = { _, _ -> true },
         ): Area {
             if (blocks.isEmpty()) return NONE
-            val all = blocks.toHashSet()
+            val group = blocks.toHashSet()
+            val shapes = group.associateWith(shape)
+            val all = group.filterTo(HashSet()) { Block.isShapeFullBlock(shapes.getValue(it)) }
 
             fun shows(pos: BlockPos, side: Direction) = pos in all && pos.relative(side) !in all && isOpen(pos, side)
             val skin = ArrayList<Vec3>()
@@ -74,7 +88,81 @@ class Area private constructor(private val skin: Array<Vec3>, private val edges:
                     }
                 }
             }
-            return Area(skin.toTypedArray(), runs.flatMap { (run, starts) -> run.lines(starts) }.toTypedArray())
+            val edges = runs.flatMapTo(ArrayList()) { (run, starts) -> run.lines(starts) }
+            for (pos in group - all) {
+                val corner = Vec3.atLowerCornerOf(pos)
+                val joined = Direction.entries.filterTo(HashSet()) { pos.relative(it) in group }
+                val open = Direction.entries.filterTo(HashSet()) { it !in joined && isOpen(pos, it) }
+                piece(shapes.getValue(pos), skin, edges, corner, open, joined)
+            }
+            return Area(skin.toTypedArray(), edges.toTypedArray())
+        }
+
+        /** The outside of one block that is not full. Of its six sides, some are [open] and some [joined] to the group. */
+        private fun piece(
+            shape: VoxelShape,
+            skin: MutableList<Vec3>,
+            edges: MutableList<Vec3>,
+            corner: Vec3,
+            open: Set<Direction>,
+            joined: Set<Direction>,
+        ) {
+            if (shape.isEmpty) return
+            val boxes = shape.toAabbs()
+            // Its boxes cut the block into cells; a cell shows a side where the next one is empty.
+            val cuts = Direction.Axis.entries.associateWith { axis ->
+                boxes.flatMap { listOf(it.min(axis), it.max(axis)) }.distinct().sorted()
+            }
+
+            fun isIn(at: Vec3) = boxes.any { it.contains(at) }
+
+            /** The side of the whole block that this plane lies on. */
+            fun border(axis: Direction.Axis, at: Double) = when (at) {
+                0.0 -> Direction.get(Direction.AxisDirection.NEGATIVE, axis)
+                1.0 -> Direction.get(Direction.AxisDirection.POSITIVE, axis)
+                else -> null
+            }
+            for (side in Direction.entries) {
+                val (u, v) = Direction.Axis.entries.filter { it != side.axis }
+                val isUp = side.axisDirection == Direction.AxisDirection.POSITIVE
+                for ((low, high) in cuts.getValue(side.axis).zipWithNext()) {
+                    val plane = if (isUp) high else low
+                    if (border(side.axis, plane).let { it != null && it !in open }) continue
+                    for ((u0, u1) in cuts.getValue(u).zipWithNext()) {
+                        for ((v0, v1) in cuts.getValue(v).zipWithNext()) {
+                            val middle = Vec3.ZERO.with(u, (u0 + u1) / 2).with(v, (v0 + v1) / 2)
+                            if (!isIn(middle.with(side.axis, (low + high) / 2))) continue
+                            if (isIn(middle.with(side.axis, plane + if (isUp) OUT else -OUT))) continue
+                            val far = plane + if (isUp) OUT else -OUT
+                            for ((a, b) in CORNERS) {
+                                skin += corner.add(
+                                    Vec3.ZERO
+                                        .with(side.axis, far)
+                                        .with(u, if (a == 0) u0 else u1)
+                                        .with(v, if (b == 0) v0 else v1),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val bounds = shape.bounds()
+            shape.forAllEdges { x0, y0, z0, x1, y1, z1 ->
+                val ends = listOf(Vec3(x0, y0, z0), Vec3(x1, y1, z1))
+                // Where the next block of the group goes on there is no edge.
+                val isSeam = Direction.Axis.entries.any { axis ->
+                    ends[0].get(axis) == ends[1].get(axis) && border(axis, ends[0].get(axis)) in joined
+                }
+                if (!isSeam) ends.mapTo(edges) { corner.add(it.outside(bounds)) }
+            }
+        }
+
+        private fun Vec3.outside(bounds: AABB) = Direction.Axis.entries.fold(this) { at, axis ->
+            when (at.get(axis)) {
+                bounds.min(axis) -> at.with(axis, at.get(axis) - OUT)
+                bounds.max(axis) -> at.with(axis, at.get(axis) + OUT)
+                else -> at
+            }
         }
 
         private fun goesUp(

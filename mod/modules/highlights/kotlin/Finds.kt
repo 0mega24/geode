@@ -10,6 +10,7 @@ import net.minecraft.core.SectionPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
+import net.minecraft.tags.BlockTags
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
@@ -21,14 +22,14 @@ import net.minecraft.world.phys.Vec3
 
 /** Blocks worth a line around them, near you and in plain sight: one side touches air and nothing is in between. */
 class Finds {
-    enum class What { TITANIUM, MUSHROOM, TREASURE }
+    enum class What { TITANIUM, MUSHROOM, TREASURE, CARPET }
 
     private val sparks = HashMap<BlockPos, Long>()
 
     var seen = emptyMap<BlockPos, What>()
         private set
 
-    /** Those of full blocks, joined where they touch. */
+    /** All of one kind, joined where they touch. */
     var areas = emptyMap<What, Area>()
         private set
 
@@ -62,6 +63,12 @@ class Finds {
                 if (block === Blocks.RED_MUSHROOM || block === Blocks.BROWN_MUSHROOM) found[pos] = What.MUSHROOM
             }
         }
+        // Hypixel hides them in the veins. Those in houses lie on no mithril, so nothing else tells them apart.
+        if (wants(What.CARPET) && island == "Dwarven Mines") {
+            near(level, player.blockPosition()) { it.`is`(BlockTags.WOOL_CARPETS) }
+                .filter { at -> AROUND.any { level.getBlockState(at.offset(it)).block in MITHRIL } }
+                .forEach { found[it] = What.CARPET }
+        }
         // After FrozenTreasuresHighlighter of NotEnoughUpdates (LGPL-3.0): a stand in the ice wears the treasure.
         if (wants(What.TREASURE) && Boards.place.area == "Glacial Cave") {
             for (stand in level.entitiesForRendering()) {
@@ -73,15 +80,16 @@ class Finds {
         val new = found.entries
             .filter { it.key.distSqr(player.blockPosition()) < FAR * FAR }
             .sortedBy { it.key.distSqr(player.blockPosition()) }
-            .take(MOST)
+            // For each kind, so that many carpets hide no titanium.
+            .groupBy { it.value }
+            .values
+            .flatMap { it.take(MOST) }
             .filter { isSeen(level, player, it.key) }
             .associate { it.key to it.value }
         if (new == seen) return
         seen = new
-        areas = (new.values.toSet() - What.MUSHROOM).associateWith { what ->
-            Area.of(new.filterValues { it == what }.keys) { pos, side ->
-                !level.getBlockState(pos.relative(side)).canOcclude()
-            }
+        areas = new.values.toSet().associateWith { what ->
+            Area.of(level, new.filterValues { it == what }.keys)
         }
     }
 
@@ -119,6 +127,19 @@ class Finds {
         private const val FAR = 20
         private const val MOST = 60
         private const val GLOWS = 5000
+        private val AROUND = BlockPos.betweenClosed(-1, -1, -1, 1, 1, 1).map { it.immutable() }
+
+        /** By name, because nothing about these blocks says mithril; from PickobulusHelper of Skyblocker (LGPL-3.0). */
+        private val MITHRIL by lazy {
+            setOf(
+                Blocks.PRISMARINE,
+                Blocks.PRISMARINE_BRICKS,
+                Blocks.DARK_PRISMARINE,
+                Blocks.WOOL.lightBlue(),
+                Blocks.WOOL.gray(),
+                Blocks.DYED_TERRACOTTA.cyan(),
+            )
+        }
 
         /** Whether you see one of its sides from where you stand. */
         fun isSeen(level: ClientLevel, player: Player, pos: BlockPos): Boolean {

@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
+import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
@@ -15,10 +16,12 @@ import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.animal.golem.IronGolem
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.phys.Vec3
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
@@ -41,15 +44,15 @@ class Main : Module() {
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
         val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
+        val carpets by switch("carpets", "Carpets that do not break beside mithril")
         val finds = Finds()
 
-        fun color(what: Finds.What) = color(
-            when (what) {
-                Finds.What.TITANIUM -> titanium
-                Finds.What.MUSHROOM -> mushrooms
-                Finds.What.TREASURE -> treasures
-            },
-        )
+        fun color(what: Finds.What) = when (what) {
+            Finds.What.TITANIUM -> color(titanium)
+            Finds.What.MUSHROOM -> color(mushrooms)
+            Finds.What.TREASURE -> color(treasures)
+            Finds.What.CARPET -> Theme.quiet.takeIf { carpets }
+        }
         Incoming.packet.listen(finds::hear)
         Incoming.world.listen { finds.clear() }
         command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
@@ -58,16 +61,13 @@ class Main : Module() {
         scenery {
             for ((what, area) in finds.areas) {
                 val color = color(what)?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: continue
-                area(area, color, 2f, FILL)
-            }
-            val color = color(Finds.What.MUSHROOM)?.let { if (it == RAINBOW) Theme.rainbow() else it }
-            if (color != null) {
-                // Not a full block, so it keeps its own shape.
-                for ((pos, what) in finds.seen) {
-                    if (what != Finds.What.MUSHROOM) continue
-                    val shape = level.getBlockState(pos).getShape(level, pos)
-                    if (!shape.isEmpty) box(shape.bounds().move(pos).inflate(0.003), color, 2f, FILL)
+                if (what != Finds.What.CARPET) {
+                    area(area, color, 2f, FILL)
+                    continue
                 }
+                // Grey over the colour of the ore, and crossed out.
+                area(area, color, 0f, WASHED)
+                for (pos in finds.seen.filterValues { it == what }.keys) cross(pos, color)
             }
         }
         var own = emptyMap<String, Int>()
@@ -107,6 +107,13 @@ class Main : Module() {
         look(Bodies::color) { if (body == "own") 0 else now(it) }
     }
 
+    private fun Brush.cross(carpet: BlockPos, color: Int) {
+        val corner = Vec3.atLowerCornerOf(carpet).add(0.0, CARPET, 0.0)
+        for ((from, to) in listOf(EDGE to 1 - EDGE, 1 - EDGE to EDGE)) {
+            line(corner.add(from, 0.0, EDGE), corner.add(to, 0.0, 1 - EDGE), color, 2f)
+        }
+    }
+
     /** Every iron golem there is one, also before its name arrives. */
     private fun golems() = Minecraft
         .getInstance()
@@ -132,6 +139,11 @@ class Main : Module() {
         /** Ticks from one look for blocks to the next. */
         const val EVERY = 10
         const val FILL = 0.15f
+
+        /** How grey a carpet gets, how high its top is, and how far the cross stays from its edge. */
+        const val WASHED = 0.55f
+        const val CARPET = 0.07
+        const val EDGE = 0.15
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
 
         /** How much of the light and shade of the mob stays. */

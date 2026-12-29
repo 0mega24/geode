@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.TripWireHookBlock
 import net.minecraft.world.level.block.WallSkullBlock
 import net.minecraft.world.level.block.piston.PistonHeadBlock
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -37,12 +36,7 @@ import kotlin.math.sign
  * blocks that it goes through are from Etherwarp of Odin (BSD-3-Clause). It only shows; it never aims or clicks.
  */
 object Etherwarp {
-    class Target(val at: BlockPos, val works: Boolean) {
-        fun box(level: BlockGetter): AABB {
-            val shape = level.getBlockState(at).getShape(level, at)
-            return (if (shape.isEmpty) AABB(at) else shape.bounds().move(at)).inflate(0.003)
-        }
-    }
+    class Target(val at: BlockPos, val works: Boolean)
 
     private const val REACH = 57
     private const val SNEAKING_EYES = 1.27

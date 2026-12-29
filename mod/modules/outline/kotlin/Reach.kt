@@ -115,7 +115,9 @@ object Reach {
             breaks(state) && Direction.entries.any { level.getBlockState(pos.relative(it)).isAir }
         }
 
-    private fun breaks(state: BlockState) = !state.isAir && state.block !== Blocks.BEDROCK && state.fluidState.isEmpty
+    /** Hypixel puts carpets into the veins, and none of them breaks; after CarpetHighlighter of Skyblocker (LGPL-3.0). */
+    private fun breaks(state: BlockState) = !state.isAir && state.block !== Blocks.BEDROCK &&
+        state.fluidState.isEmpty && !state.`is`(BlockTags.WOOL_CARPETS)
 
     private fun flood(
         start: BlockPos,

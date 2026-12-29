@@ -13,6 +13,8 @@ import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
@@ -48,13 +50,14 @@ class Main : Module() {
             if (new == reached || level == null) return@listen
             reached = new
             refresh()
-            area = Area.of(new, onlyRim = true) { pos, side -> !level.getBlockState(pos.relative(side)).canOcclude() }
+            area = Area.of(level, new, onlyRim = true)
         }
         command("reach", "how many blocks the tool takes now") { "${reached.size}" }
         refresh = { set(color, width) }
         refresh()
         Theme.changed.listen { refresh() }
         onStop { Look.outline = null }
+        val pointed = OneBlock()
 
         scenery {
             val player = game.player ?: return@scenery
@@ -62,21 +65,33 @@ class Main : Module() {
             area(area, inTool, 2.5f, TOOL_FILL)
             val target = if (etherwarp) Etherwarp.target(player, level) else null
             if (target != null) {
-                box(target.box(level), if (target.works) Theme.green else Theme.red)
+                area(pointed.area(level, target.at), if (target.works) Theme.green else Theme.red, fill = 0.25f)
                 return@scenery
             }
             val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return@scenery
             if (fill == 0 || reached.isNotEmpty() || hit.type == HitResult.Type.MISS) return@scenery
-            val shape = level.getBlockState(hit.blockPos).getShape(level, hit.blockPos)
-            // A bit larger, or the colour and the block would fight for the same place.
-            if (!shape.isEmpty) {
-                val inside = Theme.named(color) ?: Theme.pink
-                box(shape.bounds().move(hit.blockPos).inflate(0.003), inside, 0f, fill / 100f)
-            }
+            area(pointed.area(level, hit.blockPos), Theme.named(color) ?: Theme.pink, 0f, fill / 100f)
         }
     }
 
     private companion object {
         const val TOOL_FILL = 0.15f
+    }
+}
+
+/** The outside of the block that you look at, made again only when that is another one. */
+private class OneBlock {
+    private var at: BlockPos? = null
+    private var state: BlockState? = null
+    private var area = Area.NONE
+
+    fun area(level: BlockGetter, pos: BlockPos): Area {
+        val now = level.getBlockState(pos)
+        if (pos != at || now !== state) {
+            at = pos
+            state = now
+            area = Area.of(listOf(pos), shape = { now.getShape(level, it) })
+        }
+        return area
     }
 }

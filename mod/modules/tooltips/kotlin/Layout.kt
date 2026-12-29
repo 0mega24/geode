@@ -247,14 +247,13 @@ class Layout(
     private fun isAlone(rows: List<FormattedText>) =
         rows.size > 1 && ' ' !in rows.last().string.trim() && ' ' in rows[rows.size - 2].string.trim()
 
-    /** In rows; when the last one would be a word alone, all of them are a little shorter. */
-    private fun wrap(ink: Ink, room: Int): List<Ink> {
+    /** In rows. For the last one not to be a word alone they are a little shorter, and there can be [more] of them. */
+    private fun wrap(ink: Ink, room: Int, more: Int = 1): List<Ink> {
         if (width(ink.text) <= room) return listOf(ink)
         val rows = measure.splitLines(ink.text, room, Style.EMPTY)
         if (!isAlone(rows)) return ink.rows(measure, room)
-        // One row more is still better than a word alone.
         val better = (room - 2 downTo room / 2 step 2).firstOrNull { width ->
-            measure.splitLines(ink.text, width, Style.EMPTY).let { it.size <= rows.size + 1 && !isAlone(it) }
+            measure.splitLines(ink.text, width, Style.EMPTY).let { it.size <= rows.size + more && !isAlone(it) }
         }
         return ink.rows(measure, better ?: room)
     }
@@ -347,19 +346,18 @@ class Layout(
         val largest = dots.getValue(Size.NAME)
         val size =
             (largest downTo minOf(unit, largest)).firstOrNull { width(name.text) * it <= room } ?: minOf(unit, largest)
-        val texts = wrap(name, room / size).map { it to size } +
-            (if (line.stars.isEmpty()) emptyList() else wrap(ink(line.stars), room / size).map { it to size }) +
-            line.notes.flatMap { note -> wrap(ink(note), room / small).map { it to small } }
-        val high = texts.sumOf { (_, size) -> LINE * size } - size
+        val large = wrap(name, room / size, more = 0) +
+            if (line.stars.isEmpty()) emptyList() else wrap(ink(line.stars), room / size)
+        val texts = large.map { text(it, start, 0, size, Size.NAME) } +
+            line.notes.flatMap { wrap(ink(it), room / small) }.map { text(it, start, 0, small, Size.TEXT) }
+        val high = texts.sumOf { LINE * it.size } - size
         if (frame.item != null) placed += Row(0, null, listOf(Piece.Picture(frame.item, 0, 0, side)))
         val above = maxOf(0, side - high) / 2
         if (above > 0) placed += Row(above, null, emptyList())
-        for ((ink, of) in texts) {
-            placed +=
-                Row(LINE * of, ink.text, listOf(text(ink, start, 0, of, if (of == size) Size.NAME else Size.TEXT)))
-        }
+        for (text in texts) placed += Row(LINE * text.size, text.ink.text, listOf(text))
         val below = side - above - high - size
-        placed += Row(maxOf(below, 0) + if (side == 0) 0 else unit, null, emptyList())
+        // Below the picture there is room by itself, below a text that is higher there is not.
+        if (side > 0) placed += Row(maxOf(below + unit, 2 * unit), null, emptyList())
     }
 
     private fun words(line: Line.Words, indent: Int) {
@@ -378,7 +376,10 @@ class Layout(
         val low = LOW * (size - small)
         val right = line.right.takeIf { it.isNotEmpty() }?.let { ends(ink(it), inner, low, small, Size.TEXT) }
         // What does not fit beside the first words stands below them, still at the right edge.
-        val isBeside = right != null && right.width <= inner / 2
+        val isBeside = right != null && (
+            right.width <= inner / 2 ||
+                indent + width(whole.text) * size + LEAST_GAP * unit + right.width <= inner
+        )
         val room = inner - indent - if (isBeside) right.width + LEAST_GAP * unit else 0
         wrap(whole, room / size).forEachIndexed { i, ink ->
             val start = text(ink, indent, 0, size, line.size)

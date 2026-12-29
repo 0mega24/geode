@@ -11,6 +11,7 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.tooltips.Choices
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Frame
+import dev.omega24.geode.module.tooltips.Ink
 import dev.omega24.geode.module.tooltips.Installed
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Layout
@@ -27,6 +28,7 @@ import dev.omega24.geode.module.tooltips.Writer
 import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
@@ -128,6 +130,51 @@ class TooltipRulesTest {
             val isMixed = names.any { STARS.containsMatchIn(it.ink.text.string) && it !in stars }
             "the stars are not alone or not as large".takeIf { isMixed || stars.any { it.size != names[0].size } }
         },
+        Rule("name-rows") { seen, _ ->
+            val names = seen.texts
+                .map { it.piece }
+                .filterIsInstance<Piece.Text>()
+                .filter {
+                    it.kind == Size.NAME && !STARS.matches(
+                        it.ink.text.string
+                            .trim(),
+                    )
+                }
+            val head = seen.lines.filterIsInstance<Line.Head>().singleOrNull()
+            if (head == null || names.isEmpty()) return@Rule null
+            val room = (seen.layout.inner - names[0].x) / names[0].size
+            val least = measure.splitLines(Ink(head.name).text, room, Style.EMPTY).size
+            "the name has ${names.size} rows, not $least".takeIf { names.size > least }
+        },
+        Rule("beside") { seen, _ ->
+            seen.layout.rows.zipWithNext().firstNotNullOfOrNull { (one, next) ->
+                val right = (next.pieces.singleOrNull() as? Piece.Text)?.takeIf { it.isRight }
+                val left = (one.pieces.singleOrNull() as? Piece.Text)?.takeIf { !it.isRight }
+                "'${next.text?.string}' would fit beside '${one.text?.string}'".takeIf {
+                    right != null && left != null &&
+                        left.x + left.width + 5 * seen.layout.unit + right.width <= seen.layout.inner
+                }
+            }
+        },
+        Rule("costs") { seen, _ ->
+            if (seen.view == "alt" || seen.item.lines.none { Reader.plain(it).startsWith("Ability: ") }) {
+                return@Rule null
+            }
+            val start = seen.lines.indexOfFirst { it is Line.Words && Reader.plain(it.text).startsWith("Ability: ") }
+            seen.lines
+                .drop(start)
+                .filterIsInstance<Line.Words>()
+                .firstOrNull { COST.matches(Reader.plain(it.text)) }
+                ?.let { "'${Reader.plain(it.text)}' is not beside its ability" }
+        },
+        Rule("spaces") { seen, _ ->
+            if (seen.view == "alt") return@Rule null
+            seen.lines
+                .filterIsInstance<Line.Words>()
+                .map { Reader.plain(it.text) }
+                .firstOrNull { "  " in it.trim() }
+                ?.let { "two spaces in '$it'" }
+        },
         Rule("right-edge") { seen, _ ->
             val rights = seen.texts.filter { (it.piece as? Piece.Text)?.isRight == true }
             val isPaired = seen.lines.any { it is Line.Numbers && !it.isWhole }
@@ -197,7 +244,12 @@ class TooltipRulesTest {
             val words = rarity.trim().removeSurrounding("a ", " a").lowercase()
             val last =
                 seen.lines.takeLastWhile { it is Line.Words && it.isCalm }.joinToString { (it as Line.Words).text }
-            "it ends with '$last', not '$words'".takeIf { Reader.plain(last).lowercase() != words }
+            val before = seen.lines.dropLastWhile { it is Line.Words && it.isCalm }.lastOrNull()
+            when {
+                Reader.plain(last).lowercase() != words -> "it ends with '$last', not '$words'"
+                before !is Line.Gap && before !is Line.Head -> "no gap before '$words'"
+                else -> null
+            }
         },
         Rule("no-hints") { seen, _ -> "it names keys".takeIf { seen.layout.hint != null } },
         Rule("alone") { seen, _ ->
@@ -447,6 +499,7 @@ class TooltipRulesTest {
         const val MOST_GAP = 14
         const val LEAST_CONTRAST = 3f
         val STARS = Regex("[✪➊-➎]+")
+        val COST = Regex("""(?:Cooldown|\w+ Cost): [\d,.]+[s%]?\W*""")
         val BRACKETS = Regex("""\([+-][\d,.]+%?\)""")
         val RARITY =
             Regex(

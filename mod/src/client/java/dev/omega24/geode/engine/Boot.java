@@ -60,7 +60,7 @@ public final class Boot implements ClientModInitializer {
             try {
                 Identifier id = (Identifier) field.get(null);
                 HudElementRegistry.replaceElement(id, vanilla -> (graphics, delta) -> {
-                    if (!ports.covers(id)) vanilla.extractRenderState(graphics, delta);
+                    if (!ports.covers(id)) ports.vanilla(id, graphics, () -> vanilla.extractRenderState(graphics, delta));
                 });
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);

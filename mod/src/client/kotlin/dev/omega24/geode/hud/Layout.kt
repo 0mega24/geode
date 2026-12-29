@@ -4,10 +4,11 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.Settings
+import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
 
 /** What you choose for one part of the HUD. All of it stands in the Move HUD screen and nowhere else. */
-class Layout internal constructor(private val settings: Settings, private val scope: Scope, part: HudPart) {
+class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
     val card = if (part.hasCard) add("card", "Dark card behind the text", true, Kind.Switch) else null
@@ -20,6 +21,18 @@ class Layout internal constructor(private val settings: Settings, private val sc
 
     /** The place in its column, or -1 for where Geode puts it. */
     val row: Setting<Int> = add("row", "Place in the column, from the top", -1, Kind.Number(-1..30))
+
+    /** Where you put it on the screen, as [Place] writes it; empty while it stands in its column. */
+    val place: Setting<String> = add("place", "Place on the screen, empty for its column", "", Kind.Text)
+    private var read = "" to null as Place?
+    val free: Place? get() {
+        val text = place.value
+        if (text != read.first) {
+            read = text to Place.read(text)
+            if (read.second == null && text.isNotEmpty()) log.warn("{} is no place: {}", place.key, text)
+        }
+        return read.second
+    }
     val menus =
         if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
 
@@ -31,7 +44,7 @@ class Layout internal constructor(private val settings: Settings, private val sc
         return hidden.isEmpty() || (hidden != NOWHERE && Boards.place.island !in hiddenIn())
     }
 
-    val all: List<Setting<*>> get() = listOfNotNull(card, size, column, row, menus, hidden)
+    val all: List<Setting<*>> get() = listOfNotNull(card, size, column, row, place, menus, hidden)
 
     fun hiddenIn() = hidden.value
         .split(',')
@@ -56,7 +69,7 @@ class Layout internal constructor(private val settings: Settings, private val sc
 
     private fun <T : Any> add(name: String, title: String, default: T, kind: Kind<T>): Setting<T> {
         val own = if (prefix.isEmpty()) name else prefix + name.replaceFirstChar(Char::uppercase)
-        val setting = settings.add("${scope.name}.$own", title, default, kind) { Hud.sort() }
+        val setting = settings.add("${scope.name}.$own", title, default, kind) { Hud.changed(part) }
         setting.isLayout = true
         scope.onStop(setting::forget)
         return setting

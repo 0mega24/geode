@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ManaGuess
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
@@ -72,13 +73,17 @@ class Main : Module() {
 }
 
 private class Bars(private val hasIcons: () -> Boolean, private val look: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
-    override val width get() = health.width + mana.width + 2 * GAP + DEFENSE
-    override val height get() = if (look.number() == "above") LINE + look.thick else maxOf(LEAST, look.thick)
+    override val hasCard get() = true
+    private val side get() = if (card) SIDE else 0
+    override val width get() = health.width + mana.width + 2 * GAP + DEFENSE + 2 * side
+    override val height get() = high + 2 * side
+    private val high get() = if (look.number() == "above") LINE + look.thick else maxOf(LEAST, look.thick)
 
     /** Where the bar and the numbers start, from the top. */
-    private val line get() = if (look.number() == "above") LINE else (height - look.thick) / 2
-    private val words get() = if (look.number() == "above") TEXT else (height - 7) / 2
+    private val line get() = if (look.number() == "above") LINE else (high - look.thick) / 2
+    private val words get() = if (look.number() == "above") TEXT else (high - 7) / 2
     override val inStrip get() = true
+    override val weight get() = Weight.BIG
     override val visible get() = health.amount != null
 
     private val health = Bar(Icon.HEART, hasIcons) { Theme.health }
@@ -122,6 +127,11 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     }
 
     override fun Canvas.draw() {
+        if (card) tile(width, height)
+        at(side.toFloat(), side.toFloat()) { bars() }
+    }
+
+    private fun Canvas.bars() {
         with(health) { draw(0) }
         if (defense.isNotEmpty()) {
             // A plain number: defense is never "half full".
@@ -185,6 +195,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     }
 
     private companion object {
+        const val SIDE = 6
         const val DEFENSE = 36
         const val GAP = 8
 

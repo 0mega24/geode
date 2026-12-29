@@ -44,7 +44,7 @@ class Row(
 }
 
 /** Lines that are measured once, so that nothing can run out of its [width] or over its neighbour. */
-class Rows(rows: List<Row>, val width: Int) {
+class Rows(private val rows: List<Row>, val width: Int) {
     private class Line(
         val row: Row,
         val left: FormattedCharSequence,
@@ -78,6 +78,22 @@ class Rows(rows: List<Row>, val width: Int) {
         return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of(CUT)))
     }
 
+    private var short: Pair<Int, Rows>? = null
+
+    /** Only the first lines and how many more there are, when all do not fit in [room]. */
+    fun within(room: Int): Rows {
+        if (height <= room) return this
+        short?.takeIf { it.first == room }?.let { return it.second }
+        var left = room - Row.LINE
+        val shown = rows
+            .takeWhile {
+                left -= it.height
+                left >= 0
+            }.dropLastWhile { it === Row.SPACE }
+        val hidden = rows.drop(shown.size).count { it !== Row.SPACE }
+        return Rows(shown + Row("§8$hidden more"), width).also { short = room to it }
+    }
+
     fun draw(canvas: Canvas, x: Int, top: Int) {
         var y = top
         for (line in lines) {
@@ -93,6 +109,9 @@ class Rows(rows: List<Row>, val width: Int) {
     companion object {
         /** All cards of a column have lines of this length, so their edges stand in one line. */
         const val CARD = 144
+
+        /** Three lines and the edges of a card: less says nothing. */
+        const val LEAST = 3 * Row.LINE + 9
         private const val APART = 5
         private const val CUT = ".."
 

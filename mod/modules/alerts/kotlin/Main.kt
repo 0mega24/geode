@@ -149,6 +149,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 /** The small ones: cards at the top right, as on the look board. They slide in and out and make no sound. */
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
     override val title get() = "Small alerts"
+    override val slides get() = true
 
     private class Note(val text: Component, var end: Long) {
         var slide = 1f

@@ -108,6 +108,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     var room = Int.MAX_VALUE
         internal set
 
+    /** Whether something of it comes in from outside of its room. Beside other parts that end must not show. */
+    open val slides get() = false
+
     /** Whether it shows what you hold. The game writes the name of that above it. */
     open val holdsItems get() = false
 
@@ -350,8 +353,16 @@ object Hud {
     private var placed = emptyList<Entry>()
     private var columns = emptyMap<Zone, List<Entry>>()
 
-    /** For what the placed parts were arranged: the screen, the GUI scale and the island. */
-    private var arrangedFor: Any? = null
+    /** For what the placed parts were arranged. */
+    private class Ground(
+        val width: Int,
+        val height: Int,
+        val guiScale: Int,
+        val hasFloor: Boolean,
+        val island: String,
+    )
+
+    private var arrangedFor = Ground(0, 0, 0, false, "")
     private var isStale = true
     private val hidden = HashMap<Identifier, Int>()
     private lateinit var settings: Settings
@@ -424,13 +435,16 @@ object Hud {
         put(parts.values.flatten())
     }
 
+    /** Whether the strip, or the line that you write, takes the bottom of the screen. */
+    private val hasFloor get() = hasStrip || ChatBox.isOpen
+
     /** Where a part may be: not outside of the screen and not under the strip. */
     fun limit(width: Int, height: Int) =
-        ScreenRectangle(0, 0, width, height - if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT else 0)
+        ScreenRectangle(0, 0, width, height - if (hasFloor) STRIP_HEIGHT else 0)
 
     /** The same without the margin that the parts of Geode keep. */
     fun area(width: Int, height: Int): ScreenRectangle {
-        val low = if (hasStrip || ChatBox.isOpen) STRIP_HEIGHT + 3 else MARGIN
+        val low = if (hasFloor) STRIP_HEIGHT + 3 else MARGIN
         return ScreenRectangle(MARGIN, MARGIN, width - 2 * MARGIN, height - MARGIN - low)
     }
 
@@ -492,11 +506,14 @@ object Hud {
     /** Draws the parts that you placed. Where they go is worked out only when one of them or the screen has changed. */
     private fun placed(canvas: Canvas) {
         if (placed.isEmpty()) return
-        val area = area(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
-        val limit = limit(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
-        val now = listOf(area, limit, canvas.guiScale, Boards.place.island)
-        if (now != arrangedFor) {
-            arrangedFor = now
+        val width = canvas.graphics.guiWidth()
+        val height = canvas.graphics.guiHeight()
+        val old = arrangedFor
+        // Asked for in each frame, so nothing new is made while all is the same.
+        val isSame = old.width == width && old.height == height && old.guiScale == canvas.guiScale &&
+            old.hasFloor == hasFloor && old.island == Boards.place.island
+        if (!isSame) {
+            arrangedFor = Ground(width, height, canvas.guiScale, hasFloor, Boards.place.island)
             isStale = true
             placed.forEach { it.forget() }
         }
@@ -509,18 +526,23 @@ object Hud {
                 val width = maxOf(entry.mostWidth, if (entry.isSample) entry.width else 0)
                 val height = maxOf(entry.mostHeight, if (entry.isSample) entry.height else 0)
                 val least = part.least?.let { minOf(height, ceil(it * scale).toInt()) } ?: height
-                val wish = part.layout.free
-                    ?.takeIf { part.layout.isHere && width > 0 && height > 0 }
-                    ?.let { Places.Wish(it, width, height, least, part.weight) }
-                if (wish != entry.wish) isStale = true
-                entry.wish = wish
+                val place = part.layout.free?.takeIf { part.layout.isHere && width > 0 && height > 0 }
+                val was = entry.wish
+                val isOld = was?.place == place &&
+                    (was == null || (was.width == width && was.height == height && was.least == least))
+                if (!isOld) {
+                    isStale = true
+                    entry.wish = place?.let { Places.Wish(it, width, height, least, part.weight) }
+                }
             }
         }
         if (isStale) {
             isStale = false
             placed.forEach { it.room = null }
             val asking = placed.filter { it.wish != null }
-            Places.arrange(asking.map { it.wish!! }, area, limit).forEachIndexed { i, room -> asking[i].room = room }
+            Places
+                .arrange(asking.map { it.wish!! }, area(width, height), limit(width, height))
+                .forEachIndexed { i, room -> asking[i].room = room }
         }
         for (entry in placed) {
             val room = entry.room ?: continue
@@ -537,7 +559,8 @@ object Hud {
                 height,
             )
             Perf.run(entry.scope, Cost.FRAME) {
-                // Some slide in from outside of the screen, and here that would be over a neighbour.
+                val scale = entry.part.layout.scale(canvas.guiScale)
+                if (!entry.part.slides) return@run draw(canvas, entry, at, scale)
                 val byX = lifted?.takeIf { it.first === entry.part }?.second ?: 0
                 val byY = lifted?.takeIf { it.first === entry.part }?.third ?: 0
                 canvas.graphics.enableScissor(
@@ -547,7 +570,7 @@ object Hud {
                     at.bottom() + byY + MARGIN,
                 )
                 try {
-                    draw(canvas, entry, at, entry.part.layout.scale(canvas.guiScale))
+                    draw(canvas, entry, at, scale)
                 } finally {
                     canvas.graphics.disableScissor()
                 }
@@ -585,10 +608,12 @@ object Hud {
         isChatTight = false
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
         ChatBox.wrap()
+        val right = ChatBox.right
+        if (placed.none { entry -> taken[entry.part].let { it != null && it.left() < right } }) return
         val bottom = screenBottom - lowBottom
         val there = placed
             .mapNotNull { entry ->
-                val at = taken[entry.part]?.takeIf { it.left() < ChatBox.right } ?: return@mapNotNull null
+                val at = taken[entry.part]?.takeIf { it.left() < right } ?: return@mapNotNull null
                 // The name of the item in your hand stands above the grid.
                 (at.top() - if (entry.part.holdsItems) GAP + TEXT_HEIGHT else 0) - 3 to at.bottom()
             }.filter { (top, end) -> end > leftBottom && top < bottom }
@@ -760,6 +785,9 @@ object Hud {
         scale: Float,
     ): ScreenRectangle? {
         val limit = limit(canvas.graphics.guiWidth(), canvas.graphics.guiHeight())
+        // Nearly always nothing is in its way.
+        val isInside = want.top() >= limit.top() && want.bottom() <= minOf(end, limit.bottom())
+        if (isInside && taken.values.none(want::overlaps)) return want
         val least = entry.part.least?.let { minOf(want.height(), ceil(it * scale).toInt()) } ?: want.height()
         val others = taken.values.toList()
         if (zone in UPWARD) return Places.clear(want, true, limit.top(), y, least, others)

@@ -40,6 +40,7 @@ private class Log(private val lifetime: () -> Long) : HudPart("pickups", Zone.CO
     private val lines = mutableListOf<Line>()
 
     override val width = 160
+    override val slides get() = true
     override val height get() = lines.size * LINE
     override val visible: Boolean get() {
         val now = System.currentTimeMillis()

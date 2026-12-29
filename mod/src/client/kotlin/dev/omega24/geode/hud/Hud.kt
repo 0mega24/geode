@@ -579,6 +579,7 @@ object Hud {
     private fun chat(screenBottom: Int) {
         isChatTight = false
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
+        ChatBox.wrap()
         val bottom = screenBottom - lowBottom
         val there = placed
             .mapNotNull { entry ->

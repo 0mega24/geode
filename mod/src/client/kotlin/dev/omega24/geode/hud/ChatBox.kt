@@ -189,6 +189,15 @@ object ChatBox {
     /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
     val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART
 
+    private var wrapped = 0
+
+    /** The game keeps the lines as they are in another window, and long ones would run on to what you put there. */
+    fun wrap() {
+        if (wrapped == right) return
+        wrapped = right
+        chat.rescaleChat()
+    }
+
     /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
     fun center(message: Component): Component {
         val spaces = message.string.indexOfFirst { it != ' ' }

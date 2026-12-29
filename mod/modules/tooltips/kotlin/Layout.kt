@@ -335,8 +335,17 @@ class Layout(
         var indent = 0
         var need = 0
 
+        // The row of the picture whose lines are still coming.
+        var at = -1
+
+        fun centre() {
+            if (at >= 0) need -= centre(at)
+            at = -1
+        }
+
         // A picture is higher than the one line beside it.
         fun close() {
+            centre()
             if (need > 0) placed += Row(need, null, emptyList())
             indent = 0
             need = 0
@@ -348,10 +357,13 @@ class Layout(
                 }
 
                 is Line.Words -> {
+                    // Another part, with a picture or without one, is not what the last picture shows.
+                    if (line.part.isNotEmpty()) centre()
                     picture(line)?.let { thing ->
                         close()
                         indent = ITEM * small
                         need = ITEM * small
+                        at = placed.size
                         placed += Row(0, null, listOf(Piece.Picture(thing, 0, 0, 16 * small)))
                     }
                     val before = placed.sumOf { it.height }
@@ -391,6 +403,20 @@ class Layout(
         close()
         if (placed.lastOrNull()?.isGap == true) placed.removeLast()
     }
+
+    /** The picture in row [at] and the lines after it have the same middle. How far the lines went down for it. */
+    private fun centre(at: Int): Int {
+        val picture = placed[at].pieces.single() as Piece.Picture
+        val lines = placed.drop(at + 1)
+        val high = lines.dropLast(1).sumOf { it.height } + (lines.lastOrNull() ?: return 0).low
+        val (low, above) = around(high, picture.width)
+        placed[at] = Row(0, null, listOf(Piece.Picture(picture.thing, picture.x, low, picture.width)))
+        if (above > 0) placed.add(at + 1, Row(above, null, emptyList()))
+        return above
+    }
+
+    /** How far down a picture of [side] and the texts beside it start, for the lower of them to be in the middle. */
+    private fun around(texts: Int, side: Int) = maxOf(0, texts - side) / 2 to maxOf(0, side - texts) / 2
 
     /** What comes next stands [room] below what you see, whatever that is. */
     private fun gap(room: Int, text: Component? = Component.empty()) {
@@ -434,9 +460,8 @@ class Layout(
         val texts = large.map { text(it, start, 0, size, Size.NAME) } +
             line.notes.flatMap { wrap(ink(it), room / small) }.map { text(it, start, 0, small, Size.TEXT) }
         val high = texts.sumOf { LINE * it.size } - 2 * texts.last().size
-        val low = maxOf(0, high - side) / 2
+        val (low, above) = around(high, side)
         if (frame.item != null) placed += Row(0, null, listOf(Piece.Picture(frame.item, 0, low, side)))
-        val above = maxOf(0, side - high) / 2
         if (above > 0) placed += Row(above, null, emptyList())
         for (text in texts) placed += Row(LINE * text.size, text.ink.text, listOf(text))
         if (frame.line == "off" || isAlone) return gap(pad)

@@ -56,7 +56,7 @@ class Main : Module() {
         /** Made again when the lines [from] the game, the keys or the window are other ones. */
         var card: Card? = null
         var make: ((List<FormattedCharSequence>) -> Card)? = null
-        var others = emptyList<FormattedCharSequence>()
+        var others = emptyList<Component>()
         var from: List<Component>? = null
         var state: State? = null
 
@@ -436,15 +436,16 @@ class Main : Module() {
                 texts.any { it in read.texts && it !== FormattedCharSequence.EMPTY } ||
                     (texts.isNotEmpty() && squeezed(texts[0]) == squeezed(read.shown[0].visualOrderText))
             } ?: return@own false
-            // shortcut: a mod that makes its lines anew in every frame has the card laid out in every frame too.
             var others = texts.filterNot { it in read.texts }
             // REI breaks long lines into rows of its own, which are still ours.
             if (texts.size - others.size < read.shown.size) {
                 val ours = read.shown.joinToString("") { squeezed(it.visualOrderText) }
                 others = others.filterNot { squeezed(it) in ours }
             }
-            if (others != read.others) {
-                read.others = others
+            // A mod may make its lines anew in every frame.
+            val said = others.map { Paint.text(it) }
+            if (said != read.others) {
+                read.others = said
                 read.card = read.make?.invoke(others)
             }
             read.card?.let { show(graphics, it, x, y, read.state) } != null

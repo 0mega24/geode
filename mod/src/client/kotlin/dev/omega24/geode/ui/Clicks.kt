@@ -61,6 +61,8 @@ class Clicks : Clickable {
         spots += Spot(x, y, width, height, click)
     }
 
+    fun has(x: Int, y: Int) = spots.any { it.has(x, y) }
+
     /** Whether there was something to click. */
     fun click(x: Int, y: Int): Boolean {
         // What was drawn last lies on top.

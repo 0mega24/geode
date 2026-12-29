@@ -43,7 +43,7 @@ class Finder(text: String, private val readsLore: Boolean) {
         val shelves = Stock.shelves.map { shelf ->
             Place(Names.of(shelf), shelf.items.filter(::has).sumOf { it.count.toLong() }, icon(shelf), shelf)
         }
-        return (shelves + Place("Inventory", carried.toLong(), PLAYER) + Place("Sacks", sacked, SACK))
+        return (shelves + Place(INVENTORY, carried.toLong(), PLAYER) + Place("Sacks", sacked, SACK))
             .filter { it.count > 0 }
             .sortedByDescending { it.count }
     }
@@ -51,6 +51,7 @@ class Finder(text: String, private val readsLore: Boolean) {
     private fun name(id: String) = SkyItems.name(id).replace('_', ' ')
 
     companion object {
+        const val INVENTORY = "Inventory"
         private val ENDER = ItemStack(Items.ENDER_CHEST)
         private val BACKPACK = ItemStack(Items.BUNDLE)
         private val CHEST = ItemStack(Items.CHEST)

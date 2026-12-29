@@ -88,7 +88,7 @@ class Card(
     private val isTall get() = content > view
 
     init {
-        fun widest() = (lines.map(::wish) + others.map { font.width(it) * unit } + font.width(hint) * small)
+        fun widest() = (wishes(lines) + others.map { font.width(it) * unit } + font.width(hint) * small)
             .max()
             .coerceAtMost(frame.widest)
         val wide = widest()
@@ -130,14 +130,23 @@ class Card(
 
     private fun width(coded: String, size: Int) = font.width(frame.given[coded] ?: Theme.paint(coded)) * size
 
+    /** The lines below the first of a part stand beside its picture too, until the next gap. */
+    private fun wishes(lines: List<Line>): List<Int> {
+        var indent = 0
+        return lines.map { line ->
+            if (line == Line.Gap) indent = 0
+            if (line is Line.Words && picture(line) != null) indent = ITEM * small
+            wish(line) + if (line is Line.Words) indent else 0
+        }
+    }
+
     /** How wide a line would like to be. Texts are broken, so they ask for no more than what reads well. */
     private fun wish(line: Line): Int = when (line) {
         is Line.Words -> {
             val size = dots.getValue(line.size)
             val whole =
                 width(line.text, size) + if (line.right.isEmpty()) 0 else APART * unit + width(line.right, small)
-            val indent = if (picture(line) == null) 0 else ITEM * small
-            if (line.size == Size.TEXT) minOf(whole, READS * unit) + indent else whole + indent
+            if (line.size == Size.TEXT) minOf(whole, READS * unit) else whole
         }
 
         is Line.Names -> {
@@ -401,13 +410,14 @@ class Card(
             val wide = end + parts.sumOf { (font.width(it.text) + BESIDE) * small }
         }
         val all = cells.map(::One)
-        val wide = all.maxOf { (SIGN + font.width(it.name.text) + BETWEEN) * unit + it.wide }
+        val sign = if (all.any { it.icon != null }) SIGN else 0
+        val wide = all.maxOf { (sign + font.width(it.name.text) + BETWEEN) * unit + it.wide }
         return Numbers(wide) {
             for (one in all) {
                 val text = Theme.paint(View.text(listOf(Line.Numbers(listOf(one.cell), true))).single())
                 rows += Row((LINE + 1) * unit, text) { y ->
                     one.icon?.let { sign(it, 0, y, color(one.cell.number)) }
-                    ink(one.name, SIGN * unit, y, unit)
+                    ink(one.name, sign * unit, y, unit)
                     ink(one.number, wide - one.end, y, unit)
                     var x = wide - one.wide
                     for (part in one.parts) {

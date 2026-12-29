@@ -1,0 +1,21 @@
+{
+  "Farming Fortune": [
+    "Wheat Fortune", "Carrot Fortune", "Potato Fortune", "Pumpkin Fortune", "Melon Slice Fortune", "Sugar Cane Fortune",
+    "Cactus Fortune", "Cocoa Beans Fortune", "Mushroom Fortune", "Nether Wart Fortune", "Sunflower Fortune",
+    "Moonflower Fortune", "Wild Rose Fortune"
+  ],
+  "Mining Fortune": ["Ore Fortune", "Block Fortune", "Dwarven Metal Fortune"],
+  "Foraging Fortune": ["Fig Fortune", "Mangrove Fortune", "Helix Fortune", "Timber"],
+  "Hunting Fortune": ["Hunter Fortune", "Tracking"],
+  "Mining Spread": ["Gemstone Spread"],
+  "Double Hook": ["Double Hook Chance"],
+  "Treasure Chance": ["Bonus Treasure"],
+  "Attack Speed": ["Bonus Attack Speed"],
+  "Damage": ["Rift Damage"],
+  "Health": ["Hearts"],
+  "Health Regen": ["Vitality", "Mending"],
+  "Swing Range": ["Throw Distance"],
+  "Intelligence": ["Overflow"],
+  "Ferocity": ["Bloodfrenzy"],
+  "Rift Time": ["Shot Cooldown"]
+}

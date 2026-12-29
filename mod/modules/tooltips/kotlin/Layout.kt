@@ -280,7 +280,7 @@ class Layout(
         }
 
         is Line.Count -> {
-            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it, isNamed = false).width }
+            width(line.text, unit) + line.gives.sumOf { APART * unit + give(it).width }
         }
 
         is Line.Numbers -> {
@@ -582,22 +582,22 @@ class Layout(
         return if (all == 0 || number.siblings.isEmpty()) null else BarText(full, all, Ink("", number))
     }
 
-    private class Give(val icon: Icon?, val color: Int, val text: Ink, val width: Int)
+    private class Give(val icon: Icon?, val color: Int, val number: Ink, val name: Ink?, val width: Int)
 
-    /** The number and its sign, as in the stats, or the word when there is no sign. */
-    private fun give(cell: Cell, isNamed: Boolean): Give {
-        val icon = if (isNamed) null else Signs.of(cell.name)
-        val text = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
-        return Give(icon, Paint.first(cell.number), text, (width(text.text) + if (icon == null) 0 else SIGN) * unit)
+    /** The number, its sign, and the name when the sign does not say all. */
+    private fun give(cell: Cell): Give {
+        val icon = Signs.of(cell.name)
+        val number = Ink(if (icon == null) "${cell.number} §7${cell.name}" else cell.number)
+        val name = if (icon == null || Signs.isAlone(cell.name)) null else Ink("§7${cell.name}")
+        val wide = width(number.text) + (if (icon == null) 0 else SIGN) + (name?.let { 2 + width(it.text) } ?: 0)
+        return Give(icon, Paint.first(cell.number), number, name, wide * unit)
     }
 
     /** What gives more than there is room for goes on in the next row. */
     private fun count(line: Line.Count) {
         val name = ink(line.text)
         val text = Theme.paint(View.text(listOf(line)).single())
-        // Two kinds of wisdom have the same sign, so only their names tell them apart.
-        val signs = line.gives.groupingBy { Signs.of(it.name) }.eachCount()
-        val gives = line.gives.map { give(it, isNamed = signs.getValue(Signs.of(it.name)) > 1) }
+        val gives = line.gives.map(::give)
         var pieces = mutableListOf<Piece>(text(name, 0, 0, unit, Size.STATS))
         var x = pieces[0].width + APART * unit
         if (x + gives.sumOf { it.width + APART * unit } - APART * unit > inner && gives.isNotEmpty()) {
@@ -611,9 +611,10 @@ class Layout(
                 pieces = mutableListOf()
                 x = 0
             }
-            val number = text(give.text, x, 0, unit, Size.STATS)
+            val number = text(give.number, x, 0, unit, Size.STATS)
             pieces += number
             give.icon?.let { pieces += sign(it, x + number.width + 2 * unit, 0, give.color) }
+            give.name?.let { pieces += text(it, x + give.width - width(it.text) * unit, 0, unit, Size.STATS) }
             x += give.width + APART * unit
         }
         if (pieces.isNotEmpty()) {
@@ -724,12 +725,15 @@ class Layout(
 
     private fun icons(cells: List<Cell>): Numbers {
         class One(val icon: Icon, val color: Int, val name: Ink, val number: Ink)
-        // Two kinds of wisdom have the same sign, so only their names tell them apart.
-        val signs = cells.groupingBy { Signs.of(it.name) }.eachCount()
-        val (known, others) = cells.partition { cell -> Signs.of(cell.name)?.let { signs[it] == 1 } == true }
+        // Every crop has the sign of farming, so only their names tell them apart.
+        val (known, others) = cells.partition { Signs.isAlone(it.name) }
         val all = known.map { One(Signs.of(it.name)!!, Paint.first(it.number), Ink("§7${it.name}"), Ink(it.number)) }
         val cell = ((all.maxOfOrNull { width(it.number.text) } ?: 0) + SIGN + APART) * unit
-        val rest = if (others.isEmpty()) null else columns(others)
+        val rest = when {
+            others.isEmpty() -> null
+            others.any { Signs.of(it.name) != null } -> list(others)
+            else -> columns(others)
+        }
         val need = minOf(frame.columns, all.size) * cell - APART * unit
         return Numbers(maxOf(need, rest?.need ?: 0)) {
             val count = ((inner + APART * unit) / cell).coerceIn(1, frame.columns)

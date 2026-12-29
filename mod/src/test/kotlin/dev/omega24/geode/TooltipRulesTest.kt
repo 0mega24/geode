@@ -406,18 +406,27 @@ class TooltipRulesTest {
                 }?.let { "a gap without dots in '${it.text?.string}'" }
         },
         Rule("stat-signs") { seen, _ ->
-            // Two stats with the same sign are words when nothing else says which is which.
             val drawn = seen.texts
                 .map { it.piece }
                 .filterIsInstance<Piece.Sign>()
                 .map { it.icon }
-            seen.lines.filterIsInstance<Line.Numbers>().firstNotNullOfOrNull { line ->
-                val signs = line.cells.mapNotNull { Signs.of(it.name) }
-                line.cells
-                    .firstOrNull { cell ->
-                        val sign = Signs.of(cell.name)
-                        sign != null && sign !in drawn && signs.count { it === sign } == 1
-                    }?.let { "${it.name} is without its sign" }
+            val cells = seen.lines.filterIsInstance<Line.Numbers>().flatMap { it.cells } +
+                seen.lines.filterIsInstance<Line.Count>().flatMap { it.gives }
+            val words = seen.layout.rows.flatMap { row ->
+                row.pieces.filterIsInstance<Piece.Text>().map { Reader.plain(it.ink.text.string) }
+            }
+            cells.firstNotNullOfOrNull { cell ->
+                val sign = Signs.of(cell.name)
+                when {
+                    sign == null -> "${cell.name} has no sign".takeIf { STAT_NAME.matches(cell.name) }
+
+                    sign !in drawn -> "${cell.name} is without its sign"
+
+                    // Its sign is that of another stat, or one that nobody knows yet.
+                    !Signs.isAlone(cell.name) && cell.name !in words -> "nothing says that a sign is ${cell.name}"
+
+                    else -> null
+                }
             }
         },
         Rule("brackets") { seen, _ ->
@@ -1118,6 +1127,9 @@ class TooltipRulesTest {
         /** The rules of a card that also hold for a button, which has two of its own. */
         val BUTTONS =
             setOf("width", "height", "inside", "apart", "name-size", "name-rows", "spacing", "readable", "no-hints")
+
+        /** Not `On axes`, which says where a booster works. */
+        val STAT_NAME = Regex("[A-Z][a-z]+(?: [A-Z][a-z]+)*")
         val SIGN = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Signs.BOUND}])?""")
         val LOOK = Look.DESIGNS.getValue("geode")
         val LIST = Way(stats = "list", hasBrackets = true)

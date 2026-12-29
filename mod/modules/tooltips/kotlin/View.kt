@@ -619,7 +619,9 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     } else {
         text
             .replace(SIGN) { found ->
-                Signs.inline(found.groupValues[1].single())?.let { found.groupValues[2] + it + Signs.BESIDE }
+                val (sign, gap, stat) = found.destructured
+                // Hypixel has one sign for all that is mined, we have one for gemstones.
+                (Signs.letter(Reader.plain(stat)) ?: Signs.inline(sign.single()))?.let { gap + it + Signs.BESIDE }
                     ?: found.value
             }.replace(ALONE) { found -> "${Signs.inline(found.value.single()) ?: found.value}" }
     }
@@ -663,7 +665,8 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         private val APPLY_COST by Values.pattern("tooltips.apply_cost")
 
         /** A sign of Hypixel's font before the word that says the same, and one that stands for the word. */
-        private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
+        private val SIGN =
+            Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*([A-Z][a-z]*(?:(?: |§.)+[A-Z][a-z]+)*))""")
         private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎⎋⸙ꕮ४]""")
         private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
         private val SKIN by Values.pattern("tooltips.skin")

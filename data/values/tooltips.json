@@ -112,8 +112,8 @@
     "yes": ["Strength IV (40:00)"]
   },
   "gear_score": {
-    "match": "^Gear Score: ",
-    "yes": ["Gear Score: 502 (1021)"]
+    "match": "^(?:Gear Score|Rift Time): ",
+    "yes": ["Gear Score: 502 (1021)", "Rift Time: +50s"]
   },
   "counter": {
     "match": "^[A-Z][\\w' -]+: [\\d,]+$",

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import com.google.gson.JsonParser
 import dev.omega24.geode.hud.Icon
 
 /**
@@ -39,6 +40,18 @@ object Signs {
     private val SWING = Icon("..###..", ".#...#.", "#.....#", "......#", "..#..#.", ".#.##..", "####...")
     private val CROSS = Icon("..###..", "..#+#..", "###+###", "#+++++#", "###+###", "..#+#..", "..###..")
 
+    private val COG = Icon("..#.#..", ".#++##.", "#++.###", ".+...#.", "###.##-", ".####-.", "..#.-..")
+    private val CUP = Icon("#######", "#.++#.#", "#.+##.#", ".#+##-.", "..##-..", "...#...", "..###..")
+    private val TULIP = Icon("#..+..#", "##.+.##", "#+#+#+#", "#+###+#", ".#####.", "...-...", "..--...")
+    private val GHOST = Icon("..###..", ".#...#.", "#.#.#.#", "#.....#", "#..#..#", "#.....#", "#.#.#.#")
+    private val DROP = Icon("...#...", "..+##..", "..+##..", ".+####.", ".+###-.", ".####-.", "..##-..")
+    private val AMULET = Icon("#.....#", "#.....#", ".#...#.", "..###..", "..#+#..", "..###..", "...#...")
+    private val HOURGLASS = Icon("#######", ".#...#.", "..#+#..", "...+...", "..#+#..", ".#+++#.", "#######")
+    private val MAGNET = Icon("++...++", "++...++", "##...##", "##...##", "##...##", ".#####.", "..###..")
+
+    /** For a stat that is so new or so rare that it has none. */
+    private val ANY = Icon(".......", "...#...", "..#+#..", ".#+++#.", "..#+#..", "...#...", ".......")
+
     private val ICONS = mapOf(
         "Damage" to SWORD,
         "Strength" to FLOWER,
@@ -48,8 +61,6 @@ object Signs {
         "True Defense" to OPEN_SHIELD,
         "Health" to Icon.HEART,
         "Health Regen" to CROSS,
-        "Vitality" to CROSS,
-        "Mending" to CROSS,
         "Ability Damage" to WAND,
         "Swing Range" to SWING,
         "Intelligence" to Icon.STAR,
@@ -79,17 +90,47 @@ object Signs {
         "Cold Resistance" to FLAKE,
     )
 
-    /** Null for a stat that would look like another one. */
-    fun of(stat: String) = ICONS[stat] ?: if (stat.endsWith(" Wisdom")) YIN else null
+    /** Those that say little without the name of the stat, which always stands beside them. */
+    private val NAMED = mapOf(
+        "Gear Score" to COG,
+        "Accessory Power" to AMULET,
+        "Trophy Chance" to CUP,
+        "Overbloom" to TULIP,
+        "Fear" to GHOST,
+        "Mana Regen" to DROP,
+        "Rift Time" to HOURGLASS,
+        "Pull" to MAGNET,
+    )
+
+    /** A stat that is one kind of another one has its sign: every crop that of farming. */
+    private val LIKE = Signs::class.java
+        .getResourceAsStream("/signs.json")!!
+        .reader()
+        .use { JsonParser.parseReader(it).asJsonObject }
+        .entrySet()
+        .flatMap { (stat, kinds) -> kinds.asJsonArray.map { it.asString to stat } }
+        .toMap()
+    private val STAT = Regex("^[A-Z][a-z]+(?: [A-Z][a-z]+)*$")
+
+    /** Null for what is no stat, such as `On axes`. */
+    fun of(stat: String) = known(stat) ?: if (STAT.matches(stat)) ANY else null
+
+    private fun known(stat: String): Icon? = when {
+        stat.endsWith(" Wisdom") -> YIN
+        else -> (LIKE[stat] ?: stat).let { ICONS[it] ?: NAMED[it] }
+    }
+
+    /** Whether the sign of [stat] says all: no other stat has it, and it is clear what it is. */
+    fun isAlone(stat: String) = stat in ICONS
 
     /** The whole name of what a line calls [word]: a stat, or the sign of one; null when it is none. */
     fun stat(word: String) =
-        GLYPHS[word.singleOrNull()] ?: word.takeIf { it in ICONS || it in GLYPHS.values || KIND.containsMatchIn(it) }
+        GLYPHS[word.singleOrNull()] ?: word.takeIf { known(it) != null || KIND.containsMatchIn(it) }
 
     /** The sign in a gem slot says which stat its gem gives, or which kinds of gems it takes. */
     fun slot(sign: Char) = SLOTS[sign] ?: of(sign)
 
-    private fun of(glyph: Char) = if (glyph == '☯') YIN else GLYPHS[glyph]?.let(::of)
+    private fun of(glyph: Char) = if (glyph == '☯') YIN else GLYPHS[glyph]?.let(::known)
 
     /** The gem whose slot has this sign; null for a slot that takes several. */
     fun gem(sign: Char) = GEMS[GLYPHS[sign]]
@@ -99,7 +140,7 @@ object Signs {
         INLINE.indexOf(of(glyph)).takeIf { it >= 0 }?.let { FIRST + it }
 
     /** The same for the name of a stat. */
-    fun letter(stat: String): Char? = INLINE.indexOf(of(stat)).takeIf { it >= 0 }?.let { FIRST + it }
+    fun letter(stat: String): Char? = INLINE.indexOf(known(stat)).takeIf { it >= 0 }?.let { FIRST + it }
 
     fun icon(sign: Char): Icon? = INLINE.getOrNull(sign - FIRST)
 
@@ -114,7 +155,7 @@ object Signs {
 
     /** Where [inline] starts; Hypixel's font has nothing there. */
     private const val FIRST = '\uF700'
-    private val INLINE = (ICONS.values + YIN).distinct()
+    private val INLINE = (ICONS.values + YIN + NAMED.values).distinct()
 
     private val KIND = Regex(" (?:Fortune|Wisdom)$")
 
@@ -125,15 +166,18 @@ object Signs {
         '\uE001' to "Attack Speed",
         '\uE002' to "Ability Damage",
         '\uE003' to "Intelligence",
+        '\uE004' to "Mana Regen",
         '✎' to "Intelligence",
         '\uE005' to "Breaking Power",
         '\uE006' to "Cold Resistance",
         '\uE007' to "Crit Damage",
         '\uE008' to "Defense",
         '\uE009' to "Double Hook",
+        '\uE00A' to "Fear",
         '\uE00B' to "Ferocity",
         '\uE00C' to "Fishing Speed",
         '\uE00D' to "Strength",
+        '\uE00F' to "Gemstone Spread",
         '\uE010' to "Health",
         '❤' to "Health",
         '\uE011' to "Health Regen",
@@ -142,11 +186,15 @@ object Signs {
         '\uE014' to "Mending",
         '\uE015' to "Mining Speed",
         '\uE016' to "Mining Spread",
+        '\uE017' to "Overflow",
         '\uE019' to "Bonus Pest Chance",
         '\uE01A' to "Magic Find",
         '\uE01B' to "Pressure Resistance",
         '\uE01C' to "Pristine",
         '\uE01D' to "Respiration",
+        '\uE01E' to "Rift Damage",
+        '\uE01F' to "Hearts",
+        '\uE020' to "Rift Time",
         '\uE021' to "Sea Creature Chance",
         '\uE022' to "Speed",
         '\uE023' to "Sweep",
@@ -154,7 +202,12 @@ object Signs {
         '\uE025' to "Treasure Chance",
         '\uE027' to "True Defense",
         '\uE028' to "Vitality",
+        '\uE02A' to "Trophy Chance",
+        '\uE02B' to "Overbloom",
         '\uE02C' to "Crit Chance",
+        '\uE02D' to "Pull",
+        '\uE02E' to "Timber",
+        '\uE02F' to "Bloodfrenzy",
         '\uE050' to "Damage",
         '\uE051' to "Farming Fortune",
         '\uE053' to "Mining Fortune",

@@ -113,7 +113,7 @@ class Main : Module() {
         val shines by switch("shines", "Mythic and higher shine", changed = again)
         val signs by switch("signs", "Signs of stats in texts", changed = again)
         val petLevel by switch("petLevel", "Level of a pet past its highest", changed = again)
-        val gemStats by switch("gemStats", "What a gem gives", changed = again)
+        val gemStats by switch("gemStats", "What a gem or a booster gives", changed = again)
         val dyeColors by switch("dyeColors", "Name of a dye in its colours", changed = again)
         val told by switch("told", "Years and sources stand out", changed = again)
         val sources by setting(
@@ -123,7 +123,7 @@ class Main : Module() {
             Kind.Choice(listOf("shift", "always", "off")),
             again,
         )
-        val missing by switch("missing", "Missing enchants with Shift", changed = again)
+        val missing by switch("missing", "Missing enchants and boosters with Shift", changed = again)
         val growing by switch("growing", "Enchant progress with Shift", changed = again)
         val museum by switch("museum", "Missing in the museum with Shift", false, changed = again)
         val colors by switch("colors", "Colour enchants by level", changed = again)

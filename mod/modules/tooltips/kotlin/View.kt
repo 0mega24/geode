@@ -42,7 +42,12 @@ sealed interface Line {
     class Pair(val name: String, val text: String) : Line
 
     /** Slots such as `§9[§a…§9]`. */
-    class Gems(val label: String, val slots: List<String>, val isWhole: Boolean) : Line
+    class Gems(
+        val label: String,
+        val slots: List<String>,
+        val isWhole: Boolean,
+        val text: String = (listOf(label) + slots).joinToString(" "),
+    ) : Line
 
     /** As many in a row as there is room for. */
     class Names(val names: List<String>) : Line
@@ -71,8 +76,8 @@ object View {
     val HIDDEN = setOf("brackets", "enchants", "click") + Section.entries.map { it.word }.filter { it.isNotEmpty() }
 
     /** A sign of Hypixel's font before the word that says the same, and one that stands for the word. */
-    private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
-    private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎]""")
+    private val SIGN = Regex("""([\uE000-\uF6FF\u1805☯❤✎⎋⸙ꕮ४])((?:§.|\s)*)(?=(?:§.)*[A-Z])""")
+    private val ALONE = Regex("""[\uE000-\uF6FF☯❤✎⎋⸙ꕮ४]""")
     private val APART = Regex(""" {2,}(?=(?:§.)*\()""")
     private val SKIN by Values.pattern("tooltips.skin")
     private val GAME_DYE by Values.pattern("tooltips.game_dye")
@@ -90,7 +95,7 @@ object View {
 
     /** What stands together; between all others there is a gap, also where Hypixel has none. */
     private val GROUPS = Section.entries.map { setOf(it) } + listOf(
-        setOf(Section.STATS, Section.GEMS),
+        setOf(Section.STATS, Section.BOOSTERS, Section.GEMS),
         setOf(Section.TIER, Section.LOOK),
         setOf(
             Section.LOOK,
@@ -154,6 +159,10 @@ object View {
 
                 Section.METER -> {
                     meters(block, current)
+                }
+
+                Section.BOOSTERS -> {
+                    listOf(Line.Count(block.lines[0], block.lines.drop(1).map(::cell)))
                 }
 
                 Section.GEMS -> {
@@ -264,6 +273,10 @@ object View {
 
             Section.STATS -> {
                 listOf(Line.Numbers(block.lines.map(::cell), isWhole = true))
+            }
+
+            Section.BOOSTERS -> {
+                block.lines.map { Line.Gems(it.substringBefore(':') + ":", Boosters.slots(it), isWhole = true, it) }
             }
 
             Section.GEMS -> {
@@ -656,7 +669,7 @@ object View {
             is Line.Numbers -> line.cells.map { "§7${it.name}: ${(listOf(it.number) + it.parts).joinToString(" ")}" }
             is Line.Count -> listOf(line.text + line.gives.joinToString("") { "   ${it.number} ${it.name}" })
             is Line.Pair -> listOf("${line.name}  ${line.text}")
-            is Line.Gems -> listOf((listOf(line.label) + line.slots).joinToString(" "))
+            is Line.Gems -> listOf(line.text)
             is Line.Names -> listOf(line.names.joinToString("§7, "))
             Line.Gap -> listOf("")
         }

@@ -1,0 +1,34 @@
+{
+  "kinds": {
+    "axes": ["AXE"],
+    "armor": ["HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS"],
+    "equipment": ["NECKLACE", "CLOAK", "BELT", "GLOVES", "BRACELET"]
+  },
+  "boosters": {
+    "sweep": {
+      "sign": "ꕮ", "name": "Sweep", "stat": "Sweep", "unit": "",
+      "items": ["SWEEP_BOOSTER", "SWEEP_BOOSTER_UNCOMMON"],
+      "gives": { "axes": ["5", "10"], "armor": ["2", "5"], "equipment": ["1", "2"] }
+    },
+    "foraging_fortune": {
+      "sign": "⎋", "name": "Foraging Fortune", "stat": "Foraging Fortune", "unit": "",
+      "items": ["FORAGING_FORTUNE_BOOSTER", "FORAGING_FORTUNE_BOOSTER_UNCOMMON"],
+      "gives": { "axes": ["10", "20"], "armor": ["5", "10"], "equipment": ["2", "5"] }
+    },
+    "foraging_wisdom": {
+      "sign": "⸙", "name": "Foraging Wisdom", "stat": "Foraging Wisdom", "unit": "",
+      "items": ["FORAGING_WISDOM_BOOSTER", "FORAGING_WISDOM_BOOSTER_UNCOMMON"],
+      "gives": { "axes": ["2", "3"], "armor": ["1", "2"], "equipment": ["0.5", "1"] }
+    },
+    "hunting_wisdom": {
+      "sign": "☯", "name": "Hunting Wisdom", "stat": "Hunting Wisdom", "unit": "",
+      "items": ["HUNTING_WISDOM_BOOSTER_COMMON", "HUNTING_WISDOM_BOOSTER_UNCOMMON"],
+      "gives": { "axes": ["2", "3"], "armor": ["1", "2"], "equipment": ["0.5", "1"] }
+    },
+    "fighting": {
+      "sign": "४", "name": "Fighting", "stat": "Damage", "unit": "%",
+      "items": ["FIGHTING_BOOSTER", "FIGHTING_BOOSTER_UNCOMMON"],
+      "gives": { "axes": ["5", "10"], "armor": ["2", "5"], "equipment": ["1", "2"] }
+    }
+  }
+}

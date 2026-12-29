@@ -163,6 +163,15 @@
     "yes": ["Obtained from the Taylor 2025 Winter Bundle.", "To SkyBlock Advent Calendar 2026", "2025 Winter Bundle."],
     "no": ["Costs 2025 Coins", "Deals 2025 damage", "Grants +2025 Health", "Gear Score: 945 (2082)", "2025/3000", "12,025 Kills"]
   },
+  "boosters": {
+    "match": "^Boosters: ",
+    "yes": [
+      "Boosters: ⎋/⸙/ꕮ"
+    ],
+    "no": [
+      "Use boosters: they help"
+    ]
+  },
   "gems": {
     "match": "^Gemstones: \\[",
     "yes": ["Gemstones: [✦] [❂]"]

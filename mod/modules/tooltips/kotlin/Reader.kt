@@ -18,6 +18,7 @@ enum class Section(val word: String = "") {
     /** The name of its skin or its dye. */
     LOOK,
     STATS,
+    BOOSTERS,
     GEMS,
     ENCHANTS,
 
@@ -85,6 +86,7 @@ object Reader {
     private val METER by Values.pattern("tooltips.meter")
     private val BUILT_IN by Values.pattern("tooltips.built_in")
     private val GEMS by Values.pattern("tooltips.gems")
+    private val BOOSTERS by Values.pattern("tooltips.boosters")
     private val GEAR_SCORE by Values.pattern("tooltips.gear_score")
     private val NEEDS by Values.pattern("tooltips.needs")
     private val NOTICE by Values.pattern("tooltips.notice")
@@ -180,6 +182,10 @@ object Reader {
 
             GEMS.containsMatchIn(text) -> {
                 Section.GEMS to 1
+            }
+
+            BOOSTERS.containsMatchIn(text) -> {
+                Section.BOOSTERS to 1
             }
 
             before == Section.STATS && METER.matches(text) -> {

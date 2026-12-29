@@ -244,11 +244,11 @@ interface CoversHud
 
 object Hud {
     const val STRIP_HEIGHT = 18
-    private const val MARGIN = 4
+    internal const val MARGIN = 4
     private const val GAP = 4
 
     // The pickups stand above the left column.
-    private const val LEFT_TOP = 42
+    internal const val LEFT_TOP = 42
 
     /** Where the left column ends, from the top. */
     var leftBottom = 0
@@ -268,6 +268,12 @@ object Hud {
 
     /** Where each part of the last frame stands. */
     val drawn = HashMap<HudPart, ScreenRectangle>()
+
+    /** The part that you drag in the Move HUD screen and how far; [drawn] still has the place it came from. */
+    var lifted: Triple<HudPart, Int, Int>? = null
+
+    /** Where the panel of the Move HUD screen is, and the part that it is about. No other part shows under it. */
+    var panel: Pair<ScreenRectangle, HudPart?>? = null
 
     /** Where the parts of the lower right start, from the top. */
     private var rightTop = 0
@@ -451,7 +457,12 @@ object Hud {
                     if (zone == Zone.LEFT) leftBottom = top + height
                     if (zone == Zone.LOW) lowBottom = screenBottom - top + 3
                     if (zone == Zone.RIGHT) rightTop = top - GAP
-                    canvas.at(x.toFloat(), top.toFloat(), scale) { with(part) { canvas.draw() } }
+                    val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
+                    val isUnder =
+                        panel?.let { (at, about) -> about !== part && at.overlaps(drawn.getValue(part)) } == true
+                    if (!isUnder) {
+                        canvas.at((x + byX).toFloat(), (top + byY).toFloat(), scale) { with(part) { canvas.draw() } }
+                    }
                     seen?.invoke(part)
                     if (!nested) y += if (zone in UPWARD) -height - GAP else height + GAP
                 }

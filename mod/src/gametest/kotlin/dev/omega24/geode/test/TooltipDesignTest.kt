@@ -187,7 +187,12 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         val all = ImageIO.read(file.toFile())
         val edge =
             (at.top + 3 * CORNER * DOTS until at.bottom - 3 * CORNER * DOTS).map { all.getRGB(sides.last - 1, it) }
-        if (edge.distinct().size > 1) {
+        // The colours of an edge that shines flow into each other; what lies on it does not.
+        val isCut =
+            edge.zipWithNext().any { (a, b) ->
+                (0..16 step 8).any { abs((a shr it and 0xFF) - (b shr it and 0xFF)) > 60 }
+            }
+        if (isCut) {
             wrong += "something lies on ${file.name}"
             ImageIO.write(all, "png", file.resolveSibling("whole-${file.name}").toFile())
         }

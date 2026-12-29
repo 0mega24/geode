@@ -18,7 +18,7 @@ class Enchants private constructor(private val data: Data) {
         val kind: String? = null,
         /** Where the item counts for an enchant that grows with use, and what each level needs. */
         val counter: String? = null,
-        val steps: List<Int> = emptyList(),
+        val steps: List<Int>? = null,
     )
 
     private val byName = data.enchants.values.associateByTo(HashMap()) { it.name.lowercase() }

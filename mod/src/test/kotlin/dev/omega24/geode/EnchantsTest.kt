@@ -38,6 +38,9 @@ class EnchantsTest {
         assertNull(enchants.color("§9Brand New II"))
         enchants.learn(listOf(book(1, "Brand New I"), book(2, "Brand New II")))
         assertEquals("§6Brand New II§7, §7Brand New I", enchants.color("§9Brand New II, §9Brand New I"))
+        // A higher level of one that we have, which counts nothing.
+        enchants.learn(listOf(book(9, "Sharpness IX")))
+        assertEquals("§5Sharpness VIII", enchants.color("§9Sharpness VIII"))
     }
 
     @Test
@@ -60,6 +63,9 @@ class EnchantsTest {
             assertTrue("Looting" in enchants.missing(type, setOf("experience")), type)
         }
         assertFalse("Looting" in enchants.missing("HELMET", setOf("growth")))
+        // "Applied To: Sword, Longsword, Bow"
+        assertTrue("Swarm" in enchants.missing("BOW", setOf("power")))
+        assertFalse("Swarm" in enchants.missing("GAUNTLET", setOf("experience")))
     }
 
     @Test

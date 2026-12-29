@@ -35,6 +35,8 @@ class TooltipFilm : FabricClientGameTest {
 
     @Volatile private var y = 1300.0
 
+    @Volatile private var move: () -> Unit = {}
+
     /** The keys that are down, which a film does not show otherwise. */
     @Volatile private var keys = ""
 
@@ -53,11 +55,13 @@ class TooltipFilm : FabricClientGameTest {
             listOf("menu", "storage").forEach { Modules.set(it, false) }
             game.options.guiScale().set(6)
             game.options.framerateLimit().set(260)
+            game.options.enableVsync().set(false)
         }
         Texts.seen = { text, state -> state.bounds()?.let { next += "$text" to it } }
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             ScreenEvents.afterExtract(screen).register { _, graphics, _, _, _ ->
                 val game = Minecraft.getInstance()
+                mouse(game)
                 graphics.nextStratum()
                 Canvas(graphics, game.font, game.window.guiScale, 0f).pointer()
                 texts = next
@@ -75,7 +79,8 @@ class TooltipFilm : FabricClientGameTest {
             fill()
             println("FILM start ${System.currentTimeMillis()}")
             if (film == "settings") settings() else inventory()
-            println("FILM end ${System.currentTimeMillis()}")
+            val fps = context.computeOnClient<Int, RuntimeException> { it.fps }
+            println("FILM end ${System.currentTimeMillis()}, $fps pictures a second")
         }
         Texts.seen = null
     }
@@ -277,15 +282,28 @@ class TooltipFilm : FabricClientGameTest {
 
     private fun rest(seconds: Double) = during(seconds) {}
 
+    /** The game draws many pictures between two ticks, and the mouse moves in each of them. */
     private fun during(seconds: Double, act: (Double) -> Unit) {
         val start = System.nanoTime()
+        val end = start + (seconds * 1e9).toLong()
+        move = { act(((System.nanoTime() - start) / 1e9 / seconds).coerceAtMost(1.0)) }
         do {
-            val part = ((System.nanoTime() - start) / 1e9 / seconds).coerceAtMost(1.0)
-            act(part)
-            // A menu that opens puts the mouse elsewhere.
-            context.input.setCursorPos(x, y)
             context.waitTick()
-        } while (part < 1)
+        } while (System.nanoTime() < end)
+        move = {}
+        act(1.0)
+        context.input.setCursorPos(x, y)
+    }
+
+    /** As [setCursorPos][net.fabricmc.fabric.api.client.gametest.v1.TestInput], which only a tick can do. */
+    private fun mouse(game: Minecraft) {
+        move()
+        for ((name, at) in listOf("xpos" to x, "ypos" to y)) {
+            game.mouseHandler.javaClass
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .setDouble(game.mouseHandler, at)
+        }
     }
 
     /** A hidden game has no mouse in its picture. */

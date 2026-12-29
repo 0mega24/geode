@@ -1,5 +1,6 @@
 package dev.omega24.geode.engine;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -132,6 +133,8 @@ public interface Ports {
     default String words(String text) { return text; }
     default FormattedCharSequence words(FormattedCharSequence text) { return text; }
     default boolean changesWords() { return false; }
+    /** The picture that a font cuts its letters from; [plain] is what stands in the file. Asked on other threads. */
+    default NativeImage letters(ResourceManager manager, Identifier file, NativeImage plain) { return plain; }
     /** The letters that finished text was made of are gone. */
     default void newLetters() {}
     default boolean isFlat() { return false; }

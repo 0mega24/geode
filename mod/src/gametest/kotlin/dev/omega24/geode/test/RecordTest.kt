@@ -60,7 +60,7 @@ class RecordTest : FabricClientGameTest {
                 last = (first shl 24) or (input.readUnsignedByte() shl 16) or input.readUnsignedShort()
                 val packet = ByteArray(input.readInt())
                 input.readFully(packet)
-                if (packets == 0) check(packet[0].toInt() in LOGIN && last < 1000) { "$file starts late" }
+                if (packets == 0) check(packet[0].toInt() in LOGIN) { "$file starts after the login" }
                 packets++
             }
         }

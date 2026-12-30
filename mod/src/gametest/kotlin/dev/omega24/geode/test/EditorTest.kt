@@ -32,10 +32,14 @@ import kotlin.math.abs
 
 /** Parts are put anywhere and back, through a restart and in a small window; the tool shows its fuel and its wait. */
 class EditorTest : FabricClientGameTest {
+    private lateinit var context: ClientGameTestContext
+    private lateinit var fake: FakeSkyBlock
+
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
+        this.context = context
         context.worldBuilder().create().use { world ->
-            val fake = FakeSkyBlock(context, world)
+            fake = FakeSkyBlock(context, world)
             fake.sidebar(*SIDEBAR)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
             fake.give(
@@ -74,12 +78,12 @@ class EditorTest : FabricClientGameTest {
             context.on { cards.forEach { Modules.set(it, false) } }
             // The window and the scale of the user, where the panel takes half of the screen.
             context.window(2576, 1440, 6)
-            edits(context, fake, 6)
+            edits(6)
             context.on { cards.forEach { Modules.set(it, true) } }
             context.window(1920, 1056, 3)
             // Its alert would come again in the middle of the test and need more room.
             world.server.runCommand("kill @e[type=armor_stand]")
-            everyPart(context, fake)
+            everyPart()
             // Without any module on there is no part, and it opens all the same.
             context.on { Modules.runOnly("nothing") }
             context.setScreen { HudEditor(null) }
@@ -90,12 +94,8 @@ class EditorTest : FabricClientGameTest {
         }
     }
 
-    private fun edits(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int) {
-        val window =
-            context.on {
-                it.window.screenWidth to it.window.screenHeight
-            }
-        val usual = places(context)
+    private fun edits(scale: Int) {
+        val usual = places()
         context.setScreen { HudEditor(null) }
         context.settle()
         context.on {
@@ -106,21 +106,21 @@ class EditorTest : FabricClientGameTest {
             Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
         }
         // Two pixels beside the middle, so the lines have to pull it there.
-        choose(context, "scoreboard", scale)
-        val board = place(context, "scoreboard")
+        choose("scoreboard", scale)
+        val board = place("scoreboard")
         val middleX = area.left() + (area.width() - board.width()) / 2
         val middleY = area.top() + (area.height() - board.height()) / 2
-        drag(context, "scoreboard", scale, middleX + 2, middleY - 2)
-        same(place(context, "scoreboard"), at(board, middleX, middleY)) { "the scoreboard is not in the middle" }
-        same(places(context) - "scoreboard", usual - "scoreboard") { "another part moved too" }
+        drag("scoreboard", scale, middleX + 2, middleY - 2)
+        same(place("scoreboard"), at(board, middleX, middleY)) { "the scoreboard is not in the middle" }
+        same(places() - "scoreboard", usual - "scoreboard") { "another part moved too" }
 
-        press(context, "Undo", scale)
-        same(places(context), usual) { "Undo did not put it back" }
+        press("Undo", scale)
+        same(places(), usual) { "Undo did not put it back" }
         // With Alt nothing pulls it.
         context.input.holdAlt()
-        drag(context, "scoreboard", scale, middleX + 2, middleY - 2)
+        drag("scoreboard", scale, middleX + 2, middleY - 2)
         context.input.releaseAlt()
-        same(place(context, "scoreboard"), at(board, middleX + 2, middleY - 2)) { "Alt did not stop the lines" }
+        same(place("scoreboard"), at(board, middleX + 2, middleY - 2)) { "Alt did not stop the lines" }
 
         // The mouse stays where it is, or the panel would come back.
         context.input.pressKey(InputConstants.KEY_LEFT)
@@ -130,52 +130,57 @@ class EditorTest : FabricClientGameTest {
         context.input.releaseShift()
         context.input.pressKey(InputConstants.KEY_DOWN)
         context.settle()
-        same(place(context, "scoreboard"), at(board, middleX, middleY - 11)) { "the arrow keys" }
+        same(place("scoreboard"), at(board, middleX, middleY - 11)) { "the arrow keys" }
         context.input.moveCursor(1.0, 0.0)
         context.settle()
-        press(context, "Undo", scale)
-        same(place(context, "scoreboard"), at(board, middleX + 2, middleY - 2)) { "Undo of the arrow keys" }
+        press("Undo", scale)
+        same(place("scoreboard"), at(board, middleX + 2, middleY - 2)) { "Undo of the arrow keys" }
 
         // The bars come out of the strip, and the grid goes to the other side.
-        choose(context, "bars", scale)
-        val bars = place(context, "bars")
-        drag(context, "bars", scale, area.right() - bars.width(), area.top())
-        choose(context, "grid", scale)
-        val grid = place(context, "grid")
-        drag(context, "grid", scale, area.left(), area.bottom() - grid.height())
-        apart(context, "moved")
-        check(place(context, "bars").let { it.right() == area.right() && it.top() == area.top() }) {
-            "the bars are at ${place(context, "bars")}"
+        choose("bars", scale)
+        val bars = place("bars")
+        drag("bars", scale, area.right() - bars.width(), area.top())
+        choose("grid", scale)
+        val grid = place("grid")
+        drag("grid", scale, area.left(), area.bottom() - grid.height())
+        apart("moved")
+        check(place("bars").let { it.right() == area.right() && it.top() == area.top() }) {
+            "the bars are at ${place("bars")}"
         }
-        same(place(context, "grid"), at(grid, area.left(), area.bottom() - grid.height())) { "the grid" }
+        same(place("grid"), at(grid, area.left(), area.bottom() - grid.height())) { "the grid" }
 
         // On top of another part: it stands beside that.
-        val before = places(context)
-        choose(context, "scoreboard", scale)
-        val taken = place(context, "grid")
-        drag(context, "scoreboard", scale, taken.left() + 4, taken.top() + 4)
-        apart(context, "dropped on the grid")
-        check(place(context, "scoreboard") != before["scoreboard"]) { "the scoreboard did not move" }
-        same(place(context, "grid"), taken) { "the grid went away for the scoreboard" }
-        press(context, "Undo", scale)
-        same(places(context), before) { "Undo of the drop on the grid" }
+        val before = places()
+        choose("scoreboard", scale)
+        val taken = place("grid")
+        drag("scoreboard", scale, taken.left() + 4, taken.top() + 4)
+        apart("dropped on the grid")
+        check(place("scoreboard") != before["scoreboard"]) { "the scoreboard did not move" }
+        same(place("grid"), taken) { "the grid went away for the scoreboard" }
+        press("Undo", scale)
+        same(places(), before) { "Undo of the drop on the grid" }
 
-        press(context, "Place", scale)
-        press(context, "Back to its column", scale)
-        same(place(context, "scoreboard"), usual.getValue("scoreboard")) { "back to its column" }
-        press(context, "Undo", scale)
-        same(places(context), before) { "Undo of back to its column" }
+        press("Place", scale)
+        press("Back to its column", scale)
+        same(place("scoreboard"), usual.getValue("scoreboard")) { "back to its column" }
+        press("Undo", scale)
+        same(places(), before) { "Undo of back to its column" }
         context.setScreen { null }
+        leaves(before, usual, scale)
+    }
 
+    /** With the editor closed all stays: after a restart, and in a small window as far as there is room. */
+    private fun leaves(before: Map<String, ScreenRectangle>, usual: Map<String, ScreenRectangle>, scale: Int) {
+        val window = context.on { it.window.screenWidth to it.window.screenHeight }
         // The game writes the name of the new item above the grid, wherever that is.
         fake.chat("A line of chat that is as wide as the grid, or more")
         fake.select(0)
         fake.select(1)
-        same(places(context), before) { "closed" }
-        apart(context, "closed")
-        fromFile(context)
+        same(places(), before) { "closed" }
+        apart("closed")
+        fromFile()
         fake.actionBar(ACTION_BAR)
-        same(places(context), before) { "after a restart" }
+        same(places(), before) { "after a restart" }
 
         context.input.resizeWindow(320 * scale, 240 * scale)
         context.settle()
@@ -184,10 +189,10 @@ class EditorTest : FabricClientGameTest {
                 "the window is ${it.window.guiScaledWidth} wide"
             }
         }
-        apart(context, "small")
+        apart("small")
         fake.sidebar(*(SIDEBAR.toList() + List(9) { "Line number $it: §6${it * 1111}" }).toTypedArray())
         context.settle()
-        apart(context, "small and long")
+        apart("small and long")
         fake.sidebar(*SIDEBAR)
         context.input.resizeWindow(window.first, window.second)
         context.settle()
@@ -195,27 +200,23 @@ class EditorTest : FabricClientGameTest {
         context.setScreen { HudEditor(null) }
         context.settle()
         // It was longer for a while, and keeps that room until you move it or the window changes.
-        same(places(context), before) { "the large window again" }
-        press(context, "Reset all", scale)
-        same(places(context), usual) { "Reset all" }
-        press(context, "Undo", scale)
-        same(places(context), before) { "Undo of Reset all" }
-        press(context, "Reset all", scale)
+        same(places(), before) { "the large window again" }
+        press("Reset all", scale)
+        same(places(), usual) { "Reset all" }
+        press("Undo", scale)
+        same(places(), before) { "Undo of Reset all" }
+        press("Reset all", scale)
         context.setScreen { null }
         context.settle()
-        same(places(context), usual) { "all back" }
+        same(places(), usual) { "all back" }
     }
 
     /** All parts of all modules at once, each at a place of its own. */
-    private fun everyPart(context: ClientGameTestContext, fake: FakeSkyBlock) {
+    private fun everyPart() {
         val scale = 3
 
-        fun run(line: String) = context.on {
-            val answer = Commands.run(line)
-            check(!answer.startsWith("§c")) { "$line: $answer" }
-        }
         val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
-        setup.forEach(::run)
+        setup.forEach(context::command)
         val equipment = listOf(Items.GOLD_NUGGET, Items.LEATHER, Items.STRING, Items.FEATHER)
         fake.menu("(1/3) Loadouts", listOf(10, 19, 28, 37).zip(equipment.map(::ItemStack)).toMap())
         context.settle()
@@ -258,10 +259,10 @@ class EditorTest : FabricClientGameTest {
         context.input.holdAlt()
         for (name in names) {
             feed()
-            choose(context, name, scale)
+            choose(name, scale)
             if (!context.on { part(name).visible }) empty += name
             val to = context.on { free(it, name) }
-            drag(context, name, scale, to.left(), to.top())
+            drag(name, scale, to.left(), to.top())
             val now = context.on { Hud.taken[part(name)] }
             // The numbers of this line get more digits while it is dragged.
             val slack = if (name == "info") 8 else 0
@@ -270,37 +271,34 @@ class EditorTest : FabricClientGameTest {
             }
         }
         context.input.releaseAlt()
-        everySetting(context)
+        everySetting()
         // No test has music or a list of favourite items.
         check(empty.all { it == "music" || it == "sacks" }) { "never seen: $empty" }
         feed()
-        stands(context, names)
-        val texts =
-            context.on { names.map { part(it).layout.place.value } }
+        stands(names)
+        val texts = context.on { names.map { part(it).layout.place.value } }
         context.setScreen { null }
-        fromFile(context)
+        fromFile()
         context.setScreen { HudEditor(null) }
         feed()
-        same(
-            context.on { names.map { part(it).layout.place.value } },
-            texts,
-        ) { "after a restart" }
-        stands(context, names)
+        same(context.on { names.map { part(it).layout.place.value } }, texts) { "after a restart" }
+        stands(names)
         context.input.moveCursor(1.0, 0.0)
-        press(context, "Reset all", scale)
+        press("Reset all", scale)
         check(context.on { Hud.movable.all { it.layout.free == null } }) {
             "Reset all left a part"
         }
-        buttons(context, scale, feed)
-        runsOut(context, scale)
+        buttons(scale, feed)
+        runsOut(scale)
         context.setScreen { null }
         fake.noBoss()
         context.on { Session.clear() }
-        listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby").forEach(::run)
+        listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby")
+            .forEach(context::command)
     }
 
     /** What the editor shows of a part stands on a page of the settings too, under the same name. */
-    private fun everySetting(context: ClientGameTestContext) {
+    private fun everySetting() {
         val missing = context.on {
             Hud.movable.flatMap { part ->
                 val info = Modules.all().first { it.module.id == Hud.owner(part) }
@@ -328,26 +326,26 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** An alert is gone after some seconds, and you may still drag it then. Its frame stays where you drop it. */
-    private fun runsOut(context: ClientGameTestContext, scale: Int) {
+    private fun runsOut(scale: Int) {
         context.on {
             Commands.run("alerts seconds 2")
             Alerts.raise("§eA", Weight.BIG)
         }
         context.settle()
-        choose(context, "alerts", scale)
+        choose("alerts", scale)
         val to = context.on { free(it, "alerts") }
         context.input.holdAlt()
-        drag(context, "alerts", scale, to.left(), to.top()) {
+        drag("alerts", scale, to.left(), to.top()) {
             waitFor(context, { "the alert does not end" }) { !part("alerts").visible }
         }
         context.input.releaseAlt()
         val now = context.on { Hud.taken[part("alerts")] }
         check(now == to) { "the alert ran out, was dropped at $to and is at $now" }
-        context.on { Commands.run("alerts seconds reset") }
+        context.command("alerts seconds reset")
     }
 
     /** Up and Down in a column, Snap, and Reset of one part. */
-    private fun buttons(context: ClientGameTestContext, scale: Int, feed: () -> Unit) {
+    private fun buttons(scale: Int, feed: () -> Unit) {
         fun row() = context.on {
             Hud.drawn.entries
                 .filter { it.key.zone == Zone.NOTES }
@@ -355,40 +353,40 @@ class EditorTest : FabricClientGameTest {
                 .map { it.key.name }
         }
         feed()
-        choose(context, "rates", scale)
-        press(context, "Place", scale)
+        choose("rates", scale)
+        press("Place", scale)
         val before = row()
         val at = before.indexOf("rates")
         check(at > 0) { "nothing is above the rates: $before" }
-        press(context, "Up", scale)
+        press("Up", scale)
         val up = before.toMutableList().apply { add(at - 1, removeAt(at)) }
         same(row().filter { it in up }, up.filter { it in row() }) { "Up" }
-        press(context, "Down", scale)
+        press("Down", scale)
         same(row().filter { it in before }, before.filter { it in row() }) { "Down" }
 
-        val usual = place(context, "scoreboard")
+        val usual = place("scoreboard")
         val middle = context.on {
             val area = Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
             area.left() + (area.width() - usual.width()) / 2
         }
-        press(context, "Back", scale)
-        press(context, "Snap: on", scale)
-        choose(context, "scoreboard", scale)
-        drag(context, "scoreboard", scale, middle + 2, 120)
-        same(place(context, "scoreboard").left(), middle + 2) { "Snap is off" }
-        press(context, "Back", scale)
-        press(context, "Snap: off", scale)
-        choose(context, "scoreboard", scale)
-        drag(context, "scoreboard", scale, middle + 1, 120)
-        same(place(context, "scoreboard").left(), middle) { "Snap is on" }
+        press("Back", scale)
+        press("Snap: on", scale)
+        choose("scoreboard", scale)
+        drag("scoreboard", scale, middle + 2, 120)
+        same(place("scoreboard").left(), middle + 2) { "Snap is off" }
+        press("Back", scale)
+        press("Snap: off", scale)
+        choose("scoreboard", scale)
+        drag("scoreboard", scale, middle + 1, 120)
+        same(place("scoreboard").left(), middle) { "Snap is on" }
         val order = context.on { part("rates").layout.row.value }
-        press(context, "Reset", scale)
-        same(place(context, "scoreboard"), usual) { "Reset of one part" }
+        press("Reset", scale)
+        same(place("scoreboard"), usual) { "Reset of one part" }
         same(context.on { part("rates").layout.row.value }, order) {
             "Reset of one part changed another one"
         }
-        press(context, "Back", scale)
-        press(context, "Reset all", scale)
+        press("Back", scale)
+        press("Reset all", scale)
     }
 
     /** The first room for [name] that is not where it is now, away from all others. */
@@ -406,8 +404,8 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Each of [names] is where its own text says, so none had to go out of the way. */
-    private fun stands(context: ClientGameTestContext, names: List<String>) {
-        apart(context, "every part")
+    private fun stands(names: List<String>) {
+        apart("every part")
         context.on {
             val area = Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
             for (name in names) {
@@ -419,7 +417,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Stops all modules and starts them again with only what stands in the file. */
-    private fun fromFile(context: ClientGameTestContext) {
+    private fun fromFile() {
         val file = configDir.resolve("settings.json")
         val text = file.readText()
 
@@ -436,7 +434,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Where all parts are, by name, without what comes and goes by itself. */
-    private fun places(context: ClientGameTestContext) =
+    private fun places() =
         context.on {
             Hud.drawn
                 .mapKeys { it.key.name }
@@ -444,7 +442,7 @@ class EditorTest : FabricClientGameTest {
                 .toSortedMap()
         }
 
-    private fun place(context: ClientGameTestContext, name: String) =
+    private fun place(name: String) =
         checkNotNull(context.on { Hud.drawn[part(name)] }) {
             "$name cannot be seen"
         }
@@ -455,7 +453,7 @@ class EditorTest : FabricClientGameTest {
         check(now == wanted) { "${what()}: $now and not $wanted" }
 
     /** No part is on another one, outside of the screen or under the strip. */
-    private fun apart(context: ClientGameTestContext, name: String) = context.on {
+    private fun apart(name: String) = context.on {
         val limit = Hud.limit(it.window.guiScaledWidth, it.window.guiScaledHeight)
         val all = Hud.taken.map { (part, rect) -> part.name to rect }
         check(all.isNotEmpty()) { "$name: nothing is there" }
@@ -471,7 +469,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Clicks the text that was drawn last, so not one that lies under the panel. */
-    private fun press(context: ClientGameTestContext, words: String, scale: Int) {
+    private fun press(words: String, scale: Int) {
         var at: ScreenRectangle? = null
         Texts.seen = { text, state -> if ("$text" == words) at = state.bounds() ?: at }
         context.settle()
@@ -485,29 +483,27 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Chooses it in the list of all parts, as the panel can lie on it. */
-    private fun choose(context: ClientGameTestContext, name: String, scale: Int) {
+    private fun choose(name: String, scale: Int) {
         if (context.on { Hud.panel?.second != null }) {
             press(
-                context,
                 "Back",
                 scale,
             )
         }
-        press(context, context.on { part(name).title }, scale)
+        press(context.on { part(name).title }, scale)
     }
 
     private fun part(name: String) = Hud.movable.first { it.name == name }
 
     /** Takes the part [name] where the panel leaves it free, moves its corner to [toX], [toY] and lets go after [seen]. */
     private fun drag(
-        context: ClientGameTestContext,
         name: String,
         scale: Int,
         toX: Int,
         toY: Int,
         seen: () -> Unit = {},
     ) {
-        val rect = place(context, name)
+        val rect = place(name)
         val panel = context.on { Hud.panel?.first }
         val (gripX, gripY) = checkNotNull(
             (rect.left() + 1 until rect.right() - 1)

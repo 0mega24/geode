@@ -80,6 +80,19 @@ class GameTest(unittest.TestCase):
                         game.mine("g1")
                     self.assertEqual(code, ended.exception.code)
 
+    def test_a_game_that_is_open_and_nobody_elses_can_be_taken(self):
+        rows = [
+            ("free", None, 0, True),
+            ("mine already", "anna", 0, True),
+            ("of another", "ben", 0, False),
+            ("lost by another", "ben", 601, True),
+        ]
+        for name, owner, seconds, is_taken in rows:
+            with self.subTest(name):
+                self.one.set(owner=owner)
+                self.after(seconds)
+                self.assertEqual(is_taken, game.next_free() is not None)
+
     def test_nobody_works_while_the_person_plays(self):
         self.plays = True
         with self.assertRaises(SystemExit) as ended, mock.patch("sys.stderr"):

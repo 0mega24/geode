@@ -389,13 +389,19 @@ def ls():
     print(f"{free_mb() // 1000} GB of memory are free")
 
 
+def next_free():
+    """The one this agent has already, else one of nobody. So nobody waits while holding a game."""
+    is_open = [it for it in games() if it.members()]
+    return next((it for owner in (me(), None) for it in is_open if it.owner() == owner), None)
+
+
 def take(label=None):
     told = False
     if not games():
         stop("no games: `scripts/game up 3` first")
     while True:
         with Lock(GAMES / "take.lock"):
-            free = next((it for it in games() if it.owner() is None and it.members()), None)
+            free = next_free()
             if free and not plays(processes()):
                 free.set(owner=me(), label=label or me(), used=time.time())
                 break

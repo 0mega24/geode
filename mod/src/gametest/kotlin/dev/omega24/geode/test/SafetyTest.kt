@@ -3,10 +3,17 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Chats
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 /** Nothing is sent without a press, one key stops all of Geode, and a module can be blocked for everyone. */
 class SafetyTest : FabricClientGameTest {
@@ -22,6 +29,8 @@ class SafetyTest : FabricClientGameTest {
             coop(context)
             offKey(context)
             blocked(context)
+            badKey(context)
+            brokenFile(context)
         }
     }
 
@@ -100,6 +109,48 @@ class SafetyTest : FabricClientGameTest {
             Modules.block(emptyMap())
             check(Modules.isRunning("beams")) { "beams did not come back" }
         }
+
+    /** The zoom asks for its key in every frame, so a name that the game does not know must not reach it. */
+    private fun badKey(context: ClientGameTestContext) {
+        fun goesOn(where: String) {
+            context.waitTicks(5)
+            check(Modules.isRunning("zoom")) { "$where stopped the zoom" }
+        }
+        val answer = context.computeOnClient<String, RuntimeException> { Commands.run("zoom key c") }
+        goesOn("a typed key")
+        check(answer.startsWith("§c")) { answer }
+        val file = configDir.resolve("settings.json")
+        val before = file.readText()
+        file.writeText("""{ "zoom.key": "c" }""")
+        // The file watcher goes by the clock, not by ticks.
+        Thread.sleep(1200)
+        goesOn("a stored key")
+        context.runOnClient<RuntimeException> { Commands.run("zoom start 5") }
+        check("\"c\"" in file.readText()) { "the text is gone: ${file.readText()}" }
+        file.writeText(before)
+        Thread.sleep(1200)
+        context.waitTicks(2)
+    }
+
+    private fun brokenFile(context: ClientGameTestContext) {
+        val said = ArrayList<String>()
+        ClientReceiveMessageEvents.GAME.register { text, _ -> said += text.string }
+        val file = configDir.resolve("settings.json")
+        val before = file.readText()
+        file.writeText("{ oops")
+        Thread.sleep(1200)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("zoom start 6") }
+        context.waitTicks(3)
+        context.takeScreenshot("broken-settings")
+        val kept = file.parent.listDirectoryEntries("settings-broken-*").single()
+        check(kept.readText() == "{ oops") { "the broken file is changed" }
+        check(said.count { kept.name in it } == 1) { "the chat says $said" }
+        kept.deleteExisting()
+        file.writeText(before)
+        Thread.sleep(1200)
+        context.waitTicks(2)
+    }
 
     private fun running() = Modules.all().map { it.module.id }.filter(Modules::isRunning)
 }

@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
@@ -45,7 +46,7 @@ object Incoming {
     /** The same, also in a menu. */
     fun isDown(key: String): Boolean {
         if (key.isEmpty()) return false
-        val code = InputConstants.getKey(key)
+        val code = Kind.Key.find(key) ?: return false
         return if (code.type == InputConstants.Type.MOUSE) key in mouseDown else InputConstants.isKeyDown(code.value)
     }
 

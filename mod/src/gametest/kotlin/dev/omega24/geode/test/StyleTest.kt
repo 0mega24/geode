@@ -239,7 +239,7 @@ class StyleTest : FabricClientGameTest {
     /** The wardrobe: a page that was seen before is a click or a key away, pins come first, a set takes a name. */
     private fun sets() {
         open("(2/3) Armor Sets")
-        click(41, 30.0, -40.0)
+        press(40, 60)
         took("Previous Page", "a click on a set of page 1")
         open("(2/3) Armor Sets")
         context.input.pressKey(InputConstants.KEY_1)

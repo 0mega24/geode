@@ -1,6 +1,8 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Area
+import dev.omega24.geode.game.Sight
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -28,6 +30,7 @@ class SightTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")
             tools(context, world, fake)
             titanium(context, world, fake)
+            beside(context, world)
             galatea(context, world, fake)
             slayer(context, world)
             hotspot(context, world, fake)
@@ -86,6 +89,54 @@ class SightTest : FabricClientGameTest {
         val seen = context.computeOnClient<Int, RuntimeException> { Commands.run("finds").toInt() }
         check(seen == 5) { "$seen of 7 titanium blocks have a line" }
         at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
+    }
+
+    /** In a wall, each with only its front open, and there stands something that is no full block. */
+    private fun beside(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        at(world, "fill ~-7 ~ ~4 ~7 ~3 ~6 minecraft:stone")
+        // How high it is, what stands in front of it, and whether you see it from here.
+        val front = listOf(
+            Triple(0, "light_blue_carpet", true),
+            Triple(0, "snow[layers=1]", true),
+            Triple(0, "snow[layers=5]", true),
+            Triple(0, "snow[layers=7]", true),
+            Triple(0, "smooth_stone_slab[type=bottom]", true),
+            Triple(2, "smooth_stone_slab[type=top]", true),
+            Triple(0, "stone_stairs[facing=east]", true),
+            Triple(0, "glass", true),
+            Triple(0, "oak_fence", true),
+            // Its high side covers the block, and the others are full.
+            Triple(0, "stone_stairs[facing=south]", false),
+            Triple(0, "snow[layers=8]", false),
+            Triple(0, "smooth_stone_slab[type=double]", false),
+            Triple(0, "stone", false),
+        )
+        front.forEachIndexed { i, (up, block, _) ->
+            at(world, "setblock ~${i - 6} ~$up ~4 minecraft:polished_diorite")
+            at(world, "setblock ~${i - 6} ~$up ~3 minecraft:$block")
+        }
+        // Behind the wall, with a carpet beside it.
+        at(world, "fill ~-1 ~ ~7 ~1 ~1 ~7 minecraft:polished_diorite")
+        at(world, "fill ~-1 ~ ~8 ~1 ~ ~8 minecraft:light_blue_carpet")
+        context.waitTicks(25)
+        context.takeScreenshot("titanium-beside")
+        val wrong = context.computeOnClient<List<String>, RuntimeException> { game ->
+            val level = game.level!!
+            val player = game.player!!
+            front.mapIndexedNotNull { i, (up, block, isOpen) ->
+                val pos = player.blockPosition().offset(i - 6, up, 4)
+                val seen = Sight.isSeen(level, player, pos)
+                val sides = Area.of(level, listOf(pos)).size.first
+                "$block: seen $seen, $sides sides".takeIf { seen != isOpen || (sides == 1) != isOpen }
+            } +
+                listOfNotNull(
+                    "behind the wall".takeIf { Sight.isSeen(level, player, player.blockPosition().offset(0, 0, 7)) },
+                )
+        }
+        check(wrong.isEmpty()) { wrong.joinToString("; ") }
+        val seen = context.computeOnClient<Int, RuntimeException> { Commands.run("finds").toInt() }
+        check(seen == front.count { it.third }) { "$seen titanium blocks have a line" }
+        at(world, "fill ~-7 ~ ~3 ~7 ~3 ~8 minecraft:air")
     }
 
     private fun slayer(context: ClientGameTestContext, world: TestSingleplayerContext) {

@@ -46,7 +46,7 @@ class Area private constructor(val skin: Array<Vec3>, private val edges: Array<V
         /** As they stand in the world: each in its own shape, and without the sides that no one can see. */
         fun of(level: BlockGetter, blocks: Collection<BlockPos>, onlyRim: Boolean = false) =
             of(blocks, onlyRim, { level.getBlockState(it).getShape(level, it) }) { pos, side ->
-                !level.getBlockState(pos.relative(side)).canOcclude()
+                !Sight.isCovered(level, pos, side)
             }
 
         /**

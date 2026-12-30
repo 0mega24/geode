@@ -47,7 +47,7 @@ import kotlin.math.abs
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
 class RecipesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         writeItemData()
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }

@@ -27,7 +27,7 @@ import kotlin.io.path.readText
 /** Pages are remembered for each profile, all stand on one screen, and the open one works as any menu. */
 class StorageTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)

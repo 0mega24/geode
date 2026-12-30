@@ -19,7 +19,7 @@ class CraftTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         this.context = context
         writeItemData()
         val sent = ArrayList<String>()

@@ -15,7 +15,7 @@ class SpeedTest : FabricClientGameTest {
     private class Speed(val frame: Double, val geode: Double, val slow: Double, val gpu: Double, val bytes: Double)
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         TestClock.real()
         try {
             inRealTime(context)

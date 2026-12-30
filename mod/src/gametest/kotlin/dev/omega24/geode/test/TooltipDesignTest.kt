@@ -55,7 +55,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
     private val wrong = mutableListOf<String>()
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val home = Path(System.getProperty("user.home"), ".cache/geode")
         writeItemData()
         home.resolve("neu.zip").takeIf { it.exists() }?.copyTo(dataDir.resolve("neu.zip"), overwrite = true)

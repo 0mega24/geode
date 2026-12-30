@@ -13,7 +13,7 @@ import net.minecraft.world.item.Items
 /** Every place with coins or bits has room for all their digits, in the window of the player and in a small one. */
 class MoneyTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
 
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)

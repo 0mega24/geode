@@ -23,7 +23,7 @@ class TooltipLinesTest : FabricClientGameTest {
     private val drawn = mutableListOf<String>()
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         writeItemData()
         run(context, "recipes off", "recipes on")
         pointed = Pointed(context)

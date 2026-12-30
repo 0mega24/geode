@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 /** `/geode` opens the settings, a click there switches a module, and the command says the same. */
 class SettingsScreenTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             context.window(1920, 1056, 3)
             val fake = FakeSkyBlock(context, world)

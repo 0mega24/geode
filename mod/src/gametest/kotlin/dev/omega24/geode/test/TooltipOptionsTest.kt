@@ -14,7 +14,7 @@ import kotlin.io.path.readText
 /** The page of the tooltips: a row that you drag gives the card another order, and it is still there afterwards. */
 class TooltipOptionsTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val pointed = Pointed(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)

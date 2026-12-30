@@ -16,7 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 /** Coordinates in chat stand in the world, a click on a button sends one command, and old lines show while you hold a key. */
 class PartyTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)

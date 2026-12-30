@@ -27,7 +27,7 @@ class SafetyTest : FabricClientGameTest {
     private val sent = ArrayList<String>()
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)

@@ -14,7 +14,7 @@ import kotlin.io.path.readLines
  */
 class ReplayTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val file = System.getProperty("geode.replay")
         val lines = file?.let { Path.of(it).readLines() } ?: recorded("busy.jsonl")
         context.input.resizeWindow(2576, 1415)

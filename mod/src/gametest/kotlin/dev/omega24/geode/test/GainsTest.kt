@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 /** Pickups, rates, goal, alerts, gear and the info line, all on one picture. */
 class GainsTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
 

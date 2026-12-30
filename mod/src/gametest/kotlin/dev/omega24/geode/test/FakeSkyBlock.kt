@@ -1,7 +1,9 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonObject
 import com.mojang.authlib.GameProfile
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -268,10 +270,25 @@ fun recorded(file: String) = FakeSkyBlock::class.java
     .trimEnd()
     .lines()
 
-/** False in a speed run, and when `-Ponly=<test>` asks for another test. */
-fun FabricClientGameTest.isWanted() =
-    System.getProperty("geode.bench") == null &&
+/** False in a speed run, and when `-Ponly=<test>` asks for another test. One that is wanted starts [anew]. */
+fun FabricClientGameTest.isWanted(context: ClientGameTestContext): Boolean {
+    val isWanted = System.getProperty("geode.bench") == null &&
         System.getProperty("geode.only").let { it == null || javaClass.simpleName in it.split(",") }
+    // A shared game does it between two tests, and may have the settings of the user.
+    if (isWanted && System.getProperty("geode.shared") == null) context.on { anew() }
+    return isWanted
+}
+
+/** The usual settings, and modules that know nothing yet: a test before this one in the same game leaves both. */
+private fun anew() {
+    val settings = Modules
+        .all()
+        .first()
+        .module.settings
+    Modules.runOnly("nothing")
+    check(settings.replace(JsonObject()))
+    Modules.runOnly(null)
+}
 
 /**
  * With `-Pfilm`, takes pictures for this many seconds of real time, for things that move. [each] runs before every

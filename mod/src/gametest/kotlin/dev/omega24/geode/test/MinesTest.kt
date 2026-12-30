@@ -25,7 +25,7 @@ class MinesTest : FabricClientGameTest {
     private lateinit var fake: FakeSkyBlock
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             this.context = context
             this.world = world

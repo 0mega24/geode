@@ -121,7 +121,8 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             context.input.holdShift()
             context.waitTicks(3)
             val with = seen!!
-            if (with.sides != before.sides || with.bottom - with.top != before.bottom - before.top || pointed.lines != texts) {
+            val isSame = with.sides == before.sides && with.bottom - with.top == before.bottom - before.top
+            if (!isSame || pointed.lines != texts) {
                 wrong += "a key changes $key"
             }
             context.input.releaseShift()
@@ -134,7 +135,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             return
         }
         if (key.startsWith("dye")) {
-            Thread.sleep(DYE_MILLIS)
+            context.waitTicks(DYE_TICKS)
             take("normal-2")
         }
         if (key in LISTED) {
@@ -353,7 +354,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         const val STEP_MILLIS = 62L
 
         /** The colours of a dye come back after four seconds. */
-        const val DYE_MILLIS = 1500L
+        const val DYE_TICKS = 30
 
         /** Around the text of a tooltip of the game, in its pixels. */
         const val EDGE = 4

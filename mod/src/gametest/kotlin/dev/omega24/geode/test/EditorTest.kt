@@ -39,6 +39,11 @@ class EditorTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
         this.context = context
+        // The strip keeps the bits of a test before this one, and they move the bars until it starts anew.
+        context.on {
+            Modules.runOnly("nothing")
+            Modules.runOnly(null)
+        }
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             fake.sidebar(*SIDEBAR)

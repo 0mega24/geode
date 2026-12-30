@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -79,6 +80,14 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(2)
     }
 
+    /** The names on the open wheel. Its class belongs to the module, which no test knows. */
+    private fun entries() = Hud.drawn.keys
+        .filter { it.name == "wheel" }
+        .flatMap { it.read("tiles") as List<*> }
+        .map { "${it!!.read("entry").read("name")}" }
+
+    private fun Any.read(name: String) = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
+
     private fun wheels(context: ClientGameTestContext, fake: FakeSkyBlock) {
         context.input.holdKey(InputConstants.KEY_G)
         context.waitTicks(3)
@@ -87,8 +96,9 @@ class WheelTest : FabricClientGameTest {
         context.shot("wheel-storage")
         // From the fourth entry its own wheel opens: the pets.
         point(context, 3.0, 31.0)
-        waitFor(context) { true }
-        Thread.sleep(500)
+        waitFor(context, { "no wheel of the pets, but ${entries()}" }) {
+            entries().any { entry -> NAMES.any { it in entry } }
+        }
         context.waitTicks(3)
         context.shot("wheel-pets")
         point(context, 0.0, 40.0)

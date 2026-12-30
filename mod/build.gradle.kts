@@ -98,23 +98,27 @@ tasks.named<ProcessResources>("processClientResources") {
 
 // Each folder in modules/ becomes its own jar. The game can load, swap and drop these while it runs;
 // the release jar carries them inside.
-val moduleJars = file("modules").listFiles()!!.filter { it.isDirectory }.sorted().map { folder ->
-    val set = sourceSets.create("module-${folder.name}") {
-        kotlin.setSrcDirs(listOf(folder.resolve("kotlin")))
-        java.setSrcDirs(emptyList<File>())
-        resources.setSrcDirs(listOf(folder.resolve("resources")))
-        compileClasspath += sourceSets["client"].compileClasspath + sourceSets["client"].output
-    }
-    sourceSets.test {
-        compileClasspath += set.output
-        runtimeClasspath += set.output
-    }
+val moduleFolders = file("modules").listFiles()!!.filter { it.isDirectory }.sorted()
+
+// All modules in one compile; each jar then takes the package of its module.
+val moduleSet = sourceSets.create("modules") {
+    kotlin.setSrcDirs(moduleFolders.map { it.resolve("kotlin") })
+    java.setSrcDirs(emptyList<File>())
+    resources.setSrcDirs(moduleFolders.map { it.resolve("resources") })
+    compileClasspath += sourceSets["client"].compileClasspath + sourceSets["client"].output
+}
+sourceSets.test {
+    compileClasspath += moduleSet.output
+    runtimeClasspath += moduleSet.output
+}
+val moduleJars = moduleFolders.map { folder ->
     tasks.register<Jar>("${folder.name}Jar") {
         archiveBaseName = folder.name
         archiveVersion = ""
         destinationDirectory = layout.buildDirectory.dir("modules")
         manifest.attributes("Geode-Module" to folder.name)
-        from(set.output)
+        from(moduleSet.output.classesDirs) { include("dev/omega24/geode/module/${folder.name}/**") }
+        from(folder.resolve("resources"))
     }
 }
 

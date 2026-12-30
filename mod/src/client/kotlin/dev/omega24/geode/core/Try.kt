@@ -1,4 +1,4 @@
 package dev.omega24.geode.core
 
 /** Changes with each measured run, so that all code is compiled again. */
-const val TRY = 7966778
+const val TRY = 7971065

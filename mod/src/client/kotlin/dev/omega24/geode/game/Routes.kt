@@ -8,6 +8,7 @@ import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Ground
 import dev.omega24.geode.data.Spot
 import dev.omega24.geode.data.Steps
+import dev.omega24.geode.data.Walk
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 import net.minecraft.client.Minecraft
@@ -19,6 +20,7 @@ import net.minecraft.tags.FluidTags
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.block.DoorBlock
 import net.minecraft.world.level.block.FenceGateBlock
+import net.minecraft.world.level.block.StairBlock
 import net.minecraft.world.level.block.TrapDoorBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
@@ -26,7 +28,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus
 import net.minecraft.world.phys.Vec3
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
-import kotlin.math.max
 
 /** A line to follow. [left] is the length of the whole way, [isWhole] whether [points] go to its end. */
 class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean)
@@ -119,32 +120,62 @@ object Routes {
             .filter { it.second?.reached == true }
             .minByOrNull { it.second!!.length + way.left[it.first] }
             ?: ((starts.firstOrNull() ?: return null) to null)
-        val spots = way.from(start)
-        val points = ArrayList(first?.points ?: listOf(from, stand(graph.spots[start])))
-        var length = first?.length ?: from.distanceTo(points.last()).toFloat()
-        val left = length + way.left[start]
-        for ((a, b) in spots.zipWithNext()) {
-            if (length > ahead) return Route(points, left, false)
+        val line = Line(steps, from)
+        if (first != null) line.add(first) else line.add(stand(graph.spots[start]))
+        for ((a, b) in way.from(start).zipWithNext()) {
             val here = graph.spots[a]
             val next = graph.spots[b]
             // A pad takes you there, so there is nothing to follow until you stand at its other end.
-            if (PAD in here.tags && PAD in next.tags) return Route(points, left, false)
-            length +=
-                points.add(steps.find(ground(here), ground(next), SHORT)?.takeIf { it.reached }?.points, stand(next))
+            if (line.length > ahead || (PAD in here.tags && PAD in next.tags)) return line.route(way.left[a], false)
+            line.add(steps.find(ground(here), ground(next), SHORT)?.takeIf { it.reached }, stand(next))
         }
         val last = graph.spots[goal]
             .at.middle
             .distanceTo(to.middle)
-        if (last > REACH) length += points.add(steps.find(ground(graph.spots[goal]), to, MOST)?.points, target)
-        return Route(points, max(left, length), true)
+        if (last > REACH) line.add(steps.find(ground(graph.spots[goal]), to, MOST), target)
+        return line.route(0f, true)
     }
 
-    /** Adds the way over the blocks, or a straight piece where none is found. */
-    private fun MutableList<Vec3>.add(walk: List<Vec3>?, end: Vec3): Float {
-        val first = size
-        if (walk != null) addAll(walk.drop(1))
-        if (last().distanceTo(end) > REACH) add(end)
-        return (first..lastIndex).sumOf { this[it - 1].distanceTo(this[it]) }.toFloat()
+    /** Puts the walks from one place of the map to the next together, with no bend at a place where none is needed. */
+    private class Line(private val steps: Steps, from: Vec3) {
+        private val points = arrayListOf(from)
+        private val places = ArrayList<BlockPos>()
+
+        /** About how long it is so far. */
+        var length = 0f
+            private set
+
+        fun add(walk: Walk) {
+            if (places.isNotEmpty() && places.last() != walk.places.first()) flush()
+            places += if (places.isEmpty()) walk.places else walk.places.drop(1)
+            length += walk.length
+        }
+
+        /** Where no way over the blocks is found it is a straight piece. */
+        fun add(end: Vec3) {
+            flush()
+            length += points.last().distanceTo(end).toFloat()
+            points += end
+        }
+
+        fun add(walk: Walk?, end: Vec3) {
+            if (walk != null) add(walk)
+            if (walk == null || walk.points.last().distanceTo(end) > REACH) add(end)
+        }
+
+        private fun flush() {
+            if (places.isEmpty()) return
+            val line = steps.line(places)
+            // You stand at its start already.
+            if (points.size == 1) points[0] = line[0]
+            points += line.drop(1)
+            places.clear()
+        }
+
+        fun route(rest: Float, isWhole: Boolean): Route {
+            flush()
+            return Route(points, points.zipWithNext { a, b -> a.distanceTo(b) }.sum().toFloat() + rest, isWhole)
+        }
     }
 
     private val BlockPos.middle get() = Vec3.atCenterOf(this)
@@ -229,6 +260,7 @@ class Blocks(private val level: ClientLevel) : Ground {
             shape.min(Direction.Axis.Y).coerceIn(0.0, 1.0),
             shape.max(Direction.Axis.Y).coerceIn(0.0, 2.0),
         ) or
-            water
+            water or
+            (if (block is StairBlock) Cell.STAIRS else 0)
     }
 }

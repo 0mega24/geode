@@ -9,6 +9,10 @@ import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -114,6 +118,93 @@ class RoutesTest {
         assertTrue(climb.reached)
         val up = raise(climb.points.first(), climb.points, 1, 1.35)
         assertTrue(up.zipWithNext().none { (from, to) -> (0..50).any { ladder.isSolid(from.lerp(to, it / 50.0)) } })
+    }
+
+    /** How much it turns, all bends together, in degrees. */
+    private fun turns(points: List<Vec3>) = points
+        .zipWithNext { a, b -> b.subtract(a).multiply(1.0, 0.0, 1.0) }
+        .filter { it.length() > 0.01 }
+        .zipWithNext { a, b -> Math.toDegrees(acos((a.normalize().dot(b.normalize())).coerceIn(-1.0, 1.0))) }
+        .sum()
+
+    private fun List<Vec3>.length() = zipWithNext { a, b -> a.distanceTo(b) }.sum()
+
+    /**
+     * The snow in front of the amber vein in the Glacite Tunnels, geode-play.23. Start, goal, veins and the height of
+     * the floor are those of the map and of a recording; the snow is made so that it has each height that snow has.
+     */
+    private val snow = Steps { x, y, z ->
+        val rise = 116 + (x - 38) / 18.0 + 0.2 * sin(x * 0.9) * cos(z * 0.7)
+        val floor = (rise * 8).roundToInt() / 8.0
+        val rock = when {
+            z > 312 || z < 284 -> 130
+            z < 292 -> 116 + (292 - z).coerceAtMost(4)
+            else -> 0
+        }
+        val isVein = x in 51..53 && z in 290..292 && y in 116..123
+        when {
+            isVein || y < rock || y + 1 <= floor -> Cell.FULL
+            y < floor && y >= rock -> Cell.solid(0.0, floor - y)
+            else -> Cell.AIR
+        }
+    }
+
+    @Test
+    fun `over snow of any height it goes straight to the vein and climbs over nothing`() {
+        val from = BlockPos(38, 116, 293)
+        val to = BlockPos(74, 118, 304)
+        val walk = snow.find(from, to)!!
+        val straight = Vec3.atCenterOf(from).distanceTo(Vec3.atCenterOf(to))
+        assertTrue(walk.reached)
+        val told = "${walk.length} blocks and not $straight, ${turns(walk.points)} degrees: ${walk.points}"
+        assertTrue(walk.length < straight * 1.05, told)
+        assertTrue(turns(walk.points) < 45, told)
+        // Not over the rocks at the side, and never below the snow.
+        assertTrue(walk.points.all { it.z > 292 && it.y < 118.8 }, told)
+    }
+
+    @Test
+    fun `a climb costs more than a few steps around it, and stairs are no climb`() {
+        val flat = Steps { x, y, z ->
+            when {
+                y < 0 -> Cell.FULL
+
+                // A wall of two steps, open at the side; the goal is behind it.
+                x in 9..11 && z in -4..4 && y < (if (x == 10) 2 else 1) -> Cell.FULL
+
+                else -> Cell.AIR
+            }
+        }
+        val around = flat.find(BlockPos(0, 0, 0), BlockPos(20, 0, 0))!!
+        assertTrue(around.reached && around.points.all { it.y < 0.1 }, around.points.toString())
+        assertTrue(around.length < 23, "${around.length}: ${around.points}")
+        // Up to the same place by blocks at once, or by stairs a bit further away.
+        val house = Steps { x, y, z ->
+            val high = (x - 4).coerceIn(0, 4)
+            when {
+                y < 0 || y < high - 1 || (x > 8 && y < 4) -> Cell.FULL
+                y < high -> if (z in 3..4) Cell.FULL or Cell.STAIRS else Cell.FULL
+                else -> Cell.AIR
+            }
+        }
+        val up = house.find(BlockPos(0, 0, 0), BlockPos(12, 4, 0))!!
+        assertTrue(up.reached && up.points.filter { it.y in 0.5..3.5 }.all { it.z in 3.0..5.0 }, up.points.toString())
+    }
+
+    @Test
+    fun `where the floor is open the places of the map give no bends`() {
+        // Places to the left and to the right of the straight line, as the maps have them.
+        val spots = (0..8).joinToString(",") { i ->
+            val next = if (i < 8) """"${i + 1}": 8.5""" else ""
+            """"$i": {"Position": "${i * 8}.0:2.0:${if (i % 2 == 0) 0 else 3}.0", "Neighbours": {$next}}"""
+        }
+        val floor = Steps { _, y, _ -> if (y == 0) Cell.FULL else Cell.AIR }
+        val route = Routes.find(floor, Graph.read("{$spots}".reader()), Vec3(0.5, 1.0, 0.5), BlockPos(64, 1, 0), 128)!!
+        assertTrue(route.isWhole)
+        val told = "${turns(route.points)} degrees, ${route.left} blocks: ${route.points}"
+        assertEquals(64.0, route.points.length(), 1.0, told)
+        assertEquals(64f, route.left, 1f, told)
+        assertTrue(turns(route.points) < 20, told)
     }
 
     @Test

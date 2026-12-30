@@ -215,12 +215,22 @@ tasks.register<ClientProductionRunTask>("runPack") {
     jvmArgs.addAll("-Djava.awt.headless=true")
     jvmArgs.addAll("-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true")
     (findProperty("bench") as String?)?.let { jvmArgs.add("-Dgeode.bench=$it") }
+    (findProperty("only") as String?)?.let { jvmArgs.add("-Dgeode.only=$it") }
     // -Pstart ends the run at the main menu, -Pjvm="..." tries other options of Java: both for scripts/load.
     if (project.hasProperty("start")) jvmArgs.add("-Dgeode.start=true")
     (findProperty("jvm") as String?)?.let { jvmArgs.addAll(it.split(" ")) }
     useXVFB = false
     programArgs.addAll("--width", "1920", "--height", "1080")
     runDir = layout.projectDirectory.dir("run/pack")
+    // Whether the game records, and asks when it leaves a server, is a setting of the pack.
+    val from = file("../pack/config/replaymod.json")
+    val to = file("run/pack/config/replaymod.json")
+    // Accepted above for the tests; RecordTest starts a server too.
+    val eula = file("run/pack/eula.txt")
+    doFirst {
+        from.copyTo(to, overwrite = true)
+        eula.writeText("eula=true\n")
+    }
 }
 
 // All but the engine and the mixins as one jar, which a running game can take. The modules are inside, because

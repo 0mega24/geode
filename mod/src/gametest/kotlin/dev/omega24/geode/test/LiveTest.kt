@@ -18,7 +18,7 @@ import kotlin.io.path.writeBytes
  * that the game started with, and that has stopped after this one.
  */
 class LiveTest : FabricClientGameTest {
-    private val kit = Boot.FILE.readBytes()
+    private val kit by lazy { Boot.FILE.readBytes() }
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return

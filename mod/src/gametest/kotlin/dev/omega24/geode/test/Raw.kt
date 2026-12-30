@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf
 import io.netty.buffer.Unpooled
 import io.netty.channel.Channel
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.InactivityFpsLimit
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.TitleScreen
@@ -29,6 +30,7 @@ import net.minecraft.network.protocol.game.GameProtocols
 import net.minecraft.network.protocol.game.VecDeltaCodec
 import net.minecraft.network.protocol.login.LoginPacketTypes
 import net.minecraft.network.protocol.login.LoginProtocols
+import net.minecraft.util.Mth
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
@@ -58,6 +60,8 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         usePack()
         val address = "127.0.0.1:${server.port}"
         context.runOnClient<RuntimeException> { game ->
+            // Without a hand on the mouse for ten minutes it would draw, and here also tick, only ten times a second.
+            game.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
             val data = ServerData("Recording", address, ServerData.Type.OTHER)
             ConnectScreen.startConnecting(TitleScreen(), game, ServerAddress.parseString(address), data, false, null)
         }
@@ -389,7 +393,7 @@ private class Self {
     var id = 0
     var menuAt = NO_MENU
     private val place = VecDeltaCodec()
-    private var look = 0f to 0f
+    private var look: Pair<Byte, Byte>? = null
 
     /** False when the packet is about somebody else. */
     fun took(kind: PacketType<*>?, time: Int, bytes: ByteArray): Boolean {
@@ -435,9 +439,11 @@ private class Self {
     private fun stand(at: Vec3, look: Pair<Float, Float>, time: Int) {
         place.base = at
         // Nobody can look around with a menu open; the packet that closes it goes only to the server.
-        val closes = look != this.look && time - menuAt > LAST_TURN_MS
+        // Most packets round the look to a byte, so a finer one is not yet another look.
+        val rounded = Mth.packDegrees(look.first) to Mth.packDegrees(look.second)
+        val closes = rounded != this.look && time - menuAt > LAST_TURN_MS
         if (closes) menuAt = NO_MENU
-        this.look = look
+        this.look = rounded
         onClient { game ->
             val player = game.player ?: return@onClient
             if (closes) game.gui.screen()?.onClose()

@@ -1,12 +1,5 @@
 import net.fabricmc.loom.task.prod.ClientProductionRunTask
-import java.awt.BasicStroke
-import java.awt.Color
-import java.awt.RenderingHints
-import java.awt.geom.Line2D
-import java.awt.image.BufferedImage
 import java.security.MessageDigest
-import java.util.zip.ZipFile
-import javax.imageio.ImageIO
 
 plugins {
     id("net.fabricmc.fabric-loom") version "1.19.7"
@@ -96,66 +89,6 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(sourceSets["client"].output)
 }
-
-// The smooth font is drawn from the game's own letters at build time, so no Mojang texture is in this repo.
-// Each letter pixel becomes a round pen stroke to its neighbours. A cell of 48 is sharp at GUI scale 2, 3 and 4.
-val smoothFont by tasks.registering {
-    val jars = sourceSets["client"].compileClasspath.filter { it.name.startsWith("minecraft-clientOnly") }
-    val out = layout.buildDirectory.dir("smooth-font")
-    inputs.files(jars)
-    outputs.dir(out)
-    doLast {
-        val path = "assets/minecraft/textures/font/ascii.png"
-        val old = ZipFile(jars.singleFile).use { zip -> ImageIO.read(zip.getInputStream(zip.getEntry(path))) }
-        val size = 6
-        val new = BufferedImage(old.width * size, old.height * size, BufferedImage.TYPE_INT_ARGB)
-        val pen = new.createGraphics()
-        pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        pen.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
-        pen.color = Color.WHITE
-        pen.stroke = BasicStroke(size.toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-        for (cellY in 0 until 16) {
-            for (cellX in 0 until 16) {
-                val left = cellX * 8
-                val top = cellY * 8
-
-                fun on(x: Int, y: Int) = x in 0..7 && y in 0..7 && old.getRGB(left + x, top + y) ushr 24 != 0
-
-                fun middle(at: Int) = (at + 0.5) * size
-                // A stroke must not run into the next letter's cell.
-                pen.setClip(left * size, top * size, 8 * size, 8 * size)
-                for (y in 0..7) {
-                    for (x in 0..7) {
-                        if (!on(x, y)) continue
-
-                        fun line(toX: Int, toY: Int) =
-                            pen
-                                .draw(
-                                    Line2D
-                                        .Double(
-                                            middle(left + x),
-                                            middle(top + y),
-                                            middle(left + toX),
-                                            middle(top + toY),
-                                        ),
-                                )
-                        line(x, y)
-                        if (on(x + 1, y)) line(x + 1, y)
-                        if (on(x, y + 1)) line(x, y + 1)
-                        for (side in listOf(-1, 1)) {
-                            if (on(x + side, y + 1) && !on(x + side, y) && !on(x, y + 1)) line(x + side, y + 1)
-                        }
-                    }
-                }
-            }
-        }
-        pen.dispose()
-        val file = out.get().file("resourcepacks/smooth-font/$path").asFile
-        file.parentFile.mkdirs()
-        ImageIO.write(new, "png", file)
-    }
-}
-sourceSets["client"].resources.srcDir(smoothFont)
 
 // Texts and numbers of Hypixel stand beside the code, so that a running game can take new ones.
 tasks.named<ProcessResources>("processClientResources") {
@@ -280,7 +213,7 @@ val kitJar by tasks.registering(Jar::class) {
     archiveFileName = "kit.jar"
     destinationDirectory = layout.buildDirectory.dir("kit")
     from(sourceSets["client"].output) {
-        exclude("dev/omega24/geode/engine/**", "dev/omega24/geode/mixin/**", "assets/**", "resourcepacks/**")
+        exclude("dev/omega24/geode/engine/**", "dev/omega24/geode/mixin/**", "assets/**")
     }
     from(bundleModules) { into("geode-modules") }
 }

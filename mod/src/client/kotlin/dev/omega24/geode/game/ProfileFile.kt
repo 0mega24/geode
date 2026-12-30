@@ -5,42 +5,37 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
+import java.nio.file.Path
 
 /** A small file beside the pages of the profile that you play on. */
-class ProfileFile(private val name: String) {
+class ProfileFile(
+    private val name: String,
+    private val folder: () -> Path = { dataDir.resolve("stock") },
+    private val playing: () -> String = Stock::profile,
+) {
     private var profile: String? = null
-    private val file get() = dataDir.resolve("stock").resolve(Stock.profile).resolve(name)
+    private lateinit var file: OwnFile
 
     var json = JsonObject()
         private set
         get() {
-            if (profile != Stock.profile) {
-                profile = Stock.profile
-                field = read()
+            if (profile != playing()) {
+                profile = playing()
+                file = OwnFile(folder().resolve(playing()).resolve(name))
+                field = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
             }
             return field
         }
 
-    private fun read() = try {
-        if (file.exists()) JsonParser.parseString(file.readText()).asJsonObject else JsonObject()
-    } catch (e: RuntimeException) {
-        log.error("{} could not be read", file, e)
-        JsonObject()
-    }
-
     fun change(change: JsonObject.() -> Unit) {
         json.change()
-        if (Stock.profile.isEmpty()) return
-        file.parent.createDirectories()
-        file.writeText(Gson().toJson(json))
+        if (playing().isEmpty()) return
+        file.write(Gson().toJson(json))
     }
 }
 

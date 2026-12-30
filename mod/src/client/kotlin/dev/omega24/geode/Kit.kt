@@ -1,7 +1,9 @@
 package dev.omega24.geode
 
+import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
@@ -25,6 +27,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Kills
+import dev.omega24.geode.game.Letters
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
@@ -45,6 +48,7 @@ import dev.omega24.geode.game.Worn
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
+import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.rei.ListLook
@@ -139,6 +143,10 @@ class Kit : Ports {
         Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)
 
+        // A broken file is found before there is a chat to say it in.
+        with(core) {
+            Incoming.tick.listen { if (it.player != null) OwnFile.news().forEach(Chats::tell) }
+        }
         watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
         val settings = Settings(file)
@@ -159,7 +167,9 @@ class Kit : Ports {
         if (hasRei) rei = ReiPlugin(core)
         val game = Minecraft.getInstance()
         // Nothing of this comes again by itself, so ask for it once.
-        if (carry.remove("swapped") != null) {
+        val isSwap = carry.remove("swapped") != null
+        Letters.start(core, isSwap)
+        if (isSwap) {
             OwnArt.onResourceManagerReload(game.resourceManager)
             Incoming.world.send(game.level)
             Incoming.tick.send(game)
@@ -389,6 +399,11 @@ class Kit : Ports {
     override fun words(text: FormattedCharSequence) = Words.change(text)
 
     override fun changesWords() = Words.isOn
+
+    override fun letters(manager: ResourceManager, file: Identifier, plain: NativeImage) =
+        Letters.picture(manager, file, plain)
+
+    override fun newLetters() = Texts.forget()
 
     override fun isFlat() = Layers.isFlat
 

@@ -139,7 +139,7 @@ refresh: ## List every mod and config file in the packwiz index; run it before a
 	cd pack && $(DEV) packwiz refresh
 
 ##@ Release
-# A tag on main runs both in .github/workflows/release.yml; TAG is its name there. Make never puts it in a shell line.
+# A tag runs both in .github/workflows/release.yml; TAG is its name there. Make never puts it in a shell line.
 .PHONY: release release/files release/publish
 release: release/$(or $(NOUN),files)
 

@@ -38,3 +38,4 @@ __pycache__/
 /pack/config/resourceful-config-web.json
 /pack/config/serilum/simplemenu/
 pack/config/geode/theme-defaults.json
+/pack/config/geode/*-broken-*

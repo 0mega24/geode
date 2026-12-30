@@ -70,6 +70,10 @@ class Main : Module() {
                 import(binds)
             }
 
+            what == "add" && listOf(key, with).any { it.isNotEmpty() && Kind.Key.find(it) == null } -> {
+                "§cThe game has no key called $keys"
+            }
+
             what == "add" && line.isNotBlank() -> {
                 // With a second key held it is no longer the key of the game.
                 val winner = if (with.isEmpty()) Bind.Winner.GAME else Bind.Winner.MINE

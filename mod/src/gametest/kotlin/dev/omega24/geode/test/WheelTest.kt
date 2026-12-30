@@ -2,11 +2,13 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.world.item.Items
 
@@ -182,7 +184,22 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(2)
     }
 
+    /** A key that comes with Geode does one thing: neither the game nor a mod of the pack has it too. */
+    private fun defaults(context: ClientGameTestContext) = context.runOnClient<RuntimeException> { game ->
+        val rare = listOf(KeyMapping.Category.CREATIVE, KeyMapping.Category.DEBUG, KeyMapping.Category.SPECTATOR)
+        val taken = game.options.keyMappings
+            .filter { it.category !in rare }
+            .map { it.defaultKey.name } + OF_THE_PACK
+        val twice = Modules
+            .all()
+            .flatMap { it.settings }
+            .filter { it.kind == Kind.Key && it.key !in ALONE && it.default in taken }
+            .map { "${it.key} on ${it.default}" }
+        check(twice.isEmpty()) { "keys that act twice: $twice" }
+    }
+
     private fun keys(context: ClientGameTestContext) {
+        defaults(context)
         run(context, "hotkey add c /craft")
         run(context, "hotkey add alt+e /ec")
         run(context, "hotkey add q /pets")
@@ -240,6 +257,20 @@ class WheelTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** Iris: reload, on and off, and its list. Litematica: its menu and its overlay. They are not in this game. */
+        val OF_THE_PACK = listOf("r", "k", "o", "i", "m").map { "key.keyboard.$it" }
+
+        /** These act only in a menu, where the game does not hear the others, and the wheel takes its key away. */
+        val ALONE =
+            setOf(
+                "wheel.key",
+                "recipes.key",
+                "wiki.key",
+                "protect.pairKey",
+                "tooltips.wholeKey",
+                "tooltips.adviceKey",
+            )
+
         val NAMES =
             listOf(
                 "Bal",

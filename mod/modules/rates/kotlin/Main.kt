@@ -39,7 +39,7 @@ class Main : Module() {
         val levels = switch("levels", "Time to next collection level") { rates.read() }
         val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
         val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
-        val next by setting("next", "Next view key", "key.keyboard.k", Kind.Key)
+        val next by setting("next", "Next view key", "key.keyboard.u", Kind.Key)
         rates = Rates(
             object : Options {
                 override val items by items

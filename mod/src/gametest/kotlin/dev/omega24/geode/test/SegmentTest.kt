@@ -34,18 +34,21 @@ class SegmentTest : FabricClientGameTest {
         val name = System.getProperty("geode.rows") ?: return
         val segment = Segment.ALL.first { it.name == name }
         check(segment.file.exists()) { "not cut yet: `test Cut` first" }
+        // The window that the user plays in.
+        context.window(2576, 1415, 4)
         val seen = Seen(context, segment)
-        val server = try {
-            Raw(context).play(segment.file, 0, Int.MAX_VALUE, 1.0, seen::look)
+        val wrong = try {
+            val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, 1.0, seen::look)
+            println("Segment: $name was ready in ${server.readyMs} ms")
+            seen.wrong() + (server.sent - BY_ITSELF).map { "sent ${it.id().path} without a press" }
         } finally {
             seen.stop()
         }
-        val wrong = seen.wrong() + (server.sent - BY_ITSELF).map { "sent ${it.id().path} without a press" }
+        if (wrong.isNotEmpty()) context.takeScreenshot("segment-$name")
         context.on { game ->
             game.level?.disconnect(Component.empty())
             game.disconnect(TitleScreen(), false)
         }
-        println("Segment: $name was ready in ${server.readyMs} ms")
         val fault = segment.fault?.let { " (known: $it)" }.orEmpty()
         check(wrong.isEmpty()) { wrong.joinToString("; ") + fault }
         check(segment.fault == null) { "good now; close ${segment.fault} and take it out of the table" }
@@ -92,12 +95,24 @@ class SegmentTest : FabricClientGameTest {
                     val told = CHESTS.find(line.string) ?: return@forEach
                     chests = maxOf(chests, told.groupValues[1].toIntOrNull() ?: 1)
                 }
-                shown = segment.stays.associateWith { words -> ChatBox.all.count { words in it.string } }
+                shown = segment.stays.associateWith { words ->
+                    ChatBox.all
+                        .map { it.string }
+                        .filter { words in it }
+                        .sumOf(::times)
+                }
                 (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.containerId ?: 0
             }
             open = menu to if (menu == open.first) open.second + 1 else 0
             if (menu != 0 && open.second == FILLED) Fits.screen(context, context.on { Menus.title })
         }
+
+        /** Repeats stand in one line with their number behind it. */
+        private fun times(line: String) = REPEATS
+            .find(line)
+            ?.groupValues
+            ?.get(1)
+            ?.toInt() ?: 1
 
         fun stop() {
             context.on {
@@ -109,6 +124,7 @@ class SegmentTest : FabricClientGameTest {
 
         fun wrong(): List<String> {
             runCatching { Fits.check(context) }.onFailure { unfit += "${it.message}" }
+            unfit += context.on(Fits::parts)
             runCatching { Fits.checkScreens() }.onFailure { unfit += "${it.message}" }
             val counted = said + mapOf("menus" to menus, "chests" to chests)
             val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
@@ -128,6 +144,7 @@ class SegmentTest : FabricClientGameTest {
 
         /** Ticks after which a menu has all its slots. */
         const val FILLED = 8
+        val REPEATS = Regex(" x(\\d+)$")
         val CHESTS = Regex("^(?:(\\d+) chests|Chest): ")
 
         /** What Minecraft says to each server without a hand on the keys. Closing a menu or a sign is what the recording did. */

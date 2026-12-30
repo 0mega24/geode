@@ -1,8 +1,10 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
@@ -83,6 +85,28 @@ object Fits {
             Thread.sleep(20)
         }
         check(found.isEmpty()) { found.joinToString("\n", "These texts do not fit:\n") }
+    }
+
+    /** The parts of the HUD that leave the screen or lie on another one now. */
+    fun parts(game: Minecraft): List<String> {
+        val screen = ScreenRectangle(0, 0, game.window.guiScaledWidth, game.window.guiScaledHeight)
+        val chatHeight = ChatBox.height(90)
+        val chatTop = screen.height() - ChatBox.bottom() - chatHeight
+        val parts = Hud.drawn.filterValues { it.width() > 0 }.map { it.key.name to it.value } +
+            ("chat" to ScreenRectangle(0, chatTop, ChatBox.width(320), chatHeight))
+        return parts.sortedBy { it.first }.let { all ->
+            all
+                .filter { (_, at) ->
+                    at.intersection(screen) != at
+                }.map { "${it.first} leaves the screen: ${it.second}" } +
+                all.flatMapIndexed { i, (name, at) ->
+                    // Bars may stand inside the strip.
+                    all
+                        .drop(i + 1)
+                        .filter { (other, its) -> "strip" !in name && "strip" !in other && at.overlaps(its) }
+                        .map { (other, its) -> "$name is on $other: $at $its" }
+                }
+        }
     }
 
     /** The same for the open screen: no text may lie on another one or run out of the window. */

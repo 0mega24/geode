@@ -74,6 +74,18 @@ class TestClock : FabricClientGameTest {
             options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
         }
 
+        /**
+         * Whether to paint each picture. Only a recording at full speed goes without: it waits for its packets, while
+         * other tests wait some ticks for them, and those would be too short.
+         */
+        @Volatile
+        var paints = true
+        private var pictures = 0
+
+        /** Whether to paint the next one. A few always are, for what goes on only then, as the chunks. */
+        @JvmStatic
+        fun isPainted() = paints || ++pictures % UNPAINTED == 0
+
         /** Also after [real]. */
         fun start() {
             client = Last(clientNanos())
@@ -92,5 +104,6 @@ class TestClock : FabricClientGameTest {
         }
 
         private const val UNLIMITED = 260
+        private const val UNPAINTED = 8
     }
 }

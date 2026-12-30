@@ -77,6 +77,7 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         if (isReal) TestClock.real()
         try {
             while (server.isPlaying) {
+                TestClock.paints = isReal || !server.isInGame
                 if (server.isInGame) {
                     context.runOnClient<RuntimeException> { game ->
                         server.takeTick(game)
@@ -87,6 +88,7 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
                 each()
             }
         } finally {
+            TestClock.paints = true
             TestClock.start()
         }
         server.failure?.let { throw it }

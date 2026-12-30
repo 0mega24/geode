@@ -190,8 +190,9 @@ def base_of(space):
     host = space / "mod/src/gametest/kotlin/dev/omega24/geode/test/Shared.kt"
     if not host.exists():
         stop(f"{space} knows no shared games yet: bring main into it")
-    clock = host.with_name("TestClock.kt")
-    fixed = b"".join(it.read_bytes() for it in (host, clock, space / "mod/build.gradle.kts") if it.exists())
+    clock, mixins = host.with_name("TestClock.kt"), space / "mod/src/gametest/java"
+    files = (host, clock, space / "mod/build.gradle.kts", *sorted(mixins.rglob("*.java")))
+    fixed = b"".join(it.read_bytes() for it in files if it.exists())
     return f"{engine}-{hashlib.sha256(fixed).hexdigest()[:8]}"
 
 

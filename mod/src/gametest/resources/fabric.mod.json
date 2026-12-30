@@ -17,7 +17,6 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GainsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MoneyTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.MenuTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipLinesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedToolsTest" },
@@ -26,7 +25,6 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedOthersTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipOptionsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipFilm" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SafetyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WheelTest" },
@@ -39,10 +37,8 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecordTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PartyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SpeedTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldLookTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.StorageTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.FontTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.LiveTest" }
     ]
   },

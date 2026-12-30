@@ -40,6 +40,7 @@ class SafetyTest : FabricClientGameTest {
             blocked(context)
             badKey(context)
             brokenFile(context)
+            sale(context, world, fake)
         }
     }
 
@@ -57,12 +58,11 @@ class SafetyTest : FabricClientGameTest {
 
         fun drop() {
             context.input.pressKey { it.keyDrop }
-            context.waitTicks(3)
+            context.settle()
         }
         fake.give(0, FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") })
         fake.give(1, ItemStack(Items.DIRT, 2))
         fake.select(0)
-        context.waitTicks(3)
         context.runOnClient<RuntimeException> { game ->
             check(!Boards.place.inSkyBlock) { "the test needs a place that is not known yet" }
             check(Kept.toggle(game.player!!.inventory.getItem(0)) == true)
@@ -90,7 +90,7 @@ class SafetyTest : FabricClientGameTest {
         world.server.runCommand("scoreboard objectives add lobby dummy \"HYPIXEL\"")
         world.server.runCommand("scoreboard objectives setdisplay sidebar lobby")
         world.server.runCommand("scoreboard players set Lobby: lobby 1")
-        context.waitTicks(5)
+        context.settle()
         drop()
         check(held() == 0) { "a kept item stays outside of SkyBlock too" }
         context.runOnClient<RuntimeException> {
@@ -110,7 +110,7 @@ class SafetyTest : FabricClientGameTest {
         check(refused && sent.isEmpty()) { "sent without a press: $sent" }
         context.runOnClient<RuntimeException> { Commands.run("hotkey add h /me hello") }
         context.input.pressKey(InputConstants.KEY_H)
-        context.waitTicks(2)
+        context.settle()
         check(sent == listOf("me hello")) { "the hotkey sent $sent" }
         context.runOnClient<RuntimeException> { Commands.run("hotkey remove h") }
     }
@@ -121,15 +121,15 @@ class SafetyTest : FabricClientGameTest {
             sent.clear()
             // The game ignores the first move of the mouse after a menu.
             context.input.moveCursor(1.0, 0.0)
-            context.waitTicks(2)
+            context.settle()
             context.input.holdKey(InputConstants.KEY_G)
-            context.waitTicks(2)
+            context.settle()
             context.input.moveCursor(right, down)
-            context.waitTicks(2)
+            context.settle()
             before()
             check(sent.isEmpty()) { "sent while the key was still down: $sent" }
             context.input.releaseKey(InputConstants.KEY_G)
-            context.waitTicks(6)
+            context.settle()
             return sent.toList()
         }
         context.runOnClient<RuntimeException> {
@@ -140,7 +140,7 @@ class SafetyTest : FabricClientGameTest {
         check(hold(0.0, 0.0).isEmpty()) { "the middle sent $sent" }
         val other = hold(0.0, -40.0) {
             context.input.pressKey(InputConstants.KEY_ESCAPE)
-            context.waitTicks(2)
+            context.settle()
             context.setScreen { null }
         }
         check(other.isEmpty()) { "after Escape it sent $other" }
@@ -163,11 +163,10 @@ class SafetyTest : FabricClientGameTest {
     private fun offKey(context: ClientGameTestContext) {
         val before = running()
         context.input.pressKey(InputConstants.KEY_F12)
-        context.waitTicks(3)
+        context.settle()
         check(running() == listOf("off")) { "still running: ${running()}" }
-        context.takeScreenshot("all-off")
         context.input.pressKey(InputConstants.KEY_F12)
-        context.waitTicks(3)
+        context.settle()
         check(running() == before) { "back are only ${running()}" }
     }
 
@@ -183,7 +182,7 @@ class SafetyTest : FabricClientGameTest {
     /** The zoom asks for its key in every frame, so a name that the game does not know must not reach it. */
     private fun badKey(context: ClientGameTestContext) {
         fun goesOn(where: String) {
-            context.waitTicks(5)
+            context.settle()
             check(Modules.isRunning("zoom")) { "$where stopped the zoom" }
         }
         val answer = context.computeOnClient<String, RuntimeException> { Commands.run("zoom key c") }
@@ -192,15 +191,21 @@ class SafetyTest : FabricClientGameTest {
         val file = configDir.resolve("settings.json")
         val before = file.readText()
         file.writeText("""{ "zoom.key": "c" }""")
-        // The file watcher goes by the clock, not by ticks.
-        Thread.sleep(1200)
+        waitFor(context, { "the file was not read: ${zoomKey()}" }) { zoomKey() == "" }
         goesOn("a stored key")
-        context.runOnClient<RuntimeException> { Commands.run("zoom start 5") }
+        context.command("zoom start 5")
         check("\"c\"" in file.readText()) { "the text is gone: ${file.readText()}" }
         file.writeText(before)
-        Thread.sleep(1200)
-        context.waitTicks(2)
+        waitFor(context, { "the file from before was not read" }) { zoomKey() != "" }
     }
+
+    private fun zoomKey() =
+        Modules
+            .all()
+            .first { it.module.id == "zoom" }
+            .settings
+            .first { it.key == "zoom.key" }
+            .value
 
     private fun brokenFile(context: ClientGameTestContext) {
         val said = ArrayList<String>()
@@ -208,19 +213,44 @@ class SafetyTest : FabricClientGameTest {
         val file = configDir.resolve("settings.json")
         val before = file.readText()
         file.writeText("{ oops")
-        Thread.sleep(1200)
-        context.waitTicks(3)
-        context.runOnClient<RuntimeException> { Commands.run("zoom start 6") }
-        context.waitTicks(3)
-        context.takeScreenshot("broken-settings")
-        val kept = file.parent.listDirectoryEntries("settings-broken-*").single()
+
+        fun kept() = file.parent.listDirectoryEntries("settings-broken-*")
+        waitFor(context, { "the broken file was not kept" }) { kept().isNotEmpty() }
+        context.command("zoom start 6")
+        val kept = kept().single()
+        waitFor(context, { "the chat says $said" }) { said.any { kept.name in it } }
         check(kept.readText() == "{ oops") { "the broken file is changed" }
         check(said.count { kept.name in it } == 1) { "the chat says $said" }
         kept.deleteExisting()
         file.writeText(before)
-        Thread.sleep(1200)
-        context.waitTicks(2)
+    }
+
+    /** In a menu that sells or buys, a click on a kept item in your inventory takes nothing. */
+    private fun sale(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        val sword = { FakeSkyBlock.item(Items.DIAMOND_SWORD, "SWORD", "Sword") { putString("uuid", "kept-two") } }
+        val sell = FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory to sell")
+        world.server.runCommand("clear @p")
+        fake.give(0, sword())
+        context.on { Kept.toggle(sword()) }
+        for (isKept in listOf(true, false)) {
+            if (!isKept) context.on { Kept.toggle(sword()) }
+            fake.menu("Gemstone Trader", mapOf(49 to sell))
+            context.hover(HOTBAR)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+            val isTaken = context.on {
+                !it.player!!
+                    .containerMenu.carried.isEmpty
+            }
+            check(isTaken != isKept) { "kept: $isKept, and a click in a shop took it: $isTaken" }
+            fake.closeMenu()
+        }
     }
 
     private fun running() = Modules.all().map { it.module.id }.filter(Modules::isRunning)
+
+    private companion object {
+        /** The first slot of the hotbar, below a menu of six rows and the bag. */
+        const val HOTBAR = 81
+    }
 }

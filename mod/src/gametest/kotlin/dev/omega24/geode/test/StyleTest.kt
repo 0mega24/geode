@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
@@ -127,7 +128,7 @@ class StyleTest : FabricClientGameTest {
     private fun inventory() {
         context.setScreen { null }
         context.input.pressKey { it.keyInventory }
-        context.waitForScreen(InventoryScreen::class.java)
+        waitFor(context, { "no inventory" }) { Minecraft.getInstance().gui.screen() is AbstractContainerScreen<*> }
         context.settle()
     }
 

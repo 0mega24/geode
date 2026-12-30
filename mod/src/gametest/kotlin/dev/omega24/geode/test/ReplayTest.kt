@@ -19,8 +19,7 @@ class ReplayTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
         val file = System.getProperty("geode.replay")
-        val lines = file?.let { Path.of(it).readLines() }
-            ?: javaClass.getResource("/busy.jsonl")!!.readText().lines()
+        val lines = file?.let { Path.of(it).readLines() } ?: recorded("busy.jsonl")
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
@@ -39,12 +38,9 @@ class ReplayTest : FabricClientGameTest {
         }
         replay.play()
         for ((width, height, scale) in SIZES) {
-            context.input.resizeWindow(width, height)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
             // The world of the test unlocks recipes; SkyBlock does not.
             context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
-            context.waitTicks(3)
-            context.takeScreenshot("busy-$width-$scale")
+            context.window(width, height, scale)
             Fits.check(context)
             context.runOnClient<RuntimeException>(::overlaps)
         }

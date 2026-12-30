@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Place
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
@@ -58,11 +59,20 @@ class ModulesTest : FabricClientGameTest {
 
             values(context, fake)
             swap(context)
+            context.runOnClient<RuntimeException> { Commands.run("recorder on") }
+        }
+        // It comes after the listener of Geode, when the game closes in the normal way.
+        ClientLifecycleEvents.CLIENT_STOPPING.register {
+            check(newest().readLines().last().contains("\"kind\":\"counts\"")) { "${newest()} has no end" }
+            println("RECORDER ${newest()} has its end")
         }
     }
 
+    private fun newest() =
+        dataDir.resolve("recordings").listDirectoryEntries("*.jsonl").maxBy { Files.getLastModifiedTime(it) }
+
     private fun recording() {
-        val file = dataDir.resolve("recordings").listDirectoryEntries("*.jsonl").maxBy { Files.getLastModifiedTime(it) }
+        val file = newest()
         val lines = file.readLines().map { JsonParser.parseString(it).asJsonObject }
         val kinds = lines.map { it.get("kind").asString }.toSet()
         listOf("place", "actionbar", "chat", "menu", "inventory", "sidebar", "counts").forEach {

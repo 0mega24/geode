@@ -80,16 +80,22 @@ class Main : Module() {
 
         val pauseKey by setting("pauseKey", "Pause key", "key.keyboard.f9", Kind.Key)
         Incoming.key.listen { if (it == pauseKey) paused = !paused }
-        command("note", "write a note into the recording") { words ->
+        command("note", "write a note into the recording, and save all that comes in the next minute") { words ->
             tape.write("note") { addProperty("text", words) }
-            "Noted"
+            tape.liftLimits()
+            "Noted. For a minute all is saved"
         }
 
         Incoming.packet.listen { if (!paused) packet(it) }
         val wantsPackets by switch("packets", "Count and sample packets")
         val packets = Packets(tape, privacy)
         Incoming.packet.listen { if (!paused && wantsPackets) packets.read(it) }
-        Incoming.tick.listen { packets.tick() }
+        var all = 0
+        Incoming.tick.listen {
+            if (++all % MINUTE != 0) return@listen
+            packets.flush()
+            tape.counts()
+        }
         onStop(packets::flush)
         Boards.placeChanged.listen {
             tape.write("place") {
@@ -173,7 +179,7 @@ class Main : Module() {
     private fun chat(message: Component) {
         val line = message.plain
         privacy.learn(line)
-        if (privacy.isChat(line)) tape.wants("player chat", "", 0) else text("chat", message, 12)
+        if (privacy.isChat(line)) tape.wants("player chat", "", 0) else text("chat", message, Int.MAX_VALUE)
     }
 
     private fun text(kind: String, text: Component, limit: Int) {
@@ -354,6 +360,7 @@ class Main : Module() {
         .orElseThrow()
 
     private companion object {
+        const val MINUTE = 20 * 60
         const val MOB_RANGE = 40.0
         const val GEM_RANGE = 40.0
         const val GEM_RAYS = 150

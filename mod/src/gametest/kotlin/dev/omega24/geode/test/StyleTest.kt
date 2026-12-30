@@ -407,7 +407,7 @@ class StyleTest : FabricClientGameTest {
             Click("SkyBlock Menu", 29, "Your Bags", right = 95.0),
             Click(TASKS, 15, "Commission #4", right = 150.0),
             Click("Cow Minion X", 48, "Collect All", right = 60.0),
-            Click("View Stash", 0, "Fig Log x2,545", right = 120.0),
+            Click("View Stash", 0, "Fig Log x1,000,000", right = 120.0),
             Click("(1/3) Armor Sets", 40, "Slot 5: Ready", right = 30.0, down = 40.0),
             Click(TREE, 13, "Powder Buff"),
             // Tiers that are out of sight are one click away.

@@ -32,6 +32,7 @@ loom {
                     "-XX:FlightRecorderOptions=stackdepth=128",
                 )
             }
+            if (hasProperty("withoutGeode")) vmArgs("-Dfabric.debug.disableModIds=geode")
             // -Ponly=RecipesTest runs one test class.
             (findProperty("only") as String?)?.let { vmArgs("-Dgeode.only=$it") }
             // -Pwindow=2576x1440 is the size of the real window, which a film takes.
@@ -160,7 +161,9 @@ tasks.withType<ProcessResources>().configureEach {
     inputs.property("version", number)
     // Asked for only when the task runs, so a new commit does not throw the saved plan away.
     inputs.property("commit", commit)
-    filesMatching(listOf("fabric.mod.json", "geode-build")) { expand(values + ("version" to "$number+${commit.get()}")) }
+    filesMatching(listOf("fabric.mod.json", "geode-build")) {
+        expand(values + ("version" to "$number+${commit.get()}"))
+    }
 }
 
 tasks.test { useJUnitPlatform() }
@@ -220,3 +223,28 @@ val kitJar by tasks.registering(Jar::class) {
     from(bundleModules) { into("geode-modules") }
 }
 tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(kitJar) }
+
+// Which lines each test class runs: ./gradlew test -Pcover, then mod/build/cover/<Test>.
+val jacocoAgent by configurations.creating
+dependencies {
+    jacocoAgent("org.jacoco:org.jacoco.agent:0.8.14:runtime")
+    testImplementation("org.jacoco:org.jacoco.core:0.8.14")
+    testImplementation("org.junit.platform:junit-platform-launcher")
+}
+if (hasProperty("cover")) {
+    tasks.test {
+        val product =
+            sourceSets.filter { it.name == "client" || it.name.startsWith("module") }.map { it.output.classesDirs }
+        inputs.files(jacocoAgent)
+        jvmArgs("-javaagent:${jacocoAgent.singleFile}=output=none,includes=dev.omega24.geode.*")
+        systemProperty(
+            "geode.cover",
+            layout.buildDirectory
+                .dir("cover")
+                .get()
+                .asFile.path,
+        )
+        systemProperty("geode.classes", files(product).asPath)
+        outputs.upToDateWhen { false }
+    }
+}

@@ -37,6 +37,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ReplayTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PartyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SpeedTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.LimitTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldLookTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.StorageTest" },

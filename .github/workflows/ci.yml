@@ -54,6 +54,12 @@ jobs:
           # Throwaway text for this trial, not a secret: "throwaway-key-16".
           cache-encryption-key: dGhyb3dhd2F5LWtleS0xNg== # gitleaks:allow
           cache-read-only: ${{ !contains(github.event.head_commit.message, 'prime') }}
+      # setup-gradle did not keep the saved plan, so it is kept by name here.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: mod/.gradle
+          key: plan-${{ github.sha }}
+          restore-keys: plan-
       - run: make check code
 
   ci-passed:

@@ -124,6 +124,10 @@ object Perf {
     val frames = Spread()
     val geode = Spread()
 
+    /** The sum, because the steps of [Spread] are an eighth wide. */
+    var ownNanos = 0L
+    var ownFrames = 0
+
     // A flight recording gets every frame. Not every Java can make one, so nothing of it loads while you play.
     private val isRecorded = System.getProperty("geode.jfr") != null
 
@@ -192,6 +196,8 @@ object Perf {
     internal fun frame(game: Minecraft) {
         frames.add(game.frameTimeNs)
         geode.add(sinceFrame)
+        ownNanos += sinceFrame
+        ownFrames++
         if (isRecorded) FrameEvent.send(game.frameTimeNs, sinceFrame)
         sinceFrame = 0
         minuteFrames++
@@ -231,6 +237,8 @@ object Perf {
         minuteFrames = 0
         frames.clear()
         geode.clear()
+        ownNanos = 0
+        ownFrames = 0
     }
 
     @Synchronized

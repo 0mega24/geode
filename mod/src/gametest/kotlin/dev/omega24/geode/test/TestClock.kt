@@ -4,10 +4,10 @@ import dev.omega24.geode.engine.Clock
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.minecraft.client.InactivityFpsLimit
-import net.minecraft.client.Minecraft
+import net.minecraft.client.Options
 import net.minecraft.util.Util
-import java.util.concurrent.locks.LockSupport
 
 /**
  * The time of a test game. It goes on by one tick as soon as the game has made one, so each picture is a tick and all
@@ -30,55 +30,63 @@ class TestClock : FabricClientGameTest {
         /** `scripts/game` freezes a game for minutes, and that is no time for it. */
         private const val LONGEST = 10_000_000_000L
 
+        /** What a clock said at its last tick, and when that was. */
+        private class Last(val said: Long, val at: Long = System.nanoTime())
+
         @Volatile
         private var isFast = false
 
-        /** What the clock said at the last tick, and when that was. */
         @Volatile
-        private var last = 0L to 0L
+        private var client = Last(System.nanoTime())
+
+        /** The local server has a clock of its own: it also makes ticks while the client makes none. */
+        @Volatile
+        private var server = Last(System.nanoTime())
 
         /** The date minus the clock. */
-        @Volatile
         private var toDate = 0L
 
         init {
-            ClientTickEvents.END_CLIENT_TICK.register { if (isFast) tick(it) }
+            ClientTickEvents.END_CLIENT_TICK.register { game ->
+                if (isFast) {
+                    client = Last(clientNanos() + TICK)
+                    unlimit(game.options)
+                }
+            }
+            ServerTickEvents.END_SERVER_TICK.register { if (isFast) server = Last(serverNanos() + TICK) }
         }
 
-        private fun nanos(): Long {
-            val (said, at) = last
-            val since = System.nanoTime() - at
-            return said + if (isFast) (since - STUCK).coerceIn(0, LONGEST) else since
+        private fun clientNanos(): Long = client.let { last ->
+            val since = System.nanoTime() - last.at
+            last.said + if (isFast) (since - STUCK).coerceIn(0, LONGEST) else since
         }
 
-        private fun tick(game: Minecraft) {
-            last = nanos() + TICK to System.nanoTime()
-            // It sleeps until its next tick by the clock of the PC, and only looks at this one when it wakes.
-            LockSupport.unpark(game.singleplayerServer?.runningThread)
-            // The tests set the options back, and each of these holds the game at the speed of a screen.
-            game.options.enableVsync().let { if (it.get()) it.set(false) }
-            game.options.framerateLimit().let { if (it.get() < UNLIMITED) it.set(UNLIMITED) }
-            game.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
+        private fun serverNanos(): Long = server.let { it.said + System.nanoTime() - it.at }
+
+        private fun nanos() = if (Thread.currentThread().name == "Server thread") serverNanos() else clientNanos()
+
+        /** The tests set the options back, and each of these holds the game at the speed of a screen. */
+        private fun unlimit(options: Options) {
+            if (options.enableVsync().get()) options.enableVsync().set(false)
+            if (options.framerateLimit().get() < UNLIMITED) options.framerateLimit().set(UNLIMITED)
+            options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
         }
 
+        /** Also after [real]. */
         fun start() {
-            if (isFast) return
-            last = nanos().let { if (last.second == 0L) System.nanoTime() else it } to System.nanoTime()
-            if (toDate == 0L) toDate = System.currentTimeMillis() - last.first / MILLI
-            Clock.date = { toDate + nanos() / MILLI }
-            Util.setTimeSource(::nanos)
+            client = Last(clientNanos())
+            if (toDate == 0L) {
+                toDate = System.currentTimeMillis() - clientNanos() / MILLI
+                Clock.date = { toDate + clientNanos() / MILLI }
+                Util.setTimeSource(::nanos)
+            }
             isFast = true
         }
 
         /** From here on it goes as fast as that of the PC, for films and for what measures the PC. */
         fun real() {
-            last = nanos() to System.nanoTime()
+            client = Last(clientNanos())
             isFast = false
-        }
-
-        /** From here on it is this date, in milliseconds. */
-        fun date(now: Long) {
-            toDate = now - nanos() / MILLI
         }
 
         private const val UNLIMITED = 260

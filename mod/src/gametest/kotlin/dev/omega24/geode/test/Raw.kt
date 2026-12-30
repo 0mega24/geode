@@ -76,8 +76,10 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         if (isReal) TestClock.real()
         try {
             while (server.isPlaying) {
-                if (server.hasStarted) {
-                    context.runOnClient<RuntimeException> { game -> server.takeTick(game.packetProcessor()::processQueuedPackets) }
+                if (server.isInGame) {
+                    context.runOnClient<RuntimeException> { game ->
+                        server.takeTick(game.packetProcessor()::processQueuedPackets)
+                    }
                 }
                 context.waitTick()
                 if (!patient) patient = context.computeOnClient<Boolean, RuntimeException>(::waitForEver)
@@ -121,7 +123,11 @@ class RawServer(file: Path, private val from: Int, private val to: Int) {
     private val answers = LinkedBlockingQueue<PacketType<*>>()
     private val self = Self()
     private val recording = Recording(file)
-    private var isInGame = false
+
+    /** From here on the game makes a tick only when it is told to, so what makes the state at the start takes none. */
+    @Volatile
+    var isInGame = false
+        private set
 
     /** The game uses the packets of a bundle only once all are there, so it says nothing in the middle of one. */
     private var inBundle = false
@@ -133,9 +139,7 @@ class RawServer(file: Path, private val from: Int, private val to: Int) {
     private val sentTicks = Semaphore(0)
     private val usedTicks = Semaphore(0)
 
-    @Volatile
-    var hasStarted = false
-        private set
+    private var hasStarted = false
 
     /** The kinds of packets that the game sent. */
     val sent: MutableSet<PacketType<*>> = ConcurrentHashMap.newKeySet()

@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.configDir
@@ -70,7 +71,7 @@ class EditorTest : FabricClientGameTest {
                 "execute at @p run summon armor_stand ~ ~ ~3 {NoGravity:1b,CustomNameVisible:1b,CustomName:\"Radiant 4s\"}",
             )
             waitFor(context, { "no wait for the sword" }) {
-                Ability.seconds(System.currentTimeMillis(), "Speed Boost") > 0
+                Ability.seconds(Dates.now(), "Speed Boost") > 0
             }
 
             // Cards that come and go, or that a test before this one left, would stand where the bars go.
@@ -244,7 +245,7 @@ class EditorTest : FabricClientGameTest {
                 Gains.changed.send(Gain("§fTest Stone", 1, Gain.Source.INVENTORY))
                 // Rates need some time before they say anything.
                 if (Session.items.busy < 30_000) {
-                    Session.items.add("§fTest Stone", 0.0, System.currentTimeMillis() + 50_000)
+                    Session.items.add("§fTest Stone", 0.0, Dates.now() + 50_000)
                     Session.changed.send(Unit)
                 }
                 // As many as it ever shows: with one more each time its height would hang on the speed of the PC.

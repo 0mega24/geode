@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.ProfileFile
@@ -49,7 +50,7 @@ class StyleTest : FabricClientGameTest {
                 // It cannot be taken off again, and the next test in this game sends commands too.
                 if (Minecraft.getInstance().singleplayerServer !== server) return@register true
                 sent += line
-                sentAt = System.currentTimeMillis()
+                sentAt = Dates.now()
                 false
             }
             for (size in listOf(SMALL, LARGE)) {
@@ -110,7 +111,7 @@ class StyleTest : FabricClientGameTest {
 
     /** Runs [press], and says what it sent. Geode sends nothing right after another line, so that has to be over. */
     private fun sentBy(press: () -> Unit): List<String> {
-        waitFor(context) { System.currentTimeMillis() - sentAt > CALM_MS }
+        waitFor(context) { Dates.now() - sentAt > CALM_MS }
         sent.clear()
         press()
         return sent.toList()

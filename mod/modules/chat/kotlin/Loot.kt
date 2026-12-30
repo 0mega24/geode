@@ -1,12 +1,13 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.data.Values
 
 /**
  * The lines about one treasure chest as one line: a head, `REWARDS`, a line for each thing and a divider. The lines
  * that belong to it are after PowderMiningChatFilter of SkyHanni (LGPL-2.1) and recorded chat.
  */
-class Loot(private val now: () -> Long = System::currentTimeMillis) {
+class Loot(private val now: () -> Long = Dates::now) {
     private class Thing(val name: String, val color: Char, var count: Long) {
         /** White is for what each chest has, pink for powder and essence; all above has a colour of its own. */
         val isRare get() = color !in "7fd"

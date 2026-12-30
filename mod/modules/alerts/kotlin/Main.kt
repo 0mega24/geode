@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.alerts
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -50,7 +51,7 @@ class Main : Module() {
         var isLow = false
         Incoming.tick.listen { game ->
             if (++ticks % 20 != 0) return@listen
-            if (worm > 0 && System.currentTimeMillis() - worm > WORMS) {
+            if (worm > 0 && Dates.now() - worm > WORMS) {
                 worm = 0
                 Alerts.raise("§eWorms can come again", Weight.of(again))
             }
@@ -73,7 +74,7 @@ class Main : Module() {
         Chats.heard.listen { message ->
             if (message.plain.startsWith("You hear the sound of something approaching")) {
                 worm =
-                    System.currentTimeMillis()
+                    Dates.now()
             }
             for ((trigger, setting) in weights) {
                 val weight = Weight.of(setting.value)
@@ -115,13 +116,13 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     /** Long texts get smaller, so they stay between the cards; all at once, or two drops would have two sizes. */
     private val full get() = minOf(2f, Minecraft.getInstance().window.guiScaledWidth / 3f / widest)
     override val visible: Boolean get() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         lines.removeIf { it.end < now }
         return lines.isNotEmpty()
     }
 
     fun add(alert: Alert) {
-        val line = Line(Theme.paint(alert.text), System.currentTimeMillis() + lifetime())
+        val line = Line(Theme.paint(alert.text), Dates.now() + lifetime())
         // The list stays whole while more of it comes.
         for (old in lines) if (old.kind == line.kind) old.end = line.end
         lines += line
@@ -160,14 +161,14 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     override val width = Rows.CARD + 12
     override val height get() = notes.size * (HEIGHT + 3) - 3
     override val visible: Boolean get() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         notes.removeIf { it.end < now && it.slide > 0.98f }
         return notes.isNotEmpty()
     }
 
     fun add(alert: Alert) {
         val text = Theme.paint(alert.text)
-        val end = System.currentTimeMillis() + lifetime()
+        val end = Dates.now() + lifetime()
         // The same again keeps its card longer.
         notes.firstOrNull { it.text == text }?.let {
             it.end = end
@@ -178,7 +179,7 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     }
 
     override fun Canvas.draw() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         notes.forEachIndexed { i, note ->
             note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
             at(note.slide * (width + 8), i * (HEIGHT + 3f)) {

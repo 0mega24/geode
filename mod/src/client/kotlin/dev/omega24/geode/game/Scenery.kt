@@ -12,6 +12,7 @@ import net.minecraft.gizmos.GizmoProperties
 import net.minecraft.gizmos.GizmoStyle
 import net.minecraft.gizmos.Gizmos
 import net.minecraft.gizmos.TextGizmo
+import net.minecraft.util.Util
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
@@ -71,7 +72,7 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
     fun path(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
         val line = raise(from, points, next, look.height)
         var gone = 0.0
-        val run = if (look.moves) (System.nanoTime() / 1e9 * RUN) % APART else -1.0
+        val run = if (look.moves) (Util.getNanos() / 1e9 * RUN) % APART else -1.0
         for (i in 1..line.lastIndex) {
             val start = line[i - 1]
             val end = line[i]

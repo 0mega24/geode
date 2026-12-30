@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.highlights
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Sight
@@ -35,7 +36,7 @@ class Finds {
     fun hear(packet: Packet<*>) {
         if (packet !is ClientboundLevelParticlesPacket || Boards.place.area != "Glowing Mushroom Cave") return
         if (packet.particle().type != ParticleTypes.ENTITY_EFFECT) return
-        sparks[BlockPos.containing(packet.x(), packet.y(), packet.z())] = System.currentTimeMillis()
+        sparks[BlockPos.containing(packet.x(), packet.y(), packet.z())] = Dates.now()
     }
 
     fun look(game: Minecraft, wants: (What) -> Boolean) {
@@ -49,7 +50,7 @@ class Finds {
                 .forEach { found[it] = What.TITANIUM }
         }
         if (wants(What.MUSHROOM)) {
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             sparks.values.removeIf { now - it > GLOWS }
             for (pos in sparks.keys) {
                 val block = level.getBlockState(pos).block

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.rates
 
 import com.google.gson.JsonObject
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
@@ -72,7 +73,7 @@ class Run(val start: Long, val name: String, val totals: Map<String, Total>) {
 /** The runs of this profile, the running one too, so a crash loses a minute at most. */
 class Sessions {
     private val file = ProfileFile("sessions.json")
-    private var start = System.currentTimeMillis()
+    private var start = Dates.now()
     private var name = ""
 
     fun now() = Run(
@@ -114,7 +115,7 @@ class Sessions {
     fun renew() {
         save()
         Session.clear()
-        start = System.currentTimeMillis()
+        start = Dates.now()
         name = ""
     }
 

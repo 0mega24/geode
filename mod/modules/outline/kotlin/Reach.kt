@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.outline
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Sight
@@ -38,7 +39,7 @@ object Reach {
         val stack = player.mainHandItem
         if (stack.isEmpty) return emptyList()
         if (Ability.on(stack) == "Pickobulus") {
-            if (Ability.name == "Pickobulus" && Ability.seconds(System.currentTimeMillis()) > 0) return emptyList()
+            if (Ability.name == "Pickobulus" && Ability.seconds(Dates.now()) > 0) return emptyList()
             val start = player.eyePosition.add(0.0, ABOVE_EYES, 0.0)
             val end = start.add(player.lookAngle.scale(PICKOBULUS))
             val hit = level.clip(ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))

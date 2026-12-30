@@ -3,10 +3,10 @@ package dev.omega24.geode.game
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.log
 import java.nio.file.Path
-import java.time.LocalDate
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -47,7 +47,7 @@ class Unknown(private val file: Path, private val version: String, private val p
                 JsonObject().apply {
                     addProperty("count", 1)
                     addProperty("area", area)
-                    addProperty("since", LocalDate.now().toString())
+                    addProperty("since", Dates.local().toLocalDate().toString())
                     addProperty("version", version)
                 },
             )

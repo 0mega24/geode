@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.rates
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -219,7 +220,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
     override val visible get() = options.isShown && rows != null
 
     fun read() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val all = Session.all
         if (!Session.isPaused && all.all { it.isIdle(now) }) {
             rows = null

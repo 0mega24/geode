@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.bars
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -101,14 +102,14 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
             saidAt = Minecraft.getInstance().player?.health ?: 0f
             showHealth(it)
         }
-        guess.read(bar, System.currentTimeMillis())
+        guess.read(bar, Dates.now())
         showMana()
         bar.defense?.let { defense = "%,d".format(it) }
     }
 
     /** The action bar comes twice a second at best, and not always with everything. */
     fun tick(player: LocalPlayer?) {
-        guess.tick(System.currentTimeMillis())
+        guess.tick(Dates.now())
         if (guess.isGuess) showMana()
         val said = said ?: return
         if (player == null || player.maxHealth <= 0) return
@@ -169,7 +170,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
             trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)
             val color = color()
             // Low: the number and its sign beat like a heart.
-            val turn = System.currentTimeMillis() % BEAT * 2 * PI / BEAT
+            val turn = Dates.now() % BEAT * 2 * PI / BEAT
             val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
             val shade = ARGB.srgbLerp(beat, Theme.letters(color), Theme.text)
             val parts = mutableListOf(

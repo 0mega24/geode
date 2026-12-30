@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.engine.Relay
@@ -21,7 +22,7 @@ object Kills {
 
     internal fun start(scope: Scope) = with(scope) {
         Relay.of(AttackEntityCallback.EVENT).register { _, level, _, entity, _ ->
-            if (level.isClientSide && Boards.place.inSkyBlock) hits[entity.id] = System.currentTimeMillis()
+            if (level.isClientSide && Boards.place.inSkyBlock) hits[entity.id] = Dates.now()
             InteractionResult.PASS
         }
         Incoming.packet.listen { packet ->
@@ -34,7 +35,7 @@ object Kills {
         }
         Incoming.tick.listen {
             if (waiting.isEmpty()) return@listen
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             waiting.removeIf { now - it.second > LINE }
         }
         Incoming.world.listen {
@@ -47,7 +48,7 @@ object Kills {
         if (!Boards.place.inSkyBlock) return
         val level = Minecraft.getInstance().level ?: return
         val entity = packet.getEntity(level) as? LivingEntity ?: return
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val hit = hits.remove(entity.id)
         val name = Mobs.name(entity) ?: return
         if (hit != null && now - hit < HIT) killed.send(name) else waiting += name to now

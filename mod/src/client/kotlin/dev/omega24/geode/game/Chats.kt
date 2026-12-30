@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.tree.CommandNode
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
@@ -182,7 +183,7 @@ object Chats {
             log.error("Nobody pressed a key for it, not sent: {}", line)
             return false
         }
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         if (now - lastSent < FASTEST) {
             log.warn("Too fast, not sent: {}", line)
             return false

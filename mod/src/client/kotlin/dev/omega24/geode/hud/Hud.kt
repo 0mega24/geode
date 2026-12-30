@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.Util
 import kotlin.math.ceil
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
@@ -478,7 +479,7 @@ object Hud {
 
     private fun draw(graphics: GuiGraphicsExtractor) {
         Incoming.hud.send(graphics)
-        val now = System.nanoTime()
+        val now = Util.getNanos()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
         leftBottom = 0

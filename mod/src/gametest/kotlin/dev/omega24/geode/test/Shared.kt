@@ -179,7 +179,11 @@ class Shared : FabricClientGameTest {
     /** The tests of one space on top of its kit. Classes of the kit come from there, never from the start of the game. */
     private class TestCode(jar: Path, kit: ClassLoader) : URLClassLoader(arrayOf(jar.toUri().toURL()), kit) {
         override fun loadClass(name: String, resolve: Boolean): Class<*> = synchronized(getClassLoadingLock(name)) {
-            if (!name.startsWith("$TESTS.")) return super.loadClass(name, resolve)
+            if (!name.startsWith("$TESTS.") ||
+                name.startsWith("$TESTS.TestClock")
+            ) {
+                return super.loadClass(name, resolve)
+            }
             findLoadedClass(name) ?: findClass(name)
         }
 

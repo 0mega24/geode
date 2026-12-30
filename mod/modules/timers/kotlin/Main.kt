@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -62,7 +63,7 @@ class Main : Module() {
         Incoming.world.listen { isFresh = false }
         Incoming.packet.listen { packet ->
             if (packet !is ClientboundTabListPacket || !Boards.place.inSkyBlock) return@listen
-            val on = Buffs.read(packet.footer().string, System.currentTimeMillis(), Dues::find)
+            val on = Buffs.read(packet.footer().string, Dates.now(), Dues::find)
             listOf(Buffs.POTION, Buffs.COOKIE).filter { id -> on.none { it.id == id } }.forEach(Dues::remove)
             on.forEach(Dues::put)
             isFresh = true
@@ -86,7 +87,7 @@ class Main : Module() {
         var ticks = 0
         Incoming.tick.listen {
             if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             placed.check(now)
             tell(Dues.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
             for ((event, weight) in events) {
@@ -103,18 +104,18 @@ class Main : Module() {
         }
         Stats.tabRead.listen { tab ->
             open = tab.section("Daily Quests")?.let { list ->
-                val read = Daily.read(list.lines, System.currentTimeMillis(), Dues::find)
+                val read = Daily.read(list.lines, Dates.now(), Dues::find)
                 read.waiting.forEach(Dues::put)
                 read.open
             } ?: open
         }
         Stats.tabRead.listen { tab ->
             val lines = tab.section("Forges")?.lines ?: return@listen
-            val seen = Forge.read(lines, System.currentTimeMillis(), Dues::find)
+            val seen = Forge.read(lines, Dates.now(), Dues::find)
             for (due in Dues.all) if (due.kind == Forge.KIND && seen.none { it.id == due.id }) Dues.remove(due.id)
             seen.forEach(Dues::put)
         }
-        Chats.heard.listen { read(it.plain, System.currentTimeMillis()) }
+        Chats.heard.listen { read(it.plain, Dates.now()) }
         command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
     }
 
@@ -201,7 +202,7 @@ class Main : Module() {
     }
 
     private fun run(line: String): String {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         if (line.isEmpty()) return list(now)
         if (line.substringBefore(' ') == "stop") {
             val name = line.substringAfter(' ', "").trim()

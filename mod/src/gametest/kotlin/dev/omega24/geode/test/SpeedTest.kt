@@ -16,6 +16,15 @@ class SpeedTest : FabricClientGameTest {
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
+        TestClock.real()
+        try {
+            inRealTime(context)
+        } finally {
+            TestClock.start()
+        }
+    }
+
+    private fun inRealTime(context: ClientGameTestContext) {
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> {
             it.options.guiScale().set(4)

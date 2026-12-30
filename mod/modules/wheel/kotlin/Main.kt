@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.wheel
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -147,14 +148,14 @@ class Pick(private val memory: Memory) {
         this.kind = kind
         picked = seen.name
         page = seen.page
-        until = System.currentTimeMillis() + LONGEST
+        until = Dates.now() + LONGEST
         memory.use(kind.id, seen.name)
     }
 
     fun Scope.start() {
         Menus.behindItem.listen { view ->
             val kind = kind ?: return@listen
-            if (System.currentTimeMillis() > until) this@Pick.kind = null
+            if (Dates.now() > until) this@Pick.kind = null
             if (!kind.title.matches(view.menu)) return@listen
             val here = Memory.page(view.menu)
             // When it stands on another page, the arrow to that page is marked.

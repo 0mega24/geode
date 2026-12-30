@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.hotspots
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -85,7 +86,7 @@ class Main : Module() {
                 ?.inventory
                 ?.getItem(slot) ?: return@listen
             if (stack.skyId != RADAR) return@listen
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             // A second click while the sparks still fly would take the rest of their curve for a new one.
             if (now - spark < STILL) return@listen
             curve.clear()
@@ -94,7 +95,7 @@ class Main : Module() {
         Incoming.packet.listen { packet ->
             if (packet !is ClientboundLevelParticlesPacket || !Boards.place.inSkyBlock) return@listen
             if (spots.isNotEmpty()) widen(packet)
-            if (radar && System.currentTimeMillis() - used < FLIGHT) follow(packet)
+            if (radar && Dates.now() - used < FLIGHT) follow(packet)
         }
         scenery {
             val color = Theme.named(ring) ?: return@scenery
@@ -149,7 +150,7 @@ class Main : Module() {
     /** The sparks are single flames that stand still, as in FishingHotspotRadar of SkyHanni (LGPL-2.1). */
     private fun follow(packet: ClientboundLevelParticlesPacket) {
         if (packet.particle().type != ParticleTypes.FLAME || packet.count() != 1 || packet.xMaxSpeed() != 0f) return
-        spark = System.currentTimeMillis()
+        spark = Dates.now()
         if (!curve.add(packet.x(), packet.y(), packet.z())) return
         val (x, y, z) = curve.end() ?: return
         val player = Minecraft.getInstance().player ?: return

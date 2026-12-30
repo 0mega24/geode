@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chests
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -42,7 +43,7 @@ class Main : Module() {
         }
         onStop { if (mine != null && Waypoints.goal === mine) Waypoints.clear() }
         scenery {
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             for ((at, end) in chests.ends) {
                 val left = (end - now) / 1000
                 val color = if (left > PLENTY) {

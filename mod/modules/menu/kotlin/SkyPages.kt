@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Dues
@@ -55,7 +56,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     /** What is ready comes first, then what you miss, then what is next. */
     private fun news(): List<News> {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val dues = Dues.all.groupBy { it.kind }.values
         val ready = dues.mapNotNull { all ->
             val done = all.filter { it.at <= now }

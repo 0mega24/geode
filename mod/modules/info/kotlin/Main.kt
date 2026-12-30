@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.info
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -60,7 +61,7 @@ private class Server {
     val tps get() = if (samples.isEmpty()) 20f else samples.average().toFloat()
 
     fun time() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         if (last > 0) samples.addLast((20_000f / (now - last + 1)).coerceIn(0f, 20f))
         if (samples.size > 10) samples.removeFirst()
         last = now

@@ -37,7 +37,7 @@ class SegmentTest : FabricClientGameTest {
         context.window(WIDTH, HEIGHT, OWN_SCALE)
         val seen = Seen(context, segment)
         val wrong = try {
-            val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, 1.0, seen::look)
+            val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, each = seen::look)
             println("Segment: $name was ready in ${server.readyMs} ms")
             seen.wrong() + (server.sent - BY_ITSELF)
                 .map { "sent ${it.id().path} without a press" }

@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.data.Values
@@ -61,7 +62,7 @@ object Boards {
     private val SKYBLOCK by Values.pattern("sidebar.title")
 
     /** When this world came, in milliseconds. */
-    private var since = System.currentTimeMillis()
+    private var since = Dates.now()
 
     /**
      * For what must not be lost: also true from the start of a world until its sidebar shows that this is not SkyBlock.
@@ -69,7 +70,7 @@ object Boards {
      */
     val mayBeSkyBlock
         get() = place.inSkyBlock || when (val title = sidebar.firstOrNull()) {
-            null -> System.currentTimeMillis() - since < SILENT
+            null -> Dates.now() - since < SILENT
             else -> SKYBLOCK.containsMatchIn(title.plain)
         }
 
@@ -98,7 +99,7 @@ object Boards {
                 }
             }
             Incoming.world.listen {
-                since = System.currentTimeMillis()
+                since = Dates.now()
                 sidebarDirty = true
                 tabDirty = true
             }

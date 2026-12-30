@@ -2,7 +2,6 @@ package dev.omega24.geode.core
 
 import java.io.IOException
 import java.nio.file.Path
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -59,7 +58,7 @@ class OwnFile(private val path: Path, loss: String = "") {
     }
 
     private fun moveAside() {
-        val name = "${path.nameWithoutExtension}-broken-${LocalDateTime.now().format(TIME)}"
+        val name = "${path.nameWithoutExtension}-broken-${Dates.local().format(TIME)}"
         val to = generateSequence(1) { it + 1 }
             .map { path.resolveSibling(name + (if (it == 1) "" else "-$it") + ".${path.extension}") }
             .first { !it.exists() }

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.grid
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -178,7 +179,7 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
 
     /** The slot fills up from below, with the seconds that are left. */
     private fun Canvas.wait(ability: String, x: Int, y: Int): Boolean {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val seconds = Ability.seconds(now, ability)
         if (seconds == 0) return false
         val part = (SLOT_HEIGHT * Ability.share(now, ability)).toInt()

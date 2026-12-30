@@ -3,6 +3,7 @@ package dev.omega24.geode.hud
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import net.minecraft.ChatFormatting
@@ -160,7 +161,7 @@ object Theme {
 
     /** All colours after each other, slow and pale, so it does not flicker. */
     fun rainbow(ahead: Float = 0f): Int {
-        val turn = System.currentTimeMillis() % RAINBOW_MILLIS / RAINBOW_MILLIS.toFloat() + ahead
+        val turn = Dates.now() % RAINBOW_MILLIS / RAINBOW_MILLIS.toFloat() + ahead
         return java.awt.Color.HSBtoRGB(turn, 0.45f, 1f)
     }
 

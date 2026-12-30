@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.timers
 
 import com.google.gson.Gson
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItems
@@ -37,7 +38,7 @@ class Minions(private val part: () -> Double) {
 
     private fun look(menu: FilledMenu) {
         if (Boards.place.area != Stock.ISLAND) return
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val seen = Minion.read(menu, now) ?: return
         // A cow of the minion may walk in between, but what you clicked is still the same.
         val stand = (Minecraft.getInstance().hitResult as? EntityHitResult)?.entity as? ArmorStand

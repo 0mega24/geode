@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.data.Values
@@ -122,7 +123,7 @@ object Session {
     private fun add(tally: Tally, name: String, amount: Double) {
         gained.send(Gained(KINDS.getValue(tally), name, amount))
         if (isPaused) return
-        tally.add(name, amount, System.currentTimeMillis())
+        tally.add(name, amount, Dates.now())
         changed.send(Unit)
     }
 

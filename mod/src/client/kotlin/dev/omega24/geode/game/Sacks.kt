@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.SkyItems
@@ -40,7 +41,7 @@ object Sacks {
                 ?.groupValues
                 ?.get(1)
                 ?.toLong() ?: LONGEST
-            val since = System.currentTimeMillis() - span * 1000
+            val since = Dates.now() - span * 1000
             for (gain in gains) {
                 val id = SkyItems.catalog?.idOf(gain.plainName) ?: continue
                 if ((seen[id] ?: 0) < since) counts[id] = ((counts[id] ?: 0) + gain.count).coerceAtLeast(0)
@@ -53,7 +54,7 @@ object Sacks {
     fun pull(id: String, count: Long) = count > 0 && Chats.send("/gfs ${id.replace('-', ':')} $count")
 
     internal fun read(slots: List<ItemStack>) {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val new = slots.flatMap { amounts(SkyItems.id(it), it.lore) }.toMap()
         // Menus with recipes of sacks end with the same word.
         if (new.isEmpty()) return

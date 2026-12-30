@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.FilledMenu
@@ -49,7 +50,7 @@ class Outfits {
     }
 
     /** How long ago you had it open, or null. */
-    fun age(kind: String) = (file.json[SEEN] as? JsonObject)?.get(kind)?.asLong?.let { System.currentTimeMillis() - it }
+    fun age(kind: String) = (file.json[SEEN] as? JsonObject)?.get(kind)?.asLong?.let { Dates.now() - it }
 
     fun read(menu: FilledMenu) {
         if (menu.title in Tree.TIERS) {
@@ -75,7 +76,7 @@ class Outfits {
         if ((age(kind) ?: Long.MAX_VALUE) > MINUTE) {
             file.change {
                 val times = get(SEEN) as? JsonObject ?: JsonObject().also { add(SEEN, it) }
-                times.addProperty(kind, System.currentTimeMillis())
+                times.addProperty(kind, Dates.now())
             }
         }
     }
@@ -99,10 +100,10 @@ class Outfits {
      * it is a slot of that menu.
      */
     var wanted = 0
-        get() = if (System.currentTimeMillis() < wantedUntil) field else 0
+        get() = if (Dates.now() < wantedUntil) field else 0
         set(new) {
             field = new
-            wantedUntil = System.currentTimeMillis() + MINUTE / 2
+            wantedUntil = Dates.now() + MINUTE / 2
         }
     private var wantedUntil = 0L
 

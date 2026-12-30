@@ -79,7 +79,8 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
     /** The pack that the server asks for, as the game of the player left it on this PC. Nothing is loaded from the net. */
     private fun usePack() {
         val pack = System.getProperty("geode.pack") ?: return
-        val isUsed = context.computeOnClient<Boolean, RuntimeException> { LOOKS in it.resourcePackRepository.selectedIds }
+        val isUsed =
+            context.computeOnClient<Boolean, RuntimeException> { LOOKS in it.resourcePackRepository.selectedIds }
         if (!isUsed) looks(context, Path.of(pack))
     }
 
@@ -128,13 +129,11 @@ private class RawServer(private val file: Path, private val from: Int, private v
 
     init {
         thread(name = "Raw server", isDaemon = true) {
-            try {
+            runCatching {
                 socket = listener.use { it.accept() }
                 thread(name = "Raw reader", isDaemon = true, block = ::read)
                 play()
-            } catch (e: Exception) {
-                failure = IllegalStateException("stopped at second ${clock / 1000}", e)
-            }
+            }.onFailure { failure = IllegalStateException("stopped at second ${clock / 1000}", it) }
             isPlaying = false
         }
     }
@@ -147,9 +146,9 @@ private class RawServer(private val file: Path, private val from: Int, private v
         packets { time, bytes ->
             if (time > to && !inBundle) return@packets false
             val kind = kinds[VarInt.read(Unpooled.wrappedBuffer(bytes))]
-            if (time < from || last == 0L && inBundle) {
+            if (time < from || (last == 0L && inBundle)) {
                 clock = time.toDouble()
-                if (kind in MOMENTS || kind in WORLD && count < world) {
+                if (kind in MOMENTS || (kind in WORLD && count < world)) {
                     count++
                     return@packets true
                 }
@@ -209,11 +208,13 @@ private class RawServer(private val file: Path, private val from: Int, private v
     }
 
     private fun send(kind: PacketType<*>?, time: Int, bytes: ByteArray) {
-        if (kind in NEVER || kind == GamePacketTypes.CLIENTBOUND_SOUND && isOfMod(bytes)) {
+        if (kind in NEVER || (kind == GamePacketTypes.CLIENTBOUND_SOUND && isOfMod(bytes))) {
             left.merge(kind!!, 1, Int::plus)
             return
         }
-        if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) self.id = Unpooled.wrappedBuffer(bytes, 1, Int.SIZE_BYTES).readInt()
+        if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) {
+            self.id = Unpooled.wrappedBuffer(bytes, 1, Int.SIZE_BYTES).readInt()
+        }
         if (kind in SELF && self.took(kind, time, bytes)) return
         if (kind in MENUS) self.menuAt = time
         if (kind == GamePacketTypes.CLIENTBOUND_BUNDLE_DELIMITER) inBundle = !inBundle
@@ -227,7 +228,9 @@ private class RawServer(private val file: Path, private val from: Int, private v
         val packet = Unpooled.wrappedBuffer(bytes)
         VarInt.read(packet)
         val number = VarInt.read(packet) - 1
-        return number >= 0 && BuiltInRegistries.SOUND_EVENT.byId(number)?.location()?.namespace != "minecraft"
+        if (number < 0) return false
+        val sound = BuiltInRegistries.SOUND_EVENT.byId(number)
+        return sound?.location()?.namespace != "minecraft"
     }
 
     private fun write(bytes: ByteArray) {
@@ -313,17 +316,22 @@ private class RawServer(private val file: Path, private val from: Int, private v
         const val LONGEST_STEP = 100_000_000L
         const val OWN_PING = 0x6E0DE
 
-        fun names(protocol: ProtocolInfo.DetailsProvider): Map<Int, PacketType<*>> = HashMap<Int, PacketType<*>>().apply {
-            protocol.details().listPackets { type, id -> put(id, type) }
-        }
+        fun names(protocol: ProtocolInfo.DetailsProvider): Map<Int, PacketType<*>> = HashMap<Int, PacketType<*>>()
+            .apply {
+                protocol.details().listPackets { type, id -> put(id, type) }
+            }
 
         val CONFIGURATION = names(ConfigurationProtocols.CLIENTBOUND_TEMPLATE)
         val GAME = names(GameProtocols.CLIENTBOUND_TEMPLATE)
 
         /** The table of numbers that counts from the packet after this one, if it changes. */
         fun after(kind: PacketType<*>?) = when (kind) {
-            LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED, GamePacketTypes.CLIENTBOUND_START_CONFIGURATION -> CONFIGURATION
+            LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED,
+            GamePacketTypes.CLIENTBOUND_START_CONFIGURATION,
+            -> CONFIGURATION
+
             ConfigurationPacketTypes.CLIENTBOUND_FINISH_CONFIGURATION -> GAME
+
             else -> null
         }
 
@@ -420,12 +428,14 @@ private class Self {
                 place.base = Vec3(packet.readDouble(), packet.readDouble(), packet.readDouble())
             }
 
-            GamePacketTypes.CLIENTBOUND_SET_EQUIPMENT -> onClient { game ->
-                ClientboundSetEquipmentPacket.STREAM_CODEC
-                    .decode(game.read(packet))
-                    .slots
-                    .firstOrNull { it.first == EquipmentSlot.MAINHAND }
-                    ?.let { hold(game, it.second) }
+            GamePacketTypes.CLIENTBOUND_SET_EQUIPMENT -> {
+                onClient { game ->
+                    ClientboundSetEquipmentPacket.STREAM_CODEC
+                        .decode(game.read(packet))
+                        .slots
+                        .firstOrNull { it.first == EquipmentSlot.MAINHAND }
+                        ?.let { hold(game, it.second) }
+                }
             }
 
             GamePacketTypes.CLIENTBOUND_SWING_ANIMATION -> {

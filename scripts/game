@@ -491,7 +491,9 @@ def played_s(lines):
     """How long the recordings in these lines play."""
     seconds = 0.0
     for words in (it.split() for it in lines.splitlines() if it.startswith("play ")):
-        begin, to, speed = (*words[2:], *("0", "1800", "1")[len(words) - 2 :])
+        with zipfile.ZipFile(words[1]) as record:
+            whole = json.loads(record.read("metaData.json"))["duration"] / 1000
+        begin, to, speed = (*words[2:], *("0", whole, "1")[len(words) - 2 :])
         seconds += (float(to) - float(begin)) / float(speed)
     return seconds
 

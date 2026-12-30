@@ -5,6 +5,7 @@ extend-exclude = ["pack/config/", "pack/mods/", "mod/gradlew*", "LICENSE", "mod/
 nd = "nd" # as in 2nd
 expresso = "expresso" # Don Expresso, a name
 theyre = "theyre" # as Fetchur writes
+inh = "inh" # setpriv --inh-caps
 
 [default]
 # A colour code is not a part of the word behind it.

@@ -1,30 +1,36 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.hud.Theme
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class ThemeTest {
     @AfterTest
     fun back() = Theme.use(Theme.DARK)
 
-    @Test
-    fun `the name of each colour can be read in every theme`() {
-        for (theme in Theme.all()) {
-            Theme.use(theme)
-            // A dark blue and a pale yellow stand for a colour of your own.
-            for (color in Theme.names.map { Theme.named(it)!! } + 0xFF101040.toInt() + 0xFFFFFFC0.toInt()) {
-                val ratio = Theme.contrast(Theme.readable(color), Theme.ground)
-                assertTrue(ratio >= 3f, "%08x in %s has only %.1f".format(color, theme, ratio))
-            }
-        }
+    @TestFactory
+    fun `the name of each colour can be read in every theme`() = each(Theme.all()) { theme ->
+        Theme.use(theme)
+        // A dark blue and a pale yellow stand for a colour of your own.
+        val colors = Theme.names.map { Theme.named(it)!! } + 0xFF101040.toInt() + 0xFFFFFFC0.toInt()
+        colors
+            .filter { Theme.contrast(Theme.readable(it), Theme.ground) < 3f }
+            .map { "%08x".format(it) }
+            .ifEmpty { null }
+            ?.toString()
     }
 
-    @Test
-    fun `a colour that can be read stays as it is`() {
+    @TestFactory
+    fun `a colour that can be read stays as it is`() = each(Theme.names) { name ->
         Theme.use(Theme.DARK)
-        for (name in Theme.names) assertEquals(Theme.named(name), Theme.readable(Theme.named(name)!!), name)
+        name.takeIf { Theme.named(it) != Theme.readable(Theme.named(it)!!) }
     }
+
+    @TestFactory
+    fun `a colour in a file has its alpha at the end`() = table(
+        "#12121670" gives 0x70121216,
+        "#FFB84D" gives 0xFFFFB84D.toInt(),
+        "orange" gives null,
+        rule = Theme::parse,
+    )
 }

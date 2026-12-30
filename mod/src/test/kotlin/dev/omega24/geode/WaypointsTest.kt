@@ -6,15 +6,14 @@ import dev.omega24.geode.module.waypoints.Group
 import dev.omega24.geode.module.waypoints.Groups
 import dev.omega24.geode.module.waypoints.Point
 import net.minecraft.core.BlockPos
+import org.junit.jupiter.api.TestFactory
 import java.util.Base64
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** People share these texts, and yours must never be lost by a bad one. */
 class WaypointsTest {
@@ -35,46 +34,39 @@ class WaypointsTest {
         assertEquals(groups, Groups.read(Groups.write(groups)))
     }
 
-    @Test
-    fun `texts of other mods are read`() {
-        val skytils = """{"categories":[{"name":"cat","island":"mining_3","waypoints":[
-            {"name":"§aone","x":0.5,"y":1,"z":-0.5,"enabled":true,"color":-872382209},{"name":2,"x":1,"y":2,"z":3}]}]}"""
-        val one = Formats.read(pack(skytils), "Hub").single()
-        assertEquals("Dwarven Mines", one.island)
-        assertEquals(listOf(Point("one", BlockPos(0, 1, -1), 0x0080FF), Point("2", BlockPos(1, 2, 3))), one.points)
-        assertEquals(one, Formats.read("<Skytils-Waypoint-Data>(V1):" + pack(skytils), "Hub").single())
+    /** The text, on the island where you are. */
+    @TestFactory
+    fun `texts of other mods are read`() = table(
+        Case("Skytils", pack(SKYTILS) to "Hub", CAT),
+        Case("Skytils with its name", "<Skytils-Waypoint-Data>(V1):" + pack(SKYTILS) to "Hub", CAT),
+        Case(
+            "Coleweight",
+            """[{"x":64,"y":78,"z":28,"r":0,"g":1,"b":0,"options":{"name":"1"}},
+            {"x":6,"y":7,"z":8,"r":0,"g":1,"b":0}]""" to "Crystal Hollows",
+            "Crystal Hollows ordered #00FF00: 1 at 64, 78, 28; 2 at 6, 7, 8",
+        ),
+        Case(
+            "Skyblocker",
+            "[Skyblocker::OrderedWaypoints::v1]" + pack(
+                """{"flower":{"name":"flower","enabled":true,"waypoints":[
+                {"pos":[46,169,44],"colorComponents":[]}]}}""",
+            ) to "The Park",
+            "The Park ordered: 1 at 46, 169, 44",
+        ),
+    ) { (text, island) -> Formats.read(text, island).single().show() }
 
-        val route = """[{"x":64,"y":78,"z":28,"r":0,"g":1,"b":0,"options":{"name":"1"}},
-            {"x":6,"y":7,"z":8,"r":0,"g":1,"b":0}]"""
-        val coleweight = Formats.read(route, "Crystal Hollows").single()
-        assertTrue(coleweight.ordered)
-        assertEquals("Crystal Hollows", coleweight.island)
-        assertEquals(0x00FF00, coleweight.color)
-        assertEquals(listOf("1", "2"), coleweight.points.map { it.name })
-
-        val old = """{"flower":{"name":"flower","enabled":true,"waypoints":[
-            {"pos":[46,169,44],"colorComponents":[]}]}}"""
-        val flower = Formats.read("[Skyblocker::OrderedWaypoints::v1]" + pack(old), "The Park").single()
-        assertEquals(
-            Group("flower", "The Park", ordered = true, points = listOf(Point("1", BlockPos(46, 169, 44)))),
-            flower,
-        )
-    }
-
-    @Test
-    fun `other text is refused`() {
-        for (bad in listOf(
-            "",
-            "hello there",
-            "[]",
-            "{}",
-            "[{\"x\":1}]",
-            pack("no json"),
-            "[Skyblocker-Waypoint-Data-V1]xx",
-        )) {
-            assertFails(bad) { Formats.read(bad, "Hub") }
+    private fun Group.show(): String {
+        val hue = if (color == Group("", "").color) "" else " #%06X".format(color)
+        return "$island${if (ordered) " ordered" else ""}$hue: " + points.joinToString("; ") { point ->
+            "${point.name} at ${point.at.toShortString()}" + (point.color?.let { " #%06X".format(it) } ?: "")
         }
     }
+
+    @TestFactory
+    fun `other text is refused`() = each(
+        listOf("", "hello there", "[]", "{}", """[{"x":1}]""", pack("no json"), "[Skyblocker-Waypoint-Data-V1]xx"),
+        { it.ifEmpty { "nothing" } },
+    ) { bad -> runCatching { Formats.read(bad, "Hub") }.getOrNull()?.toString() }
 
     @Test
     fun `a broken file is never written over`() {
@@ -105,5 +97,11 @@ class WaypointsTest {
         val apart = mutableListOf(sign("far", 40.0, 680), sign("near", 10.0, 500))
         Sign.arrange(apart, emptyList())
         assertEquals(listOf("near ALL", "far DISTANCE"), apart.map { "${it.name} ${it.shows}" })
+    }
+
+    private companion object {
+        const val SKYTILS = """{"categories":[{"name":"cat","island":"mining_3","waypoints":[
+            {"name":"§aone","x":0.5,"y":1,"z":-0.5,"enabled":true,"color":-872382209},{"name":2,"x":1,"y":2,"z":3}]}]}"""
+        const val CAT = "Dwarven Mines: one at 0, 1, -1 #0080FF; 2 at 1, 2, 3"
     }
 }

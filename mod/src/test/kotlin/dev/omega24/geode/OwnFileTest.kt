@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.module.keys.Bind
 import dev.omega24.geode.module.keys.Binds
 import dev.omega24.geode.module.rules.Rules
+import org.junit.jupiter.api.TestFactory
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -34,20 +35,48 @@ class OwnFileTest {
         OwnFile.news()
     }
 
-    /** Starts with a broken file, changes something, and looks for the old text and for the line in the chat. */
-    private fun keeps(name: String, start: (Path) -> () -> Unit) {
-        val file = folder.resolve(name)
+    /** Starts with this file broken, and gives back what changes something in it. */
+    private class Own(val name: String, val start: (Path) -> () -> Unit)
+
+    private fun settings(file: Path) = Settings(file).add("bars", "Bars", true, Kind.Switch).let {
+        { it.value = false }
+    }
+
+    private fun keys(file: Path) = Binds(file).let { { it.set(listOf(Bind("key.keyboard.h", line = "/hub"))) } }
+
+    private fun rules(file: Path): () -> Unit = Rules(file).let { { it.add("slain by > hide") } }
+
+    private fun sets(file: Path) = ProfileFile("sets.json", { file.parent.parent }) { "Coconut" }.let {
+        it.json;
+        { it.change { addProperty("Miner", 1) } }
+    }
+
+    private fun sacks(file: Path): () -> Unit = Sacks.load(file.parent).let { { Sacks.save() } }
+
+    @TestFactory
+    fun `a broken file is kept, and the chat names it`() = each(
+        listOf(
+            Own("settings.json", ::settings),
+            Own("keys.json", ::keys),
+            Own("chat-rules.json", ::rules),
+            Own("Coconut/sets.json", ::sets),
+            Own("sacks.json", ::sacks),
+        ),
+        Own::name,
+    ) { own ->
+        val file = createTempDirectory("geode").resolve(own.name)
         file.parent.createDirectories()
-        val broken = """{"mine": "years of work", """
-        file.writeText(broken)
-        val change = start(file)
+        file.writeText(BROKEN)
+        val change = own.start(file)
         val aside = file.parent.listDirectoryEntries("*-broken-*").single()
-        assertEquals(broken, aside.readText())
-        val line = OwnFile.news().single()
-        assertTrue(aside.name in line, line)
+        val news = OwnFile.news().single()
         change()
-        assertEquals(broken, aside.readText())
-        assertTrue(file.exists() && "years" !in file.readText(), "the change is not saved")
+        when {
+            aside.readText() != BROKEN -> "the broken text is lost"
+            aside.name !in news -> "the chat says $news"
+            !file.exists() || "years" in file.readText() -> "the change is not saved"
+            else -> null
+        }
     }
 
     /** When the new text cannot be written to the end, the old one is still whole. */
@@ -56,37 +85,6 @@ class OwnFileTest {
         file.resolveSibling("${file.name}.part").createDirectory()
         assertFailsWith<IOException> { change() }
         assertEquals(before, file.readText())
-    }
-
-    @Test
-    fun `a broken settings file is kept`() = keeps("settings.json") {
-        val bars = Settings(it).add("bars", "Bars", true, Kind.Switch);
-        { bars.value = false }
-    }
-
-    @Test
-    fun `a broken file of keys is kept`() = keeps("keys.json") {
-        val binds = Binds(it);
-        { binds.set(listOf(Bind("key.keyboard.h", line = "/hub"))) }
-    }
-
-    @Test
-    fun `a broken file of chat rules is kept`() = keeps("chat-rules.json") {
-        val rules = Rules(it);
-        { rules.add("slain by > hide") }
-    }
-
-    @Test
-    fun `a broken file of a profile is kept`() = keeps("Coconut/sets.json") {
-        val file = ProfileFile("sets.json", { folder }) { "Coconut" }
-        file.json;
-        { file.change { addProperty("Miner", 1) } }
-    }
-
-    @Test
-    fun `a broken file of sacks is kept`() = keeps("sacks.json") {
-        Sacks.load(folder);
-        { Sacks.save() }
     }
 
     @Test
@@ -139,5 +137,9 @@ class OwnFileTest {
         OwnFile(file, "Nothing is locked now").read { it.toInt() }
         val line = OwnFile.news().single()
         assertTrue("-broken-" in line && "Nothing is locked now" in line, line)
+    }
+
+    private companion object {
+        const val BROKEN = """{"mine": "years of work", """
     }
 }

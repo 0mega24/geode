@@ -1,24 +1,45 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Worn
+import dev.omega24.geode.module.boss.Slayer
+import dev.omega24.geode.module.damage.Splash
 import dev.omega24.geode.module.music.Song
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import org.junit.jupiter.api.TestFactory
 
+/** What parts of the HUD read out of a line. */
 class HudReadTest {
-    @Test
-    fun `the player line is a song only while it plays`() {
-        assertEquals(Song("A, B", "Onetwo"), Song.read("Playing\tA, B\tOne\ttwo"))
-        assertEquals(Song("", "cPodcast"), Song.read("Playing\t\t§cPodcast"))
-        for (line in listOf("", "Paused\tA\tB", "Playing\tA\t", "No players found")) assertNull(Song.read(line), line)
-    }
+    @TestFactory
+    fun `the player line is a song only while it plays`() = table(
+        "Playing\tA, B\tOne\ttwo" gives Song("A, B", "Onetwo"),
+        "Playing\t\t§cPodcast" gives Song("", "cPodcast"),
+        "" gives null,
+        "Paused\tA\tB" gives null,
+        "Playing\tA\t" gives null,
+        "No players found" gives null,
+        rule = Song::read,
+    )
 
-    @Test
-    fun `equipment is found in each menu that shows it`() {
-        assertEquals(listOf(10, 19, 28, 37), Worn.slots("(1/3) Loadouts") { false })
-        assertEquals(listOf(2, 11, 20, 29), Worn.slots("(1/2) Equipment Sets") { it == 38 })
-        assertNull(Worn.slots("(1/2) Equipment Sets") { false })
-        assertNull(Worn.slots("Chest") { true })
-    }
+    @TestFactory
+    fun `equipment is found in each menu that shows it`() = table(
+        ("(1/3) Loadouts" to null) gives listOf(10, 19, 28, 37),
+        ("(1/2) Equipment Sets" to 38) gives listOf(2, 11, 20, 29),
+        ("(1/2) Equipment Sets" to null) gives null,
+        ("Chest" to 38) gives null,
+    ) { (title, worn) -> Worn.slots(title) { it == worn } }
+
+    @TestFactory
+    fun `the health of a slayer boss is read`() = table(
+        "☠ Sven Packmaster III 1.25M/2M❤" gives (1_250_000.0 to 2_000_000.0),
+        "☠ Revenant Horror IV 640k❤" gives (640_000.0 to 0.0),
+        "☠ Voidgloom Seraph IV 45 Hits" gives (45.0 to 0.0),
+        "03:12" gives null,
+        rule = Slayer::health,
+    )
+
+    @TestFactory
+    fun `damage gets short and names stay`() = table(
+        "§712,345,678" gives "12.3M",
+        "§f✧§e1§6,§c234§f✧" gives "✧1,234✧",
+        "§aGoblin §c1,200❤" gives null,
+    ) { Splash.shorten(it)?.replace(Regex("§."), "") }
 }

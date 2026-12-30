@@ -10,6 +10,11 @@ import kotlin.test.assertTrue
 
 /** All limits depend on these numbers. */
 class PerfTest {
+    private fun work() {
+        val end = System.nanoTime() + 20_000_000
+        while (System.nanoTime() < end) Thread.onSpinWait()
+    }
+
     @Test
     fun `a spread is right to an eighth and knows the exact longest`() {
         val spread = Spread()
@@ -26,7 +31,7 @@ class PerfTest {
     fun `a call inside another counts for its own scope only`() {
         val outer = Scope("outer")
         val inner = Scope("inner")
-        Perf.run(outer, Cost.TICK) { Perf.run(inner, Cost.TICK) { Thread.sleep(20) } }
+        Perf.run(outer, Cost.TICK) { Perf.run(inner, Cost.TICK, ::work) }
         outer.meter.roll()
         inner.meter.roll()
         assertTrue(inner.meter.last(Cost.TICK) >= 20_000_000)
@@ -36,7 +41,7 @@ class PerfTest {
     @Test
     fun `work that is meant to take long is no reason for a warning`() {
         val scope = Scope("scope")
-        Perf.run(scope, Cost.TICK) { Perf.meant { Thread.sleep(20) } }
+        Perf.run(scope, Cost.TICK) { Perf.meant(::work) }
         scope.meter.roll()
         // What is logged goes by the same number.
         assertTrue(scope.meter.last(Cost.TICK) < 5_000_000)

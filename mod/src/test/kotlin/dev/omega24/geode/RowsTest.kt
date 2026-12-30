@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.keys.Binds
+import org.junit.jupiter.api.TestFactory
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -21,19 +22,21 @@ class RowsTest {
     private fun Rows.seen(text: String) =
         split(text).map(::read).joinToString("; ") { "${it.first}|${it.second}${if (it.isRead) "" else "?"}" }
 
-    @Test
-    fun `each kind of list is read as its module reads it`() {
-        assertEquals(
+    @TestFactory
+    fun `each kind of list is read as its module reads it`() = table(
+        Case(
+            "mobs",
+            mobs to "zealot aqua, ghost #FF88CC,Automaton , old lurker rainbow,, bat off",
             "zealot|aqua; ghost|#FF88CC; Automaton|pink; old lurker|rainbow; bat off|pink",
-            mobs.seen("zealot aqua, ghost #FF88CC,Automaton , old lurker rainbow,, bat off"),
-        )
-        assertEquals(
+        ),
+        Case(
+            "sounds",
+            sounds to "entity.phantom, block.anvil.land 30%, block.bell 5, What is this?",
             "entity.phantom|0%; block.anvil.land|30%; block.bell|5; What is this?|0%?",
-            sounds.seen("entity.phantom, block.anvil.land 30%, block.bell 5, What is this?"),
-        )
-        assertEquals("Craft|/craft; no command|?; a|/b c=d", buttons.seen("Craft = /craft, no command, a=/b c=d"))
-        assertEquals("1|; minus|; alt+q|; nothing|?", keys.seen("1 minus alt+q nothing"))
-    }
+        ),
+        Case("buttons", buttons to "Craft = /craft, no command, a=/b c=d", "Craft|/craft; no command|?; a|/b c=d"),
+        Case("keys", keys to "1 minus alt+q nothing", "1|; minus|; alt+q|; nothing|?"),
+    ) { (kind, text) -> kind.seen(text) }
 
     @Test
     fun `only the row that you change is another one`() {

@@ -4,6 +4,7 @@ import dev.omega24.geode.game.Area
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,21 +14,20 @@ class AreaTest {
     private fun blocks(x: Int, y: Int, z: Int) =
         BlockPos.betweenClosed(BlockPos.ZERO, BlockPos(x - 1, y - 1, z - 1)).map { it.immutable() }
 
-    @Test
-    fun `a box of any size has twelve edges, each drawn from both of its sides`() {
-        assertEquals(6 to 24, Area.of(blocks(1, 1, 1)).size)
-        assertEquals(6 * 9 to 24, Area.of(blocks(3, 3, 3)).size)
-        assertEquals(2 * (2 * 3 + 3 * 4 + 2 * 4) to 24, Area.of(blocks(2, 3, 4)).size)
-    }
+    /** How many pieces of skin and how many lines; a box has twelve edges, each drawn from both of its sides. */
+    @TestFactory
+    fun `a body has lines only where it ends`() = table(
+        Case("one block", blocks(1, 1, 1), 6 to 24),
+        Case("a cube", blocks(3, 3, 3), 6 * 9 to 24),
+        Case("a box", blocks(2, 3, 4), 2 * (2 * 3 + 3 * 4 + 2 * 4) to 24),
+        // 18 edges for a body with six corners in its outline.
+        Case("an L", listOf(BlockPos(0, 0, 0), BlockPos(1, 0, 0), BlockPos(0, 1, 0)), 14 to 36),
+        Case("nothing", emptyList(), 0 to 0),
+    ) { Area.of(it).size }
 
     @Test
-    fun `an L has its inner corner, and what lies against a wall is left out`() {
-        val l = listOf(BlockPos(0, 0, 0), BlockPos(1, 0, 0), BlockPos(0, 1, 0))
-        // 18 edges for a body with six corners in its outline.
-        assertEquals(14 to 36, Area.of(l).size)
+    fun `what lies against a wall is left out`() =
         assertEquals(1 to 4, Area.of(blocks(1, 1, 1)) { _, side -> side.stepY > 0 }.size)
-        assertTrue(Area.of(emptyList()).isEmpty)
-    }
 
     /** The skin of all pieces together, in square blocks. */
     private fun Area.surface() = skin.toList().chunked(4).sumOf { (a, b, _, d) -> a.distanceTo(b) * a.distanceTo(d) }

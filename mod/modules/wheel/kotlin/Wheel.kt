@@ -45,6 +45,8 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
     /** How far the mouse must go before a direction counts. */
     var reach = 12
 
+    var hasPointer = true
+
     /** Seconds on an entry until its own wheel opens. */
     var wait = 0.35f
 
@@ -124,6 +126,13 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
         lines.forEachIndexed { i, line ->
             text(line, middleX - font.width(line) / 2, middleY - lines.size * LINE / 2 + i * LINE, Theme.title)
         }
+        if (hasPointer) {
+            val (right, down) = pointer(x, y, reach, radius - TILE / 2)
+            at(middleX + right, middleY + down) {
+                fill(-3, -3, 6, 6, Theme.ground)
+                fill(-2, -2, 4, 4, Theme.selectedTop)
+            }
+        }
         val note = entry?.note.orEmpty()
         if (note.isNotEmpty()) {
             val noteWidth = font.width(note)
@@ -145,6 +154,15 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
             if (count == 0 || hypot(x, y) < reach) return CENTRE
             val turn = atan2(x, -y) / (2 * PI)
             return ((turn + 1) * count).roundToInt() % count
+        }
+
+        /**
+         * Where the pointer is drawn: the way of the mouse is small, so it is stretched. It comes to the [ring] just
+         * when a direction counts, and stays on it.
+         */
+        fun pointer(x: Float, y: Float, reach: Int, ring: Int): Pair<Float, Float> {
+            val far = ring / maxOf(hypot(x, y), reach.toFloat())
+            return x * far to y * far
         }
     }
 }

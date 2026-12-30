@@ -26,6 +26,7 @@ class WheelTest : FabricClientGameTest {
             context.input.moveCursor(1.0, 0.0)
             menus(context, fake)
             wheels(context, fake)
+            pointer(context)
             warps(context)
             keys(context)
             Fits.checkScreens()
@@ -110,6 +111,34 @@ class WheelTest : FabricClientGameTest {
         context.input.releaseKey(InputConstants.KEY_G)
         context.setScreen { null }
         context.waitTicks(3)
+    }
+
+    /** Halfway to an entry nothing lights up yet, so only the pointer says where you are. */
+    private fun pointer(context: ClientGameTestContext) {
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.input.resizeWindow(width, height)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.waitTicks(3)
+            // The game ignores the first move of the mouse after a change of the window.
+            context.input.moveCursor(1.0, 0.0)
+            context.waitTicks(2)
+            context.input.holdKey(InputConstants.KEY_G)
+            context.waitTicks(3)
+            point(context, 5.0, -5.0)
+            context.shot("wheel-pointer-half-$name")
+            point(context, 14.0, 5.0)
+            context.shot("wheel-pointer-ring-$name")
+            context.input.pressKey(InputConstants.KEY_ESCAPE)
+            context.input.releaseKey(InputConstants.KEY_G)
+            context.setScreen { null }
+            context.waitTicks(3)
+        }
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.waitTicks(3)
+        context.input.moveCursor(1.0, 0.0)
+        context.waitTicks(2)
     }
 
     private fun warps(context: ClientGameTestContext) {

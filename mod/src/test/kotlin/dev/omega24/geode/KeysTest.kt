@@ -10,9 +10,11 @@ import dev.omega24.geode.module.sounds.Loudness
 import dev.omega24.geode.module.wheel.Memory
 import dev.omega24.geode.module.wheel.Wheel
 import kotlin.io.path.createTempDirectory
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** A wrong key sends a wrong command to the server. */
 class KeysTest {
@@ -68,6 +70,18 @@ class KeysTest {
             ),
             got,
         )
+    }
+
+    @Test
+    fun `the pointer of the wheel reaches the ring when its entry lights up`() {
+        fun far(x: Float, y: Float) = Wheel.pointer(x, y, 12, 32).let { (right, down) -> hypot(right, down) }
+        assertEquals(0f, far(0f, 0f))
+        // Half of the way there, then on the ring, and never beyond it.
+        assertEquals(16f, far(0f, -6f), 0.01f)
+        assertEquals(32f, far(12f, 0f), 0.01f)
+        assertEquals(32f, far(-15f, 15f), 0.01f)
+        val (right, down) = Wheel.pointer(-15f, 15f, 12, 32)
+        assertTrue(right < 0 && down > 0)
     }
 
     @Test

@@ -142,8 +142,7 @@ tasks.withType<ProcessResources>().configureEach {
     val commit = providers
         .exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*") }
         .standardOutput.asText
-        .get()
-        .trim()
+        .map { it.trim() }
     // What a running game cannot take: two builds with the same number differ only in the kit.
     val fixed = fileTree("src/client") { include("java/**", "resources/**") } + files("gradle.properties")
     val engine = MessageDigest.getInstance("SHA-256").run {
@@ -153,12 +152,15 @@ tasks.withType<ProcessResources>().configureEach {
     val values =
         mapOf(
             "engine" to engine,
-            "version" to "$version+$commit",
             "minecraft" to minecraft,
             "loader" to project.property("loader_version"),
         )
+    val number = version.toString()
     inputs.properties(values)
-    filesMatching(listOf("fabric.mod.json", "geode-build")) { expand(values) }
+    inputs.property("version", number)
+    // Asked for only when the task runs, so a new commit does not throw the saved plan away.
+    inputs.property("commit", commit)
+    filesMatching(listOf("fabric.mod.json", "geode-build")) { expand(values + ("version" to "$number+${commit.get()}")) }
 }
 
 tasks.test { useJUnitPlatform() }

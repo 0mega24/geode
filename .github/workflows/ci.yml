@@ -50,6 +50,10 @@ jobs:
           java-version: 25
       # main writes the cache, with the compiled modules in it; pull requests read it.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Throwaway text for this trial, not a secret: "throwaway-key-16".
+          cache-encryption-key: dGhyb3dhd2F5LWtleS0xNg== # gitleaks:allow
+          cache-read-only: ${{ !contains(github.event.head_commit.message, 'prime') }}
       - run: make check code
 
   ci-passed:

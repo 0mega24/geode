@@ -16,6 +16,7 @@ import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Zone
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
+import me.shedaniel.rei.api.client.gui.widgets.Button
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
@@ -26,6 +27,7 @@ import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -48,6 +50,7 @@ class RecipesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
         writeItemData()
+        ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
@@ -86,6 +89,7 @@ class RecipesTest : FabricClientGameTest {
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
             context.shot("recipes-crafting")
+            table(context, fake)
             context.setScreen { null }
             for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
                 val opened = context.computeOnClient<Boolean, RuntimeException> {
@@ -110,6 +114,46 @@ class RecipesTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
     }
+
+    /** One click on a recipe of the crafting table opens it there; a forge has no such button, nor has a world of yours. */
+    private fun table(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun buttons() = context.computeOnClient<List<Button>, RuntimeException> { game ->
+            game.gui
+                .screen()!!
+                .children()
+                .filterIsInstance<Button>()
+                .filter { it.text.string == "Craft" }
+        }
+
+        fun recipes(id: String) = context.runOnClient<RuntimeException> {
+            check(ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(SkyItems.stack(id))).open()) { "none: $id" }
+        }
+        check(buttons().isEmpty()) { "a button outside of SkyBlock" }
+        fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
+        context.waitTicks(5)
+        recipes("BEJEWELED_HANDLE")
+        context.waitTicks(3)
+        check(buttons().isEmpty()) { "a button to the table for the forge" }
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.input.resizeWindow(width, height)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            recipes("ASPECT_OF_THE_END")
+            context.waitTicks(5)
+            context.shot("recipes-table-$name")
+            val at = buttons().single().bounds
+            sent.clear()
+            context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
+            context.waitTicks(2)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(8)
+            check(sent == listOf("viewrecipe ASPECT_OF_THE_END")) { "the click sent $sent" }
+        }
+        context.input.resizeWindow(2576, 1415)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+    }
+
+    private val sent = mutableListOf<String>()
 
     /** The search stands above the strip with nothing beside it, and a group is one shape with its corners cut. */
     private fun list(context: ClientGameTestContext, scale: Int) {

@@ -4,6 +4,7 @@ import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.Recipe.Kind
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Table
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.api.client.gui.Renderer
@@ -74,7 +75,12 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
     override fun getDisplayHeight() = 2 * EDGE + head + rows * SLOT + TEXT
 
     override fun getDisplayWidth(display: RecipeDisplay) =
-        maxOf(150, 2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP)
+        maxOf(
+            150,
+            2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP + if (hasButton(display)) GAP + BUTTON else 0,
+        )
+
+    private fun hasButton(display: RecipeDisplay) = display.recipe.outputs.isNotEmpty() && Table.makes(display.recipe)
 
     override fun setupDisplay(display: RecipeDisplay, bounds: Rectangle): List<Widget> {
         val recipe = display.recipe
@@ -97,6 +103,13 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
         grid(display.inputs, inColumns, bounds.x + EDGE, true)
         out += Widgets.createArrow(Point(arrow, top + rows * SLOT / 2 - 8))
         grid(display.outputs, outColumns, arrow + ARROW + GAP, false)
+        if (hasButton(display)) {
+            val place = Rectangle(bounds.maxX - EDGE - BUTTON, top + rows * SLOT / 2 - 8, BUTTON, 16)
+            out += Widgets
+                .createButton(place, Component.literal("Craft"))
+                .onClick { Table.open(recipe.outputs[0].id) }
+                .tooltipLine(Component.literal("Opens it at Hypixel's crafting table"))
+        }
         return out
     }
 
@@ -113,6 +126,7 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
         private const val ARROW = 24
         private const val GAP = 5
         private const val TEXT = 11
+        private const val BUTTON = 36
 
         fun id(kind: Kind): CategoryIdentifier<RecipeDisplay> = CategoryIdentifier.of("geode", kind.name.lowercase())
     }

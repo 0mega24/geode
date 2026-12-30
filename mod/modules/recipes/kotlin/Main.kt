@@ -9,6 +9,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.Table
 import dev.omega24.geode.rei.ListLook
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
@@ -26,6 +27,8 @@ class Main : Module() {
         val look = setting("listLook", "Item list (REI) looks like Geode", true, Kind.Switch) { ListLook.isOurs = it }
         ListLook.isOurs = look.value
         onStop { ListLook.isOurs = false }
+        val button = switch("table", "Button to the crafting table in recipes") { Table.hasButton = it }
+        Table.hasButton = button.value
         val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key)
 
         /** Returns whether there is a way to craft it. */

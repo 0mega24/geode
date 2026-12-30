@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.Table
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -227,7 +228,7 @@ class CraftScreen(
     private fun Canvas.buttons(y: Int) {
         val all = buildList<Triple<String, Boolean, () -> Unit>> {
             if (!isForge) {
-                add(Triple("Open the recipe", most > 0) { Chats.send("/viewrecipe ${id.replace('-', ':')}") })
+                add(Triple("Open the recipe", most > 0) { Table.open(id) })
             }
             if (needsHome) add(Triple("Warp home for the chest", false) { Chats.send("/is") })
             val isGoal = Goals.all.any { it.item == SkyItems.name(id) }

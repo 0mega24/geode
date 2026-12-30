@@ -105,6 +105,39 @@ class GameTest(unittest.TestCase):
         time.sleep(0.05)
         self.assertIsNone(self.child.poll())
 
+    def test_a_game_is_ended_only_when_its_last_process_is_gone(self):
+        slow = "trap '' TERM; sleep 60 & echo; wait; wait"
+        first = subprocess.Popen(["bash", "-c", f'bash -c "{slow}" & exec sleep 60'], start_new_session=True)
+        began = next(start for pid, _, start, _ in game.processes() if pid == first.pid)
+        self.one.set(pid=first.pid, start=began)
+        time.sleep(0.3)
+        members = self.one.members()
+        first.kill()
+        first.wait()
+        self.assertEqual(set(members) - {first.pid}, set(self.one.members()))
+        game.end(self.one)
+        self.assertEqual([], [pid for pid, *_ in game.processes() if pid in members])
+
+    def test_down_leaves_the_games_of_others_open(self):
+        rows = [
+            ("free", None, 0, None, False),
+            ("its own", "anna", 0, None, False),
+            ("of another agent", "ben", 0, None, True),
+            ("of an agent that is gone", "ben", 601, None, False),
+            ("of another agent, all", "ben", 0, "all", False),
+        ]
+        for name, owner, seconds, which, stays in rows:
+            with self.subTest(name), mock.patch.object(game, "end") as end:
+                for folder in ("g1", "g2/run/saves", "bases"):
+                    (game.GAMES / folder).mkdir(parents=True, exist_ok=True)
+                (game.GAMES / "bases/lock").touch()
+                state = {"pid": 0, "start": "", "owner": owner, "label": owner}
+                (self.one.folder / "state.json").write_text(json.dumps({**state, "used": time.time() - seconds}))
+                game.down(which)
+                left = sorted(it.name for it in game.GAMES.iterdir() if it.is_dir())
+                self.assertEqual(["bases", "g1"] if stays else [], left)
+                self.assertEqual(not stays, end.called)
+
     def test_a_config_file_keeps_its_place_in_the_pack(self):
         rows = [
             ("in the pack", "/s/pack/config/sodium/a.json", "sodium/a.json"),

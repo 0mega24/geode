@@ -8,7 +8,7 @@ scripts/game load GAME [SPACE]     build SPACE (default: this one) and swap its 
 scripts/game config GAME FILE      a config file of the pack; the game starts again with it
 scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean` or `test WheelTest`
 scripts/game give GAME             free for the next one
-scripts/game down                  end all games
+scripts/game down [all]            end your games and the free ones; `all`: also those that others have
 """
 
 import fcntl
@@ -79,7 +79,6 @@ class Lock:
         self.path, self.wait = path, wait
 
     def __enter__(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.file = self.path.open("a")
         try:
             fcntl.flock(self.file, fcntl.LOCK_EX | (0 if self.wait else fcntl.LOCK_NB))
@@ -112,11 +111,12 @@ class Game:
         return Lock(self.folder / "lock", wait)
 
     def members(self):
-        """Its processes, only while the first one is the one that was started here."""
+        """Its processes, also when the first one ended before the others. The system gives the number of a session to
+        nobody else while one of them lives; a first process with another start belongs to somebody else."""
         state, found = self.state, list(processes())
-        if not any((pid, start) == (state["pid"], state["start"]) for pid, _, start, _ in found):
+        if any(pid == state["pid"] and start != state["start"] for pid, _, start, _ in found):
             return []
-        return [pid for pid, session, _, _ in found if session == state["pid"]]
+        return [pid for pid, session, _, _ in found if state["pid"] and session == state["pid"]]
 
     def signal(self, number):
         for pid in self.members():
@@ -267,13 +267,15 @@ def start(game, space, configs=None):
 
 
 def end(game):
-    game.signal(signal.SIGCONT)
-    game.signal(signal.SIGTERM)
-    for _ in range(50):
-        if not game.members():
-            return
-        time.sleep(0.1)
-    game.signal(signal.SIGKILL)
+    for number, seconds in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+        game.signal(number)
+        game.signal(signal.SIGCONT)
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            if not game.members():
+                return
+            time.sleep(0.1)
+    stop(f"{game.name} does not end: {game.members()}")
 
 
 def wait_done(game, seconds):
@@ -330,11 +332,14 @@ def mine(name):
 
 def look_after(game):
     """Freezes it when nobody uses it or the PC is taken. A command holds the lock, and needs it awake after that."""
-    with game.lock(wait=False) as is_idle:
-        if is_quiet(game) or (is_idle and time.time() - game.state["used"] > IDLE_S):
-            game.signal(signal.SIGSTOP)
-        elif not is_idle:
-            game.signal(signal.SIGCONT)
+    try:
+        with game.lock(wait=False) as is_idle:
+            if is_quiet(game) or (is_idle and time.time() - game.state["used"] > IDLE_S):
+                game.signal(signal.SIGSTOP)
+            elif not is_idle:
+                game.signal(signal.SIGCONT)
+    except FileNotFoundError:
+        print(f"{game.name} was ended just now", file=sys.stderr)
 
 
 def watch():
@@ -359,7 +364,7 @@ def start_watch():
 def up(count):
     if plays(processes()):
         stop("A game of the Prism launcher is open; wait until it is closed", PLAYS)
-    GAMES.mkdir(parents=True, exist_ok=True)
+    (GAMES / "bases").mkdir(parents=True, exist_ok=True)
     opened = []
     with Lock(GAMES / "up.lock"):
         gradle(HERE, *CODE)
@@ -478,12 +483,21 @@ def give(name):
     mine(name).set(owner=None)
 
 
-def down():
-    for game in games():
-        with game.lock():
-            end(game)
-        shutil.rmtree(game.folder)
-    shutil.rmtree(GAMES / "bases", ignore_errors=True)
+def down(which=None):
+    if which not in (None, "all"):
+        stop(__doc__)
+    kept = []
+    with Lock(GAMES / "up.lock"), Lock(GAMES / "take.lock"):
+        for game in games():
+            if which != "all" and game.owner() not in (None, me()):
+                print(f"{game.name} stays open: {game.state['label']} has it; `scripts/game down all` ends it too")
+                kept.append(game.name)
+                continue
+            with game.lock():
+                end(game)
+        for folder in (*GAMES.glob("g[0-9]*"), *GAMES.glob("bases")):
+            if folder.name not in kept and not (kept and folder.name == "bases"):
+                shutil.rmtree(folder)
 
 
 COMMANDS = {it.__name__: it for it in (up, ls, take, load, config, do, give, down, watch)}
@@ -492,4 +506,5 @@ if __name__ == "__main__":
     command = COMMANDS.get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not command:
         stop(__doc__)
+    GAMES.mkdir(parents=True, exist_ok=True)
     command(*sys.argv[2:])

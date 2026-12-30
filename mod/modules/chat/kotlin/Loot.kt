@@ -16,7 +16,15 @@ class Loot(private val now: () -> Long = System::currentTimeMillis) {
     private var chests = 0
     private var doubled = 0
     private var isOpen = false
+    private var hasThings = false
     private var last = 0L
+
+    /** Whether there is a line of these chests in the chat, and whether that misses something. */
+    private var isTold = false
+    private var isNew = false
+
+    /** Lines of chests whose divider never came. */
+    private val late = ArrayDeque<Compact.Chest>()
 
     /** Null when the line is not about a chest. With [adds] the line goes on with the chests before. */
     fun read(coded: String, adds: Boolean): Compact.Result? {
@@ -24,11 +32,14 @@ class Loot(private val now: () -> Long = System::currentTimeMillis) {
         if (FOUND in plain) return Compact.Hide
         val passed = now() - last
         if (passed > SOON) isOpen = false
+        // The next one begins, although the one before has no end.
+        if (hasThings && HEAD in plain) isOpen = false
         when {
             HEAD in plain -> {
                 if (!isOpen) {
                     if (!adds || passed > PAUSE) clear()
                     chests++
+                    hasThings = false
                 }
                 isOpen = true
             }
@@ -37,7 +48,7 @@ class Loot(private val now: () -> Long = System::currentTimeMillis) {
             DOUBLED in plain -> {
                 if (passed > SOON) return null
                 doubled++
-                if (!isOpen) return Compact.Chest(line(), isAgain = true)
+                if (!isOpen) return tell()
             }
 
             !isOpen -> {
@@ -46,24 +57,45 @@ class Loot(private val now: () -> Long = System::currentTimeMillis) {
 
             DIVIDER in plain -> {
                 isOpen = false
-                return Compact.Chest(line(), isAgain = chests > 1)
+                return if (isNew) tell() else Compact.Hide
             }
 
             else -> {
-                val (name, count) = THING.find(plain)?.destructured ?: return null
+                val (name, count) = THING.find(plain)?.destructured ?: run {
+                    isOpen = false
+                    return null
+                }
                 val color = COLOR
                     .findAll(coded.substringBefore(name))
                     .lastOrNull()
                     ?.groupValues
                     ?.get(1) ?: "f"
                 things.getOrPut(name) { Thing(name, color[0], 0) }.count += count.replace(",", "").toLongOrNull() ?: 1
+                hasThings = true
+                isNew = true
             }
         }
         last = now()
         return Compact.Hide
     }
 
+    /**
+     * The line of a chest that ended without a divider, so that no reward is hidden and never told; null when there is
+     * none. Asked again until then. With [isOver] nothing more can come, as in another world.
+     */
+    fun late(isOver: Boolean = false): Compact.Chest? {
+        if (isOver || now() - last > SOON) isOpen = false
+        return late.removeFirstOrNull() ?: if (isNew && !isOpen) tell() else null
+    }
+
+    private fun tell() = Compact.Chest(line(), isAgain = isTold).also {
+        isTold = true
+        isNew = false
+    }
+
     private fun clear() {
+        if (isNew) late += tell()
+        isTold = false
         things.clear()
         chests = 0
         doubled = 0

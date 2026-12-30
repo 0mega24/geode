@@ -81,6 +81,9 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
         return null
     }
 
+    /** See [Loot.late]. */
+    fun late(isOver: Boolean = false) = loot.late(isOver)?.takeIf { wanted(Topic.CHESTS) != Show.HIDDEN }
+
     companion object {
         private val CODE = Regex("§.")
         private val SALE_ITEM by Values.pattern("chat.fire_sale_item")

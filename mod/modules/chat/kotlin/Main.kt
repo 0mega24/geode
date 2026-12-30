@@ -11,6 +11,7 @@ import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import java.util.Optional
@@ -41,7 +42,21 @@ class Main : Module() {
         val peek by setting("peek", "Show history key", "key.keyboard.z", Kind.Key)
         ChatBox.peek = { Incoming.isHeld(peek) }
         onStop { ChatBox.peek = { false } }
+
+        fun tellLate(isOver: Boolean = false) {
+            if (Minecraft.getInstance().level == null) return
+            while (true) {
+                val late = reader.late(isOver) ?: return
+                if (late.isAgain) chest?.let(ChatBox::remove)
+                chest = small(late.text, Component.empty()).also(Chats::tell)
+            }
+        }
+        Incoming.tick.listen { tellLate() }
+        Incoming.world.listen { tellLate(isOver = true) }
+        onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
+            // Our own line, which has no repeats.
+            if (message.text === chest) return@listen
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded)
             if (result != null) apply(message, result)

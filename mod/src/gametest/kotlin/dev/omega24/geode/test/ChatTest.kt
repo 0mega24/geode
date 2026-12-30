@@ -163,6 +163,31 @@ class ChatTest : FabricClientGameTest {
             check(lines.count { "11 chests" in it } == 1 && lines.none { "10 chests" in it }) { lines }
             Commands.run("chat adds reset")
         }
+        // No divider: a second later, before another line, and when the chat window goes off.
+        val wait = { ticks: Int, millis: Long ->
+            Thread.sleep(millis)
+            context.waitTicks(ticks)
+        }
+
+        fun told(thing: String) = context.computeOnClient<Boolean, RuntimeException> {
+            (0 until 90).mapNotNull(ChatBox::line).any { "Chest" in it && thing in it }
+        }
+
+        fun cut(thing: String) = listOf("  §6§lCHEST LOCKPICKED ", "  §a§lREWARDS", "    §a$thing §8x7")
+            .forEach(fake::chat)
+        cut("Superlite Motor")
+        wait(5, 1100)
+        check(told("7 Superlite Motor")) { "a chest without a divider vanished" }
+        cut("Robotron Reflector")
+        fake.chat("§cThere are blocks in the way!")
+        wait(5, 0)
+        check(told("7 Robotron Reflector")) { "a chest before another line vanished" }
+        cut("Control Switch")
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("chat off") }
+        context.waitTicks(3)
+        check(told("7 Control Switch")) { "a chest vanished with the chat window" }
+        context.runOnClient<RuntimeException> { Commands.run("chat on") }
     }
 
     private companion object {

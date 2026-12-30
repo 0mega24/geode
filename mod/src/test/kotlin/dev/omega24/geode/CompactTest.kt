@@ -3,6 +3,7 @@ package dev.omega24.geode
 import dev.omega24.geode.module.chat.Compact
 import dev.omega24.geode.module.chat.Compact.Hide
 import dev.omega24.geode.module.chat.Compact.Short
+import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
 import dev.omega24.geode.module.chat.Topic
 import kotlin.test.Test
@@ -111,5 +112,42 @@ class CompactTest {
         val gift = arrayOf("    §7§fWhite Gift §8x3", "    §7§8+§610,000 Coins", "§a§l                 REWARDS")
         assertEquals(listOf(null, null, null), read(*gift))
         assertEquals(listOf(null, null, null), read(*first.toTypedArray(), *gift).takeLast(3))
+    }
+
+    @Test
+    fun `no reward vanishes when the divider does not come`() {
+        var now = 0L
+        val cut = second.dropLast(1)
+        val line = "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst"
+
+        fun loot(adds: Boolean = false, lines: List<String> = cut) =
+            Loot { now }.also { loot -> lines.forEach { loot.read(it, adds) } }
+        // Nothing while more may come, then the line once.
+        val slow = loot()
+        assertEquals(null, slow.late())
+        now += 1001
+        assertEquals(Compact.Chest(line, isAgain = false), slow.late())
+        assertEquals(null, slow.late())
+        // Another line, a new chest and another world do not wait. The other line stays.
+        val other = loot()
+        assertEquals(null, other.read("§cThere are blocks in the way!", false))
+        assertEquals(line, other.late()?.text)
+        val next = loot(lines = cut + first.drop(1))
+        assertEquals(line, next.late()?.text)
+        assertEquals(null, next.late())
+        assertEquals(line, loot().late(isOver = true)?.text)
+        // Rewards that come after the other line are not hidden.
+        assertEquals(null, loot(lines = cut + "§cThere are blocks in the way!").read("    §aOil Barrel", false))
+        // Doubled is told in the same line, also when that one is late.
+        val twice = loot(lines = cut + "§cThere are blocks in the way!")
+        assertEquals(Compact.Chest("$line §2doubled", isAgain = false), twice.read(doubled, false))
+        assertEquals(null, twice.late())
+        // One sum has the things of both, whether the first was told or not.
+        val sum = loot(adds = true, lines = cut + second.drop(1).dropLast(1))
+        val both = "§62 chests§8: §a10 Sludge Juice§8, §796 Rough Amethyst"
+        assertEquals(Compact.Chest(both, isAgain = false), sum.read(divider, true))
+        assertEquals(null, sum.late())
+        // A head without a thing says nothing.
+        assertEquals(null, loot(lines = second.take(3)).late(isOver = true))
     }
 }

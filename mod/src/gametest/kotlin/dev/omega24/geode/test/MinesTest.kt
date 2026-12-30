@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Perf
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -43,6 +44,7 @@ class MinesTest : FabricClientGameTest {
             shapes()
             axes()
             precision()
+            speeds()
             for (line in listOf("highlights off", "outline off")) run(line)
         }
     }
@@ -107,9 +109,30 @@ class MinesTest : FabricClientGameTest {
         return (x - 400..x + 400 step 4).sumOf { left ->
             (y - 400..y + 400 step 4).count { top ->
                 val color = Color(image.getRGB(left, top))
-                color.blue > color.red + 60 && color.green > color.red + 60
+                color.blue > color.green && color.green > color.red + 60
             }
         } > 200
+    }
+
+    /** All marks of the mines at once, with the HUD: a path, titanium, carpets and the area of Pickobulus. */
+    private fun speeds() {
+        fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.tab("Area: §bDwarven Mines", "", "§9§lCommissions:", " §fRoyal Mines Titanium: §c0%")
+        at("fill ~-6 ~-1 ~2 ~6 ~-1 ~12 minecraft:light_blue_wool")
+        at("fill ~-6 ~ ~12 ~6 ~4 ~12 minecraft:polished_diorite")
+        for (x in -6..6 step 2) at("setblock ~$x ~ ~6 minecraft:gray_carpet")
+        fake.give(0, item(Items.PRISMARINE_SHARD, "DIVAN_DRILL", "Drill", "Ability: Pickobulus  RIGHT CLICK"))
+        look(0, 32)
+        val goal = context.computeOnClient<String, RuntimeException> {
+            it.player!!.blockPosition().let { at -> "${at.x + 40} ${at.y} ${at.z + 40}" }
+        }
+        for (line in listOf("highlights titanium rainbow", "go $goal")) run(line)
+        context.waitTicks(40)
+        context.takeScreenshot("marks")
+        check(number("finds") > 60 && number("reach") > 0) { "${number("finds")} marks, ${number("reach")} blocks" }
+        speed(context, "MARKS", 0.3)
+        println("MARKS " + context.computeOnClient<String, RuntimeException> { Perf.report() })
+        for (line in listOf("highlights titanium reset", "go stop")) run(line)
     }
 
     /** The fill ends where the lines are. */

@@ -10,9 +10,13 @@ import java.util.zip.CRC32
 import java.util.zip.CheckedInputStream
 import java.util.zip.ZipFile
 
+/** The login answer, or a question of the server before it. */
+private val LOGIN = setOf(2, 4)
+
 /** ReplayMod with the settings of the pack: each visit to a server leaves a whole file and asks nothing. */
 class RecordTest : FabricClientGameTest {
     private val folder = FabricLoader.getInstance().gameDir.resolve("replay_recordings")
+    private val raw = folder.resolve("raw").toFile()
 
     override fun runTest(context: ClientGameTestContext) {
         if (System.getProperty("geode.only") != "RecordTest") return
@@ -30,6 +34,7 @@ class RecordTest : FabricClientGameTest {
                 val screen = context.computeOnClient<String, RuntimeException> { "${it.gui.screen()?.javaClass?.name}" }
                 check("replaymod" !in screen) { "leaving the server opened $screen" }
                 (files() - before).forEach(::checkWhole)
+                check(raw.list().isNullOrEmpty()) { "the whole recording was moved to raw" }
             }
         }
         context.setScreen { TitleScreen() }
@@ -53,7 +58,9 @@ class RecordTest : FabricClientGameTest {
                 val first = input.read()
                 if (first < 0) break
                 last = (first shl 24) or (input.readUnsignedByte() shl 16) or input.readUnsignedShort()
-                input.readFully(ByteArray(input.readInt()))
+                val packet = ByteArray(input.readInt())
+                input.readFully(packet)
+                if (packets == 0) check(packet[0].toInt() in LOGIN && last < 1000) { "$file starts late" }
                 packets++
             }
         }

@@ -225,7 +225,12 @@ tasks.register<ClientProductionRunTask>("runPack") {
     // Whether the game records, and asks when it leaves a server, is a setting of the pack.
     val from = file("../pack/config/replaymod.json")
     val to = file("run/pack/config/replaymod.json")
-    doFirst { from.copyTo(to, overwrite = true) }
+    // Accepted above for the tests; RecordTest starts a server too.
+    val eula = file("run/pack/eula.txt")
+    doFirst {
+        from.copyTo(to, overwrite = true)
+        eula.writeText("eula=true\n")
+    }
 }
 
 // All but the engine and the mixins as one jar, which a running game can take. The modules are inside, because

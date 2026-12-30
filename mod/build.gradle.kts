@@ -196,8 +196,9 @@ tasks.register("gameCommand") {
         val java = run.javaLauncher.get().executablePath
         val options = run.allJvmArgs.filter { !it.startsWith("@") } + listOf("-cp", run.classpath.asPath)
         val words = listOf(java) + options + run.mainClass.get() + run.argumentProviders.flatMap { it.asArguments() }
-        layout.buildDirectory.file("game-command").get().asFile.writeText(words.joinToString("\n"))
-        layout.buildDirectory.file("game-libs").get().asFile.writeText(System.getenv("GAME_LIBS"))
+        val build = layout.buildDirectory.asFile.get()
+        build.resolve("game-command").writeText(words.joinToString("\n"))
+        build.resolve("game-libs").writeText(System.getenv("GAME_LIBS"))
     }
 }
 

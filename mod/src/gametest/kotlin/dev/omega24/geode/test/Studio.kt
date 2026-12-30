@@ -1,22 +1,15 @@
 package dev.omega24.geode.test
 
-import com.google.gson.JsonParser
-import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.copyTo
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
-import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
-import kotlin.io.path.readLines
 import kotlin.io.path.readText
-import kotlin.io.path.useLines
 import kotlin.io.path.writeText
 
 /**
@@ -36,9 +29,10 @@ class Studio : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
         context.worldBuilder().create().use { world ->
             val hands = Hands(context, world)
-            listOf("sidebar", "tab", "inventory").forEach { hands(it) }
+            val answer = { task: String -> "$task: ${runCatching { hands(task) }.getOrElse { e -> "$e" }}" }
+            val ready = listOf("ready") + listOf("sidebar", "tab", "inventory").map(answer)
             context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
-            folder.resolve("done").writeText("ready\n")
+            folder.resolve("done").writeText(ready.joinToString("\n") + "\n")
             while (true) {
                 val file = folder.resolve("do")
                 if (!file.exists()) {
@@ -48,8 +42,7 @@ class Studio : FabricClientGameTest {
                 }
                 val tasks = file.readText().lines().filter(String::isNotBlank)
                 file.deleteIfExists()
-                val answers =
-                    tasks.map { "$it: ${runCatching { hands(it) }.getOrElse { e -> "$e" }}" }
+                val answers = tasks.map(answer)
                 val part = folder.resolve("done.part")
                 part.writeText(answers.joinToString("\n") + "\n")
                 part.moveTo(folder.resolve("done"), overwrite = true)

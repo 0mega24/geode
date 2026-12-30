@@ -110,7 +110,9 @@ class Shared : FabricClientGameTest {
     private fun load(): String {
         waitForRei()
         val kit = folder.resolve("kit.jar").readBytes()
-        context.runOnClient<RuntimeException> { check(Boot.swap(kit)) { "the new code does not run; the old one goes on" } }
+        context.runOnClient<RuntimeException> {
+            check(Boot.swap(kit)) { "the new code does not run; the old one goes on" }
+        }
         tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
         return "swapped in %.0f ms".format(Boot.lastMs)
     }

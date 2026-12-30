@@ -6,23 +6,6 @@ import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
 
-/** What of a tooltip you can change besides its look. */
-class Choices(
-    val look: Look,
-    /** Without a key, and with Alt. */
-    val short: Way = Way(),
-    val whole: Way = Way.ALT,
-    val colors: Boolean = true,
-    val chroma: Boolean = true,
-    val petLevel: Boolean = true,
-    val gemStats: Boolean = true,
-    val dyeColors: Boolean = true,
-    val growing: Boolean = true,
-    val missing: Boolean = true,
-    val boosters: Boolean = true,
-    val told: Boolean = true,
-)
-
 /** An item as Hypixel sends it. [lines] are its name and its lore. */
 class Item(
     val lines: List<String>,
@@ -32,104 +15,82 @@ class Item(
     val twice: Set<String> = emptySet(),
 ) {
     val id = data.getStringOr("id", "")
+
+    /** Its lines, without those that stand there [twice]. */
+    val once get() = twice.toMutableSet().let { left -> lines.filterNot { left.remove(plain(it)) } }
     val enchants: Map<String, Int> =
         data.getCompoundOrEmpty("enchantments").let { all -> all.keySet().associateWith { all.getIntOr(it, 0) } }
 }
 
 /** Turns an item into the lines of its card. All rules about what stands there are here and in [View]. */
 class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?) {
+    private val reader = Reader(enchants)
+
     /** The lines without a key and with the one for the whole item. */
     class Written(val short: List<Line>, val whole: List<Line>, val rarity: Rarity?, val chroma: Chroma)
 
     /** [own] are lines of ours, each for its section; [isAdvice] when they say what you can do with the item. */
-    fun write(item: Item, choices: Choices, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
+    fun write(item: Item, options: Options, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
         val isPet = item.id == "PET"
-        val lines = Reader.once(item.lines, item.twice)
-        val blocks = Reader.read(lines, enchants, item.games - item.twice, item.id.isNotEmpty(), isPet)
-        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(Reader.plain(it)) }
+        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(plain(it)) }
         val rarity = written ?: if (isPet) petRarity(item) else null
-        val past = if (choices.petLevel && isPet && rarity != null) past(item, rarity) else null
-        val colors = dye(item).takeIf { choices.dyeColors }
-        val gem = if (choices.gemStats) gem(item) else null
-        val gives = if (choices.gemStats) Boosters.gives(item.id) else emptyList()
-        val ours = own + listOfNotNull(
-            gem?.let { Block(Section.METER, listOf(it)) },
-            gives.ifEmpty { null }?.let { Block(Section.STATS, it) },
-        )
-        val type = type(item.lines.map(Reader::plain))
+        val past = if (options.hasPetLevel && isPet && rarity != null) past(item, rarity) else null
+        val dye = if (options.hasDyeColors) dye(item) else null
+        val gives = if (options.hasGemStats) gives(item) else emptyList()
+        val blocks = place(reader.read(item.once, item.games - item.twice, item.id.isNotEmpty(), isPet), own + gives)
 
-        fun all(isWhole: Boolean) = place(blocks, ours).map { block ->
-            when {
-                past != null -> {
-                    level(block, past, isWhole)
-                }
-
-                colors != null && block.section == Section.NAME -> {
-                    dyed(block)
-                }
-
-                block.section == Section.BOOSTERS && !isWhole && !isAdvice && choices.short.hasNumbers -> {
-                    boosters(
-                        block,
-                        item,
-                        type,
-                    )
-                }
-
-                else -> {
-                    block
+        fun lines(isWhole: Boolean): List<Line> {
+            val way = Way(options, isWhole)
+            val all = blocks.map { block ->
+                when {
+                    past != null -> level(block, past, isWhole)
+                    dye != null && block.section == Section.NAME -> dyed(block)
+                    block.section == Section.BOOSTERS && way.hasNumbers && !isAdvice -> boosters(block, item)
+                    else -> block
                 }
             }
+            val kind = if (isPet && !isWhole && written == null) listOfNotNull(rarity?.let(::petKind)) else emptyList()
+            val top = Chroma.CODE.takeIf { options.hasChroma }
+            val lines = View(way, enchants, isBook = item.id == "ENCHANTED_BOOK") { name ->
+                if (options.hasColors) enchants.paint(name, top) else name
+            }.write(all + kind)
+            return if (options.isTold) lines.map(Told::mark) else lines
         }
-        // A pet in the menu of the pets does not say what it is.
-        val kind = if (isPet && written == null && rarity != null) {
-            listOf(Block(Section.RARITY, listOf("${LETTERS[rarity]}$rarity PET")))
-        } else {
-            emptyList()
-        }
-        val paint = { name: String ->
-            if (choices.colors) enchants.paint(name, Chroma.CODE.takeIf { choices.chroma }) else name
-        }
-        // A book is about what its enchant does.
-        val short = if (item.id == "ENCHANTED_BOOK") choices.short.copy(hasTexts = true) else choices.short
-        val told: (Line) -> Line = { if (choices.told) Told.mark(it) else it }
-        return Written(
-            View(short, enchants, paint).short(all(isWhole = false) + kind).map(told),
-            View(choices.whole, enchants, paint).whole(all(isWhole = true)).map(told),
-            rarity,
-            colors ?: Chroma.ALL,
+        return Written(lines(isWhole = false), lines(isWhole = true), rarity, dye ?: Chroma.ALL)
+    }
+
+    /** A pet in the menu of the pets does not say what it is. */
+    private fun petKind(rarity: Rarity) = Block(Section.RARITY, listOf("${LETTERS[rarity]}$rarity PET"))
+
+    /** What a gem or a booster gives to an item that it is put in. */
+    private fun gives(item: Item): List<Block> {
+        val boosters = Boosters.gives(item.id)
+        return listOfNotNull(
+            gem(item)?.let { Block(Section.METER, listOf(it)) },
+            if (boosters.isEmpty()) null else Block(Section.STATS, boosters),
         )
     }
 
-    private fun boosters(block: Block, item: Item, type: String?) =
-        Block(block.section, block.lines + Boosters.numbers(block.lines[0], item.lines, type), block.isApart)
+    private fun boosters(block: Block, item: Item) = block.copy(
+        lines = block.lines + Boosters.numbers(block.lines[0], item.lines, type(item.lines.map(::plain))),
+    )
 
     /** What you could still put on it. */
-    fun advice(item: Item, choices: Choices): List<Block> {
-        val lore = item.lines.drop(1).map(Reader::plain)
+    fun advice(item: Item, options: Options): List<Block> {
+        val lore = item.lines.drop(1).map(::plain)
         val kind = type(lore)
-        val type = kind?.takeIf { choices.missing && item.enchants.isNotEmpty() }
-        val growing = if (choices.growing) {
-            enchants.growing(item.enchants) { key -> item.data.getInt(key).orElse(null) }
-        } else {
-            emptyList()
-        }
+        val type = kind?.takeIf { options.hasMissing && item.enchants.isNotEmpty() }
+
+        fun growing() = enchants.growing(item.enchants) { key -> item.data.getInt(key).orElse(null) }
 
         fun list(title: String, names: List<String>) =
             if (names.isEmpty()) emptyList() else listOf("$title: §7" + names.joinToString(", "))
-        return listOf(
-            growing,
+        val all = listOf(
+            if (options.hasGrowing) growing() else emptyList(),
             type?.let { list("§cMissing", enchants.missing(it, item.enchants.keys, lore)) }.orEmpty(),
             type?.let { list("§dOne ultimate", enchants.ultimates(it, item.enchants.keys, lore)) }.orEmpty(),
-        ).plus(
-            Boosters.advice(
-                item.data,
-                kind.takeIf {
-                    choices.boosters
-                },
-            ),
-        ).filter { it.isNotEmpty() }
-            .map { Block(Section.ADVICE, it) }
+        ) + Boosters.advice(item.data, kind.takeIf { options.hasMissingBoosters })
+        return all.filter { it.isNotEmpty() }.map { Block(Section.ADVICE, it) }
     }
 
     /** `LEGENDARY DUNGEON SWORD` is a sword; what comes behind the rarity is the kind. */
@@ -161,12 +122,12 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
 
     private fun level(block: Block, past: PetLevels.Past, isWhole: Boolean): Block {
         val head = block.lines[0]
-        val text = Reader.plain(head)
+        val text = plain(head)
         val level = PET_LEVEL.find(text)?.groupValues?.get(1)
         return when {
             block.section == Section.NAME && level != null && level != "${past.level}" -> {
                 val name = head.replaceFirst("[Lvl $level]", "[Lvl ${past.level}]")
-                Block(block.section, listOf(name) + if (isWhole) listOf("§8$text") else emptyList())
+                block.copy(lines = listOf(name) + if (isWhole) listOf("§8$text") else emptyList())
             }
 
             block.section == Section.METER && MAX_LEVEL.matches(text) -> {
@@ -176,7 +137,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
                     "§7Progress to Level ${past.level + 1}: §e%.1f%%".format(share * 100),
                     "§a§m${" ".repeat(full)}§f§m${" ".repeat(BAR - full)}§e%,d§6/§e%,d".format(past.now, past.step),
                 )
-                Block(block.section, if (isWhole) block.lines + ours else ours, block.isApart)
+                block.copy(lines = if (isWhole) block.lines + ours else ours)
             }
 
             else -> {
@@ -201,7 +162,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         catalog()?.dyes?.get(item.id)?.let { all -> Chroma(all.map(Paint::readable)) }
 
     private fun dyed(block: Block) =
-        Block(block.section, listOf(Chroma.CODE + Reader.plain(block.lines[0])), block.isApart)
+        block.copy(lines = listOf(Chroma.CODE + plain(block.lines[0])))
 
     companion object {
         private val PET_LEVEL by Values.pattern("tooltips.pet_level")

@@ -2,133 +2,148 @@ package dev.omega24.geode
 
 import com.google.gson.JsonParser
 import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.module.tooltips.Design
 import dev.omega24.geode.module.tooltips.Installed
-import dev.omega24.geode.module.tooltips.Look
+import dev.omega24.geode.module.tooltips.OldSettings
+import dev.omega24.geode.module.tooltips.Options
 import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.TagParser
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 class TooltipLookTest {
-    private fun carry(json: String) = Look.carry(JsonParser.parseString(json).asJsonObject)?.toString()
+    /** Null when there is nothing to do. */
+    private fun carry(json: String) = OldSettings.carry(JsonParser.parseString(json).asJsonObject)?.toString()
 
-    @Test
-    fun `what was set before the designs stays set`() {
-        assertEquals("""{"bars.x":1,"tooltips.size":"85%"}""", carry("""{"bars.x":1,"tooltips.size":85}"""))
-        assertEquals("""{"tooltips.scroll":"off"}""", carry("""{"tooltips.scroll":false}"""))
-        assertEquals("""{"tooltips.layout":"list"}""", carry("""{"tooltips.layout":"game"}"""))
-        assertEquals(
-            """{"tooltips.wornSet":false,"tooltips.where":false}""",
-            carry("""{"menu.shift":false,"menu.where":false}"""),
-        )
-        // What is no value costs only itself.
-        for (broken in listOf("{}", "[70]", "null")) {
-            assertNull(carry("""{"tooltips.size":$broken}"""), broken)
-            assertEquals(
-                """{"tooltips.size":$broken,"tooltips.scroll":"off"}""",
-                carry("""{"tooltips.size":$broken,"tooltips.scroll":false,"menu.where":$broken}"""),
-            )
-        }
-        // The same for one that does not fit: the others come along, and all of them fit what there is today.
-        assertNull(carry("""{"tooltips.size":"abc"}"""))
-        for (broken in listOf("\"abc\"", "72", "5")) {
-            assertEquals(
-                """{"tooltips.size":$broken,"tooltips.wornSet":false}""",
-                carry("""{"tooltips.size":$broken,"menu.shift":false}"""),
-            )
-            assertEquals("""{"tooltips.where":false}""", carry("""{"menu.shift":$broken,"menu.where":false}"""))
-        }
-        // The second start finds nothing to do.
-        for (done in listOf("""{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""", "{}")) {
-            assertNull(carry(done), done)
-        }
-    }
+    @TestFactory
+    fun `what was set before the designs stays set`() = table(
+        """{"bars.x":1,"tooltips.size":85}""" gives """{"bars.x":1,"tooltips.size":"85%"}""",
+        """{"tooltips.scroll":false}""" gives """{"tooltips.scroll":"off"}""",
+        """{"tooltips.layout":"game"}""" gives """{"tooltips.layout":"list"}""",
+        """{"menu.shift":false,"menu.where":false}""" gives """{"tooltips.wornSet":false,"tooltips.where":false}""",
+        """{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""" gives null,
+        "{}" gives null,
+        rule = ::carry,
+    )
 
-    @Test
-    fun `what waited for Alt has a setting for each section`() {
-        fun read(json: String) = carry(json)?.let { new ->
-            JsonParser
-                .parseString(new)
-                .asJsonObject
-                .entrySet()
-                .associate { it.key.removePrefix("tooltips.") to it.value.asString }
+    /** The others come along, and all of them fit what there is today. */
+    @TestFactory
+    fun `what does not fit costs only itself`() =
+        each(listOf("{}", "[70]", "null", "\"abc\""), { "only $it" }) { broken ->
+            carry("""{"tooltips.size":$broken}""")
+        } + each(listOf("{}", "[70]", "null")) { broken ->
+            carry("""{"tooltips.size":$broken,"tooltips.scroll":false,"menu.where":$broken}""")
+                .takeIf { it != """{"tooltips.size":$broken,"tooltips.scroll":"off"}""" }
+        } + each(listOf("\"abc\"", "72", "5"), { "size $it" }) { broken ->
+            carry("""{"tooltips.size":$broken,"menu.shift":false}""")
+                .takeIf { it != """{"tooltips.size":$broken,"tooltips.wornSet":false}""" }
+        } + each(listOf("\"abc\"", "72", "5"), { "switch $it" }) { broken ->
+            carry("""{"menu.shift":$broken,"menu.where":false}""").takeIf { it != """{"tooltips.where":false}""" }
         }
-        val all = "brackets, enchants, click, tier, help, limit, reforge, soulbound, rarity, date"
-        val always = listOf("click", "tier", "help", "limit", "reforge", "soulbound", "date").associateWith { "always" }
-        val long = always + mapOf("calm" to "false", "enchantTexts" to "true", "layout" to "list")
-        assertEquals(emptyMap(), read("""{"tooltips.hidden":"$all"}"""))
-        assertEquals(long, read("""{"tooltips.hidden":""}"""))
-        // That one was for the installed parts too.
-        assertEquals(long + ("partTexts" to "true"), read("""{"tooltips.compact":false}"""))
-        assertEquals(mapOf("limit" to "always"), read("""{"tooltips.hidden":"${all.replace("limit, ", "")}"}"""))
-        assertEquals(
+
+    private val waited = "brackets, enchants, click, tier, help, limit, reforge, soulbound, rarity, date"
+    private val always = listOf("click", "tier", "help", "limit", "reforge", "soulbound", "date")
+        .associateWith { "always" }
+    private val long = always + mapOf("calm" to "false", "enchantTexts" to "true", "layout" to "list")
+
+    private fun read(json: String) = JsonParser
+        .parseString(carry(json))
+        .asJsonObject
+        .entrySet()
+        .associate { it.key.removePrefix("tooltips.") to it.value.asString }
+
+    @TestFactory
+    fun `what waited for Alt has a setting for each section`() = table(
+        Case("all of it", """{"tooltips.hidden":"$waited"}""", emptyMap()),
+        Case("nothing of it", """{"tooltips.hidden":""}""", long),
+        Case("the switch for that and the parts", """{"tooltips.compact":false}""", long + ("partTexts" to "true")),
+        Case(
+            "all but the limit",
+            """{"tooltips.hidden":"${waited.replace("limit, ", "")}"}""",
+            mapOf("limit" to "always"),
+        ),
+        Case(
+            "all but the enchants",
+            """{"tooltips.hidden":"${waited.replace("enchants, ", "")}"}""",
             mapOf("enchantTexts" to "true"),
-            read("""{"tooltips.hidden":"${all.replace("enchants, ", "")}"}"""),
-        )
-        // Whoever turned the date off does not get it back.
-        assertEquals("never", read("""{"tooltips.hidden":"","tooltips.date":false}""")!!["date"])
-        assertEquals(emptyMap(), read("""{"tooltips.date":true}"""))
-        assertEquals(
+        ),
+        Case(
+            "who turned the date off does not get it back",
+            """{"tooltips.hidden":"","tooltips.date":false}""",
+            long + ("date" to "never"),
+        ),
+        Case("the date on", """{"tooltips.date":true}""", emptyMap()),
+        Case(
+            "items became two switches",
+            """{"tooltips.items":false}""",
             mapOf("altItems" to "false", "partItems" to "false"),
-            read("""{"tooltips.items":false}"""),
-        )
-        assertEquals(
+        ),
+        Case(
+            "missing became two switches",
+            """{"tooltips.missing":false}""",
             mapOf("missingEnchants" to "false", "missingBoosters" to "false"),
-            read("""{"tooltips.missing":false}"""),
-        )
-        // Nothing of it is there at the second start.
-        for (old in listOf("hidden\":\"", "compact\":\"false", "date\":\"false", "items\":\"false")) {
-            assertNull(carry(carry("""{"tooltips.$old"}""")!!), old)
+        ),
+        rule = ::read,
+    )
+
+    @TestFactory
+    fun `the second start finds nothing to do`() =
+        each(listOf("hidden\":\"", "compact\":\"false", "date\":\"false", "items\":\"false")) { old ->
+            carry(carry("""{"tooltips.$old"}""")!!)
         }
+
+    @TestFactory
+    fun `each design says all, and no two are alike`() = each(Design.ALL.entries, { it.key }) { (name, design) ->
+        fun looks(one: Design) = listOf(one.stats, one.rarity, one.scroll)
+        val twin = (Design.ALL - name).entries.find { looks(it.value) == looks(design) }?.key
+        twin ?: "${design.sizes}".takeIf { design.sizes.keys != Size.entries.toSet() }
     }
 
     @Test
-    fun `each design says all, and no two are alike`() {
-        val all = Look.DESIGNS.values
-        assertEquals("geode", Look.DESIGNS.keys.first())
-        assertEquals(all.size, all.map { listOf(it.stats, it.rarity, it.scroll) }.distinct().size)
-        for (look in all) assertEquals(Size.entries.toSet(), look.sizes.keys)
+    fun `at the start it is our design, and no card names keys`() {
+        assertEquals("geode", Options().design)
+        assertFalse(Options().hasHint)
     }
 
-    @Test
-    fun `the sign of a gem stands in the middle of its box`() {
-        for (sign in "⚔✦❂☠☤✎❤\uE003\uE007\uE008\uE00C\uE00D\uE010\uE015\uE01C\uE027\uE051\uE053\uE054") {
-            val icon = Signs.slot(sign)!!
-            // Of a box of 11: with an odd size the same is left on both sides, in whole pixels at each scale.
-            for (size in listOf(icon.width, icon.height)) assertEquals(1, size % 2, "$sign")
-        }
+    /** Of a box of 11: with an odd size the same is left on both sides, in whole pixels at each scale. */
+    @TestFactory
+    fun `the sign of a gem stands in the middle of its box`() = each(
+        "⚔✦❂☠☤✎❤\uE003\uE007\uE008\uE00C\uE00D\uE010\uE015\uE01C\uE027\uE051\uE053\uE054".toList(),
+        { "%04X".format(it.code) },
+    ) { sign ->
+        val icon = Signs.slot(sign) ?: return@each "it has none"
+        "${icon.width} x ${icon.height}".takeIf { icon.width % 2 == 0 || icon.height % 2 == 0 }
     }
 
+    private fun installed(data: String) = Installed(TagParser.parseCompoundFully(data))
+
+    private val drill = installed(
+        """{drill_part_engine:"titanium_drill_engine",gems:{AMBER_0:{quality:"FLAWLESS"},JADE_0:"FINE",""" +
+            """MINING_0:"FLAWLESS",MINING_0_gem:"TOPAZ"}}""",
+    )
+    private val pet = installed("""{petInfo:'{"tier":"MYTHIC","heldItem":"BEJEWELED_COLLAR"}'}""")
+
+    @TestFactory
+    fun `the gems of the drill`() = table(
+        Case("one with its quality in a list", 0, "FLAWLESS_AMBER_GEM"),
+        Case("one with its quality alone", 1, "FINE_JADE_GEM"),
+        Case("one in a slot for several kinds", 2, "FLAWLESS_TOPAZ_GEM"),
+        Case("an empty slot", 3, null),
+        rule = { at -> drill.gems(listOf("§5[§6\uE015§5]", "§9[§a\uE053§9]", "§5[§e✦§5]", "§8[§8\uE053§8]"))[at] },
+    )
+
+    @TestFactory
+    fun `the parts of the drill and what a pet holds`() = table(
+        Case("engine", drill to "Engine", "TITANIUM_DRILL_ENGINE"),
+        Case("no tank", drill to "Tank", null),
+        Case("a drill holds nothing", drill to "Held", null),
+        Case("a pet", pet to "Held", "BEJEWELED_COLLAR"),
+        rule = { (item, part) -> item.part(part) },
+    )
+
     @Test
-    fun `the gems and parts of the drill`() {
-        val data = CompoundTag().apply {
-            putString("drill_part_engine", "titanium_drill_engine")
-            put(
-                "gems",
-                CompoundTag().apply {
-                    put("AMBER_0", CompoundTag().apply { putString("quality", "FLAWLESS") })
-                    putString("JADE_0", "FINE")
-                    putString("MINING_0", "FLAWLESS")
-                    putString("MINING_0_gem", "TOPAZ")
-                },
-            )
-        }
-        val installed = Installed(data)
-        assertEquals(
-            listOf("FLAWLESS_AMBER_GEM", "FINE_JADE_GEM", "FLAWLESS_TOPAZ_GEM", null),
-            installed.gems(listOf("§5[§6\uE015§5]", "§9[§a\uE053§9]", "§5[§e✦§5]", "§8[§8\uE053§8]")),
-        )
-        assertEquals("TITANIUM_DRILL_ENGINE", installed.part("Engine"))
-        assertNull(installed.part("Tank"))
-        assertNull(installed.part("Held"))
-        val pet =
-            Installed(
-                CompoundTag().apply { putString("petInfo", """{"tier":"MYTHIC","heldItem":"BEJEWELED_COLLAR"}""") },
-            )
-        assertEquals(Rarity.MYTHIC, pet.tier)
-        assertEquals("BEJEWELED_COLLAR", pet.part("Held"))
-    }
+    fun `the data says the tier of a pet`() = assertEquals(Rarity.MYTHIC, pet.tier)
 }

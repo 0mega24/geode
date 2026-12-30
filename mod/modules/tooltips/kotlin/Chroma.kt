@@ -13,11 +13,11 @@ class Chroma(colors: List<Int>) {
     /** Where the colours are now. The text stays the same until this is another number. */
     fun step() = (TallTooltip.millis() / EACH % styles.size).toInt()
 
+    /** Up to the next code it is chroma; what stands before the first one is not. */
     fun paint(coded: String, step: Int): Component {
         val out = Component.empty()
         var at = 0
         coded.split(CODE).forEachIndexed { i, part ->
-            // Up to the next code it is chroma; what stands before the first one is not.
             val end = if (i == 0) 0 else part.indexOf('§').let { if (it < 0) part.length else it }
             for (letter in part.take(end)) {
                 out.append(

@@ -2,88 +2,107 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.module.tooltips.Enchants
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class EnchantsTest {
     private val enchants = Enchants.load()
 
-    private fun colors(line: String) = enchants.names(line, isFirst = true)?.map { enchants.paint(it) }
+    private fun colors(line: String, all: Enchants = enchants) = all.names(line, isFirst = true)?.map { all.paint(it) }
+
+    @TestFactory
+    fun `enchants show how high they are, and other lines stay`() = table(
+        "§9Sharpness VII, Smite II" gives listOf("§6Sharpness VII", "§7Smite II"),
+        "§9Sharpness VII, Brand New Thing IV" gives listOf("§6Sharpness VII", "§9Brand New Thing IV"),
+        "§7Gain §a+5 Strength II" gives null,
+        "§9Brand New II" gives null,
+        "" gives null,
+        rule = ::colors,
+    )
 
     @Test
-    fun `enchants show how high they are, and other lines stay`() {
-        assertEquals(listOf("§6Sharpness VII", "§7Smite II"), colors("§9Sharpness VII, Smite II"))
-        assertNull(colors("§7Gain §a+5 Strength II"))
-        assertNull(colors(""))
-    }
-
-    @Test
-    fun `an unknown enchant keeps its text, and its line keeps its colours`() {
-        assertEquals(listOf("§6Sharpness VII", "§9Brand New Thing IV"), colors("§9Sharpness VII, Brand New Thing IV"))
+    fun `the line of an unknown enchant keeps its colours`() =
         assertEquals(listOf("§9Compact IX"), enchants.names("§9Compact IX §8899,493", isFirst = true))
+
+    private fun book(level: Int, name: String) = SkyItem(
+        "BRAND_NEW;$level",
+        "§fEnchanted Book",
+        listOf("§8Combinable in Anvil", "", "§9$name"),
+        "minecraft:enchanted_book",
+        0,
+        "",
+    )
+
+    @TestFactory
+    fun `new enchants come from the item data`() = table(
+        Case(
+            "a new one",
+            "§9Brand New II, §9Brand New I" to listOf(book(1, "Brand New I"), book(2, "Brand New II")),
+            listOf("§6Brand New II", "§7Brand New I"),
+        ),
+        Case(
+            "a higher level of one that we have counts nothing",
+            "§9Sharpness VIII" to listOf(book(9, "Sharpness IX")),
+            listOf("§5Sharpness VIII"),
+        ),
+        rule = { (line, books) -> colors(line, Enchants.load().apply { learn(books) }) },
+    )
+
+    private class On(val type: String, val own: Set<String>, val lore: List<String> = emptyList()) {
+        override fun toString() = "$type with ${own + lore}"
     }
 
-    @Test
-    fun `new enchants come from the item data`() {
-        fun book(level: Int, name: String) = SkyItem(
-            "BRAND_NEW;$level",
-            "§fEnchanted Book",
-            listOf("§8Combinable in Anvil", "", "§9$name"),
-            "minecraft:enchanted_book",
-            0,
-            "",
-        )
-        assertNull(colors("§9Brand New II"))
-        enchants.learn(listOf(book(1, "Brand New I"), book(2, "Brand New II")))
-        assertEquals(listOf("§6Brand New II", "§7Brand New I"), colors("§9Brand New II, §9Brand New I"))
-        // A higher level of one that we have, which counts nothing.
-        enchants.learn(listOf(book(9, "Sharpness IX")))
-        assertEquals(listOf("§5Sharpness VIII"), colors("§9Sharpness VIII"))
-    }
-
-    @Test
-    fun `missing leaves out what cannot be together`() {
-        val missing = enchants.missing("HELMET", setOf("protection", "ultimate_wisdom"))
-        assertTrue("Rejuvenate" in missing)
-        assertFalse(missing.any { it == "Protection" || it == "Blast Protection" || it == "Legion" })
-    }
-
-    @Test
-    fun `an item has one ultimate`() {
-        val none = enchants.ultimates("DRILL", setOf("experience"))
-        assertTrue("Flowstate" in none, "$none")
-        assertFalse(enchants.missing("DRILL", setOf("experience")).any(none::contains))
-        assertEquals(emptyList(), enchants.ultimates("DRILL", setOf("ultimate_flowstate")))
-        // Its name is on the item, also when our list has another id for it.
-        assertEquals(emptyList(), enchants.ultimates("DRILL", setOf("experience"), listOf("Flowstate III")))
-    }
-
-    @Test
-    fun `an enchant with another id in the data is not missing`() {
-        assertFalse("Looting" in enchants.missing("SWORD", setOf("looting"), listOf("Chimera V, Looting III")))
-        assertTrue("Looting" in enchants.missing("SWORD", setOf("critical"), listOf("Critical VI")))
-    }
+    /** `Applied To: Sword, Longsword, Bow` says the book of Swarm. An item has one ultimate. */
+    @TestFactory
+    fun `what is missing on an item`() = table(
+        (On("HELMET", setOf("protection", "ultimate_wisdom")) to "Rejuvenate") gives "missing",
+        (On("HELMET", setOf("protection", "ultimate_wisdom")) to "Protection") gives "no",
+        (On("HELMET", setOf("protection", "ultimate_wisdom")) to "Blast Protection") gives "no",
+        (On("HELMET", setOf("protection", "ultimate_wisdom")) to "Legion") gives "no",
+        (On("DRILL", setOf("experience")) to "Flowstate") gives "ultimate",
+        (On("SWORD", setOf("looting"), listOf("Chimera V, Looting III")) to "Looting") gives "no",
+        (On("SWORD", setOf("critical"), listOf("Critical VI")) to "Looting") gives "missing",
+        (On("HELMET", setOf("growth")) to "Looting") gives "no",
+        (On("BOW", setOf("power")) to "Swarm") gives "ultimate",
+        (On("GAUNTLET", setOf("experience")) to "Swarm") gives "no",
+        rule = { (item, name) ->
+            when (name) {
+                in enchants.missing(item.type, item.own, item.lore) -> "missing"
+                in enchants.ultimates(item.type, item.own, item.lore) -> "ultimate"
+                else -> "no"
+            }
+        },
+    )
 
     /** Hypixel's own book: "Looting VI ... Applicable on: Axes, Fishing Rods, Mining Tools, Weapons". */
-    @Test
-    fun `looting goes on each tool and weapon that its book names`() {
-        for (type in listOf("AXE", "FISHING_ROD", "PICKAXE", "DRILL", "GAUNTLET", "SWORD", "BOW")) {
-            assertTrue("Looting" in enchants.missing(type, setOf("experience")), type)
+    @TestFactory
+    fun `looting goes on each tool and weapon that its book names`() =
+        each(listOf("AXE", "FISHING_ROD", "PICKAXE", "DRILL", "GAUNTLET", "SWORD", "BOW")) { type ->
+            enchants.missing(type, setOf("experience")).let { all -> "$all".takeIf { "Looting" !in all } }
         }
-        assertFalse("Looting" in enchants.missing("HELMET", setOf("growth")))
-        // "Applied To: Sword, Longsword, Bow"
-        assertTrue("Swarm" in enchants.ultimates("BOW", setOf("power")))
-        assertFalse("Swarm" in enchants.ultimates("GAUNTLET", setOf("experience")))
+
+    @TestFactory
+    fun `an item has one ultimate`() = table(
+        On("DRILL", setOf("ultimate_flowstate")) gives emptyList(),
+        Case(
+            "its name is on the item, also when our list has another id for it",
+            On("DRILL", setOf("experience"), listOf("Flowstate III")),
+            emptyList(),
+        ),
+        rule = { enchants.ultimates(it.type, it.own, it.lore) },
+    )
+
+    @Test
+    fun `an ultimate is not among the others that are missing`() {
+        val ultimates = enchants.ultimates("DRILL", setOf("experience"))
+        assertFalse(enchants.missing("DRILL", setOf("experience")).any(ultimates::contains))
     }
 
     @Test
-    fun `growing enchants tell the next level`() {
-        assertEquals(
-            listOf("§7Expertise 3: §f70§7/100"),
-            enchants.growing(mapOf("expertise" to 2)) { if (it == "expertise_kills") 70 else null },
-        )
-    }
+    fun `growing enchants tell the next level`() = assertEquals(
+        listOf("§7Expertise 3: §f70§7/100"),
+        enchants.growing(mapOf("expertise" to 2)) { if (it == "expertise_kills") 70 else null },
+    )
 }

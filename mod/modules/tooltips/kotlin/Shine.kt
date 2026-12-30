@@ -56,8 +56,7 @@ class Shine(color: Int, wide: Int, high: Int, room: Int, cut: Int) {
             val power = sin(2 * PI.toFloat() * Mth.frac(now + i * GOLDEN)).coerceAtLeast(0f)
             val color = ARGB.srgbLerp(WHITE, colors[i % colors.size], -1)
             fill(spot.x, spot.y, 1, 1, ARGB.color((power * 255).toInt(), color))
-            // It opens into a star, and closes again.
-            val arms = ARGB.color(((power - 0.5f).coerceAtLeast(0f) * 300).toInt(), color)
+            val arms = ARGB.color(((power - 0.5f).coerceAtLeast(0f) * 300).toInt(), color) // It opens into a star.
             fill(spot.x - 1, spot.y, 3, 1, arms)
             fill(spot.x, spot.y - 1, 1, 3, arms)
         }

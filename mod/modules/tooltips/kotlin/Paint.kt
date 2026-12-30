@@ -1,7 +1,12 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.kit.Ink
+import dev.omega24.geode.ui.kit.Kit
+import dev.omega24.geode.ui.kit.pieces
+import dev.omega24.geode.ui.kit.textOf
 import net.minecraft.client.StringSplitter
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
@@ -10,14 +15,15 @@ import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
-import java.util.Optional
 
 /** Coded texts with what the codes of the game can not say: exact colours and our own signs. */
 object Paint {
     /** Its letters are only room; see [Signs.inline]. */
     private val SIGNS = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "signs"))
     private val EXACT = Regex("§x((?:§[0-9a-f]){6})([^§]*)")
-    private val HEX = Regex("#[0-9A-Fa-f]{6}(?![0-9A-Za-z])")
+
+    /** The number of a colour, and one of our signs. */
+    private val SPECIAL = Regex("#[0-9A-Fa-f]{6}(?![0-9A-Za-z])|[\uF700-\uF7FF]")
 
     /** A sign and the space before its word. */
     private val LOOSE = Regex("""((?:^|[ \d%\uF7FF])(?:§.)*[^\x00-\u00FF](?:§.)*) (?=\S)""")
@@ -29,7 +35,7 @@ object Paint {
     fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
 
     fun text(given: String): Component {
-        val coded = given.replace(NUMBER, "$1${Signs.BOUND}").replace(LOOSE, "$1${Signs.BOUND}")
+        val coded = given.replace(NUMBER, "$1${Ink.BOUND}").replace(LOOSE, "$1${Ink.BOUND}")
         if ("§x" !in coded) return special(coded, Theme.paint(coded))
         val out = Component.empty()
         var from = 0
@@ -45,63 +51,34 @@ object Paint {
 
     /** What another mod wrote, which only comes as single letters. */
     fun text(given: FormattedCharSequence): Component {
-        val out = Component.empty()
-        val part = StringBuilder()
-        var style = Style.EMPTY
-
-        fun add() {
-            if (part.isNotEmpty()) out.append(Component.literal("$part").withStyle(style))
-            part.clear()
-        }
-        given.accept { _, new, letter ->
-            if (new != style) add()
-            style = new
-            part.appendCodePoint(letter)
+        val pieces = mutableListOf<Pair<String, Style>>()
+        given.accept { _, style, letter ->
+            val last = pieces.lastOrNull()?.takeIf { it.second == style }?.also { pieces.removeLast() }
+            pieces += last?.first.orEmpty() + Character.toString(letter) to style
             true
         }
-        add()
-        return out
+        return textOf(pieces)
     }
 
     /** Our signs get their font, and the code of a colour the colour that it names, as near as it can be read. */
     private fun special(coded: String, text: Component): Component {
         val isPlain = '#' !in coded && coded.none(Signs::isOurs)
         if (isPlain && text.siblings.none { isDark(it.style) }) return text
-        val out = Component.empty()
-        text.visit(
-            { given, piece ->
-                val style = if (isDark(given)) given.withColor(readable(given.color!!.value)) else given
-                var from = 0
+        return textOf(text.pieces().flatMap { (piece, style) -> special(piece, style) })
+    }
 
-                fun add(to: Int, with: Style) {
-                    if (to > from) out.append(Component.literal(piece.substring(from, to)).withStyle(with))
-                    from = to
-                }
-                while (from < piece.length) {
-                    val hex = HEX.matchAt(piece, from)
-                    val next = (from + 1 until piece.length)
-                        .firstOrNull { Signs.isOurs(piece[it]) || HEX.matchesAt(piece, it) } ?: piece.length
-                    when {
-                        hex != null -> {
-                            add(
-                                from + hex.value.length,
-                                style.withColor(readable(hex.value.drop(1).toInt(16))),
-                            )
-                        }
-
-                        Signs.isOurs(piece[from]) -> {
-                            add(from + 1, style.withFont(SIGNS))
-                        }
-
-                        else -> {
-                            add(next, style)
-                        }
-                    }
-                }
-                Optional.empty<Unit>()
-            },
-            Style.EMPTY,
-        )
+    private fun special(piece: String, given: Style): List<Pair<String, Style>> {
+        val style = if (isDark(given)) given.withColor(readable(given.color!!.value)) else given
+        val out = mutableListOf<Pair<String, Style>>()
+        var from = 0
+        for (found in SPECIAL.findAll(piece)) {
+            if (found.range.first > from) out += piece.substring(from, found.range.first) to style
+            val hex = found.value.removePrefix("#")
+            val isHex = hex != found.value
+            out += found.value to if (isHex) style.withColor(readable(hex.toInt(16))) else style.withFont(SIGNS)
+            from = found.range.last + 1
+        }
+        if (from < piece.length) out += piece.substring(from) to style
         return out
     }
 
@@ -115,85 +92,73 @@ object Paint {
     fun marks(text: Component, measure: StringSplitter): List<Mark> {
         val out = mutableListOf<Mark>()
         var x = 0f
-        text.visit(
-            { style, piece ->
-                if (style.font == SIGNS) {
-                    val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
-                    Signs.icon(piece[0])?.let { out += Mark(x.toInt(), it, color) }
-                }
-                x += measure.stringWidth(FormattedText.of(piece, style))
-                Optional.empty<Unit>()
-            },
-            Style.EMPTY,
-        )
+        for ((piece, style) in text.pieces()) {
+            val icon = if (style.font == SIGNS) Signs.icon(piece[0]) else null
+            if (icon != null) out += Mark(x.toInt(), icon, color(style))
+            x += measure.stringWidth(FormattedText.of(piece, style))
+        }
         return out
     }
 
     /** The colour that [coded] starts with. */
-    fun first(coded: String) =
+    fun first(coded: String) = color(
         Theme
             .paint(coded)
             .siblings
             .firstOrNull()
-            ?.style
-            ?.color
-            ?.let { ARGB.opaque(it.value) } ?: Theme.text
+            ?.style ?: Style.EMPTY,
+    )
+
+    private fun color(style: Style) = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
 
     /** [rgb], or as near to it as letters on a card can be. */
     fun readable(rgb: Int) = Theme.readable(ARGB.opaque(rgb)) and 0xFFFFFF
 
     /** Nearer to the gray of what is not important; you still see which colour it is. */
-    fun pale(text: Component, share: Float): Component {
-        val out = Component.empty()
-        text.visit(
-            { style, piece ->
-                val color = style.color?.let { ARGB.opaque(it.value) } ?: Theme.text
-                val quiet = ARGB.srgbLerp(share, color, Theme.dark) and 0xFFFFFF
-                out.append(Component.literal(piece).withStyle(style.withColor(quiet)))
-                Optional.empty<Unit>()
-            },
-            Style.EMPTY,
-        )
-        return out
-    }
+    fun pale(text: Component, share: Float) = textOf(
+        text.pieces().map { (piece, style) ->
+            piece to style.withColor(ARGB.srgbLerp(share, color(style), Theme.dark) and 0xFFFFFF)
+        },
+    )
+
+    /** Gray that is [share] of the way to the ground. */
+    fun quiet(share: Float) = ARGB.srgbLerp(share, ARGB.opaque(Theme.dark), Theme.ground)
 }
 
-/** Text of a card. It is made once, but for letters that change their colour. */
-class Ink(private val coded: String, given: Component? = null, private val chroma: Chroma = Chroma.ALL) {
-    private val isMoving = given == null && Chroma.CODE in coded
-    private var step = -1
-    private var now: Component = given ?: if (isMoving) chroma.paint(coded, 0) else Paint.text(coded)
-    val text: Component = now
+/** The text of a card for [coded], which stays as it is unless a rainbow runs through it. */
+fun ink(coded: String, chroma: Chroma = Chroma.ALL): Ink =
+    if (Chroma.CODE in coded) MovingInk(coded, chroma) else SignedInk(Paint.text(coded))
+
+/** A text with our signs in it. */
+open class SignedInk(text: Component) : Ink(text) {
     private var marks: List<Paint.Mark>? = null
 
-    fun now(): Component {
-        if (!isMoving) return now
+    override fun draw(canvas: Canvas) {
+        canvas.text(now(), 0, 0)
+        val marks = marks ?: Paint.marks(text, canvas.font.splitter).also { marks = it }
+        for (mark in marks) mark.icon.draw(canvas, mark.x + (Kit.LOW - mark.icon.width) / 2, 0, mark.color)
+    }
+
+    open fun now() = text
+
+    override fun row(text: Component): Ink = SignedInk(text)
+}
+
+/** Letters that change their colour. */
+private class MovingInk(private val coded: String, private val chroma: Chroma) : SignedInk(chroma.paint(coded, 0)) {
+    private var step = 0
+    private var now = text
+
+    override fun now(): Component {
         val step = chroma.step()
-        if (step != this.step) {
-            this.step = step
-            now = chroma.paint(coded, step)
-        }
+        if (step != this.step) now = chroma.paint(coded, step)
+        this.step = step
         return now
     }
 
-    fun marks(measure: StringSplitter): List<Paint.Mark> = marks ?: Paint.marks(text, measure).also { marks = it }
-
-    /** The same in rows; [parts] are what stands in each. */
-    fun rows(parts: List<FormattedText>): List<Ink> {
-        // All of it moves, so each row does.
-        if (isMoving && coded.startsWith(Chroma.CODE) && coded.lastIndexOf('§') == 0) {
-            return parts.map { Ink(Chroma.CODE + it.string, null, chroma) }
-        }
-        return parts.map { part ->
-            val out = Component.empty()
-            part.visit(
-                { style, piece ->
-                    out.append(Component.literal(piece).withStyle(style))
-                    Optional.empty<Unit>()
-                },
-                Style.EMPTY,
-            )
-            Ink("", out)
-        }
+    /** Where all of it moves, each row does. */
+    override fun row(text: Component): Ink {
+        val isAll = coded.startsWith(Chroma.CODE) && coded.lastIndexOf('§') == 0
+        return if (isAll) MovingInk(Chroma.CODE + text.string, chroma) else super.row(text)
     }
 }

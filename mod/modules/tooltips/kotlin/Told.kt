@@ -12,7 +12,7 @@ object Told {
     private const val WHEN = "§e"
 
     /** The same for the texts of a card. */
-    fun mark(line: Line) = if (line is Line.Words && line.size == Size.TEXT) line.with(mark(line.text)) else line
+    fun mark(line: Line) = if (line is Line.Words && line.size == Size.TEXT) line.copy(text = mark(line.text)) else line
 
     /** What Hypixel gave a colour keeps it. */
     fun mark(coded: String): String {

@@ -50,7 +50,7 @@ object Boosters {
         .map { (color, sign) ->
             val booster = data.boosters.values.find { it.sign == sign } ?: return@map "$sign: $color$sign"
             val own = lines
-                .find { Reader.plain(it).startsWith("${booster.stat}: ") }
+                .find { plain(it).startsWith("${booster.stat}: ") }
                 ?.let { GIVEN.find(it)?.groupValues?.get(1) }
             val give = own?.let { color + it } ?: booster.give(kind(type), COLORS.indexOf(color) + 1)
             "${booster.stat}: ${give ?: color}"
@@ -75,15 +75,16 @@ object Boosters {
         return booster.gives.keys.map { "§7On $it: ${booster.give(it, tier)}" }
     }
 
-    /** Those that are not on the item yet, and what the next tier would give. */
+    /**
+     * Those that are not on the item yet, and what the next tier would give. An item from before there were tiers has
+     * only a list of names. Not all armor is for foraging, and only one that has a booster says so; all axes are.
+     */
     fun advice(item: CompoundTag, type: String?): List<List<String>> {
         val kind = kind(type) ?: return emptyList()
-        // An item from before there were tiers has only a list of names.
         val old = item.getListOrEmpty("boosters").mapNotNull { it.asString().orElse(null) }.associateWith { 1 }
         val on = item.getCompoundOrEmpty("booster_tiers").let { all ->
             old + all.keySet().associateWith { all.getIntOr(it, 0) }
         }
-        // Not all armor is for foraging, and only one that has a booster says so. All axes are.
         if (on.isEmpty() && kind != "axes") return emptyList()
         val (missing, others) = data.boosters.entries.partition { it.key !in on }
         val better = others.filter { (id, booster) -> booster.give(kind, on.getValue(id) + 1) != null }

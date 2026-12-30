@@ -43,11 +43,11 @@ def git(*args, **more):
 def commit(name):
     """The hash of a commit, or nothing when there is no such name."""
     find = ["git", "rev-parse", "-q", "--verify", f"{name}^{{commit}}"]
-    return subprocess.run(find, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(find, check=False, cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
 def is_in(old, new):
-    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=ROOT).returncode == 0
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=ROOT, check=False).returncode == 0
 
 
 def download(url):
@@ -95,7 +95,9 @@ def check_step(version, last):
     if version == steps[2] or (major == 0 and not is_patch):
         return False
     broken = r"\w+(\(.*?\))?!:"
-    kind, stops = ("patch, which has only repairs", rf"feat\b|{broken}") if is_patch else ("minor, which breaks nothing", broken)
+    kind, stops = (
+        ("patch, which has only repairs", rf"feat\b|{broken}") if is_patch else ("minor, which breaks nothing", broken)
+    )
     # The branch itself, and what a merge of main would bring into hotfix.
     done = dict.fromkeys(titles(last, "--first-parent") + titles(last, "--merges"))
     if new := [title for title in done if re.match(stops, title)]:
@@ -124,9 +126,12 @@ def check():
                 f"merge the branch {HOTFIX} into main first (a {HOTFIX} itself starts at the last tag)"
             )
     patch = bool(last) and check_step(version, last)
-    if tag and not is_in("HEAD", "origin/main"):
-        if not (patch and commit(f"origin/{HOTFIX}") and is_in("HEAD", f"origin/{HOTFIX}")):
-            sys.exit(f"{tag} is not on main, and not a patch on the branch {HOTFIX}")
+    if (
+        tag
+        and not is_in("HEAD", "origin/main")
+        and not (patch and commit(f"origin/{HOTFIX}") and is_in("HEAD", f"origin/{HOTFIX}"))
+    ):
+        sys.exit(f"{tag} is not on main, and not a patch on the branch {HOTFIX}")
     return version
 
 
@@ -181,7 +186,7 @@ hash = "{sha256(jar.read_bytes())}"
 
 
 def gh(*args, **more):
-    return subprocess.run(["gh", "release", *map(str, args)], cwd=ROOT, text=True, **more)
+    return subprocess.run(["gh", "release", *map(str, args)], cwd=ROOT, text=True, **more)  # noqa: PLW1510 # in `more`
 
 
 def is_online(url, want):

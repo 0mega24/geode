@@ -11,6 +11,10 @@ typos 1.53.0 e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681 $g
 gitleaks 8.30.1 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb $gh/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
 actionlint 1.7.12 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 $gh/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
 nixfmt 1.5.0 aa029247ab89c897e2f3948463967553f902f86e86e3402fa28cb29c4a44f745 $gh/NixOS/nixfmt/releases/download/v1.5.0/nixfmt
+detekt 1.23.8 2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1 $gh/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+google-java-format 2.0.0 c351f587e6dd1f11836be7296894ea2ab3bd91847dbd14101f4f04d390380fe9 $gh/google/google-java-format/releases/download/v2.0.0/google-java-format_linux-x86-64
+shellcheck 0.11.0 b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6 $gh/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz
+ruff 0.17.6 3c8d5a4264558df8b1587ce32409b658069b6a1ef5bfe4d279431eb1db62a183 $gh/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-musl.tar.gz
 "
 
 fetch() {
@@ -21,6 +25,10 @@ fetch() {
   if [[ $file == *.tar.gz ]]; then
     tar -xzf "$file" -C "$dir" --no-anchored --transform 's|.*/||' "$name"
     rm "$file"
+  elif [[ $file == *.jar ]]; then
+    printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$(realpath "$file")" >"$dir/$name"
+  elif [ "$file" != "$dir/$name" ]; then
+    mv "$file" "$dir/$name"
   fi
   chmod +x "$dir/$name"
 }
@@ -41,7 +49,11 @@ case ${1-} in
     ;;
   check)
     while read -r name version _; do
-      if [ "$name" = gitleaks ]; then has=$(gitleaks version); else has=$("$name" --version | head -1); fi
+      case $name in
+        gitleaks) has=$(gitleaks version) ;;
+        shellcheck) has=$(shellcheck --version | sed -n 's/^version: //p') ;;
+        *) has=$("$name" --version 2>&1 | head -1) ;;
+      esac
       [[ " $has" == *[\ v]"$version" ]] || { echo "$name is '$has', but scripts/tools says $version"; exit 1; }
     done < <(grep . <<<"$tools")
     ;;

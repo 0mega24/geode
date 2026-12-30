@@ -70,5 +70,5 @@ for pid in $(pgrep -x '\.obs-wrapped_?|obs'); do
 done
 wait "$stage" || true
 mv "$home"/film/*.mkv "$out"
-[ -n "${KEEP:-}" ] && echo "$home" || rm -r "$home"
+if [ -n "${KEEP:-}" ]; then echo "$home"; else rm -r "$home"; fi
 exit "$code"

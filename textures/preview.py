@@ -6,29 +6,47 @@ DIR holds base_1.png overlay_1.png (chest, arms, boots) and base_2.png overlay_2
 Writes DIR/preview.png (still dyes) and DIR/preview.gif (one animated dye, 100 ms a frame).
 Needs Pillow.
 """
-import argparse, json, math, os
+
+import argparse
+import json
+import math
+import os
+
 from PIL import Image, ImageDraw
 
 STILL = ["#FFFFFF", "#A32038", "#2884A8", "#50C878", "#FDBE02", "#301934"]
 # name, texture u v, box w h d, min corner x y z, inflate, mirrored, which texture
-BODY = [(0, 0, 8, 8, 8, -4, 24, -4, 0, 0, "body"), (16, 16, 8, 12, 4, -4, 12, -2, 0, 0, "body"),
-        (40, 16, 4, 12, 4, -8, 12, -2, 0, 0, "body"), (40, 16, 4, 12, 4, 4, 12, -2, 0, 1, "body"),
-        (0, 16, 4, 12, 4, -4, 0, -2, 0, 0, "body"), (0, 16, 4, 12, 4, 0, 0, -2, 0, 1, "body")]
-ARMOR = [(16, 16, 8, 12, 4, -4, 12, -2, .5, 0, "legs"), (0, 16, 4, 12, 4, -4, 0, -2, .5, 0, "legs"),
-         (0, 16, 4, 12, 4, 0, 0, -2, .5, 1, "legs"), (0, 16, 4, 12, 4, -4, 0, -2, 1, 0, "boots"),
-         (0, 16, 4, 12, 4, 0, 0, -2, 1, 1, "boots"), (16, 16, 8, 12, 4, -4, 12, -2, 1, 0, "chest"),
-         (40, 16, 4, 12, 4, -8, 12, -2, 1, 0, "chest"), (40, 16, 4, 12, 4, 4, 12, -2, 1, 1, "chest")]
+BODY = [
+    (0, 0, 8, 8, 8, -4, 24, -4, 0, 0, "body"),
+    (16, 16, 8, 12, 4, -4, 12, -2, 0, 0, "body"),
+    (40, 16, 4, 12, 4, -8, 12, -2, 0, 0, "body"),
+    (40, 16, 4, 12, 4, 4, 12, -2, 0, 1, "body"),
+    (0, 16, 4, 12, 4, -4, 0, -2, 0, 0, "body"),
+    (0, 16, 4, 12, 4, 0, 0, -2, 0, 1, "body"),
+]
+ARMOR = [
+    (16, 16, 8, 12, 4, -4, 12, -2, 0.5, 0, "legs"),
+    (0, 16, 4, 12, 4, -4, 0, -2, 0.5, 0, "legs"),
+    (0, 16, 4, 12, 4, 0, 0, -2, 0.5, 1, "legs"),
+    (0, 16, 4, 12, 4, -4, 0, -2, 1, 0, "boots"),
+    (0, 16, 4, 12, 4, 0, 0, -2, 1, 1, "boots"),
+    (16, 16, 8, 12, 4, -4, 12, -2, 1, 0, "chest"),
+    (40, 16, 4, 12, 4, -8, 12, -2, 1, 0, "chest"),
+    (40, 16, 4, 12, 4, 4, 12, -2, 1, 1, "chest"),
+]
 
 
 def rgb(c):
-    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return tuple(int(c[i : i + 2], 16) for i in (1, 3, 5))
 
 
 def tint(im, colour):
     r, g, b, a = im.split()
     cr, cg, cb = rgb(colour)
-    return Image.merge("RGBA", (r.point(lambda v: v * cr // 255), g.point(lambda v: v * cg // 255),
-                                b.point(lambda v: v * cb // 255), a))
+    return Image.merge(
+        "RGBA",
+        (r.point(lambda v: v * cr // 255), g.point(lambda v: v * cg // 255), b.point(lambda v: v * cb // 255), a),
+    )
 
 
 def render(tex, s=8, yaw=-28, pitch=10):
@@ -45,20 +63,28 @@ def render(tex, s=8, yaw=-28, pitch=10):
     for u, v, w, h, d, x, y, z, f, mirror, name in BODY + ARMOR:
         x0, y0, z0, x1, y1, z1 = x - f, y - f, z - f, x + w + f, y + h + f, z + d + f
         for (tu, tv, tw, th), o, a, c, shade in (
-                ((u + d, v + d, w, h), (x0, y1, z1), (x1 - x0, 0, 0), (0, y0 - y1, 0), 1),
-                ((u + d + w, v + d, d, h), (x1, y1, z1), (0, 0, z0 - z1), (0, y0 - y1, 0), .74),
-                ((u, v + d, d, h), (x0, y1, z0), (0, 0, z1 - z0), (0, y0 - y1, 0), .74),
-                ((u + d, v, w, d), (x0, y1, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0), .94)):
+            ((u + d, v + d, w, h), (x0, y1, z1), (x1 - x0, 0, 0), (0, y0 - y1, 0), 1),
+            ((u + d + w, v + d, d, h), (x1, y1, z1), (0, 0, z0 - z1), (0, y0 - y1, 0), 0.74),
+            ((u, v + d, d, h), (x0, y1, z0), (0, 0, z1 - z0), (0, y0 - y1, 0), 0.74),
+            ((u + d, v, w, d), (x0, y1, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0), 0.94),
+        ):
             for j in range(th):
                 for i in range(tw):
                     px = tex[name].getpixel((tu + (tw - 1 - i if mirror else i), tv + j))
                     if px[3] < 8:
                         continue
-                    q = [project(*(o[n] + a[n] * (i + p) / tw + c[n] * (j + r) / th for n in range(3)))
-                         for p, r in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                    q = [
+                        project(*(o[n] + a[n] * (i + p) / tw + c[n] * (j + r) / th for n in range(3)))
+                        for p, r in ((0, 0), (1, 0), (1, 1), (0, 1))
+                    ]
                     if (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]) > 0:
-                        polys.append((sum(p[2] for p in q) / 4 + f * .01, [p[:2] for p in q],
-                                      tuple(int(t * shade) for t in px[:3])))
+                        polys.append(
+                            (
+                                sum(p[2] for p in q) / 4 + f * 0.01,
+                                [p[:2] for p in q],
+                                tuple(int(t * shade) for t in px[:3]),
+                            )
+                        )
     draw = ImageDraw.Draw(im)
     for _, q, c in sorted(polys, key=lambda p: p[0]):
         draw.polygon(q, fill=c + (255,))
@@ -68,8 +94,10 @@ def render(tex, s=8, yaw=-28, pitch=10):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("dir")
-    p.add_argument("--dyes", default=os.path.expanduser(
-        "~/.cache/skyblock-refs/NotEnoughUpdates_NotEnoughUpdates-REPO/constants/dyes.json"))
+    p.add_argument(
+        "--dyes",
+        default=os.path.expanduser("~/.cache/skyblock-refs/NotEnoughUpdates_NotEnoughUpdates-REPO/constants/dyes.json"),
+    )
     p.add_argument("--anim", default="DYE_AURORA")
     a = p.parse_args()
     t = {}
@@ -92,7 +120,8 @@ def main():
     for i, im in enumerate(still):
         sheet.alpha_composite(im, (i * w, 0))
     sheet.save(os.path.join(a.dir, "preview.png"))
-    frames = json.load(open(a.dyes))["animated"][a.anim]
+    with open(a.dyes) as file:
+        frames = json.load(file)["animated"][a.anim]
     gif = []
     for k in range(len(frames)):
         # each slot runs 5 frames ahead of the one below it, as SkyOcean does

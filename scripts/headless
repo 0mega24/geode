@@ -6,6 +6,7 @@ set -euo pipefail
 limit=$1
 shift
 # A second game beside the one that a person plays makes theirs stutter.
+# shellcheck disable=SC2009 # pgrep would also find itself through this script's arguments
 if ps -eo args | grep -i '[o]rg.prismlauncher' >/dev/null; then
   echo "A game of the Prism launcher is open; test games wait until it is closed"
   exit 75
@@ -18,6 +19,7 @@ export ALSOFT_DRIVERS=null
 # gamescope always ends with 0, so the command leaves its own status here.
 status=$(mktemp)
 trap 'rm -f "$status"' EXIT
+# shellcheck disable=SC2016 # the inner bash expands it
 timeout --kill-after=15 "$limit" gamescope --backend headless -W "${SCREEN_W:-1920}" -H "${SCREEN_H:-1080}" -r 0 \
   --prefer-vk-device "${GEODE_GPU:-10de:2782}" -- \
   bash -c 'out=$1; shift; code=0; "$@" || code=$?; echo "$code" >"$out"' _ "$status" "$@" || exit

@@ -39,6 +39,10 @@
               jdk25
               gradle_9
               ktlint
+              detekt
+              google-java-format
+              shellcheck
+              ruff
               nixfmt
               python3
               actionlint

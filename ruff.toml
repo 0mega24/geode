@@ -1,0 +1,5 @@
+line-length = 120
+
+[lint]
+# `re.M` is as clear as `re.MULTILINE`, and each run here is a short script.
+ignore = ["FURB167"]

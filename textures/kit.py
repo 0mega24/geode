@@ -7,6 +7,7 @@ usage: kit.py all          every picture that Geode asks for, to draw on: signs 
        kit.py list         every icon that the mod asks for, and whether it is drawn
 A file that is there already is never written over. Then: preview.py for a set, pack.py for the resource pack.
 """
+
 import json
 import re
 import struct
@@ -65,8 +66,14 @@ def template(path, width, height):
 
 def faces(u, v, w, h, d):
     """The six sides of a box on its sheet, in the order of FACES."""
-    return ((u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h),
-            (u + d + w, v + d, d, h), (u + 2 * d + w, v + d, w, h))
+    return (
+        (u + d, v, w, d),
+        (u + d + w, v, w, d),
+        (u, v + d, d, h),
+        (u + d, v + d, w, h),
+        (u + d + w, v + d, d, h),
+        (u + 2 * d + w, v + d, w, h),
+    )
 
 
 def side(sheet, x, y):
@@ -80,7 +87,7 @@ def side(sheet, x, y):
 def armor(name):
     folder = HERE / "armor" / name
     for n in SHEETS:
-        save(folder / f"base_{n}.png", 64, 32, lambda x, y: GRAY if side(n, x, y) else CLEAR)
+        save(folder / f"base_{n}.png", 64, 32, lambda x, y, n=n: GRAY if side(n, x, y) else CLEAR)
         save(folder / f"overlay_{n}.png", 64, 32, lambda x, y: CLEAR)
 
     def guide(x, y):
@@ -94,24 +101,31 @@ def armor(name):
     config = folder / "set.json"
     if not config.exists():
         config.write_text(json.dumps({"color": "#A06540", "items": {p: [] for p in PIECES}}, indent=2) + "\n")
-        print(f"wrote  {config.relative_to(HERE)}: put the SkyBlock ids in it, such as [\"WISE_DRAGON_BOOTS\"]")
-    print("guide: sheet 1 above, sheet 2 below; yellow top, brown bottom, blue right, green front, purple left, red back")
+        print(f'wrote  {config.relative_to(HERE)}: put the SkyBlock ids in it, such as ["WISE_DRAGON_BOOTS"]')
+    print(
+        "guide: sheet 1 above, sheet 2 below; yellow top, brown bottom, blue right, green front, purple left, red back"
+    )
 
 
 def wanted():
     """Name -> size, read from the code so that this list is never old."""
     icons = re.findall(r'^\s+"([a-z]+)" to Items\.', (CODE / "game/Icons.kt").read_text(), re.M)
     pages = re.findall(r"^\s+Page\.([A-Z]+) to Items\.", (CODE / "ui/SettingsScreen.kt").read_text(), re.M)
-    return ({f"icon/{n}": (16, 16) for n in sorted(icons)} | {f"icon/page_{p.lower()}": (16, 16) for p in pages}
-            | {f"sign/{n}": (len(rows[0]), len(rows)) for n, rows in signs().items()}
-            | {f"gui/{p.stem}": struct.unpack(">II", p.read_bytes()[16:24]) for p in sorted(SPRITES.glob("*.png"))})
+    return (
+        {f"icon/{n}": (16, 16) for n in sorted(icons)}
+        | {f"icon/page_{p.lower()}": (16, 16) for p in pages}
+        | {f"sign/{n}": (len(rows[0]), len(rows)) for n, rows in signs().items()}
+        | {f"gui/{p.stem}": struct.unpack(">II", p.read_bytes()[16:24]) for p in sorted(SPRITES.glob("*.png"))}
+    )
 
 
 def signs():
     """Name -> the rows of the small pictures that the code has itself."""
     text = (CODE / "hud/Icon.kt").read_text()
-    return {name: re.findall(r'"([.#+-]+)"', re.search(rf"val {value} = Icon\((.*)\)", text)[1])
-            for name, value in re.findall(r'^\s+"([a-z]+)" to ([A-Z]+),', text, re.M)}
+    return {
+        name: re.findall(r'"([.#+-]+)"', re.search(rf"val {value} = Icon\((.*)\)", text)[1])
+        for name, value in re.findall(r'^\s+"([a-z]+)" to ([A-Z]+),', text, re.M)
+    }
 
 
 def main():

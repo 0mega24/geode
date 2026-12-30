@@ -86,7 +86,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         ?.takeIf { (_, settings) -> settings.isNotEmpty() }
 
     /** All parts by name, in columns. */
-    private val columns get() = parts.sortedBy { it.title }.let { it.chunked((it.size + 2) / 3) }
+    private val columns get() = parts.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
 
     /** Each column has room for its longest name, unless the window is too small for that. */
     private fun widths(columns: List<List<HudPart>>): List<Int> {

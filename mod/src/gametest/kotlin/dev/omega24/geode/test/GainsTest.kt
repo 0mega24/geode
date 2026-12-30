@@ -32,6 +32,8 @@ class GainsTest : FabricClientGameTest {
             fake.give(9, gem(29))
             // The first look after a change of world does not count.
             context.waitTicks(110)
+            // Another test in the same game has coins of its own.
+            context.runOnClient<RuntimeException> { Session.clear() }
             fake.give(9, gem(31))
             fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §6123,486,789", "§2᠅ §fGemstone: §d160,790")
             fake.chat("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!")

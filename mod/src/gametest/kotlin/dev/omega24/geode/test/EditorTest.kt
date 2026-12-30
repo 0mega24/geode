@@ -89,6 +89,12 @@ class EditorTest : FabricClientGameTest {
             // Its alert would come again in the middle of the test and need more room.
             world.server.runCommand("kill @e[type=armor_stand]")
             everyPart(context, fake)
+            // Without any module on there is no part, and it opens all the same.
+            context.runOnClient<RuntimeException> { Modules.runOnly("nothing") }
+            context.setScreen { HudEditor(null) }
+            context.waitTicks(3)
+            context.setScreen { null }
+            context.runOnClient<RuntimeException> { Modules.runOnly(null) }
             Fits.checkScreens()
         }
     }

@@ -26,6 +26,7 @@ import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Letters
 import dev.omega24.geode.game.Look
@@ -143,6 +144,7 @@ class Kit : Ports {
         Session.start(core)
         Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)
+        Keys.start(core)
 
         // A broken file is found before there is a chat to say it in.
         with(core) {

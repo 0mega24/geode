@@ -184,7 +184,8 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(2)
     }
 
-    /** A key that comes with Geode does one thing: neither the game nor a mod of the pack has it too. */
+    /** A key that comes with Geode does one thing: neither the game nor a mod of the pack has it too.
+     * The wheel takes its key away from the game. */
     private fun defaults(context: ClientGameTestContext) = context.runOnClient<RuntimeException> { game ->
         val rare = listOf(KeyMapping.Category.CREATIVE, KeyMapping.Category.DEBUG, KeyMapping.Category.SPECTATOR)
         val taken = game.options.keyMappings
@@ -193,16 +194,18 @@ class WheelTest : FabricClientGameTest {
         val twice = Modules
             .all()
             .flatMap { it.settings }
-            .filter { it.kind == Kind.Key && it.key !in ALONE && it.default in taken }
-            .map { "${it.key} on ${it.default}" }
+            .filter {
+                it.kind.let { kind -> kind is Kind.Key && !kind.inMenus } && it.key != "wheel.key" &&
+                    it.default in taken
+            }.map { "${it.key} on ${it.default}" }
         check(twice.isEmpty()) { "keys that act twice: $twice" }
     }
 
     private fun keys(context: ClientGameTestContext) {
         defaults(context)
         run(context, "hotkey add c /craft")
-        run(context, "hotkey add alt+e /ec")
-        run(context, "hotkey add q /pets")
+        run(context, "hotkey add alt+j /ec")
+        run(context, "hotkey add o /pets")
         run(context, "short add h /warp hub")
         completes(context)
         context.setScreen {
@@ -215,12 +218,12 @@ class WheelTest : FabricClientGameTest {
         }
         context.waitTicks(3)
         context.shot("keys")
-        // "Add a key", then Alt and S, then the command.
+        // "Add a key", then Alt and N, then the command.
         click(context)
         context.shot("keys-waits")
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
-        context.input.pressKey(InputConstants.KEY_S)
+        context.input.pressKey(InputConstants.KEY_N)
         context.waitTick()
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.input.typeChars("/sacks")
@@ -231,11 +234,11 @@ class WheelTest : FabricClientGameTest {
         sent.clear()
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
-        context.input.pressKey(InputConstants.KEY_S)
+        context.input.pressKey(InputConstants.KEY_N)
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.waitTicks(3)
-        check(sent == listOf("sacks")) { "Alt and S sent $sent" }
-        for (key in listOf("c", "alt+e", "q", "alt+s")) run(context, "hotkey remove $key")
+        check(sent == listOf("sacks")) { "Alt and N sent $sent" }
+        for (key in listOf("c", "alt+j", "o", "alt+n")) run(context, "hotkey remove $key")
         run(context, "short remove h")
     }
 
@@ -259,17 +262,6 @@ class WheelTest : FabricClientGameTest {
     private companion object {
         /** Iris: reload, on and off, and its list. Litematica: its menu and its overlay. They are not in this game. */
         val OF_THE_PACK = listOf("r", "k", "o", "i", "m").map { "key.keyboard.$it" }
-
-        /** These act only in a menu, where the game does not hear the others, and the wheel takes its key away. */
-        val ALONE =
-            setOf(
-                "wheel.key",
-                "recipes.key",
-                "wiki.key",
-                "protect.pairKey",
-                "tooltips.wholeKey",
-                "tooltips.adviceKey",
-            )
 
         val NAMES =
             listOf(

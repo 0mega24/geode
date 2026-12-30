@@ -20,7 +20,7 @@ class Main : Module() {
     override val title = "Wiki"
 
     override fun Scope.start() {
-        val key by setting("key", "Wiki key", "key.keyboard.w", Kind.Key)
+        val key by setting("key", "Wiki key", "key.keyboard.w", Kind.Key.MENU)
         val reader by setting("reader", "Open in", "game", Kind.Choice(listOf("game", "browser")))
 
         fun open(what: String) {

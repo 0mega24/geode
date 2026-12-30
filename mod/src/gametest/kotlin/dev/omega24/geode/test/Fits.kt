@@ -125,6 +125,16 @@ object Fits {
         return (found.left() + found.right()) / 2.0 * scale to (found.top() + found.bottom()) / 2.0 * scale
     }
 
+    /** All that stands on the screen, in the order in which it is drawn. */
+    fun all(context: ClientGameTestContext): String {
+        val out = LinkedHashSet<String>()
+        val old = Texts.seen
+        Texts.seen = { text, _ -> out += words(text) }
+        context.waitTicks(2)
+        Texts.seen = old
+        return out.joinToString(" ")
+    }
+
     private val bad = sortedSetOf<String>()
 
     /** Throws when a screen since the last call had a text in the wrong place. */

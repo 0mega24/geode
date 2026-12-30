@@ -1,6 +1,7 @@
 package dev.omega24.geode.core
 
 import dev.omega24.geode.engine.Ports
+import dev.omega24.geode.game.Keys
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
@@ -180,6 +181,7 @@ object Modules {
         val setting = settings.of(id).firstOrNull { it.name == name }
             ?: return "§c$id has no setting $name" + if (entry.scope == null) " while it is off" else ""
         if (value.isEmpty()) return "§f$id $name is currently ${colored(setting.shown)}§7: ${setting.title}"
+        Keys.refusal(setting.kind, value)?.let { return "§c$it" }
         if (!setting.set(value)) return "§c$value does not fit $id $name"
         return "§f$id $name is now set to ${colored(setting.shown)}"
     }

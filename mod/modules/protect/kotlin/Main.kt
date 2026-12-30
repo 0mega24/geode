@@ -34,7 +34,7 @@ class Main : Module() {
             "pairKey",
             "Pair slots key",
             "key.keyboard.b",
-            Kind.Key,
+            Kind.Key.MENU,
         )
         val inDungeons by switch("dungeons", "Drop key in dungeons")
 

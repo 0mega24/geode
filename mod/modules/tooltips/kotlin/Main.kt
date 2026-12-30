@@ -113,8 +113,14 @@ class Main : Module() {
         val buttons by switch("buttons", "Buttons in our style", changed = again)
 
         group("Keys")
-        val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key, again)
-        val adviceKey by setting("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key, again)
+        val wholeKey by setting("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key.MENU, again)
+        val adviceKey by setting(
+            "adviceKey",
+            "Key for what you can do",
+            "key.keyboard.left.shift",
+            Kind.Key.MENU,
+            again,
+        )
         val hint by switch("hint", "Name the keys", false, changed = again)
         val wornSet by switch("wornSet", "Full set with Shift")
         val where by switch("where", "Where you have it")

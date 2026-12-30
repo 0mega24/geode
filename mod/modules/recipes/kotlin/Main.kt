@@ -29,7 +29,7 @@ class Main : Module() {
         onStop { ListLook.isOurs = false }
         val button = switch("table", "Button to the crafting table in recipes") { Table.hasButton = it }
         Table.hasButton = button.value
-        val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key)
+        val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key.MENU)
 
         /** Returns whether there is a way to craft it. */
         fun open(id: String, amount: Long): Boolean {

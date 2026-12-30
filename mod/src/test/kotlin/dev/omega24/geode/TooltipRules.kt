@@ -104,8 +104,11 @@ object TooltipRules {
     private fun nameSize(seen: Seen) =
         "the name has ${seen.names[0].scale}".takeIf { seen.names.any { it.scale < seen.layout.unit } }
 
+    /** It gets as small as the stats before it breaks. */
     private fun nameRows(seen: Seen): String? {
-        val room = (seen.layout.inner - seen.names[0].x) / seen.names[0].scale.toInt()
+        val size = seen.names[0].scale.toInt()
+        if (seen.names.size > 1 && size > seen.layout.unit) return "a name of $size breaks and could be smaller"
+        val room = (seen.layout.inner - seen.names[0].x) / size
         val least = TooltipItems.font.splitLines(ink(seen.head.name).text, room, Style.EMPTY).size
         return "the name has ${seen.names.size} rows, not $least".takeIf { seen.names.size > least }
     }

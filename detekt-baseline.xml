@@ -11,27 +11,21 @@
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>
     <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
-    <ID>CyclomaticComplexMethod:Layout.kt$Layout$private fun lay(lines: List&lt;Line&gt;)</ID>
-    <ID>CyclomaticComplexMethod:Look.kt$Look.Companion$fun carry(all: JsonObject): JsonObject?</ID>
     <ID>CyclomaticComplexMethod:Loot.kt$Loot$fun read(coded: String, adds: Boolean): Compact.Result?</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
+    <ID>CyclomaticComplexMethod:OldSettings.kt$OldSettings$fun carry(all: JsonObject): JsonObject?</ID>
     <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: Rows, x: Int, top: Int, width: Int)</ID>
     <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
-    <ID>CyclomaticComplexMethod:Reader.kt$Reader$private fun first( left: List&lt;String&gt;, isTop: Boolean, before: Section?, enchants: Enchants, isPet: Boolean, ): Pair&lt;Section, Int&gt;</ID>
     <ID>CyclomaticComplexMethod:Steps.kt$Steps$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
     <ID>CyclomaticComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>CyclomaticComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
-    <ID>CyclomaticComplexMethod:View.kt$View$fun short(given: List&lt;Block&gt;): List&lt;Line&gt;</ID>
-    <ID>CyclomaticComplexMethod:View.kt$View$private fun lines(blocks: List&lt;Block&gt;, write: (Block, Size) -&gt; List&lt;Line&gt;): List&lt;Line&gt;</ID>
-    <ID>CyclomaticComplexMethod:View.kt$View$private fun meters(block: Block, current: String?): List&lt;Line&gt;</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
-    <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, choices: Choices, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
+    <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
     <ID>LargeClass:StyleTest.kt$StyleTest : FabricClientGameTest</ID>
-    <ID>LargeClass:TooltipRulesTest.kt$TooltipRulesTest</ID>
     <ID>LongMethod:ChatTest.kt$ChatTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int)</ID>
     <ID>LongMethod:EditorTest.kt$EditorTest$private fun everyPart(context: ClientGameTestContext, fake: FakeSkyBlock)</ID>

@@ -54,6 +54,7 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         val from = words.getOrNull(2)?.toInt() ?: 0
         val to = words.getOrNull(3)?.toInt() ?: (Int.MAX_VALUE / SECOND)
         val server = RawServer(Path.of(words[1]), from * SECOND, to * SECOND, words.getOrNull(4)?.toDouble() ?: 1.0)
+        usePack()
         val address = "127.0.0.1:${server.port}"
         context.runOnClient<RuntimeException> { game ->
             val data = ServerData("Recording", address, ServerData.Type.OTHER)
@@ -69,6 +70,13 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         return "${server.count} packets"
     }
 
+    /** The pack that the server asks for, as the game of the player left it on this PC. Nothing is loaded from the net. */
+    private fun usePack() {
+        val pack = System.getProperty("geode.pack") ?: return
+        val isUsed = context.computeOnClient<Boolean, RuntimeException> { LOOKS in it.resourcePackRepository.selectedIds }
+        if (!isUsed) looks(context, Path.of(pack))
+    }
+
     /** A game that is frozen for minutes would else say that the server is silent. */
     private fun waitForEver(game: Minecraft): Boolean {
         val connection = game.connection?.connection ?: return false
@@ -78,6 +86,7 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
     }
 
     private companion object {
+        const val LOOKS = "file/looks.zip"
         const val SECOND = 1000
         const val SETTLE_TICKS = 5
     }
@@ -90,6 +99,9 @@ private class RawServer(private val file: Path, private val from: Int, private v
     private val answers = LinkedBlockingQueue<PacketType<*>>()
     private val self = Self()
     private var kinds = names(LoginProtocols.CLIENTBOUND_TEMPLATE)
+
+    /** The game uses the packets of a bundle only once all are there, so it says nothing in the middle of one. */
+    private var inBundle = false
 
     @Volatile
     private var clock = 0.0
@@ -124,16 +136,16 @@ private class RawServer(private val file: Path, private val from: Int, private v
         var last = 0L
         var unread = 0
         packets { time, bytes ->
-            if (time > to) return@packets false
+            if (time > to && !inBundle) return@packets false
             val kind = kinds[VarInt.read(Unpooled.wrappedBuffer(bytes))]
-            if (time < from) {
+            if (time < from || last == 0L && inBundle) {
                 clock = time.toDouble()
                 if (kind in MOMENTS || kind in WORLD && count < world) {
                     count++
                     return@packets true
                 }
                 unread += bytes.size
-                if (unread > MOST_UNREAD && isInGame()) {
+                if (unread > MOST_UNREAD && isInGame() && !inBundle) {
                     catchUp()
                     unread = 0
                 }
@@ -192,6 +204,7 @@ private class RawServer(private val file: Path, private val from: Int, private v
         if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) self.id = Unpooled.wrappedBuffer(bytes, 1, Int.SIZE_BYTES).readInt()
         if (kind in SELF && self.took(kind, time, bytes)) return
         if (kind in MENUS) self.menuAt = time
+        if (kind == GamePacketTypes.CLIENTBOUND_BUNDLE_DELIMITER) inBundle = !inBundle
         write(bytes)
         kinds = after(kind) ?: return
         await(ANSWERS.getValue(kind!!))
@@ -350,6 +363,7 @@ private class RawServer(private val file: Path, private val from: Int, private v
             GamePacketTypes.CLIENTBOUND_REMOVE_ENTITIES,
             GamePacketTypes.CLIENTBOUND_ENTITY_EVENT,
             GamePacketTypes.CLIENTBOUND_HURT_ANIMATION,
+            GamePacketTypes.CLIENTBOUND_SET_PASSENGERS,
         )
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.network.chat.Component
 import java.net.URLClassLoader
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
@@ -40,6 +41,7 @@ class Shared : FabricClientGameTest {
             if (isConnected()) {
                 inWorld(null)
                 leave()
+                if (tasks.first().word != "play") plainLooks()
             } else {
                 context.worldBuilder().create().use(::inWorld)
             }
@@ -52,6 +54,14 @@ class Shared : FabricClientGameTest {
     private fun leave() = context.runOnClient<RuntimeException> { game ->
         game.level?.disconnect(Component.empty())
         game.disconnect(TitleScreen(), false)
+    }
+
+    /** Without the pack that a recording may have brought. */
+    private fun plainLooks() {
+        val done = context.computeOnClient<CompletableFuture<*>?, RuntimeException> { game ->
+            if (game.resourcePackRepository.removePack("file/looks.zip")) game.reloadResourcePacks() else null
+        }
+        while (done?.isDone == false) context.waitTick()
     }
 
     private fun inWorld(world: TestSingleplayerContext?) {

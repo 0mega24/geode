@@ -26,7 +26,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 GAMES = Path(os.environ.get("GEODE_GAMES", Path.home() / ".cache/geode/games"))
-RECORDS = Path.home() / ".local/share/PrismLauncher/instances/Geode/minecraft/geode/recordings"
+PLAYED = Path.home() / ".local/share/PrismLauncher/instances/Geode/minecraft"
+RECORDS = PLAYED / "geode/recordings"
 # A speed test writes its process here (scripts/headless), and all games but the one it names are frozen.
 QUIET = GAMES / "quiet"
 CARDS = ("10de:2782", "10de:2d05")
@@ -243,6 +244,7 @@ def start(game, space, configs=None):
         f"-Dgeode.shared={game.folder}",
         f"-Dgeode.records={RECORDS}",
         f"-Dgeode.kit={game.folder / 'never.jar'}",
+        *(f"-Dgeode.pack={it}" for it in list(PLAYED.glob("downloads/*/*"))[:1]),
     ]
     java, *words = (base / "game-command").read_text().splitlines()
     main = words.index("-cp")
@@ -476,13 +478,22 @@ def do(name, what):
         if "SpeedTest" in lines:
             QUIET.write_text(f"{os.getpid()} {name}")
         try:
-            answer = ask(game, lines)
+            answer = ask(game, lines, DO_S + played_s(lines))
         finally:
             if "SpeedTest" in lines:
                 QUIET.unlink(missing_ok=True)
     print(answer)
     if "FAILED" in answer:
         sys.exit(1)
+
+
+def played_s(lines):
+    """How long the recordings in these lines play."""
+    seconds = 0.0
+    for words in (it.split() for it in lines.splitlines() if it.startswith("play ")):
+        begin, to, speed = (*words[2:], *("0", "1800", "1")[len(words) - 2 :])
+        seconds += (float(to) - float(begin)) / float(speed)
+    return seconds
 
 
 def give(name):

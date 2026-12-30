@@ -45,7 +45,7 @@ class Replay(
             each(now / 1000)
         }
         fake.wait = 3
-        context.waitTicks(3)
+        context.settle()
     }
 
     /** Sends the last [kind] with [text] in it again; a menu needs exactly this title. False when there is none. */

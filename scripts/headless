@@ -6,10 +6,22 @@ set -euo pipefail
 limit=$1
 shift
 # A second game beside the one that a person plays makes theirs stutter.
-# shellcheck disable=SC2009 # pgrep would also find itself through this script's arguments
-if ps -eo args | grep -i '[o]rg.prismlauncher' >/dev/null; then
+# shellcheck disable=SC2009 # pgrep would also find a shell or a search that only names it
+if ps -eo args | grep -E '^[^ ]*java .*org\.prismlauncher' >/dev/null; then
   echo "A game of the Prism launcher is open; test games wait until it is closed"
   exit 75
+fi
+# Beside a speed test the shared games of scripts/game stand still.
+case "$*" in
+*geode.shared*) ;;
+*runPack* | *SpeedTest*) alone=1 ;;
+*-Ponly=*) ;;
+*runClientGameTest*) alone=1 ;;
+esac
+if [ -n "${alone:-}" ]; then
+  quiet=$HOME/.cache/geode/games/quiet
+  mkdir -p "${quiet%/*}"
+  echo $$ >"$quiet"
 fi
 command -v gamescope >/dev/null || { echo "gamescope is missing"; exit 1; }
 unset WAYLAND_DISPLAY
@@ -18,7 +30,7 @@ export XDG_SESSION_TYPE=x11 QT_QPA_PLATFORM=xcb SDL_VIDEO_DRIVER=x11 GDK_BACKEND
 export ALSOFT_DRIVERS=null
 # gamescope always ends with 0, so the command leaves its own status here.
 status=$(mktemp)
-trap 'rm -f "$status"' EXIT
+trap 'rm -f "$status" "${quiet:-}"' EXIT
 # shellcheck disable=SC2016 # the inner bash expands it
 timeout --kill-after=15 "$limit" gamescope --backend headless -W "${SCREEN_W:-1920}" -H "${SCREEN_H:-1080}" -r 0 \
   --prefer-vk-device "${GEODE_GPU:-10de:2782}" -- \

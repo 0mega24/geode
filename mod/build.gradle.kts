@@ -186,6 +186,22 @@ val gametestJar by tasks.registering(Jar::class) {
     from(sourceSets["gametest"].output)
 }
 
+// The start line of a test game, one word a line, for `scripts/game`. It starts games from a copy of this build.
+// Left out is the file behind the @: it holds only the classpath, and is made when the game task itself runs.
+tasks.register("gameCommand") {
+    val run = tasks.named<JavaExec>("runClientGameTest").get()
+    dependsOn(run.taskDependencies, gametestJar, kitJar, "generateDLIConfig")
+    notCompatibleWithConfigurationCache("it asks another task for its command")
+    doLast {
+        val java = run.javaLauncher.get().executablePath
+        val options = run.allJvmArgs.filter { !it.startsWith("@") } + listOf("-cp", run.classpath.asPath)
+        val words = listOf(java) + options + run.mainClass.get() + run.argumentProviders.flatMap { it.asArguments() }
+        val build = layout.buildDirectory.asFile.get()
+        build.resolve("game-command").writeText(words.joinToString("\n"))
+        build.resolve("game-libs").writeText(System.getenv("GAME_LIBS"))
+    }
+}
+
 // The real game with the whole pack. -PwithoutGeode gives the baseline, -PonlyMods=a,b picks mods by file name.
 tasks.register<ClientProductionRunTask>("runPack") {
     val only = (findProperty("onlyMods") as String?)?.split(",")

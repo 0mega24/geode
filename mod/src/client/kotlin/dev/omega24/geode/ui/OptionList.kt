@@ -122,7 +122,7 @@ class OptionList(private val clicks: Clickable) {
     }
 
     private fun Canvas.heading(text: String, x: Int, y: Int, width: Int) {
-        text(text, x, y + 9, Theme.title)
+        text(font.short(text, width), x, y + 9, Theme.title)
         fill(x, y + 19, width, 1, Theme.cardEdge)
     }
 

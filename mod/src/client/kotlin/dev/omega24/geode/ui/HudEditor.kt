@@ -12,6 +12,7 @@ import dev.omega24.geode.hud.Place
 import dev.omega24.geode.hud.Places
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.short
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
@@ -56,7 +57,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** Beside the part that you chose, so you see it change; without room there, where it hides the least of it. */
     private val panelX: Int
         get() {
-            val rect = chosen?.let(::rect) ?: return (width - WIDTH) / 2
+            val rect = chosen?.let(::rect) ?: return (width - panelWidth) / 2
             return when {
                 rect.right() + GAP + WIDTH <= width -> rect.right() + GAP
                 rect.left() - GAP - WIDTH >= 0 -> rect.left() - GAP - WIDTH
@@ -77,7 +78,25 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
         }
 
-    private fun settings(part: HudPart) = Modules.all().firstOrNull { it.module.id == Hud.owner(part) }
+    /** The id of its module and what that has beside the place of its parts. */
+    private fun settings(part: HudPart) = Modules
+        .all()
+        .firstOrNull { it.module.id == Hud.owner(part) }
+        ?.let { info -> info.module.id to info.settings.filterNot { it.isLayout } }
+        ?.takeIf { (_, settings) -> settings.isNotEmpty() }
+
+    /** All parts by name, in columns. */
+    private val columns get() = parts.sortedBy { it.title }.let { it.chunked((it.size + 2) / 3) }
+
+    /** Each column has room for its longest name, unless the window is too small for that. */
+    private fun widths(columns: List<List<HudPart>>): List<Int> {
+        val wide = columns.map { column -> column.maxOf { font.width(it.title) } + 8 }
+        val room = width - 2 * PAD - 2 * GAP
+        return if (wide.sum() <= room) wide else wide.map { room / wide.size }
+    }
+
+    private val panelWidth get() =
+        if (chosen != null) WIDTH else maxOf(WIDTH, widths(columns).sumOf { it + 2 } - 2 + 2 * PAD)
 
     override fun onClose() = minecraft.gui.setScreen(parent)
 
@@ -120,21 +139,21 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             return
         }
         val top = panelY
-        Hud.panel = ScreenRectangle(panelX, top, WIDTH, HEIGHT) to part
-        at(panelX.toFloat(), top.toFloat()) { tile(WIDTH, HEIGHT, Theme.panel) }
-        spot(panelX, top, WIDTH, HEIGHT) {}
+        Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
+        at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.panel) }
+        spot(panelX, top, panelWidth, HEIGHT) {}
         if (part == null) {
             all(top)
         } else {
-            val info = settings(part)?.takeIf { it.settings.isNotEmpty() }
+            val info = settings(part)
             text(note ?: part.title, panelX + PAD, top + 10, Theme.title)
             if (info != null) {
                 val x = panelX + WIDTH - PAD
-                button("Settings", x - 104, top + 6, 54, 14, !isPlacing) { isPlacing = false }
-                button("Place", x - 48, top + 6, 48, 14, isPlacing) { isPlacing = true }
+                button("Settings", x - 88, top + 6, 50, 14, !isPlacing) { isPlacing = false }
+                button("Place", x - 36, top + 6, 36, 14, isPlacing) { isPlacing = true }
             }
             when {
-                info != null && !isPlacing -> settings(info, top + 26)
+                info != null && !isPlacing -> settings(info.first, info.second, top + 26)
                 choosesIslands -> islands(part.layout, top + 28)
                 else -> choices(part, top + 28)
             }
@@ -142,13 +161,13 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         buttons(part, top + HEIGHT - 20)
     }
 
-    private fun Canvas.settings(info: Modules.Info, top: Int) {
+    private fun Canvas.settings(module: String, settings: List<Setting<*>>, top: Int) {
         val room = HEIGHT - 26 - 24
         val width = WIDTH - 2 * PAD - 4
-        val height = options.height(info.settings, width)
+        val height = options.height(settings, width)
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
-        options.draw(this, info.module.id, info.settings, x, top - scroll, width, top - 1..top + room + 1)
+        options.draw(this, module, settings, x, top - scroll, width, top - 1..top + room + 1)
         // How far down you are, when it is longer than the panel.
         if (height > room) {
             fill(x + width + 3, top, 1, room, Theme.meter)
@@ -187,7 +206,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
         // Nothing of an empty part is there but its frame, so that has the name.
         if (!part.visible) {
-            val name = font.plainSubstrByWidth(part.title, rect.width())
+            val name = font.short(part.title, rect.width())
             return text(name, x + 2 + (rect.width() - font.width(name)) / 2, y + (height - 8) / 2, color)
         }
         // All names at once would lie over the other parts, and the panel has the name of the chosen one.
@@ -204,22 +223,20 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** All parts, also those that have nothing to show at this moment. */
     private fun Canvas.all(top: Int) {
         at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
-        val parts = parts.sortedBy { it.title }
-        val width = (WIDTH - 2 * PAD - 4) / 3
+        val columns = columns
         // With all modules on there are many, and below them is a line of text.
-        val step = minOf(16, (HEIGHT - 32 - 28) / ((parts.size + 2) / 3).coerceAtLeast(1))
-        parts.forEachIndexed { i, part ->
-            val isHidden = part.layout.hidden.value == Layout.NOWHERE
-            button(
-                if (isHidden) "§8${part.title}" else part.title,
-                panelX + PAD + i % 3 * (width + 2),
-                top + 28 + i / 3 * step,
-                width,
-                step - 2,
-            ) {
-                chosen = part
-                note = null
+        val step = minOf(16, (HEIGHT - 32 - 28) / (columns.firstOrNull()?.size ?: 1))
+        var x = panelX + PAD
+        for ((column, width) in columns.zip(widths(columns))) {
+            column.forEachIndexed { i, part ->
+                val name = font.short(part.title, width - 4)
+                val isHidden = part.layout.hidden.value == Layout.NOWHERE
+                button(if (isHidden) "§8$name" else name, x, top + 28 + i * step, width, step - 2) {
+                    chosen = part
+                    note = null
+                }
             }
+            x += width + 2
         }
         text("Click a part to change it.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
     }
@@ -273,11 +290,11 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private fun Canvas.islands(layout: Layout, top: Int) {
         val gone = layout.hiddenIn()
         val width = (WIDTH - 2 * PAD - 4) / 3
-        ISLANDS.forEachIndexed { i, island ->
+        Layout.ISLANDS.forEachIndexed { i, island ->
             val isHere = layout.hidden.value != Layout.NOWHERE && island !in gone
             button(island, panelX + PAD + i % 3 * (width + 2), top + i / 3 * 14, width, 13, isHere) {
                 val new = if (layout.hidden.value == Layout.NOWHERE) {
-                    ISLANDS - island
+                    Layout.ISLANDS - island
                 } else if (isHere) {
                     gone + island
                 } else {
@@ -289,7 +306,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
-        val width = (WIDTH - 2 * PAD - 6) / 4
+        val width = (panelWidth - 2 * PAD - 6) / 4
 
         fun button(i: Int, text: String, click: () -> Unit) =
             button(text, panelX + PAD + i * (width + 2), y, width, 14, click = click)
@@ -471,7 +488,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     private companion object {
-        const val WIDTH = 232
+        const val WIDTH = 248
         const val HEIGHT = 154
         const val PAD = 7
         const val GAP = 8
@@ -480,31 +497,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             "It is as wide as the screen. The chat,",
             "the menus and the item list stand on it,",
             "so it stays at the bottom.",
-        )
-
-        /** As the tab list calls them. */
-        val ISLANDS = listOf(
-            "Private Island",
-            "Hub",
-            "Garden",
-            "Gold Mine",
-            "Deep Caverns",
-            "Dwarven Mines",
-            "Crystal Hollows",
-            "Mineshaft",
-            "The Park",
-            "Moonglade Marsh",
-            "The Farming Islands",
-            "Spider's Den",
-            "The End",
-            "Crimson Isle",
-            "Kuudra",
-            "Backwater Bayou",
-            "The Rift",
-            "Dungeon Hub",
-            "Catacombs",
-            "Dark Auction",
-            "Jerry's Workshop",
         )
     }
 }

@@ -45,6 +45,9 @@ class Settings(path: Path) {
     /** The settings of a module that runs, in the order in which it made them. */
     fun of(module: String) = known.values.filter { it.key.startsWith("$module.") }
 
+    /** What the settings screen calls [module]. */
+    fun title(module: String) = known[module]?.title
+
     /** All that differs from the default. */
     fun all(): JsonObject = values.deepCopy()
 
@@ -179,7 +182,7 @@ class Setting<T : Any> internal constructor(
 ) {
     private var current = parse()
 
-    /** Set in the Move HUD screen and not on the page of the module, so it has one place. */
+    /** Of a part of the HUD, so it stands below what the module itself has. */
     var isLayout = false
         internal set
 

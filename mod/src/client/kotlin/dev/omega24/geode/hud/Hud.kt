@@ -67,8 +67,11 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
         internal set
     val zone: Zone get() = if (::layout.isInitialized) layout.zone(home) else home
 
-    /** Its name in the Move HUD screen. */
-    open val title get() = name.replaceFirstChar(Char::uppercase)
+    /** The name of its module, when that is about this part. */
+    internal var main: String? = null
+
+    /** Its name in the Move HUD screen and in the settings. */
+    open val title get() = main ?: name.replaceFirstChar(Char::uppercase)
 
     abstract val width: Int
     abstract val height: Int
@@ -408,6 +411,7 @@ object Hud {
     /** Shows [part] while the module runs, in SkyBlock only. */
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
+        if (part.name == scope.name) part.main = settings.title(scope.name)
         part.layout = Layout(settings, scope, part)
         val all = parts.values.flatten()
 

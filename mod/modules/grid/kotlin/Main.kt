@@ -50,7 +50,6 @@ class Main : Module() {
 
 private class Grid(private val showsFuel: () -> Boolean, private val showsAbility: () -> Boolean) :
     HudPart("grid", Zone.RIGHT, 0) {
-    override val title get() = "Item grid"
     override val width get() = 9 * (SLOT_WIDTH + 1) - 1
     override val height get() = 4 * (SLOT_HEIGHT + 1) - 1
 

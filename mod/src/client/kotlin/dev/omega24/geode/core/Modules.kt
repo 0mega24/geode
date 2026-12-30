@@ -201,7 +201,8 @@ object Modules {
     class Info(val module: Module, val isOn: Boolean, val error: String?, val settings: List<Setting<*>>)
 
     fun all() = entries.values.map {
-        Info(it.module, it.switch.value, it.error?.message, settings.of(it.module.id).filterNot { s -> s.isLayout })
+        val (layout, own) = settings.of(it.module.id).partition { s -> s.isLayout }
+        Info(it.module, it.switch.value, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
     }
 
     fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }

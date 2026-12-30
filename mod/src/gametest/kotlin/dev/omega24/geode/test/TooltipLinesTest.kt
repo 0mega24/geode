@@ -7,7 +7,6 @@ import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -18,7 +17,7 @@ import kotlin.math.abs
 
 /** What we add to a card, and the looks that are not the usual one. */
 class TooltipLinesTest : FabricClientGameTest {
-    @Volatile private var lines = emptyList<String>()
+    private lateinit var pointed: Pointed
 
     @Volatile private var tip: TallTooltip.Seen? = null
     private val drawn = mutableListOf<String>()
@@ -27,7 +26,7 @@ class TooltipLinesTest : FabricClientGameTest {
         if (!isWanted()) return
         writeItemData()
         run(context, "recipes off", "recipes on")
-        ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
+        pointed = Pointed(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
@@ -78,10 +77,8 @@ class TooltipLinesTest : FabricClientGameTest {
         }
 
         fun has(slot: Int, line: String, isThere: Boolean = true) {
-            context.hover(slot)
-            context.waitTicks(3)
-            check(lines.any { line in it } == isThere) {
-                "'$line' of $slot ${if (isThere) "missing" else "there"}: $lines"
+            pointed.at(slot, "'$line' ${if (isThere) "missing" else "there"}") { all ->
+                all.any { line in it } == isThere
             }
         }
         fake.menu("Chest", mapOf(0 to stacks[0], 1 to stacks[1]), 3)
@@ -165,7 +162,7 @@ class TooltipLinesTest : FabricClientGameTest {
             context.waitTicks(3)
             return context.computeOnClient<Boolean, RuntimeException> { line in drawn }
         }
-        val end = lines.last { it.isNotBlank() && '/' !in it }
+        val end = pointed.lines.last { it.isNotBlank() && '/' !in it }
         check(shows("1/$pages") && !shows(end)) { "the first of $pages pages: $drawn" }
         repeat(pages - 1) { context.input.scroll(-1.0) }
         check(shows("$pages/$pages") && shows(end)) { "the last of $pages pages without '$end': $drawn" }

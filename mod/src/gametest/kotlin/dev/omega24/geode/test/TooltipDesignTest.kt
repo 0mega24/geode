@@ -12,7 +12,6 @@ import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
@@ -52,7 +51,7 @@ class PickedOthersTest : PickedTooltips("Accessories", "Pets", "Other", "Materia
 abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGameTest {
     @Volatile private var seen: TallTooltip.Seen? = null
 
-    @Volatile private var lines = emptyList<String>()
+    private lateinit var pointed: Pointed
     private val wrong = mutableListOf<String>()
 
     override fun runTest(context: ClientGameTestContext) {
@@ -64,7 +63,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.runOnClient<RuntimeException> { listOf("recipes off", "recipes on").forEach(Commands::run) }
         TallTooltip.seen = { seen = it }
         // After ours, so these are the lines that everything else gets.
-        ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
+        pointed = Pointed(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
@@ -113,16 +112,16 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
             return at
         }
         take("normal")
-        val short = lines
+        val short = pointed.lines
         if (item.kind == "Buttons") {
             if (seen!!.sides == null) wrong += "$key has the look of the game"
             val before = seen!!
-            val texts = lines
+            val texts = pointed.lines
             context.input.holdAlt()
             context.input.holdShift()
             context.waitTicks(3)
             val with = seen!!
-            if (with.sides != before.sides || with.bottom - with.top != before.bottom - before.top || lines != texts) {
+            if (with.sides != before.sides || with.bottom - with.top != before.bottom - before.top || pointed.lines != texts) {
                 wrong += "a key changes $key"
             }
             context.input.releaseShift()
@@ -164,7 +163,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.input.holdAlt()
         if (key == "drill") speed(context, "SLOW alt", 5.0)
         val most = take("alt").most
-        val all = squeeze(lines.joinToString(""))
+        val all = squeeze(pointed.lines.joinToString(""))
         val lore = item.stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()
         // That a part is missing says its empty box, in our words.
         for (line in (lore + item.stack.hoverName).filterNot { NO_PART.containsMatchIn(it.string.replace(CODE, "")) }) {
@@ -188,7 +187,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.waitTicks(1)
         context.input.holdShift()
         context.waitTicks(2)
-        if (lines != short) take("shift")
+        if (pointed.lines != short) take("shift")
         if (key in BOTH) {
             context.input.holdAlt()
             context.waitTicks(3)

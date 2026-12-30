@@ -3,9 +3,11 @@ package dev.omega24.geode.test
 import com.mojang.authlib.GameProfile
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Perf
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
@@ -318,3 +320,28 @@ fun field(screen: AbstractContainerScreen<*>, name: String) =
         .getDeclaredField(name)
         .apply { isAccessible = true }
         .getInt(screen)
+
+/** The lines of the tooltip under the mouse. Other mods ask for those of any item, also on threads of their own. */
+class Pointed(private val context: ClientGameTestContext) {
+    @Volatile var lines = emptyList<String>()
+        private set
+
+    init {
+        ItemTooltipCallback.EVENT.register { stack, _, _, all ->
+            if (stack === item()) lines = all.map { it.string }
+        }
+    }
+
+    private fun item() = (screen() as? MenuSizeAccessor)?.`geode$pointed`()?.item
+
+    private fun screen() = Minecraft.getInstance().gui.screen()
+
+    /** Points at [slot] and waits until its tooltip is as [done] wants it. */
+    fun at(slot: Int, missing: String, done: (List<String>) -> Boolean): List<String> {
+        waitFor(context, { "no menu is open" }) { screen() is AbstractContainerScreen<*> }
+        context.hover(slot)
+        context.runOnClient<RuntimeException> { lines = emptyList() }
+        waitFor(context, { "$missing of $slot: $lines" }) { lines.isNotEmpty() && done(lines) }
+        return lines
+    }
+}

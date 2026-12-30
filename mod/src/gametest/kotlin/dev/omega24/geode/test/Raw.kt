@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.Connection
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.ProtocolInfo
@@ -67,7 +68,8 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         }
         server.failure?.let { throw it }
         context.waitTicks(SETTLE_TICKS)
-        return "${server.count} packets"
+        val left = server.left.entries.joinToString { (kind, number) -> "$number ${kind.id().path}" }
+        return "${server.count} packets, left out: ${left.ifEmpty { "none" }}"
     }
 
     /** The pack that the server asks for, as the game of the player left it on this PC. Nothing is loaded from the net. */
@@ -102,6 +104,9 @@ private class RawServer(private val file: Path, private val from: Int, private v
 
     /** The game uses the packets of a bundle only once all are there, so it says nothing in the middle of one. */
     private var inBundle = false
+
+    /** How many of each kind were never sent. */
+    val left = HashMap<PacketType<*>, Int>()
 
     @Volatile
     private var clock = 0.0
@@ -200,7 +205,10 @@ private class RawServer(private val file: Path, private val from: Int, private v
     }
 
     private fun send(kind: PacketType<*>?, time: Int, bytes: ByteArray) {
-        if (kind in NEVER) return
+        if (kind in NEVER || kind == GamePacketTypes.CLIENTBOUND_SOUND && isOfMod(bytes)) {
+            left.merge(kind!!, 1, Int::plus)
+            return
+        }
         if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) self.id = Unpooled.wrappedBuffer(bytes, 1, Int.SIZE_BYTES).readInt()
         if (kind in SELF && self.took(kind, time, bytes)) return
         if (kind in MENUS) self.menuAt = time
@@ -208,6 +216,14 @@ private class RawServer(private val file: Path, private val from: Int, private v
         write(bytes)
         kinds = after(kind) ?: return
         await(ANSWERS.getValue(kind!!))
+    }
+
+    /** ReplayMod also writes the sounds that mods of the player made, and this game does not have those mods. */
+    private fun isOfMod(bytes: ByteArray): Boolean {
+        val packet = Unpooled.wrappedBuffer(bytes)
+        VarInt.read(packet)
+        val number = VarInt.read(packet) - 1
+        return number >= 0 && BuiltInRegistries.SOUND_EVENT.byId(number)?.location()?.namespace != "minecraft"
     }
 
     private fun write(bytes: ByteArray) {

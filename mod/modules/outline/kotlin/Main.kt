@@ -42,7 +42,10 @@ class Main : Module() {
         val etherwarp by switch("etherwarp", "Etherwarp target")
         val tools by switch("tools", "Blocks a tool takes")
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
+        val precision by switch("precision", "Spot of Precision Mining")
         var area = Area.NONE
+        val spot = Precise()
+        Incoming.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }
         val sweep = Sweep()
         Incoming.world.listen { sweep.forget() }
         Menus.filled.listen { menu ->
@@ -56,6 +59,7 @@ class Main : Module() {
         Incoming.tick.listen { game ->
             val player = game.player
             val level = game.level
+            spot.tick(level)
             val new = if (!tools || player == null || level == null || !Boards.place.inSkyBlock) {
                 emptySet()
             } else {
@@ -75,6 +79,7 @@ class Main : Module() {
 
         scenery {
             val player = game.player ?: return@scenery
+            spot.mark?.let { box(it, if (spot.isHit) Theme.green else Theme.aqua, 3f, SPOT_FILL) }
             val inTool = Theme.named(toolColor) ?: Theme.aqua
             area(area, inTool, 2.5f, TOOL_FILL)
             val target = if (etherwarp) Etherwarp.target(player, level) else null
@@ -90,6 +95,7 @@ class Main : Module() {
 
     private companion object {
         const val TOOL_FILL = 0.15f
+        const val SPOT_FILL = 0.6f
     }
 }
 

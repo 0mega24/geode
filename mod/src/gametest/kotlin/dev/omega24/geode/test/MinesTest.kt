@@ -9,10 +9,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
+import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
+import net.minecraft.world.phys.Vec3
+import java.awt.Color
+import java.nio.file.Path
+import javax.imageio.ImageIO
+import kotlin.math.floor
 
 /** What you see while you mine and chop, at the size of the owner's screen. Look at the pictures. */
 class MinesTest : FabricClientGameTest {
@@ -28,13 +35,14 @@ class MinesTest : FabricClientGameTest {
             this.context = context
             this.world = world
             fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6189,155")
+            fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6123,456,789", "Bits: §b123,456")
             fake.tab("Area: §bDwarven Mines")
             for (line in listOf("outline on", "highlights on")) run(line)
             world.server.runCommand("time set noon")
             carpets()
             shapes()
             axes()
+            precision()
             for (line in listOf("highlights off", "outline off")) run(line)
         }
     }
@@ -66,6 +74,44 @@ class MinesTest : FabricClientGameTest {
         at("fill ~-6 ~ ~3 ~3 ~2 ~8 minecraft:air")
     }
 
+    /** The server draws a small particle before the block that you mine, and a green one while you aim at it. */
+    private fun precision() {
+        run("outline fill 0")
+        fake.give(0, item(Items.IRON_PICKAXE, "", "Pickaxe"))
+        at("fill ~-1 ~ ~3 ~1 ~2 ~3 minecraft:obsidian")
+        look(0, 0)
+        val player = context.computeOnClient<Vec3, RuntimeException> { it.player!!.position() }
+        val side = Vec3(floor(player.x) + 0.7, floor(player.y) + 1.75, floor(player.z) + 2.9)
+        world.server.runCommand("gamemode survival @p")
+        context.waitTicks(3)
+        context.input.holdKey { it.keyAttack }
+        for ((name, kind) in listOf("aim" to ParticleTypes.CRIT, "hit" to ParticleTypes.HAPPY_VILLAGER)) {
+            repeat(6) {
+                fake.send(ClientboundLevelParticlesPacket(kind, true, true, side.x, side.y, side.z, 0f, 0f, 0f, 0f, 1))
+                context.waitTicks(2)
+            }
+            val seen = marked(context.takeScreenshot("precision-$name"))
+            check(seen == (name == "aim")) { "a mark in aqua at $name: $seen" }
+        }
+        context.input.releaseKey { it.keyAttack }
+        context.waitTicks(15)
+        check(!marked(context.takeScreenshot("precision-gone"))) { "the mark stayed" }
+        world.server.runCommand("gamemode creative @p")
+        at("fill ~-1 ~ ~3 ~1 ~2 ~3 minecraft:air")
+    }
+
+    /** Whether there is a square of aqua around the middle of the picture; the particle itself is brown or green. */
+    private fun marked(picture: Path): Boolean {
+        val image = ImageIO.read(picture.toFile())
+        val (x, y) = image.width / 2 to image.height / 2
+        return (x - 400..x + 400 step 4).sumOf { left ->
+            (y - 400..y + 400 step 4).count { top ->
+                val color = Color(image.getRGB(left, top))
+                color.blue > color.red + 60 && color.green > color.red + 60
+            }
+        } > 200
+    }
+
     /** The fill ends where the lines are. */
     private fun shapes() {
         for (line in listOf("outline fill 60", "outline color white")) run(line)
@@ -90,7 +136,7 @@ class MinesTest : FabricClientGameTest {
      * from the recordings of 28 December. Without a known Sweep nothing is lit, whatever the axe is called.
      */
     private fun axes() {
-        fake.sidebar(" §7⏣ §bMoonglade Marsh", "Purse: §6189,155")
+        fake.sidebar(" §7⏣ §bMoonglade Marsh", "Purse: §6123,456,789", "Bits: §b123,456")
         val cut =
             arrayOf(
                 "Info",

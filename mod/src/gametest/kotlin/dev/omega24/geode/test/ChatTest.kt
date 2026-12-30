@@ -17,7 +17,13 @@ class ChatTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551", "Bits: §b26,923", "§2᠅ §fMithril: §24,012,554")
+            fake
+                .sidebar(
+                    " §7⏣ §bJungle Temple",
+                    "Purse: §6123,456,789",
+                    "Bits: §b123,456",
+                    "§2᠅ §fMithril: §24,012,554",
+                )
             fake.tab(
                 "§b§lInfo",
                 "Area: §bCrystal Hollows",
@@ -123,6 +129,15 @@ class ChatTest : FabricClientGameTest {
         dig(fake)
         context.waitTicks(5)
         context.takeScreenshot("chat-chests")
+        for ((name, width, scale) in listOf(Triple("scale3", 2560, 3), Triple("small", 1280, 3))) {
+            context.input.resizeWindow(width, width * 9 / 16)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.waitTicks(3)
+            context.takeScreenshot("chat-chests-$name")
+        }
+        context.input.resizeWindow(2560, 1440)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        context.waitTicks(3)
         context.runOnClient<RuntimeException> {
             // A long one takes two rows.
             val lines =

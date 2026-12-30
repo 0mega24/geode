@@ -230,6 +230,15 @@ public final class Boot implements ClientModInitializer {
         return true;
     }
 
+    /** Starts the running code as in a new game. {@code between} runs while none of it is there. */
+    public static boolean fresh(Runnable between) {
+        leave(ports);
+        CARRY.clear();
+        between.run();
+        // The first start is a cold one; REI takes its plugin only from code that was swapped in.
+        return swap(running) && swap(running);
+    }
+
     private static void leave(Ports ports) {
         try {
             ports.stop(CARRY);

@@ -179,11 +179,9 @@ class Shared : FabricClientGameTest {
     /** The tests of one space on top of its kit. Classes of the kit come from there, never from the start of the game. */
     private class TestCode(jar: Path, kit: ClassLoader) : URLClassLoader(arrayOf(jar.toUri().toURL()), kit) {
         override fun loadClass(name: String, resolve: Boolean): Class<*> = synchronized(getClassLoadingLock(name)) {
-            if (!name.startsWith("$TESTS.") ||
-                name.startsWith("$TESTS.TestClock")
-            ) {
-                return super.loadClass(name, resolve)
-            }
+            // The kit never looks into the game for a class of ours, and a second clock would move nothing.
+            if (name.startsWith("$TESTS.TestClock")) return Shared::class.java.classLoader.loadClass(name)
+            if (!name.startsWith("$TESTS.")) return super.loadClass(name, resolve)
             findLoadedClass(name) ?: findClass(name)
         }
 

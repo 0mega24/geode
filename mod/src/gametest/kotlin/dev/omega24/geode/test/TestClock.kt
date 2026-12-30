@@ -16,7 +16,9 @@ import net.minecraft.util.Util
  */
 class TestClock : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (System.getProperty("geode.bench") == null && System.getProperty("geode.film") == null) start()
+        if (System.getProperty("geode.bench") != null || System.getProperty("geode.film") != null) return
+        // ReplayMod records by the clock of the PC.
+        if (System.getProperty("geode.only") != "RecordTest") start()
     }
 
     /** One for the whole game: Shared.kt takes this class only from its start, never from the code of an agent. */

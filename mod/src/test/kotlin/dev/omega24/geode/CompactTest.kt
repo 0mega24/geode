@@ -119,6 +119,56 @@ class CompactTest {
         assertEquals(listOf(null, null, null), read(*first.toTypedArray(), *gift).takeLast(3))
     }
 
+    /** Whole blocks as Hypixel sends them, with their empty lines; the numbers are made up. */
+    @TestFactory
+    fun `a block about something else stays`() = table(
+        Case(
+            "a milestone",
+            listOf(
+                "§3§l" + "▬".repeat(64),
+                " ",
+                "§f                         §6§lBESTIARY MILESTONE",
+                "§f                                 §8XI§8➡§e§eXII",
+                " ",
+                "§f                                  §6§lREWARDS",
+                "§f                      §8+§320,000 §7Combat Experience",
+                " ",
+                "§3§l" + "▬".repeat(64),
+            ),
+            listOf(Hide, Hide, null, null, Hide, null, null, Hide, Hide),
+        ),
+    ) { lines -> read(*lines.toTypedArray()) }
+
+    @TestFactory
+    fun `one chest is one, and a level up is none`() = stillWrong(
+        "geode-play.43",
+        Case(
+            "a chest with its empty line",
+            listOf(
+                divider,
+                "  §6§lCHEST LOCKPICKED ",
+                "",
+                "  §a§lREWARDS",
+                "    §f\ue003 Rough Topaz Gemstone §8x12",
+                divider,
+            ),
+            List(5) { Hide } + Compact.Chest("§6Chest§8: §712 Rough Topaz", isAgain = false),
+        ),
+        Case(
+            "a level up",
+            listOf(
+                "§3§l" + "▬".repeat(64),
+                "  §b§lSKILL LEVEL UP §3Combat §8XI➜§3XII",
+                "",
+                "  §a§lREWARDS",
+                "   §eWarrior XII",
+                "   §7§8+§65,000 Coins",
+                "§3§l" + "▬".repeat(64),
+            ),
+            listOf(Hide, null, Hide, null, null, null, Hide),
+        ),
+    ) { lines -> Compact({ true }).let { lines.map(it::read) } }
+
     @Test
     fun `no reward vanishes when the divider does not come`() {
         var now = 0L

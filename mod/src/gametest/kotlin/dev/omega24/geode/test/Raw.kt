@@ -13,7 +13,6 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.Connection
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.network.ProtocolInfo
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.VarInt
 import net.minecraft.network.protocol.PacketType
@@ -35,14 +34,13 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
 import java.io.DataInputStream
-import java.io.EOFException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 import kotlin.io.path.bufferedWriter
 
@@ -56,7 +54,14 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         val words = task.split(' ')
         val from = words.getOrNull(2)?.toInt() ?: 0
         val to = words.getOrNull(3)?.toInt() ?: (Int.MAX_VALUE / SECOND)
-        val server = RawServer(Path.of(words[1]), from * SECOND, to * SECOND, words.getOrNull(4)?.toDouble() ?: 1.0)
+        val server = play(Path.of(words[1]), from * SECOND, to * SECOND, words.getOrNull(4)?.toDouble() ?: 1.0)
+        val left = server.left.entries.joinToString { (kind, number) -> "$number ${kind.id().path}" }
+        return "${server.count} packets, left out: ${left.ifEmpty { "none" }}"
+    }
+
+    /** Plays the milliseconds [from] to [to]; [each] runs after every tick. */
+    fun play(file: Path, from: Int, to: Int, speed: Double, each: () -> Unit = {}): RawServer {
+        val server = RawServer(file, from, to, speed)
         usePack()
         val address = "127.0.0.1:${server.port}"
         context.runOnClient<RuntimeException> { game ->
@@ -69,11 +74,11 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
         while (server.isPlaying) {
             context.waitTick()
             if (!patient) patient = context.computeOnClient<Boolean, RuntimeException>(::waitForEver)
+            each()
         }
         server.failure?.let { throw it }
         context.waitTicks(SETTLE_TICKS)
-        val left = server.left.entries.joinToString { (kind, number) -> "$number ${kind.id().path}" }
-        return "${server.count} packets, left out: ${left.ifEmpty { "none" }}"
+        return server
     }
 
     /** The pack that the server asks for, as the game of the player left it on this PC. Nothing is loaded from the net. */
@@ -100,18 +105,26 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
 }
 
 /** Plays the milliseconds [from] to [to] of [file] to the first game that connects. */
-private class RawServer(private val file: Path, private val from: Int, private val to: Int, private val speed: Double) {
+class RawServer(file: Path, private val from: Int, private val to: Int, private val speed: Double) {
     private val listener = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
     private lateinit var socket: Socket
     private val answers = LinkedBlockingQueue<PacketType<*>>()
     private val self = Self()
-    private var kinds = names(LoginProtocols.CLIENTBOUND_TEMPLATE)
+    private val recording = Recording(file)
+    private var isInGame = false
 
     /** The game uses the packets of a bundle only once all are there, so it says nothing in the middle of one. */
     private var inBundle = false
 
     /** How many of each kind were never sent. */
     val left = HashMap<PacketType<*>, Int>()
+
+    /** The kinds of packets that the game sent. */
+    val sent: MutableSet<PacketType<*>> = ConcurrentHashMap.newKeySet()
+
+    /** The milliseconds until the game stood as it stood at the start. */
+    var readyMs = 0L
+        private set
 
     @Volatile
     private var clock = 0.0
@@ -141,27 +154,30 @@ private class RawServer(private val file: Path, private val from: Int, private v
     private fun play() {
         val world = lastWorld()
         await(LoginPacketTypes.SERVERBOUND_HELLO)
+        val began = System.nanoTime()
         var last = 0L
         var unread = 0
-        packets { time, bytes ->
-            if (time > to && !inBundle) return@packets false
-            val kind = kinds[VarInt.read(Unpooled.wrappedBuffer(bytes))]
+        recording.pieces { piece ->
+            val time = piece.time
+            if (time > to && !inBundle) return@pieces false
             if (time < from || (last == 0L && inBundle)) {
                 clock = time.toDouble()
-                if (kind in MOMENTS || (kind in WORLD && count < world)) {
+                if (piece.kind in MOMENTS || (piece.kind in WORLD && count < world)) {
                     count++
-                    return@packets true
+                    return@pieces true
                 }
-                unread += bytes.size
-                if (unread > MOST_UNREAD && isInGame() && !inBundle) {
+                unread += piece.bytes.size
+                if (unread > MOST_UNREAD && isInGame && !inBundle) {
                     catchUp()
                     unread = 0
                 }
             } else {
                 if (last == 0L) {
-                    if (isInGame()) catchUp()
+                    if (isInGame) catchUp()
+                    self.start()
                     clock = from.toDouble()
                     last = System.nanoTime()
+                    readyMs = (last - began) / 1_000_000
                 }
                 while (clock < time) {
                     Thread.sleep(1)
@@ -171,62 +187,44 @@ private class RawServer(private val file: Path, private val from: Int, private v
                     last = now
                 }
             }
-            send(kind, time, bytes)
+            send(piece)
             count++
             true
         }
         catchUp()
     }
 
-    private fun isInGame() = kinds === GAME
-
     /** The number of the packet that opened the world of second [from]; the worlds before it are gone. */
     private fun lastWorld(): Int {
         var number = 0
         var found = 0
-        var names = kinds
-        packets { time, bytes ->
-            val kind = names[VarInt.read(Unpooled.wrappedBuffer(bytes))]
-            if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) found = number
-            names = after(kind) ?: names
+        recording.pieces { piece ->
+            if (piece.kind == GamePacketTypes.CLIENTBOUND_LOGIN) found = number
             number++
-            time < from
+            piece.time < from
         }
         return found
     }
 
-    private fun packets(each: (Int, ByteArray) -> Boolean) = ZipFile(file.toFile()).use { zip ->
-        val input = DataInputStream(zip.getInputStream(zip.getEntry("recording.tmcpr")).buffered(BUFFER))
-        try {
-            do {
-                val time = input.readInt()
-                val bytes = ByteArray(input.readInt()).also(input::readFully)
-            } while (each(time, bytes))
-        } catch (_: EOFException) {
-            // A recording ends without a mark.
-        }
-    }
-
-    private fun send(kind: PacketType<*>?, time: Int, bytes: ByteArray) {
-        if (kind in NEVER || (kind == GamePacketTypes.CLIENTBOUND_SOUND && isOfMod(bytes))) {
-            left.merge(kind!!, 1, Int::plus)
+    private fun send(piece: Piece) {
+        val kind = piece.kind
+        if (kind in NEVER || (kind == GamePacketTypes.CLIENTBOUND_SOUND && isOfMod(piece.body()))) {
+            left.merge(kind, 1, Int::plus)
             return
         }
         if (kind == GamePacketTypes.CLIENTBOUND_LOGIN) {
-            self.id = Unpooled.wrappedBuffer(bytes, 1, Int.SIZE_BYTES).readInt()
+            self.id = piece.body().readInt()
         }
-        if (kind in SELF && self.took(kind, time, bytes)) return
-        if (kind in MENUS) self.menuAt = time
+        if (kind in SELF && self.took(piece)) return
+        if (kind in MENUS) self.menuAt = piece.time
         if (kind == GamePacketTypes.CLIENTBOUND_BUNDLE_DELIMITER) inBundle = !inBundle
-        write(bytes)
-        kinds = after(kind) ?: return
-        await(ANSWERS.getValue(kind!!))
+        write(piece.bytes)
+        await(ANSWERS[kind] ?: return)
+        isInGame = kind == ConfigurationPacketTypes.CLIENTBOUND_FINISH_CONFIGURATION
     }
 
     /** ReplayMod also writes the sounds that mods of the player made, and this game does not have those mods. */
-    private fun isOfMod(bytes: ByteArray): Boolean {
-        val packet = Unpooled.wrappedBuffer(bytes)
-        VarInt.read(packet)
+    private fun isOfMod(packet: ByteBuf): Boolean {
         val number = VarInt.read(packet) - 1
         if (number < 0) return false
         val sound = BuiltInRegistries.SOUND_EVENT.byId(number)
@@ -243,7 +241,12 @@ private class RawServer(private val file: Path, private val from: Int, private v
     /** Waits until the game has used all that was sent. */
     private fun catchUp() {
         val ping = Unpooled.buffer()
-        VarInt.write(ping, GAME.entries.first { it.value == CommonPacketTypes.CLIENTBOUND_PING }.key)
+        VarInt.write(
+            ping,
+            Recording.GAME.entries
+                .first { it.value == CommonPacketTypes.CLIENTBOUND_PING }
+                .key,
+        )
         ping.writeInt(OWN_PING)
         write(ByteArray(ping.readableBytes()).also(ping::readBytes))
         await(CommonPacketTypes.SERVERBOUND_PONG)
@@ -258,7 +261,7 @@ private class RawServer(private val file: Path, private val from: Int, private v
     }
 
     /** What the game says, until it leaves. */
-    private fun read() = Path.of("sent.txt").bufferedWriter().use { sent ->
+    private fun read() = Path.of("sent.txt").bufferedWriter().use { file ->
         val input = DataInputStream(socket.getInputStream().buffered())
         var names: Map<Int, PacketType<*>>? = null
         try {
@@ -268,7 +271,7 @@ private class RawServer(private val file: Path, private val from: Int, private v
                 val id = VarInt.read(packet)
                 if (names == null) {
                     // The first one says only where it wants to go.
-                    names = names(LoginProtocols.SERVERBOUND_TEMPLATE)
+                    names = Recording.names(LoginProtocols.SERVERBOUND_TEMPLATE)
                     continue
                 }
                 val kind = names[id] ?: error("unknown packet $id")
@@ -276,15 +279,16 @@ private class RawServer(private val file: Path, private val from: Int, private v
                     answers += kind
                     continue
                 }
-                sent.write("%.2f %s %d\n".format(clock / 1000, kind.id().path, length))
-                sent.flush()
+                sent += kind
+                file.write("%.2f %s %d\n".format(clock / 1000, kind.id().path, length))
+                file.flush()
                 when (kind) {
                     LoginPacketTypes.SERVERBOUND_LOGIN_ACKNOWLEDGED,
                     GamePacketTypes.SERVERBOUND_CONFIGURATION_ACKNOWLEDGED,
-                    -> names = names(ConfigurationProtocols.SERVERBOUND_TEMPLATE)
+                    -> names = Recording.names(ConfigurationProtocols.SERVERBOUND_TEMPLATE)
 
                     ConfigurationPacketTypes.SERVERBOUND_FINISH_CONFIGURATION,
-                    -> names = names(GameProtocols.SERVERBOUND_TEMPLATE)
+                    -> names = Recording.names(GameProtocols.SERVERBOUND_TEMPLATE)
 
                     LoginPacketTypes.SERVERBOUND_HELLO -> Unit
 
@@ -310,30 +314,10 @@ private class RawServer(private val file: Path, private val from: Int, private v
     }
 
     private companion object {
-        const val BUFFER = 1 shl 16
         const val MOST_UNREAD = 8_000_000
         const val ANSWER_S = 60L
         const val LONGEST_STEP = 100_000_000L
         const val OWN_PING = 0x6E0DE
-
-        fun names(protocol: ProtocolInfo.DetailsProvider): Map<Int, PacketType<*>> = HashMap<Int, PacketType<*>>()
-            .apply {
-                protocol.details().listPackets { type, id -> put(id, type) }
-            }
-
-        val CONFIGURATION = names(ConfigurationProtocols.CLIENTBOUND_TEMPLATE)
-        val GAME = names(GameProtocols.CLIENTBOUND_TEMPLATE)
-
-        /** The table of numbers that counts from the packet after this one, if it changes. */
-        fun after(kind: PacketType<*>?) = when (kind) {
-            LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED,
-            GamePacketTypes.CLIENTBOUND_START_CONFIGURATION,
-            -> CONFIGURATION
-
-            ConfigurationPacketTypes.CLIENTBOUND_FINISH_CONFIGURATION -> GAME
-
-            else -> null
-        }
 
         /** With these the game changes its table too, and it reads nothing more before it has said so. */
         val ANSWERS = mapOf<PacketType<*>, PacketType<*>>(
@@ -344,7 +328,7 @@ private class RawServer(private val file: Path, private val from: Int, private v
         )
 
         /** They would send the game to another server, ask it for secrets, or make it load a pack. */
-        val NEVER = setOf<PacketType<*>?>(
+        val NEVER = setOf<PacketType<*>>(
             CommonPacketTypes.CLIENTBOUND_TRANSFER,
             CommonPacketTypes.CLIENTBOUND_STORE_COOKIE,
             CookiePacketTypes.CLIENTBOUND_COOKIE_REQUEST,
@@ -352,21 +336,21 @@ private class RawServer(private val file: Path, private val from: Int, private v
             CommonPacketTypes.CLIENTBOUND_RESOURCE_PACK_POP,
         )
 
-        val MENUS = setOf<PacketType<*>?>(
+        val MENUS = setOf<PacketType<*>>(
             GamePacketTypes.CLIENTBOUND_OPEN_SCREEN,
             GamePacketTypes.CLIENTBOUND_OPEN_SIGN_EDITOR,
             GamePacketTypes.CLIENTBOUND_OPEN_BOOK,
         )
 
         /** Nothing is left of them a moment later. */
-        val MOMENTS = setOf<PacketType<*>?>(
+        val MOMENTS = setOf<PacketType<*>>(
             GamePacketTypes.CLIENTBOUND_SOUND,
             GamePacketTypes.CLIENTBOUND_LEVEL_PARTICLES,
             GamePacketTypes.CLIENTBOUND_LEVEL_EVENT,
         )
 
         /** ReplayMod writes the own player as if it was another one. */
-        val SELF = setOf<PacketType<*>?>(
+        val SELF = setOf<PacketType<*>>(
             GamePacketTypes.CLIENTBOUND_ADD_ENTITY,
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT,
             GamePacketTypes.CLIENTBOUND_ENTITY_POSITION_SYNC,
@@ -403,22 +387,30 @@ private class Self {
     private val place = VecDeltaCodec()
     private var look: Pair<Byte, Byte>? = null
 
+    /** Until the world stands there is no player to move, so only the last of each kind waits; null after that. */
+    private var waiting: MutableMap<String, (Minecraft) -> Unit>? = HashMap()
+
+    fun start() {
+        val last = waiting ?: return
+        waiting = null
+        last.forEach { (kind, act) -> onClient(kind, act) }
+    }
+
     /** False when the packet is about somebody else. */
-    fun took(kind: PacketType<*>?, time: Int, bytes: ByteArray): Boolean {
-        val packet = Unpooled.wrappedBuffer(bytes)
-        VarInt.read(packet)
+    fun took(piece: Piece): Boolean {
+        val packet = piece.body()
         packet.markReaderIndex()
         if (VarInt.read(packet) != id) return false
         packet.resetReaderIndex()
-        when (kind) {
+        when (piece.kind) {
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT -> {
                 val move = ClientboundMoveEntityPacket.PosRot.STREAM_CODEC.decode(FriendlyByteBuf(packet))
-                stand(move.positionDelta.decode(place).endPosition(), move.yRot to move.xRot, time)
+                stand(move.positionDelta.decode(place).endPosition(), move.yRot to move.xRot, piece.time)
             }
 
             GamePacketTypes.CLIENTBOUND_ENTITY_POSITION_SYNC -> {
                 val move = ClientboundEntityPositionSyncPacket.STREAM_CODEC.decode(FriendlyByteBuf(packet))
-                stand(move.position.endPosition(), move.yRot to move.xRot, time)
+                stand(move.position.endPosition(), move.yRot to move.xRot, piece.time)
             }
 
             GamePacketTypes.CLIENTBOUND_ADD_ENTITY -> {
@@ -429,7 +421,7 @@ private class Self {
             }
 
             GamePacketTypes.CLIENTBOUND_SET_EQUIPMENT -> {
-                onClient { game ->
+                onClient("hand") { game ->
                     ClientboundSetEquipmentPacket.STREAM_CODEC
                         .decode(game.read(packet))
                         .slots
@@ -440,7 +432,7 @@ private class Self {
 
             GamePacketTypes.CLIENTBOUND_SWING_ANIMATION -> {
                 val swing = ClientboundSwingAnimationPacket.STREAM_CODEC.decode(packet)
-                onClient { it.player?.swing(swing.hand, swing.animation, false) }
+                onClient("swing") { it.player?.swing(swing.hand, swing.animation, false) }
             }
         }
         return true
@@ -454,7 +446,7 @@ private class Self {
         val closes = rounded != this.look && time - menuAt > LAST_TURN_MS
         if (closes) menuAt = NO_MENU
         this.look = rounded
-        onClient { game ->
+        onClient("place") { game ->
             val player = game.player ?: return@onClient
             if (closes) game.gui.screen()?.onClose()
             player.setPos(at)
@@ -472,7 +464,11 @@ private class Self {
 
     private fun Minecraft.read(packet: ByteBuf) = RegistryFriendlyByteBuf(packet, connection!!.registryAccess())
 
-    private fun onClient(act: (Minecraft) -> Unit) = Minecraft.getInstance().let { game -> game.execute { act(game) } }
+    private fun onClient(kind: String, act: (Minecraft) -> Unit) {
+        val game = Minecraft.getInstance()
+        val before = waiting
+        if (before == null) game.execute { act(game) } else before[kind] = act
+    }
 
     private companion object {
         const val NO_MENU = Int.MAX_VALUE

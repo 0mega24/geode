@@ -2,12 +2,9 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.navigation.ScreenRectangle
 import java.nio.file.Path
 import kotlin.io.path.readLines
 
@@ -42,30 +39,14 @@ class ReplayTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { it.gui.toastManager().clear() }
             context.window(width, height, scale)
             Fits.check(context)
-            context.runOnClient<RuntimeException>(::overlaps)
+            context.runOnClient<RuntimeException> { game ->
+                check(Hud.drawn.size > 8) { "the scene shows only ${Hud.drawn.keys.map { it.name }}" }
+                val wrong = Fits.parts(game)
+                check(wrong.isEmpty()) { wrong.joinToString("\n") }
+            }
         }
         context.runOnClient<RuntimeException> {
             listOf("info off", "gear off", "goals remove Flawless Ruby").forEach(Commands::run)
-        }
-    }
-
-    private fun overlaps(game: Minecraft) {
-        val window = game.window
-        val screen = ScreenRectangle(0, 0, window.guiScaledWidth, window.guiScaledHeight)
-        val chatBottom = screen.height() - ChatBox.bottom()
-        val chatHeight = ChatBox.height(90)
-        val parts = Hud.drawn.filterValues { it.width() > 0 }.mapKeys { it.key.name } +
-            ("chat" to ScreenRectangle(0, chatBottom - chatHeight, ChatBox.width(320), chatHeight))
-        val names = parts.keys.sorted()
-        check(names.size > 8) { "the scene shows only $names" }
-        for ((i, name) in names.withIndex()) {
-            val part = parts.getValue(name)
-            check(part.intersection(screen) == part) { "$name leaves the screen of $screen: $part" }
-            for (other in names.drop(i + 1)) {
-                // Bars may stand inside the strip.
-                if ("strip" in name || "strip" in other) continue
-                check(!part.overlaps(parts.getValue(other))) { "$name is on $other: $part ${parts[other]}" }
-            }
         }
     }
 

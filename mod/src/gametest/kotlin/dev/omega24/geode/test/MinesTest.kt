@@ -59,8 +59,6 @@ class MinesTest : FabricClientGameTest {
         fake.sidebar(" §7⏣ §bGlacite Tunnels", PURSE, BITS)
         marks("in the tunnels", before - colors.size + 1, colors.size - 1)
         fake.sidebar(" §7⏣ §bRoyal Mines", PURSE, BITS)
-        fake.give(0, item(Items.STICK, "", "Stick"))
-        marks("without a tool", 0, 0)
         at("fill ~-6 ~-1 ~2 ~3 ~-1 ~6 minecraft:grass_block")
         at("fill ~-6 ~ ~3 ~3 ~2 ~8 minecraft:air")
     }

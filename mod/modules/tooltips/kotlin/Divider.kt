@@ -7,7 +7,7 @@ import dev.omega24.geode.ui.kit.Drawing
 import net.minecraft.util.ARGB
 import kotlin.math.abs
 
-/** Between the head and the rest, in one [style] of [Look.LINE]. Its dots move with the [shine] of the card. */
+/** Between the head and the rest, in one [style] of [Options.LINE]. Its dots move with the [shine] of the card. */
 class Divider(
     private val style: String,
     private val width: Int,

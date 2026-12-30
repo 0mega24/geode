@@ -25,7 +25,7 @@ class Stats(
 
     /** Brackets need the names beside them. */
     fun box(line: Line.Numbers): Box = when {
-        line.style == "list" || line.cells.any { it.parts.isNotEmpty() } -> list(line.cells)
+        line.style == Options.LIST || line.cells.any { it.parts.isNotEmpty() } -> list(line.cells)
         line.style == "icons" -> icons(line.cells)
         line.style == "large" && line.cells.size > 2 -> large(line.cells)
         else -> pairs(line.cells)
@@ -51,7 +51,7 @@ class Stats(
         val number = line(one.number)
         val parts = one.cell.parts.map { kit.line(SignedInk(Paint.pale(Theme.paint(it), PALE)), small) }
         val bare = ends(left, number)
-        val says = Theme.paint(View.text(listOf(Line.Numbers(listOf(one.cell), "list"))).single())
+        val says = Theme.paint(one.cell.text)
         if (parts.isEmpty()) return bare.saying(says)
         val below = kit.ends(kit.blank(small), kit.row(parts, BESIDE * small))
         val beside = ends(left, kit.row(parts + number, BESIDE * small))
@@ -144,7 +144,7 @@ class Stats(
         val twice = twice(line.gives)
         val gives = line.gives.map { give(it, isNamed = it in twice) }
         val row = kit.row(listOf(line(name)) + gives, Layout.APART * unit)
-        val says = Theme.paint(View.text(listOf(line)).single())
+        val says = Theme.paint(line.texts.single())
         if (gives.isEmpty()) return row.saying(says)
         return row.or(kit.stack(listOf(line(name), kit.flow(gives, Layout.APART * unit)))).saying(says)
     }

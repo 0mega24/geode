@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag
 
 /** The ids of what is in an item. The lore shows a sign or a name, the hidden data says which thing it is. */
 class Installed(private val data: CompoundTag) {
-    /** One for each slot such as `§9[§a…§9]`; null for an empty one. */
+    /** One for each slot such as `§9[§a…§9]`; null for an empty one, which has a dark frame. */
     fun gems(slots: List<String>): List<String?> {
         val gems = data.getCompoundOrEmpty("gems")
         val left = gems
@@ -16,7 +16,6 @@ class Installed(private val data: CompoundTag) {
             .sorted()
             .toMutableList()
         return slots.map { slot ->
-            // Only what is in it gives the frame a colour.
             if (slot.startsWith("§8")) return@map null
             Boosters.item(slot)?.let { return@map it }
             val type = plain(slot).getOrNull(1)?.let(Signs::gem)

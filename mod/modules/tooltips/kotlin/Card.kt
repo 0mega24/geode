@@ -14,6 +14,7 @@ import net.minecraft.util.ARGB
 
 /** Draws a [Layout]. */
 class Card(private val layout: Layout, private val frame: Frame) {
+    private val options = frame.options
     private val font = Minecraft.getInstance().font
     private val unit = layout.unit
     private val pad = layout.pad
@@ -26,20 +27,19 @@ class Card(private val layout: Layout, private val frame: Frame) {
 
     /** [key] is another one for another slot. Returns how far it is scrolled, and how far it can be. */
     fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, key: Any?): Pair<Int, Int> {
-        val canvas = Canvas(graphics, font, frame.guiScale, 0f)
+        val canvas = Canvas(graphics, font, frame.screen.guiScale, 0f)
         val pages = layout.pages
         val most = when {
-            !layout.isTall || frame.look.scroll == "off" -> 0
+            !layout.isTall || options.scrollStyle == "off" -> 0
             pages.isNotEmpty() -> pages.size - 1
             else -> layout.content - layout.view
         }
         val at = TallTooltip.scroll(key, most, if (pages.isEmpty()) NOTCH * unit else 1)
         val from = pages.getOrNull(at) ?: at
-        // A page ends where the next one starts, so that no row shows by half.
-        val end = pages.getOrNull(at + 1) ?: minOf(from + layout.view, layout.content)
+        val end = pages.getOrNull(at + 1) ?: minOf(from + layout.view, layout.content) // No row shows by half.
         graphics.nextStratum()
         graphics.pose().pushMatrix()
-        graphics.pose().scale(1f / frame.guiScale)
+        graphics.pose().scale(1f / frame.screen.guiScale)
         graphics.pose().translate(x.toFloat(), y.toFloat())
         canvas.at(0f, 0f, unit.toFloat()) {
             canvas.ground(width / unit, height / unit)
@@ -64,9 +64,9 @@ class Card(private val layout: Layout, private val frame: Frame) {
     /** The edge of the theme is glass; what is below must not show through a tooltip. */
     private fun Canvas.ground(wide: Int, high: Int) {
         val edge = ARGB.srgbLerp(ARGB.alpha(Theme.cardEdge) / 255f, ground, ARGB.opaque(Theme.cardEdge))
-        tile(wide, high, ground, color.takeIf { frame.look.rarity == "border" } ?: edge)
+        tile(wide, high, ground, color.takeIf { options.rarityStyle == "border" } ?: edge)
         if (color == null) return
-        when (frame.look.rarity) {
+        when (options.rarityStyle) {
             "gradient" -> glow?.draw(graphics)
             "bar" -> fill(1, Layout.CUT, 2, high - 2 * Layout.CUT, color)
         }
@@ -82,9 +82,9 @@ class Card(private val layout: Layout, private val frame: Frame) {
 
     /** Says that there is more, and where. */
     private fun Canvas.scrolled(from: Int, at: Int, most: Int) {
-        val style = frame.look.scroll
-        if (style == "fade" || style == Look.SOFT_BAR) fade(from > 0, at < most)
-        if (style == "bar" || style == Look.SOFT_BAR) bar(from)
+        val style = options.scrollStyle
+        if (style == "fade" || style == Design.SOFT_BAR) fade(from > 0, at < most)
+        if (style == "bar" || style == Design.SOFT_BAR) bar(from)
         if (style == "fade" && from > 0) arrow(UP, pad)
         if (style == "fade" && at < most) arrow(DOWN, pad + layout.view - DOWN.height * unit)
         if (style == "pages") {

@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.data.Values
+
 private val CODE = Regex("§.")
 
 /** A colour, also one of any number as [Paint.code] writes it. */
@@ -19,3 +21,14 @@ fun lastColor(coded: String) = COLOR
     .lastOrNull()
     ?.value
     .orEmpty()
+
+private val COST by Values.pattern("tooltips.cost")
+
+/** Such as `Mana Cost: 45`. */
+fun isCost(line: String) = COST.matches(plain(line))
+
+/** In lists of what stands together: a new one begins where [isNew] says so of an item and the one above it. */
+fun <T> List<T>.runs(isNew: (T, T) -> Boolean) = fold(emptyList<List<T>>()) { all, item ->
+    val last = all.lastOrNull()
+    if (last == null || isNew(last.last(), item)) all + listOf(listOf(item)) else all.dropLast(1) + listOf(last + item)
+}

@@ -3,12 +3,12 @@ package dev.omega24.geode
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.module.tooltips.Chroma
+import dev.omega24.geode.module.tooltips.Shine
 import dev.omega24.geode.module.tooltips.SignedInk
 import dev.omega24.geode.module.tooltips.ink
-import dev.omega24.geode.module.tooltips.Shine
+import org.junit.jupiter.api.TestFactory
 import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
@@ -19,38 +19,29 @@ class TooltipShineTest {
 
     private fun shine(size: Pair<Int, Int>) = Shine(0xFF82F0, size.first, size.second, ROOM, 3)
 
-    @Test
-    fun `the lights go round once without a jump`() {
-        for (size in sizes) {
-            val path = shine(size).path
-            assertEquals(path.size, path.distinctBy { it.x to it.y }.size, "$size")
-            for ((one, next) in path + path[0] zip path.drop(1) + path[0] + path[1]) {
-                assertTrue(abs(one.x - next.x) <= 1 && abs(one.y - next.y) <= 1, "$size: ${one.x} ${one.y}")
-            }
-        }
+    @TestFactory
+    fun `the lights go round once without a jump`() = each(sizes) { size ->
+        val path = shine(size).path
+        val jump = (path + path[0] zip path.drop(1) + path[0] + path[1])
+            .find { (one, next) -> abs(one.x - next.x) > 1 || abs(one.y - next.y) > 1 }
+        jump?.let { (one) -> "a jump at ${one.x} ${one.y}" }
+            ?: "twice at the same place".takeIf { path.distinctBy { it.x to it.y }.size != path.size }
     }
 
-    @Test
-    fun `no spark gets to the texts`() {
-        for (size in sizes) {
-            val (wide, high) = size
-            val sparks = shine(size).sparks
-            assertTrue(sparks.size >= 6, "$size has ${sparks.size}")
-            for (spark in sparks) {
-                val edge = minOf(spark.x, spark.y, wide - 1 - spark.x, high - 1 - spark.y)
-                assertTrue(edge - 1 > 0 && edge + 1 < ROOM, "$size: ${spark.x} ${spark.y}")
-            }
-        }
+    @TestFactory
+    fun `there are sparks, and none gets to the texts`() = each(sizes) { size ->
+        val (wide, high) = size
+        val sparks = shine(size).sparks
+        val wrong = sparks.find { minOf(it.x, it.y, wide - 1 - it.x, high - 1 - it.y) !in 2..ROOM - 2 }
+        wrong?.let { "one at ${it.x} ${it.y}" } ?: "only ${sparks.size}".takeIf { sparks.size < 6 }
     }
 
-    @Test
-    fun `it ends as it starts`() {
-        val shine = shine(sizes[0])
-        for (at in 0..10) {
-            val (first, last) = shine.wave(at / 10f, 0f) to shine.wave(at / 10f, 1f)
-            // Fractions are rounded, so a part of a colour can be one off.
-            for (part in 0..16 step 8) assertTrue(abs((first shr part and 0xFF) - (last shr part and 0xFF)) <= 1)
-        }
+    /** Fractions are rounded, so a part of a colour can be one off. */
+    @TestFactory
+    fun `it ends as it starts`() = each(0..10) { at ->
+        val (first, last) = listOf(0f, 1f).map { shine(sizes[0]).wave(at / 10f, it) }
+        val isSame = (0..16 step 8).all { part -> abs((first shr part and 0xFF) - (last shr part and 0xFF)) <= 1 }
+        "%X and %X".format(first, last).takeIf { !isSame }
     }
 
     /** What is one pixel inside of the border at the top, from left to right, by how much of it you see. */
@@ -59,53 +50,58 @@ class TooltipShineTest {
             .getDeclaredField("numbers")
             .apply { isAccessible = true }
             .get(shape) as IntArray
-        return numbers
-            .toList()
-            .chunked(5)
-            .filter { it[1] == 1 && it[3] == 2 && it[2] == it[0] + 1 }
+        val row = numbers.toList().chunked(5).filter { it[1] == 1 && it[3] == 2 && it[2] == it[0] + 1 }
+        return row
             .sortedBy { it[0] }
             .map { it[4] ushr 24 }
             .drop(1)
             .dropLast(1)
     }
 
+    /** A tenth of the time is a tenth of the way round. */
     @Test
     fun `a light runs along the border`() {
         val shine = shine(sizes[1])
         val (before, after) = listOf(0.05f, 0.15f).map { glow(shine.shape(it)) }
         for (all in listOf(before, after)) assertTrue(all.max() > 2 * all.min(), "$all")
-        // A tenth of the time is a tenth of the way round.
         val way = after.indexOf(after.max()) - before.indexOf(before.max())
         assertTrue(abs(way - shine.path.size / 10) <= 3, "$way of ${shine.path.size}")
     }
 
+    /** The one before may still wait to be drawn. */
     @Test
     fun `the border needs no new shape in each frame`() {
         val shine = shine(sizes[0])
         val (one, two, three) = List(3) { shine.shape(it / 3f) }
-        // The one before may still wait to be drawn.
         assertNotSame(one, two)
         assertSame(one, three)
     }
 
-    @Test
-    fun `the rainbow moves, and one colour stands still`() {
+    /** What [read] gives after so many milliseconds. */
+    private fun <T> after(vararg times: Long, read: () -> T): List<T> {
         val clock = TallTooltip.millis
         try {
-            fun steps(chroma: Chroma) = listOf(0L, 70L, 140L).map { now ->
+            return times.map { now ->
                 TallTooltip.millis = { now }
-                chroma.step()
+                read()
             }
-            assertEquals(listOf(0, 1, 2), steps(Chroma.ALL))
-            assertEquals(listOf(0, 0, 0), steps(Chroma(listOf(0xFF0000))))
-            TallTooltip.millis = { 0 }
-            val ink = ink("§zSharpness VII") as SignedInk
-            val first = ink.now()
-            TallTooltip.millis = { 70 }
-            assertNotEquals(first, ink.now())
         } finally {
             TallTooltip.millis = clock
         }
+    }
+
+    @TestFactory
+    fun `the rainbow moves, and one colour stands still`() = table(
+        Case("a rainbow", Chroma.ALL, listOf(0, 1, 2)),
+        Case("one colour", Chroma(listOf(0xFF0000)), listOf(0, 0, 0)),
+        rule = { chroma -> after(0, 70, 140) { chroma.step() } },
+    )
+
+    @Test
+    fun `a text in the rainbow moves`() {
+        val ink = ink("§zSharpness VII") as SignedInk
+        val (first, next) = after(0, 70) { ink.now() }
+        assertNotEquals(first, next)
     }
 
     private companion object {

@@ -67,8 +67,11 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
         internal set
     val zone: Zone get() = if (::layout.isInitialized) layout.zone(home) else home
 
-    /** Its name in the Move HUD screen. */
-    open val title get() = name.replaceFirstChar(Char::uppercase)
+    /** The name of its module, when that is about this part. */
+    internal var main: String? = null
+
+    /** Its name in the Move HUD screen and in the settings. */
+    open val title get() = main ?: name.replaceFirstChar(Char::uppercase)
 
     abstract val width: Int
     abstract val height: Int
@@ -409,6 +412,7 @@ object Hud {
     /** Shows [part] while the module runs, in SkyBlock only. */
     fun show(scope: Scope, part: HudPart) {
         val entry = Entry(part, scope)
+        if (part.name == scope.name) part.main = settings.title(scope.name)
         part.layout = Layout(settings, scope, part)
         val all = parts.values.flatten()
 
@@ -725,8 +729,11 @@ object Hud {
                 val part = entry.part
                 val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
                 val scale = if (nested) 1f else part.layout.scale(canvas.guiScale)
+                // Without room in the strip it would lie on the menu.
+                val staysInMenu = (part.layout.menus?.value ?: part.inMenus) &&
+                    (nested || strip == null || !part.inStrip)
                 val canShow = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
-                    !(inMenu && !(part.layout.menus?.value ?: part.inMenus)) && part.layout.isHere
+                    (!inMenu || staysInMenu) && part.layout.isHere
                 entry.look(canShow, scale)
                 if (!entry.isShown && !entry.isSample) return@run
                 val height = entry.height

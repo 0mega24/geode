@@ -537,7 +537,7 @@ class TooltipRulesTest {
                 text.ink.text.siblings
                     .firstOrNull { part ->
                         val color = part.style.color?.value ?: return@firstOrNull false
-                        part.string.isNotBlank() && Paint.contrast(color, Paint.ground) < LEAST_CONTRAST
+                        part.string.isNotBlank() && Theme.contrast(color, Theme.ground) < LEAST_CONTRAST
                     }?.let { "'${it.string}' in #%06X".format(it.style.color?.value) }
             }
         },

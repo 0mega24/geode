@@ -3,6 +3,7 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.data.Values
@@ -84,7 +85,7 @@ class Main : Module() {
         val anvil by switch("anvil", "Anvil")
         val stash by switch("stash", "Stash")
         val seen = Outfits()
-        val details = setting("details", "Side text in menus", "", Kind.Text)
+        val details = setting("details", "Side text in menus", "", Rows("", known = Lines.NAMES))
         val rewards by setting(
             "rewards",
             "Claimed rewards",
@@ -103,8 +104,8 @@ class Main : Module() {
             "jumps",
             Kind.Choice(listOf("jumps", "loadouts", "off")),
         )
-        val jumps by setting("jumps", "Jumps at the right, in this order", Extras.ALL, Kind.Text)
-        val links by setting("buttons", "Buttons in the inventory", BUTTONS, Kind.Text)
+        val jumps by setting("jumps", "Jumps at the right, in this order", Extras.ALL, Rows("", known = Extras.NAMES))
+        val links by setting("buttons", "Buttons in the inventory", BUTTONS, Rows("Add a button", isPair = true))
         val names by switch("buttonNames", "Names on the buttons", false)
         val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
         val drawn = setting("pictures", "Pictures of buttons", "items", Kind.Choice(listOf("items", "drawn"))) {

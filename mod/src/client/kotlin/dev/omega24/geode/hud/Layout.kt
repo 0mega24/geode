@@ -6,8 +6,12 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.core.Rows as RowsKind
 
-/** What you choose for one part of the HUD. All of it stands in the Move HUD screen and nowhere else. */
+/**
+ * What you choose for one part of the HUD. It stands in the Move HUD screen, and on the page of the module too, but for
+ * where the part is: you drag it there.
+ */
 class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
@@ -37,7 +41,14 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
         if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
 
     /** Islands with commas between, or [NOWHERE]. */
-    val hidden = add("hidden", "Islands where it is hidden", "", Kind.Text)
+    val hidden = add("hidden", "Islands where it is hidden", "", HIDDEN)
+
+    init {
+        // What the editor cannot change has no place in the settings either.
+        if (part.home != Zone.STRIP && part.home != Zone.OVER) {
+            for (setting in all - place - row) setting.group = "HUD: ${part.title}"
+        }
+    }
 
     val isHere: Boolean get() {
         val hidden = hidden.value
@@ -77,7 +88,33 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     companion object {
         const val NOWHERE = "everywhere"
+
+        /** As the tab list calls them. */
+        val ISLANDS = listOf(
+            "Private Island",
+            "Hub",
+            "Garden",
+            "Gold Mine",
+            "Deep Caverns",
+            "Dwarven Mines",
+            "Crystal Hollows",
+            "Mineshaft",
+            "The Park",
+            "Moonglade Marsh",
+            "The Farming Islands",
+            "Spider's Den",
+            "The End",
+            "Crimson Isle",
+            "Kuudra",
+            "Backwater Bayou",
+            "The Rift",
+            "Dungeon Hub",
+            "Catacombs",
+            "Dark Auction",
+            "Jerry's Workshop",
+        )
         private val SIZES = Kind.Choice(listOf("small", "normal", "large"))
+        private val HIDDEN = RowsKind("Add an island", fits = { it == NOWHERE || it in ISLANDS })
         private val COLUMNS = mapOf(Zone.LEFT to "left", Zone.CORNER to "left", Zone.NOTES to "right")
     }
 }

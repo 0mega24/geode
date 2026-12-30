@@ -16,13 +16,7 @@ class SettingsScreenTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake
-                .sidebar(
-                    " §7⏣ §bJungle Temple",
-                    "Purse: §6123,456,789",
-                    "Bits: §b123,456",
-                    "§2᠅ §fMithril: §24,012,554",
-                )
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
             context.input.pressKey { it.keyChat }
             context.waitTicks(2)

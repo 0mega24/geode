@@ -45,7 +45,6 @@ private class Bars(
 
     private var bars = emptyList<Bar>()
 
-    override val title get() = "Boss bar"
     override val width get() = maxOf(LINE, bars.maxOf { Minecraft.getInstance().font.width(it.name) })
     override val height get() = bars.sumOf(::height)
     override val visible: Boolean get() {

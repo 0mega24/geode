@@ -22,7 +22,7 @@ class SightTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6189,155")
+            fake.sidebar(" §7⏣ §bRoyal Mines", PURSE)
             fake.tab("Area: §bDwarven Mines")
             for (line in listOf("outline on", "highlights on", "highlights titanium pink")) run(context, line)
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")

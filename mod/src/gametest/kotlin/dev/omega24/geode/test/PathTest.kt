@@ -34,7 +34,7 @@ class PathTest : FabricClientGameTest {
     }
 
     private fun blocks(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
-        fake.sidebar(" §7⏣ §aYour Island", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
         fake.tab("§b§lInfo", "Area: §aPrivate Island")
         // Two walls to go around, then a step and a tower with a ladder.
         for (line in BUILD) world.server.runCommand(line)
@@ -94,7 +94,7 @@ class PathTest : FabricClientGameTest {
     }
 
     private fun souls(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
-        fake.sidebar(" §7⏣ §bVillage", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
         fake.tab("§b§lInfo", "Area: §bHub")
         waitFor(context) { Routes.graph != null }
         val start = context.computeOnClient<String, RuntimeException> {
@@ -150,7 +150,7 @@ class PathTest : FabricClientGameTest {
 
     /** The nearest place for a commission, and the block that Puzzler means. */
     private fun mines(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
-        fake.sidebar(" §7⏣ §bDwarven Village", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.sidebar(" §7⏣ §bDwarven Village", PURSE, BITS)
         fake.tab(
             "§b§lInfo",
             "Area: §bDwarven Mines",
@@ -176,7 +176,7 @@ class PathTest : FabricClientGameTest {
 
     /** A vein that you see comes before the places on the map, and never the same one twice in a row. */
     private fun tunnels(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
-        fake.sidebar(" §7⏣ §bDwarven Base Camp", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.sidebar(" §7⏣ §bDwarven Base Camp", PURSE, BITS)
         fake.tab(
             "§b§lInfo",
             "Area: §bDwarven Mines",
@@ -216,7 +216,7 @@ class PathTest : FabricClientGameTest {
 
     /** Your own places: near ones with their name, two that touch, one in another colour, and out and in again. */
     private fun own(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
-        fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6123,456,789", "Bits: §b123,456")
+        fake.sidebar(" §7⏣ §bRoyal Mines", PURSE, BITS)
         fake.tab("§b§lInfo", "Area: §bDwarven Mines")
         waitFor(context) { Boards.place.island == "Dwarven Mines" }
         for ((name, at) in listOf("Forge" to "4 -60 20", "Puzzler" to "-6 -60 11", "Emissary" to "5 -60 26")) {

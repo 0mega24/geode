@@ -1,19 +1,16 @@
 package dev.omega24.geode.test
 
-import com.google.gson.JsonParser
 import dev.omega24.geode.engine.Boot
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.loader.api.FabricLoader
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.item.Items
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import kotlin.io.path.deleteIfExists
 import kotlin.io.path.readBytes
-import kotlin.io.path.readLines
 import kotlin.io.path.writeBytes
 
 /**
@@ -28,7 +25,7 @@ class LiveTest : FabricClientGameTest {
         swap(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", PURSE)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
             fake.actionBar("§c1,204/1,204❤     §a512§a❈ Defense     §b980/1,100✎ Mana")
             context.waitTicks(20)
@@ -45,7 +42,7 @@ class LiveTest : FabricClientGameTest {
             screens(context, fake)
             newModule(context)
             broken(context)
-            asks(context)
+            says(context)
         }
     }
 
@@ -161,23 +158,17 @@ class LiveTest : FabricClientGameTest {
         ) { "the old code did not come back" }
     }
 
-    private fun asks(context: ClientGameTestContext) {
-        val answers = FabricLoader.getInstance().gameDir.resolve("geode/live/answers.jsonl")
-        answers.deleteIfExists()
-        swap(context, change(kit, "geode-try" to "7\nlook at the chat\n") { _, bytes -> bytes })
+    /** Else you would not know which code you look at. */
+    private fun says(context: ClientGameTestContext) {
+        val said = ArrayList<String>()
+        ClientReceiveMessageEvents.GAME.register { text, _ -> said += text.string }
+        swap(context)
         context.waitTicks(5)
-        context.takeScreenshot("live-try")
-        say(context, "bad too small")
-        val answer = JsonParser.parseString(answers.readLines().single()).asJsonObject
-        check(answer["answer"].asString == "bad" && answer["words"].asString == "too small") { "wrote $answer" }
-        check(answer["asked"].asString == "look at the chat") { "wrote $answer" }
+        context.takeScreenshot("live-says")
+        check(said.size == 1 && said[0].startsWith("New code: Geode ")) { "the chat says $said" }
     }
 
-    private fun change(
-        jar: ByteArray,
-        vararg more: Pair<String, String>,
-        with: (String, ByteArray) -> ByteArray?,
-    ): ByteArray {
+    private fun change(jar: ByteArray, with: (String, ByteArray) -> ByteArray?): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { to ->
             ZipInputStream(jar.inputStream()).use { from ->
@@ -187,10 +178,6 @@ class LiveTest : FabricClientGameTest {
                         to.write(it)
                     }
                 }
-            }
-            for ((name, text) in more) {
-                to.putNextEntry(ZipEntry(name))
-                to.write(text.toByteArray())
             }
         }
         return out.toByteArray()

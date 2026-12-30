@@ -21,7 +21,7 @@ class WheelTest : FabricClientGameTest {
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bDwarven Village", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bDwarven Village", PURSE)
             // The game ignores the first move of the mouse after a menu.
             context.input.moveCursor(1.0, 0.0)
             menus(context, fake)

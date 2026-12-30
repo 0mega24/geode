@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
@@ -17,10 +18,12 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.HudEditor
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -86,6 +89,12 @@ class EditorTest : FabricClientGameTest {
             // Its alert would come again in the middle of the test and need more room.
             world.server.runCommand("kill @e[type=armor_stand]")
             everyPart(context, fake)
+            // Without any module on there is no part, and it opens all the same.
+            context.runOnClient<RuntimeException> { Modules.runOnly("nothing") }
+            context.setScreen { HudEditor(null) }
+            context.waitTicks(3)
+            context.setScreen { null }
+            context.runOnClient<RuntimeException> { Modules.runOnly(null) }
             Fits.checkScreens()
         }
     }
@@ -294,6 +303,7 @@ class EditorTest : FabricClientGameTest {
             }
         }
         context.input.releaseAlt()
+        everySetting(context)
         println("PARTS ${names.size}: $names, only a frame: $empty")
         // No test has music or a list of favourite items.
         check(empty.all { it == "music" || it == "sacks" }) { "never seen: $empty" }
@@ -323,6 +333,35 @@ class EditorTest : FabricClientGameTest {
         fake.noBoss()
         context.runOnClient<RuntimeException> { Session.clear() }
         listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    /** What the editor shows of a part stands on a page of the settings too, under the same name. */
+    private fun everySetting(context: ClientGameTestContext) {
+        val missing = context.computeOnClient<List<String>, RuntimeException> {
+            Hud.movable.flatMap { part ->
+                val info = Modules.all().first { it.module.id == Hud.owner(part) }
+                val layout = part.layout
+                // You drag it to its place, and Up and Down change two parts at once.
+                val shown = layout.all - layout.place - layout.row
+                val isNamed = part.title == info.module.title || info.settings.any { part.title in it.group }
+                shown.filter { it !in info.settings }.map { "${part.title}: ${it.title}" } +
+                    listOfNotNull("${part.title} is ${info.module.title} there".takeUnless { isNamed })
+            }
+        }
+        check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }
+        val before = context.computeOnClient<Screen?, RuntimeException> { it.gui.screen() }
+        for ((module, words) in listOf("grid" to "Drill fuel", "gear" to "HUD: Armor", "bars" to "Bar style")) {
+            context.runOnClient<RuntimeException> {
+                SettingsScreen.page = Page.HUD
+                SettingsScreen.module = module
+            }
+            context.setScreen(::SettingsScreen)
+            context.waitTicks(2)
+            Fits.find(context, words)
+            context.shot("parts-settings-$module")
+        }
+        context.setScreen { before }
+        context.waitTicks(2)
     }
 
     /** An alert is gone after some seconds, and you may still drag it then. Its frame stays where you drop it. */
@@ -536,7 +575,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     private companion object {
-        val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+        val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", PURSE)
         const val ACTION_BAR = "§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana"
         const val FULL_BAR = "§61,900/1,700\uE010     §3+79 Mining (125,894,538/0)     §a336\uE008     " +
             "§b312/848\uE003     §4111/130\uE028     §9Pressure: \uE01B40%"

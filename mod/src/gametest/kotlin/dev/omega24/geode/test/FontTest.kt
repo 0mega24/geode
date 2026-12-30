@@ -62,7 +62,7 @@ class FontTest : FabricClientGameTest {
         }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             context.runOnClient<RuntimeException> {
                 Commands.run("recipes off")
                 Commands.run("recipes on")

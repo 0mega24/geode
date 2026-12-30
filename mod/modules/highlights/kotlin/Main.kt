@@ -3,6 +3,7 @@ package dev.omega24.geode.module.highlights
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
@@ -71,7 +72,7 @@ class Main : Module() {
             }
         }
         var own = emptyMap<String, Int>()
-        val list by setting("names", "More mobs: name colour", "", Kind.Text) { own = read(it) }
+        val list by setting("names", "More mobs", "", MOBS) { own = read(it) }
         own = read(list)
         var lit = emptyMap<Int, Int>()
 
@@ -145,6 +146,7 @@ class Main : Module() {
         const val CARPET = 0.07
         const val EDGE = 0.15
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
+        val MOBS = Rows("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
 
         /** How much of the light and shade of the mob stays. */
         val DETAIL = linkedMapOf("own" to 1f, "soft" to 0.55f, "flat" to 0.12f)

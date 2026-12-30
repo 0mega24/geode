@@ -11,7 +11,6 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
 import java.util.Optional
-import kotlin.math.pow
 
 /** Coded texts with what the codes of the game can not say: exact colours and our own signs. */
 object Paint {
@@ -25,9 +24,6 @@ object Paint {
 
     /** A number and the space before the sign of what it counts. */
     private val NUMBER = Regex("""(\d%?(?:§.)*) (?=(?:§.)*[^\x00-\u00FF])""")
-
-    /** The letters of a text on the ground of a card; the lowest that WCAG allows for large ones. */
-    private const val CONTRAST = 3f
 
     /** A code for any colour. Everything that takes codes out of a text takes this one out too. */
     fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
@@ -110,7 +106,7 @@ object Paint {
     }
 
     /** The black and the dark blue of the game can not be read on a card. */
-    private fun isDark(style: Style) = style.color?.let { contrast(it.value, ground) < CONTRAST } == true
+    private fun isDark(style: Style) = style.color?.let { !Theme.canRead(it.value) } == true
 
     /** A sign that is drawn with a text, at [x] in the pixels of its letters. */
     class Mark(val x: Int, val icon: Icon, val color: Int)
@@ -143,28 +139,8 @@ object Paint {
             ?.color
             ?.let { ARGB.opaque(it.value) } ?: Theme.text
 
-    /** What a card is filled with. */
-    val ground get() = ARGB.opaque(Theme.panel)
-
     /** [rgb], or as near to it as letters on a card can be. */
-    fun readable(rgb: Int): Int {
-        val away = if (Theme.hasShadow) ARGB.opaque(0xFFFFFF) else ARGB.opaque(0)
-        return (0..10)
-            .map { ARGB.srgbLerp(it / 10f, ARGB.opaque(rgb), away) }
-            .first { contrast(it, ground) >= CONTRAST } and 0xFFFFFF
-    }
-
-    fun contrast(one: Int, other: Int): Float {
-        val (low, high) = listOf(light(one), light(other)).sorted()
-        return (high + 0.05f) / (low + 0.05f)
-    }
-
-    private fun light(argb: Int): Float {
-        fun part(
-            value: Int,
-        ) = (value / 255f).let { if (it <= 0.04f) it / 12.92f else ((it + 0.055f) / 1.055f).pow(2.4f) }
-        return 0.2126f * part(ARGB.red(argb)) + 0.7152f * part(ARGB.green(argb)) + 0.0722f * part(ARGB.blue(argb))
-    }
+    fun readable(rgb: Int) = Theme.readable(ARGB.opaque(rgb)) and 0xFFFFFF
 
     /** Nearer to the gray of what is not important; you still see which colour it is. */
     fun pale(text: Component, share: Float): Component {

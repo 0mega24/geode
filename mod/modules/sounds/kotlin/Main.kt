@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.sounds
 
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -20,7 +19,7 @@ class Main : Module() {
             "muted",
             "Mute or quieter",
             "",
-            Kind.Text,
+            Loudness.ROWS,
         ) {
             list = Loudness(it)
         }

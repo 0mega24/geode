@@ -22,7 +22,7 @@ class PartyTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", PURSE)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
             // SkyBlock has nothing below 0, where the ground of this world is.
             world.server.runCommand("execute at @a run fill ~-3 69 ~-3 ~3 69 ~3 stone")
@@ -122,7 +122,7 @@ class PartyTest : FabricClientGameTest {
             "§bArea: §7Crystal Hollows",
             " Server: §8m12AB",
         )
-        fake.sidebar("§701/02/26 §8m12AB", " §7⏣ §bJungle Temple", "Purse: §61,204,551")
+        fake.sidebar("§701/02/26 §8m12AB", " §7⏣ §bJungle Temple", PURSE)
         fake.chat("§8[§b201§8] §b[MVP§c+§b] Digger§f: hello Neighbour, are you in m12AB?")
         context.waitTicks(5)
         context.input.holdKey(InputConstants.KEY_TAB)

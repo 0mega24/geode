@@ -3,6 +3,7 @@ package dev.omega24.geode.module.wheel
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Boards
@@ -32,7 +33,7 @@ class Main : Module() {
     override fun Scope.start() {
         val wheel = Wheel()
         val key by setting("key", "Wheel key", "key.keyboard.g", Kind.Key)
-        val entries by setting("entries", "Entries", ENTRIES, Kind.Text)
+        val entries by setting("entries", "Entries", ENTRIES, Rows("Add an entry", isPair = true, most = Wheel.MOST))
         setting("radius", "Size", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
         setting("reach", "Mouse distance", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
             .also { wheel.reach = it.value }

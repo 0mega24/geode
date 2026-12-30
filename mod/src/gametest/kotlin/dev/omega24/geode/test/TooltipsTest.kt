@@ -93,7 +93,7 @@ class TooltipsTest : FabricClientGameTest {
         }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             val drill = context.computeOnClient<ItemStack, RuntimeException> { drill(it) }
             fake.give(0, drill)
             context.waitTicks(5)

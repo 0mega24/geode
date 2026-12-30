@@ -32,7 +32,7 @@ class SafetyTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             locks(context, world, fake)
-            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE)
             sending(context)
             wheel(context)
             coop(context)

@@ -181,6 +181,8 @@ class Kit : Ports {
                 "menu" -> menuAgain(game)
             }
             if (hasRei) Rei.reload()
+            // Nothing else shows that you look at new code.
+            if (game.player != null) Chats.tell("§7New code: Geode §f${Stats.version}")
         }
     }
 

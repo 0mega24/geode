@@ -23,7 +23,7 @@ class MenuTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             fake.give(0, SWORD)
             fake.select(0)
             context.waitTicks(5)

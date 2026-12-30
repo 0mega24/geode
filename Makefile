@@ -58,10 +58,9 @@ install: build ## Put the jar in the Geode instance; a running game keeps the ol
 	# Code from "make live" would win over the new jar.
 	rm -f "$(INSTANCE)/geode/live/kit.jar" "$(INSTANCE)/geode/modules/"live-*.jar "$(INSTANCE)/geode/values/"*.json
 
-TRY ?=
-live: ## Put the code into the open game without a restart; TRY="what to look at" asks you there
+live: ## Put the code into the open game without a restart
 	$(GRADLE) kitJar
-	scripts/live "$(INSTANCE)" "$(TRY)"
+	scripts/live "$(INSTANCE)"
 
 clean: ## Remove build output
 	$(GRADLE) clean

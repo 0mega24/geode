@@ -113,6 +113,18 @@ object Fits {
         bad += wrong.map { "$name: $it" }
     }
 
+    /** Where [words] stand on the open screen, in the pixels of the window; the last one when there are more. */
+    fun find(context: ClientGameTestContext, words: String): Pair<Double, Double> {
+        var at: ScreenRectangle? = null
+        val old = Texts.seen
+        Texts.seen = { text, state -> if (words(text) == words) at = state.bounds() ?: at }
+        context.waitTicks(2)
+        Texts.seen = old
+        val found = checkNotNull(at) { "nowhere on the screen: $words" }
+        val scale = context.computeOnClient<Int, RuntimeException> { it.window.guiScale }
+        return (found.left() + found.right()) / 2.0 * scale to (found.top() + found.bottom()) / 2.0 * scale
+    }
+
     private val bad = sortedSetOf<String>()
 
     /** Throws when a screen since the last call had a text in the wrong place. */

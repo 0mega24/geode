@@ -235,6 +235,8 @@ class Lines private constructor(
             "Gifts" to "Gifts - .+",
         ).map { (kind, titles) -> kind to Regex(titles) }
 
+        val NAMES = KINDS.map { (kind) -> kind }
+
         /** Null for menus that we do not know, or that have too much for a list. */
         fun of(screen: GeodeMenu): Lines? {
             val kind = KINDS.firstOrNull { (_, titles) -> titles.matches(screen.name) }?.first ?: return null

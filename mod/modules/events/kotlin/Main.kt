@@ -74,7 +74,6 @@ private class Card : HudPart("events", Zone.NOTES, 0) {
     private var shown = emptyList<Happening>()
     private var rows: Rows? = null
 
-    override val title get() = "Island events"
     override val hasCard get() = true
     override val width get() = (rows?.width ?: 0) + 2 * SIDE
     override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3

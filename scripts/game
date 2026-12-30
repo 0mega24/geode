@@ -26,7 +26,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 GAMES = Path(os.environ.get("GEODE_GAMES", Path.home() / ".cache/geode/games"))
-RECORDS = Path.home() / ".local/share/PrismLauncher/instances/Geode/minecraft/geode/recordings"
+PLAYED = Path.home() / ".local/share/PrismLauncher/instances/Geode/minecraft"
+RECORDS = PLAYED / "geode/recordings"
 # A speed test writes its process here (scripts/headless), and all games but the one it names are frozen.
 QUIET = GAMES / "quiet"
 CARDS = ("10de:2782", "10de:2d05")
@@ -43,6 +44,12 @@ START_S = 180
 DO_S = 300
 PLAYER = "org.prismlauncher"
 PLAYS = 75
+# A shared game reaches only itself. What Hypixel once sent makes the game ask for skins, and nothing of that may go out.
+ALONE = (
+    *("unshare", "--map-current-user", "--keep-caps", "--net", "sh", "-c"),
+    'ip link set lo up && exec setpriv --ambient-caps=-all --inh-caps=-all --bounding-set=-all "$@"',
+    "alone",
+)
 CODE = ("kitJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
 
@@ -237,6 +244,7 @@ def start(game, space, configs=None):
         f"-Dgeode.shared={game.folder}",
         f"-Dgeode.records={RECORDS}",
         f"-Dgeode.kit={game.folder / 'never.jar'}",
+        *(f"-Dgeode.pack={it}" for it in list(PLAYED.glob("downloads/*/*"))[:1]),
     ]
     java, *words = (base / "game-command").read_text().splitlines()
     main = words.index("-cp")
@@ -249,7 +257,7 @@ def start(game, space, configs=None):
         "MALLOC_ARENA_MAX": "2",
     }
     with (game.folder / "game.log").open("w") as log:
-        call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", java, *words]
+        call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", *ALONE, java, *words]
         first = subprocess.Popen(
             call, cwd=game.run, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
         )
@@ -470,13 +478,24 @@ def do(name, what):
         if "SpeedTest" in lines:
             QUIET.write_text(f"{os.getpid()} {name}")
         try:
-            answer = ask(game, lines)
+            answer = ask(game, lines, DO_S + played_s(lines))
         finally:
             if "SpeedTest" in lines:
                 QUIET.unlink(missing_ok=True)
     print(answer)
     if "FAILED" in answer:
         sys.exit(1)
+
+
+def played_s(lines):
+    """How long the recordings in these lines play."""
+    seconds = 0.0
+    for words in (it.split() for it in lines.splitlines() if it.startswith("play ")):
+        with zipfile.ZipFile(words[1]) as record:
+            whole = json.loads(record.read("metaData.json"))["duration"] / 1000
+        begin, to, speed = (*words[2:], *("0", whole, "1")[len(words) - 2 :])
+        seconds += (float(to) - float(begin)) / float(speed)
+    return seconds
 
 
 def give(name):

@@ -50,14 +50,15 @@ class Studio : FabricClientGameTest {
             }
         }
     }
+}
 
-    private fun looks(context: ClientGameTestContext, zip: Path) {
-        context.runOnClient<RuntimeException> { game ->
-            zip.copyTo(game.resourcePackDirectory.resolve("looks.zip"), overwrite = true)
-            game.resourcePackRepository.reload()
-            check(game.resourcePackRepository.addPack("file/looks.zip")) { "the pack is not taken" }
-        }
-        val done = context.computeOnClient<CompletableFuture<*>, RuntimeException> { it.reloadResourcePacks() }
-        while (!done.isDone) context.waitTick()
+/** Puts a resource pack over the others, and waits until the game has read it. */
+fun looks(context: ClientGameTestContext, zip: Path) {
+    context.runOnClient<RuntimeException> { game ->
+        zip.copyTo(game.resourcePackDirectory.resolve("looks.zip"), overwrite = true)
+        game.resourcePackRepository.reload()
+        check(game.resourcePackRepository.addPack("file/looks.zip")) { "the pack is not taken" }
     }
+    val done = context.computeOnClient<CompletableFuture<*>, RuntimeException> { it.reloadResourcePacks() }
+    while (!done.isDone) context.waitTick()
 }

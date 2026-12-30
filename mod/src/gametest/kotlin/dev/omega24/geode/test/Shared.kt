@@ -6,8 +6,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.network.chat.Component
 import java.net.URLClassLoader
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
@@ -35,11 +38,33 @@ class Shared : FabricClientGameTest {
         plainWindow()
         while (true) {
             while (tasks.firstOrNull()?.word in AT_TITLE) answer(::atTitle)
-            context.worldBuilder().create().use(::inWorld)
+            if (isConnected()) {
+                inWorld(null)
+                leave()
+                if (tasks.first().word != "play") plainLooks()
+            } else {
+                context.worldBuilder().create().use(::inWorld)
+            }
         }
     }
 
-    private fun inWorld(world: TestSingleplayerContext) {
+    /** After `play`: the game stands in the world of a recording. */
+    private fun isConnected() = context.computeOnClient<Boolean, RuntimeException> { it.level != null }
+
+    private fun leave() = context.runOnClient<RuntimeException> { game ->
+        game.level?.disconnect(Component.empty())
+        game.disconnect(TitleScreen(), false)
+    }
+
+    /** Without the pack that a recording may have brought. */
+    private fun plainLooks() {
+        val done = context.computeOnClient<CompletableFuture<*>?, RuntimeException> { game ->
+            if (game.resourcePackRepository.removePack("file/looks.zip")) game.reloadResourcePacks() else null
+        }
+        while (done?.isDone == false) context.waitTick()
+    }
+
+    private fun inWorld(world: TestSingleplayerContext?) {
         var hands = tests.hands(context, world)
         while (true) {
             while (tasks.isEmpty()) next()
@@ -87,7 +112,11 @@ class Shared : FabricClientGameTest {
         return "FAILED $error"
     }
 
-    private fun atTitle(task: String): String {
+    private fun atTitle(task: String): Any {
+        if (task.word == "play") {
+            if (isConnected()) leave()
+            return tests.raw(context)(task)
+        }
         clean()
         if (task.word == "clean") return "ok"
         val name = task.substringAfter(' ')
@@ -150,7 +179,12 @@ class Shared : FabricClientGameTest {
             loadClass("$TESTS.$name").getDeclaredConstructor().newInstance() as FabricClientGameTest
 
         @Suppress("UNCHECKED_CAST")
-        fun hands(context: ClientGameTestContext, world: TestSingleplayerContext) =
+        fun raw(context: ClientGameTestContext) = loadClass("$TESTS.Raw")
+            .getConstructor(ClientGameTestContext::class.java)
+            .newInstance(context) as (String) -> Any
+
+        @Suppress("UNCHECKED_CAST")
+        fun hands(context: ClientGameTestContext, world: TestSingleplayerContext?) =
             loadClass("$TESTS.Hands")
                 .getConstructor(ClientGameTestContext::class.java, TestSingleplayerContext::class.java)
                 .newInstance(context, world) as (String) -> Any
@@ -161,7 +195,7 @@ class Shared : FabricClientGameTest {
         const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056
-        val AT_TITLE = listOf("clean", "test")
+        val AT_TITLE = listOf("clean", "test", "play")
         val String.word get() = substringBefore(' ')
     }
 }

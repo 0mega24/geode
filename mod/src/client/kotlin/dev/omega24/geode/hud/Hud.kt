@@ -478,6 +478,7 @@ object Hud {
 
     private fun draw(graphics: GuiGraphicsExtractor) {
         Incoming.hud.send(graphics)
+        ChatBox.wrap()
         val now = System.nanoTime()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
@@ -612,7 +613,6 @@ object Hud {
     private fun chat(screenBottom: Int) {
         isChatTight = false
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
-        ChatBox.wrap()
         val right = ChatBox.right
         if (placed.none { entry -> taken[entry.part].let { it != null && it.left() < right } }) return
         val bottom = screenBottom - lowBottom

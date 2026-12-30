@@ -405,7 +405,10 @@ class Kit : Ports {
     override fun letters(manager: ResourceManager, file: Identifier, plain: NativeImage) =
         Letters.picture(manager, file, plain)
 
-    override fun newLetters() = Texts.forget()
+    override fun newLetters() {
+        Texts.forget()
+        ChatBox.newLetters()
+    }
 
     override fun isFlat() = Layers.isFlat
 

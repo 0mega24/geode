@@ -94,6 +94,7 @@ public interface Ports {
     default boolean holds(@Nullable Screen screen) { return false; }
     default void opens(Runnable open) { open.run(); }
     default boolean delaysClose() { return false; }
+    default boolean wasClosed() { return false; }
     default int guiScale(@Nullable Screen screen, int normal) { return normal; }
 
     default float motion(Slot slot) { return -1; }

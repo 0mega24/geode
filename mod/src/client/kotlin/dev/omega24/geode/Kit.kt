@@ -318,6 +318,8 @@ class Kit : Ports {
 
     override fun delaysClose() = Opening.delaysClose()
 
+    override fun wasClosed() = Opening.wasClosed()
+
     override fun listDraws(
         graphics: GuiGraphicsExtractor,
         part: Ports.ListPart,

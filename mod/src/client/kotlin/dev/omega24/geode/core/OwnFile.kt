@@ -15,11 +15,13 @@ import kotlin.io.path.writeText
 
 /**
  * A file with what the player wrote or collected. It is written beside and moved, so it is whole at all times. One
- * that cannot be read is moved aside with its date and never written over. It has no lock: one thread at a time.
+ * that cannot be read is moved aside with its date and never written over; the player hears where it is, and of the
+ * [loss], which is what does not work without it. It has no lock: one thread at a time.
  */
-class OwnFile(private val path: Path) {
+class OwnFile(private val path: Path, loss: String = "") {
     private var isBroken = false
     private var isKnown = false
+    private val end = if (loss.isEmpty()) "" else "§7. §c$loss"
 
     /** What [parse] makes of the text. Null when there is no file, or none that can be read; the player hears of it. */
     fun <T : Any> read(parse: (String) -> T): T? {
@@ -53,7 +55,7 @@ class OwnFile(private val path: Path) {
         moveAside()
     } catch (e: IOException) {
         log.error("{} could not be moved aside", path, e)
-        news += "§c${path.name} cannot be read, and not be moved either. §7It is still there: §f$path"
+        news += "§c${path.name} cannot be read, and not be moved either. §7It is still there: §f$path$end"
     }
 
     private fun moveAside() {
@@ -64,7 +66,7 @@ class OwnFile(private val path: Path) {
         path.moveTo(to)
         isBroken = false
         log.warn("{} is kept as {}", path, to)
-        news += "§c${path.name} was broken. §7It is kept as §f${to.toList().takeLast(3).joinToString("/")}"
+        news += "§c${path.name} was broken. §7It is kept as §f${to.toList().takeLast(3).joinToString("/")}$end"
     }
 
     companion object {

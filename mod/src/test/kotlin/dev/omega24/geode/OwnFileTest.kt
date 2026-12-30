@@ -131,4 +131,13 @@ class OwnFileTest {
         val kept = folder.listDirectoryEntries("*-broken-*").map { it.readText() }
         assertEquals(setOf("{ one", "{ two"), kept.toSet())
     }
+
+    @Test
+    fun `the line also says what no longer works`() {
+        val file = folder.resolve("kept.json")
+        file.writeText("{ oops")
+        OwnFile(file, "Nothing is locked now").read { it.toInt() }
+        val line = OwnFile.news().single()
+        assertTrue("-broken-" in line && "Nothing is locked now" in line, line)
+    }
 }

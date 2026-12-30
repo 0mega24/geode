@@ -58,6 +58,23 @@ object Boards {
     var place = Place()
         private set
 
+    private val SKYBLOCK by Values.pattern("sidebar.title")
+
+    /** When this world came, in milliseconds. */
+    private var since = System.currentTimeMillis()
+
+    /**
+     * For what must not be lost: also true from the start of a world until its sidebar shows that this is not SkyBlock.
+     * A server that shows no sidebar at all counts as another one after a while.
+     */
+    val mayBeSkyBlock
+        get() = place.inSkyBlock || when (val title = sidebar.firstOrNull()) {
+            null -> System.currentTimeMillis() - since < SILENT
+            else -> SKYBLOCK.containsMatchIn(title.plain)
+        }
+
+    private const val SILENT = 20_000L
+
     private var sidebarDirty = false
     private var tabDirty = false
 
@@ -81,6 +98,7 @@ object Boards {
                 }
             }
             Incoming.world.listen {
+                since = System.currentTimeMillis()
                 sidebarDirty = true
                 tabDirty = true
             }

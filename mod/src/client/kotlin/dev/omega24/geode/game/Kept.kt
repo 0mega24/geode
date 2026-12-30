@@ -22,10 +22,10 @@ object Kept {
     const val STAR = "kept"
     const val LOCKED = "locked"
 
-    private val file = OwnFile(dataDir.resolve("kept.json"))
-    private val data by lazy {
-        file.read { Gson().fromJson(it, Data::class.java) ?: Data() } ?: Data()
-    }
+    private val file = OwnFile(dataDir.resolve("kept.json"), "No item and no slot is locked now")
+
+    // Read at once and not when the first item is asked for, so you hear of a broken file before you drop something.
+    private val data = file.read { Gson().fromJson(it, Data::class.java) ?: Data() } ?: Data()
     private var isUsed = false
 
     /** Before the held item is dropped. Whoever sets [Drop.isStopped] keeps it. */
@@ -90,7 +90,7 @@ object Kept {
     }
 
     fun drop(stack: ItemStack, slot: Int): Boolean {
-        if (!Boards.place.inSkyBlock) return false
+        if (!Boards.mayBeSkyBlock) return false
         return try {
             Drop(stack, slot).also(dropping::send).isStopped
         } catch (e: RuntimeException) {

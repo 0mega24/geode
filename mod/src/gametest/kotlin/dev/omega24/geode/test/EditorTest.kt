@@ -405,6 +405,10 @@ class EditorTest : FabricClientGameTest {
 
     /** Each of [names] is where its own text says, so none had to go out of the way. */
     private fun stands(names: List<String>) {
+        // Some have their text only some ticks after a start.
+        waitFor(context, { "no room for ${names.filter { part(it) !in Hud.taken }}" }) {
+            names.all { part(it) in Hud.taken }
+        }
         apart("every part")
         context.on {
             val area = Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)

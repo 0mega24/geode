@@ -17,6 +17,8 @@ class ChatTest : FabricClientGameTest {
         this.context = context
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
+            // The events of SkyBlock go by the real clock, and one that is near is a line in the chat.
+            context.command("timers off")
             // As the user plays: large text and a long card, which is where the chat went over the card.
             context.window(2576, 1415, 4)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
@@ -35,6 +37,7 @@ class ChatTest : FabricClientGameTest {
             sources()
             boxes()
             chests()
+            context.command("timers on")
         }
     }
 

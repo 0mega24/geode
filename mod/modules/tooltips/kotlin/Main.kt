@@ -70,8 +70,8 @@ class Main : Module() {
             val isButton = tip.stack.hidden
                 ?.getStringOr("id", "")
                 .isNullOrEmpty()
-            val isOurs =
-                (!isButton || (options.hasButtons && hasName(tip))) && (last?.from == tip.lines || isShort(tip))
+            val isWanted = !isButton || (options.hasButtons && hasName(tip))
+            val isOurs = isWanted && (last?.from == tip.lines || isShort(tip))
             val now = when {
                 !isOurs -> null
                 last?.let { isSame(it.stack, tip.stack) } == true -> last
@@ -80,11 +80,8 @@ class Main : Module() {
             }
             last = now
             if (now == null) return@listen
-            now
-                .lay(
-                    tip.lines,
-                    sight(!isButton && Keys.isDown(options.wholeKey), !isButton && Keys.isDown(options.adviceKey)),
-                )
+            val (hasAlt, hasShift) = listOf(options.wholeKey, options.adviceKey).map { !isButton && Keys.isDown(it) }
+            now.lay(tip.lines, sight(hasAlt, hasShift))
             tip.lines.clear()
             tip.lines += now.shown
         }

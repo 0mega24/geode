@@ -40,6 +40,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WorldLookTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.StorageTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.OpeningTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.FontTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.LiveTest" }
     ]

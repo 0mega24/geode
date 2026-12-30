@@ -86,6 +86,8 @@ class StorageTest : FabricClientGameTest {
             check(context.on { Menus.keptCursor() } == null) { "the next page did not take the cursor over" }
             context.setScreen { null }
 
+            swap(context, fake, sent)
+
             otherProfile(context, fake)
 
             context.runOnClient<RuntimeException> { Chats.tell(Commands.run("find 3*160+1.2k")) }
@@ -127,6 +129,36 @@ class StorageTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Modules.set("storage", true) }
             Fits.checkScreens()
         }
+    }
+
+    /** From page to page as Hypixel does it: the old one closes, and the next one is empty at first. */
+    private fun swap(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList<String>) {
+        fun go(words: String, title: String, items: Map<Int, ItemStack>) {
+            val place = context.find(words)
+            sent.clear()
+            context.press(words)
+            waitFor(context) { sent.isNotEmpty() }
+            Frames(context).use { frames ->
+                val start = System.currentTimeMillis()
+                fake.lateMenu(title, items, 3) {
+                    if (System.getProperty("geode.film") != null) {
+                        context.takeScreenshot("film-swap-%05d".format(System.currentTimeMillis() - start))
+                    }
+                }
+                frames.check("$words after ${sent.last()}")
+            }
+            check(sent.size == 1) { "one click sent $sent" }
+            check(context.on { Menus.title } == title) { "it shows ${context.on { Menus.title }}, not $title" }
+            check(context.find(words) == place) { "$words went from $place to ${context.find(words)}" }
+        }
+        fake.menu("Ender Chest (1/9)", page(1))
+        context.waitTicks(3)
+        context.press(ENDERS)
+        go(ENDER_2, "Ender Chest (2/9)", page(2))
+        go(ENDER_1, "Ender Chest (1/9)", page(1))
+        context.press(PACKS)
+        go(PACK_1, "Jumbo Backpack (Slot #1)", page(10))
+        context.setScreen { null }
     }
 
     /** The same page as Hypixel shows it: all slots have a place again. */

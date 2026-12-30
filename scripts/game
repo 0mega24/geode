@@ -41,6 +41,7 @@ IDLE_S = 60
 LOST_S = 600
 START_S = 180
 DO_S = 300
+PLAYER = "org.prismlauncher"
 PLAYS = 75
 CODE = ("kitJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
@@ -65,7 +66,8 @@ def processes():
 
 
 def plays(all_processes):
-    return any("org.prismlauncher" in words.lower() for *_, words in all_processes)
+    """Only the Java of the launcher counts, not a shell or a search that has its name in a line."""
+    return any(PLAYER in words and Path(words.split()[0]).name == "java" for *_, words in all_processes)
 
 
 def free_mb():
@@ -421,7 +423,8 @@ def load(name, space="."):
             game.set(space=str(space), version=version_of(space))
         else:
             print("engine, mixins, pictures or other mods changed: the game starts again")
-            said = restart(game, space)
+            restart(game, space)
+            said = "started"
     print(f"{said}; build {built - began:.1f} s, all {time.monotonic() - began:.1f} s")
     if "FAILED" in said:
         log = (game.folder / "game.log").read_text(errors="replace").splitlines()
@@ -431,9 +434,8 @@ def load(name, space="."):
 def restart(game, space, configs=None):
     end(game)
     start(game, space, configs)
-    said = wait_done(game, START_S).strip()
+    wait_done(game, START_S)
     game.set(used=time.time())
-    return said
 
 
 def place_of(file):

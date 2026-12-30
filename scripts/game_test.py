@@ -107,6 +107,7 @@ class PlaysTest(unittest.TestCase):
     def test_only_a_game_of_the_launcher_counts(self):
         rows = [
             ("its game", "java -cp x org.prismlauncher.EntryPoint", True),
+            ("a shell that only names it", "bash -c grep org.prismlauncher", False),
             ("the launcher alone", "/nix/store/x/bin/prismlauncher", False),
             ("a test game", "java net.fabricmc.loader.impl.launch.knot.KnotClient", False),
         ]

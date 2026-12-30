@@ -85,7 +85,11 @@ object Session {
         with(scope) {
             Gains.changed.listen {
                 // What a compactor or you take out of the sacks comes back as something else, or in the inventory.
-                if (it.count > 0 || it.source == Gain.Source.SACKS) add(items, it.name, it.count.toDouble())
+                if (it.count > 0 || it.isTurned ||
+                    it.source == Gain.Source.SACKS
+                ) {
+                    add(items, it.name, it.count.toDouble())
+                }
             }
             Stats.sidebarRead.listen { lines ->
                 lines.firstOrNull { it.kind == SidebarLine.Kind.PURSE }?.let { rise(coins, "Coins", it.value) }

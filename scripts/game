@@ -43,6 +43,12 @@ START_S = 180
 DO_S = 300
 PLAYER = "org.prismlauncher"
 PLAYS = 75
+# A shared game reaches only itself. What Hypixel once sent makes the game ask for skins, and nothing of that may go out.
+ALONE = (
+    *("unshare", "--map-current-user", "--keep-caps", "--net", "sh", "-c"),
+    'ip link set lo up && exec setpriv --ambient-caps=-all --inh-caps=-all --bounding-set=-all "$@"',
+    "alone",
+)
 CODE = ("kitJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
 
@@ -249,7 +255,7 @@ def start(game, space, configs=None):
         "MALLOC_ARENA_MAX": "2",
     }
     with (game.folder / "game.log").open("w") as log:
-        call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", java, *words]
+        call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", *ALONE, java, *words]
         first = subprocess.Popen(
             call, cwd=game.run, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
         )

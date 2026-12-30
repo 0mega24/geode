@@ -28,6 +28,9 @@ unset WAYLAND_DISPLAY
 # Without it some programs look for the first Wayland socket, which is the desktop of the person at the PC.
 export XDG_SESSION_TYPE=x11 QT_QPA_PLATFORM=xcb SDL_VIDEO_DRIVER=x11 GDK_BACKEND=x11
 export ALSOFT_DRIVERS=null
+# The sound thread must not get realtime priority: after a freeze (scripts/game) it catches up on all the missed sound at
+# once, and the system kills a program whose realtime thread works for 200 ms without a rest.
+export ALSOFT_CONF="${BASH_SOURCE[0]%/*}/alsoft.conf"
 # gamescope always ends with 0, so the command leaves its own status here.
 status=$(mktemp)
 trap 'rm -f "$status" "${quiet:-}"' EXIT

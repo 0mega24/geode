@@ -17,8 +17,9 @@ import kotlin.io.path.useLines
  * the one two before the last. Menus, sidebar and tab list come from the recordings in `-Dgeode.records=<folder>`, which
  * are read anew each time; `bar` and `chat` take the text itself. `widths` is for who lays out sketches.
  */
-class Hands(private val context: ClientGameTestContext, private val world: TestSingleplayerContext) : (String) -> Any {
-    private val fake = FakeSkyBlock(context, world)
+class Hands(private val context: ClientGameTestContext, private val ownWorld: TestSingleplayerContext?) : (String) -> Any {
+    private val world get() = checkNotNull(ownWorld) { "not while a recording plays; `clean` first" }
+    private val fake by lazy { FakeSkyBlock(context, world) }
 
     /** All recordings at once, for sketches. They need more memory than a shared game has. */
     private val replay by lazy {
@@ -78,7 +79,7 @@ class Hands(private val context: ClientGameTestContext, private val world: TestS
             }
 
             "close" -> {
-                fake.closeMenu()
+                if (ownWorld != null) fake.closeMenu()
                 context.setScreen { null }
             }
 

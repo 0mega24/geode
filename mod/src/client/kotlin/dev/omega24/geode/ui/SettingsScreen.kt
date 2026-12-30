@@ -66,8 +66,10 @@ class SettingsScreen :
         search.setResponder { listScroll.at = 0 }
         addRenderableWidget(search)
         addRenderableWidget(options.field)
-        setInitialFocus(search)
     }
+
+    /** The game would go on to the next field when the window changes while you write. */
+    override fun setInitialFocus() = setInitialFocus(if (options.isWriting) options.field else search)
 
     override fun Canvas.draw() {
         at(left.toFloat(), EDGE.toFloat()) { tile(panelWidth, bottom - EDGE, Theme.panel) }
@@ -177,7 +179,8 @@ class SettingsScreen :
     private fun Canvas.details(info: Modules.Info, settings: List<Setting<*>>) {
         val width = optionWidth
         if (options.isMoving) follow()
-        var y = TOP + 3 - optionScroll.at
+        val before = optionScroll.at
+        var y = TOP + 3 - before
         val open = info.module.screen?.takeIf { info.isOn && info.error == null }
         text(font.short(info.module.title, width - if (open == null) 0 else 48), optionX, y, Theme.title)
         if (open != null) {
@@ -192,8 +195,9 @@ class SettingsScreen :
         if (!info.isOn) text("Switch it on for its settings", optionX, y, Theme.dark)
         y = picture(info.module.id, y) + 4
         options.draw(this, info.module.id, settings, optionX, y, width)
+        optionScroll.at += options.way(TOP, bottom - 4)
         y += options.height(settings, width)
-        long = y + optionScroll.at - TOP
+        long = y + before - TOP
         optionScroll.fit(long, bottom - 4 - TOP)
     }
 

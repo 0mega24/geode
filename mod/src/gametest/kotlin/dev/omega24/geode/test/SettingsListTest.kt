@@ -79,9 +79,19 @@ class SettingsListTest : FabricClientGameTest {
         click("zealot")
         type(" old, one")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
+        // The window ends in the middle of the row: the page goes there, or it would take no letters.
+        val (_, middle) = Fits.find(context, "Add a mob")
+        context.input.resizeWindow(1920, middle.toInt() + 3 * BELOW)
+        context.waitTicks(3)
         click("Add a mob")
-        type("lurker red")
+        // Another size of the window builds the screen again, and you still write in the same cell.
+        context.input.typeChars("lur")
+        context.input.resizeWindow(1900, middle.toInt() + 3 * BELOW)
+        context.waitTicks(3)
+        type("ker red")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink, lurker red")
+        context.input.resizeWindow(1920, 1056)
+        context.waitTicks(3)
         // A click beside the cell keeps what you wrote, Escape does not, and neither closes the screen.
         click("lurker")
         context.input.typeChars("s")
@@ -135,6 +145,9 @@ class SettingsListTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** What the window has below the settings, with a bit of the row, at GUI scale 3. */
+        const val BELOW = 29
+
         /** What a player can have written, also what no reader takes. */
         val LISTS = listOf(
             "highlights names zealot aqua, ghost #FF88CC, Automaton, lurker rainbow, bruiser red, " +

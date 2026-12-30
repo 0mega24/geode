@@ -32,6 +32,20 @@ class OptionList(private val clicks: Clickable) {
 
     private var edit: Edit? = null
 
+    /** Whether a cell is open; then [field] has the keyboard. */
+    val isWriting get() = edit != null
+
+    /** Whether the cell was just opened. It takes no letters where the page cuts it off, so the page has to go there. */
+    private var isOpened = false
+
+    /** How far the page has to go down for the cell that you just opened, when [top] to [bottom] of it is seen. */
+    fun way(top: Int, bottom: Int): Int {
+        if (!isOpened) return 0
+        isOpened = false
+        val y = field.y - 2
+        return maxOf(y + ROW - bottom, 0) + minOf(y - top, 0)
+    }
+
     /** The list that you want to have back as it came; what you wrote goes, so it asks once more. */
     private var asks: Setting<*>? = null
 
@@ -450,6 +464,7 @@ class OptionList(private val clicks: Clickable) {
         held = null
         waitsFor = null
         edit = cell
+        isOpened = true
         field.isVisible = true
         field.value = text
         field.moveCursorToEnd(false)

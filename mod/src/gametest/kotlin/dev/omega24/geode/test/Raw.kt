@@ -39,6 +39,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -78,7 +79,7 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
             while (server.isPlaying) {
                 if (server.isInGame) {
                     context.runOnClient<RuntimeException> { game ->
-                        server.takeTick(game.packetProcessor()::processQueuedPackets)
+                        server.takeTick(game)
                     }
                 }
                 context.waitTick()
@@ -196,6 +197,8 @@ class RawServer(file: Path, private val from: Int, private val to: Int) {
                 if (!hasStarted) {
                     if (isInGame) catchUp()
                     self.start()
+                    // Geode reads the side bar and the tab list before the first message comes.
+                    repeat(SETTLE) { nextTick() }
                     clock = from.toDouble()
                     readyMs = (System.nanoTime() - began) / 1_000_000
                     hasStarted = true
@@ -209,19 +212,24 @@ class RawServer(file: Path, private val from: Int, private val to: Int) {
         catchUp()
     }
 
-    /** Lets the game make one tick when it has used all that was sent. */
+    /** Lets the game make one tick when it has used all that was sent. While it changes the server it makes its own. */
     private fun nextTick() {
+        clock += TICK
+        if (!isInGame) return
         catchUp()
         sentTicks.release()
         check(usedTicks.tryAcquire(ANSWER_S, TimeUnit.SECONDS)) { "the game makes no ticks" }
-        clock += TICK
     }
 
-    /** For the thread of the game: uses what comes with [use] until it has all of this tick. */
-    fun takeTick(use: () -> Unit) {
-        while (isPlaying && !sentTicks.tryAcquire(1, TimeUnit.MICROSECONDS)) use()
-        use()
-        usedTicks.release()
+    /** For the thread of the game: uses what comes until it has all of this tick, and then moves the player. */
+    fun takeTick(game: Minecraft) {
+        while (isPlaying && isInGame) {
+            val hasAll = sentTicks.tryAcquire(1, TimeUnit.MICROSECONDS)
+            game.packetProcessor().processQueuedPackets()
+            if (!hasAll) continue
+            self.act(game)
+            return usedTicks.release()
+        }
     }
 
     /** The number of the packet that opened the world of second [from]; the worlds before it are gone. */
@@ -347,6 +355,7 @@ class RawServer(file: Path, private val from: Int, private val to: Int) {
         const val MOST_UNREAD = 8_000_000
         const val ANSWER_S = 60L
         const val TICK = 50
+        const val SETTLE = 20
         const val OWN_PING = 0x6E0DE
 
         /** With these the game changes its table too, and it reads nothing more before it has said so. */
@@ -420,10 +429,16 @@ private class Self {
     /** Until the world stands there is no player to move, so only the last of each kind waits; null after that. */
     private var waiting: MutableMap<String, (Minecraft) -> Unit>? = HashMap()
 
+    /** What the player did in this tick. */
+    private val acts = ConcurrentLinkedQueue<(Minecraft) -> Unit>()
+
     fun start() {
-        val last = waiting ?: return
+        acts += waiting.orEmpty().values
         waiting = null
-        last.forEach { (kind, act) -> onClient(kind, act) }
+    }
+
+    fun act(game: Minecraft) {
+        while (true) (acts.poll() ?: return)(game)
     }
 
     /** False when the packet is about somebody else. */
@@ -495,9 +510,8 @@ private class Self {
     private fun Minecraft.read(packet: ByteBuf) = RegistryFriendlyByteBuf(packet, connection!!.registryAccess())
 
     private fun onClient(kind: String, act: (Minecraft) -> Unit) {
-        val game = Minecraft.getInstance()
         val before = waiting
-        if (before == null) game.execute { act(game) } else before[kind] = act
+        if (before == null) acts += act else before[kind] = act
     }
 
     private companion object {

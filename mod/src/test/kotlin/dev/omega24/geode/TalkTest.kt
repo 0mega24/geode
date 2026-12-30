@@ -11,98 +11,99 @@ import dev.omega24.geode.module.rules.Action
 import dev.omega24.geode.module.rules.Rule
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class TalkTest {
-    @Test
-    fun `people are told apart from hypixel`() {
-        val lines = mapOf(
-            "[201] [MVP+] Stranger: hello: you" to Channel.ALL,
-            "[201] ♫ [VIP] Stranger ♲: hello: you" to Channel.ALL,
-            "Party > [MVP++] Stranger: hello: you" to Channel.PARTY,
-            "Party > Stranger: hello: you" to Channel.PARTY,
-            "Guild > [VIP+] Stranger [Lead]: hello: you" to Channel.GUILD,
-            "Co-op > Stranger: hello: you" to Channel.COOP,
-            "From [MVP+] Stranger: hello: you" to Channel.PRIVATE,
-        )
-        for ((line, channel) in lines) {
-            val talk = Talk.read(line) ?: error("not read: $line")
-            assertEquals(listOf(channel, "Stranger", "hello: you"), listOf(talk.channel, talk.name, talk.text), line)
-        }
-        for (line in listOf("Purse: 12", "[NPC] Jacob: hello", "[Sacks] +3 items: x", "Event: Raffle")) {
-            assertNull(Talk.read(line), line)
-        }
+    @TestFactory
+    fun `people are told apart from hypixel`() = table(
+        "[201] [MVP+] Stranger: hello: you" gives Channel.ALL,
+        "[201] ♫ [VIP] Stranger ♲: hello: you" gives Channel.ALL,
+        "Party > [MVP++] Stranger: hello: you" gives Channel.PARTY,
+        "Party > Stranger: hello: you" gives Channel.PARTY,
+        "Guild > [VIP+] Stranger [Lead]: hello: you" gives Channel.GUILD,
+        "Co-op > Stranger: hello: you" gives Channel.COOP,
+        "From [MVP+] Stranger: hello: you" gives Channel.PRIVATE,
+        "Purse: 12" gives null,
+        "[NPC] Jacob: hello" gives null,
+        "[Sacks] +3 items: x" gives null,
+        "Event: Raffle" gives null,
+    ) { line ->
+        val talk = Talk.read(line)
+        if (talk != null) assertEquals("Stranger" to "hello: you", talk.name to talk.text)
+        talk?.channel
     }
 
-    @Test
-    fun `parts of a name go and its colour stays`() {
-        val line = "§9Party §8> §8[§b201§8] §b[MVP§c+§b] Stranger§f: [VIP] is what I say"
-
-        fun shown(ranks: String, levels: Boolean, channels: String) =
-            Component.literal(line).without(Names.extra(line, ranks, levels, channels)).string
-        assertEquals(line, shown("full", true, "full"))
-        assertEquals("§9Party §8> §8[§b201§8] §bStranger§f: [VIP] is what I say", shown("colour", true, "full"))
-        assertEquals("§9P §8> §8§bStranger§f: [VIP] is what I say", shown("colour", false, "short"))
+    /** What to do with ranks, levels and channels. */
+    @TestFactory
+    fun `parts of a name go and its colour stays`() = table(
+        Triple("full", true, "full") gives LINE,
+        Triple("colour", true, "full") gives "§9Party §8> §8[§b201§8] §bStranger§f: [VIP] is what I say",
+        Triple("colour", false, "short") gives "§9P §8> §8§bStranger§f: [VIP] is what I say",
+    ) { (ranks, levels, channels) ->
+        Component.literal(LINE).without(Names.extra(LINE, ranks, levels, channels)).string
     }
 
-    @Test
-    fun `coordinates in the shapes that mods write`() {
-        val there = BlockPos(-12, 70, 345)
-        for (text in listOf(
-            "x: -12, y: 70, z: 345",
-            "x: -12, y: 70, z: 345 | Mines of Divan",
-            "x:-12 y:70 z:345",
-            "-12 70 345",
-        )) {
-            assertEquals(there, Coordinates.read(text), text)
-        }
-        assertEquals(there, Coordinates.read(Coordinates.write(there)))
-        for (text in listOf("I have 3 4 5 of them", "x: 1, y: 999, z: 3", "10 20")) {
-            assertNull(
-                Coordinates.read(text),
-                text,
-            )
-        }
-    }
+    @TestFactory
+    fun `coordinates in the shapes that mods write`() = table(
+        "x: -12, y: 70, z: 345" gives THERE,
+        "x: -12, y: 70, z: 345 | Mines of Divan" gives THERE,
+        "x:-12 y:70 z:345" gives THERE,
+        "-12 70 345" gives THERE,
+        Coordinates.write(THERE) gives THERE,
+        "I have 3 4 5 of them" gives null,
+        "x: 1, y: 999, z: 3" gives null,
+        "10 20" gives null,
+        rule = Coordinates::read,
+    )
+
+    @TestFactory
+    fun `a ping keeps its word`() = table(
+        "x: 1, y: 70, z: -3 look here" gives "look here",
+        "x: 1, y: 70, z: -3 | Mines of Divan" gives "Mines of Divan",
+        "x: 1, y: 70, z: -3" gives null,
+        rule = Coordinates::note,
+    )
+
+    @TestFactory
+    fun `party words become commands and nothing else does`() = table(
+        "!warp" gives "p warp",
+        "!ptme" gives "p transfer Stranger",
+        "!inv Someone" gives "p invite Someone",
+        "!inv a;b" gives null,
+        "warp" gives null,
+        "!op Stranger" gives null,
+    ) { Asked.read(Talk(Channel.PARTY, "Stranger", it))?.command }
 
     @Test
-    fun `party words become commands and nothing else does`() {
-        fun asked(text: String) = Asked.read(Talk(Channel.PARTY, "Stranger", text))?.command
-        assertEquals("p warp", asked("!warp"))
-        assertEquals("p transfer Stranger", asked("!ptme"))
-        assertEquals("p invite Someone", asked("!inv Someone"))
-        assertNull(asked("!inv a;b"))
-        assertNull(asked("warp"))
-        assertNull(asked("!op Stranger"))
+    fun `a rule is read as you type it`() {
+        val rule = Rule.parse(ALERT)!!
+        assertEquals(Action.ALERT to "The Park", rule.action to rule.where)
     }
 
-    @Test
-    fun `rules as you type them`() {
-        val alert = Rule.parse("""/^(\w+) is ready/ > alert &a$1 now! in "The Park"""") ?: error("not read")
-        assertEquals(listOf(Action.ALERT, "The Park"), listOf(alert.action, alert.where))
-        assertEquals("§aForge now!", alert.read("Forge is ready", "The Park", ""))
-        assertNull(alert.read("Forge is ready", "Hub", "Village"))
-        assertEquals("", Rule.parse("slain BY > hide")?.read("You were slain by a Goblin", "", ""))
-        assertNull(Rule.parse("something > explode"))
-        assertNull(Rule.parse("something > text"))
-    }
+    @TestFactory
+    fun `a rule holds for its lines in its place`() = table(
+        Triple(ALERT, "Forge is ready", "The Park") gives "§aForge now!",
+        Triple(ALERT, "Forge is ready", "Hub") gives null,
+        Triple("slain BY > hide", "You were slain by a Goblin", "") gives "",
+        Triple("something > explode", "something", "") gives null,
+        Triple("something > text", "something", "") gives null,
+    ) { (rule, line, island) -> Rule.parse(rule)?.read(line, island, "") }
 
-    @Test
-    fun `pictures come from known hosts only`() {
-        val hosts = "i.imgur.com, cdn.discordapp.com"
-        assertTrue(Main.isPicture("https://i.imgur.com/a.png", hosts))
-        assertTrue(Main.isPicture("https://cdn.discordapp.com/x/a.jpg?ex=1", hosts))
-        for (url in listOf(
-            "https://evil.example/a.png",
-            "https://i.imgur.com@evil.example/a.png",
-            "https://i.imgur.com:8080/a.png",
-            "https://i.imgur.com/a",
-        )) {
-            assertFalse(Main.isPicture(url, hosts), url)
-        }
+    @TestFactory
+    fun `pictures come from known hosts only`() = table(
+        "https://i.imgur.com/a.png" gives true,
+        "https://cdn.discordapp.com/x/a.jpg?ex=1" gives true,
+        "https://evil.example/a.png" gives false,
+        "https://i.imgur.com@evil.example/a.png" gives false,
+        "https://i.imgur.com:8080/a.png" gives false,
+        "https://i.imgur.com/a" gives false,
+    ) { Main.isPicture(it, "i.imgur.com, cdn.discordapp.com") }
+
+    private companion object {
+        const val LINE = "§9Party §8> §8[§b201§8] §b[MVP§c+§b] Stranger§f: [VIP] is what I say"
+        const val ALERT = """/^(\w+) is ready/ > alert &a$1 now! in "The Park""""
+        val THERE = BlockPos(-12, 70, 345)
     }
 }

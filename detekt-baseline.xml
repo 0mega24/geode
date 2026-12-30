@@ -25,16 +25,10 @@
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
     <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
-    <ID>LargeClass:StyleTest.kt$StyleTest : FabricClientGameTest</ID>
-    <ID>LongMethod:ChatTest.kt$ChatTest$override fun runTest(context: ClientGameTestContext)</ID>
-    <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int)</ID>
-    <ID>LongMethod:EditorTest.kt$EditorTest$private fun everyPart(context: ClientGameTestContext, fake: FakeSkyBlock)</ID>
     <ID>LongMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>LongMethod:StorageTest.kt$StorageTest$override fun runTest(context: ClientGameTestContext)</ID>
-    <ID>LongMethod:StyleTest.kt$StyleTest$private fun bag(context: ClientGameTestContext, fake: FakeSkyBlock)</ID>
     <ID>LongMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>LongMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
-    <ID>LongMethod:WorldLookTest.kt$WorldLookTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>NestedBlockDepth:Area.kt$Area.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): Area</ID>
     <ID>NestedBlockDepth:Area.kt$Area.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
     <ID>NestedBlockDepth:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>

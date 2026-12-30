@@ -10,163 +10,209 @@ import dev.omega24.geode.game.SidebarLine.Kind
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Commission
-import dev.omega24.geode.hud.Theme
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** What Hypixel writes on the action bar, in the sidebar and in the tab list. */
 class ReadersTest {
-    @Test
-    fun `reads the action bar`() {
-        assertEquals(
+    @TestFactory
+    fun `the action bar tells health, defense and mana`() = table(
+        "§c1,992/2,400❤     §a318§a❈ Defense     §b844/1,170✎ Mana" gives
             ActionBar(Amount(1992, 2400), 318, Amount(844, 1170)),
-            ActionBar.read("§c1,992/2,400❤     §a318§a❈ Defense     §b844/1,170✎ Mana"),
-        )
+        "§65,635/5,260\uE010     §a300\uE008     §b607/610\uE003     §4105/105\uE028     " gives
+            ActionBar(Amount(5635, 5260), 300, Amount(607, 610)),
+        rule = ActionBar::read,
+    )
+
+    @TestFactory
+    fun `the action bar tells more than that`() = table(
         // Absorption goes over the maximum, and the wand adds what it will heal.
-        assertEquals(1f, ActionBar.read("§62,900/2,400❤+§c120▅").health?.share)
-        assertEquals(Skill("274.4", "Mining", 62.1f), ActionBar.read("§3+274.4 Mining (62.1%)").skill)
-        assertEquals(50f, ActionBar.read("§3+10 Farming (1,000,000/2M)").skill?.percent)
-        assertEquals(
-            listOf("§b-50 Mana (§6Instant Transmission§b)"),
-            ActionBar.read("§c1/1❤     §b-50 Mana (§6Instant Transmission§b)").notes,
-        )
+        Case("absorption", Ask("§62,900/2,400❤+§c120▅") { it.health?.share }, 1f),
+        Case("a skill", Ask("§3+274.4 Mining (62.1%)") { it.skill }, Skill("274.4", "Mining", 62.1f)),
+        Case("a skill in numbers", Ask("§3+10 Farming (1,000,000/2M)") { it.skill?.percent }, 50f),
+        Case("mana spent", Ask("§c1/1❤     $SPENT") { it.notes }, listOf(SPENT)),
+        Case("drill fuel", Ask("$FUEL     §a300\uE008") { it.notes }, listOf(FUEL)),
+        Case("vitality", Ask(DEEP) { it.vitality }, Amount(111, 130)),
+        Case("pressure", Ask(DEEP) { it.pressure }, 40),
+    ) { it.about(ActionBar.read(it.line)) }
+
+    private class Ask(val line: String, val about: (ActionBar) -> Any?)
+
+    /** What nobody reads is shown as it is, so the rest has to be empty. */
+    @TestFactory
+    fun `nothing of a known action bar is left over`() = each(
+        listOf(
+            DEEP,
+            "§65,635/5,260\uE010     §7\uE067 §bUpper Mines     §b-50 Mana (§6Maniac Miner§b)",
+            "§c1/1\uE010     §cNOT ENOUGH MANA     §3+6 SkyBlock XP (Attribute Levels) (29/100)",
+        ),
+    ) { line ->
+        ActionBar
+            .read(line)
+            .rest
+            .ifEmpty { null }
+            ?.toString()
     }
 
-    @Test
-    fun `reads what Hypixel really sends`() {
-        val bar = ActionBar.read("§65,635/5,260\uE010     §a300\uE008     §b607/610\uE003     §4105/105\uE028     ")
-        assertEquals(ActionBar(Amount(5635, 5260), 300, Amount(607, 610)), bar)
-        val area = ActionBar.read("§65,635/5,260\uE010     §7\uE067 §bUpper Mines     §b-50 Mana (§6Maniac Miner§b)")
-        assertEquals(emptyList(), area.rest)
-        assertEquals(listOf("§b-50 Mana (§6Maniac Miner§b)"), area.notes)
-        val deep = ActionBar.read("§65,635/5,260\uE010     §4111/130\uE028     §9Pressure: \uE01B40%")
-        assertEquals(Amount(111, 130), deep.vitality)
-        assertEquals(40, deep.pressure)
-        assertEquals(emptyList(), deep.rest)
-        assertEquals(listOf("§21,250/3k Drill Fuel"), ActionBar.read("§21,250/3k Drill Fuel     §a300\uE008").notes)
-        assertEquals(Kind.AREA, SidebarLine.read(listOf("SKYBLOCK ♲", " §7\uE067 §bForge Basin"))[1].kind)
-        assertEquals("Forge Basin", Place.read(listOf(" \uE067 Forge Basin"), emptyList()).area)
+    /** One sidebar; a line can hang on the one before it. */
+    @TestFactory
+    fun `each line of the sidebar has its kind`() = kinds(
+        "§e§lSKYBLOCK" gives Kind.TITLE,
+        "§712/26/26 §8m123AB" gives Kind.LOBBY,
+        " " gives Kind.BLANK,
+        " §fLate Winter 16th" gives Kind.DATE,
+        " §710:50pm §b☽" gives Kind.TIME,
+        " §5ф §dWyld Woods" gives Kind.AREA,
+        " §7\uE067 §bForge Basin" gives Kind.AREA,
+        "§fPiggy: §61,234,567.8 §e(+5)" gives Kind.PURSE,
+        "Bits: §b26,923" gives Kind.BITS,
+        "Heat: §c♨ 12" gives Kind.PAIR,
+        "§fObjective" gives Kind.OBJECTIVE,
+        "§eMine some coal" gives Kind.OBJECTIVE,
+        "" gives Kind.BLANK,
+        "Something else" gives Kind.UNKNOWN,
+        "§ewww.hypixel.net" gives Kind.ADDRESS,
+    )
+
+    @TestFactory
+    fun `slayer quests and contests are events`() = kinds(
+        "title" gives Kind.TITLE,
+        "Slayer Quest" gives Kind.EVENT,
+        "Sven Packmaster III" gives Kind.EVENT,
+        "(120/1.2k) Combat XP" gives Kind.EVENT,
+        "5/20 Kills" gives Kind.EVENT,
+        "Boss slain!" gives Kind.EVENT,
+        "Agatha's Contest 12m3s" gives Kind.EVENT,
+        "Collected 120" gives Kind.EVENT,
+        "COMMON with 450" gives Kind.EVENT,
+    )
+
+    private fun kinds(vararg lines: Case<String, Kind>) = SidebarLine.read(lines.map { it.input }).let { read ->
+        each(lines.indices, { lines[it].name }) { i -> "${read[i].kind}".takeIf { read[i].kind != lines[i].result } }
     }
 
-    @Test
-    fun `sorts the sidebar lines`() {
-        val lines =
-            listOf(
-                "§e§lSKYBLOCK" to Kind.TITLE,
-                "§712/26/26 §8m123AB" to Kind.LOBBY,
-                " " to Kind.BLANK,
-                " §fLate Winter 16th" to Kind.DATE,
-                " §710:50pm §b☽" to Kind.TIME,
-                " §5ф §dWyld Woods" to Kind.AREA,
-                "§fPiggy: §61,234,567.8 §e(+5)" to Kind.PURSE,
-                "Bits: §b26,923" to Kind.BITS,
-                "Heat: §c♨ 12" to Kind.PAIR,
-                "§fObjective" to Kind.OBJECTIVE,
-                "§eMine some coal" to Kind.OBJECTIVE,
-                "" to Kind.BLANK,
-                "Something else" to Kind.UNKNOWN,
-                "§ewww.hypixel.net" to Kind.ADDRESS,
-            )
-        val read = SidebarLine.read(lines.map { it.first })
-        assertEquals(lines.map { it.second }, read.map { it.kind })
-        assertEquals("1,234,567.8", read[6].value)
-        assertEquals("10:50pm", read[4].value)
-    }
+    @TestFactory
+    fun `a line of the sidebar has a value`() = table(
+        "§fPiggy: §61,234,567.8 §e(+5)" gives "1,234,567.8",
+        " §710:50pm §b☽" gives "10:50pm",
+    ) { SidebarLine.read(listOf("§e§lSKYBLOCK", it))[1].value }
+
+    /** The sidebar and the tab list. */
+    @TestFactory
+    fun `they tell where you are`() = table(
+        (listOf("SKYBLOCK", "Early Winter 3rd", " ⏣ Jungle Temple") to listOf("Info", "Area: Crystal Hollows")) gives
+            Place("Crystal Hollows", "Jungle Temple"),
+        (listOf(" ф Wyld Woods") to listOf("Area: The Rift")) gives Place("The Rift", "Wyld Woods"),
+        (listOf(" ⏣ The Catacombs (F7)") to listOf("Dungeon: Catacombs")) gives
+            Place("Catacombs", "The Catacombs (F7)"),
+        (listOf(" \uE067 Forge Basin") to listOf("Area: Dwarven Mines")) gives Place("Dwarven Mines", "Forge Basin"),
+    ) { (sidebar, tab) -> Place.read(sidebar, tab) }
 
     @Test
-    fun `reads the rarity from the lore`() {
-        assertEquals(Rarity.MYTHIC, Rarity.read("a MYTHIC DRILL a"))
-        assertEquals(Rarity.UNCOMMON, Rarity.read("UNCOMMON"))
-        assertEquals(Rarity.SPECIAL, Rarity.read("VERY SPECIAL HATCESSORY"))
-        assertEquals(Rarity.ULTIMATE, Rarity.read("ULTIMATE COSMETIC"))
-        assertEquals(null, Rarity.read("Grants RARE drops"))
-    }
+    fun `another game of Hypixel is not SkyBlock`() =
+        assertEquals(false, Place.read(listOf("HYPIXEL", "Rank: MVP"), listOf("Someone")).inSkyBlock)
+
+    @TestFactory
+    fun `the lore tells the rarity`() = table(
+        "a MYTHIC DRILL a" gives Rarity.MYTHIC,
+        "UNCOMMON" gives Rarity.UNCOMMON,
+        "VERY SPECIAL HATCESSORY" gives Rarity.SPECIAL,
+        "ULTIMATE COSMETIC" gives Rarity.ULTIMATE,
+        "Grants RARE drops" gives null,
+        rule = Rarity::read,
+    )
+
+    @TestFactory
+    fun `the tab list as Hypixel sends it`() = table(
+        Case(
+            "commissions",
+            TabList::commissions,
+            listOf(Commission("Ruby Collector", 64.5f), Commission("Hard Stone", 100f)),
+        ),
+        Case("a full lobby of the hub", { it.lobby("Hub") }, "21/26"),
+        Case("a full lobby of another island", { it.lobby("Crystal Hollows") }, "21/24"),
+        Case("a fact", { it.info("Gems") }, "24.8k"),
+        Case("a section with a value", { it.section("Minions")?.value }, "§f19§7/§f19"),
+        Case("a section without one", { it.section("Shard Traps")?.lines?.size }, 1),
+        Case("a skill", { it.skillLevel("Foraging") }, 54),
+        Case("levels", {
+            it.groups
+                .single()
+                .players
+                .map { it.level }
+        }, listOf("§b209", "§4480", "§966")),
+        Case("a name", {
+            it.groups
+                .single()
+                .players[0]
+                .name
+        }, "Me"),
+    ) { ask: (TabList) -> Any? -> ask(TabList.read(TAB)) }
 
     @Test
-    fun `theme colours have alpha at the end`() {
-        assertEquals(0x70121216, Theme.parse("#12121670"))
-        assertEquals("#12121670", Theme.write(0x70121216))
-        assertEquals(0xFFFFB84D.toInt(), Theme.parse("#FFB84D"))
-        assertEquals(null, Theme.parse("orange"))
-    }
-
-    @Test
-    fun `reads the tab list as Hypixel sends it`() {
-        val tab =
-            TabList.read(
-                listOf(
-                    "         §aPlayers §f(21)",
-                    "§8[§b209§8] §bMe §7♲",
-                    "§8[§4480§8] §6Other ♫",
-                    "and 3 other players...",
-                    "         §aPlayers §f(21)",
-                    "§8[§966§8] §bThird",
-                    "",
-                    "               §3Info",
-                    "§bArea: §7Hub",
-                    " Server: §8m1",
-                    " Gems: §a24.8k",
-                    "",
-                    "§9Commissions:",
-                    " §fRuby Collector: §e64.5%",
-                    " §fHard Stone: §aDONE",
-                    "",
-                    " §fOther: §e5%",
-                    "               §3Info",
-                    "§bMinions: §f19§7/§f19",
-                    " §f2x Snow XI §7[§aACTIVE§7]",
-                    "§eSkills:",
-                    " §fForaging 54: §a100%",
-                    "§aShard Traps",
-                    " Trap 1: Empty",
-                ),
-            )
-        assertEquals(listOf(Commission("Ruby Collector", 64.5f), Commission("Hard Stone", 100f)), tab.commissions)
-        assertEquals("21/26", tab.lobby("Hub"))
-        assertEquals("21/24", tab.lobby("Crystal Hollows"))
-        assertEquals("24.8k", tab.info("Gems"))
-        assertEquals("§f19§7/§f19", tab.section("Minions")?.value)
-        assertEquals(1, tab.section("Shard Traps")?.lines?.size)
-        assertEquals(54, tab.skillLevel("Foraging"))
-        val players = tab.groups.single().players
-        assertEquals(listOf("§b209", "§4480", "§966"), players.map { it.level })
-        assertEquals("Me", players[0].name)
+    fun `the tab list of an island of your own`() {
         val coop = TabList.read(listOf("  Coop (2)", "Friend (Offline 4h)", "   Info", "Area: Hub"))
         assertEquals(
-            "4h",
+            listOf("4h"),
             coop.groups
                 .single()
                 .players
-                .single()
-                .note,
+                .map { it.note },
         )
         assertEquals("", coop.lobby("Private Island"))
     }
 
-    @Test
-    fun `counts skill levels past the cap`() {
-        // Level 60 needs 111,672,425 XP and level 61 another 7,600,000.
-        assertEquals(60, Skills.at(111_672_425.0).level)
-        val mining = Skills.read(ActionBar.read("+79 Mining (125,894,538/0)").skill!!, 60)!!
-        assertEquals(61, mining.level)
-        assertEquals(80.8f, mining.percent, 0.1f)
-        // Foraging stops at 54 until it is unlocked further, but the percent goes on.
-        val foraging = Skills.read(ActionBar.read("+39.6 Foraging (146.33%)").skill!!, 54)!!
-        assertEquals(55, foraging.level)
-        assertEquals(Skills.Level(33, 79.6f, false), Skills.read(Skill("1", "Farming", 79.6f), 33))
-        // The step after level 70 is still 13.6M; from there on the steps grow twice as fast.
-        val at70 = 111_672_425.0 + (1..10).sumOf { 7_000_000.0 + 600_000 * it }
-        assertEquals(70, Skills.at(at70).level)
-        assertEquals(70, Skills.at(at70 + 13_500_000).level)
-        assertEquals(71, Skills.at(at70 + 13_600_000).level)
+    /** Level 60 needs 111,672,425 XP and level 61 another 7,600,000; from 70 on the steps grow twice as fast. */
+    @TestFactory
+    fun `skill levels go on past the cap`() = table(
+        111_672_425.0 gives 60,
+        AT_70 gives 70,
+        AT_70 + 13_500_000 gives 70,
+        AT_70 + 13_600_000 gives 71,
+    ) { Skills.at(it).level }
+
+    /** The action bar with the level that the tab list says; then the level and the percent of the next one. */
+    @TestFactory
+    fun `the level of a skill is counted from both`() = table(
+        ("+79 Mining (125,894,538/0)" to 60) gives (61 to 80.8f),
+        // Foraging stops at 54 until it is unlocked further, but the percent goes on; the next step is longer.
+        ("+39.6 Foraging (146.33%)" to 54) gives (55 to 43.9f),
+        ("+1 Farming (79.6%)" to 33) gives (33 to 79.6f),
+    ) { (line, level) ->
+        Skills.read(ActionBar.read(line).skill!!, level)!!.let { it.level to "%.1f".format(it.percent).toFloat() }
     }
 
-    @Test
-    fun `knows the lines of slayer quests and contests`() {
-        val lines = listOf("title", "Slayer Quest", "Sven Packmaster III", "(120/1.2k) Combat XP", "5/20 Kills") +
-            listOf("Boss slain!", "Agatha's Contest 12m3s", "Collected 120", "COMMON with 450")
-        assertEquals(List(8) { Kind.EVENT }, SidebarLine.read(lines).drop(1).map { it.kind })
-        val rest =
-            ActionBar.read("§c1/1\uE010     §cNOT ENOUGH MANA     §3+6 SkyBlock XP (Attribute Levels) (29/100)").rest
-        assertEquals(emptyList(), rest)
+    private companion object {
+        const val FUEL = "§21,250/3k Drill Fuel"
+        const val SPENT = "§b-50 Mana (§6Instant Transmission§b)"
+        const val DEEP = "§65,635/5,260\uE010     §4111/130\uE028     §9Pressure: \uE01B40%"
+        val AT_70 = 111_672_425.0 + (1..10).sumOf { 7_000_000.0 + 600_000 * it }
+        val TAB = listOf(
+            "         §aPlayers §f(21)",
+            "§8[§b209§8] §bMe §7♲",
+            "§8[§4480§8] §6Other ♫",
+            "and 3 other players...",
+            "         §aPlayers §f(21)",
+            "§8[§966§8] §bThird",
+            "",
+            "               §3Info",
+            "§bArea: §7Hub",
+            " Server: §8m1",
+            " Gems: §a24.8k",
+            "",
+            "§9Commissions:",
+            " §fRuby Collector: §e64.5%",
+            " §fHard Stone: §aDONE",
+            "",
+            " §fOther: §e5%",
+            "               §3Info",
+            "§bMinions: §f19§7/§f19",
+            " §f2x Snow XI §7[§aACTIVE§7]",
+            "§eSkills:",
+            " §fForaging 54: §a100%",
+            "§aShard Traps",
+            " Trap 1: Empty",
+        )
     }
 }

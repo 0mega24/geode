@@ -28,15 +28,14 @@ class LiveTest : FabricClientGameTest {
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", PURSE)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
             fake.actionBar("§c1,204/1,204❤     §a512§a❈ Defense     §b980/1,100✎ Mana")
-            context.waitTicks(20)
-            context.takeScreenshot("live-before")
+            val before = shown(context)
             val times = List(SWAPS) {
                 swap(context)
-                context.waitTicks(3)
+                context.settle()
                 Boot.lastMs
             }.sorted()
             // Nothing was sent again, so all that shows came over.
-            context.takeScreenshot("live-after-$SWAPS")
+            waitFor(context, { "before it showed $before, now ${shown(context)}" }) { shown(context) == before }
             println("LIVE $SWAPS swaps: median ${times[SWAPS / 2]} ms, longest ${times.last()} ms")
             oldOnesAreGone(context)
             screens(context, fake)
@@ -56,26 +55,29 @@ class LiveTest : FabricClientGameTest {
                 .text.string
         }
 
+    /** The parts of the HUD that are drawn now. The classes that this test was built with stopped at the first swap. */
+    private fun shown(context: ClientGameTestContext) = context.on {
+        val hud = Boot.ports.javaClass.classLoader
+            .loadClass("dev.omega24.geode.hud.Hud")
+        val drawn = hud.getMethod("getDrawn").invoke(hud.getField("INSTANCE").get(null)) as Map<*, *>
+        drawn.keys.map { it!!.javaClass.getMethod("getName").invoke(it) as String }.toSortedSet()
+    }
+
     private fun oldOnesAreGone(context: ClientGameTestContext) {
         fun left() = Boot.old.count { it.get() != null }
-        for (i in 1..30) {
+        // The last one may still be held by what the game draws now.
+        waitFor(context, { "${left()} of ${Boot.old.size} old ones are still in memory" }) {
             System.gc()
-            context.waitTicks(5)
-            // The last one may still be held by what the game draws now.
-            if (left() <= 1) return
-            Thread.sleep(200)
+            left() <= 1
         }
-        error("${left()} of ${Boot.old.size} old ones are still in memory")
     }
 
     /** What is open stays open. */
     private fun screens(context: ClientGameTestContext, fake: FakeSkyBlock) {
         val drill = FakeSkyBlock.item(Items.PRISMARINE_SHARD, "DIVAN_DRILL", "§6Divan's Drill")
         fake.menu("Heart of the Mountain", mapOf(13 to drill))
-        context.waitTicks(10)
         swap(context)
-        context.waitTicks(5)
-        context.takeScreenshot("live-menu")
+        context.settle()
         val item = context.computeOnClient<String, RuntimeException> { game ->
             (game.gui.screen() as ContainerScreen)
                 .menu
@@ -85,10 +87,9 @@ class LiveTest : FabricClientGameTest {
         check(item.endsWith("Divan's Drill")) { "the menu has $item" }
         context.setScreen { null }
         context.runOnClient<RuntimeException> { Boot.ports.open() }
-        context.waitTicks(5)
+        context.settle()
         swap(context)
-        context.waitTicks(5)
-        context.takeScreenshot("live-settings")
+        context.settle()
         val isOpen = context.computeOnClient<Boolean, RuntimeException> { it.gui.screen() != null }
         check(isOpen) { "the settings were closed" }
         context.setScreen { null }
@@ -117,20 +118,13 @@ class LiveTest : FabricClientGameTest {
             }
         }
         swap(context, before)
-        context.waitTicks(5)
-        context.takeScreenshot("live-new-module-before")
+        context.settle()
         check(NEW !in say(context, "modules")) { "$NEW is there already" }
         // As `make live` does it: a file, and nobody tells the game.
         val swaps = Boot.swaps
         Boot.FILE.writeBytes(kit)
-        for (i in 1..50) {
-            context.waitTick()
-            if (Boot.swaps > swaps) break
-            Thread.sleep(100)
-        }
-        check(Boot.swaps > swaps) { "the new file was not seen" }
-        context.waitTicks(5)
-        context.takeScreenshot("live-new-module-after")
+        waitFor(context, { "the new file was not seen" }) { Boot.swaps > swaps }
+        context.settle()
         check(NEW in say(context, "modules")) { "$NEW did not come" }
     }
 
@@ -163,8 +157,7 @@ class LiveTest : FabricClientGameTest {
         val said = ArrayList<String>()
         ClientReceiveMessageEvents.GAME.register { text, _ -> said += text.string }
         swap(context)
-        context.waitTicks(5)
-        context.takeScreenshot("live-says")
+        context.settle()
         check(said.size == 1 && said[0].startsWith("New code: Geode ")) { "the chat says $said" }
     }
 

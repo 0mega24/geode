@@ -2,35 +2,34 @@ package dev.omega24.geode
 
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Times
-import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.timers.Buffs
 import dev.omega24.geode.module.timers.Daily
 import dev.omega24.geode.module.timers.Event
 import dev.omega24.geode.module.timers.Forge
 import dev.omega24.geode.module.timers.Minion
+import org.junit.jupiter.api.TestFactory
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /** A reminder at the wrong time is worse than none. */
 class DuesTest {
-    private fun at(time: String) = Instant.parse(time).toEpochMilli()
+    /** Recorded at 23:58:18 EST: Early Summer 25th, 3:50am. */
+    private val now = Instant.parse("2026-12-27T04:58:18Z").toEpochMilli()
 
-    @Test
-    fun `events start when the calendar says so`() {
-        // Recorded at 23:58:18 EST: Early Summer 25th, 3:50am.
-        val now = at("2026-12-27T04:58:18Z")
-        assertEquals("Dec 27 05:55", stamp(Event.AUCTION.next(now)))
-        assertEquals("Dec 27 05:15", stamp(Event.JACOB.next(now)))
+    private fun time(ms: Long) = Instant.ofEpochMilli(ms).toString().substring(0, 16)
+
+    @TestFactory
+    fun `events start when the calendar says so`() = table(
+        Event.AUCTION gives "2026-12-27T05:55",
+        Event.JACOB gives "2026-12-27T05:15",
         // The 28th, three days of 20 minutes later.
-        assertEquals("Dec 27 05:55", stamp(Event.CULT.next(now)))
-        for (event in Event.entries) check(event.next(event.next(now)) > event.next(now)) { event }
-    }
+        Event.CULT gives "2026-12-27T05:55",
+    ) { time(it.next(now)) }
 
-    private fun stamp(ms: Long) = Instant.ofEpochMilli(ms).toString().let {
-        "Dec ${it.substring(8, 10)} ${it.substring(11, 16)}"
-    }
+    @TestFactory
+    fun `after each event comes another one`() =
+        each(Event.entries) { event -> "never again".takeIf { event.next(event.next(now)) <= event.next(now) } }
 
     @Test
     fun `each look at a forge makes its time closer`() {
@@ -97,20 +96,19 @@ class DuesTest {
         assertEquals(emptyList(), Buffs.read("Ranks, Boosters & MORE!", 0) { null })
     }
 
-    @Test
-    fun `times as Hypixel writes them`() {
-        assertEquals(100_800_000, Times.read("1d 4h"))
-        assertEquals(125_000, Times.read("2m5s"))
-        assertNull(Times.read("soon"))
-        assertEquals("1d 4h", Times.write(100_800_000))
-        assertEquals("59s", Times.write(59_000))
-        assertEquals("1h", Times.write(3_600_500))
-    }
+    @TestFactory
+    fun `times as Hypixel writes them`() = table(
+        "1d 4h" gives 100_800_000L,
+        "2m5s" gives 125_000L,
+        "soon" gives null,
+        rule = Times::read,
+    )
 
-    @Test
-    fun `a ping keeps its word`() {
-        assertEquals("look here", Coordinates.note("x: 1, y: 70, z: -3 look here"))
-        assertEquals("Mines of Divan", Coordinates.note("x: 1, y: 70, z: -3 | Mines of Divan"))
-        assertNull(Coordinates.note("x: 1, y: 70, z: -3"))
-    }
+    @TestFactory
+    fun `times as we write them`() = table(
+        100_800_000L gives "1d 4h",
+        59_000L gives "59s",
+        3_600_500L gives "1h",
+        rule = Times::write,
+    )
 }

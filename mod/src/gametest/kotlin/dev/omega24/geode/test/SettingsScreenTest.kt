@@ -12,51 +12,42 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 class SettingsScreenTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
-        context.input.resizeWindow(1920, 1056)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
+            context.window(1920, 1056, 3)
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
+            // The chat keeps what the test before typed and did not send.
+            context.on {
+                it.gui.hud.chat
+                    .discardDraft()
+            }
             context.input.pressKey { it.keyChat }
-            context.waitTicks(2)
+            context.settle()
             context.input.typeChars("/geode")
             context.input.pressKey(InputConstants.KEY_RETURN)
             context.waitForScreen(SettingsScreen::class.java)
-            context.shot("settings-hud")
+            Fits.screen(context, "settings-hud")
             // The switch of the first module of the page.
             context.input.setCursorPos(1020.0, 132.0)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(2)
+            context.settle()
             check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
             context.input.typeChars("card")
-            context.waitTicks(2)
-            context.shot("settings-search")
+            Fits.screen(context, "settings-search")
             for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
                 context.runOnClient<RuntimeException> { SettingsScreen.page = page }
                 context.setScreen(::SettingsScreen)
-                context.waitTicks(2)
-                context.shot("settings-${page.name.lowercase()}")
+                Fits.screen(context, "settings-${page.name.lowercase()}")
             }
-            context.runOnClient<RuntimeException> {
-                SettingsScreen.page = Page.HUD
-                SettingsScreen.module = "scoreboard"
-            }
-            context.setScreen(::SettingsScreen)
-            context.shot("settings-picture")
-            for (module in listOf("highlights", "outline")) {
-                context.runOnClient<RuntimeException> {
-                    Commands.run("$module on")
-                }
-            }
+            for (module in listOf("highlights", "outline")) context.command("$module on")
             // The modules with the longest names of settings, on a large and on a small screen.
             for ((name, width, scale) in listOf(
                 Triple("scale3", 2560, 3),
                 Triple("scale6", 2560, 6),
                 Triple("small", 1280, 3),
             )) {
-                context.input.resizeWindow(width, width * 9 / 16)
-                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+                context.window(width, width * 9 / 16, scale)
                 for ((module, page) in listOf(
                     "paths" to Page.WAYPOINTS,
                     "highlights" to Page.WORLD,
@@ -68,20 +59,15 @@ class SettingsScreenTest : FabricClientGameTest {
                         SettingsScreen.module = module
                     }
                     context.setScreen(::SettingsScreen)
-                    context.waitTicks(2)
-                    context.shot("settings-$module-$name")
+                    Fits.screen(context, "settings-$module-$name")
                 }
             }
-            for (module in listOf("highlights", "outline")) {
-                context.runOnClient<RuntimeException> {
-                    Commands.run("$module off")
-                }
-            }
+            for (module in listOf("highlights", "outline")) context.command("$module off")
             context.setScreen { null }
             Fits.checkScreens()
         }
 
-        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        fun run(line: String) = context.on { Commands.run(line) }
         check("off" in run("bars")) { run("bars") }
         check(run("bars on") == "§fbars is now set to §aon") { run("bars on") }
         run("scoreboard card off")

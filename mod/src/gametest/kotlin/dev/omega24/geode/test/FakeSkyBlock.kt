@@ -1,10 +1,12 @@
 package dev.omega24.geode.test
 
 import com.mojang.authlib.GameProfile
+import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Perf
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
@@ -215,15 +217,49 @@ val SIZES = mapOf(
     "small" to Triple(854, 480, 2),
 )
 
-/** Waits by the clock too, because ticks run faster than files and other threads. */
-fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
-    repeat(100) {
+/**
+ * The one way to wait: until [done], looked at once a tick. After ten seconds it fails and says [missing]. It goes by the
+ * clock because files, sounds and other threads do; ticks run as fast as they can.
+ */
+fun waitFor(context: ClientGameTestContext, missing: () -> Any = { "nothing changed" }, done: () -> Boolean) {
+    val end = System.nanoTime() + LIMIT_MS * 1_000_000
+    while (!context.on { done() }) {
+        check(System.nanoTime() < end) { "${context.on { missing() }}, after ${LIMIT_MS / 1000} seconds" }
         context.waitTick()
-        if (context.computeOnClient<Boolean, RuntimeException> { done() }) return
-        Thread.sleep(100)
+        Thread.sleep(1)
     }
-    error("nothing changed in 10 seconds")
 }
+
+private val LIMIT_MS = if (System.getProperty("geode.slow") == null) 10_000L else 30_000L
+
+/**
+ * Server and client have both handled what was sent until now: they tick in step. For what must not happen, where there
+ * is no state to wait for.
+ */
+fun ClientGameTestContext.settle() = waitTicks(STEPS)
+
+private const val STEPS = 3
+
+/** Asks the game on its own thread. */
+fun <T> ClientGameTestContext.on(ask: (Minecraft) -> T): T = computeOnClient<T, RuntimeException> { ask(it) }
+
+/** What you would type behind `/geode`; fails when Geode does not take it. */
+fun ClientGameTestContext.command(line: String): String =
+    on { Commands.run(line) }.also { check(!it.startsWith("§c")) { "$line: $it" } }
+
+/** The window of a test: its size in pixels, and then the GUI scale, which the game cuts to what fits the window. */
+fun ClientGameTestContext.window(width: Int, height: Int, scale: Int) {
+    input.resizeWindow(width, height)
+    on { it.options.guiScale().set(scale) }
+    settle()
+}
+
+/** The lines of a recording in the resources of the tests. */
+fun recorded(file: String) = FakeSkyBlock::class.java
+    .getResource("/$file")!!
+    .readText()
+    .trimEnd()
+    .lines()
 
 /** False in a speed run, and when `-Ponly=<test>` asks for another test. */
 fun FabricClientGameTest.isWanted() =
@@ -248,7 +284,7 @@ fun ClientGameTestContext.film(name: String, seconds: Double, each: () -> Unit =
 
 /** What Geode needs for what is on the screen now. The usual frame may take [most] milliseconds. */
 fun speed(context: ClientGameTestContext, name: String, most: Double) {
-    context.waitTicks(40)
+    context.settle()
     context.runOnClient<RuntimeException> { Perf.restart() }
     val end = System.nanoTime() + 4_000_000_000
     while (System.nanoTime() < end) context.waitTick()
@@ -269,7 +305,7 @@ fun ClientGameTestContext.hover(slot: Int, right: Double = 8.0, down: Double = 8
         (field(screen, "leftPos") + at.x + right) * scale to (field(screen, "topPos") + at.y + down) * scale
     }
     input.setCursorPos(x, y)
-    waitTicks(2)
+    settle()
 }
 
 fun field(screen: AbstractContainerScreen<*>, name: String) =

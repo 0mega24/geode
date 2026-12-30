@@ -1,6 +1,5 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -15,20 +14,15 @@ class MoneyTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted()) return
 
-        fun run(line: String) = context.runOnClient<RuntimeException> {
-            val answer = Commands.run(line)
-            check(!answer.startsWith("§c")) { "$line: $answer" }
-        }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Gems: §a12,345", "")
             fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
             fake.sidebar(*lines(PURSE))
-            context.waitTicks(110)
             fake.sidebar(*lines("$PURSE §e(+123,456)"))
-            run("rates shown on")
-            run("rates coins both")
-            run("rates view both")
+            context.command("rates shown on")
+            context.command("rates coins both")
+            context.command("rates view both")
             context.runOnClient<RuntimeException> {
                 // An hour with this much is as long as a rate gets.
                 Session.coins.add("Coins", 123_456_789.0, System.currentTimeMillis())
@@ -37,41 +31,36 @@ class MoneyTest : FabricClientGameTest {
             }
             for ((size, window) in SIZES) {
                 val (width, height, scale) = window
-                context.input.resizeWindow(width, height)
-                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
-                hud(context, fake, size, ::run)
+                context.window(width, height, scale)
+                hud(context, fake, size)
                 menus(context, fake, size)
             }
-            for (name in listOf("shown", "coins", "view")) run("rates $name reset")
+            for (name in listOf("shown", "coins", "view")) context.command("rates $name reset")
             context.runOnClient<RuntimeException> { Session.clear() }
             Fits.checkScreens()
         }
     }
 
-    private fun hud(context: ClientGameTestContext, fake: FakeSkyBlock, size: String, run: (String) -> Unit) {
+    private fun hud(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
         fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
         fake.sidebar(*lines(PURSE))
-        context.waitTicks(5)
         Fits.start()
-        context.waitTicks(3)
-        context.takeScreenshot("money-$size-hud")
+        context.settle()
         Fits.check(context)
         val coins = Fits.find(context, COINS)
         val area = Fits.find(context, AREA)
         // What you just got stands behind the purse, and powder stands in its place while you gather.
         for (other in listOf("$PURSE §e(+123,456)", "§2᠅ §fMithril: §24,012,554")) {
             fake.sidebar(*lines(other))
-            context.waitTicks(3)
             check(Fits.find(context, COINS) == coins && Fits.find(context, AREA) == area) { "$size: it jumps: $other" }
         }
         fake.sidebar(*lines(PURSE))
         // Without the strip both stand on the card.
-        run("strip off")
-        context.waitTicks(5)
-        context.takeScreenshot("money-$size-card")
+        context.command("strip off")
+        context.settle()
         Fits.check(context)
         for (text in listOf(COINS, BITS.substringAfter("§b"))) Fits.find(context, text)
-        run("strip on")
+        context.command("strip on")
         Fits.stop()
     }
 
@@ -87,22 +76,18 @@ class MoneyTest : FabricClientGameTest {
                 49 to item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory to sell"),
             ),
         )
-        context.waitTicks(5)
-        context.shot("money-$size-shop")
+        Fits.screen(context, "money-$size-shop")
         for (text in listOf(COINS, "123,456 Bits")) Fits.find(context, text)
         fake.closeMenu()
-        context.waitTicks(3)
 
         fake.menu("Auction View", mapOf(13 to offer("§dDivan's Drill", "§6$COINS Coins", "§b123,456 Bits")))
-        context.waitTicks(5)
         context.hover(13)
-        context.shot("money-$size-tooltip")
+        Fits.screen(context, "money-$size-tooltip")
         fake.closeMenu()
-        context.waitTicks(3)
 
         context.runOnClient<RuntimeException> { it.gui.setScreen(InventoryScreen(it.player!!)) }
-        context.waitTicks(3)
-        context.shot("money-$size-inventory")
+        context.settle()
+        Fits.screen(context, "money-$size-inventory")
         Fits.find(context, "$COINS coins")
         // So many digits leave the bars no room in the strip of a small window, and above it is the menu.
         val isOnMenu = context.computeOnClient<Boolean, RuntimeException> { game ->
@@ -111,7 +96,7 @@ class MoneyTest : FabricClientGameTest {
         }
         check(!isOnMenu) { "$size: the bars lie on the inventory" }
         context.setScreen { null }
-        context.waitTicks(3)
+        context.settle()
     }
 
     private companion object {

@@ -26,14 +26,10 @@ class SpeedTest : FabricClientGameTest {
             Perf.countsMemory = true
         }
         context.worldBuilder().create().use { world ->
-            Replay(
-                context,
-                world,
-                FakeSkyBlock(context, world),
-                javaClass.getResource("/busy.jsonl")!!.readText().lines(),
-            ).play()
-            // Chunks, shaders and the compiler of Java settle first.
-            context.waitTicks(200)
+            val fake = FakeSkyBlock(context, world)
+            Replay(context, world, fake, recorded("busy.jsonl")).play()
+            // The compiler of Java settles in the first of the attempts below.
+            world.connection.waitForChunksRender()
             var problems = emptyList<String>()
             // A PC that is busy with something else is slow for a while, slow code is slow every time.
             for (attempt in 1..3) {
@@ -41,6 +37,8 @@ class SpeedTest : FabricClientGameTest {
                 if (problems.isEmpty()) break
             }
             check(problems.isEmpty()) { "Geode is too slow: $problems" }
+            Replay(context, world, fake, recorded("menus.jsonl")).show("menu", "SkyBlock Menu")
+            speed(context, "SKYBLOCK MENU", 0.6)
         }
         context.runOnClient<RuntimeException> {
             Perf.countsMemory = false
@@ -54,10 +52,10 @@ class SpeedTest : FabricClientGameTest {
         val on = measure(context)
         println("PERF " + context.computeOnClient<String, RuntimeException> { Perf.report() })
         context.runOnClient<RuntimeException> { Modules.runOnly("off") }
-        context.waitTicks(40)
+        context.settle()
         val off = measure(context)
         context.runOnClient<RuntimeException> { Modules.runOnly(null) }
-        context.waitTicks(40)
+        context.settle()
         println(
             "SPEED frame %.3f ms, without modules %.3f; geode %.3f, slowest of 100 %.3f; gpu %.3f, without %.3f; %.1f KB"
                 .format(on.frame, off.frame, on.geode, on.slow, on.gpu, off.gpu, on.bytes / 1024),

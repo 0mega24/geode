@@ -22,8 +22,7 @@ class SettingsListTest : FabricClientGameTest {
             fill(context)
             for ((name, size) in SIZES) {
                 val (width, height, scale) = size
-                context.input.resizeWindow(width, height)
-                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+                context.window(width, height, scale)
                 for ((line, page) in LISTS) open(context, line.substringBefore(' '), page, name)
             }
             context.setScreen { null }
@@ -45,13 +44,13 @@ class SettingsListTest : FabricClientGameTest {
             val (x, y) = Fits.find(context, words)
             context.input.setCursorPos(x, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(2)
+            context.settle()
         }
 
         fun type(words: String) {
             context.input.typeChars(words)
             context.input.pressKey(InputConstants.KEY_RETURN)
-            context.waitTicks(2)
+            context.settle()
         }
 
         fun show(line: String, page: Page) {
@@ -61,19 +60,18 @@ class SettingsListTest : FabricClientGameTest {
                 SettingsScreen.module = line.substringBefore(' ')
             }
             context.setScreen(::SettingsScreen)
-            context.waitTicks(2)
+            context.settle()
         }
 
         fun saved(key: String, value: String) {
             val now = JsonParser.parseString(configDir.resolve("settings.json").readText()).asJsonObject[key]?.asString
             check(now == value) { "$key is $now and not $value" }
         }
-        context.input.resizeWindow(1920, 1056)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.window(1920, 1056, 3)
 
         show("highlights names What?! is this, ghost #FF88CC", Page.WORLD)
         click("Add a mob")
-        context.shot("list-writing")
+        Fits.screen(context, "list-writing")
         type("zealot")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot pink")
         click("zealot")
@@ -82,23 +80,23 @@ class SettingsListTest : FabricClientGameTest {
         // The window ends in the middle of the row: the page goes there, or it would take no letters.
         val (_, middle) = Fits.find(context, "Add a mob")
         context.input.resizeWindow(1920, middle.toInt() + 3 * BELOW)
-        context.waitTicks(3)
+        context.settle()
         click("Add a mob")
         // Another size of the window builds the screen again, and you still write in the same cell.
         context.input.typeChars("lur")
         context.input.resizeWindow(1900, middle.toInt() + 3 * BELOW)
-        context.waitTicks(3)
+        context.settle()
         type("ker red")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink, lurker red")
         context.input.resizeWindow(1920, 1056)
-        context.waitTicks(3)
+        context.settle()
         // A click beside the cell keeps what you wrote, Escape does not, and neither closes the screen.
         click("lurker")
         context.input.typeChars("s")
         click("What?! is this")
         context.input.typeChars("nothing")
         context.input.pressKey(InputConstants.KEY_ESCAPE)
-        context.waitTicks(2)
+        context.settle()
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink, lurkers red")
         click("x")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
@@ -116,13 +114,13 @@ class SettingsListTest : FabricClientGameTest {
         show("keys picks 1 2", Page.KEYS)
         click("2")
         context.input.pressKey(InputConstants.KEY_B)
-        context.waitTicks(2)
+        context.settle()
         saved("keys.picks", "1 b")
 
         show("menu jumps Pets, Nothing", Page.ITEMS)
         context.input.setCursorPos(1400.0, 600.0)
         context.input.scroll(-100.0)
-        context.waitTicks(2)
+        context.settle()
         click("Storage")
         saved("menu.jumps", "Pets, Nothing, Storage")
         context.runOnClient<RuntimeException> { Commands.run("menu jumps reset") }
@@ -134,14 +132,12 @@ class SettingsListTest : FabricClientGameTest {
             SettingsScreen.module = module
         }
         context.setScreen(::SettingsScreen)
-        context.waitTicks(2)
-        context.shot("list-$module-$size")
+        Fits.screen(context, "list-$module-$size")
         // The end of a long page.
         context.input
             .setCursorPos(context.computeOnClient<Double, RuntimeException> { it.window.screenWidth * 0.7 }, 400.0)
         context.input.scroll(-100.0)
-        context.waitTicks(2)
-        context.shot("list-$module-$size-end")
+        Fits.screen(context, "list-$module-$size-end")
     }
 
     private companion object {

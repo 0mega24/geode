@@ -215,7 +215,7 @@ class SafetyTest : FabricClientGameTest {
         file.writeText("{ oops")
 
         fun kept() = file.parent.listDirectoryEntries("settings-broken-*")
-        waitFor(context, { "the broken file was not kept" }) { kept().isNotEmpty() }
+        waitFor(context, { "the chat says $said" }) { said.any { "cannot be read" in it } }
         context.command("zoom start 6")
         val kept = kept().single()
         waitFor(context, { "the chat says $said" }) { said.any { kept.name in it } }

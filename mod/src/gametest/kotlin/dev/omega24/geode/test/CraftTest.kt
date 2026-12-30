@@ -43,12 +43,12 @@ class CraftTest : FabricClientGameTest {
             waitFor(context, { "eyes: ${Owned.places(EYE).map { "${it.name} ${it.count}" }}" }) {
                 Owned.count(EYE) == 68L
             }
-            click(440, 249)
+            click(Fits.find(context, "Add to my goals"))
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
 
             open("pull")
             sent.clear()
-            click(180, 137)
+            click(720.0 to 548.0)
             check(sent == listOf("gfs $EYE 40")) { "a click on the first item sent $sent" }
             fake.chat("§aMoved §r§e24 Enchanted Eye of Ender§r§a from your Sacks to your inventory.")
             waitFor(context, { "${Sacks.count(EYE)} are left in the sack" }) { Sacks.count(EYE) == 16L }
@@ -87,8 +87,8 @@ class CraftTest : FabricClientGameTest {
     private fun eyes(count: Int, vararg lore: String) =
         item(Items.ENDER_EYE, EYE, "§aEnchanted Eye of Ender", *lore).copyWithCount(count)
 
-    private fun click(x: Int, y: Int) {
-        context.input.setCursorPos(x * 4.0, y * 4.0)
+    private fun click(at: Pair<Double, Double>) {
+        context.input.setCursorPos(at.first, at.second)
         context.settle()
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.settle()

@@ -58,6 +58,7 @@ class SegmentTest : FabricClientGameTest {
         private var menus = 0
         private var open = 0 to 0
         private var chests = 0
+        private var shown = emptyMap<String, Int>()
         private val errors = ConcurrentLinkedQueue<String>()
         private val unfit = LinkedHashSet<String>()
         private val log = object : AbstractAppender("segments", null, null, true, Property.EMPTY_ARRAY) {
@@ -90,6 +91,7 @@ class SegmentTest : FabricClientGameTest {
                     val told = CHESTS.find(line.string) ?: return@forEach
                     chests = maxOf(chests, told.groupValues[1].toIntOrNull() ?: 1)
                 }
+                shown = segment.stays.associateWith { words -> ChatBox.all.count { words in it.string } }
                 (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.containerId ?: 0
             }
             open = menu to if (menu == open.first) open.second + 1 else 0
@@ -111,6 +113,8 @@ class SegmentTest : FabricClientGameTest {
             val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
             return truth.filter { (what, number) -> counted[what] != number }
                 .map { (what, number) -> "${counted[what]} $what, not $number" } +
+                shown.filter { (words, number) -> segment.said[words] != number }
+                    .map { (words, number) -> "the chat shows $number $words, not ${segment.said[words]}" } +
                 errors.distinct().map { "error in the log: $it" } + unfit
         }
     }

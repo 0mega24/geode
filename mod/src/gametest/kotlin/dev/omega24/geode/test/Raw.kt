@@ -174,6 +174,7 @@ class RawServer(file: Path, private val from: Int, private val to: Int, private 
             } else {
                 if (last == 0L) {
                     if (isInGame) catchUp()
+                    self.start()
                     clock = from.toDouble()
                     last = System.nanoTime()
                     readyMs = (last - began) / 1_000_000
@@ -381,6 +382,15 @@ private class Self {
     private val place = VecDeltaCodec()
     private var look: Pair<Byte, Byte>? = null
 
+    /** Until the world stands there is no player to move, so only the last of each kind waits; null after that. */
+    private var waiting: MutableMap<String, (Minecraft) -> Unit>? = HashMap()
+
+    fun start() {
+        val last = waiting ?: return
+        waiting = null
+        last.forEach { (kind, act) -> onClient(kind, act) }
+    }
+
     /** False when the packet is about somebody else. */
     fun took(piece: Piece): Boolean {
         val packet = piece.body()
@@ -406,7 +416,7 @@ private class Self {
             }
 
             GamePacketTypes.CLIENTBOUND_SET_EQUIPMENT -> {
-                onClient { game ->
+                onClient("hand") { game ->
                     ClientboundSetEquipmentPacket.STREAM_CODEC
                         .decode(game.read(packet))
                         .slots
@@ -417,7 +427,7 @@ private class Self {
 
             GamePacketTypes.CLIENTBOUND_SWING_ANIMATION -> {
                 val swing = ClientboundSwingAnimationPacket.STREAM_CODEC.decode(packet)
-                onClient { it.player?.swing(swing.hand, swing.animation, false) }
+                onClient("swing") { it.player?.swing(swing.hand, swing.animation, false) }
             }
         }
         return true
@@ -431,7 +441,7 @@ private class Self {
         val closes = rounded != this.look && time - menuAt > LAST_TURN_MS
         if (closes) menuAt = NO_MENU
         this.look = rounded
-        onClient { game ->
+        onClient("place") { game ->
             val player = game.player ?: return@onClient
             if (closes) game.gui.screen()?.onClose()
             player.setPos(at)
@@ -449,7 +459,11 @@ private class Self {
 
     private fun Minecraft.read(packet: ByteBuf) = RegistryFriendlyByteBuf(packet, connection!!.registryAccess())
 
-    private fun onClient(act: (Minecraft) -> Unit) = Minecraft.getInstance().let { game -> game.execute { act(game) } }
+    private fun onClient(kind: String, act: (Minecraft) -> Unit) {
+        val game = Minecraft.getInstance()
+        val before = waiting
+        if (before == null) game.execute { act(game) } else before[kind] = act
+    }
 
     private companion object {
         const val NO_MENU = Int.MAX_VALUE

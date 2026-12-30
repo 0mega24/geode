@@ -98,13 +98,13 @@ object Fits {
             all
                 .filter { (_, at) ->
                     at.intersection(screen) != at
-                }.map { "${it.first} leaves the screen: ${it.second}" } +
+                }.map { "${it.first} leaves the screen" } +
                 all.flatMapIndexed { i, (name, at) ->
                     // Bars may stand inside the strip.
                     all
                         .drop(i + 1)
                         .filter { (other, its) -> "strip" !in name && "strip" !in other && at.overlaps(its) }
-                        .map { (other, its) -> "$name is on $other: $at $its" }
+                        .map { (other, _) -> "$name is on $other" }
                 }
         }
     }

@@ -34,13 +34,14 @@ class SegmentTest : FabricClientGameTest {
         val name = System.getProperty("geode.rows") ?: return
         val segment = Segment.ALL.first { it.name == name }
         check(segment.file.exists()) { "not cut yet: `test Cut` first" }
-        // The window that the user plays in.
-        context.window(2576, 1415, 4)
+        context.window(WIDTH, HEIGHT, OWN_SCALE)
         val seen = Seen(context, segment)
         val wrong = try {
             val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, 1.0, seen::look)
             println("Segment: $name was ready in ${server.readyMs} ms")
-            seen.wrong() + (server.sent - BY_ITSELF).map { "sent ${it.id().path} without a press" }
+            seen.wrong() + (server.sent - BY_ITSELF)
+                .map { "sent ${it.id().path} without a press" }
+                .also { seen.tight() }
         } finally {
             seen.stop()
         }
@@ -60,6 +61,12 @@ class SegmentTest : FabricClientGameTest {
         private val said = segment.said.mapValues { 0 }.toMutableMap()
         private var menus = 0
         private var open = 0 to 0
+        private var ticks = 0
+        private val start = System.nanoTime()
+        private var before = emptySet<String>()
+
+        /** Parts that lie on each other, with the second at which they began. */
+        private val overlaps = LinkedHashMap<String, Long>()
         private var chests = 0
         private var shown = emptyMap<String, Int>()
         private val errors = ConcurrentLinkedQueue<String>()
@@ -103,8 +110,26 @@ class SegmentTest : FabricClientGameTest {
                 }
                 (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.containerId ?: 0
             }
+            if (++ticks % TICKS == 0) overlaps()
             open = menu to if (menu == open.first) open.second + 1 else 0
             if (menu != 0 && open.second == FILLED) Fits.screen(context, context.on { Menus.title })
+        }
+
+        /** What is still there a second later did not only slide by. */
+        private fun overlaps() {
+            val now = context.on(Fits::parts).toSet()
+            val second = (System.nanoTime() - start) / 1_000_000_000
+            (now intersect before).forEach { overlaps.putIfAbsent(it, second) }
+            before = now
+        }
+
+        /** Tells in the log what does not fit at the end in a window with less room. It makes no row red: geode-alsx. */
+        fun tight() {
+            context.window(WIDTH, HEIGHT, TIGHT_SCALE)
+            val wrong =
+                context.on(Fits::parts) + listOfNotNull(runCatching { Fits.check(context) }.exceptionOrNull()?.message)
+            println("Segment: ${segment.name} tight: ${wrong.joinToString("; ").ifEmpty { "good" }}")
+            context.window(WIDTH, HEIGHT, OWN_SCALE)
         }
 
         /** Repeats stand in one line with their number behind it. */
@@ -124,7 +149,7 @@ class SegmentTest : FabricClientGameTest {
 
         fun wrong(): List<String> {
             runCatching { Fits.check(context) }.onFailure { unfit += "${it.message}" }
-            unfit += context.on(Fits::parts)
+            unfit += overlaps.map { (what, second) -> "second $second: $what" }
             runCatching { Fits.checkScreens() }.onFailure { unfit += "${it.message}" }
             val counted = said + mapOf("menus" to menus, "chests" to chests)
             val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
@@ -140,6 +165,13 @@ class SegmentTest : FabricClientGameTest {
 
     private companion object {
         const val LONGEST = 200
+        const val TICKS = 20
+        const val WIDTH = 1920
+        const val HEIGHT = 1055
+
+        /** The user plays with this one, in 640 to 351 units. The other has 480 to 264. */
+        const val OWN_SCALE = 3
+        const val TIGHT_SCALE = 4
         const val OURS = "dev.omega24.geode"
 
         /** Ticks after which a menu has all its slots. */

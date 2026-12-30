@@ -3,6 +3,7 @@ package dev.omega24.geode.module.keys
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
@@ -43,9 +44,9 @@ class Main : Module() {
         }
         Chats.words(this) { binds.words }
         completion()
-        val picks by setting("picks", "Pet, set and loadout keys", PICKS, Kind.Text)
-        val pages by setting("pages", "Page keys", "left right", Kind.Text)
-        val off by setting("takeOff", "Take off key", "backspace", Kind.Text)
+        val picks by setting("picks", "Pet, set and loadout keys", PICKS, KEYS)
+        val pages by setting("pages", "Page keys", "left right", KEYS)
+        val off by setting("takeOff", "Take off key", "backspace", KEYS)
         menuKeys({ picks }, { pages }, { off })
         command("hotkey", "add alt+c /craft, or remove alt+c", ::next) { change(it) }
         command("short", "add h /warp hub, or remove h", { typed ->
@@ -118,6 +119,7 @@ class Main : Module() {
     }
 
     companion object {
+        private val KEYS = Rows("Add a key", key = { Binds.keys(it).first })
         private const val PICKS = "1 2 3 4 5 6 7 8 9 0 minus equal"
 
         /** What the game does with [key]. Keys for creative mode and debugging do nothing on a server. */

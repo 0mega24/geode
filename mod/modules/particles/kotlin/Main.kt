@@ -3,6 +3,7 @@ package dev.omega24.geode.module.particles
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
@@ -25,7 +26,7 @@ class Main : Module() {
                 .filter { it.isNotEmpty() }
                 .toSet()
         }
-        val list by setting("others", "More to hide (a, b)", "", Kind.Text, ::read)
+        val list by setting("others", "More to hide", "", Rows("Add a particle"), ::read)
         read(list)
         look(Look::hidesParticle) { name: String ->
             (explosions && name in EXPLOSIONS) || (hits && name in HITS) || (spells && name in SPELLS) || name in others

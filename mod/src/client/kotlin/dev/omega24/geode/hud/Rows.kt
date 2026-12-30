@@ -113,7 +113,6 @@ class Rows(private val rows: List<Row>, val width: Int) {
         /** Three lines and the edges of a card: less says nothing. */
         const val LEAST = 3 * Row.LINE + 9
         private const val APART = 5
-        private const val CUT = ".."
 
         private fun icon(row: Row) = if (row.icon == null) 0 else 11
 
@@ -127,3 +126,9 @@ class Rows(private val rows: List<Row>, val width: Int) {
         }
     }
 }
+
+private const val CUT = ".."
+
+/** What fits in [room], with a mark when that is not all of it. */
+fun Font.short(text: String, room: Int) =
+    if (width(text) <= room) text else plainSubstrByWidth(text, (room - width(CUT)).coerceAtLeast(0)) + CUT

@@ -170,7 +170,8 @@ class Extras(style: Style) {
         )
 
         /** All of them, as the setting has them. */
-        val ALL = JUMPS.joinToString { it.name }
+        val NAMES = JUMPS.map { it.name }
+        val ALL = NAMES.joinToString()
     }
 }
 

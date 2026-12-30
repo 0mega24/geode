@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.links
 
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
@@ -30,7 +30,7 @@ class Main : Module() {
             "hosts",
             "Hosts of pictures",
             "i.imgur.com, cdn.discordapp.com, media.discordapp.net",
-            Kind.Text,
+            Rows("Add a host"),
         )
         val cache = Pictures()
         onStop(cache::close)

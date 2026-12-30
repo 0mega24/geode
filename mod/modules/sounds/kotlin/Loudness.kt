@@ -1,5 +1,8 @@
 package dev.omega24.geode.module.sounds
 
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Rows
+
 /** Reads `entity.phantom, block.anvil.land 30%`: without a number a sound is silent. A name also stands for its parts. */
 class Loudness(text: String) {
     private val rules = text.split(',').mapNotNull { LINE.matchEntire(it.trim()) }.map { rule ->
@@ -14,7 +17,9 @@ class Loudness(text: String) {
         ?.second
         ?: 1f
 
-    private companion object {
-        val LINE = Regex("""(?:minecraft:)?([a-z_0-9.]+)(?:\s+(\d+)%?)?""")
+    companion object {
+        private val NAME = Regex("[a-z_0-9.:]+")
+        val ROWS = Rows("Add a sound", Kind.Number(0..200, 10, "%"), "0%", fits = NAME::matches)
+        private val LINE = Regex("""(?:minecraft:)?([a-z_0-9.]+)(?:\s+(\d+)%?)?""")
     }
 }

@@ -11,6 +11,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.short
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
@@ -34,6 +35,9 @@ class SettingsScreen :
     /** Shows only what is not as Geode comes. */
     private var onlyChanged = false
     private var moved = 0L
+
+    /** How high the settings of the module are. */
+    private var long = 0
 
     private class Scroll {
         var at = 0
@@ -61,6 +65,7 @@ class SettingsScreen :
         search.value = old
         search.setResponder { listScroll.at = 0 }
         addRenderableWidget(search)
+        addRenderableWidget(options.field)
         setInitialFocus(search)
     }
 
@@ -87,6 +92,12 @@ class SettingsScreen :
             text(text, listX, TOP + 5, Theme.quiet)
         } else {
             clipped(optionX, optionWidth) { details(chosen.first, chosen.second) }
+            // How far down you are, when it is longer than the page.
+            val room = bottom - 4 - TOP
+            if (long > room) {
+                fill(right - 6, TOP, 1, room, Theme.meter)
+                fill(right - 6, TOP + optionScroll.at * room / long, 1, room * room / long, Theme.quiet)
+            }
         }
     }
 
@@ -118,7 +129,9 @@ class SettingsScreen :
             }
             y += 15
         }
-        text(font.plainSubstrByWidth(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
+        // In a small window the last pages stand there.
+        if (y > bottom - 14) return
+        text(font.short(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
     }
 
     /** With all settings when the module itself is meant, else only with those that fit. */
@@ -148,7 +161,7 @@ class SettingsScreen :
                 info.isOn -> Theme.text
                 else -> Theme.quiet
             }
-            text(font.plainSubstrByWidth(info.module.title, listWidth - 38), listX + 6, y + 5, color)
+            text(font.short(info.module.title, listWidth - 34), listX + 6, y + 5, color)
             toggle(listX + listWidth - 26, y + 5, info.isOn)
             spot(listX, y, listWidth - 30, ROW - 2) {
                 module = id
@@ -166,7 +179,7 @@ class SettingsScreen :
         if (options.isMoving) follow()
         var y = TOP + 3 - optionScroll.at
         val open = info.module.screen?.takeIf { info.isOn && info.error == null }
-        text(font.plainSubstrByWidth(info.module.title, width - if (open == null) 0 else 48), optionX, y, Theme.title)
+        text(font.short(info.module.title, width - if (open == null) 0 else 48), optionX, y, Theme.title)
         if (open != null) {
             button("Open", optionX + width - 40, y - 3, 40, 14) { minecraft.gui.setScreen(open(this@SettingsScreen)) }
         }
@@ -180,7 +193,8 @@ class SettingsScreen :
         y = picture(info.module.id, y) + 4
         options.draw(this, info.module.id, settings, optionX, y, width)
         y += options.height(settings, width)
-        optionScroll.fit(y + optionScroll.at - TOP, bottom - 4 - TOP)
+        long = y + optionScroll.at - TOP
+        optionScroll.fit(long, bottom - 4 - TOP)
     }
 
     /** A row that you hold at the edge of a long page takes the page along. */
@@ -201,6 +215,11 @@ class SettingsScreen :
         at(optionX.toFloat(), y + 2f) { tile(optionWidth, height, Theme.slot, cut = 1) }
         at(optionX + (optionWidth - part.width * scale) / 2, y + 8f, scale) { with(part) { this@picture.draw() } }
         return y + height + 4
+    }
+
+    override fun removed() {
+        options.stopWriting()
+        super.removed()
     }
 
     override fun reaches(x: Int, y: Int) = x < listX - 7 || y < TOP || y < bottom - 4

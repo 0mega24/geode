@@ -112,6 +112,7 @@ class Hands(
             }
 
             "shot" -> {
+                context.whole()
                 return context.takeScreenshot(rest)
             }
         }

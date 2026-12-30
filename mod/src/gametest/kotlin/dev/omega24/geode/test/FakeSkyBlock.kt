@@ -240,6 +240,11 @@ fun ClientGameTestContext.settle() = waitTicks(STEPS)
 
 private const val STEPS = 3
 
+/** Until the world is drawn whole. That goes by the PC, so after a recording at full speed much of it is still missing. */
+fun ClientGameTestContext.whole() = waitFor(this, { "the world is not drawn" }) {
+    Minecraft.getInstance().levelRenderer.hasRenderedAllSections()
+}
+
 /** Asks the game on its own thread. */
 fun <T> ClientGameTestContext.on(ask: (Minecraft) -> T): T = computeOnClient<T, RuntimeException> { ask(it) }
 

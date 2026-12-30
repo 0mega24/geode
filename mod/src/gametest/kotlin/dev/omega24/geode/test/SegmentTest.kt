@@ -46,7 +46,10 @@ class SegmentTest : FabricClientGameTest {
         } finally {
             seen.stop()
         }
-        if (wrong.isNotEmpty()) context.takeScreenshot("segment-$name")
+        if (wrong.isNotEmpty()) {
+            context.whole()
+            context.takeScreenshot("segment-$name")
+        }
         context.on { game ->
             game.level?.disconnect(Component.empty())
             game.disconnect(TitleScreen(), false)

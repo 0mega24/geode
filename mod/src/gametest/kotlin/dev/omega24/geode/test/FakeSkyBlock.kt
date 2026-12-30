@@ -5,6 +5,8 @@ import com.mojang.authlib.GameProfile
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.plain
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -49,7 +51,9 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     fun sidebar(vararg lines: String) = sidebar(lines.map(Component::literal))
 
-    fun sidebar(lines: List<Component>) =
+    private var isFirst = true
+
+    fun sidebar(lines: List<Component>) {
         server { server ->
             val board = server.scoreboard
             board.getObjective(SIDEBAR)?.let(board::removeObjective)
@@ -70,6 +74,20 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             }
             board.setDisplayObjective(DisplaySlot.SIDEBAR, shown)
         }
+        if (isFirst) begin(lines.last().plain)
+        isFirst = false
+    }
+
+    /**
+     * Until the side bar with this [last] line was read, the one of a test before is still there, and the modules
+     * remember it. How many ticks that takes goes by the PC.
+     */
+    private fun begin(last: String) {
+        waitFor(context, { "the side bar is ${Boards.sidebar.map { it.plain }}" }) {
+            Boards.sidebar.lastOrNull()?.plain == last
+        }
+        context.on { restart() }
+    }
 
     /** Fills the whole list, as Hypixel does. */
     fun tab(vararg lines: String) = tab(lines.map(Component::literal))
@@ -285,8 +303,12 @@ private fun anew() {
         .all()
         .first()
         .module.settings
-    Modules.runOnly("nothing")
     check(settings.replace(JsonObject()))
+    restart()
+}
+
+private fun restart() {
+    Modules.runOnly("nothing")
     Modules.runOnly(null)
 }
 

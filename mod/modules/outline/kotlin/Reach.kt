@@ -2,6 +2,7 @@ package dev.omega24.geode.module.outline
 
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Sight
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
@@ -106,9 +107,8 @@ object Reach {
             breaks(state) && Direction.entries.any { level.getBlockState(pos.relative(it)).isAir }
         }
 
-    /** Hypixel puts carpets into the veins, and none of them breaks; after CarpetHighlighter of Skyblocker (LGPL-3.0). */
     private fun breaks(state: BlockState) = !state.isAir && state.block !== Blocks.BEDROCK &&
-        state.fluidState.isEmpty && !state.`is`(BlockTags.WOOL_CARPETS)
+        state.fluidState.isEmpty && !Sight.isStuck(state)
 
     private fun flood(
         start: BlockPos,

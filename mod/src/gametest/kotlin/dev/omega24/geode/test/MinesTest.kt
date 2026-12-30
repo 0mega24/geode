@@ -69,6 +69,15 @@ class MinesTest : FabricClientGameTest {
         check(after == before - colors.size) { "$before blocks without carpets, $after with them" }
         val seen = number("finds")
         check(seen == colors.size) { "$seen carpets have a mark and not ${colors.size}" }
+        // In the Glacite Tunnels the light gray one is hard stone, and only there.
+        fake.sidebar(" §7⏣ §bGlacite Tunnels", "Purse: §6123,456,789", "Bits: §b123,456")
+        context.waitTicks(25)
+        context.takeScreenshot("carpets-tunnels")
+        val there = number("reach")
+        check(there == after + 1) { "$after blocks, and $there in the tunnels" }
+        val crossed = number("finds")
+        check(crossed == colors.size - 1) { "$crossed carpets have a mark in the tunnels" }
+        fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6123,456,789", "Bits: §b123,456")
         fake.give(0, item(Items.STICK, "", "Stick"))
         context.waitTicks(10)
         context.takeScreenshot("carpets-no-tool")

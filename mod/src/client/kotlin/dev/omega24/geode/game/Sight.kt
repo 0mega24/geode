@@ -4,14 +4,23 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.SectionPos
+import net.minecraft.tags.BlockTags
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
 /** Blocks near you. What [near] finds may only be shown when [isSeen] says so: nothing behind walls. */
 object Sight {
+    /**
+     * Whether it is a carpet that does not break. Hypixel hides them in the veins, after CarpetHighlighter of Skyblocker
+     * (LGPL-3.0). In the Glacite Tunnels the light gray one is hard stone, say Skyblocker and FishMod.
+     */
+    fun isStuck(state: BlockState, place: Place = Boards.place) = state.`is`(BlockTags.WOOL_CARPETS) &&
+        !(state.block === Blocks.CARPET.lightGray() && Routes.fileOf(place) == Routes.TUNNELS)
+
     /** A part of the world of 16 blocks says at once whether it may have the block, so most are never searched. */
     fun near(level: ClientLevel, middle: BlockPos, far: Int, fits: (BlockState) -> Boolean): List<BlockPos> {
         val found = ArrayList<BlockPos>()

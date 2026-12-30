@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
-import net.minecraft.tags.BlockTags
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.level.block.Blocks
@@ -60,7 +59,7 @@ class Finds {
         // Hypixel hides them in the veins. Those in houses lie on no mithril, so nothing else tells them apart.
         if (wants(What.CARPET) && island == "Dwarven Mines") {
             Sight
-                .near(level, player.blockPosition(), FAR) { it.`is`(BlockTags.WOOL_CARPETS) }
+                .near(level, player.blockPosition(), FAR) { Sight.isStuck(it) }
                 .filter { at -> AROUND.any { level.getBlockState(at.offset(it)).block in MITHRIL } }
                 .forEach { found[it] = What.CARPET }
         }

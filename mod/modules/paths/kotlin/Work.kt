@@ -19,10 +19,8 @@ import net.minecraft.world.level.block.state.BlockState
 object Work {
     private val CODES = Regex("§.")
 
-    private const val TUNNELS = "glacite_tunnels"
-
     /** The Crystal Hollows are made anew each time, so its map knows no places for them. */
-    private val MAPS = setOf("dwarven_mines", TUNNELS)
+    private val MAPS = setOf("dwarven_mines", Routes.TUNNELS)
 
     /**
      * The colour of the glass of each gem. By name, because the game has no other word for it;
@@ -95,7 +93,7 @@ object Work {
         val level = game.level ?: return null
         val player = game.player ?: return null
         val wanted = open.mapNotNull { work -> gem(work.name)?.let { GEMS.getValue(it) to work } }.toMap()
-        if (Routes.map != TUNNELS || wanted.isEmpty()) return null
+        if (Routes.map != Routes.TUNNELS || wanted.isEmpty()) return null
         val here = player.blockPosition()
 
         fun color(state: BlockState) = (state.block as? BeaconBeamBlock)?.color

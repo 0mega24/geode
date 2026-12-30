@@ -31,6 +31,7 @@ import dev.omega24.geode.game.Letters
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Owned
@@ -455,6 +456,8 @@ class Kit : Ports {
     override fun outline() = Look.outline
 
     override fun nameSize() = Look.nameSize()
+
+    override fun nameTag(entity: Entity, at: Vec3) = NameTags.place(entity, at)
 
     override fun showsOwnName() = Look.hasOwnName
 

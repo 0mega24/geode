@@ -165,6 +165,9 @@ public interface Ports {
     default @Nullable Float swing(float partialTicks) { return null; }
     default @Nullable Outline outline() { return null; }
     default float nameSize() { return 1; }
+
+    /** Where the name tag of {@code entity} hangs, from its feet. */
+    default Vec3 nameTag(Entity entity, Vec3 at) { return at; }
     default boolean showsOwnName() { return false; }
     default float ownSize() { return 1; }
 }

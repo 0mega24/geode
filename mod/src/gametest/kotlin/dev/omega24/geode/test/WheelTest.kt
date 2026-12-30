@@ -113,7 +113,7 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(3)
     }
 
-    /** Halfway to an entry nothing lights up yet, so only the pointer says where you are. */
+    /** Halfway to an entry nothing lights up yet, so only the pointer says where you are; then it is gone. */
     private fun pointer(context: ClientGameTestContext) {
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
@@ -128,7 +128,7 @@ class WheelTest : FabricClientGameTest {
             point(context, 5.0, -5.0)
             context.shot("wheel-pointer-half-$name")
             point(context, 14.0, 5.0)
-            context.shot("wheel-pointer-ring-$name")
+            context.shot("wheel-pointer-lit-$name")
             context.input.pressKey(InputConstants.KEY_ESCAPE)
             context.input.releaseKey(InputConstants.KEY_G)
             context.setScreen { null }

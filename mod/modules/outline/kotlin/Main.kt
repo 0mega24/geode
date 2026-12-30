@@ -42,7 +42,7 @@ class Main : Module() {
         val etherwarp by switch("etherwarp", "Etherwarp target")
         val tools by switch("tools", "Blocks a tool takes")
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
-        val precision by switch("precision", "Spot of Precision Mining")
+        val precision by switch("precision", "Precision Mining")
         var area = Area.NONE
         val spot = Precise()
         Incoming.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }

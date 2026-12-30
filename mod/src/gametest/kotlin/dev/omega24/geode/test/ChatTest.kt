@@ -129,14 +129,15 @@ class ChatTest : FabricClientGameTest {
         dig(fake)
         context.waitTicks(5)
         context.takeScreenshot("chat-chests")
-        for ((name, width, scale) in listOf(Triple("scale3", 2560, 3), Triple("small", 1280, 3))) {
-            context.input.resizeWindow(width, width * 9 / 16)
+        for ((name, width, scale) in listOf(Triple("scale3", 2576, 3), Triple("small", 1280, 3))) {
+            // The game breaks the lines anew when the window changes, so the scale comes first.
             context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.input.resizeWindow(width, width * 9 / 16)
             context.waitTicks(3)
             context.takeScreenshot("chat-chests-$name")
         }
-        context.input.resizeWindow(2560, 1440)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        context.input.resizeWindow(2560, 1440)
         context.waitTicks(3)
         context.runOnClient<RuntimeException> {
             // A long one takes two rows.

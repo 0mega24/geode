@@ -44,7 +44,7 @@ class Main : Module() {
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
         val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
-        val carpets by switch("carpets", "Carpets that do not break beside mithril")
+        val carpets by switch("carpets", "Carpets in mithril")
         val finds = Finds()
 
         fun color(what: Finds.What) = when (what) {

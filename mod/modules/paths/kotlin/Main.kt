@@ -28,7 +28,7 @@ class Main : Module() {
         val height by setting("height", "Height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
         val moves by switch("moves", "Light that runs along it")
         val through by switch("through", "Through blocks", false)
-        val next by setting("next", "Key for the next place of a commission", "", Kind.Key)
+        val next by setting("next", "Next commission key", "", Kind.Key)
         val goesOn by switch("goesOn", "Path to the next commission", false)
         val follow = Follow()
 

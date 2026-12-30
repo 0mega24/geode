@@ -50,6 +50,11 @@ class SettingsScreenTest : FabricClientGameTest {
             }
             context.setScreen(::SettingsScreen)
             context.shot("settings-picture")
+            for (module in listOf("highlights", "outline")) {
+                context.runOnClient<RuntimeException> {
+                    Commands.run("$module on")
+                }
+            }
             // The modules with the longest names of settings, on a large and on a small screen.
             for ((name, width, scale) in listOf(
                 Triple("scale3", 2560, 3),
@@ -71,6 +76,11 @@ class SettingsScreenTest : FabricClientGameTest {
                     context.setScreen(::SettingsScreen)
                     context.waitTicks(2)
                     context.shot("settings-$module-$name")
+                }
+            }
+            for (module in listOf("highlights", "outline")) {
+                context.runOnClient<RuntimeException> {
+                    Commands.run("$module off")
                 }
             }
             context.setScreen { null }

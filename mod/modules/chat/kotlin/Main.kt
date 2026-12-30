@@ -31,7 +31,7 @@ class Main : Module() {
         onStop { ChatBox.split = ChatBox.Split.TABS }
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val adds by switch("adds", "Add up chests while you dig", false)
+        val adds by switch("adds", "Add up chests", false)
         val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
         var chest: Component? = null

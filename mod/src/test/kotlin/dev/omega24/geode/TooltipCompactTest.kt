@@ -2,9 +2,11 @@ package dev.omega24.geode
 
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.module.tooltips.Enchants
+import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Way
+import net.minecraft.nbt.CompoundTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,9 +21,13 @@ class TooltipCompactTest {
         val twice = enchants.twice(own, lore)
         assertEquals(setOf("Efficiency V"), twice)
         // The other one stands only there: it is kept, and the stats below it are not its text.
-        val lines = Reader.once(listOf("Treecapitator", "Efficiency V", "Aqua Affinity I") + lore, twice)
+        val lines = Item(
+            listOf("Treecapitator", "Efficiency V", "Aqua Affinity I") + lore,
+            CompoundTag(),
+            twice = twice,
+        ).once
         assertEquals(listOf("Treecapitator", "Aqua Affinity I") + lore, lines)
-        val blocks = Reader.read(lines, enchants, own.keys - twice, isItem = true, isPet = false)
+        val blocks = Reader(enchants).read(lines, own.keys - twice, isItem = true, isPet = false)
         assertEquals(
             listOf("Treecapitator", "Aqua Affinity I", "", "§7Sweep: +25.5", "", "Efficiency X"),
             View.text(View(Way(), enchants).short(blocks)),

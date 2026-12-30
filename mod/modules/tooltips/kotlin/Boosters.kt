@@ -50,7 +50,7 @@ object Boosters {
         .map { (color, sign) ->
             val booster = data.boosters.values.find { it.sign == sign } ?: return@map "$sign: $color$sign"
             val own = lines
-                .find { Reader.plain(it).startsWith("${booster.stat}: ") }
+                .find { plain(it).startsWith("${booster.stat}: ") }
                 ?.let { GIVEN.find(it)?.groupValues?.get(1) }
             val give = own?.let { color + it } ?: booster.give(kind(type), COLORS.indexOf(color) + 1)
             "${booster.stat}: ${give ?: color}"

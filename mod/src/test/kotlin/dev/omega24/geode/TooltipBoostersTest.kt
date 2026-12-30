@@ -6,9 +6,9 @@ import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Line
 import dev.omega24.geode.module.tooltips.Look
-import dev.omega24.geode.module.tooltips.Reader
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Writer
+import dev.omega24.geode.module.tooltips.plain
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.StringTag
@@ -37,7 +37,7 @@ class TooltipBoostersTest {
         .gives
         .map { "${it.name} ${it.number}" }
 
-    private fun advice(item: Item) = writer.advice(item, choices).flatMap { it.lines }.map(Reader::plain)
+    private fun advice(item: Item) = writer.advice(item, choices).flatMap { it.lines }.map(::plain)
 
     @Test
     fun `each booster says what it gives, first of all what the item says`() {
@@ -88,7 +88,7 @@ class TooltipBoostersTest {
     fun `a booster says what it gives on each kind of gear`() {
         assertEquals(
             listOf("On axes: +10", "On armor: +5", "On equipment: +2"),
-            Boosters.gives("SWEEP_BOOSTER_UNCOMMON").map(Reader::plain),
+            Boosters.gives("SWEEP_BOOSTER_UNCOMMON").map(::plain),
         )
         assertEquals(emptyList(), Boosters.gives("BOOSTER_COOKIE"))
     }

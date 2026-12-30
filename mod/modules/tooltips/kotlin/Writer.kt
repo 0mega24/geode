@@ -32,21 +32,25 @@ class Item(
     val twice: Set<String> = emptySet(),
 ) {
     val id = data.getStringOr("id", "")
+
+    /** Its lines, without those that stand there [twice]. */
+    val once get() = twice.toMutableSet().let { left -> lines.filterNot { left.remove(plain(it)) } }
     val enchants: Map<String, Int> =
         data.getCompoundOrEmpty("enchantments").let { all -> all.keySet().associateWith { all.getIntOr(it, 0) } }
 }
 
 /** Turns an item into the lines of its card. All rules about what stands there are here and in [View]. */
 class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?) {
+    private val reader = Reader(enchants)
+
     /** The lines without a key and with the one for the whole item. */
     class Written(val short: List<Line>, val whole: List<Line>, val rarity: Rarity?, val chroma: Chroma)
 
     /** [own] are lines of ours, each for its section; [isAdvice] when they say what you can do with the item. */
     fun write(item: Item, choices: Choices, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
         val isPet = item.id == "PET"
-        val lines = Reader.once(item.lines, item.twice)
-        val blocks = Reader.read(lines, enchants, item.games - item.twice, item.id.isNotEmpty(), isPet)
-        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(Reader.plain(it)) }
+        val blocks = reader.read(item.once, item.games - item.twice, item.id.isNotEmpty(), isPet)
+        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(plain(it)) }
         val rarity = written ?: if (isPet) petRarity(item) else null
         val past = if (choices.petLevel && isPet && rarity != null) past(item, rarity) else null
         val colors = dye(item).takeIf { choices.dyeColors }
@@ -56,7 +60,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             gem?.let { Block(Section.METER, listOf(it)) },
             gives.ifEmpty { null }?.let { Block(Section.STATS, it) },
         )
-        val type = type(item.lines.map(Reader::plain))
+        val type = type(item.lines.map(::plain))
 
         fun all(isWhole: Boolean) = place(blocks, ours).map { block ->
             when {
@@ -106,7 +110,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
 
     /** What you could still put on it. */
     fun advice(item: Item, choices: Choices): List<Block> {
-        val lore = item.lines.drop(1).map(Reader::plain)
+        val lore = item.lines.drop(1).map(::plain)
         val kind = type(lore)
         val type = kind?.takeIf { choices.missing && item.enchants.isNotEmpty() }
         val growing = if (choices.growing) {
@@ -161,7 +165,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
 
     private fun level(block: Block, past: PetLevels.Past, isWhole: Boolean): Block {
         val head = block.lines[0]
-        val text = Reader.plain(head)
+        val text = plain(head)
         val level = PET_LEVEL.find(text)?.groupValues?.get(1)
         return when {
             block.section == Section.NAME && level != null && level != "${past.level}" -> {
@@ -201,7 +205,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         catalog()?.dyes?.get(item.id)?.let { all -> Chroma(all.map(Paint::readable)) }
 
     private fun dyed(block: Block) =
-        Block(block.section, listOf(Chroma.CODE + Reader.plain(block.lines[0])), block.isApart)
+        Block(block.section, listOf(Chroma.CODE + plain(block.lines[0])), block.isApart)
 
     companion object {
         private val PET_LEVEL by Values.pattern("tooltips.pet_level")

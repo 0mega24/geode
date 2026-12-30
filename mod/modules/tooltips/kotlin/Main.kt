@@ -304,7 +304,7 @@ class Main : Module() {
         fun read(tip: Tooltip): Read {
             val data = tip.stack.hidden ?: CompoundTag()
             val game = own(tip.stack)
-            val coded = tip.lines.map { Reader.clean(it.coded) }
+            val coded = tip.lines.map { clean(it.coded) }
             val item = Item(coded, data, game.keys, enchants.twice(game, tip.stack.lore))
             val on = item.enchants
             val whole = buildList {
@@ -332,7 +332,7 @@ class Main : Module() {
         fun lay(tip: Tooltip, read: Read, state: State) {
             read.from = tip.lines.toList()
             read.state = state
-            val item = Item(tip.lines.map { Reader.clean(it.coded) }, read.item.data, read.item.games, read.item.twice)
+            val item = Item(tip.lines.map { clean(it.coded) }, read.item.data, read.item.games, read.item.twice)
             val choices = choices()
             val look = choices.look
             val plain = if (read.isButton) {
@@ -348,7 +348,7 @@ class Main : Module() {
 
             fun texts(lines: List<Line>) = View
                 .text(lines)
-                .joinToString("") { Reader.plain(it) }
+                .joinToString("") { plain(it) }
                 .filterNot(Char::isWhitespace)
             val hints = buildList {
                 if (!hint || state.hasAlt || state.hasShift) return@buildList
@@ -368,7 +368,7 @@ class Main : Module() {
             val frame = Frame(
                 look,
                 state.guiScale,
-                tip.lines.filter(::isSpecial).associateBy { Reader.clean(it.coded) },
+                tip.lines.filter(::isSpecial).associateBy { clean(it.coded) },
                 { part: String -> thing(installed.part(part)) }.takeIf { partItems },
                 { slots -> installed.gems(slots).map { if (!state.hasAlt || altItems) thing(it) else null } },
                 if (hasItem && !read.isButton) Thing { read.stack } else null,

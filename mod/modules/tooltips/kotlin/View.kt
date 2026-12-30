@@ -66,15 +66,15 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     fun short(given: List<Block>): List<Line> {
         // That leather is dyed you see, and the number of its colour is for the few who ask.
         val all = given
-            .map { Block(it.section, it.lines.filterNot { line -> GAME_DYE.matches(Reader.plain(line)) }, it.isApart) }
+            .map { Block(it.section, it.lines.filterNot { line -> GAME_DYE.matches(plain(line)) }, it.isApart) }
             .filter { it.lines.isNotEmpty() }
         val shown = Places.of(costs(all), way)
         // An ability can tell what a counter elsewhere on the item has brought so far.
-        val hasCounter = shown.any { it.section == Section.METER && COUNTER.matches(Reader.plain(it.lines.last())) }
+        val hasCounter = shown.any { it.section == Section.METER && COUNTER.matches(plain(it.lines.last())) }
         val current = shown
             .filter { it.section != Section.METER }
             .flatMap { it.lines }
-            .firstOrNull { CURRENT.matches(Reader.plain(it)) }
+            .firstOrNull { CURRENT.matches(plain(it)) }
             ?.takeIf { hasCounter }
         val blocks = if (current == null) {
             shown
@@ -91,7 +91,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
 
                 Section.LOOK -> {
                     block.lines.map {
-                        look(it.take(2) + (SKIN.find(Reader.plain(it))?.groupValues?.get(1) ?: Reader.plain(it)))
+                        look(it.take(2) + (SKIN.find(plain(it))?.groupValues?.get(1) ?: plain(it)))
                     }
                 }
 
@@ -190,8 +190,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
 
     /** Such as `Rare dungeon sword`. What flickers around an upgraded one says nothing. */
     private fun calm(line: String): Line {
-        val text = Reader
-            .plain(line)
+        val text = plain(line)
             .trim()
             .removeSurrounding("a ", " a")
             .replace(SHARD_ID, "")
@@ -301,7 +300,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
                 else -> {
                     if (text.isNotEmpty()) close()
                     // A list that ends with a comma keeps it.
-                    val end = if (isLast && Reader.plain(line).endsWith(',')) "§7," else ""
+                    val end = if (isLast && plain(line).endsWith(',')) "§7," else ""
                     list = list + names.dropLast(1) + (names.last() + end)
                 }
             }
@@ -312,7 +311,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
 
     /** With its picture. Without the help there is nothing to say about a part that is not there. */
     private fun parts(block: Block, size: Size): List<Line> {
-        val hasBody = Area.HELP !in way.away || !NO_PART.matches(Reader.plain(block.lines[0]))
+        val hasBody = Area.HELP !in way.away || !NO_PART.matches(plain(block.lines[0]))
         val body = if (hasBody) parts(block.lines.drop(1)) else emptyList()
         return listOf(installed(block, size)) + body.map { Line.Words(it, size) }
     }
@@ -320,12 +319,12 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     /** The stats of a part have a line each; a sentence goes on. */
     private fun parts(lines: List<String>): List<String> {
         val (stats, others) = lines.withIndex().partition { (i, _) ->
-            lines.take(i + 1).all { Reader.plain(it).trim().first() in STARTS }
+            lines.take(i + 1).all { plain(it).trim().first() in STARTS }
         }
         return stats.map { it.value } + join(others.map { it.value })
     }
 
-    private fun isReforge(block: Block) = REFORGE_BONUS.matches(Reader.plain(block.lines[0]))
+    private fun isReforge(block: Block) = REFORGE_BONUS.matches(plain(block.lines[0]))
 
     private fun lines(blocks: List<Block>, write: (Block, Size) -> List<Line>): List<Line> {
         val isButton = blocks.all { it.section == Section.NAME || it.section == Section.OTHER }
@@ -364,7 +363,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     private fun head(block: Block, notes: List<String>): Line {
         val line = block.lines[0]
         val notes = block.lines.drop(1) + notes
-        val start = line.indexOfFirst { STARS.matches("$it") }.takeIf { STARS.containsMatchIn(Reader.plain(line)) }
+        val start = line.indexOfFirst { STARS.matches("$it") }.takeIf { STARS.containsMatchIn(plain(line)) }
             ?: return Line.Head(line, "", notes)
         val name = line.take(start)
         return Line.Head(name.replace(END, ""), if (way.hasStars) color(name) + line.drop(start) else "", notes)
@@ -380,7 +379,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     private fun cell(line: String): Cell {
         val value = line.substringAfter(": ")
         return Cell(
-            Reader.plain(line).substringBefore(": "),
+            plain(line).substringBefore(": "),
             value.replace(PARTS, "").trim(),
             PARTS.findAll(value).map { it.value.replace(" ", "") }.toList(),
         )
@@ -395,7 +394,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
                 out += level
                 continue
             }
-            if (APPLY_COST.containsMatchIn(Reader.plain(line))) {
+            if (APPLY_COST.containsMatchIn(plain(line))) {
                 out += Line.Words(line.substringAfter(": "), Size.STATS)
                 continue
             }
@@ -408,11 +407,11 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
                     out += Line.Count(BONUS, listOf(Cell(stat, plus(cell.number))))
                 }
 
-                last is Line.Count && stat != null && COUNTER.matches(Reader.plain(line)) -> {
+                last is Line.Count && stat != null && COUNTER.matches(plain(line)) -> {
                     out[out.lastIndex] = Line.Count(last.text, last.gives + Cell(stat, plus(cell.number)))
                 }
 
-                COUNTER.matches(Reader.plain(line)) -> {
+                COUNTER.matches(plain(line)) -> {
                     out += Line.Count(line, emptyList())
                 }
 
@@ -428,7 +427,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
             }
         }
         if (current != null && last is Line.Count) {
-            val (number, what) = CURRENT.find(Reader.plain(current))!!.destructured
+            val (number, what) = CURRENT.find(plain(current))!!.destructured
             val color = color(current.substringBefore(number))
             val name = what.trim().let { Signs.stat(it) ?: it }
             out[out.lastIndex] = Line.Count(last.text, last.gives + Cell(name, color + number))
@@ -442,11 +441,11 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     }
 
     private fun meter(line: String) =
-        Line.Words(line, Size.STATS, wraps = GOES_ON.containsMatchIn(Reader.plain(line)))
+        Line.Words(line, Size.STATS, wraps = GOES_ON.containsMatchIn(plain(line)))
 
     /** What it is at stands at the right edge. Null for any other line. */
     private fun level(line: String, isWhole: Boolean): Line? {
-        val text = Reader.plain(line)
+        val text = plain(line)
         if (!LEVEL.containsMatchIn(text)) return null
         val (left, right) = when {
             PROGRESS.containsMatchIn(text) -> {
@@ -465,7 +464,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         return Line.Words(left, Size.STATS, right)
     }
 
-    private fun plus(number: String) = color(number) + "+" + Reader.plain(number)
+    private fun plus(number: String) = color(number) + "+" + plain(number)
 
     private fun gems(block: Block): List<Line> {
         val line = block.lines.single()
@@ -521,20 +520,20 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     /** The first line of a part. Where nothing is, the box says it, and has the sign. */
     private fun installed(block: Block, size: Size): Line {
         val line = block.lines[0]
-        val sign = Reader.plain(line)[0].takeIf { Reader.plain(line).getOrNull(1) == ' ' } ?: ' '
-        if (!NO_PART.matches(Reader.plain(line))) return Line.Words(line, size, part = Part(kind(block), sign))
+        val sign = plain(line)[0].takeIf { plain(line).getOrNull(1) == ' ' } ?: ' '
+        if (!NO_PART.matches(plain(line))) return Line.Words(line, size, part = Part(kind(block), sign))
         val name = line.replace(NOTHING, "").replace("$sign ", "")
         return Line.Words("$name §8not installed", size, part = Part(kind(block), sign, isMissing = true))
     }
 
     private fun kind(block: Block) =
-        PART.find(Reader.plain(block.lines[0]))?.groupValues?.get(1)
-            ?: Reader.plain(block.lines[0]).substringBefore(' ')
+        PART.find(plain(block.lines[0]))?.groupValues?.get(1)
+            ?: plain(block.lines[0]).substringBefore(' ')
 
     private fun part(block: Block): List<Line> {
         val head = block.lines[0]
         val body = block.lines.drop(1)
-        val text = Reader.plain(head)
+        val text = plain(head)
         if (NO_PART.matches(text)) {
             return listOf(Line.Words(head, Size.TEXT)) +
                 if (Area.HELP in way.away) emptyList() else texts(body)
@@ -543,10 +542,10 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
             return listOf(Line.Words(head, Size.STATS)) + texts(body)
         }
         val changes = body.map(::tidy).reduceOrNull { all, line ->
-            all + (if (Reader.plain(line).first() in STARTS) "§7, " else " ") + line
+            all + (if (plain(line).first() in STARTS) "§7, " else " ") + line
         }
         // Numbers can be read at once; a sentence is a text as all others.
-        val isText = body.any { Reader.plain(it).trim().first() !in STARTS }
+        val isText = body.any { plain(it).trim().first() !in STARTS }
         return listOf(Line.Words("${color(head)}${kind(block)} ${changes.orEmpty()}", Size.TEXT, wraps = isText))
     }
 
@@ -560,7 +559,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     /** Its name without the click that everybody knows; any other one is not as loud as Hypixel has it. */
     private fun named(head: String): String {
         val click = ABILITY
-            .find(Reader.plain(head))
+            .find(plain(head))
             ?.groupValues
             ?.get(2)
             .orEmpty()
@@ -576,7 +575,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         val title = if (way.hasClicks) block.lines[0] else named(block.lines[0])
         val (costs, body) = block.lines.drop(1).partition(::isCost)
         val right = costs.joinToString(" ") { line ->
-            val (what, number) = COST.find(Reader.plain(line))!!.destructured
+            val (what, number) = COST.find(plain(line))!!.destructured
             if (what.isEmpty()) "§a$number" else "§b$number ${what.lowercase()}"
         }
         return listOf(Line.Words(title, Size.STATS, if (way.isCostRight) right else "")) +
@@ -602,8 +601,8 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         val out = mutableListOf<String>()
         for (line in lines) {
             val last = out.lastOrNull()
-            val isApart = last == null || Reader.plain(last).trimEnd().last() in ENDS ||
-                listOf(last, line).any { METER.matches(Reader.plain(it)) || isCost(it) }
+            val isApart = last == null || plain(last).trimEnd().last() in ENDS ||
+                listOf(last, line).any { METER.matches(plain(it)) || isCost(it) }
             if (isApart) {
                 out += line
             } else {
@@ -621,7 +620,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
             .replace(SIGN) { found ->
                 val (sign, gap, stat) = found.destructured
                 // Hypixel has one sign for all that is mined, we have one for gemstones.
-                (Signs.letter(Reader.plain(stat)) ?: Signs.inline(sign.single()))?.let { gap + it + Signs.BESIDE }
+                (Signs.letter(plain(stat)) ?: Signs.inline(sign.single()))?.let { gap + it + Signs.BESIDE }
                     ?: found.value
             }.replace(ALONE) { found -> "${Signs.inline(found.value.single()) ?: found.value}" }
     }
@@ -644,7 +643,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         /** A button of a menu: each line as it is, and an empty one is a gap. */
         fun button(lines: List<String>): List<Line> = listOf(Line.Head(lines[0], "", emptyList())) +
             lines.drop(1).map {
-                val isGap = Reader.plain(it).isBlank() && "§m" !in it
+                val isGap = plain(it).isBlank() && "§m" !in it
                 if (isGap) Line.Gap else Line.Words(it, Size.TEXT, wraps = false, hangs = true)
             }
 
@@ -703,7 +702,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
         )
 
         /** Such as `Mana Cost: 45`. */
-        fun isCost(line: String) = COST.matches(Reader.plain(line))
+        fun isCost(line: String) = COST.matches(plain(line))
 
         /** The same as plain lines, for all that reads a tooltip. */
         fun text(lines: List<Line>): List<String> = lines.flatMap { line ->

@@ -178,7 +178,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
         // No quality has a frame that is open at its sides: here is room for a gem.
         if (piece.state == Piece.Slot.State.OPEN) corners(side)
         if (piece.gem != null) return item(piece, piece.gem, 2, 2, 1f)
-        val sign = Reader.plain(piece.coded)[1]
+        val sign = plain(piece.coded)[1]
         val icon = Signs.slot(sign)
         val size = piece.grown
         val (wide, high) = if (icon == null) font.width("$sign") - 1 to Piece.LETTER - 1 else icon.width to icon.height

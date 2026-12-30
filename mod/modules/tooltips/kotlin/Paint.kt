@@ -29,7 +29,7 @@ object Paint {
     fun code(rgb: Int) = "§x" + "%06x".format(rgb and 0xFFFFFF).map { "§$it" }.joinToString("")
 
     fun text(given: String): Component {
-        val coded = given.replace(NUMBER, "$1${Signs.BOUND}").replace(LOOSE, "$1${Signs.BOUND}")
+        val coded = given.replace(NUMBER, "$1${Ink.BOUND}").replace(LOOSE, "$1${Ink.BOUND}")
         if ("§x" !in coded) return special(coded, Theme.paint(coded))
         val out = Component.empty()
         var from = 0
@@ -195,5 +195,10 @@ class Ink(private val coded: String, given: Component? = null, private val chrom
             )
             Ink("", out)
         }
+    }
+
+    companion object {
+        /** A space at which no row ends. */
+        const val BOUND = '\uF7FF'
     }
 }

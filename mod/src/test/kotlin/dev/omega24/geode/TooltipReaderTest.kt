@@ -16,6 +16,8 @@ import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Told
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Way
+import dev.omega24.geode.module.tooltips.clean
+import dev.omega24.geode.module.tooltips.plain
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +45,7 @@ class TooltipReaderTest {
             }
 
     private fun read(item: Item) =
-        Reader.read(listOf(item.name) + item.lore, enchants, emptySet(), item.id.isNotEmpty(), item.id == "PET")
+        Reader(enchants).read(listOf(item.name) + item.lore, emptySet(), item.id.isNotEmpty(), item.id == "PET")
 
     private fun read(key: String) = read(items.getValue(key))
 
@@ -77,7 +79,7 @@ class TooltipReaderTest {
                 if (block.section ==
                     Section.OTHER
                 ) {
-                    println("UNKNOWN $key ${block.lines.map(Reader::plain)}")
+                    println("UNKNOWN $key ${block.lines.map(::plain)}")
                 }
             }
         }
@@ -115,9 +117,9 @@ class TooltipReaderTest {
 
     @Test
     fun `the colour that the game puts before that of Hypixel changes nothing`() {
-        assertEquals("§8Breaking Power 9", Reader.clean("§5§8Breaking Power 9"))
-        assertEquals("§d§lFlowstate III", Reader.clean("§5§d§lFlowstate III"))
-        assertEquals("§8§l* §8Co-op", Reader.clean("§5§8§l* §8Co-op"))
+        assertEquals("§8Breaking Power 9", clean("§5§8Breaking Power 9"))
+        assertEquals("§d§lFlowstate III", clean("§5§d§lFlowstate III"))
+        assertEquals("§8§l* §8Co-op", clean("§5§8§l* §8Co-op"))
     }
 
     @Test
@@ -215,7 +217,7 @@ class TooltipReaderTest {
     fun `that leather is dyed stands only with Alt, the dye that Hypixel names always`() {
         val item = items.getValue("mineral-boots")
         val lines = listOf(item.name, "§7Dyed", "§9Color: #C83200") + item.lore
-        val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
+        val blocks = Reader(enchants).read(lines, emptySet(), isItem = true, isPet = false)
         val short = View.text(View(Way(), enchants).short(blocks)).map(::words)
         assertFalse(short.any { it == "Dyed" || it.startsWith("Color: ") }, "$short")
         assertTrue(short.any { it.endsWith("Black Ice Dyed") }, "$short")
@@ -257,7 +259,7 @@ class TooltipReaderTest {
             "",
             "§6§lLEGENDARY DUNGEON HELMET",
         )
-        val blocks = Reader.read(lines, enchants, emptySet(), isItem = true, isPet = false)
+        val blocks = Reader(enchants).read(lines, emptySet(), isItem = true, isPet = false)
         assertEquals(listOf(Section.NAME, Section.STATS, Section.RARITY), blocks.map { it.section })
         val short = View.text(View(Way(), enchants).short(blocks)).map { it.replace(CODE, "") }
         assertTrue("Gear Score: 502" in short, "$short")
@@ -312,7 +314,7 @@ class TooltipReaderTest {
         assertEquals("Crit Chance", Signs.stat("Crit Chance"))
         assertTrue(Signs.icon(chance) === Signs.of("Crit Chance"))
         // The number stands first, then the sign, then the word.
-        val texts = View.text(View(Way(hasTexts = true), enchants).short(read("cane-cutter"))).map(Reader::plain)
+        val texts = View.text(View(Way(hasTexts = true), enchants).short(read("cane-cutter"))).map(::plain)
         assertTrue(texts.any { "+75 ${Signs.inline('\uE051')}${Signs.BESIDE}Farming Fortune" in it }, "$texts")
     }
 
@@ -370,7 +372,7 @@ class TooltipReaderTest {
                 "",
                 "§9§lRARE SWORD",
             )
-        val blocks = Reader.read(strange, enchants, emptySet(), isItem = true, isPet = false)
+        val blocks = Reader(enchants).read(strange, emptySet(), isItem = true, isPet = false)
         assertEquals(strange.subList(3, 5), blocks.of(Section.OTHER).single().lines)
         assertEquals(
             strange.subList(3, 5),

@@ -19,7 +19,7 @@ class Installed(private val data: CompoundTag) {
             // Only what is in it gives the frame a colour.
             if (slot.startsWith("§8")) return@map null
             Boosters.item(slot)?.let { return@map it }
-            val type = Reader.plain(slot).getOrNull(1)?.let(Signs::gem)
+            val type = plain(slot).getOrNull(1)?.let(Signs::gem)
             val key = left.find { it.substringBefore('_') == type } ?: left.find { gems.contains("${it}_gem") }
             left.remove(key ?: return@map null)
             val quality = gems.getString(key).orElse(null) ?: gems.getCompoundOrEmpty(key).getStringOr("quality", "")

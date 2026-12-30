@@ -31,6 +31,8 @@ import dev.omega24.geode.module.tooltips.Thing
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.Writer
+import dev.omega24.geode.module.tooltips.clean
+import dev.omega24.geode.module.tooltips.plain
 import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
@@ -64,7 +66,7 @@ class TooltipRulesTest {
     /** Letters as the game has them, without a window. */
     private val measure = StringSplitter { letter, style ->
         val width = when {
-            letter == Signs.BOUND.code -> 4
+            letter == Ink.BOUND.code -> 4
             letter == Signs.BESIDE.code -> 2
             letter in 0xF700..0xF7FF -> 8
             letter < 0x80 -> WIDTHS[letter]
@@ -229,7 +231,7 @@ class TooltipRulesTest {
                     gives != listOf("On axes", "On armor", "On equipment")
                 }
             }
-            val count = seen.lines.filterIsInstance<Line.Count>().find { Reader.plain(it.text) == "Boosters" }
+            val count = seen.lines.filterIsInstance<Line.Count>().find { plain(it.text) == "Boosters" }
             val slots = seen.lines
                 .filterIsInstance<Line.Gems>()
                 .find { "Boosters: " in it.text }
@@ -273,7 +275,7 @@ class TooltipRulesTest {
         Rule("parts", { parts(it).isNotEmpty() }) { seen, _ ->
             if (!seen.isWhole) return@Rule null
             val lines = seen.item.lines
-                .map(Reader::plain)
+                .map(::plain)
                 .filter { PART.matches(it) }
             val missing = lines.count(::isNoPart)
             val boxes = seen.texts.filter { it.piece in seen.parts }
@@ -307,7 +309,7 @@ class TooltipRulesTest {
             if (seen.isWhole) return@Rule null
             View
                 .text(seen.lines)
-                .map(Reader::plain)
+                .map(::plain)
                 .firstOrNull { it in DYED || it == COLOUR || "(id " in it }
                 ?.let { "it says '$it'" }
         },
@@ -361,21 +363,21 @@ class TooltipRulesTest {
             }
         },
         Rule("costs") { seen, _ ->
-            if (seen.isWhole || seen.item.lines.none { Reader.plain(it).startsWith("Ability: ") }) {
+            if (seen.isWhole || seen.item.lines.none { plain(it).startsWith("Ability: ") }) {
                 return@Rule null
             }
-            val start = seen.lines.indexOfFirst { it is Line.Words && Reader.plain(it.text).startsWith("Ability: ") }
+            val start = seen.lines.indexOfFirst { it is Line.Words && plain(it.text).startsWith("Ability: ") }
             seen.lines
                 .drop(start)
                 .filterIsInstance<Line.Words>()
-                .firstOrNull { COST.matches(Reader.plain(it.text)) }
-                ?.let { "'${Reader.plain(it.text)}' is not beside its ability" }
+                .firstOrNull { COST.matches(plain(it.text)) }
+                ?.let { "'${plain(it.text)}' is not beside its ability" }
         },
         Rule("spaces") { seen, _ ->
             if (seen.isWhole) return@Rule null
             seen.lines
                 .filterIsInstance<Line.Words>()
-                .map { Reader.plain(it.text) }
+                .map { plain(it.text) }
                 .firstOrNull { "  " in it.trim() }
                 ?.let { "two spaces in '$it'" }
         },
@@ -413,13 +415,13 @@ class TooltipRulesTest {
             val groups = seen.lines.filterIsInstance<Line.Numbers>().map { it.cells } +
                 seen.lines.filterIsInstance<Line.Count>().map { it.gives }
             val words = seen.layout.rows.flatMap { row ->
-                row.pieces.filterIsInstance<Piece.Text>().map { Reader.plain(it.ink.text.string) }
+                row.pieces.filterIsInstance<Piece.Text>().map { plain(it.ink.text.string) }
             }
 
             // As the user picked it: without a key a known sign is enough.
             fun isNamed(name: String) = seen.layout.rows.any { row ->
                 row.pieces.any { it is Piece.Sign && it.icon === Signs.of(name) } &&
-                    row.pieces.any { it is Piece.Text && Reader.plain(it.ink.text.string) == name }
+                    row.pieces.any { it is Piece.Text && plain(it.ink.text.string) == name }
             }
             groups.flatMap { cells -> cells.map { it.name to cells } }.firstNotNullOfOrNull { (name, cells) ->
                 val sign = Signs.of(name)
@@ -437,7 +439,7 @@ class TooltipRulesTest {
         Rule("brackets") { seen, _ ->
             val has =
                 seen.item.lines.any {
-                    BRACKETS.containsMatchIn(Reader.plain(it)) && Stat.isStat(Reader.plain(it).trimEnd())
+                    BRACKETS.containsMatchIn(plain(it)) && Stat.isStat(plain(it).trimEnd())
                 }
             "the brackets are gone".takeIf {
                 has && seen.view in listOf("alt", "normal-list") &&
@@ -462,14 +464,14 @@ class TooltipRulesTest {
         Rule("rarity-last") { seen, _ ->
             if (seen.isWhole) return@Rule null
             val rarity = seen.item.lines
-                .map(Reader::plain)
+                .map(::plain)
                 .lastOrNull { RARITY.matches(it.trim()) } ?: return@Rule null
             val words = rarity.trim().removeSurrounding("a ", " a").lowercase()
             val last =
                 seen.lines.takeLastWhile { it is Line.Words && it.isCalm }.joinToString { (it as Line.Words).text }
             val before = seen.lines.dropLastWhile { it is Line.Words && it.isCalm }.lastOrNull()
             when {
-                Reader.plain(last).lowercase() != words -> "it ends with '$last', not '$words'"
+                plain(last).lowercase() != words -> "it ends with '$last', not '$words'"
                 before !is Line.Gap && before !is Line.Head -> "no gap before '$words'"
                 else -> null
             }
@@ -487,7 +489,7 @@ class TooltipRulesTest {
                 .zipWithNext()
                 .firstOrNull { (one, next) ->
                     // A sign or a number and its word are two.
-                    listOf(' ', Signs.BOUND).let { gaps ->
+                    listOf(' ', Ink.BOUND).let { gaps ->
                         next.trim().none { it in gaps } && one.trim().any { it in gaps }
                     } &&
                         texts.any { it.length > 1 && it.endsWith(squeeze(one + next)) }
@@ -509,7 +511,7 @@ class TooltipRulesTest {
             val all = squeeze(View.text(seen.lines).joinToString(""))
             val drawn = squeeze(seen.layout.texts.joinToString("") { it.string })
             seen.item.lines
-                .filterNot { isNoPart(Reader.plain(it)) }
+                .filterNot { isNoPart(plain(it)) }
                 .firstOrNull { line ->
                     squeeze(line).let {
                         it !in all ||
@@ -521,8 +523,8 @@ class TooltipRulesTest {
                 }?.let { "lost: $it" }
         },
         Rule("once") { seen, _ ->
-            val lines = View.text(seen.lines).map { Reader.plain(it).trim() }.filter { it.length > SHORT }
-            val given = seen.item.lines.map { Reader.plain(it).trim() }
+            val lines = View.text(seen.lines).map { plain(it).trim() }.filter { it.length > SHORT }
+            val given = seen.item.lines.map { plain(it).trim() }
             lines
                 .groupingBy { it }
                 .eachCount()
@@ -551,7 +553,7 @@ class TooltipRulesTest {
                 ?.let { "with both keys it does not say: $it" }
         },
         Rule("one-ultimate") { seen, _ ->
-            val missing = seen.lines.filterIsInstance<Line.Words>().map { Reader.plain(it.text) }
+            val missing = seen.lines.filterIsInstance<Line.Words>().map { plain(it.text) }
             val hasOne = seen.item.enchants.keys
                 .any { it.startsWith("ultimate_") }
             "it names another ultimate".takeIf { hasOne && missing.any { it.startsWith("One ultimate") } }
@@ -560,12 +562,12 @@ class TooltipRulesTest {
 
     private fun parts(item: Item) = item.lines
         .drop(1)
-        .map(Reader::plain)
+        .map(::plain)
         .filter { PART.matches(it) }
 
     private fun isNoPart(line: String) = line.endsWith(" NONE") || line.endsWith(": Not Installed")
 
-    private fun hasBoosters(item: Item) = item.lines.any { Reader.plain(it).startsWith("Boosters: ") }
+    private fun hasBoosters(item: Item) = item.lines.any { plain(it).startsWith("Boosters: ") }
 
     private fun highest(screen: Screen) = (screen.height - STRIP - 8) * screen.scale * 75 / 100
 
@@ -640,7 +642,7 @@ class TooltipRulesTest {
                     hard.merge(kind, value to "${given.key} $view") { a, b -> if (b.first > a.first) b else a }
                 rank("widest", seen.layout.inner)
                 rank("tallest", seen.layout.content)
-                rank("longest name", Reader.plain(given.item.lines[0]).length)
+                rank("longest name", plain(given.item.lines[0]).length)
                 rank(
                     "most brackets",
                     seen.lines.filterIsInstance<Line.Numbers>().sumOf { all -> all.cells.sumOf { it.parts.size } },
@@ -719,7 +721,7 @@ class TooltipRulesTest {
 
     private fun item(name: String, lore: List<String>, data: JsonObject) =
         Item(
-            (listOf(name) + lore).map(Reader::clean),
+            (listOf(name) + lore).map(::clean),
             CompoundTag.CODEC
                 .parse(JsonOps.INSTANCE, data)
                 .result()
@@ -744,7 +746,7 @@ class TooltipRulesTest {
         val gem = fixture().first { it.item.id == "FLAWLESS_RUBY_GEM" }.item
         val written = Writer(enchants) { catalog() }.write(gem, Choices(LOOK))
         for (lines in listOf(written.short, written.whole)) {
-            val texts = View.text(lines).map { Reader.plain(it).filterNot(Signs::isOurs).trim() }
+            val texts = View.text(lines).map { plain(it).filterNot(Signs::isOurs).trim() }
             assertEquals(1, texts.count { it == "Health +5 / 7 / 10 / 14 / 18 / 22" }, "$texts")
         }
     }
@@ -785,7 +787,7 @@ class TooltipRulesTest {
         val groups =
             given
                 .drop(1)
-                .joinToString("\n", transform = Reader::plain)
+                .joinToString("\n", transform = ::plain)
                 .trim('\n', ' ')
                 .split(Regex("\n\\s*\n"))
         val gaps = seen.layout.rows.count { it.isGap }
@@ -858,7 +860,7 @@ class TooltipRulesTest {
 
     @Test
     fun `all recorded buttons say the same as without us`() {
-        val all = recorded(hasId = false)?.filter { Reader.plain(it.item.lines[0]).isNotBlank() } ?: return
+        val all = recorded(hasId = false)?.filter { plain(it.item.lines[0]).isNotBlank() } ?: return
         buttons(all, "buttons")
         System.getenv("GEODE_RULES")?.let { File("$it.buttons").writeText("${all.size}") }
         assertTrue(all.size > 1000)
@@ -967,13 +969,13 @@ class TooltipRulesTest {
     private fun lost(seen: Seen, way: Way): String? {
         val all = squeeze(View.text(seen.lines).joinToString(""))
         val item = seen.item
-        val blocks = Reader.read(item.lines, enchants, emptySet(), item.id.isNotEmpty(), item.id == "PET")
+        val blocks = Reader(enchants).read(item.lines, emptySet(), item.id.isNotEmpty(), item.id == "PET")
         var above: Area? = null
         for (block in blocks) {
             val area = Area.of(block.section)
             // A small line goes with the counter above it, and a cost with its ability.
             val areas = setOf(area, above.takeIf { it == Area.COUNTERS && !block.isApart })
-            val isNoPart = area == Area.PARTS && isNoPart(Reader.plain(block.lines[0]))
+            val isNoPart = area == Area.PARTS && isNoPart(plain(block.lines[0]))
             for ((i, line) in block.lines.withIndex()) {
                 if (isNoPart && i > 0 && Area.HELP in way.away) continue
                 if ((areas + Area.ABILITIES.takeIf { View.isCost(line) }).any { it in way.away }) continue
@@ -986,7 +988,7 @@ class TooltipRulesTest {
 
     /** What the options leave of a [line]; null for nothing. */
     private fun shown(line: String, i: Int, area: Area?, way: Way): String? {
-        val text = Reader.plain(line)
+        val text = plain(line)
         return when (area) {
             null -> {
                 if (way.hasStars) text else text.replace(STARS, "")
@@ -1005,7 +1007,7 @@ class TooltipRulesTest {
                     text
                 } else {
                     enchants.names(line, isFirst = true)?.let {
-                        Reader.plain(it[0])
+                        plain(it[0])
                     }
                 }
             }
@@ -1050,7 +1052,7 @@ class TooltipRulesTest {
                     val lines = listOf(name) + lore
                     if (lines in seen) continue
                     // A button can name another player.
-                    val key = if (hasId) Reader.plain(name) else "button"
+                    val key = if (hasId) plain(name) else "button"
                     seen[lines] = Given(
                         "$key #${seen.size}",
                         if (hasId) item(name, lore, data) else Item(lines, CompoundTag()),
@@ -1123,7 +1125,7 @@ class TooltipRulesTest {
     }
 
     private companion object {
-        fun squeeze(line: String) = Reader.plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
+        fun squeeze(line: String) = plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
 
         val SCREENS = listOf(Screen(3, 640, 352, 100, 200), Screen(6, 430, 240, 100, 200), Screen(6, 430, 240, 80, 120))
         val VIEWS = listOf("normal", "normal-list", "alt", "shift", "both", "dyed")
@@ -1135,7 +1137,7 @@ class TooltipRulesTest {
 
         /** Not `On axes`, which says where a booster works. */
         val STAT_NAME = Regex("[A-Z][a-z]+(?: [A-Z][a-z]+)*")
-        val SIGN = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Signs.BOUND}])?""")
+        val SIGN = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Ink.BOUND}])?""")
         val LOOK = Look.DESIGNS.getValue("geode")
         val LIST = Way(stats = "list", hasBrackets = true)
 

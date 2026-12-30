@@ -308,7 +308,7 @@ class Layout(
         rows.size > 1 && !hasMany(rows.last()) && hasMany(rows[rows.size - 2])
 
     /** A sign or a number and its word are two. */
-    private fun hasMany(row: FormattedText) = row.string.trim().any { it == ' ' || it == Signs.BOUND }
+    private fun hasMany(row: FormattedText) = row.string.trim().any { it == ' ' || it == Ink.BOUND }
 
     /** In rows. For the last one not to be a word alone they are a little shorter, and there can be [more] of them. */
     private fun wrap(ink: Ink, room: Int, more: Int = 1): List<Ink> {
@@ -784,7 +784,7 @@ class Layout(
 
     private fun value(number: String) =
         NUMBER
-            .find(Reader.plain(number))
+            .find(plain(number))
             ?.value
             ?.replace(",", "")
             ?.toBigDecimalOrNull() ?: BigDecimal.ZERO
@@ -834,7 +834,7 @@ class Layout(
         const val MOST_LARGE = 3
 
         /** What stands before the first word: room, and the sign of a list. */
-        val HANG = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Signs.BOUND}])?""")
+        val HANG = Regex("""^ *(?:[^\p{L}\p{N} ]+[ ${Ink.BOUND}])?""")
 
         /** The game's white and gray: the part of a bar that is not there yet. */
         val EMPTY get() = setOf(0xFFFFFF, 0xAAAAAA, 0x555555, Theme.text and 0xFFFFFF, Theme.dark and 0xFFFFFF)

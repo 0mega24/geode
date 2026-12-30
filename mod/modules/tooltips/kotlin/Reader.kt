@@ -66,236 +66,155 @@ enum class Section {
 }
 
 /** [lines] are those of Hypixel, with their colours. [isApart] when an empty line stood before them. */
-class Block(val section: Section, val lines: List<String>, val isApart: Boolean = true)
+data class Block(val section: Section, val lines: List<String>, val isApart: Boolean = true)
 
-/** Splits an item into its sections. Every line is in one of them, in its order. */
-object Reader {
-    private val CODE = Regex("§.")
-    private val SKIN by Values.pattern("tooltips.skin")
-    private val DYE by Values.pattern("tooltips.dye")
-    private val SOULBOUND by Values.pattern("tooltips.soulbound")
-    private val REFORGE by Values.pattern("tooltips.reforge")
-    private val ACTION by Values.pattern("tooltips.action")
-    private val PART by Values.pattern("tooltips.part")
-    private val HELP by Values.pattern("tooltips.part_help")
-    private val HELD by Values.pattern("tooltips.held_item")
-    private val ABILITY by Values.pattern("tooltips.ability")
-    private val SET by Values.pattern("tooltips.set_bonus")
-    private val REFORGE_BONUS by Values.pattern("tooltips.reforge_bonus")
-    private val LEVEL by Values.pattern("tooltips.level")
-    private val METER by Values.pattern("tooltips.meter")
-    private val BUILT_IN by Values.pattern("tooltips.built_in")
-    private val GEMS by Values.pattern("tooltips.gems")
-    private val BOOSTERS by Values.pattern("tooltips.boosters")
-    private val GEAR_SCORE by Values.pattern("tooltips.gear_score")
-    private val NEEDS by Values.pattern("tooltips.needs")
-    private val NOTICE by Values.pattern("tooltips.notice")
-    private val RECLAIM by Values.pattern("tooltips.reclaim")
-    private val ONE_ULTIMATE by Values.pattern("tooltips.one_ultimate")
-    private val PRICE by Values.pattern("tooltips.price")
-    private val GOES_ON by Values.pattern("tooltips.goes_on")
-    private val EFFECT by Values.pattern("tooltips.effect")
+/** What is not read yet of a paragraph; [isTop] at the start of the lore, [before] is what stands above it there. */
+private class Left(
+    val lines: List<String>,
+    val isTop: Boolean = false,
+    val before: Section? = null,
+    val isPet: Boolean = false,
+) {
+    val head = lines[0]
+    val text = plain(head)
+}
 
-    /** The game gives lore a colour of its own, which stands before that of Hypixel and colours nothing. */
-    private val UNUSED = Regex("§[0-9a-fr](?=(?:§.)*§[0-9a-fr])")
+/** A line that [fits] is of this [section], and so are those below it, as many as it [takes]. */
+private class Kind(val section: Section, val takes: (Left) -> Int, val fits: (Left) -> Boolean)
 
-    fun plain(coded: String) = coded.replace(CODE, "")
+/** Splits an item into its sections. Every line is in one of them, in its order: the first [Kind] that fits takes it. */
+class Reader(private val enchants: Enchants) {
+    private val one = { _: Left -> 1 }
+    private val all = { left: Left -> left.lines.size }
+    private val rest = until(BOTTOM + Section.ABILITY)
+    private val part = until(BOTTOM + Section.ABILITY + Section.PART)
+    private val sentence = { left: Left -> maxOf(1, 1 + left.lines.indexOfFirst(::isEnd)) }
+    private val sentences = { left: Left -> 1 + left.lines.take(until(NO_TEXT)(left)).indexOfLast(::isEnd) }
+    private val tiers = { left: Left -> left.lines.takeWhile { it.startsWith("§8") && !isSkin(it) }.size }
 
-    fun clean(coded: String) = coded.replace(UNUSED, "")
+    private val kinds: List<Kind> = listOf(
+        kind(Section.SOULBOUND, one, "soulbound"),
+        kind(Section.REFORGE, one, "reforge"),
+        Kind(Section.RARITY, one) { isRarity(it.text) },
+        kind(Section.LOOK, one, "dye"),
+        Kind(Section.LOOK, one) { it.isTop && isSkin(it.head) },
+        Kind(Section.TIER, tiers) { it.isTop && isTier(it.lines.take(tiers(it))) },
+        Kind(Section.STATS, one) { Stat.isStat(it.text.trimEnd()) },
+        kind(Section.STATS, one, "gear_score"),
+        kind(Section.GEMS, one, "gems"),
+        kind(Section.BOOSTERS, one, "boosters"),
+        Kind(Section.STATS, one) { it.before == Section.STATS && METER.matches(it.text) },
+        Kind(Section.ENCHANTS, rest) { enchants.names(it.head, isFirst = true) != null },
+        kind(Section.PART, part, "part"),
+        kind(Section.PART, rest, "held_item"),
+        kind(Section.HELP, rest, "part_help"),
+        kind(Section.ABILITY, rest, "ability"),
+        Kind(Section.ABILITY, rest) { it.isPet && it.head.startsWith("§6") },
+        kind(Section.BONUS, rest, "set_bonus", "reforge_bonus"),
+        kind(Section.METER, rest, "level"),
+        kind(Section.NOTE, sentence, "reclaim"),
+        kind(Section.LIMIT, sentence, "one_ultimate"),
+        kind(Section.NEEDS, sentence, "needs"),
+        kind(Section.ACTION, sentence, "action", "notice"),
+        kind(Section.METER, rest, "goes_on"),
+        kind(Section.METER, one, "meter"),
+        kind(Section.BUILT_IN, rest, "built_in", "effect"),
+        Kind(Section.TEXT, sentences) { sentences(it) > 0 },
+        Kind(Section.OTHER, one) { true },
+    )
 
-    /** Without the first line for each of [twice]: the game writes its own enchantments above the lore. */
-    fun once(lines: List<String>, twice: Set<String>): List<String> {
-        val left = twice.toMutableSet()
-        return lines.filterNot { left.remove(plain(it)) }
-    }
+    /** Below its rarity an item has only what the menu says. */
+    private val belowRarity = listOf(
+        kind(Section.VALUE, all, "price"),
+        kind(Section.ACTION, sentence, "action"),
+        kind(Section.METER, one, "meter"),
+        Kind(Section.OTHER, one) { true },
+    )
+    private val button = listOf(Kind(Section.OTHER, all) { true })
 
-    /** The first of [lines] is the name; [own] are those of the game for its enchantments. A button is no item. */
-    fun read(lines: List<String>, enchants: Enchants, own: Set<String>, isItem: Boolean, isPet: Boolean): List<Block> {
+    /**
+     * The first of [lines] is the name; [own] are those of the game for its enchantments, which stand above the lore. A
+     * button is no item.
+     */
+    fun read(lines: List<String>, own: Set<String>, isItem: Boolean, isPet: Boolean): List<Block> {
         if (lines.isEmpty()) return emptyList()
         val out = mutableListOf(Block(Section.NAME, lines.take(1)))
         val games = lines.drop(1).takeWhile { plain(it) in own }
         if (games.isNotEmpty()) out += Block(Section.ENCHANTS, games, isApart = false)
-        // Below its rarity an item has only what the menu says.
-        var isOver = !isItem
-        for ((number, all) in paragraphs(lines.drop(1 + games.size)).withIndex()) {
-            var left = all
-            var before: Section? = null
-            while (left.isNotEmpty()) {
-                val (section, count) = if (!isItem) {
-                    Section.OTHER to left.size
-                } else if (isOver) {
-                    below(left)
-                } else {
-                    first(left, number == 0 && before == null, before, enchants, isPet)
-                }
-                val isApart = before == null && (number > 0 || isBlank(lines[1 + games.size]))
-                if (section == before && section in RUNS) {
-                    val last = out.removeLast()
-                    out += Block(section, last.lines + left.take(count), last.isApart)
-                } else {
-                    out += Block(section, left.take(count), isApart)
-                }
-                if (section == Section.RARITY) isOver = true
-                before = section
-                left = left.drop(count)
+        var table = if (isItem) kinds else button
+        var before: Section? = null
+        var isApart = false
+        var isTop = true
+        var left = lines.drop(1 + games.size)
+        while (left.isNotEmpty()) {
+            val paragraph = left.takeWhile { plain(it).isNotBlank() }
+            if (paragraph.isEmpty()) {
+                left = left.drop(1)
+                before = null
+                isApart = true
+                continue
             }
+            val now = Left(paragraph, isTop, before, isPet)
+            val kind = table.first { it.fits(now) }
+            val new = Block(kind.section, paragraph.take(kind.takes(now)), isApart)
+            if (kind.section == before && before in RUNS) out += joined(out.removeLast(), new) else out += new
+            if (kind.section == Section.RARITY) table = belowRarity
+            before = kind.section
+            isApart = false
+            isTop = false
+            left = left.drop(new.lines.size)
         }
         return out
     }
 
-    private fun isBlank(line: String) = plain(line).isBlank()
+    private fun joined(one: Block, next: Block) = one.copy(lines = one.lines + next.lines)
 
-    private fun paragraphs(lines: List<String>): List<List<String>> {
-        val out = mutableListOf(mutableListOf<String>())
-        for (line in lines) if (isBlank(line)) out += mutableListOf<String>() else out.last() += line
-        return out.filter { it.isNotEmpty() }
+    /** One that has any of these patterns, by their names in the values. */
+    private fun kind(section: Section, takes: (Left) -> Int, vararg names: String): Kind {
+        val patterns = names.map { Values.pattern("tooltips.$it") }
+        return Kind(section, takes) { left -> patterns.any { it.now.containsMatchIn(left.text) } }
     }
 
-    /** What the first of [left] is, and how many lines belong to it. */
-    private fun first(
-        left: List<String>,
-        isTop: Boolean,
-        before: Section?,
-        enchants: Enchants,
-        isPet: Boolean,
-    ): Pair<Section, Int> {
-        val head = left[0]
-        val text = plain(head)
-
-        fun rest() = 1 + left.drop(1).takeWhile { bottom(plain(it)) == null && !ABILITY.matches(plain(it)) }.size
-        bottom(text)?.let { return it to 1 }
-
-        fun isSkin(line: String) = line.startsWith("§8") && SKIN.matches(plain(line))
-        val tiers = if (isTop) left.takeWhile { it.startsWith("§8") && !isSkin(it) } else emptyList()
-        return when {
-            DYE.matches(text) || (isTop && isSkin(head)) -> {
-                Section.LOOK to 1
-            }
-
-            tiers.isNotEmpty() && tiers.none { plain(it).last() in ENDS } -> {
-                Section.TIER to tiers.size
-            }
-
-            isStat(head) || GEAR_SCORE.containsMatchIn(text) -> {
-                Section.STATS to 1
-            }
-
-            GEMS.containsMatchIn(text) -> {
-                Section.GEMS to 1
-            }
-
-            BOOSTERS.containsMatchIn(text) -> {
-                Section.BOOSTERS to 1
-            }
-
-            before == Section.STATS && METER.matches(text) -> {
-                Section.STATS to 1
-            }
-
-            enchants.names(head, isFirst = true) != null -> {
-                Section.ENCHANTS to rest()
-            }
-
-            PART.matches(text) -> {
-                Section.PART to
-                    minOf(rest(), 1 + left.drop(1).takeWhile { !PART.matches(plain(it)) }.size)
-            }
-
-            HELD.containsMatchIn(text) -> {
-                Section.PART to rest()
-            }
-
-            HELP.matches(text) -> {
-                Section.HELP to rest()
-            }
-
-            ABILITY.matches(text) || (isPet && head.startsWith("§6")) -> {
-                Section.ABILITY to rest()
-            }
-
-            SET.containsMatchIn(text) || REFORGE_BONUS.matches(text) -> {
-                Section.BONUS to rest()
-            }
-
-            LEVEL.containsMatchIn(text) -> {
-                Section.METER to rest()
-            }
-
-            RECLAIM.containsMatchIn(text) -> {
-                Section.NOTE to sentence(left)
-            }
-
-            ONE_ULTIMATE.containsMatchIn(text) -> {
-                Section.LIMIT to sentence(left)
-            }
-
-            NEEDS.containsMatchIn(text) -> {
-                Section.NEEDS to sentence(left)
-            }
-
-            ACTION.containsMatchIn(text) || NOTICE.containsMatchIn(text) -> {
-                Section.ACTION to sentence(left)
-            }
-
-            GOES_ON.containsMatchIn(text) -> {
-                Section.METER to rest()
-            }
-
-            METER.matches(text) -> {
-                Section.METER to 1
-            }
-
-            BUILT_IN.containsMatchIn(text) || EFFECT.containsMatchIn(text) -> {
-                Section.BUILT_IN to rest()
-            }
-
-            else -> {
-                text(left)
-            }
-        }
+    /** The first line and all below it up to one of these [sections]. */
+    private fun until(sections: Set<Section>): (Left) -> Int = { left ->
+        1 + left.lines
+            .drop(1)
+            .takeWhile { !isAny(it, sections) }
+            .size
     }
 
-    /** Below its rarity an item has only what the menu says. */
-    private fun below(left: List<String>): Pair<Section, Int> {
-        val text = plain(left[0])
-        return when {
-            PRICE.matches(text) -> Section.VALUE to left.size
-            ACTION.containsMatchIn(text) -> Section.ACTION to sentence(left)
-            METER.matches(text) -> Section.METER to 1
-            else -> Section.OTHER to 1
-        }
+    private fun isAny(line: String, sections: Set<Section>) =
+        Left(listOf(line)).let { left -> kinds.any { it.section in sections && it.fits(left) } }
+
+    private fun isEnd(line: String) = plain(line).trim().last() in ".!?)"
+
+    private fun isSkin(line: String) = line.startsWith("§8") && SKIN.matches(plain(line))
+
+    private fun isTier(lines: List<String>) = lines.isNotEmpty() && lines.none { plain(it).last() in ".!:" }
+
+    private fun isRarity(text: String) =
+        Rarity.read(text) != null && text.removeSurrounding("a ", " a").none(Char::isLowerCase)
+
+    private companion object {
+        val SKIN by Values.pattern("tooltips.skin")
+        val METER by Values.pattern("tooltips.meter")
+
+        /** Lines that stand alone, wherever they are. */
+        val BOTTOM = setOf(Section.SOULBOUND, Section.REFORGE, Section.RARITY)
+
+        /** What ends a text. */
+        val NO_TEXT = BOTTOM + setOf(
+            Section.STATS,
+            Section.PART,
+            Section.ABILITY,
+            Section.METER,
+            Section.NOTE,
+            Section.LIMIT,
+            Section.NEEDS,
+            Section.ACTION,
+        )
+
+        /** What stands together is one block. */
+        val RUNS = setOf(Section.STATS, Section.METER, Section.OTHER, Section.ACTION, Section.TEXT)
     }
-
-    /** Sentences are text, up to the end of the last one; anything else nobody knows. */
-    private fun text(left: List<String>): Pair<Section, Int> {
-        val lines = left.takeWhile { line ->
-            val text = plain(line)
-            bottom(text) == null &&
-                !isStat(line) &&
-                listOf(ABILITY, METER, ACTION, LEVEL, NEEDS, NOTICE, RECLAIM, ONE_ULTIMATE, PART).none {
-                    it.containsMatchIn(text)
-                }
-        }
-        val last = lines.indexOfLast { plain(it).trim().last() in STOPS }
-        return if (last < 0) Section.OTHER to 1 else Section.TEXT to last + 1
-    }
-
-    /** How many lines the first sentence takes. */
-    private fun sentence(
-        left: List<String>,
-    ) = left.indexOfFirst { plain(it).trim().last() in STOPS }.let { if (it < 0) 1 else it + 1 }
-
-    private fun isStat(line: String) = Stat.isStat(plain(line).trimEnd())
-
-    /** Lines that stand alone, wherever they are. */
-    private fun bottom(text: String) = when {
-        SOULBOUND.matches(text) -> Section.SOULBOUND
-        REFORGE.matches(text) -> Section.REFORGE
-        Rarity.read(text) != null && text.removeSurrounding("a ", " a").none(Char::isLowerCase) -> Section.RARITY
-        else -> null
-    }
-
-    private val RUNS = setOf(Section.STATS, Section.METER, Section.OTHER, Section.ACTION, Section.TEXT)
-    private const val ENDS = ".!:"
-    private const val STOPS = ".!?)"
 }

@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, limits]
   workflow_dispatch:
 
 permissions: {}
@@ -13,7 +13,7 @@ env:
   DEV: ""
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   # A newer push has all of the older one, on main too.
   cancel-in-progress: true
 

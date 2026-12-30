@@ -158,7 +158,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
     }
 
     /** The signs that are still those of Hypixel's font, wherever they stand, become ours. */
-    private fun signed(line: Line) = when (line) {
+    internal fun signed(line: Line) = when (line) {
         is Line.Head -> {
             Line.Head(own(line.name), line.stars, line.notes.map(::own))
         }
@@ -634,7 +634,7 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
             text.drop(start.length).replace(SPACES) { found -> found.value.filterNot(Char::isWhitespace) + " " }
     }
 
-    private fun tidy(text: String) = own(text)
+    internal fun tidy(text: String) = own(text)
         .replace(SIGN, "$2")
         .replace(SPACES) { found -> found.value.filterNot(Char::isWhitespace) + " " }
         .replace(START) { it.value.filterNot(Char::isWhitespace) }

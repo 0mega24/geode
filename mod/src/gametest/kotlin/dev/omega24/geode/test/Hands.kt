@@ -12,8 +12,9 @@ import kotlin.io.path.readText
 import kotlin.io.path.useLines
 
 /**
- * Does one line in an open game: `menu Commissions`, `hover 12`, `click`, `run zoom on`, `shot name`. Menus, sidebar and
- * tab list come from the recordings in `-Dgeode.records=<folder>`, which are read when the first one is asked for.
+ * Does one line in an open game: `menu Commissions`, `hover 12`, `click`, `run zoom on`, `shot name`. `menu Title #2` is
+ * the one two before the last. Menus, sidebar and tab list come from the recordings in `-Dgeode.records=<folder>`, which
+ * are read when the first one is asked for; `bar` and `chat` take the text itself. `widths` is for who lays out sketches.
  */
 class Hands(private val context: ClientGameTestContext, world: TestSingleplayerContext) : (String) -> Any {
     private val fake = FakeSkyBlock(context, world)
@@ -32,13 +33,20 @@ class Hands(private val context: ClientGameTestContext, world: TestSingleplayerC
         val numbers = rest.split(' ').mapNotNull(String::toIntOrNull)
         when (word) {
             "menu" -> {
-                // `menu Title #2`: the one two before the last.
                 val back = rest.substringAfter(" #", "0").toInt()
                 check(replay.show("menu", rest.substringBefore(" #"), back)) { "never recorded" }
             }
 
             "tab", "inventory", "sidebar" -> {
                 check(replay.show(word, rest)) { "never recorded" }
+            }
+
+            "bar" -> {
+                fake.actionBar(rest)
+            }
+
+            "chat" -> {
+                fake.chat(rest)
             }
 
             "bag" -> {
@@ -50,7 +58,6 @@ class Hands(private val context: ClientGameTestContext, world: TestSingleplayerC
             }
 
             "widths" -> {
-                // For whoever lays out sketches: how wide each letter is.
                 val widths = context.computeOnClient<List<Int>, RuntimeException> { game ->
                     (32..126).map { game.font.width(it.toChar().toString()) }
                 }

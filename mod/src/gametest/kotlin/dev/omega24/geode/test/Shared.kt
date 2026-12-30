@@ -32,7 +32,7 @@ class Shared : FabricClientGameTest {
         folder = Path.of(System.getProperty("geode.shared") ?: return)
         this.context = context
         load()
-        tasks += "clean"
+        plainWindow()
         while (true) {
             while (tasks.firstOrNull()?.word in AT_TITLE) answer(::atTitle)
             context.worldBuilder().create().use(::inWorld)
@@ -102,9 +102,13 @@ class Shared : FabricClientGameTest {
         return "passed in %.1f s".format((System.nanoTime() - from) / 1e9)
     }
 
-    private fun load(): String {
-        // A second reload of REI inside the first one loses half of its items.
+    /** A second reload of REI inside the first one loses half of its items. */
+    private fun waitForRei() {
         while (PluginManager.areAnyReloading()) context.waitTick()
+    }
+
+    private fun load(): String {
+        waitForRei()
         val kit = folder.resolve("kit.jar").readBytes()
         context.runOnClient<RuntimeException> { check(Boot.swap(kit)) { "the new code does not run; the old one goes on" } }
         tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
@@ -114,17 +118,21 @@ class Shared : FabricClientGameTest {
     /** As in a game that just started: no settings, no data, the plain window. */
     @OptIn(ExperimentalPathApi::class)
     private fun clean() {
-        while (PluginManager.areAnyReloading()) context.waitTick()
+        waitForRei()
         val loader = FabricLoader.getInstance()
         val own = listOf(loader.gameDir, loader.configDir).map { it.resolve("geode") }
         context.runOnClient<RuntimeException> { game ->
             check(Boot.fresh { own.forEach { it.deleteRecursively() } }) { "the code does not start without settings" }
             game.gui.toastManager().clear()
         }
+        plainWindow()
+        tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
+    }
+
+    private fun plainWindow() {
         context.restoreDefaultGameOptions()
         context.input.resizeWindow(WIDTH, HEIGHT)
         context.input.setCursorPos(0.0, 0.0)
-        tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
     }
 
     /** The tests of one space on top of its kit. Classes of the kit come from there, never from the start of the game. */
@@ -148,7 +156,7 @@ class Shared : FabricClientGameTest {
 
     private companion object {
         const val TESTS = "dev.omega24.geode.test"
-        const val IDLE_MS = 20L
+        const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056
         val AT_TITLE = listOf("clean", "test")

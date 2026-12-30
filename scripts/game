@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Hidden games that stay open. An agent takes one, puts the code of its own space into it, tests, and gives it back.
 
-  scripts/game up N                  open N games with the code of this space
-  scripts/game ls                    who has which game, with which code, and its memory
-  scripts/game take [NAME]           wait for a free game; it starts clean. NAME is who takes it
-  scripts/game load GAME [SPACE]     build SPACE (default: this one) and swap its code and tests in
-  scripts/game config GAME FILE      a config file of the pack; the game starts again with it
-  scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean` or `test WheelTest`
-  scripts/game give GAME             free for the next one
-  scripts/game down                  end all games
+scripts/game up N                  open N games with the code of this space
+scripts/game ls                    who has which game, with which code, and its memory
+scripts/game take [NAME]           wait for a free game; it starts clean. `ls` shows NAME for you
+scripts/game load GAME [SPACE]     build SPACE (default: this one) and swap its code and tests in
+scripts/game config GAME FILE      a config file of the pack; the game starts again with it
+scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean` or `test WheelTest`
+scripts/game give GAME             free for the next one
+scripts/game down                  end all games
 """
 
 import fcntl
@@ -30,15 +30,20 @@ RECORDS = Path.home() / ".local/share/PrismLauncher/instances/Geode/minecraft/ge
 # A speed test writes its process here (scripts/headless), and all games but the one it names are frozen.
 QUIET = GAMES / "quiet"
 CARDS = ("10de:2782", "10de:2d05")
-HEAP = os.environ.get("GEODE_HEAP", "2G")
-# What one game takes at most, and what must stay free for the person at the PC.
+# Half of the heap that the player has, and the collector that needs the least beside it.
+MEMORY = ("-Xmx1G", "-XX:-UseZGC", "-XX:+UseG1GC")
+# What one game takes after some use, and what must stay free for the person at the PC.
 NEEDS_MB = 3000
 FREE_MB = 8000
+# Tests that listen to events of Fabric keep their old code in memory, so a full game starts again for the next agent.
+FULL_MB = 4000
 IDLE_S = 60
 LOST_S = 600
 START_S = 180
 DO_S = 300
 PLAYS = 75
+CODE = ("kitJar", "gametestJar")
+MAKES_BASE = ("gameCommand",)
 
 
 def stop(text, code=1):
@@ -122,6 +127,13 @@ class Game:
         state = self.state
         return state["owner"] if time.time() - state["used"] < LOST_S else None
 
+    def how(self):
+        members = self.members()
+        if not members:
+            return "closed"
+        state = Path(f"/proc/{members[-1]}/stat").read_text().rpartition(")")[2].split()[0]
+        return "frozen" if state == "T" else "awake"
+
     def memory_mb(self):
         total = 0
         for pid in self.members():
@@ -149,8 +161,12 @@ def me():
 
 
 def gradle(space, *tasks):
-    call = ["nix", "develop", "..", "-c", "./gradlew", "--console=plain", "-q", *tasks]
-    done = subprocess.run(call, cwd=space / "mod", capture_output=True, text=True)
+    """The dev shell takes two seconds to start, so the Java that the open games run with is used when there is one."""
+    java = next(GAMES.glob("bases/*/game-command"), None) if tasks != MAKES_BASE else None
+    shell = [] if java else ["nix", "develop", "..", "-c"]
+    env = {**os.environ, **({"JAVA_HOME": str(Path(java.read_text().split("\n")[0]).parents[1])} if java else {})}
+    call = [*shell, "./gradlew", "--console=plain", "-q", *tasks]
+    done = subprocess.run(call, check=False, cwd=space / "mod", env=env, capture_output=True, text=True)
     if done.returncode:
         lines = [it for it in (done.stdout + done.stderr).splitlines() if not it.startswith("w:")]
         stop("\n".join([f"{space} does not build:", *lines[:20]]))
@@ -178,7 +194,7 @@ def make_base(space, name):
     with Lock(GAMES / "bases/lock"):
         if base.exists():
             return base
-        gradle(space, "gameCommand")
+        gradle(space, *MAKES_BASE)
         mod, part = space / "mod", base.with_suffix(".part")
         shutil.rmtree(part, ignore_errors=True)
         for kind in ("classes/java", "classes/kotlin", "resources"):
@@ -201,15 +217,20 @@ def put_code(game, space):
         os.replace(game.folder / "new", game.folder / name)
 
 
-def start(game, space):
-    """Opens the game with the code of `space`; its run folder stays."""
+def start(game, space, configs=None):
+    """Opens the game with the code of `space`, the settings of the pack, and `configs` over them."""
     base = make_base(space, base_of(space))
     put_code(game, space)
-    game.run.mkdir(parents=True, exist_ok=True)
+    for own in ("config", "geode"):
+        shutil.rmtree(game.run / own, ignore_errors=True)
+    shutil.copytree(space / "pack/config/roughlyenoughitems", game.run / "config/roughlyenoughitems")
+    for place, text in (configs or {}).items():
+        (game.run / "config" / place).parent.mkdir(parents=True, exist_ok=True)
+        (game.run / "config" / place).write_text(text)
     for old in ("do", "done"):
         (game.folder / old).unlink(missing_ok=True)
     options = [
-        f"-Xmx{HEAP}",
+        *MEMORY,
         "-Dgeode.only=Shared",
         f"-Dgeode.shared={game.folder}",
         f"-Dgeode.records={RECORDS}",
@@ -219,14 +240,28 @@ def start(game, space):
     main = words.index("-cp")
     words = [it for it in words[:main] if not it.startswith("-Dgeode.kit=")] + options + words[main:]
     card = CARDS[int(re.sub(r"\D", "", game.name)) % len(CARDS)]
-    env = {**os.environ, "GEODE_GPU": card, "LD_LIBRARY_PATH": (base / "game-libs").read_text()}
+    env = {
+        **os.environ,
+        "GEODE_GPU": card,
+        "LD_LIBRARY_PATH": (base / "game-libs").read_text(),
+        "MALLOC_ARENA_MAX": "2",
+    }
     with (game.folder / "game.log").open("w") as log:
         call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", java, *words]
         first = subprocess.Popen(
             call, cwd=game.run, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
         )
     began = next(start for pid, _, start, _ in processes() if pid == first.pid)
-    game.set(pid=first.pid, start=began, base=base.name, space=str(space), version=version_of(space), card=card)
+    game.set(
+        pid=first.pid,
+        start=began,
+        base=base.name,
+        space=str(space),
+        version=version_of(space),
+        card=card,
+        configs=configs or {},
+    )
+    start_watch()
 
 
 def end(game):
@@ -248,8 +283,11 @@ def wait_done(game, seconds):
             stop("\n".join([f"{game.name} is closed; `scripts/game load` opens it again. Its last words:", *tail]))
         if left <= 0:
             stop(f"{game.name} did not answer in {seconds} s: {game.folder / 'game.log'}")
-        time.sleep(0.05)
-        left -= 0 if is_quiet(game) else 0.05
+        left -= 0 if is_quiet(game) else 1
+        for _ in range(20):
+            if done.exists():
+                break
+            time.sleep(0.05)
     text = done.read_text()
     done.unlink()
     return text
@@ -261,7 +299,7 @@ def is_quiet(game):
         return True
     try:
         pid, _, name = QUIET.read_text().partition(" ")
-        return name.strip() != game.name and Path(f"/proc/{pid}").exists()
+        return name.strip() != game.name and pid.strip().isdigit() and Path(f"/proc/{pid.strip()}").exists()
     except OSError:
         return False
 
@@ -288,17 +326,21 @@ def mine(name):
     return game
 
 
+def look_after(game):
+    """Freezes it when nobody uses it or the PC is taken. A command holds the lock, and needs it awake after that."""
+    with game.lock(wait=False) as is_idle:
+        if is_quiet(game) or (is_idle and time.time() - game.state["used"] > IDLE_S):
+            game.signal(signal.SIGSTOP)
+        elif not is_idle:
+            game.signal(signal.SIGCONT)
+
+
 def watch():
-    """Freezes games that nobody uses, and all while the person plays. Ends with the last game."""
+    """Looks after all games once a second. Ends with the last one."""
     with Lock(GAMES / "watch.lock", wait=False) as is_first:
         while is_first and any(it.members() for it in games()):
             for game in games():
-                # A command holds the lock; it wakes the game itself, unless the PC is taken.
-                with game.lock(wait=False) as is_idle:
-                    if is_quiet(game) or (is_idle and time.time() - game.state["used"] > IDLE_S):
-                        game.signal(signal.SIGSTOP)
-                    elif not is_idle:
-                        game.signal(signal.SIGCONT)
+                look_after(game)
             time.sleep(1)
 
 
@@ -318,18 +360,19 @@ def up(count):
     GAMES.mkdir(parents=True, exist_ok=True)
     opened = []
     with Lock(GAMES / "up.lock"):
-        gradle(HERE, "kitJar", "gametestJar")
-        numbers = (n for n in range(1, 100) if not (Game(f"g{n}").folder / "state.json").exists())
+        gradle(HERE, *CODE)
+        in_use = {it.name for it in games() if it.members() or it.owner()}
+        names = (f"g{n}" for n in range(1, 100) if f"g{n}" not in in_use)
         for _ in range(int(count)):
             if free_mb() - NEEDS_MB * (1 + len(opened)) < FREE_MB:
                 print(f"no more than {len(opened)}: less than {FREE_MB // 1000} GB would stay free")
                 break
-            game = Game(f"g{next(numbers)}")
+            game = Game(next(names))
             game.folder.mkdir(parents=True, exist_ok=True)
-            (game.folder / "state.json").write_text(json.dumps({"owner": None, "used": time.time(), "pid": 0, "start": ""}))
+            empty = {"owner": None, "label": "", "used": time.time(), "pid": 0, "start": ""}
+            (game.folder / "state.json").write_text(json.dumps(empty))
             start(game, HERE)
             opened.append(game)
-        start_watch()
     for game in opened:
         with game.lock():
             wait_done(game, START_S)
@@ -339,36 +382,37 @@ def up(count):
 def ls():
     print(f"{'game':5} {'who':14} {'state':7} {'memory':>7}  code")
     for game in games():
-        state, members = game.state, game.members()
-        asleep = members and "T" in Path(f"/proc/{members[-1]}/stat").read_text().rpartition(")")[2][:3]
-        how = "closed" if not members else "frozen" if asleep else "awake"
-        print(f"{game.name:5} {game.owner() or 'free':14} {how:7} {game.memory_mb():5} MB  {state['version']} {state['space']}")
+        state, who = game.state, game.state["label"] if game.owner() else "free"
+        print(f"{game.name:5} {who:14} {game.how():7} {game.memory_mb():5} MB  {state['version']} {state['space']}")
     print(f"{free_mb() // 1000} GB of memory are free")
 
 
-def take(who=None):
-    who, told = who or me(), False
+def take(label=None):
+    told = False
     if not games():
         stop("no games: `scripts/game up 3` first")
     while True:
         with Lock(GAMES / "take.lock"):
             free = next((it for it in games() if it.owner() is None and it.members()), None)
             if free and not plays(processes()):
-                free.set(owner=who, used=time.time())
+                free.set(owner=me(), label=label or me(), used=time.time())
                 break
         if not told:
             print("waiting for a free game", file=sys.stderr)
             told = True
         time.sleep(1)
     with free.lock():
-        ask(free, "clean")
+        if free.state["configs"] or free.memory_mb() > FULL_MB:
+            restart(free, Path(free.state["space"]))
+        else:
+            ask(free, "clean")
     print(free.name)
 
 
 def load(name, space="."):
     game, space = mine(name), Path(space).resolve()
     began = time.monotonic()
-    gradle(space, "kitJar", "gametestJar")
+    gradle(space, *CODE)
     built = time.monotonic()
     with game.lock():
         if game.members() and base_of(space) == game.state["base"]:
@@ -384,33 +428,39 @@ def load(name, space="."):
         stop("\n".join([it for it in log if "Geode engine: " in it and "/ERROR]" in it][-3:]))
 
 
-def restart(game, space):
+def restart(game, space, configs=None):
     end(game)
-    start(game, space)
+    start(game, space, configs)
     said = wait_done(game, START_S).strip()
     game.set(used=time.time())
     return said
 
 
+def place_of(file):
+    """What stands behind the first `config/`, as in the pack; else only the name."""
+    _, is_there, place = str(file).partition("/config/")
+    return place if is_there else Path(file).name
+
+
 def config(name, file):
-    """The place is what stands behind `config/` in the path, as in the pack."""
     game, file = mine(name), Path(file).resolve()
-    place = str(file).rpartition("/config/")[2] if "/config/" in str(file) else file.name
-    target = game.run / "config" / place
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(file, target)
+    place = place_of(file)
     with game.lock():
-        restart(game, Path(game.state["space"]))
+        restart(game, Path(game.state["space"]), {**game.state["configs"], place: file.read_text()})
     print(f"{name} runs with config/{place}")
 
 
 def do(name, what):
     game = mine(name)
     lines = sys.stdin.read() if what == "-" else Path(what).read_text() if Path(what).is_file() else what
-    if "SpeedTest" in lines:
-        QUIET.write_text(f"{os.getpid()} {name}")
     with game.lock():
-        answer = ask(game, lines)
+        if "SpeedTest" in lines:
+            QUIET.write_text(f"{os.getpid()} {name}")
+        try:
+            answer = ask(game, lines)
+        finally:
+            if "SpeedTest" in lines:
+                QUIET.unlink(missing_ok=True)
     print(answer)
     if "FAILED" in answer:
         sys.exit(1)

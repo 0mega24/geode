@@ -96,6 +96,7 @@ check/scripts: ## Lint of the shell and Python scripts, and tests of the release
 	$(call by_shebang,(bash|/sh)) | xargs -r $(DEV) shellcheck
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
+	$(DEV) python3 -B scripts/game_test.py --buffer
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors

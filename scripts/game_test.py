@@ -1,0 +1,119 @@
+"""Tests of scripts/game that need no Minecraft: a `sleep` stands for the game."""
+
+import json
+import os
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from unittest import mock
+
+game = SourceFileLoader("game", str(Path(__file__).with_name("game"))).load_module()
+
+
+class GameTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        home = Path(folder.name)
+        for patch in (
+            mock.patch.multiple(game, GAMES=home, QUIET=home / "quiet"),
+            mock.patch.object(game, "plays", lambda _: self.plays),
+            mock.patch.dict(os.environ, GEODE_AGENT="anna"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.plays = False
+        self.child = subprocess.Popen(["sleep", "60"], start_new_session=True)
+        self.addCleanup(self.child.wait)
+        self.addCleanup(self.child.kill)
+        self.one = game.Game("g1")
+        self.one.folder.mkdir()
+        began = next(start for pid, _, start, _ in game.processes() if pid == self.child.pid)
+        state = {"pid": self.child.pid, "start": began, "owner": "anna", "label": "anna", "used": time.time()}
+        (self.one.folder / "state.json").write_text(json.dumps(state))
+
+    def after(self, seconds):
+        self.one.set(used=time.time() - seconds)
+
+    def test_a_game_is_frozen_when_nobody_needs_it(self):
+        rows = [
+            ("just used", 0, False, "", "awake"),
+            ("a minute without work", 61, False, "", "frozen"),
+            ("the person plays", 0, True, "", "frozen"),
+            ("a speed test of another game", 0, False, f"{os.getpid()} g2", "frozen"),
+            ("its own speed test", 0, False, f"{os.getpid()} g1", "awake"),
+            ("a speed test that ended", 0, False, "999999999 g2", "awake"),
+        ]
+        for name, seconds, plays, quiet, state in rows:
+            with self.subTest(name):
+                self.one.signal(signal.SIGCONT)
+                self.after(seconds)
+                self.plays = plays
+                game.QUIET.write_text(quiet)
+                game.look_after(self.one)
+                time.sleep(0.05)
+                self.assertEqual(state, self.one.how())
+
+    def test_a_command_keeps_its_game_awake_but_not_while_the_person_plays(self):
+        for name, plays, state in [("works", False, "awake"), ("the person plays", True, "frozen")]:
+            with self.subTest(name), self.one.lock():
+                self.after(100)
+                self.plays = plays
+                game.look_after(self.one)
+                time.sleep(0.05)
+                self.assertEqual(state, self.one.how())
+
+    def test_only_who_has_the_game_may_use_it(self):
+        rows = [("own", "anna", 0, None), ("of another", "ben", 0, 1), ("lost after 10 minutes", "anna", 601, 1)]
+        for name, owner, seconds, code in rows:
+            with self.subTest(name):
+                self.one.set(owner=owner)
+                self.after(seconds)
+                if code is None:
+                    self.assertEqual("g1", game.mine("g1").name)
+                else:
+                    with self.assertRaises(SystemExit) as ended, mock.patch("sys.stderr"):
+                        game.mine("g1")
+                    self.assertEqual(code, ended.exception.code)
+
+    def test_nobody_works_while_the_person_plays(self):
+        self.plays = True
+        with self.assertRaises(SystemExit) as ended, mock.patch("sys.stderr"):
+            game.mine("g1")
+        self.assertEqual(game.PLAYS, ended.exception.code)
+
+    def test_a_number_that_another_program_got_later_is_left_alone(self):
+        self.one.set(start="1")
+        self.one.signal(signal.SIGKILL)
+        time.sleep(0.05)
+        self.assertIsNone(self.child.poll())
+
+    def test_a_config_file_keeps_its_place_in_the_pack(self):
+        rows = [
+            ("in the pack", "/s/pack/config/sodium/a.json", "sodium/a.json"),
+            ("a folder of that name inside", "/s/pack/config/x/config/a.json", "x/config/a.json"),
+            ("from anywhere", "/tmp/a.json", "a.json"),
+        ]
+        for name, file, place in rows:
+            with self.subTest(name):
+                self.assertEqual(place, game.place_of(file))
+
+
+class PlaysTest(unittest.TestCase):
+    def test_only_a_game_of_the_launcher_counts(self):
+        rows = [
+            ("its game", "java -cp x org.prismlauncher.EntryPoint", True),
+            ("the launcher alone", "/nix/store/x/bin/prismlauncher", False),
+            ("a test game", "java net.fabricmc.loader.impl.launch.knot.KnotClient", False),
+        ]
+        for name, words, expected in rows:
+            with self.subTest(name):
+                self.assertEqual(expected, game.plays([(1, 1, "1", words)]))
+
+
+if __name__ == "__main__":
+    unittest.main()

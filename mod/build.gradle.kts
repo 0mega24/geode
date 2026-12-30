@@ -187,13 +187,13 @@ val gametestJar by tasks.registering(Jar::class) {
 }
 
 // The start line of a test game, one word a line, for `scripts/game`. It starts games from a copy of this build.
+// Left out is the file behind the @: it holds only the classpath, and is made when the game task itself runs.
 tasks.register("gameCommand") {
     val run = tasks.named<JavaExec>("runClientGameTest").get()
     dependsOn(run.taskDependencies, gametestJar, kitJar, "generateDLIConfig")
     notCompatibleWithConfigurationCache("it asks another task for its command")
     doLast {
         val java = run.javaLauncher.get().executablePath
-        // The file behind the @ holds only the classpath, and is made when the task itself runs.
         val options = run.allJvmArgs.filter { !it.startsWith("@") } + listOf("-cp", run.classpath.asPath)
         val words = listOf(java) + options + run.mainClass.get() + run.argumentProviders.flatMap { it.asArguments() }
         layout.buildDirectory.file("game-command").get().asFile.writeText(words.joinToString("\n"))

@@ -41,7 +41,8 @@ class SightTest : FabricClientGameTest {
     private fun tools(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
         at(world, "fill ~ ~ ~4 ~ ~5 ~4 minecraft:oak_log")
         at(world, "fill ~-2 ~4 ~4 ~2 ~4 ~4 minecraft:oak_log")
-        fake.give(0, item(Items.GOLDEN_AXE, "TREECAPITATOR_AXE", "Treecapitator"))
+        fake.tab("Area: §bDwarven Mines", "Stats:", " Sweep: §2\uE02320")
+        fake.give(0, item(Items.GOLDEN_AXE, "TREECAPITATOR_AXE", "Treecapitator", "Sweep: +20", "EPIC AXE"))
         fake.select(0)
         context.waitTicks(10)
         context.takeScreenshot("tool-tree")
@@ -57,7 +58,7 @@ class SightTest : FabricClientGameTest {
         fake.tab("Info", "Area: §bGalatea", "Stats:", " Sweep: §2\uE02350")
         at(world, "fill ~-3 ~ ~4 ~3 ~5 ~8 minecraft:air")
         at(world, "fill ~-1 ~ ~4 ~1 ~5 ~4 minecraft:stripped_spruce_wood")
-        fake.give(0, item(Items.GOLDEN_AXE, "FIGSTONE_AXE", "Figstone Splitter"))
+        fake.give(0, item(Items.GOLDEN_AXE, "FIGSTONE_AXE", "Figstone Splitter", "Sweep: +25", "RARE AXE"))
         fake.select(0)
         context.waitTicks(10)
         context.takeScreenshot("tool-figstone")

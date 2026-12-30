@@ -379,6 +379,8 @@ internal fun skins(context: ClientGameTestContext, stacks: List<ItemStack>) {
 /** The pack that Hypixel sends. */
 internal fun load(context: ClientGameTestContext, pack: Path) {
     context.runOnClient<RuntimeException> { game ->
+        // A test before this one in the same game has it already.
+        if ("file/${pack.name}" in game.resourcePackRepository.selectedIds) return@runOnClient
         pack.copyTo(game.resourcePackDirectory.createDirectories().resolve(pack.name), overwrite = true)
         game.resourcePackRepository.reload()
         check(game.resourcePackRepository.addPack("file/${pack.name}")) { "the game does not take the pack" }

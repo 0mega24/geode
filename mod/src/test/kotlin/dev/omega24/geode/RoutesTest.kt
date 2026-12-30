@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Steps
 import dev.omega24.geode.data.Walk
 import dev.omega24.geode.game.Place
 import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
@@ -19,17 +20,25 @@ class RoutesTest {
     private class World(text: String) {
         val layers = text.trimIndent().split("/").map { it.trim('\n').lines() }
 
-        fun find(from: BlockPos, to: BlockPos): Walk = Steps { x, y, z ->
-            when (layers.getOrNull(y)?.getOrNull(z)?.getOrNull(x)) {
-                null -> if (y in layers.indices || y < 0) Cell.NEVER else Cell.AIR
-                '#' -> Cell.FULL
-                '_' -> Cell.solid(0.0, 0.5)
-                'H' -> Cell.CLIMB
-                '~' -> Cell.WATER
-                '!' -> Cell.NEVER
-                else -> Cell.AIR
-            }
-        }.find(from, to)!!
+        private fun cell(x: Int, y: Int, z: Int) = when (layers.getOrNull(y)?.getOrNull(z)?.getOrNull(x)) {
+            null -> if (y in layers.indices || y < 0) Cell.NEVER else Cell.AIR
+            '#' -> Cell.FULL
+            '_' -> Cell.solid(0.0, 0.5)
+            'H' -> Cell.CLIMB
+            '~' -> Cell.WATER
+            '!' -> Cell.NEVER
+            else -> Cell.AIR
+        }
+
+        fun find(from: BlockPos, to: BlockPos): Walk = Steps(::cell).find(from, to)!!
+
+        /** Whether this point is inside of something. */
+        fun isSolid(at: Vec3): Boolean {
+            val pos = BlockPos.containing(at)
+            val cell = cell(pos.x, pos.y, pos.z)
+            val up = (at.y - pos.y) * 16
+            return Cell.top(cell) > 0 && up > Cell.bottom(cell) && up < Cell.top(cell)
+        }
     }
 
     private fun Walk.blocks() = points.map { BlockPos.containing(it.add(0.0, 0.01, 0.0)).toShortString() }.distinct()
@@ -69,6 +78,42 @@ class RoutesTest {
         assertFalse(row("##....##", air, air, air).find(BlockPos(0, 1, 0), BlockPos(7, 1, 0)).reached)
         assertTrue(row("########", "##~~~~##", air, air, air).find(BlockPos(0, 2, 0), BlockPos(7, 2, 0)).reached)
         assertFalse(row("########", "##!!!!##", air, air, air).find(BlockPos(0, 2, 0), BlockPos(7, 2, 0)).reached)
+    }
+
+    @Test
+    fun `the line at the height of your eyes goes through no block`() {
+        // Stairs up and down below a ceiling that leaves just the room to walk, then a passage of two blocks.
+        val stairs = World(
+            """
+            ############/
+            ...######.../
+            ....####..../
+            .....##...../
+            #.........##/
+            ##.......###/
+            ###.....####/
+            ############
+            """,
+        )
+        val walk = stairs.find(BlockPos(0, 1, 0), BlockPos(11, 1, 0))
+        assertTrue(walk.reached)
+        for (height in listOf(0.12, 1.0, 1.35, 1.62)) {
+            val line = raise(walk.points.first(), walk.points, 1, height)
+            val inside = line
+                .zipWithNext()
+                .flatMap { (from, to) -> (0..50).map { from.lerp(to, it / 50.0) } }
+                .firstOrNull(stairs::isSolid)
+            assertEquals(null, inside, "at $height: $line")
+            assertEquals(walk.points.last().add(0.0, height, 0.0), line.last())
+        }
+        // Up at the eyes it is one slope for each step, without the hooks that the ground needs.
+        assertTrue(raise(walk.points.first(), walk.points, 1, 1.35).size < walk.points.size)
+        // On a ladder it stays in front of the wall all the way.
+        val ladder = World("########/\n...H####/\n...H####/\n...H####/\n......../\n......../\n........")
+        val climb = ladder.find(BlockPos(0, 1, 0), BlockPos(7, 4, 0))
+        assertTrue(climb.reached)
+        val up = raise(climb.points.first(), climb.points, 1, 1.35)
+        assertTrue(up.zipWithNext().none { (from, to) -> (0..50).any { ladder.isSolid(from.lerp(to, it / 50.0)) } })
     }
 
     @Test

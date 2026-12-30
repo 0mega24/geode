@@ -1,4 +1,22 @@
 {
+  "sweep": {
+    "match": "^Sweep: \\+([\\d,.]+)",
+    "yes": [
+      "Sweep: +33.15 (+5)",
+      "Sweep: +25.5"
+    ]
+  },
+  "axe": {
+    "match": "\\bAXE\\b",
+    "yes": [
+      "RARE AXE",
+      "a EPIC AXE a"
+    ],
+    "no": [
+      "EPIC PICKAXE",
+      "UNCOMMON HELMET"
+    ]
+  },
   "claim": {
     "match": "^(?:Click to claim.*|Click to collect!|.*Quest Complete!|Click to view rewards! \\(\\d+ unclaimed\\))$",
     "yes": [

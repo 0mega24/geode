@@ -269,7 +269,8 @@ class EditorTest : FabricClientGameTest {
                     Session.items.add("§fTest Stone", 0.0, System.currentTimeMillis() + 50_000)
                     Session.changed.send(Unit)
                 }
-                Alerts.raise("§eA big one", Weight.BIG)
+                // As many as it ever shows: with one more each time its height would hang on the speed of the PC.
+                repeat(6) { Alerts.raise("§eA big one", Weight.BIG) }
                 Alerts.raise("§eA small one", Weight.SMALL)
             }
             context.waitTicks(4)
@@ -317,10 +318,31 @@ class EditorTest : FabricClientGameTest {
             "Reset all left a part"
         }
         buttons(context, scale, feed)
+        runsOut(context, scale)
         context.setScreen { null }
         fake.noBoss()
         context.runOnClient<RuntimeException> { Session.clear() }
         listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    /** An alert is gone after some seconds, and you may still drag it then. Its frame stays where you drop it. */
+    private fun runsOut(context: ClientGameTestContext, scale: Int) {
+        context.runOnClient<RuntimeException> {
+            Commands.run("alerts seconds 2")
+            Alerts.raise("§eA", Weight.BIG)
+        }
+        context.waitTicks(3)
+        choose(context, "alerts", scale)
+        val to = context.computeOnClient<ScreenRectangle, RuntimeException> { free(it, "alerts") }
+        context.input.holdAlt()
+        drag(context, "alerts", scale, to.left(), to.top()) {
+            Thread.sleep(2100)
+            context.waitTicks(3)
+        }
+        context.input.releaseAlt()
+        val now = context.computeOnClient<ScreenRectangle?, RuntimeException> { Hud.taken[part("alerts")] }
+        check(now == to) { "the alert ran out, was dropped at $to and is at $now" }
+        context.runOnClient<RuntimeException> { Commands.run("alerts seconds reset") }
     }
 
     /** Up and Down in a column, Snap, and Reset of one part. */

@@ -2,13 +2,17 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.Spot
 import dev.omega24.geode.module.luck.Chance
+import dev.omega24.geode.module.outline.Precise
 import dev.omega24.geode.module.paths.Work
 import dev.omega24.geode.module.puzzles.Arrows
 import dev.omega24.geode.module.puzzles.Riddle
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Answers that somebody acts on. */
 class MiningTest {
@@ -65,5 +69,40 @@ class MiningTest {
         assertEquals(listOf(3), place("Goblin Burrows Mithril"))
         assertEquals(listOf(4), place("Onyx Gemstone Collector"))
         assertEquals(emptyList(), place("Lucky Raffle"))
+    }
+
+    @Test
+    fun `the next place is not the one that you come from`() {
+        val all = listOf(0, 3, 20, 40).map { BlockPos(it, 0, 0) }
+
+        fun pick(vararg been: Int) = Work.pick(all, been.map { BlockPos(it, 0, 0) }) { it }?.x
+        assertEquals(0, pick())
+        // The second is a part of the same vein.
+        assertEquals(20, pick(0))
+        assertEquals(40, pick(0, 20))
+        // All were shown, so it starts again.
+        assertEquals(0, pick(0, 20, 40))
+        assertEquals(20, pick(20, 40, 0))
+        assertEquals("Amber", Work.gem("Amber Gemstone Collector"))
+        assertEquals(null, Work.gem("Amber Crystal Hunter"))
+    }
+
+    @Test
+    fun `the spot of Precision Mining lies on the side of your block`() {
+        val block = AABB(BlockPos(73, 208, -27))
+
+        // From a recording: particles stand 0.1 before the side.
+        val north = Precise.on(block, Vec3(73.617, 208.338, -27.1))!!
+        assertEquals(-27.0, north.maxZ, 0.02)
+        assertEquals(73.617, north.center.x, 0.001)
+        assertEquals(208.338, north.center.y, 0.001)
+        assertTrue(north.zsize < 0.02 && north.xsize > 0.2 && north.ysize == north.xsize)
+        val top = Precise.on(block, Vec3(73.95, 209.1, -26.5))!!
+        assertTrue(top.minY >= 209.0 && top.ysize < 0.02)
+        assertEquals(74.0, top.maxX, 0.01, "it stays on the side")
+        // That of the block beside it, one inside, and one far away.
+        assertEquals(null, Precise.on(block, Vec3(74.617, 208.338, -27.1)))
+        assertEquals(null, Precise.on(block, Vec3(73.5, 208.5, -26.5)))
+        assertEquals(null, Precise.on(block, Vec3(73.5, 209.6, -26.5)))
     }
 }

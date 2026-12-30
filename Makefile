@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game kotlin pack publish scripts words
+NOUNS := code files format full game kotlin pack publish record scripts words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -106,7 +106,7 @@ quick: ## Format, spelling, secrets, workflow, script and Kotlin checks; no comp
 	$(DEV) $(MAKE) DEV= -j4 --output-sync=target check/format check/kotlin check/scripts check/words
 
 ##@ Tests
-.PHONY: test test/game test/pack
+.PHONY: test test/game test/pack test/record
 ifeq ($(NOUN),)
 test: ## Unit tests
 	$(GRADLE) test
@@ -122,6 +122,10 @@ test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/
 test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline
 	python3 pack/sync.py $(MODS)
 	$(MAKE) LOWPRIO=0 bench
+
+test/record: ## Whole pack on a local server: ReplayMod records each visit and asks nothing
+	python3 pack/sync.py $(MODS)
+	$(GAME) ../scripts/headless 150 ./gradlew --console=plain runPack -Ponly=RecordTest $(ARGS)
 
 .PHONY: map
 map: ## What the core offers and who uses it, in docs/map.md

@@ -178,7 +178,7 @@ preserve = true
 
 [[files]]
 file = "config/replaymod.json"
-hash = "30c953e4a631b33a1a26b409a4bca5e6aac9567cd175e97dd494e98e847e46d2"
+hash = "0b3501f5be22a129083e8228b12287e4f5532c2e087933e9f485f9e1fb0c66e6"
 preserve = true
 
 [[files]]

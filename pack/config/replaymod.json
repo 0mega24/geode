@@ -18,11 +18,11 @@
   },
   "recording": {
     "recordSingleplayer": false,
-    "recordServer": false,
+    "recordServer": true,
     "indicator": true,
-    "autoStartRecording": false,
-    "autoPostProcess": true,
-    "renameDialog": true
+    "autoStartRecording": true,
+    "autoPostProcess": false,
+    "renameDialog": false
   },
   "replay": {
     "showChat": true,

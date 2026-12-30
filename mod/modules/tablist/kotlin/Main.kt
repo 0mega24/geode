@@ -25,6 +25,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
+import net.minecraft.util.Util
 import java.util.Locale
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
@@ -43,7 +44,7 @@ class Main : Module() {
         Incoming.packet.listen {
             if (it is ClientboundTabListPacket) panel.footer(it.footer().string)
             if (it is ClientboundSetTimePacket) {
-                pace.tell(System.nanoTime() / 1_000_000)
+                pace.tell(Util.getNanos() / 1_000_000)
                 if (panel.visible) panel.changed()
             }
         }

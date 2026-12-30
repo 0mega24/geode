@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.pickups
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -43,7 +44,7 @@ private class Log(private val lifetime: () -> Long) : HudPart("pickups", Zone.CO
     override val slides get() = true
     override val height get() = lines.size * LINE
     override val visible: Boolean get() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         lines.removeIf { now - it.time > lifetime() }
         return lines.isNotEmpty()
     }
@@ -52,7 +53,7 @@ private class Log(private val lifetime: () -> Long) : HudPart("pickups", Zone.CO
         val line = lines.firstOrNull { it.name == gain.name && (it.count > 0) == (gain.count > 0) }
             ?: Line(gain.name, 0, 0).also { lines += it }
         line.count += gain.count
-        line.time = System.currentTimeMillis()
+        line.time = Dates.now()
         val sign = if (line.count > 0) "§a+" else "§c"
         line.text = Theme.paint("$sign${"%,d".format(line.count)} ${line.name}")
         // There is no room for more above the scoreboard; the oldest goes.

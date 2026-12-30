@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.party
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -78,7 +79,7 @@ class Main : Module() {
             led = null
         }
         Incoming.tick.listen { game ->
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             led?.takeIf { it.until <= now }?.let {
                 if (Waypoints.goal === it.point) Waypoints.clear()
                 led = null
@@ -95,7 +96,7 @@ class Main : Module() {
             val isMe = talk.name == Minecraft.getInstance().user.name
             val at = if (from == "all" || (from == "party" && isParty)) Coordinates.read(talk.text) else null
             if (at != null && !isMe) {
-                val until = System.currentTimeMillis() + time * 1000L
+                val until = Dates.now() + time * 1000L
                 if (way && isParty) {
                     shared = shared.filter { it.point.name != talk.name }
                     val name = Coordinates.note(talk.text)?.let { "${talk.name}: $it" } ?: talk.name

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chests
 
+import dev.omega24.geode.core.Dates
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.Packet
@@ -31,7 +32,7 @@ class Chests {
 
             is ClientboundSoundPacket -> {
                 val found = packet.sound.value() == SoundEvents.PLAYER_LEVELUP && packet.pitch == 1f
-                if (found && packet.volume == 1f) sound = System.currentTimeMillis()
+                if (found && packet.volume == 1f) sound = Dates.now()
             }
         }
     }
@@ -44,7 +45,7 @@ class Chests {
         val game = Minecraft.getInstance()
         val me = game.player ?: return
         if (at in ends || !at.closerToCenterThan(me.position(), REACH)) return
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         // With others around, only the sound that you alone hear says whose it is.
         val alone = game.level?.players()?.none { it !== me && it.closerThan(me, OTHERS) } == true
         if (alone || now - sound < SOUND) ends[at] = now + LASTS
@@ -53,7 +54,7 @@ class Chests {
     /** Forgets those that are open or gone. */
     fun look(game: Minecraft) {
         val level = game.level ?: return clear()
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         ends.entries.removeIf { (at, end) ->
             now > end || ((level.getBlockEntity(at) as? ChestBlockEntity)?.getOpenNess(1f) ?: 0f) > 0f
         }

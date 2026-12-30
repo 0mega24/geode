@@ -26,7 +26,7 @@ class SightTest : FabricClientGameTest {
     private lateinit var fake: FakeSkyBlock
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         this.context = context
         context.window(1920, 1056, 3)
         context.worldBuilder().create().use { world ->

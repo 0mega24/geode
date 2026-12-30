@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.sacks
 
 import com.google.gson.JsonArray
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -91,7 +92,7 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
     override val visible get() = rows != null
 
     fun read() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         val shown = Favourites.all.map { id ->
             val count = Sacks.count(id)
             val before = last[id]
@@ -115,7 +116,7 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
 
     /** Takes away the changes that you have seen. */
     fun fade() {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         if (changes.values.removeIf { it.until <= now }) read()
     }
 

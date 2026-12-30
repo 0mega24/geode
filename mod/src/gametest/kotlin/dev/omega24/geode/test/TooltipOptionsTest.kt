@@ -8,17 +8,14 @@ import dev.omega24.geode.core.configDir
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.network.chat.Component
 import kotlin.io.path.readText
 
 /** The page of the tooltips: a row that you drag gives the card another order, and it is still there afterwards. */
 class TooltipOptionsTest : FabricClientGameTest {
-    @Volatile private var lines = emptyList<String>()
-
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
-        ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
+        if (!isWanted(context)) return
+        val pointed = Pointed(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", PURSE)
@@ -28,17 +25,15 @@ class TooltipOptionsTest : FabricClientGameTest {
             /** Whether the enchants stand above the stats. */
             fun isTurned(): Boolean {
                 fake.menu("Chest", mapOf(0 to item.stack), 3)
-                context.waitTicks(3)
-                context.hover(0)
-                val (enchants, stats) = listOf("Flowstate", "+1,960").map { word ->
-                    lines.indexOfFirst { word in it }.also { check(it > 0) { "no $word in $lines" } }
-                }
+                val words = listOf("Flowstate", "+1,960")
+                val lines = pointed.at(0, "no $words") { all -> words.all { word -> all.any { word in it } } }
+                val (enchants, stats) = words.map { word -> lines.indexOfFirst { word in it } }
                 context.setScreen { null }
                 return enchants < stats
             }
 
             fun order() = run(context, "tooltips order").substringAfter("is ").replace(Regex("§."), "")
-            check(!isTurned()) { "the usual order is another one: $lines" }
+            check(!isTurned()) { "the usual order is another one: ${pointed.lines}" }
             val usual = order()
 
             open(context)
@@ -58,7 +53,7 @@ class TooltipOptionsTest : FabricClientGameTest {
             context.input.pressKey(InputConstants.KEY_UP)
             context.waitTicks(2)
             check(order() == own) { "the row is not back: ${order()}" }
-            check(isTurned()) { "the card does not follow: $lines" }
+            check(isTurned()) { "the card does not follow: ${pointed.lines}" }
 
             // As at the next start: from the file, by a module that starts anew.
             check("\"tooltips.order\"" in configDir.resolve("settings.json").readText()) { "it is not saved" }
@@ -67,7 +62,7 @@ class TooltipOptionsTest : FabricClientGameTest {
                 Modules.set("tooltips", true)
             }
             check(order() == own) { "it is gone after a start: ${order()}" }
-            check(isTurned()) { "the card has forgotten it: $lines" }
+            check(isTurned()) { "the card has forgotten it: ${pointed.lines}" }
 
             window(context, 960, 720, 3)
             open(context)
@@ -76,7 +71,7 @@ class TooltipOptionsTest : FabricClientGameTest {
             run(context, "tooltips order reset")
             check(order() == usual)
             window(context, 2576, 1440, 6)
-            check(!isTurned()) { "Reset leaves another order: $lines" }
+            check(!isTurned()) { "Reset leaves another order: ${pointed.lines}" }
         }
     }
 

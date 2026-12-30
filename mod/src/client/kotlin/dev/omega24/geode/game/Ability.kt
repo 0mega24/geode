@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
@@ -52,15 +53,15 @@ object Ability {
         with(scope) {
             Chats.heard.listen { message ->
                 val tool = Minecraft.getInstance().player?.mainHandItem
-                heard(message.plain.trim(), tool?.lore.orEmpty(), System.currentTimeMillis())
+                heard(message.plain.trim(), tool?.lore.orEmpty(), Dates.now())
             }
             Stats.actionBarChanged.listen { bar ->
                 val tool = Minecraft.getInstance().player?.mainHandItem
-                used(bar.manaUse?.text.orEmpty(), tool?.lore.orEmpty(), System.currentTimeMillis())
+                used(bar.manaUse?.text.orEmpty(), tool?.lore.orEmpty(), Dates.now())
             }
             Stats.tabRead.listen { tab ->
                 val line = tab.section("Pickaxe Ability")?.lines?.firstOrNull() ?: return@listen
-                tab(line.replace(CODE, ""), System.currentTimeMillis())
+                tab(line.replace(CODE, ""), Dates.now())
             }
         }
 

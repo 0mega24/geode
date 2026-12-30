@@ -65,7 +65,7 @@ class TooltipsTest : FabricClientGameTest {
     }
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val before = Hud.seen
         Hud.seen = {
             before?.invoke(it)

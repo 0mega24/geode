@@ -39,29 +39,32 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.io.path.bufferedWriter
 
 /**
- * `play FILE FROM TO [SPEED]`: a recording of ReplayMod with all packets of a visit, sent into this game by a server on
- * 127.0.0.1. What came before second FROM is sent at once, so the game stands as it stood then. The game stays connected
- * at second TO. What it sent itself is written to `sent.txt` in its folder: second, kind, length.
+ * `play FILE FROM TO [1]`: a recording of ReplayMod with all packets of a visit, sent into this game by a server on
+ * 127.0.0.1. What came before second FROM is sent at once, so the game stands as it stood then. Then each tick has the
+ * packets of its 50 milliseconds, as fast as the PC can; with a 1 at the end as fast as it was, for films. The game stays
+ * connected at second TO. What it sent itself is written to `sent.txt` in its folder: second, kind, length.
  */
 class Raw(private val context: ClientGameTestContext) : (String) -> Any {
     override fun invoke(task: String): Any {
         val words = task.split(' ')
         val from = words.getOrNull(2)?.toInt() ?: 0
         val to = words.getOrNull(3)?.toInt() ?: (Int.MAX_VALUE / SECOND)
-        val server = play(Path.of(words[1]), from * SECOND, to * SECOND, words.getOrNull(4)?.toDouble() ?: 1.0)
+        val server = play(Path.of(words[1]), from * SECOND, to * SECOND, words.getOrNull(4) == "1")
         val left = server.left.entries.joinToString { (kind, number) -> "$number ${kind.id().path}" }
         return "${server.count} packets, left out: ${left.ifEmpty { "none" }}"
     }
 
     /** Plays the milliseconds [from] to [to]; [each] runs after every tick. */
-    fun play(file: Path, from: Int, to: Int, speed: Double, each: () -> Unit = {}): RawServer {
-        val server = RawServer(file, from, to, speed)
+    fun play(file: Path, from: Int, to: Int, isReal: Boolean = false, each: () -> Unit = {}): RawServer {
+        val server = RawServer(file, from, to)
         usePack()
         val address = "127.0.0.1:${server.port}"
         context.runOnClient<RuntimeException> { game ->
@@ -71,10 +74,20 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
             ConnectScreen.startConnecting(TitleScreen(), game, ServerAddress.parseString(address), data, false, null)
         }
         var patient = false
-        while (server.isPlaying) {
-            context.waitTick()
-            if (!patient) patient = context.computeOnClient<Boolean, RuntimeException>(::waitForEver)
-            each()
+        if (isReal) TestClock.real()
+        try {
+            while (server.isPlaying) {
+                if (server.isInGame) {
+                    context.runOnClient<RuntimeException> { game ->
+                        server.takeTick(game)
+                    }
+                }
+                context.waitTick()
+                if (!patient) patient = context.computeOnClient<Boolean, RuntimeException>(::waitForEver)
+                each()
+            }
+        } finally {
+            TestClock.start()
         }
         server.failure?.let { throw it }
         context.waitTicks(SETTLE_TICKS)
@@ -105,19 +118,29 @@ class Raw(private val context: ClientGameTestContext) : (String) -> Any {
 }
 
 /** Plays the milliseconds [from] to [to] of [file] to the first game that connects. */
-class RawServer(file: Path, private val from: Int, private val to: Int, private val speed: Double) {
+class RawServer(file: Path, private val from: Int, private val to: Int) {
     private val listener = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
     private lateinit var socket: Socket
     private val answers = LinkedBlockingQueue<PacketType<*>>()
     private val self = Self()
     private val recording = Recording(file)
-    private var isInGame = false
+
+    /** From here on the game makes a tick only when it is told to, so what makes the state at the start takes none. */
+    @Volatile
+    var isInGame = false
+        private set
 
     /** The game uses the packets of a bundle only once all are there, so it says nothing in the middle of one. */
     private var inBundle = false
 
     /** How many of each kind were never sent. */
     val left = HashMap<PacketType<*>, Int>()
+
+    /** One for each tick whose packets were all sent, and one for each that the game used and may go on from. */
+    private val sentTicks = Semaphore(0)
+    private val usedTicks = Semaphore(0)
+
+    private var hasStarted = false
 
     /** The kinds of packets that the game sent. */
     val sent: MutableSet<PacketType<*>> = ConcurrentHashMap.newKeySet()
@@ -155,12 +178,11 @@ class RawServer(file: Path, private val from: Int, private val to: Int, private 
         val world = lastWorld()
         await(LoginPacketTypes.SERVERBOUND_HELLO)
         val began = System.nanoTime()
-        var last = 0L
         var unread = 0
         recording.pieces { piece ->
             val time = piece.time
             if (time > to && !inBundle) return@pieces false
-            if (time < from || (last == 0L && inBundle)) {
+            if (time < from || (!hasStarted && inBundle)) {
                 clock = time.toDouble()
                 if (piece.kind in MOMENTS || (piece.kind in WORLD && count < world)) {
                     count++
@@ -172,26 +194,42 @@ class RawServer(file: Path, private val from: Int, private val to: Int, private 
                     unread = 0
                 }
             } else {
-                if (last == 0L) {
+                if (!hasStarted) {
                     if (isInGame) catchUp()
                     self.start()
+                    // Geode reads the side bar and the tab list before the first message comes.
+                    repeat(SETTLE) { nextTick() }
                     clock = from.toDouble()
-                    last = System.nanoTime()
-                    readyMs = (last - began) / 1_000_000
+                    readyMs = (System.nanoTime() - began) / 1_000_000
+                    hasStarted = true
                 }
-                while (clock < time) {
-                    Thread.sleep(1)
-                    val now = System.nanoTime()
-                    // A frozen game goes on where it stood.
-                    clock += (now - last).coerceAtMost(LONGEST_STEP) / 1e6 * speed
-                    last = now
-                }
+                while (clock + TICK <= time && !inBundle) nextTick()
             }
             send(piece)
             count++
             true
         }
         catchUp()
+    }
+
+    /** Lets the game make one tick when it has used all that was sent. While it changes the server it makes its own. */
+    private fun nextTick() {
+        clock += TICK
+        if (!isInGame) return
+        catchUp()
+        sentTicks.release()
+        check(usedTicks.tryAcquire(ANSWER_S, TimeUnit.SECONDS)) { "the game makes no ticks" }
+    }
+
+    /** For the thread of the game: uses what comes until it has all of this tick, and then moves the player. */
+    fun takeTick(game: Minecraft) {
+        while (isPlaying && isInGame) {
+            val hasAll = sentTicks.tryAcquire(1, TimeUnit.MICROSECONDS)
+            game.packetProcessor().processQueuedPackets()
+            if (!hasAll) continue
+            self.act(game)
+            return usedTicks.release()
+        }
     }
 
     /** The number of the packet that opened the world of second [from]; the worlds before it are gone. */
@@ -316,7 +354,8 @@ class RawServer(file: Path, private val from: Int, private val to: Int, private 
     private companion object {
         const val MOST_UNREAD = 8_000_000
         const val ANSWER_S = 60L
-        const val LONGEST_STEP = 100_000_000L
+        const val TICK = 50
+        const val SETTLE = 20
         const val OWN_PING = 0x6E0DE
 
         /** With these the game changes its table too, and it reads nothing more before it has said so. */
@@ -390,10 +429,16 @@ private class Self {
     /** Until the world stands there is no player to move, so only the last of each kind waits; null after that. */
     private var waiting: MutableMap<String, (Minecraft) -> Unit>? = HashMap()
 
+    /** What the player did in this tick. */
+    private val acts = ConcurrentLinkedQueue<(Minecraft) -> Unit>()
+
     fun start() {
-        val last = waiting ?: return
+        acts += waiting.orEmpty().values
         waiting = null
-        last.forEach { (kind, act) -> onClient(kind, act) }
+    }
+
+    fun act(game: Minecraft) {
+        while (true) (acts.poll() ?: return)(game)
     }
 
     /** False when the packet is about somebody else. */
@@ -465,9 +510,8 @@ private class Self {
     private fun Minecraft.read(packet: ByteBuf) = RegistryFriendlyByteBuf(packet, connection!!.registryAccess())
 
     private fun onClient(kind: String, act: (Minecraft) -> Unit) {
-        val game = Minecraft.getInstance()
         val before = waiting
-        if (before == null) game.execute { act(game) } else before[kind] = act
+        if (before == null) acts += act else before[kind] = act
     }
 
     private companion object {

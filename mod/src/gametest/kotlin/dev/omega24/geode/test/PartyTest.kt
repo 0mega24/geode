@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.Waypoints
@@ -15,7 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 /** Coordinates in chat stand in the world, a click on a button sends one command, and old lines show while you hold a key. */
 class PartyTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)
@@ -207,7 +208,7 @@ class PartyTest : FabricClientGameTest {
     /** Two that fill up, one after the other: one message with both, and the first one is gone. */
     private fun minions(context: ClientGameTestContext) {
         fun fill(at: String, name: String) = context.runOnClient<RuntimeException> {
-            Dues.put(Due("full.$at", name, System.currentTimeMillis(), "/warp home"))
+            Dues.put(Due("full.$at", name, Dates.now(), "/warp home"))
         }
         fill("1,2,3", "Cow Minion X")
         context.waitTicks(25)

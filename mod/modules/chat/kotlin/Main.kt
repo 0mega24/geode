@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -116,7 +117,7 @@ private class Repeats {
     private val seen = LinkedHashMap<String, Seen>()
 
     fun count(message: Message) {
-        val now = System.currentTimeMillis()
+        val now = Dates.now()
         seen.values.removeIf { now - it.time > FORGET }
         val text = message.shown.string
         val old = seen[text]

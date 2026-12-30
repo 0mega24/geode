@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -12,7 +13,7 @@ import net.minecraft.world.item.Items
 /** Every place with coins or bits has room for all their digits, in the window of the player and in a small one. */
 class MoneyTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
 
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
@@ -25,8 +26,8 @@ class MoneyTest : FabricClientGameTest {
             context.command("rates view both")
             context.runOnClient<RuntimeException> {
                 // An hour with this much is as long as a rate gets.
-                Session.coins.add("Coins", 123_456_789.0, System.currentTimeMillis())
-                Session.coins.add("Coins", 0.0, System.currentTimeMillis() + 50_000)
+                Session.coins.add("Coins", 123_456_789.0, Dates.now())
+                Session.coins.add("Coins", 0.0, Dates.now() + 50_000)
                 Session.changed.send(Unit)
             }
             for ((size, window) in SIZES) {

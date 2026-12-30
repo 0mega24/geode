@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.strip
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -110,7 +111,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         if (bits.isEmpty() && gems.isEmpty()) return 0
         // Both get the room of the wider one, so the area behind them stays where it is.
         val room = ICON + maxOf(font.width(bits), font.width(gems))
-        val now = System.currentTimeMillis() % CYCLE
+        val now = Dates.now() % CYCLE
         val roll = when {
             gems.isEmpty() -> 0f
             bits.isEmpty() -> 1f

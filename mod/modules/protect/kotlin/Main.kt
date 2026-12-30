@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.protect
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -43,7 +44,7 @@ class Main : Module() {
         var until = 0L
         Chats.commanding.listen { command ->
             if (!coop || !command.line.startsWith("coopadd ", ignoreCase = true)) return@listen
-            val now = System.currentTimeMillis()
+            val now = Dates.now()
             if (command.line == asked && now < until) return@listen
             asked = command.line
             until = now + SURE

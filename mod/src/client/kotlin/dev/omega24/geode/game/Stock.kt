@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
@@ -204,7 +205,7 @@ object Stock {
 
     private fun copy(slots: List<ItemStack>) = slots.map { it.copy() }
 
-    private fun now() = System.currentTimeMillis()
+    private fun now() = Dates.now()
 
     private fun corner(at: BlockPos): BlockPos? {
         val state = Minecraft.getInstance().level?.getBlockState(at) ?: return null

@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.hud.approach
+import net.minecraft.util.Util
 
 class Main : Module() {
     override val page = Page.LOOK
@@ -25,7 +26,7 @@ class Main : Module() {
         look(Look::zoom) {
             val held = Incoming.isHeld(key)
             if (!held) level = start.toFloat()
-            val now = System.nanoTime()
+            val now = Util.getNanos()
             // Asked more than once in a frame; the time since the last call keeps the speed the same.
             val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, 0.1f)
             lastFrame = now

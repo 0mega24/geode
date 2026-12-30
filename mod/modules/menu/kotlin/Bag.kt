@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Icons
@@ -197,7 +198,7 @@ object SeenStats {
     private fun keep(new: List<Row>) {
         if (new.isEmpty()) return
         rows = new
-        at = System.currentTimeMillis()
+        at = Dates.now()
     }
 }
 
@@ -230,7 +231,7 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
             // Hypixel has one tab list for each island, and a full one leaves the stats out even when they are on.
             val seen = SeenStats.rows
             if (seen.isEmpty()) return Column(HINT, pet, "/sbmenu")
-            val age = Times.write((System.currentTimeMillis() - SeenStats.at) / 60_000 * 60_000)
+            val age = Times.write((Dates.now() - SeenStats.at) / 60_000 * 60_000)
             return Column(seen + Row("§8seen", if (age == "0s") "§8just now" else "§8$age ago"), pet, "/stats")
         }
     }

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
@@ -46,7 +47,7 @@ import kotlin.math.abs
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
 class RecipesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         writeItemData()
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
@@ -263,7 +264,7 @@ class RecipesTest : FabricClientGameTest {
         context.waitTicks(5)
         context.runOnClient<RuntimeException> {
             val items = Session.items
-            items.add(items.names().first(), 0.0, System.currentTimeMillis() + 50_000)
+            items.add(items.names().first(), 0.0, Dates.now() + 50_000)
         }
         listOf("rates shown on", "rates unit raw", "rates view both", "tooltips museum on").forEach(::run)
         context.waitTicks(25)

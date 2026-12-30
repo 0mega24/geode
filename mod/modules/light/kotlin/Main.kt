@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.light
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -46,7 +47,7 @@ class Main : Module() {
 }
 
 /** After ResponsiveSmoothAOTE of Skyblocker (LGPL-3.0). Only the picture is late; you are where the server put you. */
-class Glide(private val now: () -> Long = System::currentTimeMillis) {
+class Glide(private val now: () -> Long = Dates::now) {
     private var usedAt = 0L
     private var from: Vec3? = null
     private var startedAt = 0L

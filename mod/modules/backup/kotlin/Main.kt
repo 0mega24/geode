@@ -3,6 +3,7 @@ package dev.omega24.geode.module.backup
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -11,7 +12,6 @@ import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
 import net.minecraft.client.Minecraft
 import java.nio.file.Path
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /** Keeps copies of all that you set and collected, and puts your settings in the clipboard for a friend. */
@@ -23,7 +23,7 @@ class Main : Module() {
     override fun Scope.start() {
         val keep by setting("keep", "Days kept", 14, Kind.Number(1..60))
         val copies = Copies(dataDir.resolve("backups"), mapOf("config" to configDir, "data" to dataDir))
-        val today = LocalDateTime.now().format(DAY)
+        val today = Dates.local().format(DAY)
         if (copies.names().none { it.startsWith(today) }) copies.make(today, keep)
         command(
             "restore",
@@ -60,7 +60,7 @@ class Main : Module() {
     }
 
     private fun take(new: JsonObject, copies: Copies, keep: Int, from: String): String {
-        val before = LocalDateTime.now().format(TIME)
+        val before = Dates.local().format(TIME)
         copies.make(before, keep)
         // What is about you and not about taste stays yours.
         for ((key, value) in settings.all().entrySet()) if (Shared.isOwn(key)) new.add(key, value)

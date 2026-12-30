@@ -3,6 +3,7 @@ package dev.omega24.geode.module.recorder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.mojang.serialization.JsonOps
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
@@ -44,7 +45,6 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.cos
 import kotlin.math.sin
@@ -73,7 +73,7 @@ class Main : Module() {
         tape =
             Tape(
                 dataDir.resolve("recordings"),
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")),
+                Dates.local().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")),
             )
         onStop(tape::close)
         tape.write("start") { addProperty("version", Stats.version) }

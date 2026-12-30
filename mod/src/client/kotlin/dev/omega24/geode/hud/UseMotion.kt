@@ -2,6 +2,7 @@ package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Kind
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.util.Util
 import org.joml.Matrix3x2fStack
 import kotlin.math.PI
 import kotlin.math.exp
@@ -12,14 +13,14 @@ class UseMotion {
     private val starts = HashMap<Int, Long>()
 
     fun start(slot: Int) {
-        val now = System.nanoTime()
+        val now = Util.getNanos()
         // A held button uses the item again and again; each movement may end first.
         if (style != "off" && (now - (starts[slot] ?: 0)) / 1e9 > LENGTH) starts[slot] = now
     }
 
     /** Seconds since the use; negative when nothing moves. */
     fun time(slot: Int): Float {
-        val time = (System.nanoTime() - (starts[slot] ?: return -1f)) / 1e9f
+        val time = (Util.getNanos() - (starts[slot] ?: return -1f)) / 1e9f
         if (time <= LENGTH) return time
         starts.remove(slot)
         return -1f

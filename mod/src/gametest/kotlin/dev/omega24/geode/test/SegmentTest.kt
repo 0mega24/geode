@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.configuration.ConfigurationPacketTypes
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket
 import net.minecraft.network.protocol.game.GamePacketTypes
 import net.minecraft.network.protocol.login.LoginPacketTypes
+import net.minecraft.util.Util
 import org.apache.logging.log4j.Level
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.core.LogEvent
@@ -37,7 +38,7 @@ class SegmentTest : FabricClientGameTest {
         context.window(WIDTH, HEIGHT, OWN_SCALE)
         val seen = Seen(context, segment)
         val wrong = try {
-            val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, 1.0, seen::look)
+            val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, each = seen::look)
             println("Segment: $name was ready in ${server.readyMs} ms")
             seen.wrong() + (server.sent - BY_ITSELF)
                 .map { "sent ${it.id().path} without a press" }
@@ -45,7 +46,10 @@ class SegmentTest : FabricClientGameTest {
         } finally {
             seen.stop()
         }
-        if (wrong.isNotEmpty()) context.takeScreenshot("segment-$name")
+        if (wrong.isNotEmpty()) {
+            context.whole()
+            context.takeScreenshot("segment-$name")
+        }
         context.on { game ->
             game.level?.disconnect(Component.empty())
             game.disconnect(TitleScreen(), false)
@@ -62,7 +66,7 @@ class SegmentTest : FabricClientGameTest {
         private var menus = 0
         private var open = 0 to 0
         private var ticks = 0
-        private val start = System.nanoTime()
+        private val start = Util.getMillis()
         private var before = emptySet<String>()
 
         /** Parts that lie on each other, with the second at which they began. */
@@ -118,7 +122,7 @@ class SegmentTest : FabricClientGameTest {
         /** What is still there a second later did not only slide by. */
         private fun overlaps() {
             val now = context.on(Fits::parts).toSet()
-            val second = (System.nanoTime() - start) / 1_000_000_000
+            val second = (Util.getMillis() - start) / 1000
             (now intersect before).forEach { overlaps.putIfAbsent(it, second) }
             before = now
         }
@@ -199,6 +203,7 @@ class SegmentTest : FabricClientGameTest {
             GamePacketTypes.SERVERBOUND_MOVE_PLAYER_POS_ROT,
             GamePacketTypes.SERVERBOUND_MOVE_PLAYER_ROT,
             GamePacketTypes.SERVERBOUND_MOVE_PLAYER_STATUS_ONLY,
+            GamePacketTypes.SERVERBOUND_PLAYER_ABILITIES,
             GamePacketTypes.SERVERBOUND_PLAYER_INPUT,
             GamePacketTypes.SERVERBOUND_PLAYER_LOADED,
             GamePacketTypes.SERVERBOUND_SET_CARRIED_ITEM,

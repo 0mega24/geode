@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 /** Settings that hold a list, and names of colours, in the window of the player and in a small one. */
 class SettingsListTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)

@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.rates
 
 import com.google.gson.Gson
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Gained
 import java.nio.file.StandardOpenOption
-import java.time.LocalDate
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeLines
 
@@ -18,7 +18,7 @@ class EventLog {
     fun add(gained: Gained) {
         val name = gained.name.replace(CODE, "")
         lines += GSON.toJson(
-            Line(System.currentTimeMillis(), Boards.place.area, gained.kind, name, gained.amount),
+            Line(Dates.now(), Boards.place.area, gained.kind, name, gained.amount),
         )
     }
 
@@ -27,7 +27,7 @@ class EventLog {
         dataDir
             .resolve("events")
             .createDirectories()
-            .resolve("${LocalDate.now()}.jsonl")
+            .resolve("${Dates.local().toLocalDate()}.jsonl")
             .writeLines(lines, options = arrayOf(StandardOpenOption.CREATE, StandardOpenOption.APPEND))
         lines.clear()
     }

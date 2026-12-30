@@ -2,6 +2,7 @@ package dev.omega24.geode.module.recorder
 
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.log
+import net.minecraft.util.Util
 import java.nio.file.Path
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -16,7 +17,7 @@ class Tape(folder: Path, name: String) {
     val file: Path = folder.createDirectories().resolve("$name.jsonl")
     private val out = file.bufferedWriter()
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "Geode recorder").apply { isDaemon = true } }
-    private val started = System.nanoTime()
+    private val started = Util.getNanos()
     private val seen = HashMap<String, Int>()
     var lines = 0
         private set
@@ -29,7 +30,7 @@ class Tape(folder: Path, name: String) {
     ): Boolean = seen.merge("$kind $key".replace(DIGITS, "#"), 1, Int::plus)!! <= limit
 
     fun write(kind: String, fill: JsonObject.() -> Unit) {
-        val at = (System.nanoTime() - started) / 1_000_000
+        val at = (Util.getNanos() - started) / 1_000_000
         lines++
         writer.execute {
             try {

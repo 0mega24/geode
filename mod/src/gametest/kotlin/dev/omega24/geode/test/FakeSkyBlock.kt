@@ -1,11 +1,18 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonObject
 import com.mojang.authlib.GameProfile
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
+import dev.omega24.geode.engine.Boot
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.plain
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
@@ -45,7 +52,9 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     fun sidebar(vararg lines: String) = sidebar(lines.map(Component::literal))
 
-    fun sidebar(lines: List<Component>) =
+    private var isFirst = true
+
+    fun sidebar(lines: List<Component>) {
         server { server ->
             val board = server.scoreboard
             board.getObjective(SIDEBAR)?.let(board::removeObjective)
@@ -66,6 +75,22 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             }
             board.setDisplayObjective(DisplaySlot.SIDEBAR, shown)
         }
+        // LiveTest took new code before, and the classes that it was built with stopped then.
+        val isRunning = Boot.ports.javaClass.classLoader === Boards::class.java.classLoader
+        if (isFirst && isRunning) begin(lines.last().plain)
+        isFirst = false
+    }
+
+    /**
+     * Until the side bar with this [last] line was read, the one of a test before is still there, and the modules
+     * remember it. How many ticks that takes goes by the PC.
+     */
+    private fun begin(last: String) {
+        waitFor(context, { "the side bar is ${Boards.sidebar.map { it.plain }}" }) {
+            Boards.sidebar.lastOrNull()?.plain == last
+        }
+        context.on { restart() }
+    }
 
     /** Fills the whole list, as Hypixel does. */
     fun tab(vararg lines: String) = tab(lines.map(Component::literal))
@@ -240,6 +265,11 @@ fun ClientGameTestContext.settle() = waitTicks(STEPS)
 
 private const val STEPS = 3
 
+/** Until the world is drawn whole. That goes by the PC, so after a recording at full speed much of it is still missing. */
+fun ClientGameTestContext.whole() = waitFor(this, { "the world is not drawn" }) {
+    Minecraft.getInstance().levelRenderer.hasRenderedAllSections()
+}
+
 /** Asks the game on its own thread. */
 fun <T> ClientGameTestContext.on(ask: (Minecraft) -> T): T = computeOnClient<T, RuntimeException> { ask(it) }
 
@@ -261,10 +291,29 @@ fun recorded(file: String) = FakeSkyBlock::class.java
     .trimEnd()
     .lines()
 
-/** False in a speed run, and when `-Ponly=<test>` asks for another test. */
-fun FabricClientGameTest.isWanted() =
-    System.getProperty("geode.bench") == null &&
+/** False in a speed run, and when `-Ponly=<test>` asks for another test. One that is wanted starts [anew]. */
+fun FabricClientGameTest.isWanted(context: ClientGameTestContext): Boolean {
+    val isWanted = System.getProperty("geode.bench") == null &&
         System.getProperty("geode.only").let { it == null || javaClass.simpleName in it.split(",") }
+    // A shared game does it between two tests, and may have the settings of the user.
+    if (isWanted && System.getProperty("geode.shared") == null) context.on { anew() }
+    return isWanted
+}
+
+/** The usual settings, and modules that know nothing yet: a test before this one in the same game leaves both. */
+private fun anew() {
+    val settings = Modules
+        .all()
+        .first()
+        .module.settings
+    check(settings.replace(JsonObject()))
+    restart()
+}
+
+private fun restart() {
+    Modules.runOnly("nothing")
+    Modules.runOnly(null)
+}
 
 /**
  * With `-Pfilm`, takes pictures for this many seconds of real time, for things that move. [each] runs before every
@@ -313,3 +362,28 @@ fun field(screen: AbstractContainerScreen<*>, name: String) =
         .getDeclaredField(name)
         .apply { isAccessible = true }
         .getInt(screen)
+
+/** The lines of the tooltip under the mouse. Other mods ask for those of any item, also on threads of their own. */
+class Pointed(private val context: ClientGameTestContext) {
+    @Volatile var lines = emptyList<String>()
+        private set
+
+    init {
+        ItemTooltipCallback.EVENT.register { stack, _, _, all ->
+            if (stack === item()) lines = all.map { it.string }
+        }
+    }
+
+    private fun item() = (screen() as? MenuSizeAccessor)?.`geode$pointed`()?.item
+
+    private fun screen() = Minecraft.getInstance().gui.screen()
+
+    /** Points at [slot] and waits until its tooltip is as [done] wants it. */
+    fun at(slot: Int, missing: String, done: (List<String>) -> Boolean): List<String> {
+        waitFor(context, { "no menu is open" }) { screen() is AbstractContainerScreen<*> }
+        context.hover(slot)
+        context.runOnClient<RuntimeException> { lines = emptyList() }
+        waitFor(context, { "$missing of $slot: $lines" }) { lines.isNotEmpty() && done(lines) }
+        return lines
+    }
+}

@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Session
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -12,7 +13,7 @@ import kotlin.io.path.readText
 /** Pickups, rates, goal, alerts, gear and the info line, all on one picture. */
 class GainsTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
 
@@ -47,7 +48,7 @@ class GainsTest : FabricClientGameTest {
             // Rates need some time before they say anything.
             context.runOnClient<RuntimeException> {
                 listOf(Session.items, Session.coins, Session.points).forEach { tally ->
-                    tally.names().first().let { tally.add(it, 0.0, System.currentTimeMillis() + 50_000) }
+                    tally.names().first().let { tally.add(it, 0.0, Dates.now() + 50_000) }
                 }
             }
             run("rates shown on")

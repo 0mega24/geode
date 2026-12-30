@@ -21,7 +21,7 @@ class LiveTest : FabricClientGameTest {
     private val kit by lazy { Boot.FILE.readBytes() }
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         swap(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)

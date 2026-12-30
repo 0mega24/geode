@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
@@ -13,7 +14,7 @@ class ChatTest : FabricClientGameTest {
     private lateinit var fake: FakeSkyBlock
 
     override fun runTest(context: ClientGameTestContext) {
-        if (!isWanted()) return
+        if (!isWanted(context)) return
         this.context = context
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
@@ -123,8 +124,11 @@ class ChatTest : FabricClientGameTest {
         context.command("chat adds reset")
 
         // No divider: a second later, before another line, and when the chat window goes off.
-        fun isTold(thing: String) =
+        fun isTold(thing: String) {
+            val cut = Dates.now()
             waitFor(context, { "7 $thing vanished: ${told()}" }) { told().any { "7 $thing" in it } }
+            check(Dates.now() - cut < SOON_MS) { "$thing came ${Dates.now() - cut} ms late" }
+        }
         cut("Superlite Motor")
         isTold("Superlite Motor")
         cut("Robotron Reflector")
@@ -155,6 +159,9 @@ class ChatTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** A cut chest is told after one second. */
+        const val SOON_MS = 2000
+
         val CHESTS = listOf(
             listOf("    §dDiamond Essence §8x4", "    §dGemstone Powder §8x316"),
             listOf(

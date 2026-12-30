@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.events
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
@@ -40,7 +41,7 @@ class Main : Module() {
         Chats.heard.listen { message ->
             val (name, seconds) = Happenings.announced(message) ?: return@listen
             next = name
-            starts = System.currentTimeMillis() + seconds * 1000L
+            starts = Dates.now() + seconds * 1000L
         }
         var ticks = 0
         Incoming.tick.listen { game ->
@@ -60,7 +61,7 @@ class Main : Module() {
         game.bossBars.firstNotNullOfOrNull(Happenings::bar) ?: Happenings.mining(Stats.tab)
 
     private fun next(): Happening? {
-        val left = (starts - System.currentTimeMillis() + 999) / 1000
+        val left = (starts - Dates.now() + 999) / 1000
         if (left <= 0) next = null
         return next?.let { Happening(it, startsIn = "${left}s") }
     }

@@ -2,9 +2,12 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
 import dev.omega24.geode.engine.Boot;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Screen.class)
@@ -15,7 +18,8 @@ abstract class DimMixin {
         if (dark < 0) {
             draw.call(graphics);
         } else {
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (dark * 255) << 24);
+            graphics.fill(
+                    0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (dark * 255) << 24);
         }
     }
 }

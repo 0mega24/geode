@@ -16,11 +16,38 @@ public final class ReiEntry implements REIClientPlugin {
         return Boot.ports.rei() instanceof REIClientPlugin plugin ? plugin : NOTHING;
     }
 
-    @Override public double getPriority() { return 100; }
-    @Override public void registerEntries(EntryRegistry registry) { now().registerEntries(registry); }
-    @Override public void registerCollapsibleEntries(CollapsibleEntryRegistry registry) { now().registerCollapsibleEntries(registry); }
-    @Override public void registerCategories(CategoryRegistry registry) { now().registerCategories(registry); }
-    @Override public void registerDisplays(DisplayRegistry registry) { now().registerDisplays(registry); }
-    @Override public void registerExclusionZones(ExclusionZones zones) { now().registerExclusionZones(zones); }
-    @Override public void registerScreens(ScreenRegistry registry) { now().registerScreens(registry); }
+    @Override
+    public double getPriority() {
+        return 100;
+    }
+
+    @Override
+    public void registerEntries(EntryRegistry registry) {
+        now().registerEntries(registry);
+    }
+
+    @Override
+    public void registerCollapsibleEntries(CollapsibleEntryRegistry registry) {
+        now().registerCollapsibleEntries(registry);
+    }
+
+    @Override
+    public void registerCategories(CategoryRegistry registry) {
+        now().registerCategories(registry);
+    }
+
+    @Override
+    public void registerDisplays(DisplayRegistry registry) {
+        now().registerDisplays(registry);
+    }
+
+    @Override
+    public void registerExclusionZones(ExclusionZones zones) {
+        now().registerExclusionZones(zones);
+    }
+
+    @Override
+    public void registerScreens(ScreenRegistry registry) {
+        now().registerScreens(registry);
+    }
 }

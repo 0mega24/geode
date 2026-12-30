@@ -1,7 +1,9 @@
 package dev.omega24.geode.mixin.rei;
 
 import dev.omega24.geode.engine.Boot;
+
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.CollapsedEntriesBorderRenderer;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

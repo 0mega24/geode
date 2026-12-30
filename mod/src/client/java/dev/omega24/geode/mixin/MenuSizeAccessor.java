@@ -2,6 +2,7 @@ package dev.omega24.geode.mixin;
 
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
+
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -19,6 +20,5 @@ public interface MenuSizeAccessor {
     void geode$height(int height);
 
     @Accessor("hoveredSlot")
-    @Nullable
-    Slot geode$pointed();
+    @Nullable Slot geode$pointed();
 }

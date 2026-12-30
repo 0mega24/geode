@@ -1,9 +1,12 @@
 package dev.omega24.geode.mixin.rei;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+
 import dev.omega24.geode.engine.Boot;
+
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.impl.client.REIRuntimeImpl;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

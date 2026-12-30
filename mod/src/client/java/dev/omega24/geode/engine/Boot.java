@@ -1,14 +1,7 @@
 package dev.omega24.geode.engine;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
-import java.io.IOException;
-import java.lang.ref.WeakReference;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -22,29 +15,49 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.lang.ref.WeakReference;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /** Starts the rest of Geode, and swaps it while the game runs. */
 public final class Boot implements ClientModInitializer {
-    // The log of a normal game has no logger names, so each line says who speaks: `scripts/live` looks for it.
+    // The log of a normal game has no logger names, so each line says who speaks: `scripts/live`
+    // looks for it.
     private static final Logger LOG = LoggerFactory.getLogger("Geode");
     private static final String KIT = "dev.omega24.geode.Kit";
     public static volatile Ports ports = Ports.NONE;
+
     /** Only types of Java and the game: it outlives the code that wrote it. */
     private static final Map<String, Object> CARRY = new HashMap<>();
+
     /** Swapped away; a test looks whether they are really gone. */
     public static final List<WeakReference<ClassLoader>> old = new ArrayList<>();
+
     public static int swaps;
     public static double lastMs;
 
     private static final FabricLoader FABRIC = FabricLoader.getInstance();
     private static final boolean HAS_REI = FABRIC.isModLoaded("roughlyenoughitems");
+
     /** New code goes here while the game runs: {@code make live} for the one who builds Geode. */
-    public static final Path FILE = Path.of(System.getProperty(
-            "geode.kit", FABRIC.getGameDir().resolve("geode/live/kit.jar").toString()));
+    public static final Path FILE =
+            Path.of(
+                    System.getProperty(
+                            "geode.kit",
+                            FABRIC.getGameDir().resolve("geode/live/kit.jar").toString()));
+
     /** The code that runs now, to go back to; null when it came from loose classes. */
     public static byte[] running;
+
     private static long seen;
     private static long loaded;
     private static int ticks;
@@ -57,31 +70,61 @@ public final class Boot implements ClientModInitializer {
             if (field.getType() != Identifier.class) continue;
             try {
                 Identifier id = (Identifier) field.get(null);
-                HudElementRegistry.replaceElement(id, vanilla -> (graphics, delta) -> {
-                    if (!ports.covers(id)) ports.vanilla(id, graphics, () -> vanilla.extractRenderState(graphics, delta));
-                });
+                HudElementRegistry.replaceElement(
+                        id,
+                        vanilla ->
+                                (graphics, delta) -> {
+                                    if (!ports.covers(id))
+                                        ports.vanilla(
+                                                id,
+                                                graphics,
+                                                () -> vanilla.extractRenderState(graphics, delta));
+                                });
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
             }
         }
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> dispatcher.register(
-                ClientCommands.literal("geode")
-                        .executes(context -> { ports.open(); return 1; })
-                        .then(ClientCommands.argument("thing", StringArgumentType.greedyString())
-                                .suggests((context, builder) -> {
-                                    var last = builder.createOffset(
-                                            builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1);
-                                    ports.complete(builder.getRemaining()).forEach(last::suggest);
-                                    return last.buildFuture();
-                                })
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
+                dispatcher.register(
+                        ClientCommands.literal("geode")
                                 .executes(context -> {
-                                    var answer = ports.command(StringArgumentType.getString(context, "thing").trim());
-                                    if (answer.isError()) context.getSource().sendError(answer.text());
-                                    else context.getSource().sendFeedback(answer.text());
-                                    return answer.isError() ? 0 : 1;
-                                }))));
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
-                id("own_art"), (ResourceManagerReloadListener) manager -> ports.resources(manager));
+                                    ports.open();
+                                    return 1;
+                                })
+                                .then(
+                                        ClientCommands.argument(
+                                                        "thing", StringArgumentType.greedyString())
+                                                .suggests((context, builder) -> {
+                                                    var last =
+                                                            builder.createOffset(
+                                                                    builder.getStart()
+                                                                            + builder.getRemaining()
+                                                                                    .lastIndexOf(
+                                                                                            ' ')
+                                                                            + 1);
+                                                    ports.complete(builder.getRemaining())
+                                                            .forEach(last::suggest);
+                                                    return last.buildFuture();
+                                                })
+                                                .executes(context -> {
+                                                    var answer =
+                                                            ports.command(
+                                                                    StringArgumentType.getString(
+                                                                                    context,
+                                                                                    "thing")
+                                                                            .trim());
+                                                    if (answer.isError())
+                                                        context.getSource()
+                                                                .sendError(answer.text());
+                                                    else
+                                                        context.getSource()
+                                                                .sendFeedback(answer.text());
+                                                    return answer.isError() ? 0 : 1;
+                                                }))));
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        id("own_art"),
+                        (ResourceManagerReloadListener) manager -> ports.resources(manager));
         ClientTickEvents.END_CLIENT_TICK.register(Boot::look);
         loaded = seen = stamp(FILE);
         // A newer jar of the mod wins over what was tried before it came.
@@ -106,9 +149,14 @@ public final class Boot implements ClientModInitializer {
         }
     }
 
-    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("geode", path); }
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath("geode", path);
+    }
 
-    /** Twice a second; a file that is still being written changes again, so it waits for one still look. */
+    /**
+     * Twice a second; a file that is still being written changes again, so it waits for one still
+     * look.
+     */
     private static void look(Minecraft game) {
         if (++ticks % 10 != 0) return;
         long now = stamp(FILE);
@@ -129,7 +177,10 @@ public final class Boot implements ClientModInitializer {
         }
     }
 
-    /** On the main thread, between two pictures. Code that does not start leaves the old one running. */
+    /**
+     * On the main thread, between two pictures. Code that does not start leaves the old one
+     * running.
+     */
     public static boolean swap() {
         byte[] jar = read(FILE);
         return jar != null && swap(jar);
@@ -172,7 +223,8 @@ public final class Boot implements ClientModInitializer {
         }
         if (jar != null) running = jar;
         if (before != Ports.NONE) swaps++;
-        if (before.getClass().getClassLoader() instanceof KitLoader gone) old.add(new WeakReference<>(gone));
+        if (before.getClass().getClassLoader() instanceof KitLoader gone)
+            old.add(new WeakReference<>(gone));
         lastMs = (System.nanoTime() - from) / 1e6;
         LOG.info("Geode engine: Swap {}: {} ms", swaps, lastMs);
         return true;

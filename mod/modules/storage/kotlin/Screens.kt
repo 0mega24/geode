@@ -193,11 +193,6 @@ class StorageScreen(private val view: View) :
         setInitialFocus(box)
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
-        super.extractBackground(graphics, mouseX, mouseY, delta)
-    }
-
     override fun Canvas.draw() = with(board) { draw() }
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean) =

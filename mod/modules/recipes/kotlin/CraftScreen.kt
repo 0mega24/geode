@@ -20,7 +20,6 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import kotlin.math.max
 
@@ -144,11 +143,6 @@ class CraftScreen(
         amount = new.coerceIn(1, MOST)
         Goals.looked = Goal(SkyItems.name(id), amount)
         read()
-    }
-
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
-        super.extractBackground(graphics, mouseX, mouseY, delta)
     }
 
     override fun Canvas.draw() {

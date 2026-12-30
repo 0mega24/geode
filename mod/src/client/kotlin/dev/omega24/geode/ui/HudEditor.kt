@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Places
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
@@ -99,6 +100,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (chosen != null) WIDTH else maxOf(WIDTH, widths(columns).sumOf { it + 2 } - 2 + 2 * PAD)
 
     override fun onClose() = minecraft.gui.setScreen(parent)
+
+    /** You look at the HUD and at the world behind it here, so nothing is darker. */
+    override fun extractTransparentBackground(graphics: GuiGraphicsExtractor) = Unit
 
     override fun removed() {
         Hud.lifted = null

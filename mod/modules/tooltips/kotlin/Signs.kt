@@ -2,6 +2,7 @@ package dev.omega24.geode.module.tooltips
 
 import com.google.gson.JsonParser
 import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.ui.kit.Ink
 
 private val SWORD = Icon("......#", ".....##", "....##.", "#..##..", ".###...", ".##....", "#..#...")
 private val FLOWER = Icon(".##.##.", "###.###", ".#+++#.", "..+++..", ".#+++#.", "###.###", ".##.##.")

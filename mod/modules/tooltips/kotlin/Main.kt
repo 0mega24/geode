@@ -20,12 +20,12 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.styled
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.kit.pieces
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.enchantment.Enchantment
@@ -37,7 +37,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
-import java.util.Optional
 
 /** More of what an item knows about itself. Each line is after Skyblocker (LGPL-3.0). */
 class Main : Module() {
@@ -373,6 +372,7 @@ class Main : Module() {
                 { slots -> installed.gems(slots).map { if (!state.hasAlt || altItems) thing(it) else null } },
                 if (hasItem && !read.isButton) Thing { read.stack } else null,
                 ITEM * state.guiScale * itemSize / 100,
+                written.rarity,
                 written.chroma,
                 gaps,
                 line,
@@ -385,9 +385,8 @@ class Main : Module() {
             )
 
             fun card(others: List<FormattedCharSequence>) = Card(
-                Layout(lines, foot?.let(::Ink), frame, Minecraft.getInstance().font.splitter, others),
+                Layout(lines, foot?.let { ink(it) }, frame, Minecraft.getInstance().font.splitter, others),
                 frame,
-                written.rarity,
             )
             val card = card(emptyList())
             read.card = card
@@ -513,17 +512,8 @@ class Main : Module() {
     }
 
     /** A `§` colour cannot say it: letters that flicker, or a bar out of crossed out spaces. */
-    private fun isSpecial(line: Component): Boolean {
-        var found = false
-        line.visit(
-            { style, _ ->
-                found = found || style.isObfuscated || style.isStrikethrough
-                Optional.empty<Unit>()
-            },
-            Style.EMPTY,
-        )
-        return found
-    }
+    private fun isSpecial(line: Component) =
+        line.pieces().any { (_, style) -> style.isObfuscated || style.isStrikethrough }
 
     /** The lines of the game for the enchantments of [stack], each with the id. Hypixel leaves them on its items. */
     private fun own(stack: ItemStack): Map<String, String> {

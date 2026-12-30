@@ -3,7 +3,8 @@ package dev.omega24.geode
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.module.tooltips.Chroma
-import dev.omega24.geode.module.tooltips.Ink
+import dev.omega24.geode.module.tooltips.SignedInk
+import dev.omega24.geode.module.tooltips.ink
 import dev.omega24.geode.module.tooltips.Shine
 import kotlin.math.abs
 import kotlin.test.Test
@@ -98,7 +99,7 @@ class TooltipShineTest {
             assertEquals(listOf(0, 1, 2), steps(Chroma.ALL))
             assertEquals(listOf(0, 0, 0), steps(Chroma(listOf(0xFF0000))))
             TallTooltip.millis = { 0 }
-            val ink = Ink("§zSharpness VII")
+            val ink = ink("§zSharpness VII") as SignedInk
             val first = ink.now()
             TallTooltip.millis = { 70 }
             assertNotEquals(first, ink.now())

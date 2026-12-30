@@ -474,8 +474,8 @@ class View(private val way: Way, private val enchants: Enchants, private val pai
             .map { found ->
                 val start = if (found.value.startsWith('§')) "" else color(line.substring(0, found.range.first))
                 start + found.value
-            }.filter { way.hasLocked || Piece.Slot.state(it) != Piece.Slot.State.LOCKED }
-            .map { if (!way.hasOpen && Piece.Slot.state(it) == Piece.Slot.State.OPEN) it.replace("§7", "§8") else it }
+            }.filter { way.hasLocked || Slot.state(it) != Slot.State.LOCKED }
+            .map { if (!way.hasOpen && Slot.state(it) == Slot.State.OPEN) it.replace("§7", "§8") else it }
             .toList()
         return if (slots.isEmpty()) emptyList() else listOf(Line.Gems(slots, way.hasItems, line))
     }

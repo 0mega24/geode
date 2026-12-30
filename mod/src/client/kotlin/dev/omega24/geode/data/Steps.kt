@@ -6,13 +6,15 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongHeapPriorityQueue
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.Mth
 import net.minecraft.world.phys.Vec3
 import java.util.BitSet
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
+import kotlin.math.sign
 
 /** What stands in a block, as one number made by [Cell]. */
 fun interface Ground {
@@ -27,6 +29,9 @@ object Cell {
 
     /** Never go in and never stand on it: lava, and blocks that are not loaded. */
     const val NEVER = 1 shl 18
+
+    /** You walk up without a jump. */
+    const val STAIRS = 1 shl 19
     val FULL = solid(0.0, 1.0)
 
     fun solid(bottom: Double, top: Double) = ((bottom * 16).toInt() shl 8) or ceil(top * 16).toInt()
@@ -36,8 +41,10 @@ object Cell {
     fun bottom(cell: Int) = cell shr 8 and 0xFF
 }
 
-/** A line on the ground. Without [reached] it ends at the place nearest to the goal. */
-class Walk(val points: List<Vec3>, val length: Float, val reached: Boolean)
+/** A line on the ground over these [places]. Without [reached] it ends at the place nearest to the goal. */
+class Walk(val places: List<BlockPos>, val points: List<Vec3>, val reached: Boolean) {
+    val length = points.zipWithNext { a, b -> a.distanceTo(b) }.sum().toFloat()
+}
 
 /** Finds a way on foot over blocks (A*): walk, step up, drop, jump over a gap, climb, swim. Only looks. */
 class Steps(private val ground: Ground) {
@@ -96,7 +103,8 @@ class Steps(private val ground: Ground) {
     private fun floor(x: Int, y: Int, z: Int): Float {
         val cell = ground.at(x, y, z)
         val top = Cell.top(cell)
-        if (cell and Cell.NEVER != 0 || top > HALF) return Float.NaN
+        // From there on you stand in the block above it.
+        if (cell and Cell.NEVER != 0 || top >= HIGH) return Float.NaN
         if (top > 0) return top / 16f
         val under = ground.at(x, y - 1, z)
         if (under and Cell.NEVER == 0 && Cell.top(under) >= HIGH) return Cell.top(under) / 16f - 1
@@ -119,6 +127,20 @@ class Steps(private val ground: Ground) {
         return cell and Cell.NEVER == 0 && Cell.top(cell) == 0 && free(x, y + 1, z)
     }
 
+    /** Room to go through beside a corner, when your feet are at [height]: free, or so low that you walk over it. */
+    private fun passes(x: Int, y: Int, z: Int, height: Float): Boolean {
+        val cell = ground.at(x, y, z)
+        return cell and Cell.NEVER == 0 && Cell.top(cell) / 16f <= height + STEP && free(x, y + 1, z) &&
+            (Cell.top(cell) == 0 || free(x, y + 2, z))
+    }
+
+    /** What going up or down costs. Up to [STEP], and on stairs, you just walk; higher is a jump. */
+    private fun climb(rise: Float, isStairs: Boolean = false) = when {
+        rise <= 0 -> -rise * FALL
+        rise <= STEP || isStairs -> rise
+        else -> rise * JUMPING
+    }
+
     private fun spread(spot: Int, x: Int, y: Int, z: Int) {
         val cost = costs.getFloat(spot)
         val floor = floor(x, y, z)
@@ -131,17 +153,21 @@ class Steps(private val ground: Ground) {
                 if (dx == 0 && dz == 0) continue
                 val slant = dx != 0 && dz != 0
                 // Around a corner there must be room on both sides.
-                if (slant && !(clear(x + dx, y, z) && clear(x, y, z + dz))) continue
+                if (slant && !(passes(x + dx, y, z, floor) && passes(x, y, z + dz, floor))) continue
                 val length = if (slant) SLANT else 1f
                 val toX = x + dx
                 val toZ = z + dz
+                val highest = if (canJump) JUMP else STEP
                 if (stands(toX, y, toZ)) {
-                    add(toX, y, toZ, cost + length, spot)
+                    val rise = floor(toX, y, toZ) - floor
+                    if (rise <= highest) add(toX, y, toZ, cost + length + climb(rise), spot)
                 } else if (clear(toX, y, toZ)) {
                     drop(toX, y, toZ, cost + length, spot)
                     if (canJump && !slant) leap(x, y, z, dx, dz, cost, spot)
-                } else if (canJump && stands(toX, y + 1, toZ) && 1 + floor(toX, y + 1, toZ) - floor <= JUMP) {
-                    add(toX, y + 1, toZ, cost + length + 1, spot)
+                } else if (stands(toX, y + 1, toZ)) {
+                    val rise = 1 + floor(toX, y + 1, toZ) - floor
+                    val isStairs = ground.at(toX, y, toZ) and Cell.STAIRS != 0
+                    if (rise <= highest) add(toX, y + 1, toZ, cost + length + climb(rise, isStairs), spot)
                 }
             }
         }
@@ -203,17 +229,22 @@ class Steps(private val ground: Ground) {
             .map { BlockPos.of(places.getLong(it)) }
             .toList()
             .asReversed()
-        val points = ArrayList<Vec3>()
+        return Walk(steps, line(steps), reached)
+    }
+
+    /** The line over places that lie side by side: straight to the farthest one that you can walk straight to. */
+    fun line(places: List<BlockPos>): List<Vec3> {
+        val points = arrayListOf(middle(places[0]))
         var at = 0
-        points += middle(steps[0])
-        while (at < steps.lastIndex) {
-            var next = at + 1
-            // Straight over open ground, not in the corners of the blocks.
-            while (next < steps.lastIndex && next - at < STRAIGHT && isOpen(steps[at], steps[next + 1])) next++
-            join(points, middle(steps[next]))
-            at = next
+        while (at < places.lastIndex) {
+            val far = minOf(places.lastIndex, at + STRAIGHT)
+            val straight = (far downTo at + 1).firstNotNullOfOrNull { to ->
+                straight(places[at], places[to])?.let { to to it }
+            }
+            if (straight != null) points += straight.second else join(points, middle(places[at + 1]))
+            at = straight?.first ?: (at + 1)
         }
-        return Walk(points, points.zipWithNext { a, b -> a.distanceTo(b).toFloat() }.sum(), reached)
+        return points
     }
 
     private fun middle(at: BlockPos) = Vec3(at.x + 0.5, at.y + height(at.x, at.y, at.z), at.z + 0.5)
@@ -233,29 +264,82 @@ class Steps(private val ground: Ground) {
         points += to
     }
 
-    private fun isOpen(from: BlockPos, to: BlockPos): Boolean {
-        if (from.y != to.y) return false
-        val dx = (to.x - from.x).toDouble()
-        val dz = (to.z - from.z).toDouble()
-        val length = sqrt(dx * dx + dz * dz)
-        if (length == 0.0) return false
-        val height = floor(from.x, from.y, from.z)
-        val count = ceil(length * 3).toInt()
-        for (i in 0..count) {
-            for (side in doubleArrayOf(-0.3, 0.3)) {
-                val x = Math.floor(from.x + 0.5 + dx * i / count - dz / length * side).toInt()
-                val z = Math.floor(from.z + 0.5 + dz * i / count + dx / length * side).toInt()
-                if (!stands(x, from.y, z) || abs(floor(x, from.y, z) - height) > 0.05f) return false
-            }
+    /** The points after [from] when you can walk straight to [to] without a jump; else null. */
+    private fun straight(from: BlockPos, to: BlockPos): List<Vec3>? {
+        val start = middle(from)
+        val end = middle(to)
+        val way = end.subtract(start).multiply(1.0, 0.0, 1.0)
+        val length = way.length()
+        if (length == 0.0) return null
+        val aside = Vec3(-way.z, 0.0, way.x).scale(WIDE / length)
+        val floor = follow(start, way) ?: return null
+        if (abs(floor.last().y - end.y) > 0.05) return null
+        // You are not as thin as a line.
+        if (follow(start.add(aside), way) == null || follow(start.subtract(aside), way) == null) return null
+        return ArrayList<Vec3>().also { tighten(floor, 0, floor.lastIndex, it) }
+    }
+
+    /** The floor below a straight way, two points for each block; null where you cannot walk on. */
+    private fun follow(from: Vec3, way: Vec3): List<Vec3>? {
+        val floor = ArrayList<Vec3>()
+        var height = from.y
+        var x = Mth.floor(from.x)
+        var z = Mth.floor(from.z)
+        val isDry = ground.at(x, Mth.floor(height), z) and Cell.WATER == 0
+        var gone = 0.0
+        while (true) {
+            val y = (Mth.floor(height + STEP) downTo Mth.floor(height - STEP)).firstOrNull {
+                stands(x, it, z) && abs(it + floor(x, it, z) - height) <= STEP + 0.01
+            } ?: return null
+            if (isDry && ground.at(x, y, z) and Cell.WATER != 0) return null
+            height = (y + floor(x, y, z)).toDouble()
+            val nextX = border(from.x, way.x, x)
+            val nextZ = border(from.z, way.z, z)
+            val next = min(1.0, min(nextX, nextZ))
+            floor += from.add(way.scale(gone)).with(Direction.Axis.Y, height)
+            floor += from.add(way.scale(next)).with(Direction.Axis.Y, height)
+            if (next >= 1.0) return floor
+            gone = next
+            if (nextX <= nextZ) x += way.x.sign.toInt() else z += way.z.sign.toInt()
         }
-        return true
+    }
+
+    /** At which share of the way it leaves this block. */
+    private fun border(from: Double, way: Double, block: Int) = when {
+        way > 0 -> (block + 1 - from) / way
+        way < 0 -> (block - from) / way
+        else -> Double.MAX_VALUE
+    }
+
+    /** As few points as the line needs to be never in the floor and never more than a step above it. */
+    private fun tighten(floor: List<Vec3>, from: Int, to: Int, points: MutableList<Vec3>) {
+        val start = floor[from]
+        val end = floor[to]
+        val length = start.subtract(end).horizontalDistance()
+
+        fun over(i: Int): Double {
+            val share = if (length < 1e-6) 0.0 else start.subtract(floor[i]).horizontalDistance() / length
+            return Mth.lerp(share, start.y, end.y) - floor[i].y
+        }
+        val low = (from + 1..<to).minByOrNull(::over)
+        val high = (from + 1..<to).maxByOrNull(::over)
+        val bend = low?.takeIf { over(it) < -0.02 } ?: high?.takeIf { over(it) > STEP }
+        if (bend == null) {
+            points += end
+            return
+        }
+        tighten(floor, from, bend, points)
+        tighten(floor, bend, to, points)
     }
 
     private companion object {
-        /** Sixteenths: a slab, and the lowest block that counts as a full one, such as a chest. */
-        const val HALF = 8
+        /** Sixteenths: the lowest block that counts as a full one, such as a chest. */
         const val HIGH = 13
+
+        /** So high you walk up without a jump, and so high you jump; a jump costs this much for each block. */
+        const val STEP = 0.6f
         const val JUMP = 1.25f
+        const val JUMPING = 2.5f
         const val SLANT = 1.4142f
 
         /** You go down up to this far, and a way without such drops is better from [SAFE] on. */
@@ -271,6 +355,9 @@ class Steps(private val ground: Ground) {
 
         /** Over 1: finds a way that is good instead of the best one, but looks at far fewer blocks. */
         const val PULL = 1.2f
-        const val STRAIGHT = 24
+        const val STRAIGHT = 64
+
+        /** Half of your width. */
+        const val WIDE = 0.3
     }
 }

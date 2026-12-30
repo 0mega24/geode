@@ -12,6 +12,7 @@ import java.net.URLClassLoader
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.copyToRecursively
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
@@ -117,10 +118,11 @@ class Shared : FabricClientGameTest {
             if (isConnected()) leave()
             return tests.raw(context)(task)
         }
-        clean()
+        clean(isOwn = task.word == "own")
         if (task.word == "clean") return "ok"
-        val name = task.substringAfter(' ')
+        val (name, rows) = task.substringAfter(' ').let { it.substringBefore(' ') to it.substringAfter(' ', "") }
         val from = System.nanoTime()
+        System.setProperty("geode.rows", rows)
         System.setProperty("geode.only", name)
         try {
             tests.test(name).runTest(context)
@@ -146,14 +148,18 @@ class Shared : FabricClientGameTest {
         return "swapped in %.0f ms".format(Boot.lastMs)
     }
 
-    /** As in a game that just started: no settings, no data, the plain window. */
+    /** As in a game that just started: no settings or a copy of the [isOwn] ones of the user, no data, the plain window. */
     @OptIn(ExperimentalPathApi::class)
-    private fun clean() {
+    private fun clean(isOwn: Boolean = false) {
         waitForRei()
         val loader = FabricLoader.getInstance()
         val own = listOf(loader.gameDir, loader.configDir).map { it.resolve("geode") }
         context.runOnClient<RuntimeException> { game ->
-            check(Boot.fresh { own.forEach { it.deleteRecursively() } }) { "the code does not start without settings" }
+            val runs = Boot.fresh {
+                own.forEach { it.deleteRecursively() }
+                if (isOwn) Path.of(System.getProperty("geode.settings")).copyToRecursively(own.last(), followLinks = true)
+            }
+            check(runs) { "the code does not start with these settings" }
             game.gui.toastManager().clear()
         }
         plainWindow()
@@ -195,7 +201,7 @@ class Shared : FabricClientGameTest {
         const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056
-        val AT_TITLE = listOf("clean", "test", "play")
+        val AT_TITLE = listOf("clean", "test", "own", "play")
         val String.word get() = substringBefore(' ')
     }
 }

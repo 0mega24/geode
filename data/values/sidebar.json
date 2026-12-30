@@ -1,4 +1,10 @@
 {
+  "title": {
+    "match": "SKYBLOCK",
+    "yes": [
+      "SKYBLOCK ♲"
+    ]
+  },
   "area": "^\\s*[\\uE067\\uE020⏣ф]\\s*(.+?)\\s*$",
   "lobby": {
     "match": "^\\d\\d/\\d\\d/\\d\\d\\b.*",

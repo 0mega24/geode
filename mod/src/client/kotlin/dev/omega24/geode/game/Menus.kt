@@ -204,7 +204,7 @@ object Menus {
 
     /** Returns true when the click must not go on. */
     fun use(slot: Slot?, held: ItemStack, input: ContainerInput, button: Int): Boolean =
-        isActive && SlotUse(slot, held, input, button, title)
+        Boards.mayBeSkyBlock && SlotUse(slot, held, input, button, title)
             .also(slotUsed::send)
             .also { if (!it.isStopped && slot != null && !slot.item.isEmpty) motion.start(slot.index) }
             .isStopped

@@ -98,4 +98,26 @@ class SettingsTest {
             assertEquals(setOf("a", "b", "c"), start().value.toSet(), broken)
         }
     }
+
+    @Test
+    fun `a key has a name that the game knows`() {
+        val key = Settings(file).add("zoom.key", "Zoom key", "key.keyboard.c", Kind.Key)
+        // The last ones look like numbers of keys, but no keyboard has them.
+        val wrong = listOf("c", "key.keyboard", "key.keyboard.nothing", "key.keyboard.99999", "key.keyboard.-3")
+        for (name in wrong) assertFalse(key.set(name), name)
+        assertEquals("key.keyboard.c", key.value)
+        for (name in listOf("key.keyboard.f9", "key.mouse.4", "key.mouse.left", "")) assertTrue(key.set(name), name)
+    }
+
+    @Test
+    fun `a stored key that nobody knows is no key, and its text stays`() {
+        file.writeText("""{"zoom.key": "c"}""")
+        val settings = Settings(file)
+        val key = settings.add("zoom.key", "Zoom key", "key.keyboard.c", Kind.Key)
+        assertEquals("", key.value)
+        settings.add("bars", "Bars", true, Kind.Switch).value = false
+        assertEquals("{\n  \"bars\": false,\n  \"zoom.key\": \"c\"\n}\n", file.readText())
+        assertTrue(key.set("reset"))
+        assertEquals("{\n  \"bars\": false\n}\n", file.readText())
+    }
 }

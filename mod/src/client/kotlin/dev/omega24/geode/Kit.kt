@@ -3,6 +3,7 @@ package dev.omega24.geode
 import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
@@ -142,6 +143,10 @@ class Kit : Ports {
         Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)
 
+        // A broken file is found before there is a chat to say it in.
+        with(core) {
+            Incoming.tick.listen { if (it.player != null) OwnFile.news().forEach(Chats::tell) }
+        }
         watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
         val settings = Settings(file)

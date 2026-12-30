@@ -3,6 +3,7 @@ package dev.omega24.geode.game
 import com.google.common.collect.MapMaker
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.dataDir
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
@@ -13,11 +14,6 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.equipment.trim.ArmorTrim
 import java.util.Optional
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /** How you alone see one item. What is null stays as the server sent it. */
 data class ItemLook(
@@ -45,11 +41,10 @@ data class ItemLook(
 
 /** Own names, dyes, trims and models for single items, by their id. After CustomItems of SkyOcean, own code. */
 object ItemLooks {
-    private val file = dataDir.resolve("item-looks.json")
+    private val file = OwnFile(dataDir.resolve("item-looks.json"))
     private val looks: MutableMap<String, ItemLook> by lazy {
         val type = object : TypeToken<LinkedHashMap<String, ItemLook>>() {}.type
-        // A file that cannot be read is an error: writing over it would lose your work.
-        if (file.exists()) GSON.fromJson(file.readText(), type) ?: LinkedHashMap() else LinkedHashMap()
+        file.read { GSON.fromJson<LinkedHashMap<String, ItemLook>>(it, type) ?: LinkedHashMap() } ?: LinkedHashMap()
     }
 
     // The game copies items all the time, but the copies share this one object.
@@ -68,10 +63,7 @@ object ItemLooks {
     fun set(stack: ItemStack, look: ItemLook?) {
         if (look == null || look == ItemLook()) looks.remove(stack.uuid) else looks[stack.uuid] = look
         found.clear()
-        file.parent.createDirectories()
-        val part = file.resolveSibling("${file.fileName}.part")
-        part.writeText(GSON.toJson(looks))
-        part.moveTo(file, overwrite = true)
+        file.write(GSON.toJson(looks))
     }
 
     fun name(stack: ItemStack, name: Component): Component =

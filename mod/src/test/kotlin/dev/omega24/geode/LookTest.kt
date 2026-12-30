@@ -1,11 +1,16 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Bodies
+import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.module.boss.Slayer
 import dev.omega24.geode.module.damage.Splash
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class LookTest {
@@ -28,6 +33,29 @@ class LookTest {
     fun `the body colour can be set before the game has textures`() {
         Bodies.detail = 0.2f
         assertEquals(0.2f, Bodies.detail)
+    }
+
+    @Test
+    fun `asking for a key that nobody knows is not an error`() {
+        for (name in listOf("", "c", "key.keyboard.nothing", "key.keyboard.99999")) assertFalse(Incoming.isDown(name))
+    }
+
+    @Test
+    fun `a look that fails stops its module once, and the game sees its own`() {
+        fun fails(start: Scope.() -> Unit, ask: () -> Unit) {
+            val failed = ArrayList<Throwable>()
+            lateinit var scope: Scope
+            scope = Scope("broken") {
+                failed += it
+                scope.stop()
+            }
+            scope.start()
+            repeat(3) { ask() }
+            assertEquals(listOf("oops"), failed.map { it.message })
+        }
+        fails({ look(Look::zoom) { error("oops") } }) { assertEquals(1f, Look.zoom()) }
+        fails({ look(Look::hidesParticle) { _: String -> error("oops") } }) { assertFalse(Look.hidesParticle("flame")) }
+        fails({ look(Look::turn) { _, _ -> error("oops") } }) { assertFalse(Look.turn(1.0, 1.0)) }
     }
 
     @Test

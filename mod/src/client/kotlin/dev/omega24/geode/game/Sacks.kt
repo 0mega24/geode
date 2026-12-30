@@ -1,16 +1,12 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Values
 import net.minecraft.world.item.ItemStack
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /**
  * How much of each item is in your sacks. A sack that you open tells it exactly, and the `[Sacks]` lines in the chat
@@ -21,7 +17,7 @@ object Sacks {
 
     /** When a menu showed the item, so that a later line does not count it twice. */
     private val seen = HashMap<String, Long>()
-    private var file: Path? = null
+    private var file: OwnFile? = null
 
     val all: Map<String, Long> get() = counts
 
@@ -81,29 +77,27 @@ object Sacks {
         return listOf(id to stored.groupValues[1].replace(",", "").toLong())
     }
 
-    internal fun load(folder: Path) {
-        val file = folder.resolve("sacks.json")
-        if (this.file != null) counts.clear()
-        this.file = file
-        try {
-            if (file.exists()) {
-                JsonParser
-                    .parseString(file.readText())
-                    .asJsonObject
-                    .entrySet()
-                    .forEach { counts.putIfAbsent(it.key, it.value.asLong) }
-            }
-        } catch (e: RuntimeException) {
-            log.error("{} could not be read", file, e)
+    fun load(folder: Path) {
+        if (file != null) counts.clear()
+        val new = OwnFile(folder.resolve("sacks.json"))
+        file = new
+        val saved = new.read { text ->
+            JsonParser
+                .parseString(text)
+                .asJsonObject
+                .entrySet()
+                .associate { it.key to it.value.asLong }
         }
+        saved?.forEach(counts::putIfAbsent)
     }
 
     private fun changed() {
-        file?.let {
-            it.parent.createDirectories()
-            it.writeText(counts.entries.joinToString(",\n", "{\n", "\n}\n") { (id, count) -> "  \"$id\": $count" })
-        }
+        save()
         Stock.changed.send(Unit)
+    }
+
+    fun save() {
+        file?.write(counts.entries.joinToString(",\n", "{\n", "\n}\n") { (id, count) -> "  \"$id\": $count" })
     }
 
     private val MOVED by Values.pattern("sacks.moved")

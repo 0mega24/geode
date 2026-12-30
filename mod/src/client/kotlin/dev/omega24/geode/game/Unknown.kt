@@ -3,14 +3,13 @@ package dev.omega24.geode.game
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.log
 import java.nio.file.Path
 import java.time.LocalDate
 import java.util.concurrent.CompletableFuture
-import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /**
  * Lines that no reader knows. Hypixel changes its text often; a line that turns up here is the first sign,
@@ -78,8 +77,7 @@ class Unknown(private val file: Path, private val version: String, private val p
             .toJson(lines)
         CompletableFuture.runAsync {
             try {
-                file.parent.createDirectories()
-                file.writeText(text + "\n")
+                OwnFile(file).write(text + "\n")
             } catch (e: java.io.IOException) {
                 log.error("Could not save {}", file, e)
             }

@@ -3,10 +3,24 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.configDir
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.Menus
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 /** Nothing is sent without a press, one key stops all of Geode, and a module can be blocked for everyone. */
 class SafetyTest : FabricClientGameTest {
@@ -16,13 +30,78 @@ class SafetyTest : FabricClientGameTest {
         if (!isWanted()) return
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
-            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            val fake = FakeSkyBlock(context, world)
+            locks(context, world, fake)
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551")
             sending(context)
             wheel(context)
             coop(context)
             offKey(context)
             blocked(context)
+            badKey(context)
+            brokenFile(context)
         }
+    }
+
+    /**
+     * Right after a warp neither the sidebar nor the tab list is there; the recordings have 0.1 to 0.2 seconds of it.
+     * A lock holds then too, and lets go when a sidebar shows that this is not SkyBlock.
+     */
+    private fun locks(context: ClientGameTestContext, world: TestSingleplayerContext, fake: FakeSkyBlock) {
+        fun held() = context.computeOnClient<Int, RuntimeException> {
+            it.player!!
+                .inventory
+                .getItem(0)
+                .count
+        }
+
+        fun drop() {
+            context.input.pressKey { it.keyDrop }
+            context.waitTicks(3)
+        }
+        fake.give(0, FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") })
+        fake.give(1, ItemStack(Items.DIRT, 2))
+        fake.select(0)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { game ->
+            check(!Boards.place.inSkyBlock) { "the test needs a place that is not known yet" }
+            check(Kept.toggle(game.player!!.inventory.getItem(0)) == true)
+            check(Kept.toggleSlot(1))
+        }
+        drop()
+        check(held() == 1) { "a kept item fell before the place was known" }
+        fake.select(1)
+        drop()
+        fake.select(0)
+        val dirt = context.computeOnClient<Int, RuntimeException> {
+            it.player!!
+                .inventory
+                .getItem(1)
+                .count
+        }
+        check(dirt == 2) { "a locked slot let go before the place was known" }
+        val stopped = context.computeOnClient<Boolean, RuntimeException> { game ->
+            val slot = game.player!!
+                .inventoryMenu.slots
+                .first { it.item.`is`(Items.DIAMOND_PICKAXE) }
+            Menus.use(slot, ItemStack.EMPTY, ContainerInput.THROW, 0)
+        }
+        check(stopped) { "a menu threw a kept item before the place was known" }
+        world.server.runCommand("scoreboard objectives add lobby dummy \"HYPIXEL\"")
+        world.server.runCommand("scoreboard objectives setdisplay sidebar lobby")
+        world.server.runCommand("scoreboard players set Lobby: lobby 1")
+        context.waitTicks(5)
+        drop()
+        check(held() == 0) { "a kept item stays outside of SkyBlock too" }
+        context.runOnClient<RuntimeException> {
+            Kept
+                .toggle(
+                    FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") },
+                )
+            Kept.toggleSlot(1)
+        }
+        fake.give(1, ItemStack.EMPTY)
+        world.server.runCommand("scoreboard objectives remove lobby")
     }
 
     private fun sending(context: ClientGameTestContext) {
@@ -100,6 +179,48 @@ class SafetyTest : FabricClientGameTest {
             Modules.block(emptyMap())
             check(Modules.isRunning("beams")) { "beams did not come back" }
         }
+
+    /** The zoom asks for its key in every frame, so a name that the game does not know must not reach it. */
+    private fun badKey(context: ClientGameTestContext) {
+        fun goesOn(where: String) {
+            context.waitTicks(5)
+            check(Modules.isRunning("zoom")) { "$where stopped the zoom" }
+        }
+        val answer = context.computeOnClient<String, RuntimeException> { Commands.run("zoom key c") }
+        goesOn("a typed key")
+        check(answer.startsWith("§c")) { answer }
+        val file = configDir.resolve("settings.json")
+        val before = file.readText()
+        file.writeText("""{ "zoom.key": "c" }""")
+        // The file watcher goes by the clock, not by ticks.
+        Thread.sleep(1200)
+        goesOn("a stored key")
+        context.runOnClient<RuntimeException> { Commands.run("zoom start 5") }
+        check("\"c\"" in file.readText()) { "the text is gone: ${file.readText()}" }
+        file.writeText(before)
+        Thread.sleep(1200)
+        context.waitTicks(2)
+    }
+
+    private fun brokenFile(context: ClientGameTestContext) {
+        val said = ArrayList<String>()
+        ClientReceiveMessageEvents.GAME.register { text, _ -> said += text.string }
+        val file = configDir.resolve("settings.json")
+        val before = file.readText()
+        file.writeText("{ oops")
+        Thread.sleep(1200)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("zoom start 6") }
+        context.waitTicks(3)
+        context.takeScreenshot("broken-settings")
+        val kept = file.parent.listDirectoryEntries("settings-broken-*").single()
+        check(kept.readText() == "{ oops") { "the broken file is changed" }
+        check(said.count { kept.name in it } == 1) { "the chat says $said" }
+        kept.deleteExisting()
+        file.writeText(before)
+        Thread.sleep(1200)
+        context.waitTicks(2)
+    }
 
     private fun running() = Modules.all().map { it.module.id }.filter(Modules::isRunning)
 }

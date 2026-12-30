@@ -240,10 +240,12 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         return x
     }
 
-    private fun name(key: String) = InputConstants
-        .getKey(key)
-        .displayName.string
-        .removePrefix("Left ")
+    /** One that the game does not know stands there as it is in the file. */
+    private fun name(key: String) = Kind.Key
+        .find(key)
+        ?.displayName
+        ?.string
+        ?.removePrefix("Left ") ?: key
 
     override fun reaches(x: Int, y: Int) = y < LIST || y in LIST until bottom - 16
 

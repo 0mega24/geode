@@ -1,17 +1,13 @@
 package dev.omega24.geode.game
 
 import com.google.gson.Gson
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /** Items and slots that you want to keep. The protect module acts on it; others may show it. */
 object Kept {
@@ -26,11 +22,10 @@ object Kept {
     const val STAR = "kept"
     const val LOCKED = "locked"
 
-    private val file = dataDir.resolve("kept.json")
-    private val data by lazy {
-        // A file that cannot be read is an error, never an empty list: you would think that all is safe.
-        if (file.exists()) Gson().fromJson(file.readText(), Data::class.java) ?: Data() else Data()
-    }
+    private val file = OwnFile(dataDir.resolve("kept.json"), "No item and no slot is locked now")
+
+    // Read at once and not when the first item is asked for, so you hear of a broken file before you drop something.
+    private val data = file.read { Gson().fromJson(it, Data::class.java) ?: Data() } ?: Data()
     private var isUsed = false
 
     /** Before the held item is dropped. Whoever sets [Drop.isStopped] keeps it. */
@@ -91,14 +86,11 @@ object Kept {
     }
 
     private fun save() {
-        file.parent.createDirectories()
-        val part = file.resolveSibling("${file.fileName}.part")
-        part.writeText(Gson().toJson(data))
-        part.moveTo(file, overwrite = true)
+        file.write(Gson().toJson(data))
     }
 
     fun drop(stack: ItemStack, slot: Int): Boolean {
-        if (!Boards.place.inSkyBlock) return false
+        if (!Boards.mayBeSkyBlock) return false
         return try {
             Drop(stack, slot).also(dropping::send).isStopped
         } catch (e: RuntimeException) {

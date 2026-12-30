@@ -247,10 +247,10 @@ fun <T> ClientGameTestContext.on(ask: (Minecraft) -> T): T = computeOnClient<T, 
 fun ClientGameTestContext.command(line: String): String =
     on { Commands.run(line) }.also { check(!it.startsWith("§c")) { "$line: $it" } }
 
-/** The window of a test: its size in pixels and the GUI scale. */
+/** The window of a test: its size in pixels, and then the GUI scale, which the game cuts to what fits the window. */
 fun ClientGameTestContext.window(width: Int, height: Int, scale: Int) {
-    on { it.options.guiScale().set(scale) }
     input.resizeWindow(width, height)
+    on { it.options.guiScale().set(scale) }
     settle()
 }
 

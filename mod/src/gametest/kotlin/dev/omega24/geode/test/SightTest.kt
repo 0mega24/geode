@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.sounds.SoundEventListener
 import net.minecraft.world.item.Items
 import java.util.Locale
@@ -120,7 +121,7 @@ class SightTest : FabricClientGameTest {
         at("fill ~-7 ~ ~3 ~7 ~3 ~8 minecraft:air")
     }
 
-    /** The ring goes where the sparks are; you can tell others where it is. */
+    /** You can tell others where it is, and a rod in it has its bites. */
     private fun hotspot() {
         at("fill ~-6 ~-1 ~1 ~6 ~-1 ~13 minecraft:water")
         stand("~ ~2 ~7", "HOTSPOT")
@@ -132,6 +133,7 @@ class SightTest : FabricClientGameTest {
             at("particle minecraft:end_rod $place 0 0 0 0 1 force")
         }
         waitFor(context, { Commands.run("hotspot") }) { "Enter" in Commands.run("hotspot") }
+        context.waitForScreen(ChatScreen::class.java)
         context.setScreen { null }
         fake.give(0, item(Items.FISHING_ROD, "ROD_OF_THE_SEA", "Rod"))
         fake.select(0)

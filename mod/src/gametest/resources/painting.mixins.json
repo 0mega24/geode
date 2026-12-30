@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.omega24.geode.test.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "PaintMixin",
+    "SectionsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

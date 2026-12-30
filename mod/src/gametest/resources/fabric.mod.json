@@ -5,6 +5,7 @@
   "name": "Geode tests",
   "license": "GPL-3.0-or-later",
   "environment": "client",
+  "mixins": ["painting.mixins.json"],
   "entrypoints": {
     "fabric-client-gametest": [
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.Bench" },

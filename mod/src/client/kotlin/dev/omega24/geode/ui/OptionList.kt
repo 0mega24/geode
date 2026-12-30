@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 
 /** The settings of one module below each other, each with the control that fits it. Two screens show them. */
 class OptionList(private val clicks: Clickable) {
@@ -106,7 +107,8 @@ class OptionList(private val clicks: Clickable) {
 
             is Kind.Choice -> {
                 if (isLong(kind, width)) {
-                    return stepper(right, line, setting.shown) { by ->
+                    val shown = if (isColors(kind)) color(setting.shown) else plain(setting.shown)
+                    return stepper(right, line, shown) { by ->
                         setting.set(kind.choices[(kind.choices.indexOf(setting.value) + by).mod(kind.choices.size)])
                     }
                 }
@@ -122,7 +124,7 @@ class OptionList(private val clicks: Clickable) {
             }
 
             is Kind.Number -> {
-                stepper(right, line, setting.shown + kind.unit) { by ->
+                stepper(right, line, plain(setting.shown + kind.unit)) { by ->
                     setting.set("${(setting.value as Int + by * kind.step).coerceIn(kind.range)}")
                 }
             }
@@ -183,9 +185,23 @@ class OptionList(private val clicks: Clickable) {
         held.setting.set((ids - held.id).toMutableList().apply { add(at, held.id) }.joinToString(","))
     }
 
+    private fun Canvas.plain(value: String) = Component.literal(font.plainSubstrByWidth(value, STEPPER - 34))
+
+    private fun isColors(kind: Kind.Choice) = kind.choices.containsAll(Theme.names)
+
+    /** The name of a colour as it looks. What is no colour, such as `game`, stays plain, and `off` steps back. */
+    private fun color(name: String): Component {
+        if (name == "rainbow") {
+            return name.foldIndexed(Component.empty()) { i, out, letter ->
+                out.append(Component.literal("$letter").withColor(Theme.readable(Theme.rainbow(i / 7f))))
+            }
+        }
+        val color = if (name == "off") Theme.quiet else Theme.named(name)?.let(Theme::readable) ?: Theme.text
+        return Component.literal(name).withColor(color)
+    }
+
     context(clicks: Clickable)
-    private fun Canvas.stepper(right: Int, y: Int, value: String, step: (Int) -> Unit) = with(clicks) {
-        val shown = font.plainSubstrByWidth(value, STEPPER - 34)
+    private fun Canvas.stepper(right: Int, y: Int, shown: Component, step: (Int) -> Unit) = with(clicks) {
         button("+", right - 14, y + 1, 14, 14) { step(1) }
         text(shown, right - STEPPER / 2 - font.width(shown) / 2, y + 4)
         button("-", right - STEPPER, y + 1, 14, 14) { step(-1) }

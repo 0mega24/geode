@@ -16,6 +16,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.math.pow
 
 /**
  * Every colour that Geode draws with. They come from one file, as `#RRGGBB` or `#RRGGBBAA`, and a save
@@ -132,9 +133,34 @@ object Theme {
     /** The colour with this name, or of a text such as `#FF88CC`; null for anything else. */
     fun named(name: String) = named[name]?.argb ?: if (name.startsWith("#")) parse(name) else null
 
+    /** What a card or a page is filled with. */
+    val ground get() = ARGB.opaque(panel)
+
+    /** The lowest that WCAG allows for large letters. */
+    private const val CONTRAST = 3f
+
+    fun canRead(color: Int) = contrast(color, ground) >= CONTRAST
+
+    /** [color], or as near to it as letters on [ground] can be. */
+    fun readable(color: Int): Int {
+        val away = if (hasShadow) ARGB.opaque(0xFFFFFF) else ARGB.opaque(0)
+        return (0..10).map { ARGB.srgbLerp(it / 10f, color, away) }.first(::canRead)
+    }
+
+    fun contrast(one: Int, other: Int): Float {
+        val (low, high) = listOf(light(one), light(other)).sorted()
+        return (high + 0.05f) / (low + 0.05f)
+    }
+
+    private fun light(argb: Int): Float {
+        fun part(value: Int) =
+            (value / 255f).let { if (it <= 0.04f) it / 12.92f else ((it + 0.055f) / 1.055f).pow(2.4f) }
+        return 0.2126f * part(ARGB.red(argb)) + 0.7152f * part(ARGB.green(argb)) + 0.0722f * part(ARGB.blue(argb))
+    }
+
     /** All colours after each other, slow and pale, so it does not flicker. */
-    fun rainbow(): Int {
-        val turn = System.currentTimeMillis() % RAINBOW_MILLIS / RAINBOW_MILLIS.toFloat()
+    fun rainbow(ahead: Float = 0f): Int {
+        val turn = System.currentTimeMillis() % RAINBOW_MILLIS / RAINBOW_MILLIS.toFloat() + ahead
         return java.awt.Color.HSBtoRGB(turn, 0.45f, 1f)
     }
 

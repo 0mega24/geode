@@ -23,7 +23,7 @@ class Card(private val layout: Layout, private val frame: Frame, kind: Rarity?) 
     private val shapes = HashMap<Piece, Shape>()
     private var glow: Shape? = null
     private var dots: MovingShape? = null
-    private val ground = Paint.ground
+    private val ground = Theme.ground
     private val shine = kind
         ?.takeIf { frame.shines && it >= Rarity.MYTHIC && frame.look.rarity != "off" }
         ?.let { Shine(it.color, layout.width / unit, layout.height / unit, pad / unit, CUT) }

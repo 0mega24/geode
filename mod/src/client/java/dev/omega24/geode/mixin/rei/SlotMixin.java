@@ -2,9 +2,11 @@ package dev.omega24.geode.mixin.rei;
 
 import dev.omega24.geode.engine.Boot;
 import dev.omega24.geode.engine.Ports.ListPart;
+
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.EntryWidget;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,15 +17,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = EntryWidget.class, remap = false)
 abstract class SlotMixin {
     @Shadow protected boolean background;
-    @Shadow public abstract Rectangle getInnerBounds();
+
+    @Shadow
+    public abstract Rectangle getInnerBounds();
 
     @Inject(method = "drawBackground", at = @At("HEAD"), cancellable = true)
-    private void geode$ground(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+    private void geode$ground(
+            GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
         if (background && geode$draw(graphics, ListPart.SLOT)) info.cancel();
     }
 
     @Inject(method = "drawHighlighted", at = @At("HEAD"), cancellable = true)
-    private void geode$light(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+    private void geode$light(
+            GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
         if (geode$draw(graphics, ListPart.LIGHT)) info.cancel();
     }
 

@@ -1,10 +1,13 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
 import com.mojang.blaze3d.platform.Window;
+
+import dev.omega24.geode.engine.Boot;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
+
 import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -34,7 +37,15 @@ abstract class ScreenMixin {
     }
 
     /** Before the new screen asks how much room it has. */
-    @Inject(method = "setScreen", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/Gui;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
+    @Inject(
+            method = "setScreen",
+            at =
+                    @At(
+                            value = "FIELD",
+                            target =
+                                    "Lnet/minecraft/client/gui/Gui;screen:Lnet/minecraft/client/gui/screens/Screen;",
+                            opcode = Opcodes.PUTFIELD,
+                            shift = At.Shift.AFTER))
     private void geode$scale(@Nullable Screen screen, CallbackInfo info) {
         Window window = this.minecraft.getWindow();
         int wanted = Boot.ports.guiScale(this.screen, this.minecraft.options.guiScale().get());

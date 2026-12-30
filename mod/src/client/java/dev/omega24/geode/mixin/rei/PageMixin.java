@@ -2,11 +2,10 @@ package dev.omega24.geode.mixin.rei;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import dev.omega24.geode.engine.Boot;
 import dev.omega24.geode.engine.Joined;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+
 import me.shedaniel.math.Point;
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -15,11 +14,16 @@ import me.shedaniel.rei.api.client.gui.widgets.Label;
 import me.shedaniel.rei.api.client.gui.widgets.Widget;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.PaginatedEntryListWidget;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /** A page of the list: which items of a group touch, and the arrows and the number above them. */
 @Mixin(value = PaginatedEntryListWidget.class, remap = false)
@@ -32,7 +36,8 @@ abstract class PageMixin {
     private void geode$join(int size, boolean isZoomed, CallbackInfo info) {
         Map<Point, Object> groups = new HashMap<>();
         for (EntryListStackEntry entry : entries) {
-            if (entry.getCollapsedStack() != null) groups.put(entry.getBounds().getLocation(), entry.getCollapsedStack());
+            if (entry.getCollapsedStack() != null)
+                groups.put(entry.getBounds().getLocation(), entry.getCollapsedStack());
         }
         for (EntryListStackEntry entry : entries) {
             Object group = entry.getCollapsedStack();
@@ -46,8 +51,20 @@ abstract class PageMixin {
         }
     }
 
-    @WrapOperation(method = "renderEntries", at = @At(value = "INVOKE", target = "Lme/shedaniel/rei/api/client/gui/widgets/Widget;render(Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;IIF)V"))
-    private void geode$page(Widget widget, GuiGraphics graphics, int mouseX, int mouseY, float delta, Operation<Void> draw) {
+    @WrapOperation(
+            method = "renderEntries",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lme/shedaniel/rei/api/client/gui/widgets/Widget;render(Lme/shedaniel/rei/api/client/gui/compat/GuiGraphics;IIF)V"))
+    private void geode$page(
+            Widget widget,
+            GuiGraphics graphics,
+            int mouseX,
+            int mouseY,
+            float delta,
+            Operation<Void> draw) {
         if (Boot.ports.listIsOurs()) {
             // What is neither is a picture of an arrow.
             if (!(widget instanceof Button) && !(widget instanceof Label)) return;
@@ -59,7 +76,13 @@ abstract class PageMixin {
         draw.call(widget, graphics, mouseX, mouseY, delta);
         if (Boot.ports.listIsOurs() && widget instanceof Button button) {
             Rectangle at = button.getBounds();
-            Boot.ports.listArrow(graphics, at.x, at.y, at.width, button == rightButton, button.containsMouse(mouseX, mouseY));
+            Boot.ports.listArrow(
+                    graphics,
+                    at.x,
+                    at.y,
+                    at.width,
+                    button == rightButton,
+                    button.containsMouse(mouseX, mouseY));
         }
     }
 }

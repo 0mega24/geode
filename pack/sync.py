@@ -4,6 +4,7 @@
 usage: sync.py MODS_DIR
 Only files that this script put there are ever removed. Prism runs it before each start.
 """
+
 import hashlib
 import json
 import sys

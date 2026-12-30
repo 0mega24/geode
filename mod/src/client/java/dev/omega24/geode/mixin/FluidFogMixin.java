@@ -1,12 +1,14 @@
 package dev.omega24.geode.mixin;
 
 import dev.omega24.geode.engine.Boot;
+
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.LavaFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.WaterFogEnvironment;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,7 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FluidFogMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
     private void geode$clear(
-            FogData fog, Camera camera, ClientLevel level, float renderDistance, DeltaTracker delta, CallbackInfo info) {
+            FogData fog,
+            Camera camera,
+            ClientLevel level,
+            float renderDistance,
+            DeltaTracker delta,
+            CallbackInfo info) {
         if (Boot.ports.clearFluids()) {
             fog.environmentalStart = 0;
             fog.environmentalEnd = renderDistance;

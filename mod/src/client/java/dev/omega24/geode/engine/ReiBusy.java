@@ -6,5 +6,7 @@ import me.shedaniel.rei.api.common.plugins.PluginManager;
 final class ReiBusy {
     private ReiBusy() {}
 
-    static boolean isReloading() { return PluginManager.areAnyReloading(); }
+    static boolean isReloading() {
+        return PluginManager.areAnyReloading();
+    }
 }

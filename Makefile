@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game pack publish scripts words
+NOUNS := code files format full game kotlin pack publish scripts words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -66,14 +66,25 @@ clean: ## Remove build output
 	$(GRADLE) clean
 
 ##@ Quality
-.PHONY: fmt lint quick check/format check/scripts check/words
-fmt: ## Format Kotlin and Nix files
+# Scripts have no ending, so their first line tells what they are.
+by_shebang = git grep -lE '^\#!.*$(1)' -- scripts pack textures | xargs -r awk 'FNR == 1 && /^\#!/ {print FILENAME}'
+.PHONY: fmt lint quick check/format check/kotlin check/scripts check/words
+fmt: ## Format Kotlin, Java, Python and Nix files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
+	git ls-files -zco --exclude-standard '*.java' | xargs -0r $(DEV) google-java-format --aosp --replace
+	$(call by_shebang,python) | xargs -r $(DEV) ruff format --quiet
 
 check/format: ## Fail on unformatted files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt --check
+	git ls-files -zco --exclude-standard '*.java' | xargs -0r $(DEV) google-java-format --aosp --dry-run --set-exit-if-changed
+	$(call by_shebang,python) | xargs -r $(DEV) ruff format --check --quiet
+
+# Empty `BASELINE=--create-baseline` writes the list of known findings again. Only for when it got shorter.
+BASELINE ?=
+check/kotlin: ## Fail on new tangled, long or unused Kotlin code
+	$(DEV) detekt --config detekt.yml --baseline detekt-baseline.xml $(BASELINE) --input mod --excludes '**/build/**,**/run/**'
 
 check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the workflows
 	$(DEV) scripts/tools check
@@ -81,15 +92,17 @@ check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the wo
 	$(DEV) gitleaks git --no-banner --redact .
 	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
 
-check/scripts: ## Tests of the release script
+check/scripts: ## Lint of the shell and Python scripts, and tests of the release script
+	$(call by_shebang,(bash|/sh)) | xargs -r $(DEV) shellcheck
+	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
 
-quick: ## Format, spelling, secrets, workflow and script checks; no compile
+quick: ## Format, spelling, secrets, workflow, script and Kotlin checks; no compile
 	@# One shell for all of them: each start of the dev shell costs time.
-	$(DEV) $(MAKE) DEV= -j3 --output-sync=target check/format check/scripts check/words
+	$(DEV) $(MAKE) DEV= -j4 --output-sync=target check/format check/kotlin check/scripts check/words
 
 ##@ Tests
 .PHONY: test test/game test/pack

@@ -5,12 +5,13 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
 import dev.omega24.geode.engine.Boot;
-import java.util.List;
-import java.util.function.Consumer;
+
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+
 import org.joml.Matrix3x2f;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,6 +20,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /** Puts the chat where the HUD has room for it, without the gray line before each message. */
 @Mixin(ChatComponent.class)
@@ -67,8 +71,13 @@ abstract class ChatMixin {
         return Boot.ports.chatMark(message);
     }
 
-    /** The upper box first; the lower one is what the chat is for everything else, such as scrolling. */
-    @WrapMethod(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V")
+    /**
+     * The upper box first; the lower one is what the chat is for everything else, such as
+     * scrolling.
+     */
+    @WrapMethod(
+            method =
+                    "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V")
     private void geode$boxes(
             ChatComponent.ChatGraphicsAccess graphics,
             int height,
@@ -83,18 +92,19 @@ abstract class ChatMixin {
         geode$isPosed = false;
     }
 
-    @Unique
-    private boolean geode$isPosed;
+    @Unique private boolean geode$isPosed;
 
     /** Both boxes share one pose, and it may be scaled only once. */
     @WrapWithCondition(
-            method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+            method =
+                    "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             at =
                     @At(
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;updatePose(Ljava/util/function/Consumer;)V"))
-    private boolean geode$pose(ChatComponent.ChatGraphicsAccess graphics, Consumer<Matrix3x2f> change) {
+    private boolean geode$pose(
+            ChatComponent.ChatGraphicsAccess graphics, Consumer<Matrix3x2f> change) {
         return !geode$isPosed;
     }
 
@@ -121,7 +131,8 @@ abstract class ChatMixin {
             at =
                     @At(
                             value = "FIELD",
-                            target = "Lnet/minecraft/client/gui/components/ChatComponent;chatScrollbarPos:I"))
+                            target =
+                                    "Lnet/minecraft/client/gui/components/ChatComponent;chatScrollbarPos:I"))
     private int geode$scroll(int lines) {
         return Boot.ports.chatScroll(lines);
     }

@@ -1,0 +1,81 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
+    <ID>CyclomaticComplexMethod:Area.kt$Area.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): Area</ID>
+    <ID>CyclomaticComplexMethod:Area.kt$Area.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:Finds.kt$Finds$fun look(game: Minecraft, wants: (What) -&gt; Boolean)</ID>
+    <ID>CyclomaticComplexMethod:GeodeMenu.kt$GeodeMenu$fun changed(isSure: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
+    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
+    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
+    <ID>CyclomaticComplexMethod:Layout.kt$Layout$private fun lay(lines: List&lt;Line&gt;)</ID>
+    <ID>CyclomaticComplexMethod:Look.kt$Look.Companion$fun carry(all: JsonObject): JsonObject?</ID>
+    <ID>CyclomaticComplexMethod:Loot.kt$Loot$fun read(coded: String, adds: Boolean): Compact.Result?</ID>
+    <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
+    <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
+    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
+    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: Rows, x: Int, top: Int, width: Int)</ID>
+    <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
+    <ID>CyclomaticComplexMethod:Reader.kt$Reader$private fun first( left: List&lt;String&gt;, isTop: Boolean, before: Section?, enchants: Enchants, isPet: Boolean, ): Pair&lt;Section, Int&gt;</ID>
+    <ID>CyclomaticComplexMethod:Steps.kt$Steps$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
+    <ID>CyclomaticComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
+    <ID>CyclomaticComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
+    <ID>CyclomaticComplexMethod:View.kt$View$fun short(given: List&lt;Block&gt;): List&lt;Line&gt;</ID>
+    <ID>CyclomaticComplexMethod:View.kt$View$private fun lines(blocks: List&lt;Block&gt;, write: (Block, Size) -&gt; List&lt;Line&gt;): List&lt;Line&gt;</ID>
+    <ID>CyclomaticComplexMethod:View.kt$View$private fun meters(block: Block, current: String?): List&lt;Line&gt;</ID>
+    <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
+    <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
+    <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
+    <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, choices: Choices, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
+    <ID>LargeClass:StyleTest.kt$StyleTest : FabricClientGameTest</ID>
+    <ID>LargeClass:TooltipRulesTest.kt$TooltipRulesTest</ID>
+    <ID>LongMethod:ChatTest.kt$ChatTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(context: ClientGameTestContext, fake: FakeSkyBlock, scale: Int)</ID>
+    <ID>LongMethod:EditorTest.kt$EditorTest$private fun everyPart(context: ClientGameTestContext, fake: FakeSkyBlock)</ID>
+    <ID>LongMethod:Main.kt$Main$override fun Scope.start()</ID>
+    <ID>LongMethod:StorageTest.kt$StorageTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:StyleTest.kt$StyleTest$private fun bag(context: ClientGameTestContext, fake: FakeSkyBlock)</ID>
+    <ID>LongMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
+    <ID>LongMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
+    <ID>LongMethod:WorldLookTest.kt$WorldLookTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>NestedBlockDepth:Area.kt$Area.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): Area</ID>
+    <ID>NestedBlockDepth:Area.kt$Area.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>NestedBlockDepth:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>
+    <ID>NestedBlockDepth:Sight.kt$Sight$fun near(level: ClientLevel, middle: BlockPos, far: Int, fits: (BlockState) -&gt; Boolean): List&lt;BlockPos&gt;</ID>
+    <ID>NestedBlockDepth:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>
+    <ID>TooGenericExceptionCaught:Beams.kt$Beams$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Catalog.kt$Catalog.Companion$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Group.kt$Groups$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Incoming.kt$Incoming$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Installed.kt$Installed$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Kept.kt$Kept$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Letters.kt$Letters$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Look.kt$Look$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Look.kt$Look$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Main.kt$Main$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Main.kt$Main.Companion$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Menus.kt$Menus$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Meter.kt$Perf$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:OldPack.kt$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:OwnArt.kt$OwnArt$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:OwnFile.kt$OwnFile$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Scope.kt$Scope$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Stock.kt$Stock$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Switches.kt$Switches$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Tape.kt$Tape$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Theme.kt$Theme$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Unknown.kt$Unknown$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Values.kt$Values$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:Values.kt$Values.Live$e: RuntimeException</ID>
+    <ID>UnusedParameter:ModulesTest.kt$ModulesTest$context: ClientGameTestContext</ID>
+    <ID>UnusedPrivateMember:LiveTest.kt$LiveTest$private fun without(line: String, text: ByteArray)</ID>
+    <ID>UnusedPrivateProperty:LiveTest.kt$LiveTest$i</ID>
+    <ID>UnusedPrivateProperty:Side.kt$Side$private val style: Style</ID>
+    <ID>UnusedPrivateProperty:SpeedTest.kt$SpeedTest$attempt</ID>
+  </CurrentIssues>
+</SmellBaseline>

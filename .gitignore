@@ -2,6 +2,8 @@
 build/
 .gradle/
 .kotlin/
+# The Java language server builds here
+/mod/bin/
 *.class
 
 # Game runs and logs

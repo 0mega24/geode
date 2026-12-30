@@ -5,6 +5,7 @@ usage: pack.py [--out FILE]
 Reads armor/<set>/, icon/<name>.png, sign/<name>.png and gui/<name>.png; kit.py makes the empty ones. The mod looks for these names in
 OwnArt.kt. What is not drawn yet is left out, and the game shows what it had. A mistake stops the build.
 """
+
 import argparse
 import json
 import re
@@ -44,10 +45,13 @@ class Pack:
 
     def item(self, name, layers, tint=None):
         """A flat item; with a tint its first layer takes the dye."""
-        self.json(f"{ASSETS}/models/item/{name}.json", {
-            "parent": "minecraft:item/generated",
-            "textures": {f"layer{i}": f"geode:item/{layer}" for i, layer in enumerate(layers)},
-        })
+        self.json(
+            f"{ASSETS}/models/item/{name}.json",
+            {
+                "parent": "minecraft:item/generated",
+                "textures": {f"layer{i}": f"geode:item/{layer}" for i, layer in enumerate(layers)},
+            },
+        )
         model = {"type": "minecraft:model", "model": f"geode:item/{name}"}
         if tint is not None:
             model["tints"] = [{"type": "minecraft:dye", "default": tint}]
@@ -64,8 +68,10 @@ class Pack:
             for kind, end in (("base", ""), ("overlay", "_overlay")):
                 target = f"{ASSETS}/textures/entity/equipment/{layer}/{name}{end}.png"
                 self.picture(target, folder / f"{kind}_{n}.png", (64, 32))
-        layers = [{"texture": f"geode:{name}", "dyeable": {"color_when_undyed": colour}},
-                  {"texture": f"geode:{name}_overlay"}]
+        layers = [
+            {"texture": f"geode:{name}", "dyeable": {"color_when_undyed": colour}},
+            {"texture": f"geode:{name}_overlay"},
+        ]
         self.json(f"{ASSETS}/equipment/{name}.json", {"layers": {"humanoid": layers, "humanoid_leggings": layers}})
         for piece in PIECES:
             pictures = [folder / f"{piece}{end}.png" for end in ("", "_overlay")]

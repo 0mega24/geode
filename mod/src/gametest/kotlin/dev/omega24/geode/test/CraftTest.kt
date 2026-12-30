@@ -28,7 +28,7 @@ class CraftTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             context.runOnClient<RuntimeException> { listOf("recipes off", "recipes on").forEach(Commands::run) }
             waitFor(context) { SkyItems.catalog != null }
-            fake.sidebar(" §7⏣ §aYour Island", "Purse: §61,204,551", "Bits: §b26,923")
+            fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
             fake.tab("§b§lInfo", "Area: §bPrivate Island", "")
             fake.chat("§aYou are playing on profile: §eMango")
             context.waitTicks(25)

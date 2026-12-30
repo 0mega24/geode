@@ -26,14 +26,14 @@ class GainsTest : FabricClientGameTest {
             fun gem(count: Int) = FakeSkyBlock
                 .item(Items.PLAYER_HEAD, "FLAWLESS_RUBY_GEM", "§5Flawless Ruby", "§5§lEPIC")
                 .copyWithCount(count)
-            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,204,551", "§2᠅ §fGemstone: §d158,790")
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, "§2᠅ §fGemstone: §d158,790")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL", "")
             fake.give(8, FakeSkyBlock.item(Items.ARROW, "ARROW", "§fArrow", "§7Remaining: 120"))
             fake.give(9, gem(29))
             // The first look after a change of world does not count.
             context.waitTicks(110)
             fake.give(9, gem(31))
-            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §61,234,551", "§2᠅ §fGemstone: §d160,790")
+            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §6123,486,789", "§2᠅ §fGemstone: §d160,790")
             fake.chat("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!")
             fake.chat("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)")
             fake.chat("§6Pickobulus §ais now available!")

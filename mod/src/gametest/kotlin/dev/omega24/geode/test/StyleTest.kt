@@ -31,7 +31,7 @@ class StyleTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742", "Bits: §b26,923")
+            fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             fake
                 .tab(
                     "Area: §bHub",
@@ -778,7 +778,7 @@ class StyleTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { Commands.run("menu craft reset") }
         // In a fight there is nothing to click by mistake.
         sent.clear()
-        fake.sidebar(" §7⏣ §cKuudra's Hollow §8(T1)", "Purse: §61,204,551")
+        fake.sidebar(" §7⏣ §cKuudra's Hollow §8(T1)", PURSE)
         context.waitTicks(5)
         context.input.pressKey { it.keyInventory }
         context.waitTicks(5)

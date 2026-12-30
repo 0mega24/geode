@@ -34,7 +34,7 @@ class StorageTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §aYour Island", "Purse: §61,204,551", "Bits: §b26,923")
+            fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
             fake.chat("§aYou are playing on profile: §eCoconut§b (Co-op)")
             for (slot in 0 until 5) fake.give(slot, gem("ruby", "§9", 3 + slot))
             fake

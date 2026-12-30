@@ -203,6 +203,18 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
     }
 }
 
+/** As long as the numbers of the player are: every picture shows whether they fit. */
+const val COINS = "123,456,789"
+const val PURSE = "Purse: §6$COINS"
+const val BITS = "Bits: §b123,456"
+
+/** Width, height and GUI scale of the windows in which that has to fit: of the player, of a usual one, and a small one. */
+val SIZES = mapOf(
+    "6" to Triple(3840, 2109, 6),
+    "3" to Triple(1920, 1056, 3),
+    "small" to Triple(854, 480, 2),
+)
+
 /** Waits by the clock too, because ticks run faster than files and other threads. */
 fun waitFor(context: ClientGameTestContext, done: () -> Boolean) {
     repeat(100) {

@@ -19,7 +19,7 @@ class WorldTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bRoyal Mines", "Purse: §6189,155")
+            fake.sidebar(" §7⏣ §bRoyal Mines", PURSE)
             fake.tab("§b§lInfo", "Area: §bDwarven Mines", "", "§9§lCommissions:", " §fRoyal Mines Titanium: §aDONE", "")
             world.server.runCommand("time set midnight")
             world.server.runCommand("execute at @p run tp @p ~ ~ ~ 0 10")

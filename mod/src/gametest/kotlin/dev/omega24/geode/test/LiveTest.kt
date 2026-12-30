@@ -25,7 +25,7 @@ class LiveTest : FabricClientGameTest {
         swap(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", "Purse: §61,204,551")
+            fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", PURSE)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
             fake.actionBar("§c1,204/1,204❤     §a512§a❈ Defense     §b980/1,100✎ Mana")
             context.waitTicks(20)

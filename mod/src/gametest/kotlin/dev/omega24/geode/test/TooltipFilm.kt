@@ -71,7 +71,7 @@ class TooltipFilm : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             context.waitTicks(5)
             items = context.computeOnClient<Map<String, RealItem>, RuntimeException> { realItems(hasLooks = true) }
             waitFor(context) { !PluginManager.areAnyReloading() && EntryRegistry.getInstance().size() > 1000 }

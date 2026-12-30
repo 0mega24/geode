@@ -99,7 +99,7 @@ class RecipesTest : FabricClientGameTest {
             wiki(context)
             minion(context, fake, world)
             units(context, fake)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §6336,742", "Bits: §b26,923")
+            fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             for (scale in listOf(3, 6)) list(context, scale)
             context.runOnClient<RuntimeException> { Commands.run("recipes off") }
             context.waitTicks(5)

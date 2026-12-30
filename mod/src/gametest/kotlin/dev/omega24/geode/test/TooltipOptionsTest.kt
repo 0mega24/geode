@@ -21,7 +21,7 @@ class TooltipOptionsTest : FabricClientGameTest {
         ItemTooltipCallback.EVENT.register { _, _, _, all -> lines = all.map { it.string } }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             window(context, 2576, 1440, 6)
             val item = context.computeOnClient<RealItem, RuntimeException> { realItems().getValue("drill") }
 

@@ -547,7 +547,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     private companion object {
-        val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", "Purse: §61,204,551")
+        val SIDEBAR = arrayOf(" §7⏣ §bJungle Temple", "§2᠅ §fMithril: §24,012,554", PURSE)
         const val ACTION_BAR = "§c500/500❤     §b-49 Mana (§6Speed Boost§b)     §b100/149✎ Mana"
         const val FULL_BAR = "§61,900/1,700\uE010     §3+79 Mining (125,894,538/0)     §a336\uE008     " +
             "§b312/848\uE003     §4111/130\uE028     §9Pressure: \uE01B40%"

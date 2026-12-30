@@ -728,8 +728,11 @@ object Hud {
                 val part = entry.part
                 val nested = strip != null && part.inStrip && strip.gapEnd - strip.gapStart >= part.width
                 val scale = if (nested) 1f else part.layout.scale(canvas.guiScale)
+                // Without room in the strip it would lie on the menu.
+                val staysInMenu = (part.layout.menus?.value ?: part.inMenus) &&
+                    (nested || strip == null || !part.inStrip)
                 val canShow = !(covered && !nested && zone != Zone.OVER && zone != Zone.STRIP) &&
-                    !(inMenu && !(part.layout.menus?.value ?: part.inMenus)) && part.layout.isHere
+                    (!inMenu || staysInMenu) && part.layout.isHere
                 entry.look(canShow, scale)
                 if (!entry.isShown && !entry.isSample) return@run
                 val height = entry.height

@@ -16,7 +16,7 @@ class SettingsListTest : FabricClientGameTest {
         if (!isWanted()) return
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §6123,456,789", "Bits: §b123,456")
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             fill(context)
             editing(context)
             fill(context)
@@ -135,12 +135,6 @@ class SettingsListTest : FabricClientGameTest {
     }
 
     private companion object {
-        val SIZES = mapOf(
-            "6" to Triple(3840, 2109, 6),
-            "3" to Triple(1920, 1056, 3),
-            "small" to Triple(854, 480, 2),
-        )
-
         /** What a player can have written, also what no reader takes. */
         val LISTS = listOf(
             "highlights names zealot aqua, ghost #FF88CC, Automaton, lurker rainbow, bruiser red, " +

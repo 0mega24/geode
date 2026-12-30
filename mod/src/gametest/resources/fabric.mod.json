@@ -16,6 +16,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsListTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GainsTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.MoneyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MenuTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipLinesTest" },

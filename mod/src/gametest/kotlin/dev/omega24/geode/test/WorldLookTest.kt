@@ -44,7 +44,7 @@ class WorldLookTest : FabricClientGameTest {
         }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bThe End", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bThe End", PURSE)
             fake.tab("§b§lInfo", "Area: §bThe End")
             val name = "§5Aspect of the Void"
             val sword = FakeSkyBlock.item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_VOID", name, "§5§lEPIC") {

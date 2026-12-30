@@ -68,7 +68,7 @@ abstract class PickedTooltips(private vararg val kinds: String) : FabricClientGa
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
-            fake.sidebar(" §7⏣ §bVillage", "Purse: §61,204,551")
+            fake.sidebar(" §7⏣ §bVillage", PURSE)
             context.input.resizeWindow(2576, 1440)
             context.runOnClient<RuntimeException> {
                 it.options.guiScale().set(6)

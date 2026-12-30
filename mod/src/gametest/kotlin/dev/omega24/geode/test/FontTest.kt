@@ -145,12 +145,12 @@ class FontTest : FabricClientGameTest {
         val off = change("$name-off", first) { switch(false) }
         check(widths() == wide) { "$name: other letters need other room" }
         // The game puts letters into its texture in the order in which it meets them, and rounds their edges by the
-        // place there. So only pictures that began with an empty texture can be the same to the pixel.
+        // place there. Each picture began with an empty texture, but other texts of the HUD may have come first.
         val on = change("$name-on", off) { switch(true) }
         val offAgain = change("$name-off-again", on) { switch(false) }
         val onAgain = change("$name-on-again", offAgain) { switch(true) }
-        check(offAgain.isLike(off)) { "$name: off again is another picture than off" }
-        check(onAgain.isLike(on)) { "$name: on again is another picture than on" }
+        check(offAgain.off(off) < ROUNDED) { "$name: off again is another picture than off" }
+        check(onAgain.off(on) < ROUNDED) { "$name: on again is another picture than on" }
         println("FONT $name first ${first.hash()} on ${on.hash()} off ${off.hash()}")
     }
 
@@ -276,6 +276,9 @@ class FontTest : FabricClientGameTest {
 
     private companion object {
         const val EDGES = 400
+
+        /** Less than one letter. */
+        const val ROUNDED = 30
         val LINES = (' '..'~').joinToString("").chunked(32) + "▏░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼ ±≥≤÷≈°√ Ünïcödé Привет"
     }
 }

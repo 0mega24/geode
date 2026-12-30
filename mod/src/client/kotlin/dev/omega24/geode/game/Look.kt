@@ -125,8 +125,33 @@ object Look {
     /** Sets a value for as long as the module runs. A mistake in it stops the module, not the game. */
     fun <T> Scope.look(property: KMutableProperty0<T>, value: T) {
         val before = property.get()
-        property.set(value)
+        property.set(guard(value, before))
         onStop { property.set(before) }
+    }
+
+    /** [value], but when it fails the scope hears of it and [before] answers. */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> Scope.guard(value: T, before: T): T = when {
+        before == null -> value
+        value is Function0<*> -> guard0(value, before as () -> Any?) as T
+        value is Function1<*, *> -> guard1(value as (Any?) -> Any?, before as (Any?) -> Any?) as T
+        value is Function2<*, *, *> -> guard2(value as (Any?, Any?) -> Any?, before as (Any?, Any?) -> Any?) as T
+        else -> value
+    }
+
+    private fun Scope.guard0(run: () -> Any?, before: () -> Any?) = { attempt({ run() }) { before() } }
+
+    private fun Scope.guard1(run: (Any?) -> Any?, before: (Any?) -> Any?) =
+        { a: Any? -> attempt({ run(a) }) { before(a) } }
+
+    private fun Scope.guard2(run: (Any?, Any?) -> Any?, before: (Any?, Any?) -> Any?) =
+        { a: Any?, b: Any? -> attempt({ run(a, b) }) { before(a, b) } }
+
+    private inline fun Scope.attempt(run: () -> Any?, instead: () -> Any?) = try {
+        run()
+    } catch (e: Throwable) {
+        fail(e)
+        instead()
     }
 
     fun hides(particle: ParticleOptions) =

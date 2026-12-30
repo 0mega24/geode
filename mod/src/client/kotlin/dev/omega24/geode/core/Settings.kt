@@ -5,6 +5,8 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import com.mojang.blaze3d.platform.InputConstants
+import org.lwjgl.sdl.SDLScancode
 import java.nio.file.Path
 import kotlin.reflect.KProperty
 
@@ -89,6 +91,9 @@ sealed class Kind<T : Any> {
     /** Null when the text does not fit. */
     abstract fun parse(text: String): T?
 
+    /** What counts when the text in the file does not fit; null for the default. */
+    open val forWrong: T? get() = null
+
     open fun show(value: T) = value.toString()
 
     open fun json(value: T): JsonElement = JsonPrimitive(show(value))
@@ -142,7 +147,19 @@ sealed class Kind<T : Any> {
 
     /** A key as the game names it, such as `key.keyboard.f9`; empty for none. */
     data object Key : Kind<String>() {
-        override fun parse(text: String) = text
+        /** Another key than the one you wrote would be a surprise. */
+        override val forWrong = ""
+
+        override fun parse(text: String) = text.takeIf { it.isEmpty() || find(it) != null }
+
+        /** Null for a name that the game does not know, or that no keyboard has. */
+        fun find(name: String): InputConstants.Key? = try {
+            InputConstants.getKey(name).takeIf {
+                it.type == InputConstants.Type.MOUSE || it.value in 1 until SDLScancode.SDL_SCANCODE_COUNT
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
     data object Text : Kind<String>() {
@@ -208,7 +225,7 @@ class Setting<T : Any> internal constructor(
         val json = owner.read(key) ?: return default
         val value = if (json.isJsonPrimitive) kind.parse(json.asString) else null
         if (value == null) log.warn("{} has a value that does not fit: {}", key, json)
-        return value ?: default
+        return value ?: kind.forWrong ?: default
     }
 }
 

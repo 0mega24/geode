@@ -51,5 +51,5 @@ class CraftsTest {
         Case("one", Wish("LARGE", own = arrayOf("MEDIUM" to 1, "FINE" to 30)), 1L),
         Case("four from each", Wish("ARROW", own = arrayOf("STICK" to 2)), 8L),
         Case("without a recipe", Wish("SMALL", own = arrayOf("SMALL" to 9)), 0L),
-    ) { crafts(it).most(it.id).toLong() }
+    ) { crafts(it).most(it.id) }
 }

@@ -44,7 +44,10 @@ class StyleTest : FabricClientGameTest {
             replay = Replay(context, world, fake, recorded("menus.jsonl"))
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+            val server = context.on { it.singleplayerServer }
             ClientSendMessageEvents.ALLOW_COMMAND.register { line ->
+                // It cannot be taken off again, and the next test in this game sends commands too.
+                if (Minecraft.getInstance().singleplayerServer !== server) return@register true
                 sent += line
                 sentAt = System.currentTimeMillis()
                 false

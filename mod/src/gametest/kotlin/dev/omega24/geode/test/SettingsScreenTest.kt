@@ -17,6 +17,11 @@ class SettingsScreenTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
+            // The chat keeps what the test before typed and did not send.
+            context.on {
+                it.gui.hud.chat
+                    .discardDraft()
+            }
             context.input.pressKey { it.keyChat }
             context.settle()
             context.input.typeChars("/geode")

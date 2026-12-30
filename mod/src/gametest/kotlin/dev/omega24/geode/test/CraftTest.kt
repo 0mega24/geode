@@ -61,6 +61,14 @@ class CraftTest : FabricClientGameTest {
             context.input.pressKey(InputConstants.KEY_C)
             context.settle()
             Fits.screen(context, "the key of a craft")
+
+            // With more in the sack than it takes, only what is missing.
+            fake.menu("Large Enchanted Sack", mapOf(10 to eyes(1, "§7Stored: §e100§7/20k")))
+            fake.closeMenu()
+            open("pull")
+            sent.clear()
+            click("100 in sacks")
+            check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             context.command("goals remove Aspect of the End")
             Fits.checkScreens()
         }

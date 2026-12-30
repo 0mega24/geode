@@ -157,7 +157,11 @@ class Shared : FabricClientGameTest {
         context.runOnClient<RuntimeException> { game ->
             val runs = Boot.fresh {
                 own.forEach { it.deleteRecursively() }
-                if (isOwn) Path.of(System.getProperty("geode.settings")).copyToRecursively(own.last(), followLinks = true)
+                if (isOwn) {
+                    Path
+                        .of(System.getProperty("geode.settings"))
+                        .copyToRecursively(own.last(), followLinks = true)
+                }
             }
             check(runs) { "the code does not start with these settings" }
             game.gui.toastManager().clear()

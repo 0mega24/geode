@@ -485,7 +485,7 @@ def do(name, what):
         finally:
             if "SpeedTest" in lines:
                 QUIET.unlink(missing_ok=True)
-    print(answer)
+    print(answer, flush=True)
     if "FAILED" in answer:
         sys.exit(1)
 

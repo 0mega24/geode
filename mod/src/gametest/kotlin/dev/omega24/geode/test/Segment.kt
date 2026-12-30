@@ -28,7 +28,11 @@ class Segment(
 
         /** The largest of that name: ReplayMod also leaves one that is cut at the start. */
         fun recording(name: String): Path = checkNotNull(
-            RAW.toFile().walk().filter { it.name == "$name.mcpr" }.maxByOrNull { it.length() },
+            RAW
+                .toFile()
+                .walk()
+                .filter { it.name == "$name.mcpr" }
+                .maxByOrNull { it.length() },
         ) { "$name is not in $RAW" }.toPath()
 
         private const val NIGHT = "2026_12_30_01_37_19"
@@ -47,18 +51,34 @@ class Segment(
 
         val ALL = listOf(
             Segment(
-                "level-up", NIGHT, 140, 160, 5,
+                "level-up",
+                NIGHT,
+                140,
+                160,
+                5,
                 mapOf("SKILL LEVEL UP" to 1, "BESTIARY MILESTONE" to 1, CHEST to 0, "REWARDS" to 2),
-                stays = setOf("REWARDS"), fault = "geode-play.43",
+                stays = setOf("REWARDS"),
+                fault = "geode-play.43",
             ),
             Segment(
-                "chests", NIGHT, 247, 436, 6,
+                "chests",
+                NIGHT,
+                247,
+                436,
+                6,
                 mapOf(CHEST to 22, PRISTINE to 24, COMPACT to 16, "already been looted" to 10, DROP to 1),
-                chests = 22, fault = "geode-play.43",
+                chests = 22,
+                fault = "geode-play.43",
             ),
             Segment(
-                "chests-short", NIGHT, 262, 300, 2, mapOf(CHEST to 4, PRISTINE to 7, COMPACT to 3),
-                chests = 4, fault = "geode-play.43",
+                "chests-short",
+                NIGHT,
+                262,
+                300,
+                2,
+                mapOf(CHEST to 4, PRISTINE to 7, COMPACT to 3),
+                chests = 4,
+                fault = "geode-play.43",
             ),
             Segment("gift-creature", NIGHT, 436, 480, 2, mapOf(GIFT to 1, BONUS to 1), stays = setOf(GIFT, BONUS)),
             Segment("end-fight", NIGHT, 493, 553, 4),

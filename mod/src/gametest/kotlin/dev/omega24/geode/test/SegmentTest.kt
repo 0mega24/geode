@@ -63,7 +63,8 @@ class SegmentTest : FabricClientGameTest {
         private val unfit = LinkedHashSet<String>()
         private val log = object : AbstractAppender("segments", null, null, true, Property.EMPTY_ARRAY) {
             override fun append(event: LogEvent) {
-                val isOurs = event.loggerName.startsWith("Geode") || OURS in event.thrown?.stackTraceToString().orEmpty()
+                val isOurs =
+                    event.loggerName.startsWith("Geode") || OURS in event.thrown?.stackTraceToString().orEmpty()
                 if (isOurs && event.level.isMoreSpecificThan(Level.ERROR)) {
                     errors += event.message.formattedMessage.take(LONGEST)
                 }
@@ -111,9 +112,11 @@ class SegmentTest : FabricClientGameTest {
             runCatching { Fits.checkScreens() }.onFailure { unfit += "${it.message}" }
             val counted = said + mapOf("menus" to menus, "chests" to chests)
             val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
-            return truth.filter { (what, number) -> counted[what] != number }
+            return truth
+                .filter { (what, number) -> counted[what] != number }
                 .map { (what, number) -> "${counted[what]} $what, not $number" } +
-                shown.filter { (words, number) -> segment.said[words] != number }
+                shown
+                    .filter { (words, number) -> segment.said[words] != number }
                     .map { (words, number) -> "the chat shows $number $words, not ${segment.said[words]}" } +
                 errors.distinct().map { "error in the log: $it" } + unfit
         }

@@ -241,7 +241,12 @@ class RawServer(file: Path, private val from: Int, private val to: Int, private 
     /** Waits until the game has used all that was sent. */
     private fun catchUp() {
         val ping = Unpooled.buffer()
-        VarInt.write(ping, Recording.GAME.entries.first { it.value == CommonPacketTypes.CLIENTBOUND_PING }.key)
+        VarInt.write(
+            ping,
+            Recording.GAME.entries
+                .first { it.value == CommonPacketTypes.CLIENTBOUND_PING }
+                .key,
+        )
         ping.writeInt(OWN_PING)
         write(ByteArray(ping.readableBytes()).also(ping::readBytes))
         await(CommonPacketTypes.SERVERBOUND_PONG)

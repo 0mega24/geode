@@ -82,7 +82,9 @@ class Cut : FabricClientGameTest {
             out.writeBytes("""{"duration": ${(segment.to - segment.from) * SECOND}}""")
             zip.putNextEntry(ZipEntry(Recording.PACKETS))
             state.forEach { write(BEFORE, it.bytes) }
-            println("Cut: ${segment.name} starts with ${state.size} packets, ${state.sumOf { it.bytes.size } / 1024} KB")
+            println(
+                "Cut: ${segment.name} starts with ${state.size} packets, ${state.sumOf { it.bytes.size } / 1024} KB",
+            )
         }
 
         fun add(piece: Piece) {
@@ -182,14 +184,28 @@ private class State {
     private fun keep(piece: Piece) {
         val body = piece.body()
         when (val kind = piece.kind) {
-            GamePacketTypes.CLIENTBOUND_LOGIN -> login(piece)
+            GamePacketTypes.CLIENTBOUND_LOGIN -> {
+                login(piece)
+            }
+
             GamePacketTypes.CLIENTBOUND_RESPAWN,
             GamePacketTypes.CLIENTBOUND_GAME_EVENT,
             GamePacketTypes.CLIENTBOUND_PLAYER_POSITION,
-            -> put(piece, LEVEL)
-            in LAST -> put(piece, kind)
-            in ENTITY -> entity(piece, VarInt.read(body), body)
-            in BLOCK -> block(piece, body)
+            -> {
+                put(piece, LEVEL)
+            }
+
+            in LAST -> {
+                put(piece, kind)
+            }
+
+            in ENTITY -> {
+                entity(piece, VarInt.read(body), body)
+            }
+
+            in BLOCK -> {
+                block(piece, body)
+            }
 
             GamePacketTypes.CLIENTBOUND_REMOVE_ENTITIES -> {
                 repeat(VarInt.read(body)) {
@@ -209,9 +225,13 @@ private class State {
             GamePacketTypes.CLIENTBOUND_OPEN_SCREEN,
             GamePacketTypes.CLIENTBOUND_CONTAINER_SET_CONTENT,
             GamePacketTypes.CLIENTBOUND_CONTAINER_SET_SLOT,
-            -> bag(piece, VarInt.read(body), body)
+            -> {
+                bag(piece, VarInt.read(body), body)
+            }
 
-            else -> put(piece, kind, piece)
+            else -> {
+                put(piece, kind, piece)
+            }
         }
     }
 
@@ -222,7 +242,9 @@ private class State {
                 put(piece, Moves(id))
             }
 
-            in MOVES -> put(piece, Moves(id))
+            in MOVES -> {
+                put(piece, Moves(id))
+            }
 
             GamePacketTypes.CLIENTBOUND_SET_EQUIPMENT -> {
                 val slot = body.readByte()
@@ -233,15 +255,21 @@ private class State {
             GamePacketTypes.CLIENTBOUND_ROTATE_HEAD,
             GamePacketTypes.CLIENTBOUND_SET_ENTITY_MOTION,
             GamePacketTypes.CLIENTBOUND_SET_PASSENGERS,
-            -> put(piece, Entity(id), piece.kind)
+            -> {
+                put(piece, Entity(id), piece.kind)
+            }
 
-            else -> put(piece, Entity(id))
+            else -> {
+                put(piece, Entity(id))
+            }
         }
     }
 
     private fun block(piece: Piece, body: ByteBuf) {
         when (piece.kind) {
-            GamePacketTypes.CLIENTBOUND_FORGET_LEVEL_CHUNK -> drop(ChunkPos.unpack(body.readLong()))
+            GamePacketTypes.CLIENTBOUND_FORGET_LEVEL_CHUNK -> {
+                drop(ChunkPos.unpack(body.readLong()))
+            }
 
             GamePacketTypes.CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT -> {
                 val chunk = ChunkPos(body.readInt(), body.readInt())

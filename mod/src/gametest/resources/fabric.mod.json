@@ -31,6 +31,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SafetyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WheelTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SightTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.MinesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.Studio" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.StyleTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ReplayTest" },

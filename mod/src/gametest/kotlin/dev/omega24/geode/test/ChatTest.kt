@@ -98,12 +98,125 @@ class ChatTest : FabricClientGameTest {
                 context.setScreen { null }
             }
             context.runOnClient<RuntimeException> { Commands.run("chat split reset") }
+            chests(context, fake)
         }
     }
 
     private fun texts() = (0 until 12).mapNotNull(ChatBox::line)
 
+    private fun dig(fake: FakeSkyBlock) {
+        val line = "§e§l" + "▬".repeat(64)
+        for (chest in CHESTS) {
+            fake.chat("§aYou uncovered a treasure chest!")
+            fake.chat(line)
+            fake.chat("  §6§lCHEST LOCKPICKED ")
+            fake.chat("  §a§lREWARDS")
+            chest.forEach(fake::chat)
+            fake.chat(line)
+        }
+    }
+
+    /** Ten chests in a row, as in a recording: a line for each, with its rare things first. */
+    private fun chests(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.input.resizeWindow(2560, 1440)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        dig(fake)
+        context.waitTicks(5)
+        context.takeScreenshot("chat-chests")
+        for ((name, width, scale) in listOf(Triple("scale3", 2576, 3), Triple("small", 1280, 3))) {
+            // The game breaks the lines anew when the window changes, so the scale comes first.
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.input.resizeWindow(width, width * 9 / 16)
+            context.waitTicks(3)
+            context.takeScreenshot("chat-chests-$name")
+        }
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
+        context.input.resizeWindow(2560, 1440)
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> {
+            // A long one takes two rows.
+            val lines =
+                (0 until 90)
+                    .mapNotNull(ChatBox::line)
+                    .takeWhile { "Only for you" !in it && "mineshaft" !in it }
+                    .distinct()
+            check(lines.size == CHESTS.size) { "${lines.size} lines for ${CHESTS.size} chests: $lines" }
+            check(lines.any { "25 Sludge Juice" in it && "16 Rough Amethyst" in it }) { lines }
+            Commands.run("chat adds on")
+        }
+        // The first of them follows at once, so it adds to the last one.
+        dig(fake)
+        context.waitTicks(5)
+        context.takeScreenshot("chat-chests-sum")
+        context.runOnClient<RuntimeException> {
+            val lines =
+                (0 until 90)
+                    .mapNotNull(ChatBox::line)
+                    .takeWhile { "Only for you" !in it && "mineshaft" !in it }
+                    .distinct()
+            check(lines.count { "11 chests" in it } == 1 && lines.none { "10 chests" in it }) { lines }
+            Commands.run("chat adds reset")
+        }
+        // No divider: a second later, before another line, and when the chat window goes off.
+        val wait = { ticks: Int, millis: Long ->
+            Thread.sleep(millis)
+            context.waitTicks(ticks)
+        }
+
+        fun told(thing: String) = context.computeOnClient<Boolean, RuntimeException> {
+            (0 until 90).mapNotNull(ChatBox::line).any { "Chest" in it && thing in it }
+        }
+
+        fun cut(thing: String) = listOf("  §6§lCHEST LOCKPICKED ", "  §a§lREWARDS", "    §a$thing §8x7")
+            .forEach(fake::chat)
+        cut("Superlite Motor")
+        wait(5, 1100)
+        check(told("7 Superlite Motor")) { "a chest without a divider vanished" }
+        cut("Robotron Reflector")
+        fake.chat("§cThere are blocks in the way!")
+        wait(5, 0)
+        check(told("7 Robotron Reflector")) { "a chest before another line vanished" }
+        cut("Control Switch")
+        context.waitTicks(3)
+        context.runOnClient<RuntimeException> { Commands.run("chat off") }
+        context.waitTicks(3)
+        check(told("7 Control Switch")) { "a chest vanished with the chat window" }
+        context.runOnClient<RuntimeException> { Commands.run("chat on") }
+    }
+
     private companion object {
+        val CHESTS = listOf(
+            listOf("    §dDiamond Essence §8x4", "    §dGemstone Powder §8x316"),
+            listOf(
+                "    §aWishing Compass §8x3",
+                "    §f\uE010 Rough Ruby Gemstone §8x8",
+                "    §f\uE008 Rough Amethyst Gemstone §8x24",
+                "    §dGold Essence",
+                "    §dGemstone Powder §8x478",
+            ),
+            listOf(
+                "    §f\uE008 Rough Amethyst Gemstone §8x48",
+                "    §dDiamond Essence §8x6",
+                "    §dGemstone Powder §8x1,056",
+                "§a§lSERENDIPITOUS! §2Your Crystal Serendipity attribute doubled your rewards!",
+            ),
+            listOf(
+                "    §a\uE008 Flawed Amethyst Gemstone",
+                "    §aSludge Juice §8x25",
+                "    §f\uE008 Rough Amethyst Gemstone §8x16",
+                "    §dGemstone Powder §8x120",
+            ),
+            listOf("    §f\uE010 Rough Ruby Gemstone §8x16", "    §aOil Barrel", "    §dGemstone Powder §8x128"),
+            listOf("    §f\uE008 Rough Amethyst Gemstone §8x64", "    §dGold Essence §8x3"),
+            listOf("    §f\uE010 Rough Ruby Gemstone §8x16", "    §dGemstone Powder §8x317"),
+            listOf("    §dGold Essence", "    §dGemstone Powder §8x168"),
+            listOf(
+                "    §5Treasurite §8x2",
+                "    §f\uE053 Rough Jade Gemstone §8x96",
+                "    §a\uE053 Flawed Jade Gemstone §8x4",
+            ),
+            listOf("    §f\uE053 Rough Jade Gemstone §8x104", "    §dGold Essence §8x2"),
+        )
         val SPAM = listOf(
             "§f                 §7You have §331,361 §7materials stashed away!",
             "§f               §8(This totals 2 types of materials stashed!)",

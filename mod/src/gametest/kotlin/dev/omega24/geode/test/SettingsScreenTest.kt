@@ -16,7 +16,7 @@ class SettingsScreenTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, "§2᠅ §fMithril: §24,012,554")
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
             context.input.pressKey { it.keyChat }
             context.waitTicks(2)
@@ -44,6 +44,39 @@ class SettingsScreenTest : FabricClientGameTest {
             }
             context.setScreen(::SettingsScreen)
             context.shot("settings-picture")
+            for (module in listOf("highlights", "outline")) {
+                context.runOnClient<RuntimeException> {
+                    Commands.run("$module on")
+                }
+            }
+            // The modules with the longest names of settings, on a large and on a small screen.
+            for ((name, width, scale) in listOf(
+                Triple("scale3", 2560, 3),
+                Triple("scale6", 2560, 6),
+                Triple("small", 1280, 3),
+            )) {
+                context.input.resizeWindow(width, width * 9 / 16)
+                context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+                for ((module, page) in listOf(
+                    "paths" to Page.WAYPOINTS,
+                    "highlights" to Page.WORLD,
+                    "outline" to Page.LOOK,
+                    "chat" to Page.CHAT,
+                )) {
+                    context.runOnClient<RuntimeException> {
+                        SettingsScreen.page = page
+                        SettingsScreen.module = module
+                    }
+                    context.setScreen(::SettingsScreen)
+                    context.waitTicks(2)
+                    context.shot("settings-$module-$name")
+                }
+            }
+            for (module in listOf("highlights", "outline")) {
+                context.runOnClient<RuntimeException> {
+                    Commands.run("$module off")
+                }
+            }
             context.setScreen { null }
             Fits.checkScreens()
         }

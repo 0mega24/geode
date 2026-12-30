@@ -1,4 +1,16 @@
 {
+  "sweep": {
+    "match": "^\\W*Sweep ([\\d,.]+)$",
+    "yes": [
+      "  Sweep 149.27"
+    ]
+  },
+  "stats": {
+    "match": "^(?:Stats & Equipment|Your Equipment and Stats)$",
+    "yes": [
+      "Stats & Equipment"
+    ]
+  },
   "worn": {
     "match": "^(?:\\(\\d+/\\d+\\) Loadouts|Your Equipment and Stats|Stats & Equipment)$",
     "yes": [

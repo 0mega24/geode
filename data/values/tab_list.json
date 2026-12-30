@@ -1,6 +1,6 @@
 {
   "sweep": {
-    "match": "^\\s*Sweep: \\D*([\\d,]+)",
+    "match": "^\\s*Sweep: \\D*([\\d,.]+)",
     "yes": [
       " Sweep: 120"
     ]

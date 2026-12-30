@@ -58,7 +58,7 @@ object Routes {
     }
 
     /** The sidebar tells the tunnels from the Dwarven Mines, as in SkyHanni (LGPL-2.1). */
-    fun fileOf(place: Place) = if (place.area in TUNNELS) "glacite_tunnels" else MAPS[place.island]
+    fun fileOf(place: Place) = if (place.area in IN_TUNNELS) TUNNELS else MAPS[place.island]
 
     private fun load(file: String?) {
         if (file == map) return
@@ -164,7 +164,11 @@ object Routes {
     private const val MOST = 40_000
     private const val FAR = 20_000
     private const val SHORT = 6_000
-    private val TUNNELS = setOf("Glacite Tunnels", "Dwarven Base Camp", "Great Glacite Lake", "Fossil Research Center")
+
+    /** The map of the Glacite Tunnels, which the tab list calls Dwarven Mines too. */
+    const val TUNNELS = "glacite_tunnels"
+    private val IN_TUNNELS =
+        setOf("Glacite Tunnels", "Dwarven Base Camp", "Great Glacite Lake", "Fossil Research Center")
 
     /** What the tab list calls an island, and its map. */
     val MAPS = mapOf(

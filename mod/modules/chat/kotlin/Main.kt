@@ -11,6 +11,7 @@ import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import java.util.Optional
@@ -31,15 +32,31 @@ class Main : Module() {
         onStop { ChatBox.split = ChatBox.Split.TABS }
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val reader = Compact { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
+        val adds by switch("adds", "Add up chests", false)
+        val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
+        var chest: Component? = null
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
         val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
         val peek by setting("peek", "Show history key", "key.keyboard.z", Kind.Key)
         ChatBox.peek = { Incoming.isHeld(peek) }
         onStop { ChatBox.peek = { false } }
+
+        fun tellLate(isOver: Boolean = false) {
+            if (Minecraft.getInstance().level == null) return
+            while (true) {
+                val late = reader.late(isOver) ?: return
+                if (late.isAgain) chest?.let(ChatBox::remove)
+                chest = small(late.text, Component.empty()).also(Chats::tell)
+            }
+        }
+        Incoming.tick.listen { tellLate() }
+        Incoming.world.listen { tellLate(isOver = true) }
+        onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
+            // Our own line, which has no repeats.
+            if (message.text === chest) return@listen
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded)
             if (result != null) apply(message, result)
@@ -47,7 +64,13 @@ class Main : Module() {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
             message.shown = ChatBox.center(message.shown)
-            if (stack && !message.isHidden) repeats.count(message)
+            if (result is Compact.Chest) {
+                // Its numbers are amounts, so it gets no count of repeats behind them.
+                if (result.isAgain) chest?.let(ChatBox::remove)
+                chest = message.shown
+            } else if (stack && !message.isHidden) {
+                repeats.count(message)
+            }
         }
     }
 
@@ -55,6 +78,7 @@ class Main : Module() {
         when (result) {
             is Compact.Hide -> message.isHidden = true
             is Compact.Short -> message.shown = small(result.text, message.text)
+            is Compact.Chest -> message.shown = small(result.text, message.text)
         }
     }
 

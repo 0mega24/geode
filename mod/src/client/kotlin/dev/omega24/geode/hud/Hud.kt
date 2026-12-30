@@ -339,8 +339,9 @@ object Hud {
                 mostWidth = maxOf(mostWidth, width)
                 mostHeight = maxOf(mostHeight, height)
             } else if (isSample) {
-                width = if (mostWidth > 0) mostWidth else SAMPLE_WIDTH
-                height = if (mostHeight > 0) mostHeight else SAMPLE_HEIGHT
+                // One that ran out while you drag it stays as large as you saw it last.
+                if (width == 0) width = SAMPLE_WIDTH
+                if (height == 0) height = SAMPLE_HEIGHT
             }
         }
 

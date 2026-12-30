@@ -7,12 +7,18 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.game.Area
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
@@ -36,47 +42,79 @@ class Main : Module() {
         val etherwarp by switch("etherwarp", "Etherwarp target")
         val tools by switch("tools", "Blocks a tool takes")
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
+        val precision by switch("precision", "Precision Mining")
         var area = Area.NONE
+        val spot = Precise()
+        Incoming.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }
+        val sweep = Sweep()
+        Incoming.world.listen { sweep.forget() }
+        Menus.filled.listen { menu ->
+            val player = Minecraft.getInstance().player ?: return@listen
+            sweep.menu(menu, player.mainHandItem, player.armor)
+        }
+        Chats.heard.listen { message ->
+            val player = Minecraft.getInstance().player ?: return@listen
+            sweep.chat(message.plain, player.mainHandItem, player.armor)
+        }
         Incoming.tick.listen { game ->
             val player = game.player
             val level = game.level
+            spot.tick(level)
             val new = if (!tools || player == null || level == null || !Boards.place.inSkyBlock) {
                 emptySet()
             } else {
-                Reach.blocks(player, level).toSet()
+                Reach.blocks(player, level, sweep).toSet()
             }
             if (new == reached || level == null) return@listen
             reached = new
             refresh()
-            area = Area.of(new, onlyRim = true) { pos, side -> !level.getBlockState(pos.relative(side)).canOcclude() }
+            area = Area.of(level, new, onlyRim = true)
         }
         command("reach", "how many blocks the tool takes now") { "${reached.size}" }
         refresh = { set(color, width) }
         refresh()
         Theme.changed.listen { refresh() }
         onStop { Look.outline = null }
+        val pointed = OneBlock()
 
         scenery {
             val player = game.player ?: return@scenery
+            spot.mark?.let { box(it, if (spot.isHit) Theme.green else Theme.aqua, 3f, SPOT_FILL) }
             val inTool = Theme.named(toolColor) ?: Theme.aqua
             area(area, inTool, 2.5f, TOOL_FILL)
             val target = if (etherwarp) Etherwarp.target(player, level) else null
             if (target != null) {
-                box(target.box(level), if (target.works) Theme.green else Theme.red)
+                area(pointed.area(level, target.at), if (target.works) Theme.green else Theme.red, fill = 0.25f)
                 return@scenery
             }
             val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return@scenery
             if (fill == 0 || reached.isNotEmpty() || hit.type == HitResult.Type.MISS) return@scenery
-            val shape = level.getBlockState(hit.blockPos).getShape(level, hit.blockPos)
-            // A bit larger, or the colour and the block would fight for the same place.
-            if (!shape.isEmpty) {
-                val inside = Theme.named(color) ?: Theme.pink
-                box(shape.bounds().move(hit.blockPos).inflate(0.003), inside, 0f, fill / 100f)
-            }
+            area(pointed.area(level, hit.blockPos), Theme.named(color) ?: Theme.pink, 0f, fill / 100f)
         }
     }
 
     private companion object {
         const val TOOL_FILL = 0.15f
+        const val SPOT_FILL = 0.6f
+    }
+}
+
+internal val Player.armor
+    get() = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET).map(::getItemBySlot)
+
+/** The outside of the block that you look at, made again only when that is another one. */
+private class OneBlock {
+    private var at: BlockPos? = null
+    private var state: BlockState? = null
+    private var area = Area.NONE
+
+    fun area(level: BlockGetter, pos: BlockPos): Area {
+        val now = level.getBlockState(pos)
+        if (pos != at || now !== state) {
+            at = pos
+            state = now
+            area = Area.of(listOf(pos), shape = { now.getShape(level, it) })
+        }
+        return area
     }
 }

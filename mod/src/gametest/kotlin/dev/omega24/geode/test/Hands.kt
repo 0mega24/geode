@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -14,17 +15,29 @@ import kotlin.io.path.useLines
 /**
  * Does one line in an open game: `menu Commissions`, `hover 12`, `click`, `run zoom on`, `shot name`. `menu Title #2` is
  * the one two before the last. Menus, sidebar and tab list come from the recordings in `-Dgeode.records=<folder>`, which
- * are read when the first one is asked for; `bar` and `chat` take the text itself. `widths` is for who lays out sketches.
+ * are read anew each time; `bar` and `chat` take the text itself. `widths` is for who lays out sketches.
  */
-class Hands(private val context: ClientGameTestContext, world: TestSingleplayerContext) : (String) -> Any {
+class Hands(private val context: ClientGameTestContext, private val world: TestSingleplayerContext) : (String) -> Any {
     private val fake = FakeSkyBlock(context, world)
+
+    /** All recordings at once, for sketches. They need more memory than a shared game has. */
     private val replay by lazy {
-        val lines = Path
-            .of(System.getProperty("geode.records"))
-            .listDirectoryEntries("*.jsonl")
-            .sorted()
-            .flatMap { file -> file.useLines { all -> all.filter { line -> KINDS.any { it in line } }.toList() } }
+        val lines = recordings().flatMap { file ->
+            file.useLines { all -> all.filter { line -> KINDS.any { it in line } }.toList() }
+        }
         Replay(context, world, fake, lines)
+    }
+
+    private fun recordings() = Path.of(System.getProperty("geode.records")).listDirectoryEntries("*.jsonl").sorted()
+
+    /** Sends the newest recorded [kind] with [text] in it, or the one [back] before that. A menu needs its whole title. */
+    private fun show(kind: String, text: String, back: Int = 0) {
+        val wanted = listOf("\"kind\":\"$kind\"", if (kind == "menu") "\"title\":${JsonPrimitive(text)}," else text)
+        val newestFirst = recordings().asReversed().asSequence().flatMap { file ->
+            file.useLines { all -> all.filter { line -> wanted.all { it in line } }.toList() }.asReversed()
+        }
+        val line = checkNotNull(newestFirst.drop(back).firstOrNull()) { "never recorded" }
+        Replay(context, world, fake, listOf(line)).show(kind, text)
     }
 
     override fun invoke(task: String): Any {
@@ -34,11 +47,11 @@ class Hands(private val context: ClientGameTestContext, world: TestSingleplayerC
         when (word) {
             "menu" -> {
                 val back = rest.substringAfter(" #", "0").toInt()
-                check(replay.show("menu", rest.substringBefore(" #"), back)) { "never recorded" }
+                show("menu", rest.substringBefore(" #"), back)
             }
 
             "tab", "inventory", "sidebar" -> {
-                check(replay.show(word, rest)) { "never recorded" }
+                show(word, rest)
             }
 
             "bar" -> {

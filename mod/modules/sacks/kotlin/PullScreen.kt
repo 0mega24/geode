@@ -160,7 +160,7 @@ internal class PullScreen(private val search: String) :
         Take.STACK -> wish.stack.maxStackSize.toLong()
         Take.ALL -> room(wish)
         Take.TYPED -> typed()
-    }.coerceAtMost(wish.stored)
+    }.coerceAtMost(if (Sacks.isReady) wish.stored else 0)
 
     private fun typed() = (Calculator.of(amount.value) ?: amount.value.toDoubleOrNull() ?: 0.0)
         .toLong()
@@ -246,7 +246,7 @@ internal class PullScreen(private val search: String) :
             isOver -> "take ${short(count.toDouble())}"
             isDone -> "done"
             wish.stored == 0L -> "none left"
-            else -> "${short(wish.stored.toDouble())} in sacks"
+            else -> "${Sacks.sign(wish.id)}${short(wish.stored.toDouble())} in sacks"
         }
         textRight(stored, x + CARD - 5, y + 14, if (isOver) Theme.aqua else Theme.quiet)
         if (count > 0) spot(x, y, CARD, CARD_HEIGHT) { wish.pull(count) }

@@ -22,6 +22,12 @@
       "You Supercrafted Enchanted Mithril x3!"
     ]
   },
+  "others": {
+    "match": "\\bother items\\b",
+    "yes": [
+      "and 12 other items"
+    ]
+  },
   "last_seconds": "\\(Last (\\d+)s\\.\\)",
   "stored": {
     "match": "^Stored: ([\\d,]+)/",

@@ -22,7 +22,11 @@ abstract class SoundsMixin {
         }
     }
 
-    /** At the start, and again while a sound goes on. */
+    /**
+     * At the start, and again while a sound goes on. It comes after the game has cut the volume at
+     * 1, and the game itself leaves out a sound without volume, so that others still hear of it;
+     * after SoundEngineMixin of Enhanced Sound Control (GPL-3.0).
+     */
     @ModifyExpressionValue(
             method = {
                 "play",
@@ -32,8 +36,8 @@ abstract class SoundsMixin {
                     @At(
                             value = "INVOKE",
                             target =
-                                    "Lnet/minecraft/client/resources/sounds/SoundInstance;getVolume()F"))
-    private float geode$quieter(
+                                    "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(FLnet/minecraft/sounds/SoundSource;)F"))
+    private float geode$loudness(
             float volume,
             @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) SoundInstance sound) {
         return volume * HotReloader.mixinCalls.loudness(sound);

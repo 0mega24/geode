@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.Recipe
@@ -56,6 +57,7 @@ class TallyTest {
     @TestFactory
     fun `what gave you more is counted by its word`() = table(
         "COMPACT! You found an Enchanted Hard Stone!" gives "Compact procs",
+        "  CRYSTAL NUCLEUS LOOT BUNDLE" gives "Nucleus runs",
         "PRISTINE! You found \uE010 Flawed Jade Gemstone x20!" gives "Pristine procs",
         "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!" gives "Serendipitous procs",
         "                                TREE GIFT" gives "Tree gifts",
@@ -107,6 +109,31 @@ class TallyTest {
         val tally = Tally()
         for ((name, count) in case.items) tally.add(name, count, 1_000)
         Goals.got(Goal(case.goal, 1), tally, case.catalog)
+    }
+
+    /** The recipe is Hypixel's. Items have the sign of the gem in their names, the lines of the sacks do not. */
+    @Test
+    fun `gems count as rough or as flawed, from the sacks and from the inventory`() {
+        fun item(id: String, name: String) = id to SkyItem(id, name, emptyList(), "", 0, "")
+        val rough = "§f\uE010 Rough Ruby Gemstone"
+        val flawed = "§a\uE010 Flawed Ruby Gemstone"
+        val press = Recipe(
+            Recipe.RecipeKind.CRAFTING,
+            List(5) { Amount("ROUGH_RUBY_GEM", 16) },
+            listOf(Amount("FLAWED_RUBY_GEM")),
+        )
+        val items = mapOf(item("ROUGH_RUBY_GEM", rough), item("FLAWED_RUBY_GEM", flawed))
+        val gems = Catalog(items, emptyMap(), listOf(press))
+        val tally = Tally()
+        tally.add("§fRough Ruby Gemstone", 600.0, 1_000)
+        tally.add(rough, 40.0, 1_000)
+        tally.add("§fFlawed Ruby Gemstone", 11.0, 1_000)
+        tally.add(flawed, 1.0, 1_000)
+        assertEquals(listOf("§fRough Ruby Gemstone" to 1_600.0), Units(gems).read(tally, "raw"))
+        assertEquals(listOf("§aFlawed Ruby Gemstone" to 20.0), Units(gems).read(tally, "enchanted"))
+        assertEquals("ROUGH_RUBY_GEM", gems.idOf("Rough Ruby Gemstone"))
+        assertEquals(listOf("Flawed Ruby Gemstone"), gems.compacted("Rough Ruby Gemstone"))
+        assertEquals("§6\uE068 Terminator", "§6\uE068 Terminator".withoutSign)
     }
 
     @TestFactory

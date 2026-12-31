@@ -33,7 +33,7 @@ class Main : Module() {
         "tab" to { Boards.tab.joinToString("\n") { it.coded } },
         "sidebar" to { Boards.sidebar.joinToString("\n") { it.coded } },
         "boss" to { game.bossBars.joinToString("\n") { it.coded } },
-        "sounds" to { WorldRenderTweaks.lastSounds.joinToString("\n") },
+        "sounds" to { WorldRenderTweaks.lastSounds.keys.joinToString("\n") },
         "mob" to {
             (game.hitResult as? EntityHitResult)
                 ?.entity

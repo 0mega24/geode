@@ -4,9 +4,14 @@ import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.configDir
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.resources.sounds.SoundInstance
+import net.minecraft.client.sounds.SoundEventListener
 import kotlin.io.path.readText
 
 /** Settings that hold a list, and names of colours, in the window of the player and in a small one. */
@@ -16,6 +21,7 @@ class SettingsListTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
+            sounds(context, world)
             fill(context)
             editing(context)
             fill(context)
@@ -26,7 +32,56 @@ class SettingsListTest : FabricClientGameTest {
             }
             context.setScreen { null }
             Fits.checkScreens()
+            particles(context, world)
         }
+    }
+
+    /** You see one that you do not know by name, and a click on its line hides it. */
+    private fun particles(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        context.window(1920, 1056, 3)
+        context.command("particles others campfire_cosy_smoke")
+        for (name in listOf("campfire_cosy_smoke", "happy_villager")) {
+            world.server.runCommand("execute at @p run particle minecraft:$name ~ ~1 ~3 1 1 1 0 20 force")
+            context.settle()
+        }
+        context.command("last-particles")
+        val wanted = listOf("happy_villager [hide]", "campfire_cosy_smoke [show]")
+        waitFor(context, { "not the last particles: ${(0..5).map(ChatBox::line)}" }) {
+            (0..5).mapNotNull(ChatBox::line).containsAll(wanted)
+        }
+        context.takeScreenshot("last-particles")
+        context.command("last-particles happy_villager")
+        context.command("last-particles campfire_cosy_smoke")
+        val hidden = context.command("particles others")
+        check("happy_villager" in hidden && "campfire" !in hidden) { hidden }
+        context.command("particles others reset")
+    }
+
+    /** One that you mute is still told to others, and the list of the last ones says what made it. */
+    private fun sounds(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        val name = "block.note_block.pling"
+        val heard = ArrayList<SoundInstance>()
+        val ear = SoundEventListener { sound, _, _ -> if (sound.identifier.path == name) heard += sound }
+        context.on { it.soundManager.addListener(ear) }
+        context.command("sounds on")
+
+        fun volume(percent: Int): Float {
+            context.command("volume $name $percent")
+            context.on { heard.clear() }
+            world.server.runCommand("execute at @p run setblock ~ ~-1 ~ minecraft:note_block")
+            world.server.runCommand("execute at @p run playsound minecraft:$name master @p ~ ~-1 ~")
+            waitFor(context, { "at $percent % nobody hears of it" }) { heard.isNotEmpty() }
+            return context.on { WorldRenderTweaks.loudness(heard.first()) }
+        }
+        val volumes = listOf(0, 30, 200, 100).map(::volume)
+        check(volumes == listOf(0f, .3f, 2f, 1f)) { "it plays at $volumes" }
+        check(name !in context.command("sounds muted")) { "100 % still has a row" }
+        context.command("last-sounds")
+        waitFor(context, { "no list of sounds" }) {
+            (0..12).any { ChatBox.line(it).orEmpty().startsWith("$name Note Block [mute]") }
+        }
+        context.takeScreenshot("last-sounds")
+        context.on { it.soundManager.removeListener(ear) }
     }
 
     private fun fill(context: ClientGameTestContext) = context.runOnClient<RuntimeException> {

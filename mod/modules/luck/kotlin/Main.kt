@@ -38,10 +38,10 @@ class Main : Module() {
 
 /**
  * Magic Find works on the chance itself, and what goes past 100% gives more than one. An RNG Meter at [meter], from 0
- * to 1, makes it up to three times as likely.
+ * to 1, makes it up to three times as likely, and a full one makes it sure (Athen, SlayerDropsData).
  */
 class Chance(base: Double, magicFind: Int = 0, meter: Double = 0.0) {
-    val each = base * (1 + magicFind / 100.0) * (1 + 2 * meter.coerceAtMost(1.0))
+    val each = if (meter >= 1) 1.0 else base * (1 + magicFind / 100.0) * (1 + 2 * meter)
 
     /** That you have at least one after [tries]. */
     fun after(tries: Int) = 1 - (1 - each.coerceAtMost(1.0)).pow(tries)

@@ -28,7 +28,7 @@ class Design(val stats: String, val rarity: String, val scroll: String, val size
             "geode" to Design("icons", "border", SOFT_BAR, name = 85, size = 70, enchants = AUTO, text = 50),
             "table" to Design("columns", "border", "bar", name = 70, size = 70, enchants = 50, text = 50),
             "icons" to Design("icons", "gradient", "fade", name = 85, size = 70, enchants = 70, text = 50),
-            "large" to Design("large", "bar", "pages", name = 85, size = 50, enchants = 50, text = 50),
+            "large" to Design("large", "border", "pages", name = 85, size = 50, enchants = 50, text = 50),
         )
     }
 }
@@ -236,7 +236,7 @@ class Options {
         const val LIST = "list"
         private const val AUTO = "auto"
         val STATS = listOf("columns", "icons", "large", LIST)
-        val RARITY = listOf("border", "gradient", "bar", "off")
+        val RARITY = listOf("border", "gradient", "off")
         val LINE = listOf("dots", "tapered", "bar", "off")
         val SCROLL = listOf(Design.SOFT_BAR, "bar", "fade", "pages", "off")
 

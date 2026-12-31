@@ -4,6 +4,7 @@ import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.SackMoves
+import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.ShardsOnce
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
@@ -50,6 +51,29 @@ class GainsReadTest {
             InventoryChanges.sacks(message),
         )
         assertEquals("§6[Sacks] §a+1,531§e items§c-1,500", message.coded)
+    }
+
+    /** The times are in ms, and the line sums up what came since 1000. */
+    @TestFactory
+    fun `a line adds only what a menu did not show yet`() = table(
+        null gives 50L,
+        Sacks.Look(900, 20) gives 50L,
+        Sacks.Look(1500, 20) gives 30L,
+        // You took more out than came in.
+        Sacks.Look(1500, -10) gives 60L,
+        Sacks.Look(1500, null) gives 0L,
+    ) { look: Sacks.Look? -> Sacks.rest(50, look, 1000) }
+
+    @Test
+    fun `a long list of the sacks does not name all`() {
+        val short = hover(Triple("+9", "Mithril", "Mining Sack"))
+        val long = hover(Triple("+9", "Mithril", "Mining Sack")).append(part("  and 12 other items", 0x55FF55))
+        assertEquals(
+            listOf(false, true),
+            listOf(short, long).map {
+                InventoryChanges.isCut(part("[Sacks] ", 0xFFAA00).append(part("+9", 0x55FF55).shows(it)))
+            },
+        )
     }
 
     /** Recorded on 28 December 2026: the compactors of the sacks pressed most of 30 seconds of mining. */

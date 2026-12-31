@@ -14,18 +14,25 @@ class Detector {
     var spots = emptyList<BlockPos>()
         private set
 
+    /** How often no place was left. Once can be a mistake, twice is a place that nobody has written down. */
+    var misses = 0
+        private set
+
     fun measure(from: Vec3, metres: Double, middle: BlockPos) {
         val before = spots.ifEmpty { PLACES.map(middle::offset) }
         // The distance is that to the block above the chest. None left means a mistake: the next look starts again.
         spots = before.filter { abs(from.distanceTo(Vec3.atLowerCornerOf(it.above())) - metres) < SLACK }
+        if (spots.isEmpty()) misses++
     }
 
     fun clear() {
         spots = emptyList()
+        misses = 0
     }
 
     companion object {
-        private const val SLACK = 0.25
+        /** The game writes one decimal. */
+        private const val SLACK = 0.06
 
         /** From a keeper to the middle of the mine. */
         val KEEPERS = mapOf(

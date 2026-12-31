@@ -30,6 +30,13 @@ class ValuesTest {
     }
 
     @Test
+    fun `one reads a value as a pattern and another one as a list`() {
+        val all by HypixelValues.patterns("chat.fire_sale")
+        val one by HypixelValues.pattern("chat.fire_sale")
+        assertEquals(listOf(one.pattern), all.map { it.pattern })
+    }
+
+    @Test
     fun `a file changes a pattern at once, and one that does not fit is left out`() {
         val cake by HypixelValues.pattern("timers.cake")
         val rank by HypixelValues.pattern("chat.rank")

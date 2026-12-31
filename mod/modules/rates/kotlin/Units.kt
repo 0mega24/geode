@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.rates
 
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Tally
@@ -39,8 +40,7 @@ class Units(private val catalog: Catalog?) {
         val total = count * raw.count
         val pressed = if (unit == "enchanted") catalog.pressed(raw.id) else null
         val wanted = pressed?.id ?: raw.id
-        if (wanted == id) return name to count
-        return (catalog.items[wanted]?.name ?: return name to count) to total / (pressed?.count ?: 1)
+        return (catalog.items[wanted]?.name?.withoutSign ?: return name to count) to total / (pressed?.count ?: 1)
     }
 }
 

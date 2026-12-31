@@ -95,7 +95,7 @@ tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltip
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
 ## Compact chat
-chat.stack=Stack repeated messages | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
+chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
 ## Message filters
 chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages | chat.lobby=Lobby join messages + chat.ads=Ads | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
 ## Links and image previews
@@ -141,13 +141,13 @@ flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flow
 ## Powder tracker
 powder | powder.powder=Powder gained | powder.chests=Chests opened | powder.loot=Max loot items | powder.without=Hidden loot | powder.view=Totals or per hour | powder.keeps=Show while not mining | powder.looks=Appearance + powder.hidden=Hide on islands | powder.least=Minimum size | powder.column=Screen side | powder.way=When space is limited | powder.menus=Show in menus
 ## Powder
-chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn timer | chests.lead=Path to next expiring chest
+chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn timer | chests.lock=Highlight chest lock spot | chests.lead=Path to next expiring chest
 ## Ores and treasure
-highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in mithril | highlights.treasures=Highlight Frozen Treasure | highlights.corpses=Highlight Mineshaft corpses
+highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in mithril | highlights.treasures=Highlight Frozen Treasure | highlights.corpses=Highlight Mineshaft corpses | highlights.corpseMarks=Keep marks on seen corpses
 ## Crystal Hollows
-nucleus | nucleus.detector=Metal Detector solver | nucleus.compass=Wishing Compass solver | highlights.automatons=Highlight Automatons | alerts.worm=Worm and Scatha alert | alerts.wormAgain=Worm cooldown alert
+nucleus | nucleus.map=Crystal Hollows map | nucleus.places=Signs at found places | nucleus.detector=Metal Detector solver | nucleus.compass=Wishing Compass solver | nucleus.tips=Wishing Compass tips | highlights.automatons=Highlight Automatons | alerts.worm=Worm and Scatha alert | alerts.wormAgain=Worm cooldown alert | nucleus.mapLooks=Appearance: map + nucleus.mapHidden=Hide on islands: map | nucleus.mapLeast=Minimum size: map | nucleus.mapColumn=Screen side: map | nucleus.mapMenus=Show in menus: map
 ## Glacite and mineshafts
-glacite | glacite.ice=Frost overlay | glacite.from=Frost overlay starts at | glacite.cold=Cold alert | glacite.limit=Cold alert starts at + glacite.most=Max frost opacity
+glacite | glacite.corpses=Corpses opened | glacite.time=Cave-in timer and time inside | glacite.frozen=Time until frozen | glacite.pity=Mineshaft pity | glacite.entry=Mineshaft type alert | glacite.caveSoon=Cave-in alert | glacite.cold=Cold alert | glacite.limit=Cold alert starts at | glacite.ice=Frost overlay | glacite.looks=Appearance + glacite.from=Frost overlay starts at | glacite.most=Max frost opacity | glacite.hidden=Hide on islands | glacite.least=Minimum size | glacite.column=Screen side | glacite.way=When space is limited | glacite.menus=Show in menus
 ## Dwarven Mines and mining events
 alerts.event=Mining event start alert | timers.mining=Mining event end alert | timers.seconds=Warn before event ends | alerts.raffle=Raffle closing alert | alerts.goblin=Golden Goblin alert | alerts.mineshaft=Glacite Mineshaft alert
 ## Forge
@@ -180,7 +180,7 @@ alerts | alerts.sound=Alert sound | alerts.seconds=Alert duration | alerts.title
 ## Minions
 timers.minions=Minion check alert | timers.upgrade=Minion upgrade alert | timers.hours=Minion check interval | timers.fill=Minion counts as full at | timers.full=Full minion alert
 ## Reminders
-timers | timers.cakes=Century Cake alert | timers.buffs=God Potion and Booster Cookie alert | timers.daily=Daily quest alert | alerts.stash=Full inventory alert | alerts.expresso=Don Expresso alert
+timers | timers.cakes=Century Cake alert | timers.buffs=God Potion and Booster Cookie alert | timers.effects=Other potion effects alert | timers.daily=Daily quest alert | timers.next=Max upcoming timers (0 = none) | alerts.stash=Full inventory alert | alerts.expresso=Don Expresso alert | timers.looks=Appearance + timers.hidden=Hide on islands | timers.least=Minimum size | timers.column=Screen side | timers.way=When space is limited
 > Arrows
 ## Calendar events
 events.season=Current calendar event | events.soon=Upcoming events | timers.minutes=Warn before event starts | alerts.firesale=Fire sale alert | timers.darkAuction=Dark Auction alert | timers.jacob=Jacob's Farming Contest alert | timers.zoo=Traveling Zoo alert | timers.cult=Cult of the Fallen Star alert | timers.spooky=Spooky Festival alert | timers.jerry=Season of Jerry alert + timers.workshop=Jerry's Workshop alert | timers.newYear=New Year Celebration alert
@@ -205,7 +205,7 @@ waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through w
 ## Fairy and Enigma Souls
 souls | souls.near=Soul highlight range | souls.leads=Path to the next soul
 ## Party waypoints
-party | party.from=Accept waypoints from | party.time=Waypoint duration | party.way=Path to party waypoints | party.key=Send coordinates key | party.ping=Ping block key | party.to=Send coordinates to
+party | party.from=Accept waypoints from | party.blocked=Never accept waypoints from | party.time=Waypoint duration | party.way=Path to party waypoints | party.key=Send coordinates key | party.ping=Ping block key | party.to=Send coordinates to
 # Keybinds | keys | Shortcuts, aliases, wheel
 ## All keybinds
 @keys

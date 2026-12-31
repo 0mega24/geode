@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Tells the workflow whether one of these paths differs from the commit BASE. Without one, as in a run by hand, it does.
+set -euo pipefail
+
+if git diff --quiet "$BASE" HEAD -- "$@"; then echo "changed=false"; else echo "changed=true"; fi | tee -a "$GITHUB_OUTPUT"

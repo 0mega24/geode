@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
-import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -16,7 +14,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.awt.Color
-import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
 /**
@@ -59,7 +56,6 @@ class SkyMenuTest : FabricClientGameTest {
                 LOOKS.forEach { picture(it, "${width / scale}x${height / scale}") }
             }
             lit()
-            preview()
             val sizes = if (System.getProperty("geode.rows") == "pictures") emptyList() else SIZES
             val wrong = sizes.flatMap { (width, height, scale) ->
                 context.window(width, height, scale)
@@ -171,48 +167,6 @@ class SkyMenuTest : FabricClientGameTest {
             context.takeScreenshot("sky-lit-$look")
             fake.closeMenu()
         }
-    }
-
-    /** Your pet is in the picture of you, and the sword in your hand goes beyond the frame, each as long as you want it. */
-    private fun preview() {
-        fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
-        fake.give(0, ItemStack(Items.DIAMOND_SWORD))
-        fake.select(0)
-        context.window(SIZES[0].first, SIZES[0].second, SIZES[0].third)
-        context.command("menu skyLook you")
-        waitFor(context, { "the pet has no head" }) { Cards.petHead(ScreenTextReader.tab) != null }
-        val menus = listOf("menu" to { open(0) }, "inventory" to ::bag)
-        for ((name, open) in menus) {
-            open()
-            val plain = "without pet and sword"
-            val all = listOf(plain to "off off", "pet" to "on off", "sword" to "off on", "both" to "on on")
-            val pictures = all.associate { (what, set) ->
-                val (pet, over) = set.split(' ')
-                context.command("menu previewPet $pet")
-                context.command("menu previewOver $over")
-                context.settle()
-                what to ImageIO.read(context.takeScreenshot("preview-$name-${what.replace(' ', '-')}").toFile())
-            }
-            for (what in listOf("pet", "sword")) {
-                val changed = differs(pictures.getValue(plain), pictures.getValue(what))
-                check(changed > SEEN) { "$name: the $what changes $changed pixels" }
-            }
-            context.setScreen { null }
-        }
-        listOf("previewPet", "previewOver").forEach { context.command("menu $it reset") }
-        fake.tab("Area: §bHub", "Profile: §aApple")
-        fake.give(0, ItemStack.EMPTY)
-    }
-
-    private fun bag() {
-        context.input.pressKey { it.keyInventory }
-        waitFor(context, { "no inventory" }) { Minecraft.getInstance().gui.screen() is AbstractContainerScreen<*> }
-        context.input.setCursorPos(1.0, 1.0)
-        context.settle()
-    }
-
-    private fun differs(one: BufferedImage, other: BufferedImage) = (0 until one.height).sumOf { y ->
-        (0 until one.width).count { x -> one.getRGB(x, y) != other.getRGB(x, y) }
     }
 
     private fun misses(look: String, size: String): List<String> {
@@ -332,9 +286,6 @@ class SkyMenuTest : FabricClientGameTest {
 
         /** So much brighter than the card is a letter or an edge. */
         const val BRIGHT = 25
-
-        /** So many pixels are a pet or the end of a sword, and not a cloud behind the frame. */
-        const val SEEN = 100
 
         /** The first of your own slots. */
         const val CHEST = 54

@@ -106,7 +106,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         context.command("tooltips on")
         context.setScreen(::SettingsScreen)
         context.input.typeChars("pet level in tooltips")
-        texts("settings apart").let { check(OWN in it) { "no row for the tooltips: $it" } }
+        texts("settings apart").let { check(OWN in it && NAMES[1] in it) { "no row for the tooltips: $it" } }
         context.setScreen { null }
         fake.menu("(1/1) Pets", pets())
         context.hover(BAL)

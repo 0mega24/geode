@@ -54,7 +54,7 @@ class Main : Module() {
             all.forEach { follow(it) { last = null } }
         }
         if (PetInfo.hasOwn(settings)) {
-            val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.way(settings) }
+            val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.tooltipWay(settings) }
             setting("petLevel", "Level of a pet in tooltips past its highest", "", kind)
         }
         MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) }, { options.hasPlace })

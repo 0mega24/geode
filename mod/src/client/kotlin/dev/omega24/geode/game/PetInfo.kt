@@ -61,11 +61,9 @@ class PetInfo(private val data: CompoundTag) {
         /** Whether the player wants another way in tooltips than in menus. */
         fun hasOwn(settings: Settings) = settings.chosen(TOOLTIPS, LEVEL) != null
 
-        /** The way in menus and tooltips, also while the menus are off. */
-        fun way(settings: Settings) = settings.chosen(EVERYWHERE, LEVEL) ?: TRUE
-
-        /** The way in tooltips. */
-        fun tooltipWay(settings: Settings) = settings.chosen(TOOLTIPS, LEVEL) ?: way(settings)
+        /** The way in tooltips: that of the menus, also while those are off, if they have none of their own. */
+        fun tooltipWay(settings: Settings) =
+            settings.chosen(TOOLTIPS, LEVEL) ?: settings.chosen(EVERYWHERE, LEVEL) ?: TRUE
 
         /** The level that the game has [written], with the [real] one beside it or in its place as [how] says. */
         fun level(written: String, real: Int?, how: String): String {

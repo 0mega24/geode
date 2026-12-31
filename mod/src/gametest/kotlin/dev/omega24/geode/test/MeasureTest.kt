@@ -167,11 +167,11 @@ class MeasureTest : FabricClientGameTest {
         val WINDOWS = listOf(640 to 351, 480 to 264, 320 to 240).flatMap { (width, height) ->
             listOf(3, 6).map { Triple(width * it, height * it, it) }
         }
-        val menus = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
+        const val MENUS = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
         val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
             listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
         val full = listOf("Cow Minion XI", "Your Skills")
-        val replayed = "$menus,Cow Minion X".split(",") + looks + full
+        val replayed = "$MENUS,Cow Minion X".split(",") + looks + full
         val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
     }
 }

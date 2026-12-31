@@ -24,6 +24,7 @@ object Ability {
 
     private val ON_TOOL by HypixelValues.pattern("abilities.on_tool")
     private val WAIT by HypixelValues.pattern("abilities.cooldown")
+    private val COST by HypixelValues.pattern("abilities.mana_cost")
     private val MANA by HypixelValues.pattern("abilities.mana")
     private val USED by HypixelValues.pattern("abilities.used")
     private val READY by HypixelValues.pattern("abilities.ready")
@@ -48,6 +49,14 @@ object Ability {
         ?.groupValues
         ?.get(1)
         .orEmpty()
+
+    /** The mana that a right click with a tool of this [lore] takes; null when it takes none. */
+    fun cost(lore: List<String>) = lore
+        .dropWhile { !ON_TOOL.containsMatchIn(it) }
+        .drop(1)
+        .takeWhile { !it.startsWith("Ability: ") }
+        .firstNotNullOfOrNull { COST.find(it) }
+        ?.let { number(it.groupValues[1]).toInt() }
 
     internal fun start(scope: Scope) =
         with(scope) {
@@ -89,7 +98,7 @@ object Ability {
         .drop(1)
         .takeWhile { !it.startsWith("Ability: ") }
         .firstNotNullOfOrNull { WAIT.find(it) }
-        ?.let { it.groupValues[1].replace(",", "").toDouble() * 1000 }
+        ?.let { number(it.groupValues[1]) * 1000 }
         ?.toLong()
 
     fun tab(line: String, now: Long) {
@@ -107,6 +116,8 @@ object Ability {
     private fun begin(ability: String, length: Long, now: Long) {
         waits[ability] = Wait(now + length, length)
     }
+
+    private fun number(text: String) = text.replace(",", "").toDouble()
 
     private val CODE = Regex("§.")
 }

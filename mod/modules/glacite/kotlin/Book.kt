@@ -1,11 +1,12 @@
 package dev.omega24.geode.module.glacite
 
 import com.google.gson.JsonObject
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.hud.Thing
-import java.util.Locale
 
 /**
  * Your mineshafts and corpses on this profile: how many of each kind and what they gave. After MineshaftDetection,
@@ -20,7 +21,7 @@ class Book {
 
     /** Tells how many you entered since the last one of this kind. */
     fun enter(shaft: String, now: Long): String {
-        val name = shaft.drop(2)
+        val name = shaft.plain
         val all = (file.json["entered"]?.asInt ?: 0) + 1
         val last = part("shafts")[name]?.asJsonObject
         file.change {
@@ -70,7 +71,7 @@ class Book {
     private fun line(title: String, all: List<Pair<String, Long>>) = all
         .takeIf { it.isNotEmpty() }
         ?.sortedByDescending { it.second }
-        ?.joinToString("§8, ", "§e$title: ") { (name, count) -> "§f$name §7%,d".format(Locale.ROOT, count) }
+        ?.joinToString("§8, ", "§e$title: ") { (name, count) -> "§f$name §7${grouped(count)}" }
 
     private fun numbers(part: String) = part(part).entrySet().map { it.key to it.value.asLong }
 

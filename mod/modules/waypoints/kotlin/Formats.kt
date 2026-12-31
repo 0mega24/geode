@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.plain
 import net.minecraft.core.BlockPos
 import java.io.ByteArrayOutputStream
 import java.util.Base64
@@ -18,7 +19,12 @@ import kotlin.math.floor
 object Formats {
     private const val SKYBLOCKER = "[Skyblocker-Waypoint-Data-V1]"
     private const val ORDERED = "[Skyblocker::OrderedWaypoints::v1]"
-    private const val SKYTILS = "<Skytils-Waypoint-Data>(V1):"
+    private const val ANY_SKYTILS = "<Skytils-Waypoint-Data>(V"
+    private const val SKYTILS = "${ANY_SKYTILS}1):"
+
+    /** A copy from a chat has colours, line breaks, a fence or a sentence around it. */
+    private val JSON = Regex("""[\[{]\s*[\[{"].*[]}]""", RegexOption.DOT_MATCHES_ALL)
+    private val PACKED = Regex("""[A-Za-z0-9+/=\s]+""")
 
     /** The text comes from anyone, so it may not unpack to more than this. */
     private const val MOST_BYTES = 4_000_000
@@ -52,33 +58,36 @@ object Formats {
 
     /** Throws when the text is none of them. [here] is the island for groups that name none. */
     fun read(text: String, here: String): List<Group> {
-        val trimmed = text.trim()
+        val plain = text.plain
+
+        fun behind(head: String) = unpack(PACKED.matchAt(plain, plain.indexOf(head) + head.length)?.value.orEmpty())
         val groups = when {
-            trimmed.startsWith(SKYBLOCKER) -> {
-                unpack(trimmed.removePrefix(SKYBLOCKER)).asJsonArray.map { skyblocker(it.asJsonObject, here) }
+            SKYBLOCKER in plain -> {
+                behind(SKYBLOCKER).asJsonArray.map { skyblocker(it.asJsonObject, here) }
             }
 
-            trimmed.startsWith(ORDERED) -> {
-                unpack(trimmed.removePrefix(ORDERED)).asJsonObject.entrySet().map { (_, group) ->
+            ORDERED in plain -> {
+                behind(ORDERED).asJsonObject.entrySet().map { (_, group) ->
                     skyblocker(group.asJsonObject, here).copy(ordered = true)
                 }
             }
 
-            trimmed.startsWith(SKYTILS) -> {
-                skytils(unpack(trimmed.removePrefix(SKYTILS)), here)
-            }
-
-            trimmed.startsWith("[") || trimmed.startsWith("{") -> {
-                skytils(JsonParser.parseString(trimmed), here)
+            SKYTILS in plain -> {
+                skytils(behind(SKYTILS), here)
             }
 
             else -> {
-                skytils(unpack(trimmed), here)
+                skytils(
+                    JSON.find(plain)?.let { JsonParser.parseString(it.value) } ?: unpack(plain.trim(' ', '\n', '`')),
+                    here,
+                )
             }
         }
         require(groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
         return groups
     }
+
+    fun isNewSkytils(text: String) = ANY_SKYTILS in text && SKYTILS !in text
 
     fun write(groups: List<Group>): String {
         val out = ByteArrayOutputStream()
@@ -88,7 +97,7 @@ object Formats {
     }
 
     private fun unpack(text: String): JsonElement {
-        val bytes = Base64.getDecoder().decode(text.trim())
+        val bytes = Base64.getDecoder().decode(text.filterNot(Char::isWhitespace))
         val isPacked = bytes.size > 2 && bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()
         val plain = if (isPacked) GZIPInputStream(bytes.inputStream()).use { it.readNBytes(MOST_BYTES + 1) } else bytes
         require(plain.size <= MOST_BYTES) { "too large" }
@@ -108,7 +117,7 @@ object Formats {
 
     private fun skyblocker(group: Group) = JsonObject().apply {
         addProperty("name", group.name)
-        addProperty("island", IDS[group.island] ?: "unknown")
+        addProperty("island", IDS[group.island] ?: group.island)
         addProperty("ordered", group.ordered)
         add(
             "waypoints",
@@ -157,7 +166,9 @@ object Formats {
         return Group(clean(name).ifEmpty { "Imported" }, island, color ?: Group.AQUA, ordered, true, own)
     }
 
-    private fun island(group: JsonObject, here: String) = group["island"]?.asString?.let(ISLANDS::get) ?: here
+    /** One that we do not know keeps its id, or its places would be on the wrong island. */
+    private fun island(group: JsonObject, here: String) =
+        group["island"]?.asString?.takeIf { it != "unknown" }?.let { ISLANDS[it] ?: clean(it) } ?: here
 
     /** A number, a text, or a text of the game. */
     private fun name(name: JsonElement?, index: Int) = when {

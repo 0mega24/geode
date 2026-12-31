@@ -5,6 +5,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.SlotUse
+import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
@@ -33,7 +34,7 @@ import net.minecraft.world.item.ItemStack
 class StorageMenu(
     private val view: View,
     menu: ChestMenu,
-    private val inventory: Inventory,
+    inventory: Inventory,
     title: Component,
     /** Null for the menu that lists all pages. */
     private val live: Pair<Shelf.StorageKind, Int>?,
@@ -43,7 +44,8 @@ class StorageMenu(
     OwnSlots,
     HasBoard,
     CoversHud {
-    override val board = Board(view, clicks, this, live, ::usual) { menu.carried }
+    override val board = Board(view, clicks, this, live, hasMenu = true) { menu.carried }
+    override val spare get() = Board.SPARE
     private val places = Menus.places(menu, inventory)
     private val pageSize = menu.container.containerSize
 
@@ -94,13 +96,6 @@ class StorageMenu(
             else -> board.slot(index - StorageContents.ROW)
         }
         move(index, place ?: AWAY)
-    }
-
-    private fun usual() {
-        view.plain = menu.containerId
-        // It reads the places when it is made, which is before this one is removed.
-        putBack()
-        minecraft.gui.setScreen(ContainerScreen(menu, inventory, title))
     }
 
     override fun isHovering(left: Int, top: Int, width: Int, height: Int, x: Double, y: Double) =
@@ -174,8 +169,11 @@ private fun quiet() = Scope("storage").apply {
 class StorageScreen(private val view: View) :
     CanvasScreen("Storage"),
     HasBoard,
-    CoversHud {
-    override val board = Board(view, clicks, this, null, null) { ItemStack.EMPTY }
+    CoversHud,
+    StandsFor {
+    override val board = Board(view, clicks, this, null, hasMenu = false) { ItemStack.EMPTY }
+    override val command = "/storage"
+    override val spare get() = Board.SPARE
     private var quiet: Scope? = null
 
     override fun added() {

@@ -6,6 +6,7 @@ import dev.omega24.geode.module.waypoints.Group
 import dev.omega24.geode.module.waypoints.Groups
 import dev.omega24.geode.module.waypoints.Point
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.TestFactory
 import java.util.Base64
 import kotlin.test.Test
@@ -49,6 +50,23 @@ class WaypointsTest {
             ) to "The Park",
             "The Park ordered: 1 at 46, 169, 44",
         ),
+        Case("in a fence, with colours", "§7```json\n$PLAIN\n```" to "Hub", ONE),
+        Case("with a sentence around it", "[MVP+] try this: $PLAIN have fun" to "Hub", ONE),
+        Case(
+            "in lines",
+            "Mine:\n<Skytils-Waypoint-Data>(V1):\n" + pack(SKYTILS).chunked(40).joinToString("\n") + "\n```" to "Hub",
+            CAT,
+        ),
+        Case(
+            "an island that we do not know",
+            SKYTILS.replace("mining_3", "kuudra") to "Hub",
+            CAT.replace("Dwarven Mines", "kuudra"),
+        ),
+        Case(
+            "an island without a name",
+            SKYTILS.replace("mining_3", "unknown") to "Hub",
+            CAT.replace("Dwarven Mines", "Hub"),
+        ),
     ) { (text, island) -> Formats.read(text, island).single().show() }
 
     private fun Group.show(): String {
@@ -56,6 +74,19 @@ class WaypointsTest {
         return "$island${if (ordered) " ordered" else ""}$hue: " + points.joinToString("; ") { point ->
             "${point.name} at ${point.at.toShortString()}" + (point.color?.let { " #%06X".format(it) } ?: "")
         }
+    }
+
+    /** Places ten blocks apart, and where you are on that line. */
+    @TestFactory
+    fun `a route goes on, also when you jumped over a place`() = table(
+        Case("nobody is there", 0 to 5.0, 0),
+        Case("at the place", 0 to 0.0, 1),
+        Case("already at the next", 0 to 10.0, 2),
+        Case("two further is no jump", 0 to 20.0, 0),
+        Case("from the last to the first", 3 to 0.0, 1),
+    ) { (now, x) ->
+        val points = List(4) { Point("$it", BlockPos(10 * it, 0, 0)) }
+        Group("a", "Hub", points = points).turn(now, Vec3(x + 0.5, 0.5, 0.5), 3.0)
     }
 
     @TestFactory
@@ -106,6 +137,8 @@ class WaypointsTest {
     private companion object {
         const val SKYTILS = """{"categories":[{"name":"cat","island":"mining_3","waypoints":[
             {"name":"§aone","x":0.5,"y":1,"z":-0.5,"enabled":true,"color":-872382209},{"name":2,"x":1,"y":2,"z":3}]}]}"""
+        const val PLAIN = """[{"x":1,"y":2,"z":3,"name":"a"}]"""
+        const val ONE = "Hub: a at 1, 2, 3"
         const val CAT = "Dwarven Mines: one at 0, 1, -1 #0080FF; 2 at 1, 2, 3"
     }
 }

@@ -26,8 +26,14 @@ object ChatBox {
     private val chat get() = game.gui.hud.chat
     private val lines get() = chat as ChatAccessor
 
+    /** Modules that are on start before the game has a chat, and then nothing is in it. */
+    private fun redraw() {
+        if (game.isGameLoadFinished) chat.rescaleChat()
+    }
+
     /** Every message that can still be scrolled to. */
-    val all: List<Component> get() = lines.`geode$all`().map { it.content }
+    val all: List<Component> get() =
+        if (game.isGameLoadFinished) lines.`geode$all`().map { it.content } else emptyList()
 
     val isOpen get() = game.gui.screen() is ChatScreen
 
@@ -49,7 +55,7 @@ object ChatBox {
             if (field == new) return
             field = new
             only = null
-            chat.rescaleChat()
+            redraw()
         }
 
     /** In two boxes the chat is drawn twice, once for each. */
@@ -110,7 +116,7 @@ object ChatBox {
         set(new) {
             if (field == new) return
             field = new
-            chat.rescaleChat()
+            redraw()
         }
 
     // Our short form of a line does not always look like one of a person any more.
@@ -127,7 +133,7 @@ object ChatBox {
         set(new) {
             if (field == new) return
             field = new
-            chat.rescaleChat()
+            redraw()
         }
 
     fun shows(message: GuiMessage) = only.let { it == null || it == source(message) } && !hides(message)

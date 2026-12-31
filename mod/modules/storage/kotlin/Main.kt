@@ -42,7 +42,7 @@ class Main : Module() {
         Menus.skin(this) { menu, inventory, title ->
             val name = title.string
             val page = StorageContents.page(name)
-            if (!inMenus || menu.containerId == view.plain || (page == null && name != "Storage")) return@skin null
+            if (!inMenus || (page == null && name != "Storage")) return@skin null
             StorageMenu(view, menu, inventory, title, page)
         }
         Menus.slotUsed.listen { (Minecraft.getInstance().gui.screen() as? StorageMenu)?.guard(it) }

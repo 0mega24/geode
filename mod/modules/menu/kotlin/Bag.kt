@@ -30,6 +30,7 @@ import dev.omega24.geode.hud.window
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
+import dev.omega24.geode.ui.OriginalButton
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -266,6 +267,7 @@ class Bag(
     private val worn = List(4) { ItemPicture() }
     private val head = if (isLight) 0 else HEAD
     private val top get() = topPos + head
+    override val spare get() = OriginalButton.beside(leftPos, topPos)
     private val hasGrid = style.hasCraft()
     private val purse = ScreenTextReader.purse?.let { "§6$it coins" }.orEmpty()
     private val headline =

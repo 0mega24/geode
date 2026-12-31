@@ -19,6 +19,9 @@ private const val MAIN = 20
 /** A picture with one pixel around it. */
 private const val RAIL = Picture.SIDE + 2
 
+/** What the [Rail] leaves free. */
+internal val SPARE = Drawing {}
+
 /** A button that is a picture. [title] is what the mouse is told. */
 class PageButton(
     val stack: ItemStack,
@@ -76,22 +79,16 @@ fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Bo
 }
 
 /**
- * What gets you away from a page, at its left and outside of the card, so that the card has only content: [back],
- * the pages, and the [buttons] of the chest. A new column begins where [height] ends; the first is next to the card.
+ * What gets you away from a page, at its left and outside of the card, so that the card has only content: the way back,
+ * the pages, and the buttons of the chest. A new column begins where [height] ends; the first is next to the card.
  */
-fun StyledComponents.rail(
-    back: PageButton?,
-    pages: List<PageButton>,
-    buttons: List<PageButton>,
-    height: Int,
-    hasNames: Boolean = false,
-): Box {
+fun StyledComponents.rail(rail: Rail, height: Int, hasNames: Boolean = false): Box {
     val side = RAIL * unit
-    val name = if (hasNames) pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
+    val name = if (hasNames) rail.pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
     val broad = side + name * unit
-    val groups = listOf(listOfNotNull(back), pages, buttons).filter { it.isNotEmpty() }
+    val groups = listOf(listOfNotNull(rail.back), rail.pages, rail.buttons).filter { it.isNotEmpty() }
     val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
-    var y = 0
+    var y = if (rail.hasSpare) side + Space.NEAR * unit else 0
     for (group in groups) {
         for (press in group) {
             if (y + side > height && columns.last().isNotEmpty()) {
@@ -107,9 +104,10 @@ fun StyledComponents.rail(
     val marks = columns.asReversed().flatMapIndexed { i, column ->
         column.flatMap { (press, top) -> press(press, broad, hasNames).moved(i * step, top).marks }
     }
+    val spare = Mark(SPARE, (columns.size - 1) * step, 0, side, side).takeIf { rail.hasSpare }
     val wide = columns.size * step - Space.NEAR * unit
     val high = columns.maxOf { it.lastOrNull()?.second ?: 0 } + side
-    return Box(wide) { FinishedLayout(marks, wide, high) }
+    return Box(wide) { FinishedLayout(marks + listOfNotNull(spare), wide, high) }
 }
 
 private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolean): FinishedLayout {

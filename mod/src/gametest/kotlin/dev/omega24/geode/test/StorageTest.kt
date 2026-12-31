@@ -236,7 +236,7 @@ class StorageTest : FabricClientGameTest {
     private fun usual(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fake.menu("Ender Chest (3/9)", page(3))
         context.waitTicks(3)
-        context.press(USUAL)
+        context.pressOriginal()
         context.waitTicks(3)
         context.shot("storage-usual")
         val placed = context.on { game ->
@@ -264,7 +264,7 @@ class StorageTest : FabricClientGameTest {
 
         // With an item on the mouse nothing of the board does anything, and it says so.
         sent.clear()
-        for (words in listOf(USUAL, ENDER_1, "+")) {
+        for (words in listOf(ENDER_1, "+")) {
             repeat(2) { context.press(words) }
             check(ItemStack.matches(context.carried(), first)) { "the item is lost after a click on $words" }
             check(context.isBoard()) { "the board is gone after a click on $words" }
@@ -467,7 +467,7 @@ class StorageTest : FabricClientGameTest {
         context.shot("storage-narrow")
         val words = context.words().map { it.first }
         check(context.heads().size == PAGES) { "not all pages are in sight: $words" }
-        check("Mining" in words && USUAL in words) { "a button is missing: $words" }
+        check("Mining" in words) { "a button is missing: $words" }
         context.runOnClient<RuntimeException> { Commands.run("storage all off") }
         context.setScreen { null }
         fake.menu("Ender Chest (2/9)", page(2))
@@ -656,7 +656,6 @@ class StorageTest : FabricClientGameTest {
         const val BACKPACKS = 18
         const val SHIFT = 1
         const val PAGES = 9 + BACKPACKS
-        const val USUAL = "Usual view"
         const val ENDERS = "Ender chest|Ender"
         const val PACKS = "Backpacks|Packs"
 

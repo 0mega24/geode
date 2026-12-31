@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
+import net.minecraft.core.registries.BuiltInRegistries
 
 class Main : Module() {
     override val page = SettingsPage.LOOK
@@ -25,7 +26,7 @@ class Main : Module() {
                 .filter { it.isNotEmpty() }
                 .toSet()
         }
-        val list by setting("others", "More to hide", "", ListSetting("Add a particle"), ::read)
+        val list by setting("others", "More to hide", "", ListSetting("Add a particle", known = NAMES), ::read)
         read(list)
         look(WorldRenderTweaks::hidesParticle) { name: String ->
             (explosions && name in EXPLOSIONS) || (hits && name in HITS) || (spells && name in SPELLS) || name in others
@@ -33,6 +34,10 @@ class Main : Module() {
     }
 
     private companion object {
+        val NAMES = BuiltInRegistries.PARTICLE_TYPE
+            .keySet()
+            .map { it.path }
+            .sorted()
         val EXPLOSIONS = setOf("explosion", "explosion_emitter", "poof")
         val HITS = setOf("crit", "enchanted_hit", "damage_indicator", "sweep_attack")
         val SPELLS = setOf("effect", "instant_effect", "entity_effect", "witch")

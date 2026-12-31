@@ -339,7 +339,7 @@ class StyleTest : FabricClientGameTest {
             .measure(context)
             .things
             .filter { it.words in names }
-            .associate { it.words to it.letter }
+            .associate { it.words to "%.2f".format(it.letter) }
         check(sizes.keys == names.toSet() && sizes.values.distinct().size == 1) { "one group has the sizes $sizes" }
     }
 

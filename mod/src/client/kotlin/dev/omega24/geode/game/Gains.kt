@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
@@ -10,8 +11,11 @@ import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket
 
-/** Items that came or went. [name] has `§` colours; [count] is negative for a loss. */
-data class Gain(val name: String, val count: Int, val source: Source) {
+/**
+ * Items that came or went. [name] has `§` colours; [count] is negative for a loss. One that [isTurned] is not lost:
+ * a compactor made another gain of it.
+ */
+data class Gain(val name: String, val count: Int, val source: Source, val isTurned: Boolean = false) {
     enum class Source { INVENTORY, SACKS }
 
     val plainName get() = name.replace(CODE, "")
@@ -45,7 +49,7 @@ object Gains {
             Incoming.tick.listen(::update)
             Chats.heard.listen { message ->
                 if (SWAP.containsMatchIn(message.plain)) pause(MENU_TICKS)
-                sacks(message.text).forEach(changed::send)
+                tell(sacks(message.text))
             }
         }
 
@@ -69,8 +73,30 @@ object Gains {
             // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
             if (slot != 8 && !stack.isEmpty) now.merge(stack.hoverName.coded, stack.count, Int::plus)
         }
-        before?.let { compare(it, now).forEach(changed::send) }
+        before?.let { tell(compare(it, now)) }
         before = now
+    }
+
+    private fun tell(gains: List<Gain>) =
+        turned(gains) { SkyItems.catalog?.compacted(it).orEmpty() }.forEach(changed::send)
+
+    /** Marks what went into another gain, over several steps too. [makes] says by name what is made of one thing. */
+    fun turned(gains: List<Gain>, makes: (String) -> List<String>): List<Gain> {
+        val came = gains.filter { it.count > 0 }.map { it.plainName }.toSet()
+        if (came.isEmpty() || came.size == gains.size) return gains
+        return gains.map { gain ->
+            if (gain.count < 0 && leads(gain.plainName, came, makes)) gain.copy(isTurned = true) else gain
+        }
+    }
+
+    private fun leads(from: String, to: Set<String>, makes: (String) -> List<String>): Boolean {
+        val seen = linkedSetOf(from)
+        var next = listOf(from)
+        while (next.isNotEmpty()) {
+            next = next.flatMap(makes).filter(seen::add)
+            if (next.any(to::contains)) return true
+        }
+        return false
     }
 
     fun compare(before: Map<String, Int>, now: Map<String, Int>) =

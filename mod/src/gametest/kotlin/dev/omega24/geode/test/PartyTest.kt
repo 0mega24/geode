@@ -1,17 +1,23 @@
 package dev.omega24.geode.test
 
+import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Dues
+import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.player.RemotePlayer
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.protocol.game.ClientboundTabListPacket
+import net.minecraft.world.entity.projectile.FishingHook
+import java.util.UUID
 
 /** Coordinates in chat stand in the world, a click on a button sends one command, and old lines show while you hold a key. */
 class PartyTest : FabricClientGameTest {
@@ -72,6 +78,7 @@ class PartyTest : FabricClientGameTest {
             context.waitTicks(3)
             check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click sent $sent" }
             context.setScreen { null }
+            hidden(context, fake)
             pings(context, fake, sent)
             timers(context, fake)
             streams(context, fake)
@@ -224,5 +231,47 @@ class PartyTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { listOf("3", "4", "5").forEach { Dues.remove("full.1,2,$it") } }
     }
 
+    /** At an NPC, right in front of you and with a rod: strangers go, and your people stay when you want that. */
+    private fun hidden(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.runOnClient<RuntimeException> {
+            Commands.run(line).let { check(!it.startsWith("§c")) { it } }
+        }
+
+        fun shown() = context.computeOnClient<List<String>, RuntimeException> { game ->
+            val me = game.player!!
+            PEOPLE.filter { name ->
+                val player = RemotePlayer(game.level!!, GameProfile(UUID.randomUUID(), name))
+                player.setId(-100)
+                player.setPos(me.x + 1, me.y, me.z)
+                val hook = FishingHook(player, game.level!!, 0, 0)
+                hook.setId(-101)
+                check(Look.hides(player) == Look.hides(hook)) { "the bobber of $name is not as its owner" }
+                !Look.hides(player)
+            }
+        }
+        listOf("mobs on", "mobs near 2").forEach(::run)
+        val partners = Component.literal("Co-op partners:\n- [MVP+] ${PEOPLE[1]}")
+        fake.chat("§b[MVP§c+§b] ${PEOPLE[0]} §ejoined the party.")
+        fake.chat(
+            Component
+                .literal("§aYou are playing on profile: §eCoconut§b (Co-op)")
+                .withStyle { it.withHoverEvent(HoverEvent.ShowText(partners)) },
+        )
+        context.waitTicks(5)
+        check(shown().isEmpty()) { "without the switch these stay: ${shown()}" }
+        run("mobs keeps on")
+        check(shown() == PEOPLE.take(2)) { "with the switch these stay: ${shown()}" }
+        // The list is read from the file when the module starts anew.
+        listOf("mobs off", "mobs on").forEach(::run)
+        check(shown() == PEOPLE.take(2)) { "after a new start these stay: ${shown()}" }
+        fake.chat("§eYou left the party.")
+        listOf("mobs keeps reset", "mobs near reset", "mobs off").forEach(::run)
+    }
+
     private var fakeAt = "" to ""
+
+    private companion object {
+        /** In the party, in the co-op, and nobody that you know. */
+        val PEOPLE = listOf("Party_Friend", "Coop_Friend", "Stranger")
+    }
 }

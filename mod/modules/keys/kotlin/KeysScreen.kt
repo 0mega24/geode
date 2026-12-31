@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
@@ -27,9 +28,12 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     /** A key that went down while the row waits for one; the next key goes with it. */
     private var held = ""
     private var waits = false
+
+    /** Why the open row did not take the key that you pressed. */
+    private var refused = ""
     private lateinit var field: EditBox
 
-    /** The keys in the settings of the modules, each with the name of its module. */
+    /** The keys in the settings of the modules that act while you walk too, each with its name. */
     private var ours = emptyList<Pair<String, Setting<*>>>()
 
     private val words get() = binds.words.entries.toList()
@@ -49,6 +53,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private fun open(index: Int) {
         row = NONE
         waits = false
+        refused = ""
         val word = words.getOrNull(index - binds.keys.size)
         field
             .setHint(
@@ -98,9 +103,10 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     private fun Canvas.list(): Int {
         var y = LIST - scroll
-        ours = Modules.all().filter { it.isOn }.flatMap { info ->
+        val all = Modules.all().filter { it.isOn }.flatMap { info ->
             info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { info.module.title to it }
         }
+        ours = Keys.ours()
         field.isVisible = false
         if (binds.keys.isEmpty()) {
             text("No keys yet.", left + 8, y + 4, Theme.quiet)
@@ -108,8 +114,9 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         }
         binds.keys.forEachIndexed { i, bind -> y = key(i, bind, y) }
         y = head("Keys of Geode, set where they belong", y)
-        for ((module, setting) in ours) {
-            caps(listOf(setting.shown), y, false)
+        for ((module, setting) in all) {
+            val isWrong = Keys.refusal(setting.kind, setting.shown) != null
+            caps(listOf(setting.shown), y, false, if (isWrong) Theme.red else Theme.text)
             text(setting.title, left + TEXT, y + 4, Theme.quiet)
             textRight(module, right, y + 4, Theme.dark)
             y += ROW
@@ -131,14 +138,21 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     private fun Canvas.key(index: Int, bind: Bind, top: Int): Int {
         val isOpen = index == row
-        val clash = if (bind.key.isEmpty()) emptyList() else Main.conflicts(bind.key)
-        val height = ROW + if (!isOpen) 0 else 2 * LINE + 2 + if (clash.isEmpty()) 0 else LINE
+        val wrong = if (isOpen && refused.isNotEmpty()) {
+            refused
+        } else {
+            Keys.refusal(bind.key)?.let { "$it, so this does nothing" }.orEmpty()
+        }
+        val clash = if (bind.key.isEmpty() || wrong.isNotEmpty()) emptyList() else Keys.mappings(bind.key)
+        val also = ours.filter { bind.with.isEmpty() && it.second.shown == bind.key }.map { it.first }
+        val lines = listOf(wrong.isNotEmpty(), clash.isNotEmpty(), also.isNotEmpty()).count { it }
+        val height = ROW + if (!isOpen) 0 else 2 * LINE + 2 + lines * LINE
         if (isOpen) fill(left + 4, top, WIDTH - 8, height - 1, Theme.selected)
         spot(left + 4, top, WIDTH - 8, ROW - 1) { if (isOpen) close() else open(index) }
         val isTwice =
             binds.keys.any { it !== bind && it.key == bind.key && it.with == bind.with && it.place == bind.place } ||
-                (bind.with.isEmpty() && ours.any { it.second.shown == bind.key })
-        val color = if (clash.isNotEmpty()) {
+                also.isNotEmpty()
+        val color = if (clash.isNotEmpty() || wrong.isNotEmpty()) {
             Theme.red
         } else if (isTwice) {
             Theme.title
@@ -159,7 +173,11 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
             top + 4,
             if (bind.line.isEmpty()) Theme.dark else Theme.aqua,
         )
-        textRight(bind.place.title, right, top + 4, Theme.quiet)
+        if (wrong.isEmpty()) {
+            textRight(bind.place.title, right, top + 4, Theme.quiet)
+        } else {
+            textRight("does nothing", right, top + 4, Theme.red)
+        }
         if (!isOpen) return top + height
         field(top + ROW)
         var y = top + ROW + LINE
@@ -172,9 +190,18 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         x = choice("sends it", x, y, !bind.isWritten) { change(bind.copy(isWritten = false)) }
         choice("writes it in the chat", x, y, bind.isWritten) { change(bind.copy(isWritten = true)) }
         remove(top + ROW) { binds.set(binds.keys - bind) }
+        if (wrong.isNotEmpty()) {
+            y += LINE
+            text(font.plainSubstrByWidth(wrong, WIDTH - 2 * INSET), left + INSET, y + 3, Theme.red)
+        }
+        if (also.isNotEmpty()) {
+            y += LINE
+            val used = "Also: ${also.joinToString()}"
+            text(font.plainSubstrByWidth(used, WIDTH - 2 * INSET), left + INSET, y + 3, Theme.title)
+        }
         if (clash.isNotEmpty()) {
             y += LINE
-            val used = "The game uses it for ${Component.translatable(clash.first().name).string}. Who gets it:"
+            val used = "The game uses it for ${Keys.title(clash.first())}. Who gets it:"
             text(used, left + INSET, y + 3, Theme.red)
             x = left + INSET + font.width(used) + 6
             for (one in Bind.Winner.entries) {
@@ -240,12 +267,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         return x
     }
 
-    /** One that the game does not know stands there as it is in the file. */
-    private fun name(key: String) = Kind.Key
-        .find(key)
-        ?.displayName
-        ?.string
-        ?.removePrefix("Left ") ?: key
+    private fun name(key: String) = Keys.name(key).removePrefix("Left ")
 
     override fun reaches(x: Int, y: Int) = y < LIST || y in LIST until bottom - 16
 
@@ -271,7 +293,8 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     }
 
     private fun take(bind: Bind) {
-        change(bind)
+        refused = Keys.refusal(bind.key).orEmpty()
+        if (refused.isEmpty()) change(bind)
         waits = false
         held = ""
     }
@@ -288,7 +311,14 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         if (!waits || bind == null ||
             event.button() == InputConstants.MOUSE_BUTTON_LEFT
         ) {
-            return super.mouseClicked(event, isDouble)
+            val wasWaiting = waits && bind != null
+            val isUsed = super.mouseClicked(event, isDouble)
+            // The left button is needed here, so it only says why it cannot be the key.
+            if (wasWaiting) {
+                val left = InputConstants.Type.MOUSE.getOrCreate(event.button())
+                refused = Keys.refusal(left.name).orEmpty()
+            }
+            return isUsed
         }
         take(
             bind.copy(

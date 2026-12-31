@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.darker
@@ -18,6 +19,20 @@ import net.minecraft.network.chat.Component
 /** The settings of one module below each other, each with the control that fits it. Two screens show them. */
 class OptionList(private val clicks: Clickable) {
     private var waitsFor: Setting<*>? = null
+
+    /** The setting that you pressed a key for that it cannot have, and why. */
+    private var refused: Pair<Setting<*>, String>? = null
+
+    /** What stands below a key: why it does nothing, or who else has it. */
+    private fun note(setting: Setting<*>): String {
+        if (setting.kind !is Kind.Key) return ""
+        refused?.takeIf { it.first === setting }?.let { return it.second }
+        Keys.refusal(setting.kind, setting.shown)?.let { return "$it, so this does nothing" }
+        return Keys.others(setting).joinToString().let { if (it.isEmpty()) "" else "Also: $it" }
+    }
+
+    private fun notes(setting: Setting<*>, width: Int) =
+        note(setting).let { if (it.isEmpty()) emptyList() else game.font.split(Component.literal(it), width) }
 
     /** Which row of [waitsFor] gets the key, when that is a list. */
     private var waitsAt = 0
@@ -83,7 +98,7 @@ class OptionList(private val clicks: Clickable) {
         is Kind.Order -> LINE + kind.items.size * ROW + 3
         is Rows -> LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3
         else -> if (isTall(setting, width)) 2 * LINE else LINE
-    } + below(setting, width)
+    } + below(setting, width) + notes(setting, width).size * 10
 
     /** The name beside its switch or its Reset; in a narrow page it goes on below. */
     private fun title(setting: Setting<*>, width: Int) = game.font.split(
@@ -214,7 +229,14 @@ class OptionList(private val clicks: Clickable) {
                 }
                 val shown = font.short(name, KEY - 8)
                 with(clicks) {
-                    button(shown, right - KEY, line + 1, KEY, 14, waitsFor === setting) { waitsFor = setting }
+                    button(shown, right - KEY, line + 1, KEY, 14, waitsFor === setting) {
+                        waitsFor = setting
+                        refused = null
+                    }
+                }
+                val isWrong = refused?.first === setting || Keys.refusal(kind, setting.shown) != null
+                notes(setting, width).forEachIndexed { i, part ->
+                    text(part, x, line + LINE + 10 * i, if (isWrong) Theme.red else Theme.quiet)
                 }
             }
 
@@ -529,7 +551,8 @@ class OptionList(private val clicks: Clickable) {
 
     private fun take(setting: Setting<*>, key: String) {
         if (setting.kind !is Rows) {
-            setting.set(key)
+            refused = Keys.refusal(setting.kind, key)?.let { setting to it }
+            if (refused == null) setting.set(key)
         } else if (key.isNotEmpty()) {
             change(setting, waitsAt, key.removePrefix("key.keyboard."))
         }
@@ -569,10 +592,18 @@ class OptionList(private val clicks: Clickable) {
     /** A button of the mouse can be the key; the left one is needed to click here. */
     fun mouseClicked(event: MouseButtonEvent): Boolean {
         if (!field.isMouseOver(event.x(), event.y())) stopWriting()
-        val setting = waitsFor.takeIf { event.button() != InputConstants.MOUSE_BUTTON_LEFT } ?: return false
+        val setting = waitsFor ?: return false
+        val button = InputConstants.Type.MOUSE
+            .getOrCreate(event.button())
+            .name
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            if (Keys.refusal(setting.kind, button) == null) return false
+            waitsFor = null
+            take(setting, button)
+            return false
+        }
         waitsFor = null
-        val button = InputConstants.Type.MOUSE.getOrCreate(event.button())
-        take(setting, button.name)
+        take(setting, button)
         return true
     }
 

@@ -12,8 +12,8 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.hud.show
-import net.minecraft.network.chat.Component
 
 /** After Skyblocker's ItemPickupWidget (LGPL-3.0): one line per item, which adds up while it stays. */
 class Main : Module() {
@@ -24,51 +24,47 @@ class Main : Module() {
         val sacks by switch("sacks", "Sacks")
         val losses by switch("losses", "Lost items", false)
         val seconds by setting("seconds", "Shown for", 4, Kind.Number(1..15, unit = " s"))
-        val log = Log { seconds * 1000L }
+        // Above the scoreboard there is room for three; for more it goes down.
+        val most by setting("lines", "Lines at once", 3, Kind.Number(1..8))
+        val log = Log({ most }) { seconds * 1000L }
         Gains.changed.listen {
-            if ((sacks || it.source != Gain.Source.SACKS) && (losses || it.count > 0)) log.add(it)
+            if ((sacks || it.source != Gain.Source.SACKS) && (losses || it.count > 0 || it.isTurned)) log.add(it)
         }
         show(log)
     }
 }
 
-private class Log(private val lifetime: () -> Long) : HudPart("pickups", Zone.CORNER, 0) {
-    private class Line(val name: String, var count: Int, var time: Long) {
-        var text: Component = Component.empty()
-        var slide = -20f
-    }
-
-    private val lines = mutableListOf<Line>()
+private class Log(private val most: () -> Int, lifetime: () -> Long) : HudPart("pickups", Zone.CORNER, 0) {
+    private val lines = Lines(most, lifetime)
 
     override val width = 160
     override val slides get() = true
-    override val height get() = lines.size * LINE
+    override val height get() = lines.shown.size * LINE
+    override val reserved get() = most() * LINE
     override val visible: Boolean get() {
-        val now = Dates.now()
-        lines.removeIf { now - it.time > lifetime() }
-        return lines.isNotEmpty()
+        lines.expire(Dates.now())
+        return lines.shown.isNotEmpty()
     }
 
-    fun add(gain: Gain) {
-        val line = lines.firstOrNull { it.name == gain.name && (it.count > 0) == (gain.count > 0) }
-            ?: Line(gain.name, 0, 0).also { lines += it }
-        line.count += gain.count
-        line.time = Dates.now()
-        val sign = if (line.count > 0) "§a+" else "§c"
-        line.text = Theme.paint("$sign${"%,d".format(line.count)} ${line.name}")
-        // There is no room for more above the scoreboard; the oldest goes.
-        if (lines.size > MOST) lines.remove(lines.minBy { it.time })
-    }
+    fun add(gain: Gain) = lines.add(gain, Dates.now())
 
     override fun Canvas.draw() {
-        lines.forEachIndexed { i, line ->
+        val shown = lines.shown
+        shown.forEachIndexed { i, line ->
             line.slide = approach(line.slide, 0f, seconds, 12f)
-            text(line.text, line.slide.toInt(), i * LINE)
+            val x = line.slide.toInt()
+            // Behind the last line, so nothing below has to move for it.
+            if (i < shown.lastIndex || lines.more == 0) return@forEachIndexed text(line.text, x, i * LINE)
+            val more = "and ${lines.more} more"
+            val room = width - font.width(more) - GAP
+            val name = font.short(line.text, room)
+            text(name, x, i * LINE)
+            text(more, x + font.width(name) + GAP, i * LINE, Theme.quiet)
         }
     }
 
     private companion object {
         const val LINE = 11
-        const val MOST = 3
+        const val GAP = 6
     }
 }

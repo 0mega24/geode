@@ -2,12 +2,14 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.world.item.Items
 
@@ -27,6 +29,7 @@ class WheelTest : FabricClientGameTest {
             context.input.moveCursor(1.0, 0.0)
             menus(context, fake)
             wheels(context, fake)
+            pointer(context)
             warps(context)
             keys(context)
             Fits.checkScreens()
@@ -122,6 +125,34 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(3)
     }
 
+    /** Halfway to an entry nothing lights up yet, so only the pointer says where you are; then it is gone. */
+    private fun pointer(context: ClientGameTestContext) {
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.input.resizeWindow(width, height)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.waitTicks(3)
+            // The game ignores the first move of the mouse after a change of the window.
+            context.input.moveCursor(1.0, 0.0)
+            context.waitTicks(2)
+            context.input.holdKey(InputConstants.KEY_G)
+            context.waitTicks(3)
+            point(context, 5.0, -5.0)
+            context.shot("wheel-pointer-half-$name")
+            point(context, 14.0, 5.0)
+            context.shot("wheel-pointer-lit-$name")
+            context.input.pressKey(InputConstants.KEY_ESCAPE)
+            context.input.releaseKey(InputConstants.KEY_G)
+            context.setScreen { null }
+            context.waitTicks(3)
+        }
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.waitTicks(3)
+        context.input.moveCursor(1.0, 0.0)
+        context.waitTicks(2)
+    }
+
     private fun warps(context: ClientGameTestContext) {
         run(context, "warp")
         context.shot("warp-list")
@@ -163,10 +194,28 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(2)
     }
 
+    /** A key that comes with Geode does one thing: neither the game nor a mod of the pack has it too.
+     * The wheel takes its key away from the game. */
+    private fun defaults(context: ClientGameTestContext) = context.runOnClient<RuntimeException> { game ->
+        val rare = listOf(KeyMapping.Category.CREATIVE, KeyMapping.Category.DEBUG, KeyMapping.Category.SPECTATOR)
+        val taken = game.options.keyMappings
+            .filter { it.category !in rare }
+            .map { it.defaultKey.name } + OF_THE_PACK
+        val twice = Modules
+            .all()
+            .flatMap { it.settings }
+            .filter {
+                it.kind.let { kind -> kind is Kind.Key && !kind.inMenus } && it.key != "wheel.key" &&
+                    it.default in taken
+            }.map { "${it.key} on ${it.default}" }
+        check(twice.isEmpty()) { "keys that act twice: $twice" }
+    }
+
     private fun keys(context: ClientGameTestContext) {
+        defaults(context)
         run(context, "hotkey add c /craft")
-        run(context, "hotkey add alt+e /ec")
-        run(context, "hotkey add q /pets")
+        run(context, "hotkey add alt+j /ec")
+        run(context, "hotkey add o /pets")
         run(context, "short add h /warp hub")
         completes(context)
         context.setScreen {
@@ -179,12 +228,12 @@ class WheelTest : FabricClientGameTest {
         }
         context.waitTicks(3)
         context.shot("keys")
-        // "Add a key", then Alt and S, then the command.
+        // "Add a key", then Alt and N, then the command.
         click(context)
         context.shot("keys-waits")
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
-        context.input.pressKey(InputConstants.KEY_S)
+        context.input.pressKey(InputConstants.KEY_N)
         context.waitTick()
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.input.typeChars("/sacks")
@@ -195,11 +244,11 @@ class WheelTest : FabricClientGameTest {
         sent.clear()
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
-        context.input.pressKey(InputConstants.KEY_S)
+        context.input.pressKey(InputConstants.KEY_N)
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.waitTicks(3)
-        check(sent == listOf("sacks")) { "Alt and S sent $sent" }
-        for (key in listOf("c", "alt+e", "q", "alt+s")) run(context, "hotkey remove $key")
+        check(sent == listOf("sacks")) { "Alt and N sent $sent" }
+        for (key in listOf("c", "alt+j", "o", "alt+n")) run(context, "hotkey remove $key")
         run(context, "short remove h")
     }
 
@@ -221,6 +270,9 @@ class WheelTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** Iris: reload, on and off, and its list. Litematica: its menu and its overlay. They are not in this game. */
+        val OF_THE_PACK = listOf("r", "k", "o", "i", "m").map { "key.keyboard.$it" }
+
         val NAMES =
             listOf(
                 "Bal",

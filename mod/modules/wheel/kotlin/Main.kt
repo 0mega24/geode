@@ -38,6 +38,7 @@ class Main : Module() {
         setting("radius", "Size", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
         setting("reach", "Mouse distance", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
             .also { wheel.reach = it.value }
+        switch("pointer", "Show the pointer") { wheel.hasPointer = it }.also { wheel.hasPointer = it.value }
         setting("wait", "Next wheel after", 350, Kind.Number(100..1000, 50, " ms")) {
             wheel.wait = it / 1000f
         }.also { wheel.wait = it.value / 1000f }

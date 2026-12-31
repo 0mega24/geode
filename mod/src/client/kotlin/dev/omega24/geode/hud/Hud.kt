@@ -112,6 +112,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     var room = Int.MAX_VALUE
         internal set
 
+    /** In the top left corner: the height that the column below leaves free, so it does not jump. */
+    open val reserved get() = 0
+
     /** Whether something of it comes in from outside of its room. Beside other parts that end must not show. */
     open val slides get() = false
 
@@ -273,7 +276,7 @@ object Hud {
     internal const val MARGIN = 4
     private const val GAP = Places.GAP
 
-    // The pickups stand above the left column.
+    // Three lines of pickups stand above the left column.
     internal const val LEFT_TOP = 42
 
     /** Where the left column ends, from the top. */
@@ -479,6 +482,7 @@ object Hud {
 
     private fun draw(graphics: GuiGraphicsExtractor) {
         Incoming.hud.send(graphics)
+        ChatBox.wrap()
         val now = Util.getNanos()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
@@ -613,7 +617,6 @@ object Hud {
     private fun chat(screenBottom: Int) {
         isChatTight = false
         if (placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
-        ChatBox.wrap()
         val right = ChatBox.right
         if (placed.none { entry -> taken[entry.part].let { it != null && it.left() < right } }) return
         val bottom = screenBottom - lowBottom
@@ -711,7 +714,7 @@ object Hud {
         val strip = if (ChatBox.isOpen) null else parts[Zone.STRIP]?.firstOrNull()?.part
         val right = width - MARGIN - (zones[Zone.RIGHT]?.maxOf { size(it.part, it.part.width, canvas) + GAP } ?: 0)
         var y = when (zone) {
-            Zone.LEFT -> LEFT_TOP
+            Zone.LEFT -> maxOf(LEFT_TOP, zones[Zone.CORNER]?.maxOf { below(it.part, canvas) } ?: 0)
             Zone.CORNER, Zone.NOTES, Zone.TOP -> MARGIN
             Zone.ALERT -> screenBottom / 4
             Zone.OVER -> 0
@@ -811,6 +814,10 @@ object Hud {
             // The middle of the screen has room on both sides.
             ?: if (zone == Zone.ALERT) Places.clear(want, true, limit.top(), y, least, others) else null
     }
+
+    /** Where the left column can start under a part in the corner. */
+    private fun below(part: HudPart, canvas: Canvas) =
+        if (part.layout.isHere && part.reserved > 0) MARGIN + size(part, part.reserved, canvas) + GAP else 0
 
     private fun size(part: HudPart, length: Int, canvas: Canvas) =
         ceil(length * part.layout.scale(canvas.guiScale)).toInt()

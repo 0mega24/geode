@@ -150,20 +150,24 @@ sealed class Kind<T : Any> {
         override fun show(value: List<String>) = value.joinToString(",")
     }
 
-    /** A key as the game names it, such as `key.keyboard.f9`; empty for none. */
-    data object Key : Kind<String>() {
+    /** A key as the game names it, such as `key.keyboard.f9`; empty for none. [inMenus] acts only in an open menu. */
+    open class Key(val inMenus: Boolean) : Kind<String>() {
         /** Another key than the one you wrote would be a surprise. */
         override val forWrong = ""
 
         override fun parse(text: String) = text.takeIf { it.isEmpty() || find(it) != null }
 
-        /** Null for a name that the game does not know, or that no keyboard has. */
-        fun find(name: String): InputConstants.Key? = try {
-            InputConstants.getKey(name).takeIf {
-                it.type == InputConstants.Type.MOUSE || it.value in 1 until SDLScancode.SDL_SCANCODE_COUNT
+        companion object : Key(false) {
+            val MENU = Key(true)
+
+            /** Null for a name that the game does not know, or that no keyboard has. */
+            fun find(name: String): InputConstants.Key? = try {
+                InputConstants.getKey(name).takeIf {
+                    it.type == InputConstants.Type.MOUSE || it.value in 1 until SDLScancode.SDL_SCANCODE_COUNT
+                }
+            } catch (_: RuntimeException) {
+                null
             }
-        } catch (_: RuntimeException) {
-            null
         }
     }
 

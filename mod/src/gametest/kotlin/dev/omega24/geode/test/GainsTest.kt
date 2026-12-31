@@ -3,9 +3,14 @@ package dev.omega24.geode.test
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Session
+import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.Items
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
@@ -97,6 +102,7 @@ class GainsTest : FabricClientGameTest {
                 .single()
                 .readText()
             check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
+            pickups(context, fake, ::run)
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))
@@ -105,4 +111,67 @@ class GainsTest : FabricClientGameTest {
         }
         listOf("gear off", "info off", "goals remove Flawless Ruby").forEach(::run)
     }
+
+    /** More items than lines: the last line says how many. With more lines the scoreboard goes down for them. */
+    private fun pickups(context: ClientGameTestContext, fake: FakeSkyBlock, run: (String) -> String) {
+        fun place(name: String) = Hud.drawn.entries
+            .first { it.key.name == name }
+            .value
+
+        fun waitForLines(lines: Int) = waitFor(context) {
+            Hud.drawn.entries.any { it.key.name == "pickups" && it.value.height() == lines * 11 }
+        }
+
+        fun set(line: String) = run(line).let { check(!it.startsWith("§c")) { it } }
+        val few = arrayOf("+15 Enchanted Diamond", "-2,400 Diamond", "+10,753 Hard Stone")
+        val many = arrayOf(
+            "+2,254 Coal",
+            "+440 Emerald",
+            "+123,456 Enchanted Hard Stone",
+            "+93 Iron Ingot",
+            "+33 Sludge Juice",
+            "+11 Flawed Amethyst Gemstone",
+            "+336 Rough Amethyst Gemstone",
+            "+32 Rough Ruby Gemstone",
+        )
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.input.resizeWindow(width, height)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.waitTicks(100)
+            fake.chat(sacks(*many))
+            waitForLines(3)
+            context.waitTicks(15)
+            context.shot("pickups-3-$name")
+            val top = place("scoreboard").top()
+            check(top == 42) { "the scoreboard starts at $top" }
+            set("pickups lines 8")
+            waitForLines(8)
+            context.waitTicks(15)
+            context.shot("pickups-8-$name")
+            check(place("scoreboard").top() >= place("pickups").bottom()) { "the scoreboard is under the pickups" }
+            set("pickups lines reset")
+            waitForLines(3)
+        }
+        context.input.resizeWindow(1920, 1056)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        set("pickups losses on")
+        writeItemData()
+        listOf("recipes off", "recipes on").forEach(::set)
+        waitFor(context) { SkyItems.catalog != null }
+        context.waitTicks(100)
+        fake.chat(sacks(*few))
+        // The diamonds are in the enchanted ones.
+        waitForLines(2)
+        set("pickups losses reset")
+    }
+
+    /** As Hypixel sends it: the items stand in the text that shows when you point at it. */
+    private fun sacks(vararg lines: String) = Component.literal("[Sacks] ").withStyle(ChatFormatting.GOLD).append(
+        Component.literal("§a+13,994§e items").withStyle {
+            val all =
+                lines.joinToString("\n") { "§a${it.substringBefore(' ')} §e${it.substringAfter(' ')} §8(Mining Sack)" }
+            it.withHoverEvent(HoverEvent.ShowText(Component.literal(all)))
+        },
+    )
 }

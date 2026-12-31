@@ -123,6 +123,8 @@ class CatalogTest {
         // A sword is made of two things, a block of nine.
         assertEquals(Amount("ASPECT_OF_THE_END"), catalog.raw("ASPECT_OF_THE_END"))
         assertEquals(Amount("DIAMOND_BLOCK"), catalog.raw("DIAMOND_BLOCK"))
+        assertEquals(listOf("Enchanted Diamond", "Block of Diamond"), catalog.compacted("Diamond"))
+        assertEquals(emptyList(), catalog.compacted("Aspect of the End"))
         assertEquals(setOf("ASPECT_OF_THE_END", "ANGLER_BELT", "ANGLER_BOOTS"), catalog.museum)
     }
 

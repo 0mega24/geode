@@ -11,7 +11,8 @@ class QueryTest {
         override fun toString() = "$name $data"
     }
 
-    private fun real(key: String) = TooltipItems.pictured.getValue(key).let { Thing(it.lines[0], it.data, it.lines.drop(1)) }
+    private fun real(key: String) =
+        TooltipItems.pictured.getValue(key).let { Thing(it.lines[0], it.data, it.lines.drop(1)) }
 
     private fun book(vararg enchants: Pair<String, Int>, lore: List<String>): Thing {
         val levels = CompoundTag().apply { enchants.forEach { (id, level) -> putInt(id, level) } }
@@ -25,7 +26,7 @@ class QueryTest {
     private val looting = real("book-looting")
     private val flowstate = real("book-flowstate")
     private val sword = real("pooch-sword")
-    private val both = book("syphon" to 4, "scavenger" to 3, lore = listOf("Combinable in Anvil", "", "Drain IV", "", "Scavenger III"))
+    private val both = book("syphon" to 4, "scavenger" to 3, lore = listOf("Drain IV", "", "Scavenger III"))
     private val none = book(lore = listOf("COMMON"))
 
     @TestFactory

@@ -114,6 +114,8 @@ class StorageTest : FabricClientGameTest {
 
             narrow(context, fake)
 
+            usualWindows(context, fake)
+
             ideas(context, fake)
 
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 25")
@@ -475,6 +477,25 @@ class StorageTest : FabricClientGameTest {
         check(context.heads().size == 9) { "without the tab for all it is not the ender chest: ${context.heads()}" }
         context.setScreen { null }
         context.input.resizeWindow(2576, 1440)
+    }
+
+    /** All that is in the storage, in the windows that the pictures of a page are taken in: 640x351 and 480x264. */
+    private fun usualWindows(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        for ((width, height) in listOf(640 to 351, 480 to 264)) {
+            context.input.resizeWindow(width * 3, height * 3)
+            context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+            fake.menu("Ender Chest (2/9)", page(2))
+            context.waitTicks(3)
+            context.at(1, 100)
+            context.shot("storage-ender-${width}x$height")
+            check(context.heads().size == 9) { "not the whole ender chest at $width: ${context.heads()}" }
+            context.press(PACKS)
+            context.at(1, 100)
+            context.shot("storage-packs-${width}x$height")
+            context.setScreen { null }
+        }
+        context.input.resizeWindow(2576, 1440)
+        context.runOnClient<RuntimeException> { it.options.guiScale().set(6) }
     }
 
     /** Sort ideas are there only when you ask for them. */

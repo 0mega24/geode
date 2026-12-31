@@ -52,7 +52,7 @@ class Tally(private val idleAfter: Long = 60_000) {
     }
 }
 
-/** Something that you got: [kind] is `item`, `coins`, `points` or `kill`. */
+/** Something that you got: [kind] is `item`, `coins`, `points`, `kill` or `proc`. */
 class Gained(val kind: String, val name: String, val amount: Double)
 
 /** The tally of this session, filled from items, purse, powder and skill XP. */
@@ -65,7 +65,10 @@ object Session {
 
     /** The mobs you killed, such as `Ghost kills`. */
     val kills = Tally()
-    val all = listOf(items, coins, points, kills)
+
+    /** How often something gave you more, such as `Compact procs`. */
+    val procs = Tally()
+    val all = listOf(items, coins, points, kills, procs)
     val changed = Signal<Unit>()
 
     /** Each gain, also while the session is paused. */
@@ -126,9 +129,14 @@ object Session {
                 }
             }
             Kills.killed.listen { add(kills, "$it kills", 1.0) }
+            Chats.heard.listen(::hear)
             // Another profile or island may show other numbers.
             GameEvents.world.listen { last.clear() }
         }
+
+    private fun hear(message: Message) {
+        add(procs, Procs.read(message.plain) ?: return, 1.0)
+    }
 
     /** Counts how much a number went up. What you spend does not count against you. */
     private fun rise(tally: Tally, name: String, shown: String) {
@@ -144,7 +152,7 @@ object Session {
         changed.send(Unit)
     }
 
-    private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill")
+    private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill", procs to "proc")
     private val CODE = Regex("§.")
     private val POWDER by HypixelValues.pattern("tab_list.powder")
 }

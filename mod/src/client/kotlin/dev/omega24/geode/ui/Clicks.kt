@@ -32,9 +32,10 @@ interface Clickable {
         chosen: Boolean = false,
         click: () -> Unit,
     ) {
-        val bright = chosen || over(x, y, width, height)
+        val isLit = over(x, y, width, height)
+        val bright = chosen || isLit
         at(x.toFloat(), y.toFloat()) {
-            key(width, height, bright)
+            key(width, height, isLit, chosen)
             text(text, (width - font.width(text) + 1) / 2, (height - 8) / 2, if (bright) Theme.text else Theme.quiet)
         }
         spot(x, y, width, height, click)

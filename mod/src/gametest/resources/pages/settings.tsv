@@ -10,7 +10,7 @@ click	a group	opens or closes it in place; closed it says what is in it	-	0	Sett
 click	the switch of a group	its module on or off	-	0	SettingsScreen.kt
 click	More	the rows that few need	-	0	SettingsScreen.kt
 click	See also	the group that stands elsewhere	-	0	SettingsScreen.kt
-click	Geode	home	-	0	SettingsScreen.kt
+click	Home	your HUD and the topics; not there when you are home	-	0	SettingsScreen.kt
 click	Changed	all that is other than it came, each with Reset	-	0	SettingsScreen.kt
 click	Reset of a changed setting	as it came; a list or a text asks once more	-	0	SettingsScreen.kt
 click	Move HUD	the HUD editor	-	0	SettingsScreen.kt
@@ -22,7 +22,7 @@ click	the row of a module that is off, in the group of another	switches it on, a
 text	the help of a module	what its name does not say	-	0	SettingsScreen.kt
 see	the part of the HUD	as it looks at this moment	-	0	SettingsScreen.kt
 see	all keys	each setting that is a key, in one list	-	0	SettingsScreen.kt
-text	the version	on home	-	0	SettingsScreen.kt
+text	the version	at the top of Geode itself	-	0	SettingsScreen.kt
 see	the place where you were	when you open the settings again	-	0	SettingsScreen.kt
 wheel	the groups	more of them; a bar says how far	-	0	SettingsScreen.kt
 click	a switch	on or off; the whole row takes the click	-	0	OptionList.kt

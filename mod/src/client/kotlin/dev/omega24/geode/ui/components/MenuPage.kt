@@ -232,9 +232,10 @@ class MenuPage(
         val head = top?.invoke(pieces)
         val wish = ((maxOf(main.need, head?.need ?: 0) + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
         val wide = minOf(wish, room - before - after) / unit * unit
-        val laid = main.lay(wide - 2 * edge)
         val above = head?.lay(wide - 2 * edge)
         val under = above?.let { it.low + gap } ?: 0
+        pieces.high = high - 2 * edge - under
+        val laid = main.lay(wide - 2 * edge)
         val tall = if (isFull) high else minOf(laid.low + under + 2 * edge, high)
         val all = maxOf(tall, left?.height ?: 0, right?.height ?: 0)
         // On whole pixels of the game, or the light of the mouse would lie beside its slot.

@@ -60,7 +60,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     private val isSearch get() = search.value.isNotBlank()
 
     /** Where the small HUD is on home. */
-    val picture get() = page.hole
+    val picture get() = page.hole?.let(::screen)
 
     override val hasPicture get() = topic == null && !isSearch && changed == null
 
@@ -110,8 +110,8 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     private fun page(): MenuPage {
         val topic = topic?.takeIf { !isSearch && changed == null }
-        val rail = if (topic == null) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
-        return MenuPage(rail, if (topic == null) HOME else LIST, top = { head() }, isFull = true) {
+        val rail = if (hasPicture) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
+        return MenuPage(rail, if (hasPicture) HOME else LIST, top = { head() }, isFull = true) {
             when {
                 isSearch -> results(if (found.isEmpty()) "Nothing found" else "Best matches", found)
                 changed != null -> changes(changed.orEmpty())
@@ -124,8 +124,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun button(to: SettingTopic) = PageButton(icon(to), to.title, to === topic, { go(to) })
 
     private fun StyledComponents.head() = toolbar(
-        listOf(button("Geode", isChosen = hasPicture) { go(null) }),
-        field(search, "Type what bothers you"),
+        listOfNotNull(button("Home") { go(null) }.takeUnless { hasPicture }),
+        field(search, "Search settings"),
         listOf(
             button("Changed", isChosen = changed != null) { listChanged() },
             button("Move HUD") { minecraft.gui.setScreen(HudEditor(this@SettingsScreen)) },
@@ -140,22 +140,23 @@ class SettingsScreen(private val parent: Screen? = null) :
         renew(isElsewhere = true)
     }
 
-    private fun StyledComponents.home() = groups(
-        split(
-            PICTURE,
-            view(Window(::hud)),
-            groups(
-                text("Click what you want to change"),
-                text("§7Or type what bothers you, such as fuel, F5 or too much chat.", isSmall = true),
-                text("§8${ScreenTextReader.version}", isSmall = true),
-            ),
-        ),
+    private fun StyledComponents.home() = view(
+        text("§7Click what you want to change", isSmall = true),
+        Window(::hud),
         grid(SettingPlaces.topics.map { line(icon(it), it.title, note = it.about, isBelow = true) { go(it) } }, TILES),
     )
+
+    /** The largest place in the middle of [hole] with the shape of the window. */
+    private fun screen(hole: ScreenRectangle): ScreenRectangle {
+        val scale = minOf(hole.width() / width.toFloat(), hole.height() / height.toFloat())
+        val (wide, high) = (width * scale).toInt() to (height * scale).toInt()
+        return ScreenRectangle(hole.left() + (hole.width() - wide) / 2, hole.top() + (hole.height() - high) / 2, wide, high)
+    }
 
     /** The real HUD, only smaller. A click on a part leads to its settings. */
     private fun hud(graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) {
         val canvas = Canvas(graphics, font, minecraft.window.guiScale, 0f)
+        val at = screen(at)
         val scale = at.width() / width.toFloat()
         canvas.at(at.left().toFloat(), at.top().toFloat(), scale) { Hud.picture(graphics) }
         val places = Hud.drawn
@@ -185,7 +186,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     }
 
     private fun StyledComponents.topic(topic: SettingTopic): Box {
-        val head = rows(text(topic.title), text("§7${topic.about}", isSmall = true))
+        val about = if (topic === SettingPlaces.topics.last()) ScreenTextReader.version else topic.about
+        val head = rows(text(topic.title), text("§7$about", isSmall = true))
         return groups(head, rows(topic.groups.map { group(it) }))
     }
 
@@ -194,7 +196,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         val isOpen = group in open
         val head = fold(
             group.title,
-            if (isOpen) "" else inside(group),
+            if (isOpen) emptyList() else inside(group),
             info?.isOn,
             isWanted = group === wanted,
             turn = { info?.let { Modules.set(it.module.id, !it.isOn) } },
@@ -207,15 +209,16 @@ class SettingsScreen(private val parent: Screen? = null) :
         return if (inside.isEmpty()) head else rows(head, inset(groups(*inside.toTypedArray())))
     }
 
-    /** What is in a closed group: as many names as there is room for. */
-    private fun inside(group: SettingGroup): String {
-        if (group.hasKeys) return "Each key in one list"
-        val names = group.places.filter { it.key != group.module }.map(::title) + group.links
-        return names.distinct().joinToString(", ")
+    /** What is in a closed group. */
+    private fun inside(group: SettingGroup): List<String> {
+        if (group.hasKeys) return listOf("Each key in one list")
+        val names = group.places.filter { it.key != group.module }.mapNotNull(::title) + group.links
+        return names.distinct()
     }
 
+    /** Null while its module is off and the order has no name for it. */
     private fun title(place: SettingPlace) =
-        place.name.ifEmpty { setting(place.key)?.let(SettingPlaces::title) ?: place.key.substringAfter('.') }
+        place.name.ifEmpty { setting(place.key)?.takeIf { it.key == place.key }?.let(SettingPlaces::title) }
 
     /** What the group changes on the HUD as it looks at this moment, so you see at once what a setting does. */
     private fun StyledComponents.picture(group: SettingGroup): Box? {
@@ -242,7 +245,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun StyledComponents.about(info: Modules.Info?, group: SettingGroup) = listOfNotNull(
         info?.error?.let { "§cIt stopped: $it" },
         info?.module?.help?.takeIf { it.isNotEmpty() }?.let { "§7$it" },
-        "§8Switch it on for ${named(group.places)}".takeIf { info?.isOn == false },
+        "§8Switch it on for ${named(group.places).joinToString()}".takeIf { info?.isOn == false },
     ).map { text(it, isSmall = true) }
 
     /** The rows of [places], and a card with a switch for each module that is off and has made none. */
@@ -254,7 +257,7 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** A module that is off has told us no names, so only those that stand in the order are known. */
     private fun named(places: List<SettingPlace>) =
-        places.map { it.name }.filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "its settings" }
+        places.map { it.name }.filter { it.isNotEmpty() }.ifEmpty { listOf("its settings") }
 
     /** What you get when you switch the module [id] on. */
     private fun StyledComponents.sleeping(id: String, places: List<SettingPlace>): Box? {
@@ -285,8 +288,8 @@ class SettingsScreen(private val parent: Screen? = null) :
         val rows = places(group, places)
         if (rows.isEmpty()) return emptyList()
         val isOpen = group in openMore
-        val names = places.map(::title).distinct().joinToString(", ")
-        val head = fold("More", if (isOpen) "" else names, null) { if (!openMore.remove(group)) openMore += group }
+        val names = places.mapNotNull(::title).distinct()
+        val head = fold("More", if (isOpen) emptyList() else names, null) { if (!openMore.remove(group)) openMore += group }
         return listOf(head) + if (isOpen) rows else emptyList()
     }
 
@@ -383,10 +386,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     companion object {
         /** In pixels of the game. */
         private val HOME = 300..600
-        private val LIST = 260..400
+        private val LIST = 380..400
 
-        /** The part of the width that the HUD has, in percent. */
-        private const val PICTURE = 66
         private const val TILES = 4
 
         /** The highest that a part is on the page of its settings. */

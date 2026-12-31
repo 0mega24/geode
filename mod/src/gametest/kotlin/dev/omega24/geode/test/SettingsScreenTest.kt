@@ -139,12 +139,12 @@ class SettingsScreenTest : FabricClientGameTest {
     /** What is other than it came is in one list, with a way back that does not move the next row under the mouse. */
     private fun changed() {
         val before = shown("bars style")
-        context.command("bars style ${if ("hearts" in before) "line" else "hearts"}")
+        context.command("bars style ${if ("glass" in before) "line" else "glass"}")
         open(null)
         click("Changed")
         sees("Bar style")
         context.shot("settings-changed")
-        click("Reset")
+        press(Fits.find(context, "Reset").first, Fits.find(context, "HUD: Health, mana and skill XP").second)
         check(shown("bars style") == before) { "after Reset it is ${shown("bars style")}" }
         sees("Bar style")
     }
@@ -201,6 +201,6 @@ class SettingsScreenTest : FabricClientGameTest {
             "bars.height",
             "privacy.others",
         )
-        val SIZES = listOf(Triple("scale3", 2560, 3), Triple("scale6", 2560, 6), Triple("small", 1280, 3))
+        val SIZES = listOf(Triple("scale3", 2560, 3), Triple("scale6", 2560, 6), Triple("small", 1440, 3))
     }
 }

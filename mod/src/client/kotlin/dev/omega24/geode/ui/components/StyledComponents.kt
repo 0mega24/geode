@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.toggle
 import net.minecraft.client.StringSplitter
@@ -72,6 +73,9 @@ class Spot(
 class StyledComponents(private val font: StringSplitter, private val unit: Int, private val small: Int) {
     private val builder = LayoutBuilder(font)
 
+    /** What the page has for its content, in pixels of the screen. Only the page knows it, and says so before it lays. */
+    internal var high = 0
+
     /** One thing on the mouse. */
     private inner class Frame(
         private val width: Int,
@@ -128,7 +132,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     fun field(box: EditBox, hint: String) = controls({ BUTTON }) { clicks, width ->
         tile(width, BUTTON, Theme.slot, Theme.cardEdge, cut = 1)
         val y = (BUTTON - LayoutBuilder.LETTER) / 2
-        if (box.value.isEmpty()) text(hint, 2 * Space.EDGE, y, Theme.quiet)
+        if (box.value.isEmpty()) text(font.short(hint, width - 3 * Space.EDGE), 2 * Space.EDGE, y, Theme.quiet)
         field(box, Space.APART, y, width - 2 * Space.APART, clicks)
     }
 
@@ -141,17 +145,27 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         }
     }
 
-    /** [left] has [share] of a hundred of the width. */
-    fun split(share: Int, left: Box, right: Box) = Box(left.need + right.need) { room ->
-        val wide = room * share / 100 / unit * unit
-        val gap = Space.APART * unit
-        across(listOf(left, right), listOf(wide, room - wide - gap), gap).lay(room)
+    /** A hole over the whole width, as high as what is [above] and [below] it leaves of the page. */
+    fun view(above: Box, window: Window, below: Box) = Box(maxOf(above.need, below.need), below.least) { room ->
+        fun around(height: Int) = groups(
+            above,
+            Box { FinishedLayout(listOf(Mark(window, 0, 0, room, height, unit.toFloat())), room, height) },
+            below,
+        ).lay(room)
+        around(maxOf(high - around(0).low, LEAST_VIEW * unit) / unit * unit)
     }
 
-    /** A hole of the shape of the window of the game. */
-    fun view(window: Window) = Box { room ->
-        val height = room * game.window.height / game.window.width / unit * unit
-        FinishedLayout(listOf(Mark(window, 0, 0, room, height, unit.toFloat())), room, height)
+    /** As many of the [names] as there is room for, and how many more there are. A name is never cut. */
+    private fun names(names: List<String>): Box {
+        fun words(count: Int): Box {
+            val rest = names.size - count
+            val all = names.take(count).joinToString(", ") + if (rest > 0) " and $rest more" else ""
+            return row("§7$all", isSmall = true)
+        }
+        return Box(words(names.size).need) { room ->
+            val count = (names.size downTo 1).firstOrNull { words(it).need <= room } ?: 1
+            words(count).lay(room)
+        }
     }
 
     /** As far from both edges as the words of a [plate]. */
@@ -184,14 +198,14 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
      */
     fun fold(
         title: String,
-        inside: String,
+        inside: List<String>,
         isOn: Boolean?,
         isWanted: Boolean = false,
         turn: () -> Unit = {},
         click: () -> Unit,
     ): Box {
         val name = row(if (isOn == false) "§7$title" else title)
-        val words = if (inside.isEmpty()) name else rows(name, row("§7$inside", isSmall = true))
+        val words = if (inside.isEmpty()) name else rows(name, names(inside))
         val all = plate(if (isOn == null) words else atEdge(words, switch(isOn, turn)), around = Space.APART, click = click)
         return Box(all.need, all.least) { room ->
             all.lay(room).also { (it.marks.first().what as Touch).isWanted = isWanted }
@@ -382,7 +396,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         val need = builder.width(text) * unit + 2 * Space.EDGE * unit
         val art: Canvas.(Int, Int, Boolean) -> Unit = { width, high, isLit ->
             val isBright = isLit || isChosen
-            key(width, high, isBright)
+            key(width, high, isLit, isChosen)
             val color = if (isBright) Theme.text else Theme.quiet
             text(text, (width - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
         }
@@ -606,7 +620,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         val hasTip = press.slot == null && !hasName
         val frame = Frame(wide, side, tip.takeIf { hasTip }, press.click, press.slot) { width, height, isLit ->
             val isBright = isLit || press.isChosen
-            key(width, height, isBright)
+            key(width, height, isLit, press.isChosen)
             val edge = (height - Picture.SIDE) / 2
             picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
             val y = (height - LayoutBuilder.LETTER) / 2
@@ -625,6 +639,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         private const val MAIN = 20
         private const val SWITCH = 20
         private const val LEAST_FIELD = 60
+        private const val LEAST_VIEW = 60
 
         /** How wide a name on a chart may be that is as wide as it asks for, and how high a thing with its name is. */
         private const val NAME = 66

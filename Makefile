@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game kotlin pack publish record scripts words
+NOUNS := code files format full game kotlin pack publish record rules scripts words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -68,7 +68,7 @@ clean: ## Remove build output
 ##@ Quality
 # Scripts have no ending, so their first line tells what they are.
 by_shebang = git grep -lE '^\#!.*$(1)' -- scripts pack textures | xargs -r awk 'FNR == 1 && /^\#!/ {print FILENAME}'
-.PHONY: fmt lint quick check/format check/kotlin check/scripts check/words
+.PHONY: fmt lint quick check/format check/kotlin check/rules check/scripts check/words
 fmt: ## Format Kotlin, Java, Python and Nix files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
@@ -92,18 +92,23 @@ check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the wo
 	$(DEV) gitleaks git --no-banner --redact .
 	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
 
-check/scripts: ## Lint of the shell and Python scripts, and tests of the release script
+check/rules: ## Fail when the count of a broken rule is not at its limit
+	$(DEV) python3 -I scripts/rules
+
+check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(call by_shebang,(bash|/sh)) | xargs -r $(DEV) shellcheck
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 	$(DEV) python3 -B scripts/game_test.py --buffer
+	$(DEV) python3 -B scripts/rules_test.py --buffer
+	$(DEV) python3 -B scripts/proof_test.py --buffer
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors
 
-quick: ## Format, spelling, secrets, workflow, script and Kotlin checks; no compile
+quick: ## Format, spelling, secrets, workflow, script, Kotlin and rule checks; no compile
 	@# One shell for all of them: each start of the dev shell costs time.
-	$(DEV) $(MAKE) DEV= -j4 --output-sync=target check/format check/kotlin check/scripts check/words
+	$(DEV) $(MAKE) DEV= -j5 --output-sync=target check/format check/kotlin check/rules check/scripts check/words
 
 ##@ Tests
 .PHONY: test test/game test/pack test/record

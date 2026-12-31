@@ -342,12 +342,13 @@ class ReleaseTest(unittest.TestCase):
     def test_the_instance_follows_the_branch_of_the_players(self):
         self.made()
         with zipfile.ZipFile(self.root / "build/release/Geode.zip") as z:
-            names = {"instance.cfg", "mmc-pack.json", "minecraft/packwiz-installer-bootstrap.jar"}
+            names = {"instance.cfg", "geode.png", "mmc-pack.json", "minecraft/packwiz-installer-bootstrap.jar"}
             self.assertEqual(names, set(z.namelist()))
             settings, parts = z.read("instance.cfg").decode(), json.loads(z.read("mmc-pack.json"))
         self.assertIn(r'PreLaunchCommand="\"$INST_JAVA\" -jar packwiz-installer-bootstrap.jar https://', settings)
         self.assertIn('/0mega24/geode/release/pack/pack.toml"\n', settings)
         self.assertNotIn("/home/", settings)
+        self.assertIn("\niconKey=geode\n", settings)
         self.assertEqual(
             {"net.minecraft": "26.3", "net.fabricmc.intermediary": "26.3", "net.fabricmc.fabric-loader": "0.20.1"},
             {part["uid"]: part["version"] for part in parts["components"]},

@@ -1,0 +1,57 @@
+"""A planted break of each count of scripts/rules is red."""
+
+import tempfile
+import unittest
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+rules = SourceFileLoader("rules", str(Path(__file__).with_name("rules"))).load_module()
+
+CORE = "mod/src/client/kotlin/dev/omega24/geode/A.kt"
+MAIN = "mod/modules/x/kotlin/Main.kt"
+TEST = "mod/src/test/kotlin/ATest.kt"
+MANY = "".join(f'setting(k{i}, "Name {i}")\n' for i in range(13))
+TWICE = 'switch("a", "Sound")\nswitch("b", "sound")\n'
+
+# rule, the planted file, its text, the line that must be named
+CASES = [
+    ("space-steps", CORE, "// Canvas\nconst val GAP = 3\n", 2),
+    ("one-kit", CORE, "\nclass A : Plan(1)\n", 2),
+    ("two-sizes", CORE, "at(x, 2f) { text(a) }\n", 1),
+    ("no-stripe", CORE, "fill(0, 0, 2, height)\n", 1),
+    ("has-setting", MAIN, "object Main\n", 1),
+    ("short-groups", MAIN, MANY, 13),
+    ("once", MAIN, TWICE, 2),
+    ("card-or-text", CORE, '\nclass A : HudPart("a")\n', 2),
+    ("theme-only", CORE, "val a = 0xff0000\n", 1),
+    ("own-regex", CORE, 'val a = Regex("§.")\n', 1),
+    ("server-text", CORE, 'val a = "Click to open"\n', 1),
+    ("item-by-name", CORE, 'val a = "IRON_SWORD"\n', 1),
+    ("silent-catch", CORE, "try { a() } catch (e: Exception) {\n}\n", 1),
+    ("blocking", CORE, "val a = b!!\n", 1),
+    ("no-real-line", "data/values/a.json", '{\n "a": "^x"\n}\n', 2),
+    ("untested-module", MAIN, "object Main\n", 1),
+    ("fixed-wait", TEST, "waitTicks(5)\n", 1),
+    ("own-clock", CORE, "val a = System.nanoTime()\n", 1),
+    ("shortcut", CORE, "// shortcut: none\n", 1),
+]
+
+
+class RulesTest(unittest.TestCase):
+    def test_a_planted_break_is_red(self):
+        self.assertEqual([c[0] for c in CASES], list(rules.LIMITS))
+        for rule, file, text, line in CASES:
+            with self.subTest(rule), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / file).parent.mkdir(parents=True)
+                (root / file).write_text(text)
+                out = rules.check({rule: rules.scan(root)[rule]}, {rule: 0})
+                self.assertIn(f"  {file}:{line}  ", "\n".join(out))
+
+    def test_fewer_than_the_limit_is_red(self):
+        self.assertIn("Lower it to 0", rules.check({"once": []}, {"once": 1})[0])
+        self.assertEqual([], rules.check({"once": []}, {"once": 0}))
+
+
+if __name__ == "__main__":
+    unittest.main()

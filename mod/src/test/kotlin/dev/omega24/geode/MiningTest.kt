@@ -8,6 +8,7 @@ import dev.omega24.geode.module.luck.Chance
 import dev.omega24.geode.module.outline.Precise
 import dev.omega24.geode.module.paths.Claims
 import dev.omega24.geode.module.paths.Work
+import dev.omega24.geode.module.powder.Chests
 import dev.omega24.geode.module.puzzles.Arrows
 import dev.omega24.geode.module.puzzles.Riddle
 import net.minecraft.core.BlockPos
@@ -189,5 +190,30 @@ class MiningTest {
         streak.add(2, 9_000)
         assertEquals(listOf(10_000L, 1L, 0L), listOf(9_000L, 18_999L, 19_000L).map(streak::left))
         assertEquals(listOf(5, 0), listOf(streak.end(), streak.blocks))
+    }
+
+    /** Lines as PowderTracker of SkyHanni and PowderMiningTracker of Skyblocker read them. */
+    @Test
+    fun `chests are counted with what was in them, and nothing after their end`() {
+        val chests = Chests()
+        val end = "▬".repeat(64)
+        val lines = listOf(
+            "    Goblin Egg x7",
+            "  CHEST LOCKPICKED ",
+            "",
+            "  REWARDS",
+            "    \uE010 Rough Ruby Gemstone x24",
+            "    Gemstone Powder x1,056",
+            "    Gold Essence",
+            end,
+            "    Goblin Egg x7",
+            "  LOOT CHEST COLLECTED ",
+            "    \uE010 Rough Ruby Gemstone x1,000",
+            end,
+        )
+        lines.forEachIndexed { i, line -> chests.read(line, line, i * 10_000L) }
+        assertEquals(listOf("Rough Ruby" to 1024L, "Gold Essence" to 1L), chests.loot.map { it.name to it.count })
+        // The second chest is 80 seconds after the first, and only a minute of a break counts.
+        assertEquals(2.0 to 120.0, chests.count to chests.perHour)
     }
 }

@@ -34,6 +34,7 @@ class HudTest : FabricClientGameTest {
             extras()
             events()
             bars()
+            moreOnTheBars()
             context.window(854, 480, 2)
             shows("in a small window")
             context.window(1920, 1056, 3)
@@ -151,6 +152,20 @@ class HudTest : FabricClientGameTest {
             }
         }
         listOf("style", "number", "height").forEach { context.command("bars $it reset") }
+    }
+
+    /** Overflow mana, what a wand heals and the time in the Rift, with the lines that Skyblocker is tested with. */
+    private fun moreOnTheBars() {
+        fake.actionBar("§61,605/1,305❤+§c120▄     §a270§a❈ Defense     §b548/548✎ §3200ʬ")
+        context.settle()
+        shows("with overflow mana and healing")
+        context.shot("bars-overflow")
+        fake.tab("§b§lInfo", "Area: §bThe Rift")
+        fake.actionBar("§771m31sф Left     §7⏣ §dWizard Tower     §b209/209✎ Mana")
+        context.settle()
+        shows("in the Rift")
+        context.shot("bars-rift")
+        fake.tab(*TAB)
     }
 
     /** Saving the theme in an editor changes the running game; what you wrote yourself wins over a theme of the game. */

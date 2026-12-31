@@ -89,6 +89,9 @@ object ScreenTextReader {
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
             if (overlay) actionBar(message) else message
         }
+        SwappableListener.of(ClientReceiveMessageEvents.GAME_CANCELED).register { message, overlay ->
+            if (overlay) hidden(message)
+        }
     }
 
     private fun value(kind: SidebarLine.SidebarLineKind) = sidebar.firstOrNull { it.kind == kind }?.value
@@ -106,6 +109,12 @@ object ScreenTextReader {
 
     fun save() = unknown.save()
 
+    /** Another mod took the line away for bars of its own. */
+    private fun hidden(message: Component) {
+        actionBar(message)
+        left = null
+    }
+
     /** Returns what is left for the vanilla line. */
     private fun actionBar(message: Component): Component {
         if (!Boards.place.inSkyBlock) return message.also { left = it }
@@ -113,7 +122,8 @@ object ScreenTextReader {
         val bar = ActionBar.read(message.coded)
         bar.rest.forEach { unknown.add("action bar", it.plain, Boards.place.area) }
         actionBarChanged.send(bar)
-        val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null
+        val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null ||
+            bar.riftTime != null
         if (barOwners == 0 || !known) return message.also { left = it }
         return Component.literal((bar.notes + bar.rest).joinToString("     ")).also { left = it }
     }

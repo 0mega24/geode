@@ -22,16 +22,18 @@ class ManaGuess {
     private var lastUse = ""
     private var lastUseTime = 0L
 
+    /** What a click took before Hypixel told of it. */
+    private var clicked = 0
+    private var clickTime = 0L
+
     fun read(bar: ActionBar, now: Long) {
         val real = bar.mana
         if (real != null) {
-            val before = amount
-            if (before != null && !isGuess && real.max == before.max && real.now > before.now && real.now < real.max) {
-                learn((real.now - before.now) / real.max.toFloat())
-            }
+            if (!isGuess && clicked == 0) amount?.let { learn(it, real) }
             amount = real
             exact = real.now.toFloat()
             isGuess = false
+            clicked = 0
             lastReal = now
             lastTick = now
         }
@@ -40,14 +42,30 @@ class ManaGuess {
         if (real == null &&
             (use.text != lastUse || now - lastUseTime > REPEAT)
         ) {
-            exact = (exact - use.mana).coerceAtLeast(0f)
+            if (use.mana != clicked || now - clickTime > REPEAT) exact = (exact - use.mana).coerceAtLeast(0f)
+            clicked = 0
         }
         lastUse = use.text
         lastUseTime = now
     }
 
+    /**
+     * You used a tool that takes [cost]: it goes off at once, as in Skyblocker's StatusBarTracker (LGPL-3.0). Not while
+     * Hypixel says no mana, because nothing would put it right when the tool did not work.
+     */
+    fun click(cost: Int, now: Long) {
+        val last = amount ?: return
+        if (isGuess || cost > last.now) return
+        amount = last.copy(now = last.now - cost)
+        exact = last.now - cost.toFloat()
+        clicked = cost
+        clickTime = now
+    }
+
     /** It comes back once a second, so one step is what a second gives. More than that is an item that gives mana. */
-    private fun learn(step: Float) {
+    private fun learn(before: NowAndMax, real: NowAndMax) {
+        if (real.max != before.max || real.now >= real.max) return
+        val step = (real.now - before.now) / real.max.toFloat()
         if (step in 0.01f..0.08f) refill = step
     }
 

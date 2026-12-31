@@ -45,7 +45,6 @@
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(most)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(need.missing)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen.Line$"%,d".format(it.count)</ID>
-    <ID>ImplicitDefaultLocale:Main.kt:Main$"${server.color()}%.1f §7tps".format(server.tps)</ID>
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
     <ID>ImplicitDefaultLocale:WikiScreen.kt:WikiScreen$"%,d ".format(all.sumOf { it.count })</ID>
     <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>

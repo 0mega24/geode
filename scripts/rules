@@ -21,12 +21,12 @@ LIMITS = {
     "once": 5,
     "card-or-text": 0,
     "theme-only": 41,
-    "own-regex": 21,
+    "own-regex": 20,
     "server-text": 60,
     "item-by-name": 32,
     "silent-catch": 5,
     "blocking": 46,
-    "no-real-line": 58,
+    "no-real-line": 56,
     "untested-module": 6,
     "fixed-wait": 200,
     "own-clock": 4,
@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 20,
     "own-counter": 22,
-    "inside-comment": 384,
+    "inside-comment": 383,
     "unused-name": 0,
 }
 

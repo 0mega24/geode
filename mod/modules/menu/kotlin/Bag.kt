@@ -36,7 +36,6 @@ import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.RenderPipelines

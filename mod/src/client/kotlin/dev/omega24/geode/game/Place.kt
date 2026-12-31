@@ -97,7 +97,10 @@ object Boards {
             Feed.of<ClientboundResetScorePacket>().listen { sidebarDirty = true }
             Feed.of<ClientboundSetObjectivePacket>().listen { sidebarDirty = true }
             Feed.of<ClientboundSetDisplayObjectivePacket>().listen { sidebarDirty = true }
-            Feed.of<ClientboundSetPlayerTeamPacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundSetPlayerTeamPacket>().listen {
+                sidebarDirty = true
+                if (isOfPlayers(it)) tabDirty = true
+            }
             Feed.of<ClientboundPlayerInfoRemovePacket>().listen { tabDirty = true }
             Feed.of<ClientboundPlayerInfoUpdatePacket>().listen { if (it.actions() != PING) tabDirty = true }
             Incoming.world.listen {
@@ -107,6 +110,16 @@ object Boards {
             }
             Incoming.tick.listen(::update)
         }
+
+    /** The team of a player gives the name in the tab list its rank and place; most teams are lines of the sidebar. */
+    private fun isOfPlayers(packet: ClientboundSetPlayerTeamPacket): Boolean {
+        val connection = Minecraft.getInstance().connection ?: return false
+        val names = packet.players.ifEmpty {
+            // A team that is gone does not say whose it was.
+            connection.scoreboard().getPlayerTeam(packet.name)?.players ?: return true
+        }
+        return names.any { connection.getPlayerInfo(it) != null }
+    }
 
     private fun update(game: Minecraft) {
         if (!sidebarDirty && !tabDirty) return

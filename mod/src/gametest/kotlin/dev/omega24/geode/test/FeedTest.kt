@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.sun.management.ThreadMXBean
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.game.Boards
@@ -21,10 +22,11 @@ import net.minecraft.network.protocol.game.ClientboundSetScorePacket
 import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerTeam
+import java.lang.management.ManagementFactory
 
 /**
- * `test FeedTest shops`: plays a segment of real play. After each tick [Boards] must have what the game itself holds,
- * read anew by the way that was used before [Feed]. Then both ways take all its packets once more, for the time.
+ * `test FeedTest shops`: plays a segment of real play. In each tick [Boards] must have what the game itself holds, read
+ * anew without [Feed]. Then a table and a signal for all take the packets once more, for the time.
  */
 class FeedTest : FabricClientGameTest {
     private val packets = ArrayList<Packet<*>>()
@@ -34,9 +36,15 @@ class FeedTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         val name = System.getProperty("geode.rows")?.ifEmpty { null } ?: return
         val scope = Scope("feed test")
-        context.on { with(scope) { Incoming.packet.listen { packets += it } } }
+        context.on {
+            with(scope) {
+                Incoming.packet.listen { packets += it }
+                // Boards listens since the start, so it has read this tick already.
+                Incoming.tick.listen(::compare)
+            }
+        }
         try {
-            Raw(context).play(Segment.ALL.first { it.name == name }.file, 0, Int.MAX_VALUE) { compare(context) }
+            Raw(context).play(Segment.ALL.first { it.name == name }.file, 0, Int.MAX_VALUE)
         } finally {
             context.on { scope.stop() }
         }
@@ -48,13 +56,15 @@ class FeedTest : FabricClientGameTest {
         check(ticks > 0 && wrong.isEmpty()) { "$ticks ticks; ${wrong.take(5)}" }
     }
 
-    private fun compare(context: ClientGameTestContext) = context.on { game ->
-        if (game.level == null || game.player == null) return@on
+    private fun compare(game: Minecraft) {
+        if (game.level == null || game.player == null) return
         ticks++
-        val sidebar = sidebar(game)
-        val tab = tab(game)
-        if (sidebar != Boards.sidebar.map { it.string }) wrong += "sidebar ${Boards.sidebar.map { it.string }}, not $sidebar"
-        if (tab != Boards.tab.map { it.string }) wrong += "tab ${Boards.tab.map { it.string } - tab}, not ${tab - Boards.tab.map { it.string }}"
+        same("sidebar", Boards.sidebar.map { it.string }, sidebar(game))
+        same("tab", Boards.tab.map { it.string }, tab(game))
+    }
+
+    private fun same(what: String, read: List<String>, truth: List<String>) {
+        if (read != truth) wrong += "$what in tick $ticks: ${read - truth.toSet()}, not ${truth - read.toSet()}"
     }
 
     private fun sidebar(game: Minecraft): List<String> {
@@ -94,13 +104,28 @@ class FeedTest : FabricClientGameTest {
         }.sorted()[ROUNDS / 2] / 1e6
         val was = nanos(before::send)
         val now = nanos(Feed::send)
+        val unread = packets.filterNot(::isOld)
+        val garbage = bytes { unread.forEach(Feed::send) } - bytes { unread.forEach(::nothing) }
         scope.stop()
+        check(unread.isNotEmpty() && garbage < unread.size) { "$garbage bytes for ${unread.size} packets that nobody reads" }
         println(
             "FEED %s: %d ticks, %d packets, %d of the group, %d make it read; signal %.3f ms, table %.3f ms, a tick %.5f ms"
                 .format(name, ticks, packets.size, own, read, was, now, now / ticks),
         )
         check(now / ticks < MOST_MS) { "$now ms for $ticks ticks" }
     }
+
+    /** New memory of the second time; the first one fills the table. */
+    private fun bytes(run: () -> Unit): Long {
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        run()
+        val from = threads.currentThreadAllocatedBytes
+        run()
+        return threads.currentThreadAllocatedBytes - from
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun nothing(packet: Packet<*>) = Unit
 
     private fun isOld(packet: Packet<*>) = when (packet) {
         is ClientboundSetScorePacket, is ClientboundResetScorePacket, is ClientboundSetObjectivePacket,

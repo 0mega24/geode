@@ -6,10 +6,15 @@
     ]
   },
   "chest_head": {
-    "match": "^ {2}(?:CHEST LOCKPICKED|LOOT CHEST COLLECTED|REWARDS) *$",
+    "match": "^ {2}(?:CHEST LOCKPICKED|LOOT CHEST COLLECTED) *$",
     "yes": [
       "  CHEST LOCKPICKED ",
-      "  LOOT CHEST COLLECTED ",
+      "  LOOT CHEST COLLECTED "
+    ]
+  },
+  "chest_rewards": {
+    "match": "^ {2}REWARDS *$",
+    "yes": [
       "  REWARDS"
     ]
   },

@@ -288,8 +288,8 @@ class EditorTest : FabricClientGameTest {
         context.input.releaseAlt()
         fake.sidebar(*SIDEBAR)
         everySetting()
-        // No test has music or a list of favourite items.
-        val unseen = empty - setOf("music", "sacks")
+        // No test has music or a list of favourite items, and here the grid and the bars take the place of the game's.
+        val unseen = empty - setOf("music", "sacks", "hotbar", "xpbar", "actionbar")
         check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)

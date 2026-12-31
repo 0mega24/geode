@@ -32,6 +32,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PagesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.NameTagTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GainsTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.GameHudTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MoneyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipLinesTest" },

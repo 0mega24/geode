@@ -24,6 +24,7 @@ object Ability {
 
     private val ON_TOOL by HypixelValues.pattern("abilities.on_tool")
     private val WAIT by HypixelValues.pattern("abilities.cooldown")
+    private val COST by HypixelValues.pattern("abilities.mana_cost")
     private val MANA by HypixelValues.pattern("abilities.mana")
     private val USED by HypixelValues.pattern("abilities.used")
     private val READY by HypixelValues.pattern("abilities.ready")
@@ -48,6 +49,14 @@ object Ability {
         ?.groupValues
         ?.get(1)
         .orEmpty()
+
+    /** The mana that a right click with a tool of this [lore] takes; null when it takes none. */
+    fun cost(lore: List<String>) = lore
+        .dropWhile { !ON_TOOL.containsMatchIn(it) }
+        .drop(1)
+        .takeWhile { !it.startsWith("Ability: ") }
+        .firstNotNullOfOrNull { COST.find(it) }
+        ?.let { it.groupValues[1].replace(",", "").toIntOrNull() }
 
     internal fun start(scope: Scope) =
         with(scope) {

@@ -5,13 +5,16 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.NowAndMax
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ManaGuess
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.game.lore
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -30,6 +33,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.util.ARGB
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.ai.attributes.Attributes
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -43,7 +47,6 @@ class Main : Module() {
     override fun Scope.start() {
         ScreenTextReader.ownBars(this)
         hide(
-            VanillaHudElements.HEALTH_BAR,
             VanillaHudElements.ARMOR_BAR,
             VanillaHudElements.FOOD_BAR,
             VanillaHudElements.AIR_BAR,
@@ -57,18 +60,37 @@ class Main : Module() {
         val number by setting("number", "Numbers", "above", Kind.Choice(listOf("above", "inside", "off")))
         val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
         val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))
-        val bars = Bars({ icons }, BarLook({ style }, { thick }, { wide }, { number }))
+        val effects by switch("effects", "Poison and wither color")
+        val bars = Bars({ icons }, { effects }, BarLook({ style }, { thick }, { wide }, { number }))
         val skill = SkillGain()
-        val wantsExtras by switch("extras", "Vitality, air and pressure")
+        val wantsExtras by switch("extras", "Vitality, healing, air and pressure")
+        val riftTime by switch("riftTime", "Rift time")
         val speed by switch("speed", "Speed when it changes", false)
-        val extras = Extras({ wantsExtras }, { speed })
+        val extras = Extras({ wantsExtras }, { speed }, { riftTime })
         ScreenTextReader.actionBarChanged.listen {
             bars.read(it)
             skill.read(it)
             extras.read(it)
         }
+        GameEvents.used.listen {
+            bars.used(
+                Minecraft
+                    .getInstance()
+                    .player
+                    ?.mainHandItem
+                    ?.lore
+                    .orEmpty(),
+            )
+        }
+        GameEvents.world.listen { bars.leave() }
+        val hearts = part()
+        var isHidden = false
         GameEvents.tick.listen {
             bars.tick(it.player)
+            if (bars.visible != isHidden) {
+                isHidden = bars.visible
+                if (isHidden) hearts.hide(VanillaHudElements.HEALTH_BAR) else hearts.stop()
+            }
             skill.tick()
             extras.tick(it.player)
         }
@@ -78,7 +100,11 @@ class Main : Module() {
     }
 }
 
-private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
+private class Bars(
+    private val hasIcons: () -> Boolean,
+    private val hasEffects: () -> Boolean,
+    private val shape: BarLook,
+) : HudPart("bars", Zone.MIDDLE, 0) {
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
     override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
@@ -98,7 +124,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
     override val weight get() = Weight.BIG
     override val visible get() = health.amount != null
 
-    private val health = Bar(Icon.HEART, hasIcons) { Theme.health }
+    private val health = Bar(Icon.HEART, hasIcons, ::healthColor)
     private val mana = Bar(Icon.STAR, hasIcons) { Theme.mana }
     private val guess = ManaGuess()
     private var defense = ""
@@ -106,16 +132,34 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
     /** The look that the health was written in. */
     private var shown: PartStyle? = null
 
-    // What Hypixel said last, and the health that the game had then.
-    private var said: NowAndMax? = null
-    private var saidAt = 0f
+    private val healthNow = HealthNow()
+    private var overflow = 0
+
+    /** A warning, as in Skyblocker: the colour of the hearts that the game has then. */
+    private fun healthColor(): Int {
+        val player = Minecraft.getInstance().player
+        return when {
+            player == null || !hasEffects() -> Theme.health
+            player.hasEffect(MobEffects.WITHER) -> Theme.dark
+            player.hasEffect(MobEffects.POISON) -> Theme.defense
+            else -> Theme.health
+        }
+    }
+
+    /** Another island may not say it, and then the old number would stay. */
+    fun leave() {
+        defense = ""
+    }
+
+    fun used(lore: List<String>) {
+        guess.click(Ability.cost(lore) ?: return, Dates.now())
+        showMana()
+    }
 
     fun read(bar: ActionBar) {
-        bar.health?.let {
-            said = it
-            saidAt = Minecraft.getInstance().player?.health ?: 0f
-            showHealth(it)
-        }
+        bar.health?.let { healthNow.read(it, Minecraft.getInstance().player?.health ?: 0f) }
+        showHealth()
+        if (bar.mana != null) overflow = bar.overflow
         guess.read(bar, Dates.now())
         showMana()
         bar.defense?.let { defense = look.number(it.toLong()) }
@@ -125,22 +169,23 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
     fun tick(player: LocalPlayer?) {
         guess.tick(Dates.now())
         if (guess.isGuess) showMana()
-        val said = said ?: return
-        if (player == null || player.maxHealth <= 0) return
-        val change = (player.health - saidAt) / player.maxHealth * said.max
-        showHealth(said.copy(now = (said.now + change).roundToInt().coerceAtLeast(0)))
+        if (player == null) return
+        healthNow.tick(player.health, player.maxHealth, Boards.place.island == "The Rift")
+        showHealth()
     }
 
-    private fun showHealth(new: NowAndMax) {
+    private fun showHealth() {
+        val new = healthNow.amount
         if (new == health.amount && shown === look) return
         shown = look
-        health.set(new, look.number(new.now.toLong()))
+        health.set(new, new?.let { look.number(it.now.toLong()) }.orEmpty())
     }
 
     private fun showMana() {
         val new = guess.amount ?: return
         val sign = if (guess.isGuess && new.now < new.max) "~" else ""
-        mana.set(new, "$sign${look.number(new.now.toLong())}/${look.number(new.max.toLong())}")
+        val over = if (overflow > 0) " +${look.number(overflow.toLong())}" else ""
+        mana.set(new, "$sign${look.number(new.now.toLong())}/${look.number(new.max.toLong())}$over", overflow)
     }
 
     override fun Canvas.draw() {
@@ -181,8 +226,12 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
         /** Runs behind the bar, so a hit stays visible for a moment. */
         private var trail = 0f
 
-        fun set(new: NowAndMax, text: String) {
+        /** What Hypixel counts beside the amount. */
+        private var beside = 0
+
+        fun set(new: NowAndMax?, text: String, beside: Int = 0) {
             amount = new
+            this.beside = beside
             this.text = text
             letters = ICON + Minecraft.getInstance().font.width(text)
         }
@@ -207,6 +256,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
                 parts += BarLook.Part(1f, Theme.coins)
                 parts += BarLook.Part(amount.max / amount.now.toFloat(), color)
             }
+            if (beside > 0) parts += BarLook.Part((beside / amount.max.toFloat()).coerceAtMost(1f), lighter(color))
             shape.draw(this, 0, line, width, parts)
             if (shape.number() == "off") return@at
             val from = if (hasIcon()) ICON else 0
@@ -245,11 +295,15 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
 private class Extras(
     private val isWanted: () -> Boolean,
     private val hasSpeed: () -> Boolean,
+    private val hasRiftTime: () -> Boolean,
 ) : HudPart("extras", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.PASSING
 
-    private class Extra(val icon: Icon, val color: () -> Int) {
+    private class Extra(val icon: Icon, val isWanted: () -> Boolean, val color: () -> Int) {
         var text = ""
+
+        /** How full its bar is; without one there is only the text. */
+        var share: Float? = null
         var ticksLeft = 0
 
         fun show(new: String, ticks: Int) {
@@ -258,23 +312,32 @@ private class Extras(
         }
     }
 
-    private val vitality = Extra(Icon.HEART) { Theme.red }
-    private val air = Extra(Icon.BUBBLE) { Theme.aqua }
-    private val pressure = Extra(Icon.WAVES) { Theme.blue }
-    private val speed = Extra(Icon.BOLT) { Theme.text }
-    private val all = listOf(vitality, air, pressure, speed)
+    private val vitality = Extra(Icon.HEART, isWanted) { Theme.red }
+    private val healing = Extra(Icon.HEART, isWanted) { Theme.green }
+    private val air = Extra(Icon.BUBBLE, isWanted) { Theme.aqua }
+    private val pressure = Extra(Icon.WAVES, isWanted) { Theme.blue }
+    private val speed = Extra(Icon.BOLT, isWanted) { Theme.text }
+    private val riftTime = Extra(Icon.CLOCK, hasRiftTime) { Theme.purple }
+    private val all = listOf(riftTime, vitality, healing, air, pressure, speed)
+    private val shown get() = all.filter { it.ticksLeft > 0 && it.isWanted() }
     private var lastSpeed = -1
 
     override val title get() = "Extra stats"
     override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val height get() = 9
     override val width get() = widest
-    override val visible get() = isWanted() && all.any { it.ticksLeft > 0 }
+    override val visible get() = shown.isNotEmpty()
     private var widest = 0
 
     fun read(bar: ActionBar) {
         bar.vitality?.let {
             vitality.show("${look.number(it.now.toLong())}/${look.number(it.max.toLong())}", BAR_TICKS)
+        }
+        bar.healing?.let { healing.show("+${look.number(it.toLong())}", BAR_TICKS) }
+        bar.riftTime?.let {
+            riftTime.show(it, BAR_TICKS)
+            // The level bar of the game runs down with the time.
+            riftTime.share = Minecraft.getInstance().player?.experienceProgress
         }
         bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
         measure()
@@ -295,23 +358,28 @@ private class Extras(
 
     private fun measure() {
         val font = Minecraft.getInstance().font
-        widest = all.sumOf { if (it.ticksLeft > 0) ICON + font.width(it.text) + GAP else 0 } - GAP
+        widest = shown.sumOf { ICON + font.width(it.text) + barRoom(it) + GAP } - GAP
     }
+
+    private fun barRoom(extra: Extra) = if (extra.share == null) 0 else NEAR + BAR
 
     override fun Canvas.draw() {
         var x = 0
-        for (extra in all) {
-            if (extra.ticksLeft <= 0) continue
+        for (extra in shown) {
             val color = extra.color()
             extra.icon.draw(this, x, 0, color)
             text(extra.text, x + ICON, 0, color)
-            x += ICON + font.width(extra.text) + GAP
+            val end = x + ICON + font.width(extra.text)
+            extra.share?.let { meter(end + NEAR, 3, BAR, it, color) }
+            x = end + barRoom(extra) + GAP
         }
     }
 
     private companion object {
         const val ICON = 9
         const val GAP = 8
+        const val NEAR = 2
+        const val BAR = 40
 
         /** The action bar comes every half second or so, and sometimes without a piece. */
         const val BAR_TICKS = 40

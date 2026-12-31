@@ -59,7 +59,6 @@
     <ID>ImplicitDefaultLocale:Items.kt:"%,.0f".format(number)</ID>
     <ID>ImplicitDefaultLocale:Items.kt:(if (kotlin.math.abs(value) &lt; 99.95) "%.1f" else "%.0f").format(value)</ID>
     <ID>ImplicitDefaultLocale:Lines.kt:Lines$"%,d".format(line.count)</ID>
-    <ID>ImplicitDefaultLocale:Main.kt:Main$"${server.color()}%.1f §7tps".format(server.tps)</ID>
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
     <ID>ImplicitDefaultLocale:Meter.kt:Perf$" §7new memory §f%.1f KB".format(it.meter.bytes / 1024.0 / frame)</ID>
     <ID>ImplicitDefaultLocale:Meter.kt:Perf$"${it.name}=%.4f".format(millis(it, Cost.FRAME))</ID>

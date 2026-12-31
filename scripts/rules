@@ -36,7 +36,7 @@ LIMITS = {
     "folder-order": 14,
     "reflection": 0,
     "read-number": 32,
-    "bare-cut": 20,
+    "bare-cut": 18,
     "own-counter": 22,
     "inside-comment": 382,
     "unused-name": 0,

@@ -670,17 +670,13 @@ object Hud {
                 if (!entry.part.slides) return@run draw(canvas, entry, at, scale)
                 val byX = lifted?.takeIf { it.first === entry.part }?.second ?: 0
                 val byY = lifted?.takeIf { it.first === entry.part }?.third ?: 0
-                canvas.graphics.enableScissor(
+                val area = ScreenRectangle(
                     at.left() + byX - MARGIN,
                     at.top() + byY - MARGIN,
-                    at.right() + byX + MARGIN,
-                    at.bottom() + byY + MARGIN,
+                    at.width() + 2 * MARGIN,
+                    at.height() + 2 * MARGIN,
                 )
-                try {
-                    draw(canvas, entry, at, scale)
-                } finally {
-                    canvas.graphics.disableScissor()
-                }
+                canvas.graphics.clip(area) { draw(canvas, entry, at, scale) }
             }
         }
     }
@@ -715,18 +711,15 @@ object Hud {
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
             // The panel stands at one side of the screen and hides that end of the part that it is about.
-            val over = panel?.first?.takeIf { it.overlaps(at) }
-            if (over != null) {
+            val free = panel?.first?.takeIf { it.overlaps(at) }?.let { over ->
                 val isLeft = over.left() <= at.left()
-                canvas.graphics.enableScissor(
-                    if (isLeft) over.right() else at.left(),
-                    at.top(),
-                    if (isLeft) maxOf(over.right(), at.right()) else over.left(),
-                    at.bottom(),
-                )
+                val from = if (isLeft) over.right() else at.left()
+                val end = if (isLeft) maxOf(from, at.right()) else over.left()
+                ScreenRectangle(from, at.top(), end - from, at.height())
             }
-            canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { canvas.part(part) }
-            if (over != null) canvas.graphics.disableScissor()
+            canvas.graphics.clip(free) {
+                canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { canvas.part(part) }
+            }
         }
         seen?.invoke(part)
     }

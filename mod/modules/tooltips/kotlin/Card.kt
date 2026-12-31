@@ -5,6 +5,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.clip
 import dev.omega24.geode.ui.components.Ink
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.draw
@@ -48,14 +49,12 @@ class Card(private val layout: Layout, private val frame: Frame) {
             canvas.ground(width / unit, height / unit)
             layout.shine?.shape(Shine.now())?.draw(graphics)
         }
-        if (layout.isTall) graphics.enableScissor(0, pad, width, pad + end - from)
-        canvas.at(pad.toFloat(), (pad - from).toFloat()) {
-            for (mark in layout.marks) if (mark.bottom > from && mark.y < end) canvas.draw(mark)
+        graphics.clip(ScreenRectangle(0, pad, width, end - from).takeIf { layout.isTall }) {
+            canvas.at(pad.toFloat(), (pad - from).toFloat()) {
+                for (mark in layout.marks) if (mark.bottom > from && mark.y < end) canvas.draw(mark)
+            }
         }
-        if (layout.isTall) {
-            graphics.disableScissor()
-            canvas.scrolled(from, at, most)
-        }
+        if (layout.isTall) canvas.scrolled(from, at, most)
         layout.hint?.let { canvas.foot(it, pad) }
         graphics.pose().popMatrix()
         return at to most

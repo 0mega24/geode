@@ -17,10 +17,12 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
+import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
@@ -139,11 +141,11 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
             else -> ease((now - BITS_TIME) / ROLL * look.speed)
         }
         // It ends in the gap: in a smaller picture of the HUD the edge is rounded down, and would cut the last digit.
-        graphics.enableScissor(x, LINE_HEIGHT, x + room + APART, height)
         val step = height - LINE_HEIGHT
-        if (roll < 1) currency(Icon.BITS, bits, Theme.aqua, x, TOP - (step * roll).toInt())
-        if (roll > 0) currency(Icon.GEM, gems, Theme.green, x, TOP + (step * (1 - roll)).toInt())
-        graphics.disableScissor()
+        graphics.clip(ScreenRectangle(x, LINE_HEIGHT, room + APART, step)) {
+            if (roll < 1) currency(Icon.BITS, bits, Theme.aqua, x, TOP - (step * roll).toInt())
+            if (roll > 0) currency(Icon.GEM, gems, Theme.green, x, TOP + (step * (1 - roll)).toInt())
+        }
         return room + APART
     }
 

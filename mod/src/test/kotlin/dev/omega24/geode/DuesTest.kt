@@ -111,4 +111,12 @@ class DuesTest {
         3_600_500L gives "1h",
         rule = Times::write,
     )
+
+    @TestFactory
+    fun `times that go on in minutes`() = table(
+        59_999L gives "0m",
+        300_000L gives "5m",
+        93_900_000L gives "26h 5m",
+        rule = Times::minutes,
+    )
 }

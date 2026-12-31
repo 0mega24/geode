@@ -31,7 +31,6 @@
     <ID>CognitiveComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
     <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
     <ID>ComplexCondition:Main.kt$Main$(sacks || it.source != Gain.ChangeSource.SACKS) &amp;&amp; (losses || it.count &gt; 0 || it.isTurned)</ID>
-    <ID>ComplexCondition:ManaGuess.kt$ManaGuess$before != null &amp;&amp; !isGuess &amp;&amp; real.max == before.max &amp;&amp; real.now &gt; before.now &amp;&amp; real.now &lt; real.max</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
@@ -105,7 +104,6 @@
     <ID>LongMethod:GainsTest.kt$GainsTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:Geode.kt$Geode$override fun start(keptAcrossReload: MutableMap&lt;String, Any&gt;)</ID>
     <ID>LongMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
-    <ID>LongMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
     <ID>LongMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
     <ID>LongMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>LongMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>

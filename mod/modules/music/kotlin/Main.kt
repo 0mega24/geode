@@ -9,6 +9,7 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import java.io.IOException
@@ -97,13 +98,9 @@ private class Playing : HudPart("music", Zone.RIGHT, 4) {
     fun read(new: Song?) {
         if (new == song) return
         song = new
-        line = cut(new?.title.orEmpty())
-        artist = cut(new?.artist.orEmpty())
-    }
-
-    private fun cut(text: String): String {
         val font = Minecraft.getInstance().font
-        return if (font.width(text) <= WIDTH) text else font.plainSubstrByWidth(text, WIDTH - font.width("...")) + "..."
+        line = font.short(new?.title.orEmpty(), WIDTH)
+        artist = font.short(new?.artist.orEmpty(), WIDTH)
     }
 
     override fun Canvas.draw() {

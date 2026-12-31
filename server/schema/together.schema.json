@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/0mega24/geode/server/schema/together.schema.json",
-  "title": "Sign-in and facts between players of one party",
+  "title": "Sign-in, facts between players of one party, and goals of several players",
   "description": "A new kind of fact is a line in facts.json, never a change here. A field that is not known is ignored.",
   "$defs": {
     "word": {
@@ -61,6 +61,76 @@
         "value": { "type": "integer" }
       }
     },
+    "goal": {
+      "title": "PUT /v1/shared/{id}: makes a goal, or changes the items of an own one and invites more. The mod picks the id.",
+      "description": "There is no name: players send each other no free text. What is counted cannot change later.",
+      "type": "object",
+      "required": ["schema", "counts", "items", "invite"],
+      "properties": {
+        "schema": { "const": 1 },
+        "counts": { "$ref": "#/$defs/counts" },
+        "items": { "$ref": "#/$defs/wanted" },
+        "invite": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/account" } }
+      }
+    },
+    "report": {
+      "title": "POST /v1/shared/{id}/me: the total of a member who joined, never a step. The answer is the goal.",
+      "description": "Gained: the total since joining, the highest counts; at is 0 and there are no chests. Owned: what is there now, the newest counts.",
+      "type": "object",
+      "required": ["schema", "at", "totals", "chests"],
+      "properties": {
+        "schema": { "const": 1 },
+        "at": { "type": "integer", "minimum": 0, "description": "Milliseconds since 1970" },
+        "totals": { "$ref": "#/$defs/amounts" },
+        "chests": {
+          "description": "By a hash of island and place. One that two members know counts once, as it was read last.",
+          "type": "object",
+          "maxProperties": 500,
+          "propertyNames": { "pattern": "^[0-9a-f]{32}$" },
+          "additionalProperties": { "$ref": "#/$defs/chest" }
+        }
+      }
+    },
+    "shared": {
+      "title": "Answer to PUT /v1/shared/{id}, to PUT and POST /v1/shared/{id}/me, and each of goals in GET /v1/shared",
+      "description": "have is the sum, mine the part of who asks. Who did not join gets neither, nor the members.",
+      "type": "object",
+      "required": ["id", "maker", "counts", "started", "state", "items", "have", "mine", "members"],
+      "properties": {
+        "id": { "$ref": "#/$defs/account" },
+        "maker": { "$ref": "#/$defs/account" },
+        "counts": { "$ref": "#/$defs/counts" },
+        "started": { "type": "integer", "minimum": 1, "description": "Milliseconds since 1970" },
+        "state": { "type": "string", "pattern": "^(invited|joined|left)$" },
+        "items": { "$ref": "#/$defs/wanted" },
+        "have": { "$ref": "#/$defs/amounts" },
+        "mine": { "$ref": "#/$defs/amounts" },
+        "members": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/account" } }
+      }
+    },
+    "chest": {
+      "type": "object",
+      "required": ["read", "items"],
+      "properties": {
+        "read": { "type": "integer", "minimum": 1, "description": "Milliseconds since 1970" },
+        "items": { "$ref": "#/$defs/amounts" }
+      }
+    },
+    "counts": { "type": "string", "pattern": "^(gained|owned)$" },
+    "wanted": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": { "$ref": "#/$defs/item" },
+      "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1000000000000 }
+    },
+    "amounts": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": { "$ref": "#/$defs/item" },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "item": { "description": "The SkyBlock id", "type": "string", "pattern": "^[A-Z0-9_:;.-]{1,64}$" },
     "server": {
       "description": "The name that Hypixel gives its server",
       "type": "string",

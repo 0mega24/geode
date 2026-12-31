@@ -22,6 +22,7 @@ import (
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/q"
+	"github.com/0mega24/geode/server/internal/shared"
 )
 
 func playerID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
@@ -47,6 +48,7 @@ func start(t *testing.T, players int) string {
 		Pool: pool, DB: db, Token: token, Web: fstest.MapFS{},
 		Login: login.New(db, "geode.example", mojang.URL, list), Party: party.New(), Closing: closing,
 	}
+	a.Shared = &shared.Service{Pool: pool, Plays: a.Login.Plays}
 	s := httptest.NewUnstartedServer(a.Handler())
 	s.Config.ReadTimeout, s.Config.WriteTimeout = 300*time.Millisecond, 300*time.Millisecond
 	s.Start()
@@ -289,7 +291,10 @@ func TestTokensStayApart(t *testing.T) {
 			t.Errorf("a player asks %s: %d", route, got)
 		}
 	}
-	for _, route := range []string{"GET /v1/party", "POST /v1/party", "DELETE /v1/login"} {
+	for _, route := range []string{
+		"GET /v1/party", "POST /v1/party", "DELETE /v1/login", "GET /v1/shared", "PUT /v1/shared/1", "DELETE /v1/shared/1",
+		"PUT /v1/shared/1/me", "POST /v1/shared/1/me", "DELETE /v1/shared/1/me",
+	} {
 		method, path, _ := strings.Cut(route, " ")
 		for name, g := range map[string]*game{"owner": owner, "nobody": nobody} {
 			if got, _ := g.ask(method, path, "{}"); got != http.StatusUnauthorized {

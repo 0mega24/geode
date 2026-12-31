@@ -215,6 +215,463 @@
           "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
         }
       }
+    },
+    "goal": {
+      "good": {
+        "plain": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "for me alone": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}, "invite": []},
+        "what we own": {
+          "schema": 1,
+          "counts": "owned",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "an id with a number behind it": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"INK_SACK:4": 64},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "a field of later": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": ["00000000-0000-4000-8000-00000000000b"],
+          "later": 1
+        }
+      },
+      "bad": {
+        "other version": {
+          "schema": 2,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "with a text": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"Come to my island": 1},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "small letters": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"titanium": 1},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "no items": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "33 items": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {
+            "ITEM_0": 1,
+            "ITEM_1": 1,
+            "ITEM_2": 1,
+            "ITEM_3": 1,
+            "ITEM_4": 1,
+            "ITEM_5": 1,
+            "ITEM_6": 1,
+            "ITEM_7": 1,
+            "ITEM_8": 1,
+            "ITEM_9": 1,
+            "ITEM_10": 1,
+            "ITEM_11": 1,
+            "ITEM_12": 1,
+            "ITEM_13": 1,
+            "ITEM_14": 1,
+            "ITEM_15": 1,
+            "ITEM_16": 1,
+            "ITEM_17": 1,
+            "ITEM_18": 1,
+            "ITEM_19": 1,
+            "ITEM_20": 1,
+            "ITEM_21": 1,
+            "ITEM_22": 1,
+            "ITEM_23": 1,
+            "ITEM_24": 1,
+            "ITEM_25": 1,
+            "ITEM_26": 1,
+            "ITEM_27": 1,
+            "ITEM_28": 1,
+            "ITEM_29": 1,
+            "ITEM_30": 1,
+            "ITEM_31": 1,
+            "ITEM_32": 1
+          },
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "0 of it": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 0},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "half of one": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 1.5},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "too much": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 1000000000001},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "counts nothing": {
+          "schema": 1,
+          "counts": "stolen",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": ["00000000-0000-4000-8000-00000000000b"]
+        },
+        "a name for an account": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}, "invite": ["Anna"]},
+        "8 invited": {
+          "schema": 1,
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "invite": [
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b",
+            "00000000-0000-4000-8000-00000000000b"
+          ]
+        },
+        "nobody is said": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}
+      }
+    },
+    "report": {
+      "good": {
+        "plain": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "gained": {"schema": 1, "at": 0, "totals": {"ENCHANTED_TITANIUM": 140}, "chests": {}},
+        "an empty chest": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {"cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {}}}
+        },
+        "nothing yet": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        }
+      },
+      "bad": {
+        "other version": {
+          "schema": 2,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "less than nothing": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": -1},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "total as text": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": "140"},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "no totals": {
+          "schema": 1,
+          "at": 1798700000000,
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "no chests": {"schema": 1, "at": 1798700000000, "totals": {"ENCHANTED_TITANIUM": 140}},
+        "a chest by its place": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {"12_100_-7": {"read": 1, "items": {}}}
+        },
+        "a chest without a time": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {"cccccccccccccccccccccccccccccccc": {"items": {}}}
+        },
+        "a chest with a text": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {"cccccccccccccccccccccccccccccccc": {"read": 1, "items": {"hello you": 1}}}
+        },
+        "33 items": {
+          "schema": 1,
+          "at": 1798700000000,
+          "totals": {
+            "ITEM_0": 1,
+            "ITEM_1": 1,
+            "ITEM_2": 1,
+            "ITEM_3": 1,
+            "ITEM_4": 1,
+            "ITEM_5": 1,
+            "ITEM_6": 1,
+            "ITEM_7": 1,
+            "ITEM_8": 1,
+            "ITEM_9": 1,
+            "ITEM_10": 1,
+            "ITEM_11": 1,
+            "ITEM_12": 1,
+            "ITEM_13": 1,
+            "ITEM_14": 1,
+            "ITEM_15": 1,
+            "ITEM_16": 1,
+            "ITEM_17": 1,
+            "ITEM_18": 1,
+            "ITEM_19": 1,
+            "ITEM_20": 1,
+            "ITEM_21": 1,
+            "ITEM_22": 1,
+            "ITEM_23": 1,
+            "ITEM_24": 1,
+            "ITEM_25": 1,
+            "ITEM_26": 1,
+            "ITEM_27": 1,
+            "ITEM_28": 1,
+            "ITEM_29": 1,
+            "ITEM_30": 1,
+            "ITEM_31": 1,
+            "ITEM_32": 1
+          },
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        },
+        "before 1970": {
+          "schema": 1,
+          "at": -1,
+          "totals": {"ENCHANTED_TITANIUM": 140},
+          "chests": {
+            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
+          }
+        }
+      }
+    },
+    "shared": {
+      "good": {
+        "plain": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "invited": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "invited",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {},
+          "mine": {},
+          "members": []
+        }
+      },
+      "bad": {
+        "no id": {
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "a text for an id": {
+          "id": "Titanium",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "maker by name": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "Anna",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "unknown state": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "owner",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "counts nothing": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "stolen",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "with a text": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"Come to my island": 1},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "33 items": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {
+            "ITEM_0": 1,
+            "ITEM_1": 1,
+            "ITEM_2": 1,
+            "ITEM_3": 1,
+            "ITEM_4": 1,
+            "ITEM_5": 1,
+            "ITEM_6": 1,
+            "ITEM_7": 1,
+            "ITEM_8": 1,
+            "ITEM_9": 1,
+            "ITEM_10": 1,
+            "ITEM_11": 1,
+            "ITEM_12": 1,
+            "ITEM_13": 1,
+            "ITEM_14": 1,
+            "ITEM_15": 1,
+            "ITEM_16": 1,
+            "ITEM_17": 1,
+            "ITEM_18": 1,
+            "ITEM_19": 1,
+            "ITEM_20": 1,
+            "ITEM_21": 1,
+            "ITEM_22": 1,
+            "ITEM_23": 1,
+            "ITEM_24": 1,
+            "ITEM_25": 1,
+            "ITEM_26": 1,
+            "ITEM_27": 1,
+            "ITEM_28": 1,
+            "ITEM_29": 1,
+            "ITEM_30": 1,
+            "ITEM_31": 1,
+            "ITEM_32": 1
+          },
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "sum as text": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": "312"},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "less than nothing": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": -1},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "no sum": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "9 members": {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "maker": "00000000-0000-4000-8000-00000000000a",
+          "counts": "gained",
+          "started": 1798600000000,
+          "state": "joined",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "have": {"ENCHANTED_TITANIUM": 312},
+          "mine": {"ENCHANTED_TITANIUM": 140},
+          "members": [
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a"
+          ]
+        }
+      }
     }
   },
   "facts": {

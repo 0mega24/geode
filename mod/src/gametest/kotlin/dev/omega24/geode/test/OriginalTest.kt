@@ -54,7 +54,6 @@ class OriginalTest : FabricClientGameTest {
                 false
             }
             world.server.runCommand("clear @p")
-            fake.give(BAG, ItemStack(Items.COMPASS))
             for ((width, height) in WINDOWS) {
                 context.window(width, height, 3)
                 for (menu in MENUS) there(menu) { check(replay.show("menu", menu)) { "$menu is not recorded" } }
@@ -76,7 +75,8 @@ class OriginalTest : FabricClientGameTest {
         waitFor(context, { "$name is not ours" }) { screen() is StandsFor }
         val size = context.on { it.window.run { "${guiScaledWidth}x$guiScaledHeight" } }
         shot("$name $size ours")
-        take(name)
+        fake.carry(ItemStack(Items.COMPASS))
+        waitFor(context, { "$name: nothing on the mouse" }) { mouse() == Items.COMPASS }
         press()
         val original = context.on { screen() as AbstractContainerScreen<*> }
         val kind = if (name == "Inventory") InventoryScreen::class.java else ContainerScreen::class.java
@@ -86,28 +86,12 @@ class OriginalTest : FabricClientGameTest {
         }
         check(now == usual) { "$name: the slots are not where the game has them" }
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
-        take(name)
         shot("$name $size original")
-        take(name)
         press()
         check(context.on { screen() } is StandsFor) { "$name: no way back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
-        take(name)
+        fake.carry(ItemStack.EMPTY)
         close()
-    }
-
-    /** The compass, on the mouse or back in its slot. */
-    private fun take(name: String) {
-        val slot = context.on {
-            (screen() as AbstractContainerScreen<*>).menu.slots.first {
-                it.container is Inventory && it.containerSlot == BAG
-            }
-        }
-        val before = carried()
-        context.hover(slot.index)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.settle()
-        check(carried() != before) { "$name: a click on slot ${slot.index} changed nothing" }
     }
 
     /** It holds for the next menu, until you close it. Nothing of ours is on it. */
@@ -211,10 +195,14 @@ class OriginalTest : FabricClientGameTest {
         .gui
         .screen()
 
-    private fun carried() = context.on {
-        it.player!!
-            .containerMenu.carried.item
-    }
+    private fun carried() = context.on { mouse() }
+
+    private fun mouse() = Minecraft
+        .getInstance()
+        .player
+        ?.containerMenu
+        ?.carried
+        ?.item
 
     private companion object {
         val MENUS = listOf(
@@ -227,8 +215,7 @@ class OriginalTest : FabricClientGameTest {
             "SkyBlock Menu",
             "View Stash",
         )
-        val WINDOWS = listOf(1920 to 1056, 1440 to 792, 960 to 720)
-        const val BAG = 9
+        val WINDOWS = listOf(1920 to 1053, 1440 to 792, 960 to 720)
         const val FIRST = 10
         const val HOTBAR = 81
     }

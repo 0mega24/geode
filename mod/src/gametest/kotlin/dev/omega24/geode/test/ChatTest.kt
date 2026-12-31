@@ -35,6 +35,7 @@ class ChatTest : FabricClientGameTest {
                 " §fHard Stone: §aDONE",
                 "",
             )
+            nucleus()
             spam()
             copy()
             sources()
@@ -46,8 +47,29 @@ class ChatTest : FabricClientGameTest {
 
     private fun lines() = context.on { (0 until 90).mapNotNull(ChatBox::line) }
 
-    private fun spam() {
+    /** A crystal and the bundle of the Nucleus, one line each. */
+    private fun nucleus() {
+        val divider = "§5§l" + "▬".repeat(64)
+        val crystal = listOf(
+            "§f                       §r§5§l✦ CRYSTAL FOUND §r§7(1§r§7/5§r§7)",
+            "§f                              §r§5Amethyst Crystal",
+        )
+        val bundle = listOf(
+            "  §r§5§lCRYSTAL NUCLEUS LOOT BUNDLE",
+            "  §r§a§lREWARDS",
+            "    §r§5Jungle Key",
+            "    §r§dGemstone Powder §8x4,000",
+        )
+        for (block in listOf(crystal, bundle)) (listOf(divider) + block + divider).forEach(fake::chat)
         hovers()
+        val seen = lines()
+        for (start in listOf("Crystal found: Amethyst Crystal", "Nucleus bundle: Jungle Key")) {
+            check(seen.count { it.startsWith(start) } == 1) { "not one line of $start: $seen" }
+        }
+        context.takeScreenshot("chat-nucleus")
+    }
+
+    private fun spam() {
         SPAM.forEach(fake::chat)
         repeat(3) { fake.chat("§cThere is no space for that here") }
         fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: anyone for a mineshaft?")

@@ -6,7 +6,8 @@ import dev.omega24.geode.hud.Thing
 
 /**
  * The treasure chests that you opened and what was in them, after PowderTracker of SkyHanni (LGPL-2.1) and
- * PowderMiningTracker of Skyblocker (LGPL-3.0).
+ * PowderMiningTracker of Skyblocker (LGPL-3.0). Without the powder: that is counted where it arrives, with all your
+ * bonuses in it.
  */
 class Chests {
     private val opened = Tally()
@@ -28,7 +29,6 @@ class Chests {
         }
         if (!isOpen) return false
         if (DIVIDER in plain) isOpen = false
-        // The powder itself is counted where it arrives: there it has all your bonuses.
         val thing = coded.takeIf { THING in plain && POWDER !in plain }?.let(Thing::read) ?: return false
         things[thing.key] = things[thing.key]?.plus(thing) ?: thing
         return true

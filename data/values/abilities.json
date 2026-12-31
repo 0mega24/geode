@@ -1,6 +1,12 @@
 {
   "on_tool": "^Ability: (.+?) +RIGHT CLICK$",
   "cooldown": "^Cooldown: ([\\d,.]+)s",
+  "mana_cost": {
+    "match": "^Mana Cost: (\\d[\\d,]*)$",
+    "yes": [
+      "Mana Cost: 50"
+    ]
+  },
   "mana": "\\((.+)\\)",
   "used": {
     "match": "^You used your (.+) Pickaxe Ability!$",

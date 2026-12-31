@@ -216,16 +216,23 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
         screen.spot(screen.left + x, screen.top + y, BUTTON, 14, click)
     }
 
-    private companion object {
-        const val GAP = 2
-        const val MODEL = 64
-        const val NARROW = 32
-        const val LIST = 108
-        const val LINE = 19
-        const val OPEN = 88
-        const val BAG = 9 * 18 - 2
-        const val CARD = 220
-        const val BUTTON = 42
-        val BUTTONS = Sets.STATUS until 54
+    companion object {
+        fun of(screen: GeodeMenu): SetsEdit? {
+            val (page, kind) = Outfits.PAGE.find(screen.name)?.destructured ?: return null
+            val how = screen.style.edit()
+            if (kind !in Sets.SIDES || how == "chest") return null
+            return SetsEdit(screen, kind, page.toInt(), if (kind == Outfits.ARMOR || how == "one") how else "columns")
+        }
+
+        private const val GAP = 2
+        private const val MODEL = 64
+        private const val NARROW = 32
+        private const val LIST = 108
+        private const val LINE = 19
+        private const val OPEN = 88
+        private const val BAG = 9 * 18 - 2
+        private const val CARD = 220
+        private const val BUTTON = 42
+        private val BUTTONS = Sets.STATUS until 54
     }
 }

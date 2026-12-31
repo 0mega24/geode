@@ -82,7 +82,7 @@ class Main : Module() {
         onStop(::leave)
         Boards.settled.listen {
             if (stay != null || !isInside) return@listen
-            shaft = Shaft.read(Boards.sidebar.map { it.plain }) ?: return@listen
+            shaft = Shaft.read(Boards.sidebar.map { line -> line.plain }) ?: return@listen
             stay = Stay(Dates.now())
             Alerts.raise("$shaft §fmineshaft, ${book.enter(shaft, Dates.now())}", Weight.of(entry))
         }
@@ -118,7 +118,7 @@ class Main : Module() {
             val now = Dates.now()
             if (now / SECOND == second) return@listen
             second = now / SECOND
-            val rows = stay?.let { inside(it, now) } ?: if (pity) outside(now) else emptyList()
+            val rows = stay?.let { here -> inside(here, now) } ?: if (pity) outside(now) else emptyList()
             card.set(if (rows.isEmpty()) rows else listOf("§bMineshaft|" + if (stay == null) "" else shaft) + rows)
         }
         Theme.changed.listen { card.set(emptyList()) }

@@ -23,6 +23,9 @@ class OptionList(private val clicks: Clickable) {
     /** The setting that you pressed a key for that it cannot have, and why. */
     private var refused: Pair<Setting<*>, String>? = null
 
+    /** This very click was the key of [refused], so the button below the mouse does not ask for one again. */
+    private var isKey = false
+
     /** What stands below a key: why it does nothing, or who else has it. */
     private fun note(setting: Setting<*>): String {
         if (setting.kind !is Kind.Key) return ""
@@ -230,6 +233,7 @@ class OptionList(private val clicks: Clickable) {
                 val shown = font.short(name, KEY - 8)
                 with(clicks) {
                     button(shown, right - KEY, line + 1, KEY, 14, waitsFor === setting) {
+                        if (isKey && refused?.first === setting) return@button
                         waitsFor = setting
                         refused = null
                     }
@@ -592,6 +596,7 @@ class OptionList(private val clicks: Clickable) {
     /** A button of the mouse can be the key; the left one is needed to click here. */
     fun mouseClicked(event: MouseButtonEvent): Boolean {
         if (!field.isMouseOver(event.x(), event.y())) stopWriting()
+        isKey = false
         val setting = waitsFor ?: return false
         val button = InputConstants.Type.MOUSE
             .getOrCreate(event.button())
@@ -600,6 +605,7 @@ class OptionList(private val clicks: Clickable) {
             if (Keys.refusal(setting.kind, button) == null) return false
             waitsFor = null
             take(setting, button)
+            isKey = true
             return false
         }
         waitsFor = null

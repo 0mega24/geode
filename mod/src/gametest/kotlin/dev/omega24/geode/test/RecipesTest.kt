@@ -29,6 +29,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.gui.components.events.ContainerEventHandler
+import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -118,12 +120,11 @@ class RecipesTest : FabricClientGameTest {
 
     /** One click on a recipe of the crafting table opens it there; a forge has no such button, nor has a world of yours. */
     private fun table(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun all(parent: ContainerEventHandler): List<GuiEventListener> =
+            parent.children().flatMap { listOf(it) + if (it is ContainerEventHandler) all(it) else emptyList() }
+
         fun buttons() = context.on { game ->
-            game.gui
-                .screen()!!
-                .children()
-                .filterIsInstance<Button>()
-                .filter { it.text.string == "Craft" }
+            all(game.gui.screen()!!).filterIsInstance<Button>().filter { it.text.string == "Craft" }.distinct()
         }
 
         // The first side bar starts the modules anew, so REI may still read the items.
@@ -143,7 +144,11 @@ class RecipesTest : FabricClientGameTest {
             recipes("ASPECT_OF_THE_END")
             context.settle()
             context.shot("recipes-table-$name")
-            val at = buttons().single().bounds
+            val found = buttons()
+            check(found.size == 1) {
+                "${found.size} buttons in ${context.on { all(it.gui.screen()!!).map { one -> one.javaClass.name } }}"
+            }
+            val at = found.single().bounds
             sent.clear()
             context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
             context.settle()

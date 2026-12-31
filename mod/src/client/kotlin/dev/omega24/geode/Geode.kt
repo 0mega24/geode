@@ -17,6 +17,7 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.RemoteSwitches
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Ability
+import dev.omega24.geode.game.Bags
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -140,6 +141,7 @@ class Geode : MixinCalls {
         Menus.start()
         StorageContents.start(core)
         Owned.start(core)
+        Bags.start(core)
         WornEquipment.start(core)
         Goals.start(core)
         Waypoints.start(core)

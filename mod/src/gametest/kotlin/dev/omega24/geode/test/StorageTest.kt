@@ -119,6 +119,8 @@ class StorageTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 25")
             world.server.runCommand("execute at @p run setblock ~ ~ ~2 minecraft:chest")
             chest(context, fake)
+            world.server.runCommand("execute at @p run setblock ~-1 ~ ~2 minecraft:chest[facing=north,type=left]")
+            double(context)
 
             usual(context, fake)
 
@@ -514,6 +516,23 @@ class StorageTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
+    /** The chest got a second half at its lower side, so it has another corner now. */
+    private fun double(context: ClientGameTestContext) {
+        // The screen of "find" opens a moment after the command and would take the click.
+        context.settle()
+        context.setScreen { null }
+        context.settle()
+        context.input.pressKey { it.keyUse }
+        waitFor(context, { "the large chest is not there" }) { chests().any { it.items.size == DOUBLE } }
+        check(context.on { chests().size == 1 }) {
+            "one chest is there twice: ${context.on { chests().map { it.key } }}"
+        }
+        context.setScreen { null }
+        context.settle()
+    }
+
+    private fun chests() = StorageContents.shelves.filter { it.at != null }
+
     /** The pages of one profile are gone on the other one, and come back from the disk. */
     private fun otherProfile(context: ClientGameTestContext, fake: FakeSkyBlock) {
         val before = context.on { StorageContents.shelves }
@@ -530,6 +549,15 @@ class StorageTest : FabricClientGameTest {
         before.zip(after).forEach { (a, b) ->
             check(a.items.indices.all { ItemStack.matches(a.items[it], b.items[it]) }) { "${a.key} came back changed" }
         }
+        // The first id belongs to what is there. A new profile with the same name begins empty.
+        fake.chat("§8Profile ID: $FIRST")
+        context.settle()
+        check(context.on { StorageContents.shelves.size == after.size }) { "the id took the pages away" }
+        fake.chat("§aYou are playing on profile: §eCoconut")
+        fake.chat("§8Profile ID: ${FIRST.replace('1', '2')}")
+        waitFor(context, { "the pages of the old Coconut stay" }) { StorageContents.shelves.isEmpty() }
+        fake.chat("§8Profile ID: $FIRST")
+        waitFor(context, { "the pages do not come back" }) { StorageContents.shelves.size == after.size }
     }
 
     private fun shelf(key: String) = StorageContents.shelves.first { it.key == key }
@@ -623,6 +651,8 @@ class StorageTest : FabricClientGameTest {
         computeOnClient<T, RuntimeException> { run(it) }
 
     private companion object {
+        const val DOUBLE = 54
+        const val FIRST = "11111111-1111-1111-1111-111111111111"
         const val BACKPACKS = 18
         const val SHIFT = 1
         const val PAGES = 9 + BACKPACKS

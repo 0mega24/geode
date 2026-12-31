@@ -90,7 +90,7 @@ class Main : Module() {
         }
         GameEvents.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
-        val help = "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3"
+        val help = "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
         command("session", help, ::next) { line ->
             val rest = line.substringAfter(' ', "").trim()
             when (line.substringBefore(' ')) {
@@ -130,6 +130,13 @@ class Main : Module() {
                     remove(sessions, rest)
                 }
 
+                "drop" -> {
+                    drop(rest, unit.value).also {
+                        sessions.save()
+                        rates.read()
+                    }
+                }
+
                 else -> {
                     "§cOne of: ${WORDS.joinToString()}"
                 }
@@ -150,7 +157,11 @@ class Main : Module() {
         show(rates)
     }
 
-    private fun next(typed: List<String>) = if (typed.isEmpty()) WORDS else emptyList()
+    private fun next(typed: List<String>) = when (typed) {
+        emptyList<String>() -> WORDS
+        listOf("drop") -> Session.all.flatMap(Tally::names).map { it.withoutColors }
+        else -> emptyList()
+    }
 
     private fun pause(rates: Rates): String {
         Session.isPaused = !Session.isPaused
@@ -180,8 +191,14 @@ class Main : Module() {
         return "§f${run.title} §7is gone"
     }
 
+    private fun drop(typed: String, unit: String): String {
+        val units = Units(SkyItems.catalog)
+        val isGone = Session.remove { units.isIn(it, typed, unit) }
+        return if (isGone) "§f$typed §7is out of this session" else "§cNothing in this session has that name"
+    }
+
     private companion object {
-        val WORDS = listOf("start", "stop", "pause", "name", "new", "compare", "remove")
+        val WORDS = listOf("start", "stop", "pause", "name", "new", "compare", "remove", "drop")
         const val MINUTE = 1200
         const val LISTED = 12
     }
@@ -255,7 +272,7 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         val got = HashMap<String, Double>()
         for (name in Session.items.names()) {
             val (raw, count) = units.raw(name, Session.items.total(name))
-            got.merge(raw.replace(CODE, ""), count, Double::plus)
+            got.merge(raw.withoutColors, count, Double::plus)
         }
         return collections.mapNotNull { one ->
             val hourly = got[one.name]?.let(Session.items::perHour)?.takeIf { it > 0 } ?: return@mapNotNull null
@@ -273,9 +290,5 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
             "both" -> look.number(total) + hour?.let { " §8${look.number(it)}/h" }.orEmpty()
             else -> hour?.let { "${look.number(it)}/h" }
         }
-    }
-
-    private companion object {
-        val CODE = Regex("§.")
     }
 }

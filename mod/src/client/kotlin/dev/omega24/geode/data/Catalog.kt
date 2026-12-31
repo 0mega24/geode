@@ -107,6 +107,15 @@ class Catalog(
             .mapNotNull { items[it.id]?.name?.plain }
     }
 
+    /** The names of all that [name] is crafted from. */
+    fun parts(name: String): Set<String> = idOf(name)
+        ?.let(::recipesFor)
+        .orEmpty()
+        .filter { it.kind == Recipe.RecipeKind.CRAFTING }
+        .flatMap { it.inputs.filterNotNull() }
+        .mapNotNull { items[it.id]?.name?.plain }
+        .toSet()
+
     /** Enchanted items and gems are made of many of one thing; a pickaxe or a block is not. */
     private fun part(id: String): Amount? = recipesFor(id).firstNotNullOfOrNull { recipe ->
         val parts = recipe.inputs.filterNotNull().filter { it.id != COINS }

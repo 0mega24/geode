@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.plain
@@ -15,9 +16,15 @@ import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket
 
 /**
  * Items that came or went. [name] has `§` colours; [count] is negative for a loss. One that [isTurned] is not lost:
- * a compactor made another gain of it.
+ * a compactor made another gain of it. One that [isMoved] was yours before: you put it in or took it out, or crafted it.
  */
-data class Gain(val name: String, val count: Int, val source: ChangeSource, val isTurned: Boolean = false) {
+data class Gain(
+    val name: String,
+    val count: Int,
+    val source: ChangeSource,
+    val isTurned: Boolean = false,
+    val isMoved: Boolean = false,
+) {
     enum class ChangeSource { INVENTORY, SACKS }
 
     val plainName get() = name.plain
@@ -33,6 +40,7 @@ object InventoryChanges {
     private var before: Map<String, Int>? = null
     private var isDirty = false
     private var quietTicks = 0
+    private val sackMoves = SackMoves()
 
     internal fun start(scope: Scope) =
         with(scope) {
@@ -47,7 +55,8 @@ object InventoryChanges {
             GameEvents.tick.listen(::update)
             Chats.heard.listen { message ->
                 if (SWAP.containsMatchIn(message.plain)) pause(MENU_TICKS)
-                tell(sacks(message.text))
+                sackMoves.chat(message.plain, Dates.now())
+                tell(sackMoves.mark(sacks(message.text), Dates.now()) { SkyItems.catalog?.parts(it).orEmpty() })
             }
         }
 
@@ -59,6 +68,7 @@ object InventoryChanges {
     private fun update(game: Minecraft) {
         if (quietTicks > 0) quietTicks--
         val screen = game.gui.screen()
+        if (screen != null) sackMoves.menu(Menus.title, Dates.now())
         // The server may send what a menu changed some time after it closed.
         if (screen != null && screen !is ChatScreen) pause(MENU_TICKS)
         if (quietTicks > 0) return

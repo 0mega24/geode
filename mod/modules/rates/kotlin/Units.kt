@@ -27,6 +27,12 @@ class Units(private val catalog: Catalog?) {
     /** `Enchanted Diamond`, 2 is `Diamond`, 320. */
     fun raw(name: String, count: Double) = form(name, count, "raw")
 
+    /** All names that count into the line [shown]. */
+    fun isIn(name: String, shown: String, unit: String): Boolean {
+        val line = if (unit == "raw" || unit == "enchanted") form(name, 0.0, unit).first else name
+        return line.withoutColors.equals(shown, ignoreCase = true)
+    }
+
     private fun form(name: String, count: Double, unit: String): Pair<String, Double> {
         val id = catalog?.idOf(name) ?: return name to count
         val raw = catalog.raw(id)
@@ -37,3 +43,7 @@ class Units(private val catalog: Catalog?) {
         return (catalog.items[wanted]?.name ?: return name to count) to total / (pressed?.count ?: 1)
     }
 }
+
+internal val String.withoutColors get() = replace(COLOR, "")
+
+private val COLOR = Regex("§.")

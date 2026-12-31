@@ -180,7 +180,7 @@ alerts | alerts.sound | alerts.seconds | alerts.titles=Titles of Hypixel | alert
 ## Minions
 timers.minions | timers.upgrade=A minion can be upgraded | timers.hours | timers.fill | timers.full
 ## Reminders
-timers | timers.cakes | timers.buffs | timers.daily | alerts.stash | alerts.expresso
+timers | timers.cakes | timers.buffs | timers.effects | timers.daily | timers.next | timers.looks + timers.hidden | timers.least | timers.column | timers.way | alerts.stash | alerts.expresso
 > Arrows
 ## Calendar
 events.season=Event of the calendar | events.soon=Events that start soon | timers.minutes=Warn before an event starts | alerts.firesale | timers.darkAuction | timers.jacob | timers.zoo | timers.cult | timers.spooky | timers.jerry + timers.workshop | timers.newYear

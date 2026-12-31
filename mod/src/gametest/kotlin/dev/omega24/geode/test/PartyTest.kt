@@ -179,11 +179,23 @@ class PartyTest : FabricClientGameTest {
             ),
         )
         fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
+        fake.chat("§r§a§lBUFF! §fYou splashed yourself with §r§bWisp's Ice-Flavored Water I§r§f!")
+        fake.chat("§r§cYou may only buy up to 640 of this item each day!§r")
+        run("timers next 6")
         run("timer 1s Tea")
         run("timer 2h Bread")
         context.waitTicks(45)
         val list = run("timer")
-        val words = listOf("Refined Mithril x2", "Mithril Gourmand", "God Potion", "Bread", "Cult of the Fallen Star")
+        val words =
+            listOf(
+                "Refined Mithril x2",
+                "Mithril Gourmand",
+                "God Potion",
+                "Bread",
+                "Cult of the Fallen Star",
+                "Wisp",
+                "Shop limit",
+            )
         for (word in words) {
             check(word in list) { "$word is not in $list" }
         }
@@ -209,6 +221,7 @@ class PartyTest : FabricClientGameTest {
         check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
         check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
         run("timer stop Bread")
+        run("timers next reset")
         minions(context)
     }
 

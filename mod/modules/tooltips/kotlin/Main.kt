@@ -67,7 +67,7 @@ class Main : Module() {
             val isButton = tip.stack.hidden
                 ?.getStringOr("id", "")
                 .isNullOrEmpty()
-            val isWanted = !isButton || (options.hasButtons && hasName(tip))
+            val isWanted = tip.lines.isNotEmpty() && (!isButton || (options.hasButtons && hasName(tip)))
             val isOurs = isWanted && (last?.from == tip.lines || isShort(tip))
             val now = when {
                 !isOurs -> null
@@ -130,7 +130,7 @@ class Main : Module() {
     private fun isSame(old: ItemStack, new: ItemStack) = old === new || ItemStack.isSameItemSameComponents(old, new)
 
     /** Glass between buttons has none. */
-    private fun hasName(tip: Tooltip) = tip.lines.isNotEmpty() && tip.lines[0].plain.isNotBlank()
+    private fun hasName(tip: Tooltip) = tip.lines[0].plain.isNotBlank()
 
     /** Our patterns can not take a line without an end. The longest one of a real item has 56 letters. */
     private fun isShort(tip: Tooltip) = tip.lines.none { it.string.length > LONGEST }

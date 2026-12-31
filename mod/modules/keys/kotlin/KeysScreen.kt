@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
@@ -104,7 +105,8 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private fun Canvas.list(): Int {
         var y = LIST - scroll
         val all = Modules.all().filter { it.isOn }.flatMap { info ->
-            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { info.switch.title to it }
+            val name = SettingPlaces.title(info.switch)
+            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { name to it }
         }
         ours = Keys.ours()
         field.isVisible = false

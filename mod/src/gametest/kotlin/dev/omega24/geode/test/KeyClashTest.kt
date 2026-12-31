@@ -86,7 +86,8 @@ class KeyClashTest : FabricClientGameTest {
         check(saved() == "key.keyboard.l") { "it did not take L but ${saved()}" }
         Fits.all(context).let { check("Also: Advancements" in it) { "nothing about the other: $it" } }
         context.command("storage key key.keyboard.c")
-        Fits.all(context).let { check("Zoom key (Camera and zoom)" in it) { "nothing about the zoom: $it" } }
+        val zoom = "Zoom key (World and camera: Camera and zoom)"
+        Fits.all(context).let { check(zoom in it) { "nothing about the zoom: $it" } }
         context.command("storage key reset")
         context.setScreen { null }
     }

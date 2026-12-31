@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -62,7 +63,7 @@ object Keys {
 
     /** The settings that have a key which acts while you walk, each with its name. */
     fun ours() = Modules.all().filter { it.isOn }.flatMap { info ->
-        info.settings.filter { acts(it.kind) }.map { "${it.title} (${info.switch.title})" to it }
+        info.settings.filter { acts(it.kind) }.map { "${it.title} (${SettingPlaces.title(info.switch)})" to it }
     }
 
     fun title(mapping: KeyMapping): String = Component.translatable(mapping.name).string

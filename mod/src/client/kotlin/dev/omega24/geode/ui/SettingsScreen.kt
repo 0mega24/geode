@@ -284,7 +284,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         fun turn() {
             Modules.set(id, true)
         }
-        return fold(info.switch.title, named(places), isOn = false, turn = ::turn, click = ::turn)
+        return fold(SettingPlaces.title(info.switch), named(places), isOn = false, turn = ::turn, click = ::turn)
     }
 
     private fun StyledComponents.list(settings: List<Setting<*>>) = listOfNotNull(
@@ -333,7 +333,8 @@ class SettingsScreen(private val parent: Screen? = null) :
         val (topic, group) = placeOf { it.title == place?.group } ?: return list(listOf(setting)).first()
 
         fun go() = go(topic, group).also { if (place?.isMore == true) openMore += group }
-        val path = link("${topic.title}: ${group.title}", ::go)
+        val isNamed = group.module == setting.key
+        val path = link(if (isNamed) "All its settings" else "${topic.title}: ${group.title}", ::go)
         val back = link(if (asks === setting) "§cSure?" else "Reset") { reset(setting) }
         // A long one would push the others off the page.
         val isLong = setting.kind is ListSetting || setting.kind is Kind.Order

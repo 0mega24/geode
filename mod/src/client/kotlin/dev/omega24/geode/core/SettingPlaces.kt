@@ -52,11 +52,24 @@ object SettingPlaces {
 
     fun of(key: String) = byKey[key]
 
-    /** What a player reads for [setting] everywhere. */
-    fun title(setting: Setting<*>) = of(setting.key)?.name.orEmpty().ifEmpty { setting.title }
+    /** The first place of each group that has the switch of a module beside its title, by that module. */
+    private val leads by lazy {
+        topics
+            .flatMap { it.groups }
+            .filter { it.module != null }
+            .map { it.places.first() }
+            .associateBy { it.key }
+    }
 
-    /** The group with the switch of [module] beside its title, which is then the name of the module too. */
-    fun groupOf(module: String) = topics.flatMap { it.groups }.firstOrNull { it.module == module }?.title
+    /** What a player reads for [setting] everywhere; the switch of a module stands alone, so it says its topic too. */
+    fun title(setting: Setting<*>) =
+        nameOf(setting.key) ?: of(setting.key)?.name.orEmpty().ifEmpty { setting.title }
+
+    /** The group with the switch of [module] beside its title, which is then the name of the module there. */
+    fun groupOf(module: String) = leads[module]?.group
+
+    /** The name of [module] where its topic is not to be seen. */
+    fun nameOf(module: String) = leads[module]?.run { if (topic == group) group else "$topic: $group" }
 
     /** What a player also types for a setting, by its key. */
     val words: Map<String, String> by lazy {

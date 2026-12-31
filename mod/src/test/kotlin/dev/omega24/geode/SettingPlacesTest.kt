@@ -38,7 +38,8 @@ class SettingPlacesTest {
     @Test
     fun `a module is called as the group that it leads`() {
         assertEquals("Bottom bar", SettingPlaces.groupOf("strip"))
-        assertEquals(null, SettingPlaces.groupOf("itemlook"), "it stands in the group of another")
+        assertEquals("HUD: Bottom bar", SettingPlaces.nameOf("strip"), "where it stands alone")
+        assertEquals(null, SettingPlaces.nameOf("itemlook"), "it stands in the group of another")
     }
 
     @Test

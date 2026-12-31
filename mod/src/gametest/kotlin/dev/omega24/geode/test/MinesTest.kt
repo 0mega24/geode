@@ -326,8 +326,6 @@ class MinesTest : FabricClientGameTest {
 
     /** Pity in the tunnels; inside the corpses, and what was in one. */
     private fun mineshaft() {
-        fun card() = context.on { "glacite" in Hud.drawn.keys.map { it.name } }
-
         fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
         check(says("124")) { "no pity: ${Fits.all(context)}" }
         context.takeScreenshot("pity")
@@ -335,14 +333,15 @@ class MinesTest : FabricClientGameTest {
         val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
         look(0)
-        waitFor(context, { "no card in the mineshaft" }) { card() }
+        waitFor(context, { "no card in the mineshaft" }) { "glacite" in Hud.drawn.keys.map { it.name } }
         context.takeScreenshot("corpse")
         fake.chat("  §b§l§9§lLAPIS §b§lCORPSE LOOT! ")
         fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
         fake.chat("§a§l" + "▬".repeat(64))
         corpses[0] = " Lapis: §aLOOTED"
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
-        waitFor(context, { "no open corpse: ${Fits.all(context)}" }) { says("1/2") }
+        context.waitTicks(25)
+        check(says("1/2")) { "no open corpse: ${Fits.all(context)}" }
         context.takeScreenshot("mineshaft")
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
         check(context.command("mineshafts") == all) { context.command("mineshafts") }

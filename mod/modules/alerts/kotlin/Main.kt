@@ -130,8 +130,8 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     override fun Canvas.draw() {
         val full = full
         val high = LINE * full
-        // Two of the same kind start at the same place, so the names stand in a column.
         if (isLine) spot(0, -2, width, height + 4, Theme.ground)
+        // Two of the same kind start at the same place, so the names stand in a column.
         val isColumn = lines.size > 1 && lines.distinctBy { it.kind }.size == 1
         lines.forEachIndexed { i, line ->
             val size = line.size.step(1f, seconds) * full

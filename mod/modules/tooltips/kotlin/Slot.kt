@@ -72,7 +72,7 @@ class Slot(val coded: String, val gem: Thing?, val side: Int) : Drawing {
 
         /** For what is installed. A [part] that is missing looks like a slot with room for a gem. */
         fun of(part: Part, thing: Thing?): Slot {
-            val edge = thing?.rarity?.let(Writer.LETTERS::get) ?: "§8"
+            val edge = thing?.rarity?.code ?: "§8"
             val inside = if (part.isMissing) "§7" else edge
             return Slot("$edge[$inside${part.sign}$edge]", thing, LARGE)
         }

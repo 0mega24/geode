@@ -1,9 +1,12 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.coded
+import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Space
@@ -14,6 +17,7 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.slot
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -26,12 +30,18 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
             ?.groupValues
             ?.get(1)
             .orEmpty()
+        private val real = PetInfo(stack.hidden ?: CompoundTag()).let { info ->
+            (Rarity.of(stack) ?: info.rarity(stack.hoverName.coded))
+                ?.let { info.past(SkyItems.catalog?.pets, it)?.level }
+        }
+        private val shown = PetInfo.level(level, real, screen.style.petLevel())
         val name = stack.hoverName.coded.substringAfter("] ")
+        val title = stack.hoverName.coded.replaceFirst("[Lvl $level]", "[Lvl $shown]")
         val state = MenuItemState.of(stack).takeIf { it == MenuItemState.CHOSEN }
 
         /** Null at the highest level. */
         val share = stack.lore.firstNotNullOfOrNull { NEXT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }
-        val number = if (share == null) "§6$level" else "§7$level"
+        val number = if (share == null) "§6$shown" else "§7$shown"
         val press = Press(slot = slot)
     }
 
@@ -45,8 +55,8 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         val lines = pets.map { line(it.stack, LineText(it.name, it.number, share = it.share), it.state, it.press) }
         groups(headline("Pets"), grid(lines, LISTS))
     } else {
-        val out = pets.firstOrNull { it.state != null }?.stack?.hoverName
-        groups(headline("Pets", out?.coded.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
+        val out = pets.firstOrNull { it.state != null }?.title
+        groups(headline("Pets", out.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
     }
 
     private fun StyledComponents.small(pet: Pet) =

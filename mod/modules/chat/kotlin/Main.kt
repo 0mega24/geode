@@ -207,14 +207,13 @@ private val SHOW = Kind.Choice(Show.entries.map { it.word })
 private class Repeats {
     private class Seen(var count: Int, var time: Long, var shown: Component)
 
-    private val seen = LinkedHashMap<Component, Seen>()
+    private val seen = LinkedHashMap<String, Seen>()
 
     /** With [next] only the one right before is a repeat. */
     fun count(message: Message, next: Boolean) {
         val now = Dates.now()
         seen.values.removeIf { now - it.time > FORGET }
-        // With what shows when you point at it: two messages of the sacks can have the same words.
-        val text = message.shown
+        val text = all(message.shown)
         if (next) seen.keys.retainAll { it == text }
         val old = seen[text]
         if (old == null) {
@@ -226,6 +225,14 @@ private class Repeats {
         old.time = now
         old.shown = message.shown.copy().append(Theme.paint(" §8x${old.count}"))
         message.shown = old.shown
+    }
+
+    /** The words and what shows when you point at them: two messages of the sacks can have the same words. */
+    private fun all(text: Component) = buildString {
+        text.visit({ style, words ->
+            append(words).append(style.hoverEvent ?: "")
+            Optional.empty<Unit>()
+        }, Style.EMPTY)
     }
 
     private companion object {

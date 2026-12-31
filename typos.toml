@@ -6,6 +6,7 @@ nd = "nd" # as in 2nd
 expresso = "expresso" # Don Expresso, a name
 theyre = "theyre" # as Fetchur writes
 inh = "inh" # setpriv --inh-caps
+fullset = "fullset" # as a player types it in the search
 
 [default]
 # A colour code is not a part of the word behind it.

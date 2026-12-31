@@ -1,0 +1,78 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.SettingPlaces
+import dev.omega24.geode.ui.SettingsScreen
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+
+/** Each setting that some module makes has one place in the order, and a player finds it with words of their own. */
+class SettingPlacesTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted(context)) return
+        context.worldBuilder().create().use { world ->
+            context.window(1920, 1056, 3)
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
+            context.command("light off")
+            find(context, "gamma", "light.light")
+            context.runOnClient<RuntimeException> { Modules.all().forEach { Modules.set(it.module.id, true) } }
+            for ((words, key) in WORDS) find(context, words, key)
+            context.on { places() }
+            context.on { searches() }
+            context.setScreen { null }
+        }
+    }
+
+    /** Folded rows stand in their Look row, and where a part stands is dragged: neither is a row of its own. */
+    private fun places() {
+        val failed = Modules.all().filter { it.error != null }.map { "${it.module.id}: ${it.error}" }
+        check(failed.isEmpty()) { "these did not start: $failed" }
+        val made = Modules.all().flatMap { info -> listOf(info.module.id) + info.settings.map { it.key } }.toSet()
+        val placed = SettingPlaces.all.map { it.key }.toSet()
+        val wrong = mapOf(
+            "without a line in places.txt" to made - placed,
+            "in places.txt, but no module makes it" to placed - made,
+        ).filterValues { it.isNotEmpty() }
+        check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
+    }
+
+    /** What people typed who did not know our names, and what they looked for. */
+    private fun searches() {
+        val titles = Modules.all().flatMap { info -> info.settings.map { it.key to it.title } }.toMap()
+        val typed = recorded("searches.txt").map { it.substringBefore(" = ") to it.substringAfter(" = ") }
+        val lost = typed.filter { (key, words) -> key !in SettingPlaces.search(words, titles) }
+        val found = 100.0 * (typed.size - lost.size) / typed.size
+        println("Searches: %.1f %% of %d in the first 8".format(found, typed.size))
+        check(found >= ENOUGH) { "only $found % are in the first 8, not:\n${lost.joinToString("\n")}" }
+    }
+
+    /** The row of [key], or the name of its module while that is off and has made no settings. */
+    private fun find(context: ClientGameTestContext, words: String, key: String) {
+        val row = context.on {
+            SettingsScreen.module = key.substringBefore('.')
+            val info = Modules.all().first { it.module.id == SettingsScreen.module }
+            info.settings.firstOrNull { it.key == key }?.title ?: info.module.title
+        }
+        context.setScreen(::SettingsScreen)
+        context.input.typeChars(words)
+        context.settle()
+        check(row in Fits.all(context)) { "'$words' does not find '$row'" }
+    }
+
+    private companion object {
+        /** In percent. */
+        const val ENOUGH = 80
+
+        /** What a player types, and what they look for. First the six tasks of the sketch. */
+        val WORDS = listOf(
+            "fuel" to "grid.fuel",
+            "F5" to "light.front",
+            "coopadd" to "protect.coop",
+            "emissary" to "paths.emissary",
+            "health bar thicker" to "bars.height",
+            "streaming" to "privacy.others",
+            "too much chat" to "chat.together",
+            "gamma" to "light.light",
+        )
+    }
+}

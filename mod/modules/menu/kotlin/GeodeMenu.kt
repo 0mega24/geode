@@ -147,7 +147,8 @@ class GeodeMenu(
     /** The server takes most clicks back; until then the item hangs on the mouse and the menu has a hole. */
     private var isWaiting = false
 
-    override val isWide get() = plan is SkyMenu || plan is Shop
+    override val isWide get() = plan is SkyMenu || plan is Shop ||
+        plan.card.let { it != null && width - it.right() < LIST }
     val text get() = font
     val guiScale get() = minecraft.window.guiScale
 
@@ -439,6 +440,9 @@ class GeodeMenu(
         /** The system may round where the mouse is. */
         private const val STILL = 2.0
         private const val EDGE = 4
+
+        /** The item list needs so much beside a card. With less it goes. */
+        private const val LIST = 90
         private const val DOUBT = 6
 
         /** The server has this many milliseconds to take a click back; then you see what the game knows. */

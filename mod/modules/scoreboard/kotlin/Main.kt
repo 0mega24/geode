@@ -86,7 +86,11 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
     private var all: List<Row>? = null
     private var owners = -1
 
+    /** While you gather, Hypixel puts powder or whispers in the place of your coins; they stay as they were. */
+    private val money = HashMap<Kind, String>()
+
     fun changed() {
+        for (line in Stats.sidebar) if (line.kind in MONEY) money[line.kind] = line.value.orEmpty()
         all = null
     }
 
@@ -110,7 +114,9 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
             if (line.kind == Kind.BLANK) {
                 groups += short(group)
                 group.clear()
-            } else if (line.kind !in NEVER && !Sidebars.isOwned(line.kind) && Cards.powder(line.text) == null) {
+            } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
+                Cards.powder(line.text) == null
+            ) {
                 group += if (": " in line.text) Row.of(line.text) else Row(line.text.trim())
             }
         }
@@ -146,7 +152,23 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
             options.info && row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
                 (island == "Hub" || "Fairy Souls" !in row.left)
         }
-        return listOf(Row(Cards.island(island), "§a${tab.lobby(island)}")) + info
+        return listOf(Row(Cards.island(island), "§a${tab.lobby(island)}")) + you() + info
+    }
+
+    /** Where and when you are and what you have, when there is no status bar that says it. */
+    private fun you(): List<Row> {
+        fun line(kind: Kind) = Stats.sidebar.firstOrNull { it.kind == kind && !Sidebars.isOwned(kind) }
+
+        fun coins(kind: Kind, name: String, color: Char) =
+            money[kind]?.takeIf { options.quests && !Sidebars.isOwned(kind) }?.let { Row("§f$name", "§$color$it") }
+        val date = line(Kind.DATE)?.value.orEmpty()
+        val time = line(Kind.TIME)?.value.orEmpty()
+        return listOfNotNull(
+            line(Kind.AREA)?.let { Row(it.text.trim().replace(INDENT, "$1")) },
+            Row("§7$date", "§7$time").takeIf { date.isNotEmpty() || time.isNotEmpty() },
+            coins(Kind.PURSE, "Purse", '6'),
+            coins(Kind.BITS, "Bits", 'b'),
+        )
     }
 
     /** From the sidebar, or from the tab list on islands where the sidebar does not have it. */
@@ -172,6 +194,11 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
     }
 
     private companion object {
+        val MONEY = setOf(Kind.PURSE, Kind.BITS)
+
+        /** They stand at the top. */
+        val YOU = MONEY + setOf(Kind.AREA, Kind.DATE, Kind.TIME)
+        val INDENT = Regex("""^((?:§.)*) +""")
         val NEVER = setOf(Kind.TITLE, Kind.LOBBY, Kind.ADDRESS)
 
         // The server is on the tab list and the gems are on the strip.

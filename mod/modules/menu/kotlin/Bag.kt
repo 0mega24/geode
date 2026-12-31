@@ -403,8 +403,8 @@ class Bag(
         }
         if (!extras.hasStrip) return
         val isOpen = extras.strip > 0
-        // Beside the other one, or below it where there is no headline.
-        val (left, down) = if (isLight) at to y + FOLD + 1 else at - FOLD - 1 to y
+        // Beside the other one, or below it where nothing is beside the slots.
+        val (left, down) = if (isLight && column == null) at to y + FOLD + 1 else at - FOLD - 1 to y
         button(if (isOpen) "-" else "+", left, down, FOLD, FOLD) {
             if (!menu.carried.isEmpty) return@button
             style.strip.value = !isOpen

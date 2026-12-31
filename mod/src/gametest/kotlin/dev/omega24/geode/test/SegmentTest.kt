@@ -28,7 +28,7 @@ import kotlin.io.path.exists
 
 /**
  * `own SegmentTest shops`: plays a segment that `test Cut` made, with the settings of the user, and looks at what they
- * would have seen. `test` and `vanilla` in place of `own` take those settings, and then only the layout counts.
+ * would have seen. `test` and `strip` in place of `own` take those settings, and then only the layout counts.
  * `scripts/game segments` does all of them.
  */
 class SegmentTest : FabricClientGameTest {
@@ -218,7 +218,7 @@ class SegmentTest : FabricClientGameTest {
 
         val SIZES = listOf(Size(3), Size(4))
 
-        /** The settings that Shared.kt gave this test: `default`, `vanilla` or `mine`. */
+        /** The settings that Shared.kt gave this test: `default`, `strip` or `mine`. */
         val SETUP: String get() = System.getProperty("geode.setup") ?: "default"
 
         /** These go by themselves after a while. */

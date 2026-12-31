@@ -43,6 +43,7 @@ class EditorTest : FabricClientGameTest {
             fake = FakeSkyBlock(context, world)
             fake.sidebar(*SIDEBAR)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
+            listOf("strip on", "grid on").forEach(context::command)
             fake.give(
                 0,
                 FakeSkyBlock.item(

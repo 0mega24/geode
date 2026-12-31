@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.PartKind
@@ -43,7 +44,7 @@ class Main : Module() {
             VanillaHudElements.ARMOR_BAR,
             VanillaHudElements.FOOD_BAR,
             VanillaHudElements.AIR_BAR,
-            // They would lie under the bars when the strip is off.
+            // Without the hotbar of the game they would lie under the bars.
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,
             VanillaHudElements.EXPERIENCE_LEVEL,
@@ -78,7 +79,11 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
     private val side get() = if (card) SIDE else 0
-    override val width get() = health.width + mana.width + 2 * GAP + DEFENSE + 2 * side
+    override val width get() = maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE) + 2 * side
+
+    /** Above the hotbar of the game they are as wide as that, in place of the hearts and the food. */
+    private val isAtHotbar get() = Hud.hasHotbar && !Hud.hasStrip && !isPlaced
+    private val narrowest get() = if (isAtHotbar) HOTBAR else 0
     override val height get() = high + 2 * side
     private val high get() = if (look.number() == "above") LINE + look.thick else maxOf(LEAST, look.thick)
 
@@ -136,13 +141,18 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
 
     private fun Canvas.bars() {
         with(health) { draw(0) }
+        val manaX = this@Bars.width - 2 * side - mana.width
         if (defense.isNotEmpty()) {
             // A plain number: defense is never "half full".
-            val x = health.width + GAP
+            val x = if (isAtHotbar) {
+                (health.width + manaX - ICON - font.width(defense)) / 2
+            } else {
+                health.width + GAP
+            }
             Icon.SHIELD.draw(this, x, words, Theme.green)
             text(defense, x + ICON, words, Theme.green)
         }
-        with(mana) { draw(health.width + 2 * GAP + DEFENSE) }
+        with(mana) { draw(manaX) }
     }
 
     private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
@@ -154,7 +164,10 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
         private var letters = 0
 
         /** Large numbers need more than the usual room. */
-        val width get() = if (look.number() == "off") look.width() else maxOf(look.width(), letters)
+        val width: Int get() {
+            val line = if (isAtHotbar) AT_HOTBAR else look.width()
+            return if (look.number() == "off") line else maxOf(line, letters)
+        }
 
         /** Runs behind the bar, so a hit stays visible for a moment. */
         private var trail = 0f
@@ -166,7 +179,8 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
         }
 
         fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
-            val amount = amount ?: return@at
+            // Hypixel says no mana while you hold a drill; above the hotbar its bar keeps the place.
+            val amount = amount ?: return@at if (isAtHotbar) look.draw(this, 0, line, width, emptyList()) else Unit
             if (filled < 0) filled = amount.share
             filled = approach(filled, amount.share, seconds, 14f)
             trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)
@@ -199,6 +213,8 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
 
     private companion object {
         const val SIDE = 6
+        const val HOTBAR = 182
+        const val AT_HOTBAR = 65
         const val DEFENSE = 36
         const val GAP = 8
 

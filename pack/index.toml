@@ -84,7 +84,7 @@ preserve = true
 
 [[files]]
 file = "config/geode/settings.json"
-hash = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+hash = "00eae9bd3eea958df6f93c7fa7c097f11d4d30e52b9f3638c23bd67239a0196a"
 preserve = true
 
 [[files]]

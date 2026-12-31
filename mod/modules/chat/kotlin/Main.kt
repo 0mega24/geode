@@ -39,9 +39,7 @@ class Main : Module() {
         look()
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val adding = switch("adds", "One line for rewards that come again", false)
-        adding.beginWith(true)
-        val adds by adding
+        val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
         val reader =
             Compact({

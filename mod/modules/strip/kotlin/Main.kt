@@ -26,6 +26,7 @@ import net.minecraft.network.chat.Component
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Status bar"
+    override val onByDefault = false
 
     override fun Scope.start() {
         Sidebars.own(this, Kind.PURSE, Kind.BITS, Kind.AREA, Kind.DATE, Kind.TIME)

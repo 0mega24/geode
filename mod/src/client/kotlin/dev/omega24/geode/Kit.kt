@@ -1,8 +1,10 @@
 package dev.omega24.geode
 
+import com.google.gson.JsonPrimitive
 import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
@@ -152,7 +154,12 @@ class Kit : Ports {
         }
         watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
-        val settings = Settings(file)
+        // Since 0.2.0 a new player starts with the hotbar of the game and with rewards that add up in the chat.
+        val before = OldDefaults(
+            "0.2",
+            mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
+        )
+        val settings = Settings(file, before)
         watcher.watch(file, settings::load)
         val theme = configDir.resolve("theme.json")
         Theme.load(theme)

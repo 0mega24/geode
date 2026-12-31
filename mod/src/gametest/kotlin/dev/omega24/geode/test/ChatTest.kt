@@ -83,7 +83,8 @@ class ChatTest : FabricClientGameTest {
         context.on { Chats.tell("§7Only for you") }
         val (players, server, mods) = ChatBox.Source.entries.map { source ->
             context.on { ChatBox.only = source }
-            lines()
+            // A line that wraps is there once for each part.
+            lines().distinct()
         }
         check(players.size == 1 && "mineshaft" in players[0]) { "of players: $players" }
         check("Only for you" in mods && mods.none { "Stash" in it }) { "of mods: $mods" }

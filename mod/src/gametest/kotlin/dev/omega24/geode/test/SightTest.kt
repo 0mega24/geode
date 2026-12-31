@@ -265,7 +265,7 @@ class SightTest : FabricClientGameTest {
         sound("block.chest.open")
         sound("entity.experience_orb.pickup")
         // One that goes on by itself: a spark is gone after a moment.
-        val spark = "particle minecraft:crit ~0.2 ~3.6 ~-0.6 0 0 0 0 1 force"
+        val spark = "particle minecraft:crit ~0.2 ~3 ~-0.6 0 0 0 0 1 force"
         at("setblock ~ ~-2 ~3 minecraft:repeating_command_block{auto:1b,Command:\"$spark\"}")
         context.settle()
         context.takeScreenshot("lock")

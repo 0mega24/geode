@@ -26,8 +26,8 @@ class Lock {
         done = 0
     }
 
-    /** [chest] is the one that you look at. */
-    fun hear(packet: Packet<*>, chest: BlockPos?) {
+    /** A turn is done only while you look at a chest ([isAtChest]). */
+    fun hear(packet: Packet<*>, isAtChest: Boolean) {
         when (packet) {
             is ClientboundLevelParticlesPacket -> {
                 if (packet.particle().type == ParticleTypes.CRIT) {
@@ -37,7 +37,7 @@ class Lock {
 
             is ClientboundSoundPacket -> {
                 when (packet.sound.value()) {
-                    SoundEvents.EXPERIENCE_ORB_PICKUP -> if (chest != null && packet.pitch == 1f) turned()
+                    SoundEvents.EXPERIENCE_ORB_PICKUP -> if (isAtChest && packet.pitch == 1f) turned()
                     SoundEvents.VILLAGER_NO -> clear()
                     SoundEvents.CHEST_OPEN -> opened()
                 }

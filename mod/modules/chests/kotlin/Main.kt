@@ -42,7 +42,7 @@ class Main : Module() {
         GameEvents.packet.listen {
             if (Boards.place.island != "Crystal Hollows") return@listen
             chests.hear(it)
-            if (spot) lock.hear(it, pointed(chests))
+            if (spot) lock.hear(it, pointed(chests) != null)
         }
         Chats.heard.listen { if (FOUND.matches(it.plain)) chests.found(Dates.now()) }
         GameEvents.world.listen {

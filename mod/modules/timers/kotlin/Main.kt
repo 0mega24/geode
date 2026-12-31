@@ -93,6 +93,8 @@ class Main : Module() {
         Effects.start(this)
         val soon = Soon()
         show(soon)
+
+        fun showNext() = soon.set(if (next > 0) Soon.of(Countdowns.all, Dates.now(), next) else emptyList())
         var isFirst = true
         var ticks = 0
         GameEvents.tick.listen {
@@ -100,7 +102,7 @@ class Main : Module() {
             val now = Dates.now()
             Effects.clear { due -> isFirst || due.at <= now }
             isFirst = false
-            soon.set(if (next > 0) Soon.of(Countdowns.all, now, next) else emptyList())
+            showNext()
             placed.check(now)
             tell(Countdowns.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
             for ((event, weight) in events) {
@@ -135,7 +137,10 @@ class Main : Module() {
             seen.forEach(Countdowns::put)
         }
         Chats.heard.listen { read(it.plain, Dates.now()) }
-        Theme.changed.listen { soon.set(emptyList()) }
+        Theme.changed.listen {
+            soon.set(emptyList())
+            showNext()
+        }
         command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
     }
 

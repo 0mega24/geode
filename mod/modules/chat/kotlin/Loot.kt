@@ -53,6 +53,12 @@ class Loot(private val now: () -> Long = Dates::now) {
     private var hasThings = false
     private var last = 0L
 
+    /** Whether only the time ended it, as when the server stands still: the rest of the chest may still come. */
+    private var isCut = false
+
+    /** When the last thing out of a chest came. */
+    private var gotAt = Long.MIN_VALUE / 2
+
     /** Lines of blocks whose divider never came. */
     private val late = ArrayDeque<Compact.Sum>()
 
@@ -62,14 +68,25 @@ class Loot(private val now: () -> Long = Dates::now) {
      */
     fun read(coded: String, adds: Boolean, hover: () -> String? = { null }): Compact.Result? {
         val plain = coded.plain
-        if (FOUND in plain) return Compact.Hide
-        val isSoon = now() - last <= SOON
-        if (!isSoon) isOpen = false
+        if (FOUND in plain || (LOOTED in plain && now() - gotAt <= SOON)) return Compact.Hide
+        if (THING in plain) gotAt = now()
+        time(plain)
+        return next(coded, plain, adds, hover)
+    }
+
+    /** Ends the block that got no line for a while, or goes on with the one that ended so. */
+    private fun time(plain: String) {
+        if (now() - last > SOON) pause()
+        if (isCut && now() - last <= PATIENCE && isRest(plain)) isOpen = true
+        isCut = isCut && !isOpen
+    }
+
+    private fun next(coded: String, plain: String, adds: Boolean, hover: () -> String?): Compact.Result? {
         val about = head(plain)
         val open = block
         if (about != null) {
             begin(about, adds)
-        } else if (DOUBLED in plain && isSoon && open?.about == About.CHEST) {
+        } else if (DOUBLED in plain && now() - last <= SOON && open?.about == About.CHEST) {
             // It may come before or after the divider.
             open.doubled++
             if (!isOpen) return tell(open)
@@ -84,6 +101,15 @@ class Loot(private val now: () -> Long = Dates::now) {
         last = now()
         return Compact.Hide
     }
+
+    private fun pause() {
+        if (isOpen) isCut = true
+        isOpen = false
+    }
+
+    /** Only a chest has such lines, and none of them begins one. */
+    private fun isRest(plain: String) =
+        block?.about != About.GIFT && (THING in plain || REWARDS in plain || DIVIDER in plain)
 
     private fun head(plain: String) = when {
         CHEST in plain -> About.CHEST
@@ -182,7 +208,11 @@ class Loot(private val now: () -> Long = Dates::now) {
      * none. Asked again until then. With [isOver] nothing more can come, as in another world.
      */
     fun late(isOver: Boolean = false): Compact.Sum? {
-        if (isOver || now() - last > SOON) isOpen = false
+        if (now() - last > SOON) pause()
+        if (isOver) {
+            isOpen = false
+            isCut = false
+        }
         return late.removeFirstOrNull()
             ?: sums.values.firstOrNull { it.isNew && !(isOpen && it === block) }?.let(::tell)
     }
@@ -202,6 +232,9 @@ class Loot(private val now: () -> Long = Dates::now) {
         /** All lines of a block come at once. */
         private const val SOON = 1000L
 
+        /** So long may the server stand still in the middle of a chest. */
+        private const val PATIENCE = 10_000L
+
         /** Without another one for so long you do something else. */
         private const val PAUSE = 5 * 60_000L
         private val CODED = Regex("§.|.")
@@ -210,6 +243,7 @@ class Loot(private val now: () -> Long = Dates::now) {
         /** Nothing in a line says how its thing looks; all others have the same picture. */
         private val PICTURES = mapOf("Pristine" to "amethyst_shard", "Compact" to "flint")
         private val FOUND by HypixelValues.pattern("chat.chest_found")
+        private val LOOTED by HypixelValues.pattern("chat.chest_looted")
         private val CHEST by HypixelValues.pattern("chat.chest_head")
         private val REWARDS by HypixelValues.pattern("chat.chest_rewards")
         private val THING by HypixelValues.pattern("chat.chest_thing")

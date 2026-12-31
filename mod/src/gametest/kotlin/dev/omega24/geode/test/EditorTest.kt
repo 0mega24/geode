@@ -18,10 +18,13 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.loader.HotReloader
+import dev.omega24.geode.ui.EditorKeys
 import dev.omega24.geode.ui.HudEditor
+import dev.omega24.geode.ui.HudGrip
 import dev.omega24.geode.ui.SettingsScreen
 import dev.omega24.geode.ui.placedSize
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.TestInput
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -169,8 +172,139 @@ class EditorTest : FabricClientGameTest {
         same(place("scoreboard"), usual.getValue("scoreboard")) { "back to its column" }
         press("Undo", scale)
         same(places(), before) { "Undo of back to its column" }
+        press("Redo", scale)
+        same(place("scoreboard"), usual.getValue("scoreboard")) { "Redo of back to its column" }
+        control { pressKey(InputConstants.KEY_Z) }
+        same(places(), before) { "Ctrl Z" }
+        several(scale, before)
+        corners(scale, before)
+        exact(scale, before)
+        keys(scale, before)
         context.setScreen { null }
         leaves(before, usual, scale)
+    }
+
+    /** Two parts go together, by the mouse and by the keys, and one Undo takes both back. */
+    private fun several(scale: Int, before: Map<String, ScreenRectangle>) {
+        val both = listOf("scoreboard", "grid")
+
+        fun moved(x: Int, y: Int) =
+            before.mapValues { (name, at) -> if (name in both) at(at, at.left() + x, at.top() + y) else at }
+        press("Back", scale)
+        choose("scoreboard", scale)
+        control { click("grid", scale) }
+        check(Fits.says(context, "2 parts")) { "not both are chosen" }
+        context.shot("editor-several")
+        val grid = place("grid")
+        context.input.holdAlt()
+        drag("grid", scale, grid.left() + 9, grid.top() - 7)
+        context.input.releaseAlt()
+        same(places(), moved(9, -7)) { "both by the mouse" }
+        apart("both")
+        context.input.pressKey(InputConstants.KEY_RIGHT)
+        context.settle()
+        same(places(), moved(10, -7)) { "both by the arrow keys" }
+        repeat(2) { control { pressKey(InputConstants.KEY_Z) } }
+        same(places(), before) { "Undo of both" }
+        context.input.moveCursor(1.0, 0.0)
+        context.settle()
+    }
+
+    /** A pulled corner gives the size, and the other corner stays. */
+    private fun corners(scale: Int, before: Map<String, ScreenRectangle>) {
+        choose("scoreboard", scale)
+        val board = place("scoreboard")
+        pull(scale, board.right() + 2, board.bottom() + 2, board.width() / 6, board.height() / 6)
+        val large = place("scoreboard")
+        check(large.width() > board.width() && large.left() == board.left() && large.top() == board.top()) {
+            "$board became $large by its lower right corner"
+        }
+        press("Undo", scale)
+        same(places(), before) { "Undo of the corner" }
+        // The panel lies on the left ones.
+        pull(scale, board.right() + 2, board.top() - 2, -board.width() / 6, board.height() / 6)
+        val small = place("scoreboard")
+        check(small.width() < board.width() && small.left() == board.left() && small.bottom() == board.bottom()) {
+            "$board became $small by its upper right corner"
+        }
+        press("Undo", scale)
+        context.input.pressKey(InputConstants.KEY_EQUALS)
+        context.settle()
+        same(place("scoreboard").width(), large.width()) { "the key +" }
+        context.input.pressKey(InputConstants.KEY_MINUS)
+        context.settle()
+        same(places(), before) { "the key -" }
+    }
+
+    private fun pull(scale: Int, x: Int, y: Int, byX: Int, byY: Int) {
+        context.input.setCursorPos((x + 0.5) * scale, (y + 0.5) * scale)
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.input.setCursorPos((x + byX + 0.5) * scale, (y + byY + 0.5) * scale)
+        context.settle()
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+    }
+
+    /** A number that you type is how far in it stands from the point that you chose. */
+    private fun exact(scale: Int, before: Map<String, ScreenRectangle>) {
+        press("Exact", scale)
+        val board = place("scoreboard")
+        val area = context.on { Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight) }
+        val from = context.on {
+            part("scoreboard")
+                .layout.free!!
+                .side
+                .start(area.width(), board.width())
+        }
+        val (x, y) = Fits.find(context, "X")
+        context.input.setCursorPos(x + 20 * scale, y)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        repeat(5) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
+        context.input.typeChars("23")
+        context.settle()
+        same(place("scoreboard"), at(board, area.left() + from + 23, board.top())) { "23 pixels" }
+        context.shot("editor-exact")
+        press("Undo", scale)
+        same(places(), before) { "Undo of the number" }
+        press("Place", scale)
+    }
+
+    private fun keys(scale: Int, before: Map<String, ScreenRectangle>) {
+        fun key(key: Int) {
+            context.input.pressKey(key)
+            context.settle()
+        }
+        listOf(InputConstants.KEY_G, InputConstants.KEY_S, InputConstants.KEY_B).forEach(::key)
+        check(EditorKeys.hasGrid && !EditorKeys.hasLines && EditorKeys.isBlurred) { "the keys G, S and B" }
+        val board = place("scoreboard")
+        val area = context.on { Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight) }
+        drag("scoreboard", scale, board.left() + 13, board.top() + 3)
+        val now = place("scoreboard")
+        check((now.left() - area.left()) % HudGrip.GRID == 0 && (now.top() - area.top()) % HudGrip.GRID == 0) {
+            "$now is not on the grid"
+        }
+        context.shot("editor-grid")
+        control { pressKey(InputConstants.KEY_Z) }
+        same(places(), before) { "Undo of the grid" }
+        listOf(InputConstants.KEY_G, InputConstants.KEY_S, InputConstants.KEY_B).forEach(::key)
+        check(Fits.says(context, "hide this")) { "the keys are not shown" }
+        key(InputConstants.KEY_H)
+        check(Fits.says(context, "hide this", wanted = false)) { "H does not hide the keys" }
+        key(InputConstants.KEY_H)
+    }
+
+    private fun control(press: TestInput.() -> Unit) {
+        context.input.holdControl()
+        context.input.press()
+        context.settle()
+        context.input.releaseControl()
+        context.settle()
+    }
+
+    private fun TestInput.click(name: String, scale: Int) {
+        val (x, y) = grip(name)
+        setCursorPos((x + 0.5) * scale, (y + 0.5) * scale)
+        pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
     }
 
     /** With the editor closed all stays: after a restart, and in a small window as far as there is room. */
@@ -567,6 +701,16 @@ class EditorTest : FabricClientGameTest {
 
     private fun part(name: String) = Hud.movable.first { it.name == name }
 
+    private fun grip(name: String): Pair<Int, Int> {
+        val rect = place(name)
+        val panel = context.on { Hud.panel?.first }
+        return checkNotNull(
+            (rect.left() + 1 until rect.right() - 1)
+                .flatMap { x -> (rect.top() + 1 until rect.bottom() - 1).map { x to it } }
+                .firstOrNull { (x, y) -> panel?.containsPoint(x, y) != true },
+        ) { "the panel hides all of $name" }
+    }
+
     /** Takes the part [name] where the panel leaves it free, moves its corner to [toX], [toY] and lets go after [seen]. */
     private fun drag(
         name: String,
@@ -576,12 +720,7 @@ class EditorTest : FabricClientGameTest {
         seen: () -> Unit = {},
     ) {
         val rect = place(name)
-        val panel = context.on { Hud.panel?.first }
-        val (gripX, gripY) = checkNotNull(
-            (rect.left() + 1 until rect.right() - 1)
-                .flatMap { x -> (rect.top() + 1 until rect.bottom() - 1).map { x to it } }
-                .firstOrNull { (x, y) -> panel?.containsPoint(x, y) != true },
-        ) { "the panel hides all of $name" }
+        val (gripX, gripY) = grip(name)
         val x = (gripX + 0.5) * scale
         val y = (gripY + 0.5) * scale
         context.input.setCursorPos(x, y)

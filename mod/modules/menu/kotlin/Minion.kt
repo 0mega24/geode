@@ -12,7 +12,6 @@ import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.sign
-import dev.omega24.geode.ui.components.slots
 
 /** A minion: what is in it and one large button, your items below, and everything that you can put in at the side. */
 class Minion private constructor(screen: GeodeMenu) : PagePlan(screen) {

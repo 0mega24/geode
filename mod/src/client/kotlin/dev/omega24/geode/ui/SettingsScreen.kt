@@ -3,6 +3,7 @@ package dev.omega24.geode.ui
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
@@ -145,9 +146,11 @@ class SettingsScreen :
         val own = arrayOf(info.module.id, info.module.title, info.module.help)
         val isMeant = fits(*own)
         val settings = info.settings.filter {
-            (isMeant || fits(*own, it.title, it.name, it.group)) && (!onlyChanged || it.isChanged)
+            (isMeant || fits(*own, it.title, it.name, it.group, SettingPlaces.search(it.key))) &&
+                (!onlyChanged || it.isChanged)
         }
-        return (info to settings).takeIf { settings.isNotEmpty() || (isMeant && !onlyChanged) }
+        val isOff = !info.isOn && SettingPlaces.searchAll(info.module.id).any { fits(*own, it) }
+        return (info to settings).takeIf { settings.isNotEmpty() || ((isMeant || isOff) && !onlyChanged) }
     }
 
     private fun Canvas.list(found: List<Modules.Info>, chosen: Modules.Info?) {

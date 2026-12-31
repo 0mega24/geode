@@ -11,20 +11,6 @@ Storage	640x351 at 3	default	a gap of 3	2
 Heart of the Mountain	640x351 at 3	default	the same text 2 times	3
 View Stash	640x351 at 3	default	a gap of 10	1
 View Stash	640x351 at 3	default	a gap of 12	1
-View Stash	640x351 at 6	default	a gap of 10	1
-View Stash	640x351 at 6	default	a gap of 12	1
-View Stash	480x264 at 3	default	a gap of 11	1
-View Stash	480x264 at 3	default	a gap of 14	1
-View Stash	480x264 at 6	default	a gap of 11	1
-View Stash	480x264 at 6	default	a gap of 14	1
-View Stash	640x351 at 3	strip	a gap of 10	1
-View Stash	640x351 at 3	strip	a gap of 12	1
-View Stash	640x351 at 6	strip	a gap of 10	1
-View Stash	640x351 at 6	strip	a gap of 12	1
-View Stash	480x264 at 3	strip	a gap of 11	1
-View Stash	480x264 at 3	strip	a gap of 14	1
-View Stash	480x264 at 6	strip	a gap of 11	1
-View Stash	480x264 at 6	strip	a gap of 14	1
 Cow Minion X	640x351 at 3	default	a gap of 10	1
 Cow Minion X	640x351 at 3	default	a gap of 12	1
 Cow Minion X	640x351 at 3	default	the same text 2 times	1
@@ -55,6 +41,8 @@ Storage	640x351 at 6	default	a gap of 3	2
 (1/3) Armor Sets	640x351 at 6	default	the same text 2 times	1
 (1/3) Loadouts	640x351 at 6	default	a gap of 3	5
 (1/3) Loadouts	640x351 at 6	default	lists of the same kind have gaps of 2 and 4	1
+View Stash	640x351 at 6	default	a gap of 10	1
+View Stash	640x351 at 6	default	a gap of 12	1
 Cow Minion X	640x351 at 6	default	a gap of 11	1
 Cow Minion X	640x351 at 6	default	a gap of 10	1
 Cow Minion X	640x351 at 6	default	a gap of 12	1
@@ -70,6 +58,7 @@ SkyBlock Menu as map	640x351 at 6	default	a gap of 1	1
 SkyBlock Menu as map	640x351 at 6	default	a gap of 10	2
 SkyBlock Menu as map	640x351 at 6	default	a gap of 3	1
 SkyBlock Menu as list	640x351 at 6	default	lists of the same kind have gaps of 2 and 4	1
+(1/2) Pets as grid	640x351 at 6	default	a gap of 1	1
 (1/2) Pets as grid	640x351 at 6	default	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/2) Pets as list	640x351 at 6	default	the same text 2 times	1
 (1/1) Pets as grid	640x351 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
@@ -91,6 +80,8 @@ Storage	480x264 at 3	default	a gap of 3	2
 (1/3) Loadouts	480x264 at 3	default	a gap of 3	5
 (1/3) Loadouts	480x264 at 3	default	lists of the same kind have gaps of 2 and 4	1
 Heart of the Mountain	480x264 at 3	default	the same text 2 times	3
+View Stash	480x264 at 3	default	a gap of 11	1
+View Stash	480x264 at 3	default	a gap of 14	1
 Cow Minion X	480x264 at 3	default	the same text 2 times	1
 SkyBlock Menu as you	480x264 at 3	default	a gap of 3	1
 SkyBlock Menu as you	480x264 at 3	default	a gap of 11	6
@@ -120,6 +111,8 @@ Storage	480x264 at 6	default	a gap of 3	2
 (1/3) Armor Sets	480x264 at 6	default	the same text 2 times	2
 (1/3) Loadouts	480x264 at 6	default	a gap of 3	5
 (1/3) Loadouts	480x264 at 6	default	lists of the same kind have gaps of 2 and 4	1
+View Stash	480x264 at 6	default	a gap of 11	1
+View Stash	480x264 at 6	default	a gap of 14	1
 Cow Minion X	480x264 at 6	default	a gap of 11	1
 Cow Minion X	480x264 at 6	default	the same text 2 times	1
 SkyBlock Menu as you	480x264 at 6	default	a gap of 3	1
@@ -130,6 +123,7 @@ SkyBlock Menu as map	480x264 at 6	default	a gap of 5	1
 SkyBlock Menu as map	480x264 at 6	default	a gap of 1.5	1
 SkyBlock Menu as map	480x264 at 6	default	a gap of 10	2
 SkyBlock Menu as map	480x264 at 6	default	a gap of 3	1
+(1/2) Pets as grid	480x264 at 6	default	a gap of 1	1
 (1/2) Pets as grid	480x264 at 6	default	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/2) Pets as list	480x264 at 6	default	the same text 2 times	1
 (1/1) Pets as grid	480x264 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
@@ -170,12 +164,9 @@ Storage	320x240 at 6	default	a gap of 3	2
 Cow Minion X	320x240 at 6	default	the same text 2 times	1
 SkyBlock Menu as you	320x240 at 6	default	a gap of 2.8	1
 SkyBlock Menu as you	320x240 at 6	default	a gap of 11	6
+(1/2) Pets as grid	320x240 at 6	default	a gap of 1	1
 (1/2) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 5.8	1
-(1/2) Pets as list	320x240 at 6	default	a box lies on a picture	2
-(1/2) Pets as list	320x240 at 6	default	a box lies on a box	1
 (1/1) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
-(1/1) Pets as list	320x240 at 6	default	a box lies on a picture	2
-(1/1) Pets as list	320x240 at 6	default	a box lies on a box	1
 Cow Minion XI	320x240 at 6	default	a box lies on a box	1
 Cow Minion XI	320x240 at 6	default	a gap of 3.3	1
 Settings	640x351 at 3	strip	a gap of 4.7	1
@@ -193,6 +184,8 @@ Storage	640x351 at 3	strip	a gap of 3	2
 (1/3) Armor Sets	640x351 at 3	strip	a gap of 3	2
 (1/3) Loadouts	640x351 at 3	strip	a gap of 3	5
 (1/3) Loadouts	640x351 at 3	strip	lists of the same kind have gaps of 2 and 4	1
+View Stash	640x351 at 3	strip	a gap of 10	1
+View Stash	640x351 at 3	strip	a gap of 12	1
 Cow Minion X	640x351 at 3	strip	a gap of 10	1
 Cow Minion X	640x351 at 3	strip	a gap of 12	1
 Cow Minion X	640x351 at 3	strip	the same text 2 times	1
@@ -228,6 +221,8 @@ Storage	640x351 at 6	strip	a gap of 3	2
 (1/3) Armor Sets	640x351 at 6	strip	the same text 2 times	1
 (1/3) Loadouts	640x351 at 6	strip	a gap of 3	5
 (1/3) Loadouts	640x351 at 6	strip	lists of the same kind have gaps of 2 and 4	1
+View Stash	640x351 at 6	strip	a gap of 10	1
+View Stash	640x351 at 6	strip	a gap of 12	1
 Cow Minion X	640x351 at 6	strip	a gap of 11	1
 Cow Minion X	640x351 at 6	strip	a gap of 10	1
 Cow Minion X	640x351 at 6	strip	a gap of 12	1
@@ -243,6 +238,7 @@ SkyBlock Menu as map	640x351 at 6	strip	a gap of 1	1
 SkyBlock Menu as map	640x351 at 6	strip	a gap of 10	2
 SkyBlock Menu as map	640x351 at 6	strip	a gap of 3	1
 SkyBlock Menu as list	640x351 at 6	strip	lists of the same kind have gaps of 2 and 4	1
+(1/2) Pets as grid	640x351 at 6	strip	a gap of 1	1
 (1/2) Pets as grid	640x351 at 6	strip	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/2) Pets as list	640x351 at 6	strip	the same text 2 times	1
 (1/1) Pets as grid	640x351 at 6	strip	lists of the same kind have gaps of 10.8 and 8.3	1
@@ -267,6 +263,8 @@ Storage	480x264 at 3	strip	a gap of 3	2
 (1/3) Armor Sets	480x264 at 3	strip	the same text 2 times	1
 (1/3) Loadouts	480x264 at 3	strip	a gap of 3	7
 (1/3) Loadouts	480x264 at 3	strip	lists of the same kind have gaps of 2 and 4	1
+View Stash	480x264 at 3	strip	a gap of 11	1
+View Stash	480x264 at 3	strip	a gap of 14	1
 Cow Minion X	480x264 at 3	strip	the same text 2 times	1
 SkyBlock Menu as you	480x264 at 3	strip	a gap of 11	12
 SkyBlock Menu as you	480x264 at 3	strip	a gap of 3	2
@@ -305,6 +303,8 @@ Storage	480x264 at 6	strip	a gap of 3	2
 (1/3) Loadouts	480x264 at 6	strip	lists of the same kind have gaps of 2 and 4	1
 Heart of the Mountain	480x264 at 6	strip	a gap of 3	2
 Heart of the Mountain	480x264 at 6	strip	a gap of 6.2	1
+View Stash	480x264 at 6	strip	a gap of 11	1
+View Stash	480x264 at 6	strip	a gap of 14	1
 Cow Minion X	480x264 at 6	strip	a gap of 11	1
 Cow Minion X	480x264 at 6	strip	the same text 2 times	1
 SkyBlock Menu as you	480x264 at 6	strip	a gap of 11	12
@@ -319,6 +319,7 @@ SkyBlock Menu as map	480x264 at 6	strip	a gap of 3	3
 SkyBlock Menu as map	480x264 at 6	strip	a gap of 10.2	1
 SkyBlock Menu as list	480x264 at 6	strip	a gap of 3	2
 SkyBlock Menu as list	480x264 at 6	strip	a gap of 9.2	1
+(1/2) Pets as grid	480x264 at 6	strip	a gap of 1	1
 (1/2) Pets as grid	480x264 at 6	strip	a gap of 14	1
 (1/2) Pets as grid	480x264 at 6	strip	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/2) Pets as list	480x264 at 6	strip	a gap of 3	2
@@ -391,17 +392,14 @@ SkyBlock Menu as map	320x240 at 6	strip	a gap of 3	2
 SkyBlock Menu as map	320x240 at 6	strip	a gap of 6.4	1
 SkyBlock Menu as list	320x240 at 6	strip	a gap of 3	2
 SkyBlock Menu as list	320x240 at 6	strip	a gap of 6.4	1
+(1/2) Pets as grid	320x240 at 6	strip	a gap of 1	1
 (1/2) Pets as grid	320x240 at 6	strip	a gap of 12	1
 (1/2) Pets as grid	320x240 at 6	strip	lists of the same kind have gaps of 10.8 and 5.8	1
-(1/2) Pets as list	320x240 at 6	strip	a box lies on a picture	2
-(1/2) Pets as list	320x240 at 6	strip	a box lies on a box	1
 (1/2) Pets as list	320x240 at 6	strip	a gap of 3	2
-(1/2) Pets as list	320x240 at 6	strip	a gap of 0.4	1
+(1/2) Pets as list	320x240 at 6	strip	a gap of 6.4	1
 (1/1) Pets as grid	320x240 at 6	strip	lists of the same kind have gaps of 10.8 and 8.3	1
-(1/1) Pets as list	320x240 at 6	strip	a box lies on a picture	2
-(1/1) Pets as list	320x240 at 6	strip	a box lies on a box	1
 (1/1) Pets as list	320x240 at 6	strip	a gap of 3	2
-(1/1) Pets as list	320x240 at 6	strip	a gap of 0.4	1
+(1/1) Pets as list	320x240 at 6	strip	a gap of 6.4	1
 Cow Minion XI	320x240 at 6	strip	a box lies on a picture	1
 Cow Minion XI	320x240 at 6	strip	a box lies on a box	1
 Cow Minion XI	320x240 at 6	strip	a gap of 3.3	1

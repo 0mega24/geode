@@ -86,7 +86,7 @@ func chestOf(read, n int64) shared.Chest {
 
 func players(t *testing.T, n int) []*game {
 	t.Helper()
-	url := startWithLimit(t, n, 10*time.Second)
+	url := start(t, n)
 	var out []*game
 	for i := range n {
 		out = append(out, join(t, url, i, nil))

@@ -12,16 +12,18 @@ import kotlin.test.assertNull
 
 /** What is yours of the things in the mines, and what is done. */
 class FindsTest {
-    /** `c1` is chest 1, `f` is the line or the sound that only you get; the number behind it is the time. */
+    /** `c1` is chest 1, `f` is the line that only you get; the number behind it is the time. */
     @TestFactory
     fun `a chest is yours when the game says so in the same moment`() = table(
         "c1 0" gives emptyList(),
         "f 0, c1 100" gives listOf(1),
         "c1 0, f 100" gives listOf(1),
-        "f 0, c1 100, f 120" gives listOf(1),
-        "f 0, c1 100, f 120, c2 300" gives listOf(1),
-        "c1 0, f 600" gives emptyList(),
-        "f 0, c1 600" gives emptyList(),
+        "f 0, c1 100, c2 300" gives listOf(1),
+        "f 0, c1 100, f 120, c2 300" gives listOf(1, 2),
+        "f 0, f 0, c1 50, c2 50" gives listOf(1, 2),
+        "c1 0, c2 0, f 50, f 50" gives listOf(2, 1),
+        "c1 0, f 1100" gives emptyList(),
+        "f 0, c1 1100" gives emptyList(),
         "c1 0, f 100, f 2000, c2 2100" gives listOf(1, 2),
     ) { story ->
         val chests = Chests()

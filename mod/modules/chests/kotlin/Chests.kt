@@ -6,16 +6,14 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket
-import net.minecraft.network.protocol.game.ClientboundSoundPacket
-import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.entity.ChestBlockEntity
 import net.minecraft.world.level.block.state.BlockState
 
 /**
- * Which chests are yours and when they go; after PowderChestTimer of SkyHanni (LGPL-2.1). A chest is yours when the game
- * said so within a moment of it: by the line that only you get, as in CrystalsChestHighlighter of Skyblocker (LGPL-3.0),
- * or by the sound that only you hear. The chests of nature have neither.
+ * Which chests are yours and when they go; after PowderChestTimer of SkyHanni (LGPL-2.1). A chest is yours when a line
+ * that only you get says so within a moment of it, as in CrystalsChestHighlighter of Skyblocker (LGPL-3.0). Each line is
+ * about one chest, and those of nature and of others have none.
  */
 class Chests {
     /** When each one is gone, in milliseconds. */
@@ -23,12 +21,14 @@ class Chests {
 
     /** Those that came a moment ago and that nothing was said about. */
     private val fresh = LinkedHashMap<BlockPos, Long>()
-    private var told: Long? = null
+
+    /** When the lines came whose chest is not there yet. */
+    private val told = ArrayDeque<Long>()
 
     fun clear() {
         ends.clear()
         fresh.clear()
-        told = null
+        told.clear()
     }
 
     fun hear(packet: Packet<*>) {
@@ -39,11 +39,6 @@ class Chests {
 
             is ClientboundSectionBlocksUpdatePacket -> {
                 packet.runUpdates { at, state -> change(at.immutable(), state) }
-            }
-
-            is ClientboundSoundPacket -> {
-                val found = packet.sound.value() == SoundEvents.PLAYER_LEVELUP && packet.pitch == 1f
-                if (found && packet.volume == 1f) found(Dates.now())
             }
         }
     }
@@ -61,23 +56,19 @@ class Chests {
 
     fun came(at: BlockPos, now: Long) {
         if (at in ends) return
-        if (told?.let { now - it < MOMENT } == true) {
-            told = null
-            ends[at] = now + LASTS
-        } else {
-            fresh[at] = now
-        }
+        told.removeAll { now - it >= MOMENT }
+        if (told.removeFirstOrNull() == null) fresh[at] = now else ends[at] = now + LASTS
     }
 
-    /** You dug one out. The line and the sound come before or after the chest, and both are about the same one. */
+    /** You dug one out. This comes before or after the chest itself. */
     fun found(now: Long) {
         fresh.values.removeIf { now - it >= MOMENT }
         val chest = fresh.keys.lastOrNull()
-        if (chest != null) {
-            fresh.clear()
+        if (chest == null) {
+            told += now
+        } else {
+            fresh -= chest
             ends[chest] = now + LASTS
-        } else if (ends.values.none { now + LASTS - it < MOMENT }) {
-            told = now
         }
     }
 
@@ -92,7 +83,7 @@ class Chests {
 
     private companion object {
         const val REACH = 15.0
-        const val MOMENT = 500L
+        const val MOMENT = 1000L
         const val LASTS = 60_000L
     }
 }

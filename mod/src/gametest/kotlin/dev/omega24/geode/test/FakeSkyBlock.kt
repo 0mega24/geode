@@ -206,7 +206,11 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     private fun server(run: (MinecraftServer) -> Unit) {
         world.server.runOnServer<RuntimeException>(run)
-        if (wait > 0) context.waitTicks(wait)
+        if (wait == 0) return
+        // Some of it goes out with the next tick. A packet can take any number of ticks: they are faster than the network.
+        context.waitTick()
+        world.connection.waitForClientboundPackets()
+        context.waitTicks(wait)
     }
 
     companion object {
@@ -291,12 +295,15 @@ fun recorded(file: String) = FakeSkyBlock::class.java
     .trimEnd()
     .lines()
 
-/** False in a speed run, and when `-Ponly=<test>` asks for another test. One that is wanted starts [anew]. */
+/** False in a speed run, and when `-Ponly=<test>` asks for another test. One that is wanted starts [anew], and
+ * its line tells `scripts/game-tests` that it does. */
 fun FabricClientGameTest.isWanted(context: ClientGameTestContext): Boolean {
     val isWanted = System.getProperty("geode.bench") == null &&
         System.getProperty("geode.only").let { it == null || javaClass.simpleName in it.split(",") }
     // A shared game does it between two tests, and may have the settings of the user.
     if (isWanted && System.getProperty("geode.shared") == null) context.on { anew() }
+    if (isWanted) println("game test: ${javaClass.simpleName}")
+    TestClock.readsNumbers = false
     return isWanted
 }
 

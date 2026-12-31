@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
@@ -236,8 +237,16 @@ class ChatTest : FabricClientGameTest {
         check(PROFILE in "${asked.style.hoverEvent}") { "you see ${asked.style.hoverEvent}" }
         check(own.siblings.first().contents is ObjectContents) { "no head: $own" }
 
+        var tips = 0
+        context.on { TallTooltip.seen = { tips++ } }
         open()
+        press(FIRST, 1, InputConstants.MOUSE_BUTTON_MIDDLE)
+        check(context.on { tips } > 0) { "no hover on the line" }
         press(FIRST, 1, InputConstants.MOUSE_BUTTON_RIGHT)
+        context.on { tips = 0 }
+        context.settle()
+        check(context.on { tips } == 0) { "a hover behind the menu" }
+        context.on { TallTooltip.seen = null }
         context.takeScreenshot("chat-player")
         val menu = context.on { FIRST + it.font.width("Copy with formatting") + 22.0 }
         // Of seven choices that end above the bottom of the screen the third from below.

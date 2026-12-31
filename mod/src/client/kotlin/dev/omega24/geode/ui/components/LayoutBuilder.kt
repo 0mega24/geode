@@ -155,10 +155,16 @@ class LayoutBuilder(private val font: StringSplitter) {
 
     private fun split(text: FormattedText, room: Int) = font.splitLines(text, room, Style.EMPTY)
 
-    private fun shorter(ink: Ink, room: Int, most: Int) = (room - 2 downTo room / 2 step 2)
-        .asSequence()
-        .map { split(ink.text, it) }
-        .firstOrNull { it.size <= most && !isAlone(it) }
+    /** Never so short that a word is cut in two. */
+    private fun shorter(ink: Ink, room: Int, most: Int): List<FormattedText>? {
+        val longest = ink.text.string
+            .split(' ')
+            .maxOf { width(FormattedText.of(it)) }
+        return (room - 2 downTo maxOf(room / 2, longest) step 2)
+            .asSequence()
+            .map { split(ink.text, it) }
+            .firstOrNull { it.size <= most && !isAlone(it) }
+    }
 
     /** The last word of the row before goes down to the one that is alone, when there is room for both. */
     private fun together(rows: List<FormattedText>, room: Int): List<FormattedText> {

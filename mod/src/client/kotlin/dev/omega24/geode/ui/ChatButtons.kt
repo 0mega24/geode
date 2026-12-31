@@ -39,6 +39,9 @@ object ChatButtons {
     private var menus = emptyList<SmallMenu>()
     private var search: ChatSearch? = null
 
+    /** Only one thing at a time lies over the lines. */
+    val hasMenu get() = menus.isNotEmpty() && Minecraft.getInstance().gui.screen() is ChatScreen
+
     /** The question that a click anywhere answers; null when only a click on the answer does. */
     var prompt: Prompt? = null
 

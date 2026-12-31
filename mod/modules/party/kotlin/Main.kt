@@ -44,7 +44,7 @@ class Main : Module() {
     }
 
     override fun Scope.start() {
-        val from by setting("from", "Waypoints from", "party", Kind.Choice(listOf("all", "party", "off")))
+        val from by setting("from", "Waypoints from", "all", Kind.Choice(listOf("all", "party", "off")))
         val blocked by setting("blocked", "Never from these players", "", BLOCKED)
         val time by setting("time", "Waypoint stays", 120, Kind.Number(30..600, 30, " s"))
         val key by setting("key", "Send coordinates key", "", Kind.Key)

@@ -37,7 +37,6 @@ class PartyTest : FabricClientGameTest {
             context.waitTicks(10)
             context.runOnClient<RuntimeException> {
                 Commands.run("party buttons on")
-                Commands.run("party from all")
                 Commands.run("rule add slain by > hide")
                 Commands.run("rule add /^(\\w+) wants to trade/ > note &e$1 wants to trade")
                 val at = it.player!!.blockPosition()
@@ -85,7 +84,6 @@ class PartyTest : FabricClientGameTest {
             streams(context, fake)
             context.runOnClient<RuntimeException> {
                 Commands.run("party buttons reset")
-                Commands.run("party from reset")
                 Commands.run("rule remove 2")
                 Commands.run("rule remove 1")
             }

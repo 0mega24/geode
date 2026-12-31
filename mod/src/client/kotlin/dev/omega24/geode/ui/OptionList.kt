@@ -26,6 +26,12 @@ class OptionList(private val clicks: Clickable) {
     /** This very click was the key of [refused], so the button below the mouse does not ask for one again. */
     private var isKey = false
 
+    private fun wantKey(setting: Setting<*>) {
+        if (isKey && refused?.first === setting) return
+        waitsFor = setting
+        refused = null
+    }
+
     /** What stands below a key: why it does nothing, or who else has it. */
     private fun note(setting: Setting<*>): String {
         if (setting.kind !is Kind.Key) return ""
@@ -232,11 +238,7 @@ class OptionList(private val clicks: Clickable) {
                 }
                 val shown = font.short(name, KEY - 8)
                 with(clicks) {
-                    button(shown, right - KEY, line + 1, KEY, 14, waitsFor === setting) {
-                        if (isKey && refused?.first === setting) return@button
-                        waitsFor = setting
-                        refused = null
-                    }
+                    button(shown, right - KEY, line + 1, KEY, 14, waitsFor === setting) { wantKey(setting) }
                 }
                 val isWrong = refused?.first === setting || Keys.refusal(kind, setting.shown) != null
                 notes(setting, width).forEachIndexed { i, part ->

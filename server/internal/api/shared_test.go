@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0mega24/geode/server/internal/shared"
 )
@@ -28,6 +29,7 @@ func body(t *testing.T, value any) string {
 }
 
 func wanting(t *testing.T, counts string, items shared.Counts, invite ...int) string {
+	t.Helper()
 	ids := []string{}
 	for _, n := range invite {
 		ids = append(ids, playerID(n))
@@ -83,7 +85,8 @@ func chestOf(read, n int64) shared.Chest {
 }
 
 func players(t *testing.T, n int) []*game {
-	url, _ := start(t, n)
+	t.Helper()
+	url := startWithLimit(t, n, 10*time.Second)
 	var out []*game
 	for i := range n {
 		out = append(out, join(t, url, i, nil))
@@ -145,6 +148,7 @@ func TestCoopOwns(t *testing.T) {
 	holds(t, "and Ben has them", ben.report(31, 125, map[string]shared.Chest{both: chestOf(20, 0)}), 195, 125)
 	holds(t, "an old report comes late", ben.report(11, 1, map[string]shared.Chest{both: chestOf(11, 64)}), 195, 125)
 	holds(t, "a clock years ahead", ben.report(1<<50, 125, map[string]shared.Chest{both: chestOf(1<<50, 0)}), 195, 125)
+	holds(t, "and right again", ben.report(time.Now().UnixMilli(), 120, map[string]shared.Chest{both: chestOf(20, 0)}), 190, 120)
 	ben.shared(204, "DELETE", "/me", "")
 	holds(t, "Ben left with his things", anna.goals()[0], 134, 104)
 }

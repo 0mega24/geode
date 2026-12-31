@@ -4,7 +4,10 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.together.Fact
+import dev.omega24.geode.together.GoalCounting
 import dev.omega24.geode.together.Messages
+import dev.omega24.geode.together.OwnedItems
+import dev.omega24.geode.together.SeenChest
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import java.io.File
@@ -16,12 +19,37 @@ class TogetherTest {
     @TestFactory
     fun `messages of the server`() = listOf<Pair<String, (JsonElement) -> Any>>(
         "told" to Messages::told,
+        "shared" to Messages::shared,
         "word" to Messages::word,
         "token" to Messages::token,
     ).flatMap { (kind, read) ->
         val both = samples["messages"].asJsonObject[kind].asJsonObject
         cases(both, "good", "bad") { message -> runCatching { read(message) }.isSuccess }
     }
+
+    @TestFactory
+    fun `what we send is what the server reads`() = table(
+        Case("goal", Messages.goal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("goal")),
+        Case(
+            "report",
+            Messages.report(
+                OwnedItems(
+                    1_798_700_000_000,
+                    mapOf(TITANIUM to 140),
+                    mapOf("c".repeat(32) to SeenChest(1_798_600_000_000, mapOf(TITANIUM to 64))),
+                ),
+            ),
+            sample("report"),
+        ),
+        Case("a goal that is saved", Messages.json(Messages.shared(sample("shared"))), sample("shared")),
+    ) { it }
+
+    private fun sample(kind: String) =
+        samples["messages"]
+            .asJsonObject[kind]
+            .asJsonObject["good"]
+            .asJsonObject["plain"]
+            .asJsonObject
 
     @TestFactory
     fun `only facts of the table`() = cases(samples["facts"].asJsonObject, "known", "unknown") {
@@ -38,6 +66,11 @@ class TogetherTest {
                 Case(it["address"].asString, it["address"].asString to it["word"].asString, it["join"].asString)
             }.toTypedArray(),
     ) { (address, word) -> Messages.join(address, word) }
+
+    private companion object {
+        const val TITANIUM = "ENCHANTED_TITANIUM"
+        const val BEN = "00000000-0000-4000-8000-00000000000b"
+    }
 
     private fun cases(both: JsonObject, yes: String, no: String, rule: (JsonElement) -> Boolean): List<DynamicTest> =
         table(

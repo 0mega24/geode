@@ -27,9 +27,14 @@ import (
 
 func playerID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
 
-// start is the real server on localhost, with limits so short that a long answer would break under them. Its Mojang
-// says yes to everybody: player 3 is called P3.
+// start has limits so short that a long answer would break under them.
 func start(t *testing.T, players int) string {
+	t.Helper()
+	return startWithLimit(t, players, 300*time.Millisecond)
+}
+
+// startWithLimit is the real server on localhost. Its Mojang says yes to everybody: player 3 is called P3.
+func startWithLimit(t *testing.T, players int, limit time.Duration) string {
 	t.Helper()
 	mojang := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var n int
@@ -50,7 +55,7 @@ func start(t *testing.T, players int) string {
 	}
 	a.Shared = &shared.Service{Pool: pool, Plays: a.Login.Plays}
 	s := httptest.NewUnstartedServer(a.Handler())
-	s.Config.ReadTimeout, s.Config.WriteTimeout = 300*time.Millisecond, 300*time.Millisecond
+	s.Config.ReadTimeout, s.Config.WriteTimeout = limit, limit
 	s.Start()
 	t.Cleanup(func() { end(); s.Close() })
 	return s.URL

@@ -111,7 +111,7 @@ class KeyClashTest : FabricClientGameTest {
         waitFor(context, { "the storage key is ${run("storage key")}" }) { "§a$key" in run("storage key") }
     }
 
-    /** The screen of ours that [key] opens while you walk; the inventory and the chat are the game's. */
+    /** The storage, if [key] opens it while you walk. The inventory and the chat still open with their own keys. */
     private fun opens(key: InputConstants.Key): String? {
         context.setScreen { null }
         press(key)
@@ -121,7 +121,7 @@ class KeyClashTest : FabricClientGameTest {
                     .screen()
                     ?.javaClass
                     ?.name
-            }?.takeIf { it.startsWith("dev.omega24.geode") }
+            }?.takeIf { it.startsWith("dev.omega24.geode.module.storage") }
             .also { context.setScreen { null } }
     }
 

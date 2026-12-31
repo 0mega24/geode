@@ -232,9 +232,10 @@ object StorageContents {
             .level
             ?.getBlockState(at)
             ?.takeIf { it.block is ChestBlock }
-        val isSingle = state == null || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
-        val half = if (isSingle) null else ChestBlock.getConnectedBlockPos(at, state)
-        chest = if (state == null) null else minOf(at, half ?: at)
+        val half = state
+            ?.takeIf { it.getValue(ChestBlock.TYPE) != ChestType.SINGLE }
+            ?.let { ChestBlock.getConnectedBlockPos(at, it) }
+        chest = state?.let { minOf(at, half ?: at) }
         other = half?.let { maxOf(at, it) }
     }
 

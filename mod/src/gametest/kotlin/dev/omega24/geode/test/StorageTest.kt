@@ -518,6 +518,9 @@ class StorageTest : FabricClientGameTest {
 
     /** The chest got a second half at its lower side, so it has another corner now. */
     private fun double(context: ClientGameTestContext) {
+        // The screen of "find" opens a moment after the command and would take the click.
+        context.settle()
+        context.setScreen { null }
         context.settle()
         context.input.pressKey { it.keyUse }
         waitFor(context, { "the large chest is not there" }) { chests().any { it.items.size == DOUBLE } }

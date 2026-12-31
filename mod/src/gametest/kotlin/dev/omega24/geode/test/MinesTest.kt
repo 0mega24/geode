@@ -340,7 +340,6 @@ class MinesTest : FabricClientGameTest {
         fake.chat("§a§l" + "▬".repeat(64))
         corpses[0] = " Lapis: §aLOOTED"
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
-        context.waitTicks(25)
         check(says("1/2")) { "no open corpse: ${Fits.all(context)}" }
         context.takeScreenshot("mineshaft")
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"

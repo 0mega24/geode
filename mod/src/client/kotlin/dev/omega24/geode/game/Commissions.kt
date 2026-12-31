@@ -20,7 +20,11 @@ object Commissions {
     }
 
     fun heard(line: String, tab: TabList) {
-        val name = DONE.find(line)?.groupValues?.get(1)?.lowercase() ?: return
+        val name = DONE
+            .find(line)
+            ?.groupValues
+            ?.get(1)
+            ?.lowercase() ?: return
         done[name] = tab.commissions.firstOrNull { it.name.lowercase() == name }?.percent ?: return
     }
 

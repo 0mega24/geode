@@ -94,6 +94,7 @@ class CommissionsTest {
     @Test
     fun `a commission is over when the chat says so`() {
         val before = tab("Mithril Miner: §c86.9%", "Thyst Slayer: §c0%")
+
         fun open(tab: TabList) = Commissions.open(tab).map { it.name }
         assertEquals(listOf("Mithril Miner", "Thyst Slayer"), open(before))
         Commissions.heard("MITHRIL MINER Commission Complete! Visit the King to claim your rewards!", before)
@@ -160,12 +161,35 @@ class CommissionsTest {
             GEMS.flatMap { listOf("$it Crystal Hunter", "$it Gemstone Collector") } +
             listOf("Ruby", "Citrine", "Peridot", "Onyx", "Aquamarine").map { "$it Gemstone Collector" } +
             listOf(
-                "Mithril Miner", "Titanium Miner", "Treasure Hoarder Puncher", "Star Sentry Puncher", "Maniac Slayer",
-                "Goblin Slayer", "Glacite Walker Slayer", "Mines Slayer", "Goblin Raid Slayer", "Lucky Raffle",
-                "Golden Goblin Slayer", "Elusive Goblin Slayer", "Boss Corleone Slayer", "Mineshaft Explorer",
-                "Scrap Collector", "Goblin Raid", "Raffle", "First Event", "2x Mithril Powder Collector",
-                "Hard Stone Miner", "Chest Looter", "Corpse Looter", "Team Treasurite Member Slayer", "Yog Slayer",
-                "Automaton Slayer", "Sludge Slayer", "Thyst Slayer", "Glacite Collector", "Umber Collector",
+                "Mithril Miner",
+                "Titanium Miner",
+                "Treasure Hoarder Puncher",
+                "Star Sentry Puncher",
+                "Maniac Slayer",
+                "Goblin Slayer",
+                "Glacite Walker Slayer",
+                "Mines Slayer",
+                "Goblin Raid Slayer",
+                "Lucky Raffle",
+                "Golden Goblin Slayer",
+                "Elusive Goblin Slayer",
+                "Boss Corleone Slayer",
+                "Mineshaft Explorer",
+                "Scrap Collector",
+                "Goblin Raid",
+                "Raffle",
+                "First Event",
+                "2x Mithril Powder Collector",
+                "Hard Stone Miner",
+                "Chest Looter",
+                "Corpse Looter",
+                "Team Treasurite Member Slayer",
+                "Yog Slayer",
+                "Automaton Slayer",
+                "Sludge Slayer",
+                "Thyst Slayer",
+                "Glacite Collector",
+                "Umber Collector",
                 "Tungsten Collector",
             )
     }

@@ -45,7 +45,7 @@ class Places {
         }
         val event = game.bossBars.firstNotNullOfOrNull(Happenings::bar)
         val area = Boards.place.area
-        val now = listOf(map, which, open, event?.copy(left = ""), area, game.player?.blockPosition()?.atY(0))
+        val now = listOf(map, which, open, event?.copy(left = ""), area, game.player?.blockPosition())
         if (now == from) return
         from = now
         shown = signs(map, open, event, area, feet, which == "nearest")

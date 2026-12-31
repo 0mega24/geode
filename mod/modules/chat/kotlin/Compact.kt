@@ -122,7 +122,14 @@ class Compact(
         val show = wanted(Topic.COMMISSIONS)
         if (show != Show.SMALL) return if (show == Show.FULL) null else Hide
         val name = title.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
-        val line = ChatLine(About.COMMISSION, "Commission done", listOf(Thing(name)), notes = listOf("§bclaim"), click = claim())
+        val line =
+            ChatLine(
+                About.COMMISSION,
+                "Commission done",
+                listOf(Thing(name)),
+                notes = listOf("§bclaim"),
+                click = claim(),
+            )
         return Sum(line, ChatLines.commission(title), isAgain = true)
     }
 

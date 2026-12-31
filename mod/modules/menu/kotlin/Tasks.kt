@@ -19,7 +19,11 @@ object Tasks {
     /** The number that Hypixel gave it, or null for another thing. */
     fun number(stack: ItemStack) = number(stack.plainName)
 
-    fun number(name: String) = name.takeIf(NAME::matches)?.substringAfter('#')?.substringBefore(' ')?.toInt()
+    fun number(name: String) = name
+        .takeIf(NAME::matches)
+        ?.substringAfter('#')
+        ?.substringBefore(' ')
+        ?.toInt()
 
     /**
      * The key is used up also when there is nothing to claim: the game would send the slot under the mouse, which may
@@ -27,7 +31,11 @@ object Tasks {
      */
     fun press(press: MenuKey) {
         if (press.menu != MENU) return
-        val number = KEY.find(press.key)?.groupValues?.get(1)?.toInt() ?: return
+        val number = KEY
+            .find(press.key)
+            ?.groupValues
+            ?.get(1)
+            ?.toInt() ?: return
         press.isUsed = true
         val menu = (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.menu ?: return
         if (!menu.carried.isEmpty) return
@@ -54,7 +62,7 @@ object Tasks {
         "Raffle|^Goblin Raid" to "Only during the event. The boss bar says where",
         "^2x " to "Only while the event runs. Mithril gives the powder",
         "Titanium" to "Smooth white stone in the walls of mithril",
-        "Mithril" to "Gray wool, cyan clay, prismarine and light blue wool",
+        "Mithril" to "Gray and light blue wool, prismarine, cyan terracotta",
         "Glacite Walker" to "At the Great Ice Wall",
         "Golden Goblin|Elusive Goblin" to "They come anywhere. The chat says when",
         "Goblin Slayer" to "Goblin Burrows, or the Goblin Holdout in the Hollows",
@@ -87,7 +95,7 @@ object Tasks {
         "Peridot Gem" to "Green glass",
         "Citrine Gem" to "Brown glass",
         "Glacite Collector" to "The ice in the tunnels",
-        "Umber" to "Red sand and brown clay",
+        "Umber" to "Red sand and terracotta",
         "Tungsten" to "Cobblestone and clay",
         "Hard Stone" to "The plain stone, anywhere in the Hollows",
         "Chest Looter" to "Chests that appear while you mine",

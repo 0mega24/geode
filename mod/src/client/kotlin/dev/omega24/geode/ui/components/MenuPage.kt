@@ -270,7 +270,12 @@ class MenuPage(
         // On whole pixels of the game, or the light of the mouse would lie beside its slot.
         val x = (margin + (room - before - wide - after) / 2 + before) / unit * unit
         val y = (margin + (high - fit.high(all, unit)) / 2) / unit * unit
-        val ground = pieces.ground(wide, tall, emptyList()).takeIf { fit.hasGround }?.moved(x, y)?.marks.orEmpty()
+        val ground = pieces
+            .ground(wide, tall, emptyList())
+            .takeIf { fit.hasGround }
+            ?.moved(x, y)
+            ?.marks
+            .orEmpty()
         val still = ground +
             above?.moved(x + edge, y + edge)?.marks.orEmpty() +
             left?.moved(x - before, y)?.marks.orEmpty() +

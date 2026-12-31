@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.Seen.Companion.low
 import dev.omega24.geode.Seen.Companion.text
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Stat
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.tooltips.Boosters
@@ -12,7 +13,6 @@ import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Slot
 import dev.omega24.geode.module.tooltips.ink
-import dev.omega24.geode.module.tooltips.plain
 import dev.omega24.geode.ui.components.Dots
 import dev.omega24.geode.ui.components.IconDrawing
 import dev.omega24.geode.ui.components.Ink
@@ -160,7 +160,7 @@ object TooltipRules {
         }
     }
 
-    private fun hasBoosters(item: Item) = item.lines.any { plain(it).startsWith("Boosters: ") }
+    private fun hasBoosters(item: Item) = item.lines.any { it.plain.startsWith("Boosters: ") }
 
     private fun isAboutBoosters(item: Item) = hasBoosters(item) || Boosters.gives(item.id).isNotEmpty()
 
@@ -170,7 +170,7 @@ object TooltipRules {
             return "it gives something only $gives".takeIf { gives != listOf("On axes", "On armor", "On equipment") }
         }
         if (!seen.keys.isWhole && !seen.keys.hasShift) {
-            val count = seen.lines.filterIsInstance<Line.Count>().find { plain(it.text) == "Boosters" }
+            val count = seen.lines.filterIsInstance<Line.Count>().find { it.text.plain == "Boosters" }
             val numbers = count?.gives.orEmpty().map { it.number }
             return "without what each gives: $numbers".takeIf { numbers.isEmpty() || numbers.any { '+' !in it } }
         }
@@ -199,7 +199,7 @@ object TooltipRules {
 
     private fun parts(item: Item) = item.lines
         .drop(1)
-        .map(::plain)
+        .map(String::plain)
         .filter(PART::matches)
 
     fun isNoPart(line: String) = line.endsWith(" NONE") || line.endsWith(": Not Installed")
@@ -237,7 +237,7 @@ object TooltipRules {
         val ours = TooltipCards.DYED + TooltipCards.COLOR
         return seen.lines
             .flatMap { it.texts }
-            .map(::plain)
+            .map(String::plain)
             .find { it in ours || "(id " in it }
             ?.let { "it says '$it'" }
     }
@@ -268,14 +268,14 @@ object TooltipRules {
 
     private fun costs(seen: Seen): String? {
         if (seen.keys.isWhole) return null
-        val texts = seen.words.map { plain(it.text) }
+        val texts = seen.words.map { it.text.plain }
         return texts.dropWhile { !it.startsWith("Ability: ") }.find(COST::matches)?.let { "'$it' is not beside it" }
     }
 
     private fun spaces(seen: Seen): String? {
         if (seen.keys.isWhole) return null
         return seen.words
-            .map { plain(it.text) }
+            .map { it.text.plain }
             .find { "  " in it.trim() }
             ?.let { "two spaces in '$it'" }
     }
@@ -333,7 +333,7 @@ object TooltipRules {
 
     private fun brackets(seen: Seen): String? {
         val has = seen.item.lines
-            .map(::plain)
+            .map(String::plain)
             .any { BRACKETS.containsMatchIn(it) && Stat.isStat(it.trimEnd()) }
         val cells = seen.lines.filterIsInstance<Line.Numbers>().flatMap { it.cells }
         val isMeant = has && (seen.keys == Keys.ALT || seen.keys == Keys.LIST)
@@ -353,14 +353,14 @@ object TooltipRules {
     private fun rarityLast(seen: Seen): String? {
         if (seen.keys.isWhole) return null
         val rarity = seen.item.lines
-            .map { plain(it).trim() }
+            .map { it.plain.trim() }
             .lastOrNull(RARITY::matches) ?: return null
         val words = rarity.removeSurrounding("a ", " a").lowercase()
         val isCalm = { line: Line -> line is Line.Words && line.isCalm }
         val last = seen.lines
             .takeLastWhile(isCalm)
             .flatMap { it.texts }
-            .joinToString(transform = ::plain)
+            .joinToString(transform = String::plain)
         val before = seen.lines.dropLastWhile(isCalm).last()
         return when {
             last.lowercase() != words -> "it ends with '$last', not '$words'"
@@ -397,7 +397,7 @@ object TooltipRules {
         val written = squeeze(seen.lines.flatMap { it.texts }.joinToString(""))
         val drawn = squeeze(seen.layout.texts.joinToString("") { it.string }).replace(":", "")
         return seen.item.lines
-            .filterNot { isNoPart(plain(it)) }
+            .filterNot { isNoPart(it.plain) }
             .find { line -> squeeze(line).let { it !in written || it.replace(":", "") !in drawn } }
             ?.let { "lost: $it" }
     }
@@ -407,7 +407,7 @@ object TooltipRules {
         val given = seen.item.lines.map(::squeeze)
         val lines = seen.lines
             .flatMap { it.texts }
-            .map { plain(it).trim() }
+            .map { it.plain.trim() }
             .filter { it.length > SHORT }
         val counts = lines.groupingBy { it }.eachCount().filterValues { it > 1 }
         return counts.entries
@@ -434,7 +434,7 @@ object TooltipRules {
     private fun oneUltimate(seen: Seen): String? {
         val hasOne = seen.item.enchants.keys
             .any { it.startsWith("ultimate_") }
-        return seen.words.map { plain(it.text) }.find { hasOne && it.startsWith("One ultimate") }
+        return seen.words.map { it.text.plain }.find { hasOne && it.startsWith("One ultimate") }
     }
 
     private fun sameWords(seen: Seen): String? {
@@ -445,7 +445,7 @@ object TooltipRules {
     /** A line of crossed out spaces is a gap of its own. */
     private fun sameGroups(seen: Seen): String? {
         val lines = seen.item.lines
-        val lore = lines.drop(1).joinToString("\n", transform = ::plain).trim('\n', ' ')
+        val lore = lines.drop(1).joinToString("\n", transform = String::plain).trim('\n', ' ')
         val groups = if (lore.isEmpty()) 0 else lore.split(Regex("\n\\s*\n")).size
         val gaps = seen.layout.rows.count { it.isGap }
         return "$gaps gaps for $groups groups".takeIf { gaps != groups && lines.none { "§m" in it } }

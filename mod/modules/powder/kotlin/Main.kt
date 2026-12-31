@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -17,7 +18,6 @@ import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
-import java.util.Locale
 
 /** The powder that you get, the chests that you open and what was in them. */
 class Main : Module() {
@@ -81,7 +81,7 @@ class Main : Module() {
 
     private fun list(): String {
         val numbers = powder.names().map { it to powder.total(it) } + ("Chests" to chests.count)
-        val all = numbers.filter { it.second > 0 }.map { (name, count) -> "§f$name §7%,.0f".format(Locale.ROOT, count) }
+        val all = numbers.filter { it.second > 0 }.map { (name, count) -> "§f$name §7${grouped(count)}" }
         return (all + chests.loot.map { it.text }).joinToString("\n").ifEmpty { "§7No powder and no chest yet" }
     }
 

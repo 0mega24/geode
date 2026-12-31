@@ -1,10 +1,11 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
 /** A button of a menu: each line as it is, and an empty one is a gap. */
 fun button(lines: List<String>): List<Line> = listOf(Line.Head(lines[0], "", emptyList())) + lines.drop(1).map {
-    val isGap = plain(it).isBlank() && "§m" !in it
+    val isGap = it.plain.isBlank() && "§m" !in it
     if (isGap) Line.Gap else Line.Words(it, Size.TEXT, wraps = false, hangs = true)
 }
 
@@ -31,7 +32,7 @@ class View(
      */
     fun write(given: List<Block>): List<Line> {
         if (isWhole) return grouped(Places.of(given, way), current = null)
-        val all = Places.of(costs(given.keep { !GAME_DYE.matches(plain(it)) }), way)
+        val all = Places.of(costs(given.keep { !GAME_DYE.matches(it.plain) }), way)
         val current = current(all)
         val blocks = all.keep { it != current }
         val isLast = way.isCalm && way.order == Area.ORDER
@@ -82,7 +83,7 @@ class View(
     private fun head(lines: List<String>, notes: List<Block>): Line {
         val texts = lines.drop(1) + notes.flatMap { note(it.lines) }
         val stars = lines[0].indexOfFirst { STARS.matches("$it") }
-        if (stars < 0 || !STARS.containsMatchIn(plain(lines[0]))) return Line.Head(lines[0], "", texts)
+        if (stars < 0 || !STARS.containsMatchIn(lines[0].plain)) return Line.Head(lines[0], "", texts)
         val name = lines[0].take(stars)
         val shown = if (options.hasStars) lastColor(name) + lines[0].drop(stars) else ""
         return Line.Head(name.replace(END, ""), shown, texts)
@@ -115,7 +116,10 @@ class View(
     /** Small it is such as `Rare dungeon sword`. What flickers around an upgraded one says nothing. */
     private fun rarity(line: String): Line {
         if (!way.isCalm) return Line.Words(line, Size.TEXT, wraps = !isWhole, isFoot = isWhole)
-        val text = plain(line).trim().removeSurrounding("a ", " a").replace(SHARD_ID, "")
+        val text = line.plain
+            .trim()
+            .removeSurrounding("a ", " a")
+            .replace(SHARD_ID, "")
         val color = COLOR
             .findAll(line.substringBefore(text.take(2)))
             .lastOrNull()
@@ -126,14 +130,14 @@ class View(
 
     /** The name of a skin is enough: where it stands says what it is. */
     private fun look(line: String): Line {
-        val name = SKIN.find(plain(line))?.groupValues?.get(1) ?: plain(line)
+        val name = SKIN.find(line.plain)?.groupValues?.get(1) ?: line.plain
         return Line.Words(if (isWhole) line else line.take(2) + name, Size.TEXT, isLook = true)
     }
 
     private fun cell(line: String): Cell {
         val value = line.substringAfter(": ")
         val parts = PARTS.findAll(value).map { it.value.replace(" ", "") }.filter { way.hasBrackets }
-        return Cell(plain(line).substringBefore(": "), value.replace(PARTS, "").trim(), parts.toList())
+        return Cell(line.plain.substringBefore(": "), value.replace(PARTS, "").trim(), parts.toList())
     }
 
     /** What each [gives], when we know it; with the advice and with Alt there are only slots, as for gems. */
@@ -205,12 +209,12 @@ class View(
     }
 
     /** A list that ends with a comma keeps it. */
-    private fun isListEnd(lines: List<String>, i: Int) = plain(lines[i]).endsWith(',') &&
+    private fun isListEnd(lines: List<String>, i: Int) = lines[i].plain.endsWith(',') &&
         (i == lines.lastIndex || enchants.names(lines[i + 1], isFirst = false) == null)
 
     /** Without the help there is nothing to say about a part that is not there. */
     private fun part(head: String, lines: List<String>): List<Line> {
-        val text = plain(head)
+        val text = head.plain
         val isMissing = NO_PART.matches(text)
         val body = if (isMissing && way.isAway(Area.HELP)) emptyList() else lines
         return when {
@@ -221,11 +225,11 @@ class View(
         }
     }
 
-    private fun kind(part: String) = PART.find(plain(part))?.groupValues?.get(1) ?: plain(part).substringBefore(' ')
+    private fun kind(part: String) = PART.find(part.plain)?.groupValues?.get(1) ?: part.plain.substringBefore(' ')
 
     /** The first line of a part. Where nothing is, the box says it, and has the sign. */
     private fun installed(head: String, isMissing: Boolean): Line {
-        val text = plain(head)
+        val text = head.plain
         val sign = text[0].takeIf { text.getOrNull(1) == ' ' } ?: ' '
         val name = if (isMissing) head.replace(NOTHING, "").replace("$sign ", "") + " §8not installed" else head
         return Line.Words(name, Size.TEXT, part = Part(kind(head), sign, isMissing))
@@ -258,7 +262,7 @@ class View(
     /** Its name without the click that everybody knows; any other one is not as loud as Hypixel has it. */
     private fun named(head: String): String {
         val click = ABILITY
-            .find(plain(head))
+            .find(head.plain)
             ?.groupValues
             ?.get(2)
             .orEmpty()
@@ -272,12 +276,12 @@ class View(
 
     /** Such as `50 mana`, or only the time. */
     private fun cost(line: String): String {
-        val (what, number) = COST.find(plain(line))!!.destructured
+        val (what, number) = COST.find(line.plain)!!.destructured
         return if (what.isEmpty()) "§a$number" else "§b$number ${what.lowercase()}"
     }
 
     private fun bonus(head: String, lines: List<String>): List<Line> {
-        val isReforge = REFORGE_BONUS.matches(plain(head))
+        val isReforge = REFORGE_BONUS.matches(head.plain)
         val body = if (isWhole || options.hasBonusTexts) lines else emptyList()
         if (isWhole || !isReforge) {
             return listOf(Line.Words(head, if (isReforge) Size.TEXT else Size.STATS)) + texts(body)

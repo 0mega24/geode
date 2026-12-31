@@ -4,15 +4,17 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
-import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 
 /** So many of an item, by the name that you wrote. An [amount] of 0 is a text that is only shown. */
 data class Goal(val item: String, val amount: Long) {
-    override fun toString() = if (amount == 0L) item else "%,d %s".format(amount, item)
+    override fun toString() = if (amount == 0L) item else "${grouped(amount)} $item"
 }
 
 /** What you work for, for each profile. The first one is the one that counts now. */
@@ -36,7 +38,7 @@ object Goals {
     fun read(text: String): Goal? {
         val line = text.trim().ifEmpty { return null }
         val (count, item) = AMOUNT.matchEntire(line)?.destructured ?: return Goal(line, 0)
-        return Goal(item, count.replace(",", "").toLongOrNull() ?: return null)
+        return Goal(item, readCount(count) ?: return null)
     }
 
     /** A goal for the same item takes the place of the old one. */
@@ -83,7 +85,7 @@ object Goals {
         return raw / wanted.count
     }
 
-    private fun hasName(coded: String, name: String) = ChatFormatting.stripFormatting(coded).equals(name, true)
+    private fun hasName(coded: String, name: String) = coded.plain.equals(name, true)
 
     /** What you own of it. Without the item data that is what you carry with that name. */
     fun have(goal: Goal): Long {

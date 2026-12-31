@@ -3,7 +3,10 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
+import java.util.Locale
 
 /**
  * Counts what you get and how long you were busy. All rates come from here, so no two parts of the screen can
@@ -52,7 +55,7 @@ class Tally(private val idleAfter: Long = 60_000) {
     }
 }
 
-/** Something that you got: [kind] is `item`, `coins`, `points` or `kill`. */
+/** Something that you got: [kind] is `item`, `coins`, `points`, `kill` or `proc`. */
 class Gained(val kind: String, val name: String, val amount: Double)
 
 /** The tally of this session, filled from items, purse, powder and skill XP. */
@@ -65,7 +68,10 @@ object Session {
 
     /** The mobs you killed, such as `Ghost kills`. */
     val kills = Tally()
-    val all = listOf(items, coins, points, kills)
+
+    /** How often something gave you more, such as `Compact procs`. */
+    val procs = Tally()
+    val all = listOf(items, coins, points, kills, procs)
     val changed = Signal<Unit>()
 
     /** Each gain, also while the session is paused. */
@@ -108,7 +114,7 @@ object Session {
                     rise(coins, "Coins", it.value)
                 }
                 lines.forEach { line ->
-                    POWDER.find(line.text.replace(CODE, ""))?.let {
+                    POWDER.find(line.text.plain)?.let {
                         rise(points, "${it.groupValues[1]} powder", it.groupValues[2])
                     }
                 }
@@ -116,23 +122,25 @@ object Session {
             ScreenTextReader.actionBarChanged.listen { bar ->
                 val skill = bar.skill ?: return@listen
                 if (skill.total != null) {
-                    rise(points, "${skill.name} XP", "%.0f".format(skill.total))
+                    rise(points, "${skill.name} XP", "%.0f".format(Locale.ROOT, skill.total))
                 } else if (last.put(skill.name, (skill.percent ?: 0f).toDouble()) != skill.percent?.toDouble()) {
                     // The same line stays for some seconds; only another percentage is another gain.
-                    skill.gain
-                        .replace(",", "")
-                        .toDoubleOrNull()
-                        ?.let { add(points, "${skill.name} XP", it) }
+                    readNumber(skill.gain)?.let { add(points, "${skill.name} XP", it) }
                 }
             }
             Kills.killed.listen { add(kills, "$it kills", 1.0) }
+            Chats.heard.listen(::hear)
             // Another profile or island may show other numbers.
             GameEvents.world.listen { last.clear() }
         }
 
+    private fun hear(message: Message) {
+        add(procs, Procs.read(message.plain) ?: return, 1.0)
+    }
+
     /** Counts how much a number went up. What you spend does not count against you. */
     private fun rise(tally: Tally, name: String, shown: String) {
-        val now = shown.replace(",", "").toDoubleOrNull() ?: return
+        val now = readNumber(shown) ?: return
         val before = last.put(name, now) ?: return
         if (now > before) add(tally, name, now - before)
     }
@@ -144,7 +152,6 @@ object Session {
         changed.send(Unit)
     }
 
-    private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill")
-    private val CODE = Regex("§.")
+    private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill", procs to "proc")
     private val POWDER by HypixelValues.pattern("tab_list.powder")
 }

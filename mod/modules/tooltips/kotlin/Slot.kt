@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
@@ -16,7 +17,7 @@ class Slot(val coded: String, val gem: Thing?, val side: Int) : Drawing {
     enum class State { FILLED, OPEN, LOCKED }
 
     val state = state(coded)
-    private val sign = plain(coded)[1]
+    private val sign = coded.plain[1]
     private val picture = gem?.let { Picture(it.stack) }
 
     override fun draw(canvas: Canvas) {

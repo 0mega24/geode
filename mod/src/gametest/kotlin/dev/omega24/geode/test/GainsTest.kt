@@ -45,6 +45,8 @@ class GainsTest : FabricClientGameTest {
             fake.chat("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!")
             fake.chat("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)")
             fake.chat("§6Pickobulus §ais now available!")
+            repeat(3) { fake.chat("§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!") }
+            fake.chat("§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x11§f!")
             context.waitTicks(10)
             context.takeScreenshot("gains")
             // The big texts of a raffle, as Hypixel sends them.
@@ -52,7 +54,7 @@ class GainsTest : FabricClientGameTest {
             world.server.runCommand("title @a title {\"text\":\"Stranger\",\"color\":\"aqua\"}")
             // Rates need some time before they say anything.
             context.runOnClient<RuntimeException> {
-                listOf(Session.items, Session.coins, Session.points).forEach { tally ->
+                listOf(Session.items, Session.coins, Session.points, Session.procs).forEach { tally ->
                     tally.names().first().let { tally.add(it, 0.0, Dates.now() + 50_000) }
                 }
             }
@@ -65,6 +67,7 @@ class GainsTest : FabricClientGameTest {
                 check(Session.items.total("§5Flawless Ruby") == 2.0) { Session.items.names() }
                 check(Session.coins.total("Coins") == 30_000.0) { Session.coins.total("Coins") }
                 check(Session.points.total("Gemstone powder") == 2_000.0) { Session.points.names() }
+                check(Session.procs.total("Compact procs") == 3.0) { "repeats are joined in chat, not here" }
             }
             check("compare" !in run("session name Rubies")) { "no name" }
             run("session pause")

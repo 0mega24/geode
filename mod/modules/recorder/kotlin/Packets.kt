@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import net.minecraft.world.phys.Vec3
 import java.lang.reflect.Modifier
+import java.util.Locale
 
 /** How many packets of each kind come in a minute, and a few of each to see what is in them. */
 class Packets(private val tape: Tape, private val privacy: Privacy) {
@@ -50,7 +51,7 @@ class Packets(private val tape: Tape, private val privacy: Privacy) {
                 is String -> privacy.hide(value)
                 is Component -> privacy.hide(value.string)
                 is BlockPos -> value.toShortString()
-                is Vec3 -> "%.2f, %.2f, %.2f".format(value.x, value.y, value.z)
+                is Vec3 -> "%.2f, %.2f, %.2f".format(Locale.ROOT, value.x, value.y, value.z)
                 is Holder<*> -> value.registeredName
                 is Collection<*> -> "${value.size} entries"
                 else -> continue

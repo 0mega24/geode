@@ -3,6 +3,7 @@ package dev.omega24.geode.module.rates
 import com.google.gson.Gson
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Gained
 import java.nio.file.StandardOpenOption
@@ -16,7 +17,7 @@ class EventLog {
     private val lines = ArrayList<String>()
 
     fun add(gained: Gained) {
-        val name = gained.name.withoutColors
+        val name = gained.name.plain
         lines += GSON.toJson(
             Line(Dates.now(), Boards.place.area, gained.kind, name, gained.amount),
         )

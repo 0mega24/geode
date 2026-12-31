@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.rates
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.game.ProfileFile
-import java.util.Locale
 
 /** How many of each mob you killed on this profile, kept over restarts. */
 class Slain {
@@ -28,7 +28,7 @@ class Slain {
         return all
             .sortedByDescending { it.second }
             .take(MOST)
-            .joinToString("\n") { (name, count) -> "§f$name §7${"%,d".format(Locale.ROOT, count)}" }
+            .joinToString("\n") { (name, count) -> "§f$name §7${grouped(count)}" }
     }
 
     private companion object {

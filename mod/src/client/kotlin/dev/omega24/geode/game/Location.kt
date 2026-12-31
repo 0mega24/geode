@@ -3,6 +3,7 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.mixin.BossBarsAccessor
 import net.minecraft.ChatFormatting
@@ -166,8 +167,7 @@ object Boards {
 }
 
 /** The text without colours, also without the old `§` codes that Hypixel still puts inside it. */
-val Component.plain: String get() = string.replace(OLD_CODE, "")
-private val OLD_CODE = Regex("§.")
+val Component.plain: String get() = string.plain
 
 /** The text with a `§` code at each change of colour, whether it came as a code or as a style. */
 val Component.coded: String get() {

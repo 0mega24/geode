@@ -1,12 +1,12 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.module.tooltips.Boosters
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Line
 import dev.omega24.geode.module.tooltips.Options
 import dev.omega24.geode.module.tooltips.Writer
-import dev.omega24.geode.module.tooltips.plain
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.StringTag
@@ -95,12 +95,12 @@ class TooltipBoostersTest {
         rule = { item -> advice(item)[1] },
     )
 
-    private fun advice(item: Item) = writer.advice(item, options).flatMap { it.lines }.map(::plain)
+    private fun advice(item: Item) = writer.advice(item, options).flatMap { it.lines }.map(String::plain)
 
     @TestFactory
     fun `a booster says what it gives on each kind of gear`() = table(
         "SWEEP_BOOSTER_UNCOMMON" gives listOf("On axes: +10", "On armor: +5", "On equipment: +2"),
         "BOOSTER_COOKIE" gives emptyList(),
-        rule = { Boosters.gives(it).map(::plain) },
+        rule = { Boosters.gives(it).map(String::plain) },
     )
 }

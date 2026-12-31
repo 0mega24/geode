@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -221,7 +222,7 @@ object StorageContents {
 
     /** [name] may have signs behind it, such as `Coconut ♲` or `Coconut (Co-op)`. */
     private fun choose(name: String) {
-        val new = NAME.find(name.replace(CODES, ""))?.value ?: return
+        val new = NAME.find(name.plain)?.value ?: return
         if (new == profile) return
         save()
         // What was read before the name came belongs to it.
@@ -321,5 +322,4 @@ object StorageContents {
     private val SIZE by HypixelValues.pattern("storage.size")
     private val PLAYING by HypixelValues.pattern("profile.playing_on")
     private val NAME = Regex("""[A-Za-z]+""")
-    private val CODES = Regex("§.")
 }

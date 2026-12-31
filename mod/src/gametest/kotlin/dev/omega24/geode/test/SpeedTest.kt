@@ -96,7 +96,7 @@ class SpeedTest : FabricClientGameTest {
         return context.computeOnClient<Speed, RuntimeException> {
             Speed(
                 Perf.frames.millis(0.5),
-                Perf.geode.millis(0.5),
+                Perf.geode.mean,
                 Perf.geode.millis(0.99),
                 gpu / samples,
                 Perf.bytesPerFrame(),

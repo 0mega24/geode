@@ -1,0 +1,95 @@
+"""Tests of scripts/game-tests that need no Minecraft: a shell script stands for the game."""
+
+import contextlib
+import io
+import tempfile
+import unittest
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from unittest import mock
+
+tests = SourceFileLoader("game_tests", str(Path(__file__).with_name("game-tests"))).load_module()
+
+# Says each test that it is asked for. Some names stand for what can go wrong; a child stays behind each time.
+GAME = """#!/usr/bin/env bash
+sleep 60 &
+for word in "$@"; do case $word in -Dgeode.only=*) names=${word#*=} ;; esac; done
+for name in ${names//,/ }; do
+  case $name in
+  DeadTest) exit 1 ;;
+  UnseenTest) exit 0 ;;
+  esac
+  echo "[Test thread/INFO]: game test: $name"
+  case $name in
+  RedTest) echo "gametests failed with an exception"; echo "the reason"; echo "	at a.line"; exit 1 ;;
+  StuckTest) sleep 60 ;;
+  esac
+done
+"""
+# name, tests, the red ones, how many games it took
+CASES = [
+    ("all green", ["ATest", "BTest"], [], 1),
+    ("those behind a fault run too", ["ATest", "RedTest", "BTest"], ["RedTest"], 2),
+    ("a game that ends before its first test", ["DeadTest", "BTest"], ["DeadTest"], 2),
+    ("one that never ran is not green", ["ATest", "UnseenTest"], ["UnseenTest"], 1),
+    ("one that stands still", ["StuckTest", "BTest"], ["StuckTest"], 2),
+]
+
+
+class GameTestsTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.run_folder = Path(folder.name)
+        self.base = self.run_folder / "base"
+        for kind in ("code", "modules"):
+            (self.base / "build" / kind).mkdir(parents=True)
+        java = self.run_folder / "java"
+        java.write_text(GAME)
+        java.chmod(0o755)
+        (self.base / "game-command").write_text(f"{java}\n-Dgeode.modules=there\n-cp\nclasses\nMain")
+        (self.base / "game-libs").write_text("")
+        for patch in (
+            mock.patch.object(tests.shared, "GAMES", self.run_folder),
+            mock.patch.object(tests.shared, "plays", lambda _: self.plays),
+            mock.patch.multiple(tests, LIMIT_S=2, SHARED_GAMES=1, room=lambda: 2, idle_card=lambda: "a:b"),
+            mock.patch.object(tests, "display", lambda *_: ([], [], {})),
+            mock.patch.object(tests.signal, "signal"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.plays = False
+
+    def play(self, names):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tests.play(names, self.run_folder, self.base)
+        for game in self.run_folder.glob("g*/state.json"):
+            self.assertEqual([], tests.shared.Game(game.parent.name).members())
+        return code, out.getvalue()
+
+    def test_every_test_is_known_and_no_game_is_left(self):
+        for name, names, red, games in CASES:
+            with self.subTest(name):
+                for old in self.run_folder.glob("g*[0-9]"):
+                    tests.shutil.rmtree(old)
+                code, said = self.play(names)
+                results = {it.split()[-1]: it.split()[0] for it in said.splitlines() if it[:6] in ("passed", "FAILED")}
+                self.assertEqual({it: "FAILED" if it in red else "passed" for it in names}, results)
+                self.assertEqual(int(bool(red)), code)
+                self.assertEqual(games, len(list(self.run_folder.glob("g*[0-9]"))))
+
+    def test_the_reason_of_a_fault_is_said(self):
+        self.assertIn("    the reason\n    the game ended with 1", self.play(["RedTest"])[1])
+
+    def test_the_games_end_when_a_person_begins_to_play(self):
+        self.plays = True
+        self.assertEqual(tests.PLAYS, self.play(["StuckTest"])[0])
+
+    def test_all_names_are_tests(self):
+        known = set(tests.all_tests())
+        self.assertEqual(set(), {*tests.OTHERS, *tests.RED, *tests.ALONE, *tests.LONG} - known)
+
+
+if __name__ == "__main__":
+    unittest.main()

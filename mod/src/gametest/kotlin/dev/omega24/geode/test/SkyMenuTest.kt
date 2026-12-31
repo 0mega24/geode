@@ -32,6 +32,7 @@ class SkyMenuTest : FabricClientGameTest {
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
+        TestClock.readsNumbers = true
         this.context = context
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)

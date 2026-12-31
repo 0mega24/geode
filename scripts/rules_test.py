@@ -36,7 +36,15 @@ CASES = [
     ("fixed-wait", TEST, "waitTicks(5)\n", 1),
     ("own-clock", CORE, "val a = System.nanoTime()\n", 1),
     ("shortcut", CORE, "// shortcut: none\n", 1),
-    ("live-hook", MAIN, "fun a() {\n    scope.hook(A::class.java, \"b\") { _, _ -> null }\n}\n", 2),
+    ("live-hook", MAIN, 'fun a() {\n    scope.hook(A::class.java, "b") { _, _ -> null }\n}\n', 2),
+    ("long-file", CORE, "\n" * 401, 1),
+    ("folder-order", CORE.replace("A.kt", "core/A.kt"), "\nimport dev.omega24.geode.game.Keys\n", 2),
+    ("reflection", CORE, "import java.lang.reflect.Method\n", 1),
+    ("read-number", CORE, 'val a = b.replace(",", "").toInt()\n', 1),
+    ("bare-cut", CORE, "val a = font.plainSubstrByWidth(b, 9)\n", 1),
+    ("own-counter", CORE, "if (++ticks % 20 == 0) a()\n", 1),
+    ("inside-comment", CORE, "class A {\n    // fine\n    fun a() {\n        // not fine\n    }\n}\n", 4),
+    ("unused-name", CORE, "val a = 1\nval b = a\n", 2),
 ]
 
 

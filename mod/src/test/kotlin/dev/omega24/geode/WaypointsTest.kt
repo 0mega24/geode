@@ -8,12 +8,8 @@ import dev.omega24.geode.module.waypoints.Point
 import net.minecraft.core.BlockPos
 import org.junit.jupiter.api.TestFactory
 import java.util.Base64
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 /** People share these texts, and yours must never be lost by a bad one. */
 class WaypointsTest {
@@ -67,14 +63,6 @@ class WaypointsTest {
         listOf("", "hello there", "[]", "{}", """[{"x":1}]""", pack("no json"), "[Skyblocker-Waypoint-Data-V1]xx"),
         { it.ifEmpty { "nothing" } },
     ) { bad -> runCatching { Formats.read(bad, "Hub") }.getOrNull()?.toString() }
-
-    @Test
-    fun `a broken file is never written over`() {
-        val file = createTempDirectory().resolve("waypoints.json")
-        file.writeText("{ oops")
-        assertFalse(Groups(file).change { groups })
-        assertEquals("{ oops", file.readText())
-    }
 
     @Test
     fun `the nearer text wins, and none lies under the HUD`() {

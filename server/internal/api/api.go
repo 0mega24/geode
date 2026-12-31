@@ -28,6 +28,7 @@ import (
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
+	"github.com/0mega24/geode/server/internal/shared"
 )
 
 // mostBody is one batch: a full stock is the largest event, some hundred KB.
@@ -48,6 +49,7 @@ type API struct {
 
 	Login   *login.Service // nil without a list of players
 	Party   *party.Rooms
+	Shared  *shared.Service
 	Closing context.Context // ends the long answers when the server stops
 }
 
@@ -73,6 +75,7 @@ func (a *API) Handler() http.Handler {
 	})
 	if a.Login != nil {
 		a.together(r)
+		a.sharedGoals(r)
 	}
 	// The page itself holds no data; it asks for the token.
 	r.Handle("/*", http.FileServerFS(a.Web))

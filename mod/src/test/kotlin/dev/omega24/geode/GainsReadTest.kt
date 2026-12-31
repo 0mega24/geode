@@ -3,11 +3,13 @@ package dev.omega24.geode
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
+import dev.omega24.geode.game.SackMoves
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -145,5 +147,54 @@ class GainsReadTest {
         val json = """{"items": [{"id": "MITHRIL_ORE", "name": "Mithril", "npc_sell_price": 8},
             {"id": "A", "name": "%%green%%Odd §cOne", "npc_sell_price": 2.5}, {"id": "B", "name": "Free"}]}"""
         assertEquals(mapOf("mithril" to 8.0, "odd one" to 2.5), NpcPrices.read(json))
+    }
+
+    /** What happened at which second before one message, which comes at second 100. */
+    private class Before(val menu: Pair<String, Long>? = null, val line: Pair<String, Long>? = null)
+
+    @TestFactory
+    fun `what you moved or crafted yourself is neither gain nor loss`() = table(
+        Case("mined", Before(), listOf("Enchanted Mithril 3", "Mithril -480", "Titanium 5")),
+        Case("the menu is open", Before(menu = "Mining Sack" to 100), emptyList()),
+        Case("9 s after the menu", Before(menu = "Sack of Sacks" to 91), emptyList()),
+        Case(
+            "10 s after the menu",
+            Before(menu = "Mining Sack" to 90),
+            listOf("Enchanted Mithril 3", "Mithril -480", "Titanium 5"),
+        ),
+        Case(
+            "another menu",
+            Before(menu = "Ender Chest (1/9)" to 100),
+            listOf("Enchanted Mithril 3", "Mithril -480", "Titanium 5"),
+        ),
+        Case("crafted", Before(line = "You Supercrafted Enchanted Mithril x3!" to 71), listOf("Titanium 5")),
+        Case(
+            "crafted too long ago",
+            Before(line = "You Supercrafted Enchanted Mithril x3!" to 70),
+            listOf("Enchanted Mithril 3", "Mithril -480", "Titanium 5"),
+        ),
+        Case(
+            "crafted something else",
+            Before(line = "You Supercrafted Enchanted Ender Pearl!" to 99),
+            listOf("Enchanted Mithril 3", "Mithril -480", "Titanium 5"),
+        ),
+    ) { before ->
+        val moves = SackMoves()
+        before.menu?.let { (title, at) -> moves.menu(title, at * 1000) }
+        before.line?.let { (line, at) -> moves.chat(line, at * 1000) }
+        val message = listOf("Enchanted Mithril" to 3, "Mithril" to -480, "Titanium" to 5)
+            .map { (name, count) -> Gain("§f$name", count, Gain.ChangeSource.SACKS) }
+        moves
+            .mark(message, 100_000) { if (it == "Enchanted Mithril") setOf("Mithril") else emptySet() }
+            .filterNot { it.isMoved }
+            .map { "${it.plainName} ${it.count}" }
+    }
+
+    @Test
+    fun `a craft counts for one message only`() {
+        val moves = SackMoves()
+        val gain = listOf(Gain("§fEnchanted Mithril", 3, Gain.ChangeSource.SACKS))
+        moves.chat("You Supercrafted Enchanted Mithril x3!", 1_000)
+        assertEquals(listOf(true, false), List(2) { moves.mark(gain, 2_000) { emptySet() }.single().isMoved })
     }
 }

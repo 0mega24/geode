@@ -240,10 +240,8 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
 }
 
 /** What only sometimes says something: each stands here while it does. */
-private class Extras(
-    private val isWanted: () -> Boolean,
-    private val hasSpeed: () -> Boolean,
-) : HudPart("extras", Zone.MIDDLE, 1) {
+private class Extras(private val isWanted: () -> Boolean, private val hasSpeed: () -> Boolean) :
+    HudPart("extras", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.PASSING
 
     private class Extra(val icon: Icon, val color: () -> Int) {

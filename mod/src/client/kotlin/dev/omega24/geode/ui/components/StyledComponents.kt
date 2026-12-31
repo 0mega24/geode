@@ -486,13 +486,14 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         }
     }
 
+    /** Without any room between two things it is more than any window has. */
     private fun least(width: Int, all: List<Spot>, names: List<Int>) = all.indices.maxOf { i ->
         val spot = all[i]
-        val inside = names[i] * width / (2 * minOf(spot.x, width - spot.x))
+        val inside = names[i] * width / maxOf(1, 2 * minOf(spot.x, width - spot.x))
         // Those in the same row, whose box or name could reach this one.
         val beside = all.indices.filter { it != i && abs(all[it].y - spot.y) < PLACE }.maxOfOrNull {
             val far = abs(all[it].x - spot.x)
-            maxOf(names[i] * width / (2 * far - NAME), (names[i] + names[it]) * width / (2 * far))
+            maxOf(names[i] * width / maxOf(1, 2 * far - NAME), (names[i] + names[it]) * width / maxOf(1, 2 * far))
         }
         maxOf(inside, beside ?: 0)
     }

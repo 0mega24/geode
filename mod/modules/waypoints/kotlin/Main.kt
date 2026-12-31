@@ -140,24 +140,21 @@ class Main : Module() {
 
     private fun find(name: String) = here.firstOrNull { it.name.equals(name, ignoreCase = true) }
 
-    private fun saved(done: Boolean, answer: String) =
-        if (done) answer else "§cwaypoints.json could not be read, so nothing is changed. See the log"
-
     private fun change(name: String, change: (Group) -> Group): String {
         val group = find(name) ?: return "§cNo group $name here"
         val new = change(group)
         val state = listOf(if (new.shown) "shown" else "hidden", if (new.ordered) "in order" else "all at once")
-        val done = groups.change { all -> all.map { if (it === group) new else it } }
-        return saved(done, "§f${group.name}§7: ${state.joinToString()}")
+        groups.change { all -> all.map { if (it === group) new else it } }
+        return "§f${group.name}§7: ${state.joinToString()}"
     }
 
     private fun add(name: String): String {
         val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
-        if (target() == null) choose("My places").takeIf { it.startsWith("§c") }?.let { return it }
+        if (target() == null) choose("My places")
         val group = find(target()!!)!!
         val point = Point(name.ifEmpty { "${group.points.size + 1}" }, at)
-        val done = groups.change { all -> all.map { if (it === group) it.copy(points = it.points + point) else it } }
-        return saved(done, "§f${point.name} §7is in §f${group.name}")
+        groups.change { all -> all.map { if (it === group) it.copy(points = it.points + point) else it } }
+        return "§f${point.name} §7is in §f${group.name}"
     }
 
     private fun remove(name: String): String {
@@ -166,8 +163,8 @@ class Main : Module() {
             .firstOrNull { group -> group.points.any { it.name.equals(name, ignoreCase = true) } }
             ?: return "§cNo place $name here"
         val point = group.points.last { it.name.equals(name, ignoreCase = true) }
-        val done = groups.change { all -> all.map { if (it === group) it.copy(points = it.points - point) else it } }
-        return saved(done, "§f${point.name} §7is gone from §f${group.name}")
+        groups.change { all -> all.map { if (it === group) it.copy(points = it.points - point) else it } }
+        return "§f${point.name} §7is gone from §f${group.name}"
     }
 
     private fun go(name: String): String {
@@ -182,7 +179,8 @@ class Main : Module() {
         val known = find(name)
         chosen = known?.name ?: name
         if (known != null) return "§7New places go to §f${known.name}"
-        return saved(groups.change { it + Group(name, island) }, "§7Made §f$name§7; new places go there")
+        groups.change { it + Group(name, island) }
+        return "§7Made §f$name§7; new places go there"
     }
 
     private fun color(rest: String): String {
@@ -197,11 +195,8 @@ class Main : Module() {
         val group = find(name) ?: return "§cNo group $name here"
         // The way back for a mistake.
         copy(Formats.write(listOf(group)))
-        val done = groups.change { all -> all.filter { it !== group } }
-        return saved(
-            done,
-            "§f${group.name} §7is gone. It is in your clipboard: §f/geode waypoint import§7 brings it back",
-        )
+        groups.change { all -> all.filter { it !== group } }
+        return "§f${group.name} §7is gone. It is in your clipboard: §f/geode waypoint import§7 brings it back"
     }
 
     private fun import(): String {
@@ -211,15 +206,12 @@ class Main : Module() {
             log.info("The clipboard has no waypoints: {}", e.message)
             return "§cNo waypoints in your clipboard. §7Copy the text of Skyblocker, Skytils or Coleweight first"
         }
-        val done = groups.change { all ->
+        groups.change { all ->
             new.fold(all) { sum, group -> sum + group.copy(name = free(group, sum)) }
         }
         val elsewhere = new.map { it.island }.filter { it != island }.distinct()
-        return saved(
-            done,
-            "§7Added §f${new.sumOf { it.points.size }} places §7in ${new.size} groups" +
-                if (elsewhere.isEmpty()) "" else ", also for ${elsewhere.joinToString()}",
-        )
+        return "§7Added §f${new.sumOf { it.points.size }} places §7in ${new.size} groups" +
+            if (elsewhere.isEmpty()) "" else ", also for ${elsewhere.joinToString()}"
     }
 
     /** Never replaces a group that you have. */

@@ -1,0 +1,62 @@
+# Rules that must know the types of things. Runs in CI and in `make check full` with detekt 2 (full analysis),
+# because detekt 1 cannot read classes of Kotlin 2.5. Only what detekt.yml cannot see stands here.
+# Its own list of known places is detekt-types-baseline.xml, which may only get shorter.
+potential-bugs:
+  # `"%,d".format(n)` writes 1.234 on a German PC. Numbers go through the helper of the core.
+  ImplicitDefaultLocale:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+  NullableToStringCall:
+    active: true
+  HasPlatformType:
+    active: true
+  CastNullableToNonNullableType:
+    active: true
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+  UnnecessaryNotNullCheck:
+    active: true
+  UnnecessaryNotNullOperator:
+    active: true
+  UnnecessarySafeCall:
+    active: true
+  UnconditionalJumpStatementInLoop:
+    active: true
+
+style:
+  # Clocks and waits are counted by scripts/rules: ForbiddenMethodCall of 2.0.0-alpha.8 stops with an error here.
+  UnusedImport:
+    active: true
+  UnusedPrivateProperty:
+    active: true
+  UnusedPrivateFunction:
+    active: true
+  UnusedParameter:
+    active: true
+  UnusedVariable:
+    active: true
+  CanBeNonNullable:
+    active: true
+  UnnecessaryInnerClass:
+    active: true
+  DataClassShouldBeImmutable:
+    active: true
+
+naming:
+  NoNameShadowing:
+    active: true
+
+standard-library:
+  DontDowncastCollectionTypes:
+    active: true
+  DoubleMutabilityForCollection:
+    active: true
+  UselessCallOnNotNull:
+    active: true
+  UnnecessaryLet:
+    active: true
+  UnnecessaryApply:
+    active: true
+  UseOrEmpty:
+    active: true

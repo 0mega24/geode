@@ -1,0 +1,161 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CanBeNonNullable:Precise.kt:Precise$level: ClientLevel?</ID>
+    <ID>CastNullableToNonNullableType:KeepMenuUntilLoaded.kt:KeepMenuUntilLoaded$as</ID>
+    <ID>DataClassShouldBeImmutable:ItemLooks.kt:ItemLook$@Transient private var built: ArmorTrim? = null</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var color: Int</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var hasShadow: Boolean</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var scissor: ScreenRectangle?</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var text: Any</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var x: Int</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt:Texts.ShapeKey$var y: Int</ID>
+    <ID>DontDowncastCollectionTypes:TabList.kt:TabList.Companion$old?.players as MutableList&lt;TabListPlayer>?</ID>
+    <ID>DoubleMutabilityForCollection:TabList.kt:TabList.Companion$var lines: MutableList&lt;String>? = null</ID>
+    <ID>DoubleMutabilityForCollection:TabList.kt:TabList.Companion$var players: MutableList&lt;TabListPlayer>? = null</ID>
+    <ID>DoubleMutabilityForCollection:TextReplacements.kt:TextReplacements$var out: ArrayList&lt;FormattedCharSequence>? = null</ID>
+    <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$/** The table of levels of the last menu; its next pages go on with it. */ private var levels: MutableList&lt;List&lt;Field>>? = null</ID>
+    <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$// The grid that is being read. private var rows: MutableList&lt;MutableList&lt;Cell?>>? = null</ID>
+    <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$// The table that is being read, and what is in the place of it that is open. private var table: MutableList&lt;MutableList&lt;Field>>? = null</ID>
+    <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$private var field: MutableList&lt;Block>? = null</ID>
+    <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$private var spans = mutableListOf&lt;Span>()</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Hud.kt:Hud$when (zone) { Zone.LEFT -> { val corner = zones[Zone.CORNER]?.maxOf { below(it, canvas) } ?: 0 maxOf(LEFT_TOP, corner)..bottom - lowBottom - LEAST_CHAT } Zone.NOTES -> { MARGIN..rightTop } Zone.CORNER, Zone.TOP -> { MARGIN..low } Zone.ALERT -> { bottom / 4..low } Zone.MIDDLE -> { bottom / 2 + CROSSHAIR..low } Zone.LOW -> { MARGIN..minOf(low, bottom - lowFloor) } else -> { MARGIN..low } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Hud.kt:Hud$when (zone) { Zone.LEFT, Zone.CORNER, Zone.LOW -> MARGIN Zone.ALERT, Zone.TOP -> middle // On a narrow screen the middle gives way to the others. Zone.MIDDLE -> minOf(middle, right - width) Zone.RIGHT, Zone.NOTES -> all - width - MARGIN else -> 0 }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ListLook.kt:ListLook$when (part) { ItemListElement.CARD -> { if (MenuTheme.hasCard) { tile( width, minOf(height, low - y), MenuTheme.panel, ) } } ItemListElement.PANEL -> { tile(width, height, MenuTheme.panel) } ItemListElement.TAB -> { tile( width, height, if (isLit) Theme.selected else Theme.slot, Theme.cardEdge, ) } ItemListElement.FIELD -> { row(width, height, isLit) } else -> { key(width, height, isLit) } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Bars$when (color) { BossBarColor.RED -> Theme.red BossBarColor.GREEN -> Theme.green BossBarColor.BLUE -> Theme.aqua BossBarColor.YELLOW -> Theme.yellow BossBarColor.WHITE -> Theme.text else -> Theme.pink }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (rule.action) { Action.HIDE -> message.isHidden = true Action.TEXT -> message.shown = Theme.paint(done) else -> Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (state) { MenuItemState.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title) MenuItemState.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade) else -> MenuTheme.color(state)?.let { view.graphics.frame(x, y, size, it, MenuTheme.BREATH) } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (val late = reader.late(isOver) ?: return) { is Compact.Sum -> { late.line.component().let { put(late, it) Chats.tell(it) } } is Compact.End -> { end(late.line)?.let(Chats::tell) } else -> { error("$late is never late") } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:OptionList.kt:OptionList$when (of) { is Kind.Choice -> { of.choices[(of.choices.indexOf(row.second) + by).mod(of.choices.size)] } is Kind.Number -> { "${((of.parse(row.second) ?: 0) + by * of.step).coerceIn(of.range)}${of.unit}" } else -> { row.second } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:OptionList.kt:OptionList$when (val kind = setting.control) { is Kind.Text -> true is Kind.Choice -> (if (isLong(kind, width)) STEPPER else widthOf(kind)) > room is Kind.Number -> STEPPER > room is Kind.Key -> KEY > room is Kind.Fold -> FOLD > room else -> false }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:OptionList.kt:OptionList$when (val kind = setting.kind) { is Kind.Fold -> { val rows = inside(setting) val head = if (isTall(setting, width)) 2 * LINE else LINE head + if (rows.isEmpty()) 0 else LINE + rows.sumOf { height(it, width - INSIDE) } } is Kind.Order -> { LINE + kind.items.size * ROW + 3 } is ListSetting -> { LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3 } else -> { if (isTall(setting, width)) 2 * LINE else LINE } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:Outfits.kt:Doll$when (slot) { EquipmentSlot.HEAD -> armor.getOrNull(0) EquipmentSlot.CHEST -> armor.getOrNull(1) EquipmentSlot.LEGS -> armor.getOrNull(2) EquipmentSlot.FEET -> armor.getOrNull(3) else -> null }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:View.kt:View$when (block.section) { Section.RARITY -> block.lines.map(::rarity) Section.LOOK -> block.lines.map(::look) Section.STATS -> listOf(Line.Numbers(block.lines.map(::cell), way.stats)) Section.METER -> counters.lines(block, current) Section.BOOSTERS -> listOf(boosters(block.lines[0], block.lines.drop(1))) Section.GEMS -> gems(block.lines.single()) Section.ENCHANTS -> enchants(block.lines) Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT -> texts(block.lines) Section.BUILT_IN -> builtIn(block.lines) Section.PART -> part(block.lines[0], block.lines.drop(1)) Section.ABILITY -> ability(block.lines[0], block.lines.drop(1)) Section.BONUS -> bonus(block.lines[0], block.lines.drop(1)) else -> block.lines.map { Line.Words(it, Size.TEXT) } }</ID>
+    <ID>HasPlatformType:Sessions.kt:Run$val title get() = name.ifEmpty { Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).format(DAY) }</ID>
+    <ID>HasPlatformType:Watcher.kt:Watcher$fun stop</ID>
+    <ID>HasPlatformType:Web.kt:Web$fun text</ID>
+    <ID>ImplicitDefaultLocale:Board.kt:Board$"$name %,d".format(place.count)</ID>
+    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,.0f".format(value)</ID>
+    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,.2f".format(value)</ID>
+    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in %d places".format(places.sumOf { it.count }, places.size)</ID>
+    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in 1 place".format(places[0].count)</ID>
+    <ID>ImplicitDefaultLocale:CardRows.kt:CardRows.Companion$"%.1fk".format(number / 1000)</ID>
+    <ID>ImplicitDefaultLocale:Cards.kt:Cards$"%.1f".format(it.percent)</ID>
+    <ID>ImplicitDefaultLocale:Cards.kt:Cards$"§d${over.level} §7%.0f%%".format(over.percent)</ID>
+    <ID>ImplicitDefaultLocale:Catalog.kt:Catalog.Companion$"%,d coins".format(sum)</ID>
+    <ID>ImplicitDefaultLocale:Catalog.kt:Catalog.Companion$"%,d".format(json.number(key))</ID>
+    <ID>ImplicitDefaultLocale:ChatLine.kt:Thing$"%,d".format(count)</ID>
+    <ID>ImplicitDefaultLocale:ChatLine.kt:Thing.Companion$"%,d".format(count.toLong())</ID>
+    <ID>ImplicitDefaultLocale:Completion.kt:"%,d in the sacks".format(count)</ID>
+    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(all)</ID>
+    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(amount)</ID>
+    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(most)</ID>
+    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(need.missing)</ID>
+    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen.Line$"%,d".format(it.count)</ID>
+    <ID>ImplicitDefaultLocale:Enchants.kt:Enchants$"%,d".format(next)</ID>
+    <ID>ImplicitDefaultLocale:Enchants.kt:Enchants$"%,d".format(now)</ID>
+    <ID>ImplicitDefaultLocale:Goals.kt:Goal$"%,d %s".format(amount, item)</ID>
+    <ID>ImplicitDefaultLocale:Items.kt:"%,.0f".format(number)</ID>
+    <ID>ImplicitDefaultLocale:Items.kt:(if (kotlin.math.abs(value) &lt; 99.95) "%.1f" else "%.0f").format(value)</ID>
+    <ID>ImplicitDefaultLocale:Lines.kt:Lines$"%,d".format(line.count)</ID>
+    <ID>ImplicitDefaultLocale:Main.kt:Main$"${server.color()}%.1f §7tps".format(server.tps)</ID>
+    <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$" §7new memory §f%.1f KB".format(it.meter.bytes / 1024.0 / frame)</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"${it.name}=%.4f".format(millis(it, Cost.FRAME))</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms".format( it.name, 100.0 * nanos(it) / all, millis(it, Cost.FRAME), millis(it, Cost.TICK), it.meter.worst / 1e6, )</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"%.3f".format(it)</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"\n§eGame §f%.2f ms§7 a frame, 1 of 100 is over §f%.2f§7, most §f%.1f§7, memory §f%d MB".format( frames.millis(0.5), frames.millis(0.99), frames.most / 1e6, heap(), )</ID>
+    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"§eGeode §f%.3f ms§7 a frame, 1 of 100 is over §f%.3f§7, most §f%.2f".format( geode.millis(0.5), geode.millis(0.99), geode.most / 1e6, )</ID>
+    <ID>ImplicitDefaultLocale:Notes.kt:Notes$"%.1fk".format(value / 1000)</ID>
+    <ID>ImplicitDefaultLocale:Packets.kt:Packets$"%.2f, %.2f, %.2f".format(value.x, value.y, value.z)</ID>
+    <ID>ImplicitDefaultLocale:Session.kt:Session$"%.0f".format(skill.total)</ID>
+    <ID>ImplicitDefaultLocale:Side.kt:Side.Companion$"%,d".format(count)</ID>
+    <ID>ImplicitDefaultLocale:SkyItems.kt:SkyItems$"§6%,d Coins".format(count)</ID>
+    <ID>ImplicitDefaultLocale:Stash.kt:Stash$"%,d items".format(count)</ID>
+    <ID>ImplicitDefaultLocale:Stash.kt:Stash$"x%,d".format(kind.count)</ID>
+    <ID>ImplicitDefaultLocale:Style.kt:PartStyle$"%,.0f".format(value)</ID>
+    <ID>ImplicitDefaultLocale:Style.kt:PartStyle$"%02d:%s".format(now, minute)</ID>
+    <ID>ImplicitDefaultLocale:Tree.kt:Tree$"%,d".format(sum)</ID>
+    <ID>ImplicitDefaultLocale:WikiScreen.kt:WikiScreen$"%,d ".format(all.sumOf { it.count })</ID>
+    <ID>ImplicitDefaultLocale:Writer.kt:Writer$"§7Progress to Level ${past.level + 1}: §e%.1f%%".format(share * 100)</ID>
+    <ID>ImplicitDefaultLocale:Writer.kt:Writer$"§a§m${" ".repeat(full)}§f§m${" ".repeat(BAR - full)}§e%,d§6/§e%,d".format(past.now, past.step)</ID>
+    <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>
+    <ID>NoNameShadowing:Board.kt:Board$pages</ID>
+    <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
+    <ID>NoNameShadowing:Enchants.kt:Enchants${ find(it) != null }</ID>
+    <ID>NoNameShadowing:Geode.kt:Geode${ it.schedule { it.gui.setScreen(HudEditor(null)) } }</ID>
+    <ID>NoNameShadowing:Keys.kt:Keys${ "§f${it.what}§c, ${refusal(it.key)}" }</ID>
+    <ID>NoNameShadowing:Kills.kt:Kills${ now - it.second > LINE }</ID>
+    <ID>NoNameShadowing:Main.kt:Main${ "§f$it" }</ID>
+    <ID>NoNameShadowing:Main.kt:Main${ it.at == goal?.at }</ID>
+    <ID>NoNameShadowing:Main.kt:Main${ it.key !in done }</ID>
+    <ID>NoNameShadowing:Main.kt:Main${ it.word }</ID>
+    <ID>NoNameShadowing:MissingIngredients.kt:MissingIngredients$id</ID>
+    <ID>NoNameShadowing:SkyMenu.kt:Notes$name</ID>
+    <ID>NoNameShadowing:StorageContents.kt:StorageContents${ "/enderchest" in it }</ID>
+    <ID>NoNameShadowing:StorageContents.kt:StorageContents${ SIZE.find(it) }</ID>
+    <ID>NoNameShadowing:StyledComponents.kt:StyledComponents${ it.lastOrNull()?.second ?: 0 }</ID>
+    <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(it, tier)}</ID>
+    <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(kind, tier + 1)}</ID>
+    <ID>NullableToStringCall:Keys.kt:Keys$${refusal(it.key)}</ID>
+    <ID>NullableToStringCall:Main.kt:Main$${Keys.refusal(key)}</ID>
+    <ID>NullableToStringCall:Main.kt:Main$BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().type).toString()</ID>
+    <ID>NullableToStringCall:Main.kt:Main.Companion$${e.message}</ID>
+    <ID>NullableToStringCall:Modules.kt:Modules$${it.message}</ID>
+    <ID>NullableToStringCall:OldSettings.kt:OldSettings$$size</ID>
+    <ID>NullableToStringCall:Query.kt:Query.Companion$$level</ID>
+    <ID>NullableToStringCall:ServerConnection.kt:ServerConnection$${e.message}</ID>
+    <ID>NullableToStringCall:Work.kt:Work$${gem(work.name)}</ID>
+    <ID>NullableToStringCall:WorldRenderTweaks.kt:WorldRenderTweaks$BuiltInRegistries.PARTICLE_TYPE .getKey(particle.type) .toString()</ID>
+    <ID>UnconditionalJumpStatementInLoop:Main.kt:Main$for (rule in rules.all) { val place = Boards.place val done = rule.read(message.plain, place.island, place.area) ?: continue when (rule.action) { Action.HIDE -> message.isHidden = true Action.TEXT -> message.shown = Theme.paint(done) else -> Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) } break }</ID>
+    <ID>UnnecessaryInnerClass:Rail.kt:Rail$Button</ID>
+    <ID>UnnecessaryLet:Bag.kt:SeenStats$let(::keep)</ID>
+    <ID>UnnecessaryLet:Formats.kt:Formats$let(::clean)</ID>
+    <ID>UnnecessaryLet:Loot.kt:Loot$let { return listOfNotNull(Thing.read(coded.substringBeforeLast("("))).ifEmpty { null } }</ID>
+    <ID>UnnecessaryLet:Main.kt:Main$let { ItemLooks.hasGlint = it.value }</ID>
+    <ID>UnnecessaryLet:Main.kt:Main$let { WorldRenderTweaks.hasOwnName = it.value }</ID>
+    <ID>UnnecessaryLet:Reader.kt:Reader$let { left -> kinds.any { it.section in sections &amp;&amp; it.fits(left) } }</ID>
+    <ID>UnnecessaryLet:StorageContents.kt:StorageContents$let { disk.execute { it.resolve("${shelf.key}.nbt").deleteIfExists() } }</ID>
+    <ID>UnnecessaryLet:Theme.kt:Theme$let { null }</ID>
+    <ID>UnsafeCallOnNullableType:Catalog.kt:Catalog.Companion$json(path)!!</ID>
+    <ID>UnsafeCallOnNullableType:Claims.kt:Claims$game.player!!</ID>
+    <ID>UnsafeCallOnNullableType:Counters.kt:Counters$CURRENT.find(plain(current))!!</ID>
+    <ID>UnsafeCallOnNullableType:Cues.kt:game.level!!</ID>
+    <ID>UnsafeCallOnNullableType:Digging.kt:Digging$state!!</ID>
+    <ID>UnsafeCallOnNullableType:Hud.kt:Hud$entry.wish!!</ID>
+    <ID>UnsafeCallOnNullableType:Hud.kt:Hud$it.wish!!</ID>
+    <ID>UnsafeCallOnNullableType:Location.kt:ChatFormatting.getByCode(it)!!</ID>
+    <ID>UnsafeCallOnNullableType:Location.kt:TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!)!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$Minecraft.getInstance().player!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$Routes.graph!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$compass.found!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$find(target()!!)!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$game.player!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$shelf.at!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$target()!!</ID>
+    <ID>UnsafeCallOnNullableType:Main.kt:Main$turns.merge(bind, 1, Int::plus)!!</ID>
+    <ID>UnsafeCallOnNullableType:Packing.kt:Packing$it!!</ID>
+    <ID>UnsafeCallOnNullableType:Paint.kt:Paint$given.color!!</ID>
+    <ID>UnsafeCallOnNullableType:Precise.kt:Precise$game.level!!</ID>
+    <ID>UnsafeCallOnNullableType:Rail.kt:Rail$own!!</ID>
+    <ID>UnsafeCallOnNullableType:RouteUpdater.kt:RouteUpdater$route!!</ID>
+    <ID>UnsafeCallOnNullableType:Routes.kt:Routes$it.second!!</ID>
+    <ID>UnsafeCallOnNullableType:Tape.kt:Tape$seen.merge(name, 1, Int::plus)!!</ID>
+    <ID>UnsafeCallOnNullableType:Told.kt:Told$found.groups[1]!!</ID>
+    <ID>UnsafeCallOnNullableType:View.kt:View$COST.find(plain(line))!!</ID>
+    <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$items.last().text!!</ID>
+    <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$name!!</ID>
+    <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>
+    <ID>UnsafeCallOnNullableType:Work.kt:Work$vein!!</ID>
+    <ID>UnusedImport:Tree.kt:import dev.omega24.geode.hud.key</ID>
+    <ID>UnusedPrivateProperty:Bag.kt:Column$val</ID>
+    <ID>UnusedPrivateProperty:Main.kt:Bars$val</ID>
+    <ID>UnusedPrivateProperty:Reader.kt:Reader$val</ID>
+    <ID>UnusedPrivateProperty:Screens.kt:StorageScreen$val</ID>
+    <ID>UnusedPrivateProperty:Side.kt:Side$private val style: Style</ID>
+    <ID>UnusedPrivateProperty:Tree.kt:Tree$val</ID>
+    <ID>UseOrEmpty:Main.kt:Main$this?.map { it.asString }?.toSet() ?: emptySet()</ID>
+    <ID>UseOrEmpty:WikiPage.kt:Reader$fact ?: ""</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -86,9 +86,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
     fun read(lines: List<SidebarLine>) {
         fun value(kind: SidebarLineKind) = lines.firstOrNull { it.kind == kind }?.value.orEmpty()
-        // While you gather, Hypixel puts powder or whispers in the place of the purse.
-        purse = look.numbers(value(SidebarLineKind.PURSE).ifEmpty { purse })
-        bits = look.numbers(value(SidebarLineKind.BITS).ifEmpty { bits })
+        purse = look.numbers(ScreenTextReader.purse.orEmpty())
+        bits = look.numbers(ScreenTextReader.bits.orEmpty())
         // The area keeps the colour that Hypixel gives it.
         area = Theme.paint(
             lines

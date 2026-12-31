@@ -54,6 +54,7 @@
               gradle_9
               ktlint
               detekt
+              pmd
               google-java-format
               shellcheck
               ruff

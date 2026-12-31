@@ -8,6 +8,8 @@ import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.module.keys.Bind
 import dev.omega24.geode.module.keys.Binds
 import dev.omega24.geode.module.rules.Rules
+import dev.omega24.geode.module.waypoints.Group
+import dev.omega24.geode.module.waypoints.Groups
 import org.junit.jupiter.api.TestFactory
 import java.io.IOException
 import java.nio.file.Path
@@ -46,6 +48,8 @@ class OwnFileTest {
 
     private fun rules(file: Path): () -> Unit = Rules(file).let { { it.add("slain by > hide") } }
 
+    private fun waypoints(file: Path): () -> Unit = Groups(file).let { { it.change { listOf(Group("Mine", "Hub")) } } }
+
     private fun sets(file: Path) = ProfileFile("sets.json", { file.parent.parent }) { "Coconut" }.let {
         it.json;
         { it.change { addProperty("Miner", 1) } }
@@ -61,6 +65,7 @@ class OwnFileTest {
             Own("chat-rules.json", ::rules),
             Own("Coconut/sets.json", ::sets),
             Own("sacks.json", ::sacks),
+            Own("waypoints.json", ::waypoints),
         ),
         Own::name,
     ) { own ->
@@ -100,6 +105,10 @@ class OwnFileTest {
         Sacks.load(folder)
         Sacks.save()
         isWhole(folder.resolve("sacks.json")) { Sacks.save() }
+
+        val groups = Groups(folder.resolve("waypoints.json"))
+        groups.change { listOf(Group("Mine", "Hub")) }
+        isWhole(folder.resolve("waypoints.json")) { groups.change { emptyList() } }
     }
 
     @Test

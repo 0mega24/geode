@@ -25,6 +25,7 @@ class MeasureTest : FabricClientGameTest {
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
+        TestClock.readsNumbers = true
         this.context = context
         val clock = Clock.date
         // What is on the pages goes by the calendar, so the day stands still.

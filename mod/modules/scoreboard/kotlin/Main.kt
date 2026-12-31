@@ -84,11 +84,7 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
     private var all: List<CardRow>? = null
     private var owners = -1
 
-    /** While you gather, Hypixel puts powder or whispers in the place of your coins; they stay as they were. */
-    private val money = HashMap<SidebarLineKind, String>()
-
     fun changed() {
-        for (line in ScreenTextReader.sidebar) if (line.kind in MONEY) money[line.kind] = line.value.orEmpty()
         all = null
     }
 
@@ -159,15 +155,15 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
             kind: SidebarLineKind,
         ) = ScreenTextReader.sidebar.firstOrNull { it.kind == kind && !Sidebars.isOwned(kind) }
 
-        fun coins(kind: SidebarLineKind, name: String, color: Char) =
-            money[kind]?.takeIf { options.quests && !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") }
+        fun coins(kind: SidebarLineKind, value: String?, name: String, color: Char) =
+            value?.takeIf { options.quests && !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") }
         val date = line(SidebarLineKind.DATE)?.value.orEmpty()
         val time = line(SidebarLineKind.TIME)?.value.orEmpty()
         return listOfNotNull(
             line(SidebarLineKind.AREA)?.let { CardRow(it.text.trim().replace(INDENT, "$1")) },
             CardRow("§7$date", "§7$time").takeIf { date.isNotEmpty() || time.isNotEmpty() },
-            coins(SidebarLineKind.PURSE, "Purse", '6'),
-            coins(SidebarLineKind.BITS, "Bits", 'b'),
+            coins(SidebarLineKind.PURSE, ScreenTextReader.purse, "Purse", '6'),
+            coins(SidebarLineKind.BITS, ScreenTextReader.bits, "Bits", 'b'),
         )
     }
 
@@ -194,10 +190,14 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
     }
 
     private companion object {
-        val MONEY = setOf(SidebarLineKind.PURSE, SidebarLineKind.BITS)
-
         /** They stand at the top. */
-        val YOU = MONEY + setOf(SidebarLineKind.AREA, SidebarLineKind.DATE, SidebarLineKind.TIME)
+        val YOU = setOf(
+            SidebarLineKind.PURSE,
+            SidebarLineKind.BITS,
+            SidebarLineKind.AREA,
+            SidebarLineKind.DATE,
+            SidebarLineKind.TIME,
+        )
         val INDENT = Regex("""^((?:§.)*) +""")
         val NEVER = setOf(SidebarLineKind.TITLE, SidebarLineKind.LOBBY, SidebarLineKind.ADDRESS)
 

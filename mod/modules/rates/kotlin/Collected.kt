@@ -8,13 +8,12 @@ class Collected(val name: String, val level: String, val have: Double, val need:
     fun hours(hourly: Double) = (need - have) / hourly
 
     companion object {
-        private val CODE = Regex("§.")
         private val LINE by HypixelValues.pattern("tab_list.collection")
         private val SIZE = mapOf("" to 1.0, "k" to 1e3, "M" to 1e6)
 
         /** Those at the top level have no numbers. */
         fun read(lines: List<String>) = lines.mapNotNull { line ->
-            LINE.matchEntire(line.replace(CODE, ""))?.destructured?.let { (name, level, have, a, need, b) ->
+            LINE.matchEntire(line.withoutColors)?.destructured?.let { (name, level, have, a, need, b) ->
                 Collected(name, level, number(have, a), number(need, b))
             }
         }

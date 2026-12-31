@@ -16,7 +16,7 @@ class EventLog {
     private val lines = ArrayList<String>()
 
     fun add(gained: Gained) {
-        val name = gained.name.replace(CODE, "")
+        val name = gained.name.withoutColors
         lines += GSON.toJson(
             Line(Dates.now(), Boards.place.area, gained.kind, name, gained.amount),
         )
@@ -34,6 +34,5 @@ class EventLog {
 
     private companion object {
         val GSON = Gson()
-        val CODE = Regex("§.")
     }
 }

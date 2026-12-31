@@ -35,11 +35,8 @@ class Main : Module() {
     }
 }
 
-private class Bars(
-    private val most: () -> Int,
-    private val full: () -> Boolean,
-    private val slayer: () -> Slayer?,
-) : HudPart("boss", Zone.TOP, 0) {
+private class Bars(private val most: () -> Int, private val full: () -> Boolean, private val slayer: () -> Slayer?) :
+    HudPart("boss", Zone.TOP, 0) {
     override val kind get() = PartKind.CALL
 
     private class Bar(val name: Component, val share: Float, val color: Int)

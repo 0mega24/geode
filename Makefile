@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game kotlin pack publish record rules scripts server together words
+NOUNS := code copies files format full game java kotlin pack publish record rules scripts server together types words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -68,7 +68,7 @@ clean: ## Remove build output
 ##@ Quality
 # Scripts have no ending, so their first line tells what they are.
 by_shebang = git grep -lE '^\#!.*$(1)' -- scripts pack textures | xargs -r awk 'FNR == 1 && /^\#!/ {print FILENAME}'
-.PHONY: fmt lint quick check/format check/kotlin check/rules check/scripts check/words
+.PHONY: fmt lint quick check/copies check/format check/java check/kotlin check/rules check/scripts check/types check/words
 fmt: ## Format Kotlin, Java, Python and Nix files
 	git ls-files -zco --exclude-standard '*.kt' '*.kts' | xargs -0r $(DEV) ktlint --format --log-level=error
 	git ls-files -zco --exclude-standard '*.nix' | xargs -0r $(DEV) nixfmt
@@ -81,10 +81,21 @@ check/format: ## Fail on unformatted files
 	git ls-files -zco --exclude-standard '*.java' | xargs -0r $(DEV) google-java-format --aosp --dry-run --set-exit-if-changed
 	$(call by_shebang,python) | xargs -r $(DEV) ruff format --check --quiet
 
-# Empty `BASELINE=--create-baseline` writes the list of known findings again. Only for when it got shorter.
+# Empty `BASELINE=--create-baseline` writes the lists of known findings again. Only for when it got shorter.
 BASELINE ?=
 check/kotlin: ## Fail on new tangled, long or unused Kotlin code
-	$(DEV) detekt --config detekt.yml --baseline detekt-baseline.xml $(BASELINE) --input mod --excludes '**/build/**,**/run/**'
+	$(DEV) detekt --all-rules --parallel --config detekt.yml --baseline detekt-baseline.xml $(BASELINE) --input mod --excludes '**/build/**,**/run/**'
+
+# The size is just above the longest copy of today, so it may only fall.
+check/copies: ## Fail on copied Kotlin or Java code
+	$(DEV) pmd cpd --language kotlin --minimum-tokens 62 --dir mod/src/client/kotlin --dir mod/modules
+	$(DEV) pmd cpd --language java --minimum-tokens 56 --dir mod/src/client/java
+
+check/java: ## Fail on tangled or careless Java code
+	$(DEV) pmd check --no-progress --cache mod/build/pmd.cache --rulesets pmd-java.xml --dir mod/src/client/java
+
+check/types: ## Kotlin rules that need the compiled classes; half a minute, so only CI runs it
+	$(GRADLE) detektTypes $(if $(BASELINE),-PnewBaseline)
 
 check/words: ## Fail on spelling mistakes, secrets and private addresses in new commits, and on mistakes in the workflows
 	$(DEV) scripts/tools check
@@ -101,6 +112,7 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 	$(DEV) python3 -B scripts/game_test.py --buffer
+	$(DEV) python3 -B scripts/game_tests_test.py --buffer
 	$(DEV) python3 -B scripts/rules_test.py --buffer
 	$(DEV) python3 -B scripts/proof_test.py --buffer
 	$(DEV) python3 -B scripts/addresses_test.py --buffer
@@ -113,7 +125,7 @@ lint: ## Compile everything with warnings as errors
 
 quick: ## Format, spelling, secrets, workflow, script, Kotlin and rule checks; no compile
 	@# One shell for all of them: each start of the dev shell costs time.
-	$(DEV) $(MAKE) DEV= -j5 --output-sync=target check/format check/kotlin check/rules check/scripts check/words
+	$(DEV) $(MAKE) DEV= -j7 --output-sync=target check/copies check/format check/java check/kotlin check/rules check/scripts check/words
 
 ##@ Tests
 .PHONY: test test/game test/pack test/record test/together

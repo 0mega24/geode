@@ -107,6 +107,22 @@ func fits(defs, rule object, v any) error {
 		case "minimum":
 			n, number := v.(float64)
 			ok = !number || n >= want.(float64)
+		case "maximum":
+			n, number := v.(float64)
+			ok = !number || n <= want.(float64)
+		case "minProperties":
+			fields, is := v.(object)
+			ok = !is || len(fields) >= int(want.(float64))
+		case "maxProperties":
+			fields, is := v.(object)
+			ok = !is || len(fields) <= int(want.(float64))
+		case "propertyNames":
+			fields, _ := v.(object)
+			for name := range fields {
+				if err := fits(defs, want.(object), name); err != nil {
+					return err
+				}
+			}
 		case "pattern":
 			text, is := v.(string)
 			ok = !is || utf8.ValidString(text) && regexp.MustCompile(want.(string)).MatchString(text)

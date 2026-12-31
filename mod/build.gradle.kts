@@ -1,9 +1,11 @@
 import net.fabricmc.loom.task.prod.ClientProductionRunTask
+import net.ltgt.gradle.errorprone.errorprone
 import java.security.MessageDigest
 
 plugins {
     id("net.fabricmc.fabric-loom") version "1.19.7"
     kotlin("jvm") version "2.5.0"
+    id("net.ltgt.errorprone") version "5.2.0"
 }
 
 val minecraft = property("minecraft_version") as String
@@ -140,6 +142,13 @@ sourceSets.test {
 kotlin {
     jvmToolchain(25)
     compilerOptions.allWarningsAsErrors = providers.gradleProperty("warningsAsErrors").isPresent
+    // A lateinit of a module is set at its start, so it cannot be a val.
+    compilerOptions.freeCompilerArgs.addAll(
+        "-Wextra",
+        "-Xwarning-level=CAN_BE_VAL_LATEINIT:disabled",
+        "-progressive",
+        "-Xreturn-value-checker=check",
+    )
 }
 
 tasks.withType<ProcessResources>().configureEach {
@@ -261,3 +270,56 @@ val agentJar by tasks.registering(Jar::class) {
     manifest.attributes("Agent-Class" to "geodeagent.Agent", "Can-Retransform-Classes" to true)
 }
 tasks.matching { it.name == "runClient" || it.name == "runClientGameTest" }.configureEach { dependsOn(agentJar) }
+
+dependencies { "errorprone"("com.google.errorprone:error_prone_core:2.54.0") }
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:all,-classfile,-path,-processing", "-Werror"))
+    options.errorprone.allErrorsAsWarnings.set(true)
+    // The game calls a mixin, so the compiler sees no caller. `==` is meant: it is the same object or not.
+    options.errorprone.disable("UnusedMethod", "UnusedVariable", "ReferenceEquality", "AddNullMarkedToClass")
+    options.errorprone.disable("StaticAssignmentOfThrowable", "OperatorPrecedence")
+}
+
+// Rules that need types; detekt 1 of the dev shell cannot read classes of Kotlin 2.5.
+val detektTypes by configurations.creating
+dependencies { detektTypes("dev.detekt:detekt-cli:2.0.0-alpha.8") }
+tasks.register<JavaExec>("detektTypes") {
+    val client = sourceSets["client"]
+    val sources = client.kotlin.srcDirs + file("modules").listFiles()!!.map { it.resolve("kotlin") }
+    val types = client.compileClasspath + client.output
+    val config = file("../detekt-types.yml")
+    val known = file("../detekt-types-baseline.xml")
+    dependsOn("clientClasses")
+    inputs.files(sources, types, config, known)
+    val report = layout.buildDirectory
+        .file("detekt-types.xml")
+        .get()
+        .asFile
+    outputs.file(report)
+    classpath = detektTypes
+    mainClass = "dev.detekt.cli.Main"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val again = project.hasProperty("newBaseline")
+    doFirst { if (again && !known.exists()) known.writeText("<SmellBaseline><CurrentIssues/></SmellBaseline>") }
+    argumentProviders.add {
+        listOf(
+            "--analysis-mode",
+            "full",
+            "--parallel",
+            "--config",
+            "$config",
+            "--baseline",
+            "$known",
+            "--jvm-target",
+            "25",
+            "--jdk-home",
+            System.getProperty("java.home"),
+            "--classpath",
+            types.filter { it.exists() }.asPath,
+            "--input",
+            sources.filter { it.exists() }.joinToString(":"),
+            "--report",
+            "checkstyle:$report",
+        ) + if (again) listOf("--create-baseline") else emptyList()
+    }
+}

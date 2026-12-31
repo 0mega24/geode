@@ -188,6 +188,10 @@ public interface Ports {
         return false;
     }
 
+    default boolean wasClosed() {
+        return false;
+    }
+
     default int guiScale(@Nullable Screen screen, int normal) {
         return normal;
     }

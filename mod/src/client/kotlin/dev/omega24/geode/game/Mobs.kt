@@ -91,6 +91,11 @@ object Mobs {
     private val Entity.isMob get() = this is LivingEntity && this !is ArmorStand && !(this is Player && isLocalPlayer)
     private const val CLOSE = 16.0
 
+    /** Real players have a random id; those that Hypixel makes to talk to have a number of their own. */
+    fun isNpc(entity: Entity) = entity is Player && entity.uuid.version() == NPC
+
+    private const val NPC = 2
+
     /** Nothing that Geode marks may tell you more than your eyes do. */
     fun canSee(entity: Entity) =
         Minecraft.getInstance().player?.hasLineOfSight(entity) == true && !entity.isInvisible

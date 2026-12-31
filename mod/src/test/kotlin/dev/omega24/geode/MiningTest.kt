@@ -1,8 +1,11 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.data.Spot
+import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.TabList
 import dev.omega24.geode.module.luck.Chance
 import dev.omega24.geode.module.outline.Precise
+import dev.omega24.geode.module.paths.Claims
 import dev.omega24.geode.module.paths.Work
 import dev.omega24.geode.module.puzzles.Arrows
 import dev.omega24.geode.module.puzzles.Riddle
@@ -84,6 +87,39 @@ class MiningTest {
         "Onyx Gemstone Collector" gives listOf("§8Onyx Gemstone"),
         "Lucky Raffle" gives emptyList(),
     ) { task -> Work.spots(task, SPOTS).map { it.name } }
+
+    /** The map, and what the tab list says of the only commission; null for a tab list that is not there yet. */
+    @TestFactory
+    fun `you claim at each emissary of the map while a commission is done`() = table(
+        ("dwarven_mines" to "DONE") gives
+            "Emissary Braum, Emissary Carlton, Emissary Ceanna, Emissary Eliza, Emissary Fraiser, Emissary Lilith, " +
+            "Emissary Wilson, King",
+        ("crystal_hollows" to "DONE") gives "Emissary Sisko",
+        ("glacite_tunnels" to "DONE") gives "Emissary Lissandra",
+        ("dwarven_mines" to "99.9%") gives "",
+        ("crystal_hollows" to "0%") gives "",
+        ("glacite_tunnels" to null) gives "",
+        ("hub" to "DONE") gives "",
+    ) { (map, state) ->
+        val line = state?.let { listOf("§9§lCommissions:", " §fLucky Raffle: §a$it") }.orEmpty()
+        val tab = TabList.read(listOf("§b§lInfo", "Area: §bDwarven Mines", "") + line)
+        Work
+            .emissaries(tab.commissions, Routes.read(map).spots)
+            .map { it.name }
+            .sorted()
+            .joinToString()
+    }
+
+    /** Whether it was so, blocks to him, ticks without a clear view. */
+    @TestFactory
+    fun `an emissary right before you needs no waypoint`() = table(
+        Triple(false, 19f, 0) gives true,
+        Triple(false, 21f, 0) gives false,
+        Triple(false, 5f, 5) gives false,
+        Triple(true, 23f, 15) gives true,
+        Triple(true, 25f, 0) gives false,
+        Triple(true, 5f, 20) gives false,
+    ) { (was, away, unseen) -> Claims.isClose(was, away, unseen) }
 
     /** Where you were, and where you go. */
     @TestFactory

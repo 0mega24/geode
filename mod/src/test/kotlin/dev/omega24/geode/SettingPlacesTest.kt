@@ -14,6 +14,8 @@ class SettingPlacesTest {
             listOf("a.b, HUD, Bars, , false", "a.c, HUD, Bars, C, true", "a.d, HUD, Bars, , true"),
         "a.b=Edit as + | a.c" gives listOf("a.b, HUD, Bars, Edit as +, false", "a.c, HUD, Bars, , false"),
         "a.b=Lines (0 = all)" gives listOf("a.b, HUD, Bars, Lines (0 = all), false"),
+        "> Commissions | Powder" gives emptyList(),
+        "@keys" gives emptyList(),
         "" gives emptyList(),
     ) { line ->
         SettingPlaces.read(listOf("# HUD | clock | Your screen", "## Bars", line)).map {

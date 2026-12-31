@@ -8,14 +8,11 @@ class SettingPlace(val key: String, val topic: String, val group: String, val is
  * topics and groups, `words.txt` what a player also calls a setting. Neither changes a key or a value of the player.
  */
 object SettingPlaces {
-    private const val INCLUDE = "@"
-
     /** A name may have a plus too, so the one before More is known by the key behind it. */
     private val MORE = Regex("""\s\+\s(?=\w+\.\w)""")
 
     /** All places in their order. */
     val all: List<SettingPlace> by lazy { read(file("places")) }
-    private val byKey by lazy { all.associateBy { it.key } }
 
     /** What a player also types for a setting, by its key. */
     val words: Map<String, String> by lazy {
@@ -24,29 +21,32 @@ object SettingPlaces {
         }
     }
 
+    private val found by lazy {
+        all.associate { it.key to listOf(it.name, it.group, it.topic, words[it.key].orEmpty()).joinToString(" ") }
+    }
+
     /** All that a search finds the setting [key] by, beside what its module calls it. */
-    fun search(key: String) = byKey[key]?.let(::search).orEmpty()
+    fun search(key: String) = found[key].orEmpty()
 
     /** The same for each setting of [module], also while it is off and has made none. */
-    fun searchAll(module: String) = all.filter { it.key.startsWith("$module.") }.map(::search)
+    fun searchAll(module: String) = found.filterKeys { it.startsWith("$module.") }.values
 
-    private fun search(place: SettingPlace) =
-        listOf(place.name, place.group, place.topic, words[place.key].orEmpty()).joinToString(" ")
-
-    /** `# Topic | icon | what is in it`, `## Group`, `@file` for more groups, or settings with `|` between them. */
+    /**
+     * `# Topic | icon | what is in it`, `## Group`, and settings with `|` between them. `> Group` names a group that
+     * stands elsewhere and `@keys` a list that is made: neither gives a setting a place.
+     */
     fun read(lines: List<String>): List<SettingPlace> {
         var topic = ""
         var group = ""
-        return lines
-            .flatMap { if (it.startsWith(INCLUDE)) file(it.removePrefix(INCLUDE).trim()) else listOf(it) }
-            .flatMap { line ->
+        return buildList {
+            for (line in lines) {
                 when {
                     line.startsWith("## ") -> group = line.removePrefix("## ").trim()
                     line.startsWith("# ") -> topic = line.removePrefix("# ").substringBefore('|').trim()
-                    else -> return@flatMap row(line, topic, group)
+                    !line.startsWith(">") && !line.startsWith("@") -> addAll(row(line, topic, group))
                 }
-                emptyList()
             }
+        }
     }
 
     private fun row(line: String, topic: String, group: String) = line.split(MORE, 2).flatMapIndexed { part, text ->

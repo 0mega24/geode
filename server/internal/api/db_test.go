@@ -39,6 +39,7 @@ func batch() string {
 }
 
 func server(t *testing.T) http.Handler {
+	t.Helper()
 	pool := pgtest.New(t)
 	db := q.New(pool)
 	return (&API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: fstest.MapFS{}}).Handler()

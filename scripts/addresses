@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Fails when a commit that is not on main yet carries a private address. It names the commit, never the address."""
+
+import re
+import subprocess
+import sys
+
+PUBLIC = re.compile(r".+@users\.noreply\.github\.com|noreply@github\.com", re.I)
+
+
+def git(*words):
+    return subprocess.run(["git", *words], check=False, capture_output=True, text=True)
+
+
+def private():
+    """Without origin/main the first parent stands for it: a test merge of GitHub has main there."""
+    for base in ("origin/main", "HEAD^1"):
+        if git("rev-parse", "--verify", "--quiet", base + "^{commit}").returncode == 0:
+            break
+    else:
+        return
+    log = git("log", "--format=%h%x00%ae%x00%ce", f"{base}..HEAD")
+    log.check_returncode()
+    for line in log.stdout.splitlines():
+        commit, *addresses = line.split("\0")
+        for place, address in zip(("author", "committer"), addresses, strict=True):
+            if not PUBLIC.fullmatch(address):
+                yield f"{commit}: private address of the {place}"
+
+
+if __name__ == "__main__":
+    if found := list(private()):
+        sys.exit(
+            "\n".join(found)
+            + "\nSet user.email to your noreply address of GitHub, then: "
+            + "git rebase origin/main --exec 'git commit --amend --no-edit --reset-author'"
+        )

@@ -48,6 +48,7 @@ func (m *mojang) join(name, account, address, word string) {
 }
 
 func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
+	t.Helper()
 	m := &mojang{joined: map[string]string{}}
 	fake := httptest.NewServer(m)
 	t.Cleanup(fake.Close)

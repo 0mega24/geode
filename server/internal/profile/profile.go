@@ -148,8 +148,7 @@ func (p *Puller) get(ctx context.Context, path string, query url.Values, out any
 	res, err := p.client.Do(req)
 	if err != nil {
 		// The error of the client holds the whole address, and that has the player in it.
-		var inner *url.Error
-		if errors.As(err, &inner) {
+		if inner, is := errors.AsType[*url.Error](err); is {
 			err = inner.Err
 		}
 		return fmt.Errorf("%s: %w", path, err)

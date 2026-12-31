@@ -3,6 +3,7 @@ package prices
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -116,7 +117,7 @@ func (s *Service) items(ctx context.Context) error {
 		p.Npcs = append(p.Npcs, item.Npc)
 	}
 	if len(p.Items) == 0 {
-		return fmt.Errorf("the item list is empty")
+		return errors.New("the item list is empty")
 	}
 	return s.db.SetItems(ctx, p)
 }

@@ -3,8 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# An empty DEV takes the tools as they are, as in CI.
+in_shell() { if [ -n "${DEV-nix}" ]; then nix develop "$1" -c "${@:2}"; else "${@:2}"; fi; }
+
 mkdir -p mod/build
-nix develop .#server -c go build -C server -o ../mod/build/geode-server ./cmd/geode-server
-cd mod
-GEODE_TEST_SERVER=$PWD/build/geode-server ../scripts/with-postgres \
-  nix develop -c ./gradlew --console=plain test --rerun --tests '*LinkTest' --tests '*FactsTest'
+in_shell .#server go build -C server -o ../mod/build/geode-server ./cmd/geode-server
+export GEODE_TEST_SERVER=$PWD/mod/build/geode-server
+in_shell . scripts/with-postgres mod/gradlew -p mod --console=plain test --rerun --tests '*LinkTest' --tests '*FactsTest'

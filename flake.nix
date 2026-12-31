@@ -41,9 +41,11 @@
           server = pkgs.mkShell {
             packages = with pkgs; [
               go
+              golangci-lint
               sqlc
               nodejs
               pnpm
+              biome
             ];
           };
           default = pkgs.mkShell {

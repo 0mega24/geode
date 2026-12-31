@@ -84,21 +84,46 @@ jobs:
       - id: changed
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          paths="server scripts/server-check Makefile flake.nix flake.lock .github/workflows/ci.yml"
-          # Without a base commit, as in a run by hand, the checks run.
-          # shellcheck disable=SC2086
-          if git diff --quiet "$BASE" HEAD -- $paths; then echo "server=false"; else echo "server=true"; fi >> "$GITHUB_OUTPUT"
-      - if: steps.changed.outputs.server == 'true'
+        run: scripts/changed server scripts/server-check scripts/changed Makefile flake.nix flake.lock .github/workflows/ci.yml
+      - if: steps.changed.outputs.changed == 'true'
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - if: steps.changed.outputs.server == 'true'
+      - if: steps.changed.outputs.changed == 'true'
         run: make check server
 
+  # The client of the mod against the real server, only when one of the two or the messages between them changed.
+  together:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          scripts/changed server mod/src/client/kotlin/dev/omega24/geode/together
+          mod/src/test/kotlin/dev/omega24/geode/LinkTest.kt mod/src/test/kotlin/dev/omega24/geode/TogetherTest.kt
+          scripts/together-test scripts/with-postgres scripts/changed Makefile .github/workflows/ci.yml
+      - if: steps.changed.outputs.changed == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - if: steps.changed.outputs.changed == 'true'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Go of the runner fetches the version that go.mod names.
+      - if: steps.changed.outputs.changed == 'true'
+        run: make test together
+
   ci-passed:
-    needs: [quick, code, proof, server]
+    needs: [quick, code, proof, server, together]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
     steps:
-      - run: test "${{ needs.quick.result }} ${{ needs.code.result }} ${{ needs.proof.result }} ${{ needs.server.result }}" = "success success success success"
+      - run: test "${{ needs.quick.result }} ${{ needs.code.result }} ${{ needs.proof.result }} ${{ needs.server.result }} ${{ needs.together.result }}" = "success success success success success"

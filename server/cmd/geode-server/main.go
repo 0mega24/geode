@@ -36,8 +36,9 @@ const shortestToken = 32
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-	if err := run(ctx); err != nil {
+	err := run(ctx)
+	stop()
+	if err != nil {
 		slog.Error("stopped", "err", err)
 		os.Exit(1)
 	}
@@ -112,7 +113,7 @@ func run(ctx context.Context) error {
 		return err
 	case <-ctx.Done():
 	}
-	last, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	if err := server.Shutdown(last); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
@@ -153,9 +154,13 @@ func secret(name string) (string, error) {
 	if path == "" {
 		return "", nil
 	}
-	text, err := os.ReadFile(path)
+	text, err := os.ReadFile(path) //nolint:gosec // whoever starts the server names the file
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", name, err)
+		// The path may be the secret itself, put there by mistake.
+		if inner, is := errors.AsType[*fs.PathError](err); is {
+			err = inner.Err
+		}
+		return "", fmt.Errorf("the file of %s: %w", name, err)
 	}
 	return strings.TrimSpace(string(text)), nil
 }

@@ -738,7 +738,6 @@
    ]
   }
  },
-<<<<<<< HEAD
  "items/CRIMSON_CHESTPLATE.json": {
   "itemid": "minecraft:leather_chestplate",
   "displayname": "§6Crimson Chestplate",
@@ -856,7 +855,7 @@
     ]
    }
   }
-=======
+ },
  "items/FORGE_TRAVEL_SCROLL.json": {
   "itemid": "minecraft:map",
   "displayname": "§9Travel Scroll to the Dwarven Forge",
@@ -894,7 +893,6 @@
     "duration": 18000
    }
   ]
->>>>>>> origin/main
  },
  "items/FLAWLESS_AMBER_GEM.json": {
   "itemid": "minecraft:paper",

@@ -1,0 +1,63 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/** Menus with as much in them as they can have, which no recording has: a page has to have room for that too. */
+object FullMenus {
+    val all by lazy { mapOf("(1/1) Pets" to pets(), "Cow Minion XI" to minion(), "Your Skills" to skills()) }
+
+    private val PETS = listOf("Bal", "Mithril Golem", "Precursor Drone", "Baby Yeti", "Ender Dragon", "Flying Fish")
+    private val RARITIES = listOf("LEGENDARY", "EPIC", "RARE", "MYTHIC")
+    private const val ON_PAGE = 28
+    private const val WIDE = 7
+
+    /** The slots of a chest without its edge. */
+    private fun inner(i: Int) = 10 + i / WIDE * 9 + i % WIDE
+
+    private fun pets() = (0 until ON_PAGE).associate { i ->
+        val level = maxOf(1, 100 - i * 4)
+        val way = if (level == 100) "§b§lMAX LEVEL" else "§7Progress to Level ${level + 1}: §e${i * 3}.5%"
+        val click = if (i == 2) "§cClick to despawn!" else "§eLeft-click to summon!"
+        val name = "§7[Lvl $level] §6${PETS[i % PETS.size]}"
+        inner(i) to item(Items.BONE, "PET", name, way, "", click, "", "§6§l${RARITIES[i % RARITIES.size]}")
+    } + (48 to item(Items.ARROW, "", "§aGo Back"))
+
+    private fun minion(): Map<Int, ItemStack> {
+        val inside = ((21..25) + (30..34) + (39..43)).associateWith { ItemStack(Items.LEATHER, 64) }
+        return inside + mapOf(
+            3 to item(Items.REDSTONE_TORCH, "", "§aIdeal Layout"),
+            4 to item(Items.COW_SPAWN_EGG, "", "§9Cow Minion XI", "§7Time Between Actions: §a13.6s"),
+            5 to item(Items.GOLD_INGOT, "", "§aNext Tier"),
+            10 to item(Items.PLAYER_HEAD, "SKIN", "§6Enchanted Lava Bucket Minion Skin"),
+            19 to item(Items.LAVA_BUCKET, "FUEL", "§6Everburning Flame"),
+            28 to item(Items.HOPPER, "SHIPPING", "§9Enchanted Hopper"),
+            37 to item(Items.DISPENSER, "UP", "§9Super Compactor 3000"),
+            46 to item(Items.DIAMOND, "UP", "§5Diamond Spreading"),
+            48 to item(Items.CHEST, "", "§aCollect All"),
+            50 to item(Items.DIAMOND, "", "§aQuick-Upgrade Minion", "§7You need §6348 §7more", "§7Enchanted Leather."),
+            53 to item(Items.BEDROCK, "", "§aPickup Minion"),
+        )
+    }
+
+    private fun skills() = listOf(
+        "Farming",
+        "Mining",
+        "Combat",
+        "Foraging",
+        "Fishing",
+        "Enchanting",
+        "Alchemy",
+        "Carpentry",
+        "Runecrafting",
+        "Social",
+        "Taming",
+        "Hunting",
+        "Dungeoneering",
+    ).mapIndexed { i, name ->
+        val icon = if (i % 2 == 0) Items.STONE_PICKAXE else Items.GOLDEN_HOE
+        inner(i) to
+            item(icon, "", "§a$name ${50 - i}", "§7Progress to Level ${51 - i}: §e${i * 7}.5%", "", "§eClick to view!")
+    }.toMap() + (4 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§7Skill Average: §640.1"))
+}

@@ -203,6 +203,23 @@ class HudTest : FabricClientGameTest {
         context.settle()
         shows("with overflow mana and healing")
         context.shot("bars-overflow")
+        context.command("bars more effective health, damage reduction, true defense, health change")
+        fake.actionBar("§c1,605/1,705\uE010     §a270\uE008     §f25\uE027     §b548/548\uE003")
+        context.settle()
+
+        fun width() = context.on { _ ->
+            Hud.drawn.entries
+                .firstOrNull { it.key.name == "extras" }
+                ?.value
+                ?.width() ?: 0
+        }
+        val before = width()
+        fake.actionBar("§c1,234/1,705\uE010     §a270\uE008     §f25\uE027     §b548/548\uE003")
+        waitFor(context, { "no change of the health beside $before" }) { width() > before }
+        shows("with all numbers")
+        context.shot("bars-numbers")
+        check(context.on { "\uE027" !in "${ScreenTextReader.left?.string}" }) { "true defense stands there twice" }
+        context.command("bars more reset")
         fake.tab("§b§lInfo", "Area: §bThe Rift")
         fake.actionBar("§771m31sф Left     §7⏣ §dWizard Tower     §b209/209✎ Mana")
         context.settle()

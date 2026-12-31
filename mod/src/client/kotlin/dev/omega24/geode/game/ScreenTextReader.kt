@@ -99,6 +99,9 @@ object ScreenTextReader {
     /** The server sends it again only when it changes. */
     var last: Component? = null
 
+    /** Whether a part of the HUD shows your true defense, so the line above the hotbar does not. */
+    var ownsTrueDefense = false
+
     /** What the vanilla line shows of it. */
     var left: Component? = null
         private set
@@ -125,7 +128,8 @@ object ScreenTextReader {
         val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null ||
             bar.riftTime != null
         if (barOwners == 0 || !known) return message.also { left = it }
-        return Component.literal((bar.notes + bar.rest).joinToString("     ")).also { left = it }
+        val notes = if (ownsTrueDefense) bar.notes.filterNot { ActionBar.TRUE_DEFENSE in it.plain } else bar.notes
+        return Component.literal((notes + bar.rest).joinToString("     ")).also { left = it }
     }
 
     private const val SAVE_TICKS = 20 * 60

@@ -2,6 +2,7 @@ package dev.omega24.geode.module.bars
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Ability
@@ -62,7 +63,10 @@ class Main : Module() {
         val wantsExtras by switch("extras", "Vitality, healing, air and pressure")
         val riftTime by switch("riftTime", "Rift time")
         val speed by switch("speed", "Speed when it changes", false)
-        val extras = Extras({ wantsExtras }, { speed }, { riftTime })
+        val extras = Extras({ wantsExtras }, { speed }, { riftTime }, { bars.now })
+        val more = setting("more", "More numbers", "", MORE) { extras.pick(it) }
+        extras.pick(more.value)
+        onStop { ScreenTextReader.ownsTrueDefense = false }
         ScreenTextReader.actionBarChanged.listen {
             bars.read(it)
             skill.read(it)
@@ -70,7 +74,10 @@ class Main : Module() {
         }
         val instantMana by switch("instantMana", "Instant mana use")
         GameEvents.used.listen { if (instantMana) bars.used() }
-        GameEvents.world.listen { bars.leave() }
+        GameEvents.world.listen {
+            bars.leave()
+            extras.leave()
+        }
         hideHeartsWhile { bars.visible }
         GameEvents.tick.listen {
             bars.tick(it.player)
@@ -80,6 +87,15 @@ class Main : Module() {
         show(bars)
         show(skill)
         show(extras)
+    }
+
+    private fun Extras.pick(words: String) {
+        more = MORE.split(words).filter { it in MORE.known }
+        ScreenTextReader.ownsTrueDefense = hasTrueDefense
+    }
+
+    private companion object {
+        val MORE = ListSetting("Add a number", known = Extras.MORE)
     }
 
     /** Until our health is known, those of the game are all there is. */
@@ -127,6 +143,7 @@ private class Bars(
     private var shown: PartStyle? = null
 
     private val healthNow = HealthNow()
+    val now get() = healthNow.amount
     private var overflow = 0
 
     /** A warning, as in Skyblocker: the colour of the hearts that the game has then. */

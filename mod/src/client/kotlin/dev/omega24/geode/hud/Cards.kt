@@ -29,7 +29,7 @@ object Cards {
     fun of(tab: TabList, section: Section): List<CardRow> =
         when (section.title) {
             "Commissions" -> commissions(tab)
-            "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull(::powder)
+            "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull { powder(it) }
             "Pet" -> pet(section)
             "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
             else -> listOf(head(section.title, section.value)) + section.lines.map(CardRow::of)
@@ -52,11 +52,11 @@ object Cards {
             (if (showDone) done else emptyList()).map { CardRow("§f${it.name}", "§adone") }
     }
 
-    /** Null when the line is not about powder. */
-    fun powder(line: String): CardRow? {
+    /** Null when the line is not about powder. [write] makes the text from the kind and how much you have. */
+    fun powder(line: String, write: (String, String) -> String = { _, now -> now }): CardRow? {
         val (name, amount) = POWDER.find(line.plain)?.destructured ?: return null
         val powder = POWDERS.getValue(name)
-        return CardRow("§f$name", "§${powder.color}$amount", icon = powder.icon)
+        return CardRow("§f$name", "§${powder.color}${write(name, amount)}", icon = powder.icon)
     }
 
     private fun pet(section: Section): List<CardRow> {

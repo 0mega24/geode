@@ -1,0 +1,14 @@
+# The data source that the dashboards name by its uid. Grafana fills in the variables from its environment.
+# The other one, Prometheus, is there already with the uid "prometheus".
+apiVersion: 1
+datasources:
+  - name: Geode
+    uid: geode-postgres
+    type: postgres
+    url: $GEODE_DB_HOST
+    user: geode_read
+    secureJsonData:
+      password: $GEODE_DB_PASSWORD
+    jsonData:
+      database: geode
+      sslmode: $GEODE_DB_SSLMODE

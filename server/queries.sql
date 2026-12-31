@@ -1,0 +1,145 @@
+-- name: SeeSession :exec
+INSERT INTO sessions (id, profile, started_at, seen_at)
+VALUES (@id::text::uuid, @profile, @at, @at)
+ON CONFLICT (id) DO UPDATE SET
+  started_at = least(sessions.started_at, excluded.started_at),
+  seen_at = greatest(sessions.seen_at, excluded.seen_at);
+
+-- name: EndSession :exec
+UPDATE sessions SET ended_at = @at::timestamptz WHERE id = @id::text::uuid;
+
+-- name: AddEvent :execrows
+INSERT INTO events (id, at, profile, session_id, kind, data)
+VALUES (@id::text::uuid, @at, @profile, @session::text::uuid, @kind, @data)
+ON CONFLICT (id) DO NOTHING;
+
+-- name: AddGain :exec
+INSERT INTO gains (session_id, hour, area, what, name, item, amount)
+VALUES (@session::text::uuid, date_trunc('hour', @at::timestamptz), @area, @what, @name, @item, @amount)
+ON CONFLICT (session_id, hour, area, what, name, item) DO UPDATE SET amount = gains.amount + excluded.amount;
+
+-- name: AddMinute :exec
+INSERT INTO area_minutes (session_id, hour, area, minutes)
+VALUES (@session::text::uuid, date_trunc('hour', @at::timestamptz), @area, 1)
+ON CONFLICT (session_id, hour, area) DO UPDATE SET minutes = area_minutes.minutes + 1;
+
+-- name: AddDrop :exec
+INSERT INTO drops (id, at, profile, area, name, rarity, magic_find)
+VALUES (@id::text::uuid, @at, @profile, @area, @name, @rarity, @magic_find);
+
+-- name: SetGoals :exec
+INSERT INTO goals (profile, at, goals) VALUES (@profile, @at, @goals)
+ON CONFLICT (profile) DO UPDATE SET at = excluded.at, goals = excluded.goals WHERE goals.at <= excluded.at;
+
+-- name: SetStock :exec
+INSERT INTO stock (profile, at, items) VALUES (@profile, @at, @items)
+ON CONFLICT (profile) DO UPDATE SET at = excluded.at, items = excluded.items WHERE stock.at <= excluded.at;
+
+-- name: Goals :many
+SELECT profile, at, goals FROM goals ORDER BY at DESC;
+
+-- name: Stock :many
+SELECT profile, at, items FROM stock ORDER BY at DESC;
+
+-- name: Days :many
+SELECT date_trunc('day', g.hour)::timestamptz AS day, g.profile, coalesce(sum(g.coins), 0)::double precision AS coins,
+       coalesce(sum(g.amount) FILTER (WHERE g.what = 'kill'), 0)::double precision AS kills
+FROM v_gains g WHERE g.hour > now() - interval '30 days'
+GROUP BY 1, 2 ORDER BY 1;
+
+-- name: Progress :many
+SELECT profile, name, min(value)::double precision AS low, max(value)::double precision AS high
+FROM progress WHERE taken_at > now() - interval '30 days'
+GROUP BY profile, name ORDER BY name;
+
+-- name: Patterns :many
+SELECT profile, what, name, area, count(*)::integer AS sessions,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY per_hour)::double precision AS median,
+       min(per_hour)::double precision AS low, max(per_hour)::double precision AS high
+FROM v_rates WHERE started_at > now() - interval '90 days'
+GROUP BY profile, what, name, area
+ORDER BY count(*) DESC, name, median DESC LIMIT 200;
+
+-- name: Suggestions :many
+SELECT id, created_at, profile, item, amount, reason, state FROM suggestions
+WHERE state IN ('open', 'accepted') ORDER BY id;
+
+-- name: Suggest :one
+INSERT INTO suggestions (profile, item, amount, reason) VALUES (@profile, @item, @amount, @reason) RETURNING id;
+
+-- name: Answer :execrows
+UPDATE suggestions SET state = @state WHERE id = @id AND state = 'open';
+
+-- name: Accepted :many
+SELECT id, item, amount FROM suggestions WHERE state = 'accepted' AND profile = @profile ORDER BY id;
+
+-- name: Applied :exec
+UPDATE suggestions SET state = 'applied' WHERE id = @id AND state = 'accepted';
+
+-- name: SetBazaar :exec
+-- A 0 is a side without any offer.
+INSERT INTO prices (item, buy, sell, updated_at)
+SELECT item, nullif(buy, 0), nullif(sell, 0), now()
+FROM unnest(@items::text[], @buys::double precision[], @sells::double precision[]) AS t (item, buy, sell)
+ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now();
+
+-- name: SetBins :exec
+INSERT INTO prices (item, bin, updated_at)
+SELECT item, bin, now() FROM unnest(@items::text[], @bins::double precision[]) AS t (item, bin)
+ON CONFLICT (item) DO UPDATE SET bin = excluded.bin, updated_at = now();
+
+-- name: ClearBins :exec
+UPDATE prices SET bin = NULL WHERE bin IS NOT NULL AND NOT item = ANY (@items::text[]);
+
+-- name: SetItems :exec
+INSERT INTO prices (item, name, npc, updated_at)
+SELECT item, name, nullif(npc, 0), now()
+FROM unnest(@items::text[], @names::text[], @npcs::double precision[]) AS t (item, name, npc)
+ON CONFLICT (item) DO UPDATE SET name = excluded.name, npc = excluded.npc;
+
+-- name: KeepHour :exec
+INSERT INTO price_hours (item, hour, buy, sell, bin)
+SELECT item, date_trunc('hour', now()), buy, sell, bin FROM prices
+WHERE updated_at > now() - interval '1 hour' AND (buy IS NOT NULL OR sell IS NOT NULL OR bin IS NOT NULL)
+ON CONFLICT (item, hour) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, bin = excluded.bin;
+
+-- name: DropOldHours :exec
+DELETE FROM price_hours WHERE hour < now() - interval '180 days';
+
+-- name: Prices :many
+SELECT item, buy, sell, bin, npc FROM prices ORDER BY item;
+
+-- name: PriceHistory :many
+SELECT hour, buy, sell, bin FROM price_hours
+WHERE item = @item AND hour > now() - make_interval(days => @days::integer) ORDER BY hour;
+
+-- name: SetProfile :exec
+INSERT INTO profile_latest (profile, taken_at, member, museum) VALUES (@profile, @taken_at, @member, @museum)
+ON CONFLICT (profile) DO UPDATE SET taken_at = excluded.taken_at, member = excluded.member,
+  museum = coalesce(excluded.museum, profile_latest.museum);
+
+-- name: AddProgress :exec
+INSERT INTO progress (profile, name, taken_at, value)
+SELECT @profile, name, @taken_at, value
+FROM unnest(@names::text[], @values::double precision[]) AS t (name, value)
+ON CONFLICT DO NOTHING;
+
+-- name: LastPull :one
+SELECT coalesce(max(taken_at), 'epoch')::timestamptz AS at FROM profile_latest;
+
+-- name: IsOn :one
+SELECT EXISTS (SELECT FROM sessions WHERE seen_at > now() - interval '3 minutes' AND ended_at IS NULL) AS on;
+
+-- name: LastState :many
+SELECT DISTINCT ON (profile) profile, at, area, coalesce(purse, 0)::double precision AS purse,
+       coalesce(bits, 0)::double precision AS bits
+FROM v_state WHERE at > now() - interval '1 day' ORDER BY profile, at DESC;
+
+-- name: LiveRates :many
+SELECT profile, data->>'what' AS what, data->>'name' AS name, data->>'area' AS area,
+       (sum((data->>'count')::double precision) * 4)::double precision AS per_hour
+FROM events WHERE kind = 'gain' AND at > now() - interval '15 minutes'
+GROUP BY 1, 2, 3, 4 ORDER BY per_hour DESC LIMIT 100;
+
+-- name: LastProgress :many
+SELECT DISTINCT ON (profile, name) profile, name, value FROM progress ORDER BY profile, name, taken_at DESC;

@@ -66,6 +66,12 @@
       "Your Pickobulus didn't destroy any blocks!"
     ]
   },
+  "chest_found": {
+    "match": "^You uncovered a treasure chest!$",
+    "yes": [
+      "You uncovered a treasure chest!"
+    ]
+  },
   "warm": {
     "match": "^The warmth of the campfire reduced your \\S+ Cold to 0!|^\\s*☠ You froze to death\\.",
     "yes": [
@@ -104,6 +110,9 @@
     "match": "^ {2}(\\w+) CORPSE LOOT! ?$",
     "yes": [
       "  LAPIS CORPSE LOOT! "
+    ],
+    "no": [
+      "Stranger: LAPIS CORPSE LOOT!"
     ]
   },
   "key_saved": {

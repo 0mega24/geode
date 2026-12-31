@@ -9,9 +9,9 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Times
-import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -20,7 +20,6 @@ import dev.omega24.geode.hud.NoteCard
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show
-import net.minecraft.client.Minecraft
 import net.minecraft.util.Util
 
 /** The Glacite Tunnels and the Mineshafts: ice on the screen while you get cold, corpses, times and pity. */
@@ -32,7 +31,6 @@ class Main : Module() {
     private var ice = 0f
     private var last = 0L
     private val book = Book()
-    private val seen = Seen()
     private var stay: Stay? = null
     private var shaft = ""
     private val isInside get() = Boards.place.island == "Mineshaft"
@@ -71,11 +69,9 @@ class Main : Module() {
     /** From the moment you come in until the world changes. */
     private fun Scope.visit() {
         val entry by setting("entry", "Which mineshaft you are in", Weight.SMALL.word, Weight.KIND)
-        val signs by switch("signs", "Signs at corpses you saw")
 
         fun leave() {
             stay = null
-            seen.clear()
             book.close()
         }
         GameEvents.world.listen { leave() }
@@ -86,13 +82,7 @@ class Main : Module() {
             stay = Stay(Dates.now())
             Alerts.raise("$shaft §fmineshaft, ${book.enter(shaft, Dates.now())}", Weight.of(entry))
         }
-        GameEvents.tick.listen { if (signs && isInside) seen.look(it) }
-        Chats.heard.listen { message ->
-            if (!isInside) return@listen
-            val corpse = book.read(message.plain, message.coded) ?: return@listen
-            Minecraft.getInstance().player?.let { seen.open(corpse, it.position()) }
-        }
-        waypoints { if (signs) seen.signs else emptyList() }
+        Chats.heard.listen { if (isInside) book.read(it.plain, it.coded) }
     }
 
     private fun Scope.card(): NoteCard {

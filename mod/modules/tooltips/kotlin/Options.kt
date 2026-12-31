@@ -28,7 +28,7 @@ class Design(val stats: String, val rarity: String, val scroll: String, val size
             "geode" to Design("icons", "border", SOFT_BAR, name = 85, size = 70, enchants = AUTO, text = 50),
             "table" to Design("columns", "border", "bar", name = 70, size = 70, enchants = 50, text = 50),
             "icons" to Design("icons", "gradient", "fade", name = 85, size = 70, enchants = 70, text = 50),
-            "large" to Design("large", "bar", "pages", name = 85, size = 50, enchants = 50, text = 50),
+            "large" to Design("large", "border", "pages", name = 85, size = 50, enchants = 50, text = 50),
         )
     }
 }

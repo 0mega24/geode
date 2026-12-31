@@ -203,6 +203,7 @@ highlights.tasks = glow esp highlight goblins golems treasure hoarders walkers s
 highlights.titanium = esp glow outline ore diorite white dwarven mithril commission block finder waypoint
 highlights.treasures = glacial ice chest packed tunnels esp glow outline waypoint finder loot
 hotspots = hotspot fishing bobber pond water lava radius waypoint
+hotspots.gone = despawned vanished expired ended disappeared alert notify chat message warning fishing
 hotspots.radar = marker beacon locate finder tracker compass navigate direction guide arrow find beam
 hotspots.ring = color circle outline highlight area zone rgb tint paint visual fishspot particles
 hotspots.share = keybind hotkey button send party chat coords coordinates location broadcast ping friends tell

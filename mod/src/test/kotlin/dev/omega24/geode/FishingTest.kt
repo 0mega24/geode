@@ -2,11 +2,15 @@ package dev.omega24.geode
 
 import dev.omega24.geode.module.hotspots.Curve
 import dev.omega24.geode.module.hotspots.Edge
+import dev.omega24.geode.module.hotspots.LastFished
+import net.minecraft.world.phys.Vec3
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FishingTest {
     @Test
@@ -37,5 +41,32 @@ class FishingTest {
         assertNull(edge.radius)
         for (splash in listOf(1.6, 2.5, 7.0, 6.0)) edge.add(splash)
         assertEquals(4.0, edge.radius)
+    }
+
+    @Test
+    fun `one spark that only the edge has is enough`() {
+        val edge = Edge()
+        repeat(12) { edge.add(6.0) }
+        edge.add(4.0, ofEdge = true)
+        assertEquals(4.0, edge.radius)
+        repeat(40) { edge.add(6.0) }
+        assertEquals(4.0, edge.radius)
+    }
+
+    @Test
+    fun `a hotspot is gone only while you stand beside it in the same world`() {
+        val last = LastFished()
+        last.see(7, Vec3.ZERO, 1_000)
+        assertFalse(last.isGone(setOf(7), Vec3.ZERO, 1_200), "still there")
+        assertFalse(last.isGone(emptySet(), Vec3.ZERO, 1_400), "the world may change")
+        assertTrue(last.isGone(emptySet(), Vec3.ZERO, 1_600))
+        assertFalse(last.isGone(emptySet(), Vec3.ZERO, 1_800), "once is enough")
+
+        last.see(8, Vec3.ZERO, 2_000)
+        last.isGone(emptySet(), Vec3(40.0, 0.0, 0.0), 2_200)
+        assertFalse(last.isGone(emptySet(), Vec3(40.0, 0.0, 0.0), 2_400), "you went away")
+        last.see(9, Vec3.ZERO, 3_000)
+        last.isGone(emptySet(), Vec3.ZERO, 90_000)
+        assertFalse(last.isGone(emptySet(), Vec3.ZERO, 90_200), "you fish there no more")
     }
 }

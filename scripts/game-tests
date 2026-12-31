@@ -39,7 +39,6 @@ OTHERS = {
 }
 # Known as red, so not in `all`. A line goes when its test is green again.
 RED = {
-    "RecipesTest": "a tooltip without lines stops the tooltips",
     **dict.fromkeys(
         ("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), "its item data is not there"
     ),
@@ -52,6 +51,8 @@ LONG = {"EditorTest": 100, "OriginalTest": 95, "StyleTest": 95, "TooltipsTest": 
 LONG |= {"HudTest": 35, "SettingsListTest": 34, "ChatWrapTest": 26, "LiveTest": 26, "SightTest": 25, "ChatTest": 23}
 SHORT = 16
 MOST_GAMES = 8
+# Settings that do something as soon as they are not as usual, so the start of a game has to survive them too.
+CHANGED = {"chat.split": "boxes", "rules.hide": "* mods"}
 # What one game takes on average. It sees some more, or it would start a thread for each of the machine.
 CORES = 3
 JAVA = ("-Xmx2G", "-XX:-UseZGC", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=6")
@@ -161,6 +162,10 @@ class TestGame(shared.Game):
         before, more, env = display(card, (base / "game-libs").read_text())
         shutil.copytree(HERE / "pack/config/roughlyenoughitems", self.run / "config/roughlyenoughitems")
         (self.run / "eula.txt").write_text("eula=true\n")
+        # Each test begins with the usual settings, so this only shows which modules do not survive the start of a game.
+        (self.run / "config/geode").mkdir()
+        every = dict.fromkeys((it.name for it in (HERE / "mod/modules").iterdir()), True)
+        (self.run / "config/geode/settings.json").write_text(json.dumps(every | CHANGED))
         # A game takes new code and modules as soon as these files change, and some tests change them.
         for kind in ("code", "modules"):
             shutil.copytree(base / "build" / kind, self.folder / kind)

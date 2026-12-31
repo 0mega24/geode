@@ -94,7 +94,14 @@ class RecipesTest : FabricClientGameTest {
             context.shot("recipes-crafting")
             table(context, fake)
             context.setScreen { null }
-            for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
+            for (id in listOf(
+                "ENCHANTED_DIAMOND",
+                "TOMIOKA_NPC",
+                "ZEALOT_BRUISER_MONSTER",
+                "BAL;3",
+                "GLACITE_JEWEL",
+                "HEAVY_PEARL",
+            )) {
                 val opened = context.computeOnClient<Boolean, RuntimeException> {
                     ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(SkyItems.stack(id))).open()
                 }
@@ -327,7 +334,10 @@ class RecipesTest : FabricClientGameTest {
             val sword = FakeSkyBlock.item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_END", "§9Aspect of the End") {
                 if (given) putInt("donated_museum", 1)
             }
-            val tip = Tooltip(sword, mutableListOf())
+            // Another mod may take all lines away, and the next tooltip still has to be ours.
+            val empty = Tooltip(sword, mutableListOf()).also(Menus.tooltip::send)
+            check(empty.lines.isEmpty()) { "a tooltip without lines got ${empty.lines}" }
+            val tip = Tooltip(sword, mutableListOf(sword.hoverName))
             Menus.tooltip.send(tip)
             tip.lines.any { "museum" in it.string }
         }

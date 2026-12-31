@@ -1,4 +1,10 @@
 {
+  "edge_color": {
+    "match": "^ff69b4$",
+    "yes": [
+      "ff69b4"
+    ]
+  },
   "hotspot": {
     "match": "^HOTSPOT$",
     "yes": [

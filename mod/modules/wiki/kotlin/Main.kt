@@ -46,12 +46,8 @@ class Main : Module() {
         }
     }
 
-    private fun name(stack: ItemStack) =
-        Wiki.name(
-            SkyItems.catalog
-                ?.items
-                ?.get(SkyItems.id(stack))
-                ?.name ?: stack.plainName,
-            stack.skyId == "PET",
-        )
+    private fun name(stack: ItemStack) = SkyItems.catalog
+        ?.items
+        ?.get(SkyItems.id(stack))
+        ?.let(Wiki::page) ?: Wiki.name(stack.plainName, stack.skyId == "PET")
 }

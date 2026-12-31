@@ -23,28 +23,16 @@ class SkyItem(
 ) {
     /** Mobs and people stand in the data as items too. */
     val isBeing = BEINGS.any(id::endsWith)
+
+    /** One enchantment on one level. */
+    val isBook get() = vanilla == BOOK && ';' in id
     val isPet get() = name.contains("[Lvl")
     val rarity get() = lore.asReversed().firstNotNullOfOrNull { Rarity.read(it.plain) }
 
-    private companion object {
-        val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
+    companion object {
+        const val BOOK = "minecraft:enchanted_book"
+        private val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
     }
-}
-
-/** An item and how many of it. [note] stands in its tooltip, such as the chance of a drop. */
-data class Amount(val id: String, val count: Long = 1, val note: String = "")
-
-class Recipe(
-    val kind: RecipeKind,
-    /** For crafting always nine, row by row. */
-    val inputs: List<Amount?>,
-    val outputs: List<Amount>,
-    val title: String = "",
-    val note: String = "",
-    /** Who sells or changes it. Looking at this one's uses also finds the recipe. */
-    val by: String? = null,
-) {
-    enum class RecipeKind { CRAFTING, FORGE, SHOP, KAT, DROPS }
 }
 
 /** What a gem gives: by its quality, such as `FINE`, a number for each rarity of the item that it is in. */
@@ -169,6 +157,8 @@ class Catalog(
         private const val DEEPEST = 4
         private val LEVEL = Regex("""^\[Lvl [^]]+] """)
         private val GRID = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
+        private const val COLOR = 2
+        private val ENCHANTMENT = Regex("""^[A-Z].* (?:[IVXLC]+|\d+)$""")
         private val PLACEHOLDER = Regex("""\{(\w+)}""")
         private val PET_TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
 
@@ -200,10 +190,11 @@ class Catalog(
 
                 fun <T> constants(name: String, read: (JsonObject) -> T) =
                     "constants/$name.json".let { path -> tried(path) { json(path)?.let(read) } }
+                val stars = constants("essencecosts") { all -> each(all) { StarCosts.read(it.asJsonObject) } }.orEmpty()
                 Catalog(
                     items,
                     constants("parents", ::groups).orEmpty(),
-                    recipes,
+                    recipes + stars.filterKeys(items::contains).flatMap { (id, costs) -> costs.recipes(id) },
                     constants("museum", ::museum).orEmpty(),
                     constants("gemstones", ::gems).orEmpty(),
                     constants("dyes", ::dyes).orEmpty(),
@@ -271,15 +262,22 @@ class Catalog(
 
             fun fill(line: String) =
                 if ('{' in line) line.replace(PLACEHOLDER) { numbers[it.groupValues[1]] ?: it.value } else line
+            val name = fill(json.text("displayname"))
+            val lore = json.list("lore").map { fill(it.asString) }
+            val vanilla = json.text("itemid")
             return SkyItem(
                 id,
-                fill(json.text("displayname")),
-                json.list("lore").map { fill(it.asString) },
-                json.text("itemid"),
+                if (vanilla == SkyItem.BOOK) book(name, lore) else name,
+                lore,
+                vanilla,
                 json.number("damage").toInt(),
                 json.text("nbttag"),
             )
         }
+
+        /** The data calls each one "Enchanted Book"; the enchantment stands in its text, above what it does. */
+        private fun book(name: String, lore: List<String>) =
+            lore.map { it.plain }.firstOrNull(ENCHANTMENT::matches)?.let { name.take(COLOR) + it } ?: name
 
         /** The data keeps the numbers of a pet apart from its text; the best level is what you want to see. */
         private fun petNumbers(id: String, pets: JsonObject): Map<String, String> {
@@ -367,7 +365,7 @@ class Catalog(
         }
 
         /** A slot has no room for a price, so it stands below in words. */
-        private fun coins(cost: List<Amount?>): String {
+        fun coins(cost: List<Amount?>): String {
             val sum = cost.filterNotNull().filter { it.id == COINS }.sumOf { it.count }
             return if (sum > 0) "${grouped(sum)} coins" else ""
         }

@@ -72,6 +72,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private val models = shown.filter { it.kind == Outfits.ARMOR }
         private val lines = shown.filter { it.kind == Outfits.EQUIPMENT }
         private val size = ModelSize(models.size, lines.size)
+        private val names = shown.map { it.name() }
         private val title = if (lines.isEmpty() || models.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
 
         /** What can stand beside the title: how old the other side is, and the name of the piece under the mouse. */
@@ -88,6 +89,8 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         override val tip get() = if (screen.hovered?.index in STATUS until BEFORE) ItemStack.EMPTY else super.tip
 
         private fun SeenSet.isPinned() = pins.isPinned(kind, number)
+
+        private fun SeenSet.name() = pins.name(kind, number) ?: Pins.name(items)
 
         private fun SeenSet.isWanted() = style.empty.value || !isEmpty
 
@@ -154,7 +157,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             val parts = listOf(
                 Placed(0, 0, size.wide, figure),
                 Placed(0, 0, size.wide, ends(row("§7${set.number}"), signs(set))),
-                Placed(0, size.high + Space.NEAR, size.wide, centred(name(set))),
+                Placed(-Space.NEAR, size.high + Space.NEAR, size.wide + 2 * Space.NEAR, centred(name(set))),
             )
             return card(set, placed(size.wide, parts))
         }
@@ -178,11 +181,15 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun state(set: SeenSet) =
             MenuItemState.CHOSEN.takeIf { set.isHere() && MenuItemState.of(screen.stack(slot(set))) == it }
 
-        /** A small one is as high as the others, or the cards of a row would end at different places. */
+        /**
+         * A small one is as high as the others, or the cards of a row would end at different places. One that is too
+         * long loses whole words while it is still the only one with that name, and else ends with dots.
+         */
         private fun StyledComponents.name(set: SeenSet): Box {
-            val name =
-                (if (state(set) == null) "§7" else "§f") + (pins.name(set.kind, set.number) ?: Pins.name(set.items))
-            return beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest
+            val color = if (state(set) == null) "§7" else "§f"
+            val name = set.name()
+            val small = (listOf(name) + Pins.shorter(name, names) + name).map { row(color + it, isSmall = true) }
+            return beside(row(""), row(color + name).or(small.reduceRight(Box::or)).modest).modest
         }
 
         private fun StyledComponents.signs(set: SeenSet): Box {

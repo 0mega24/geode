@@ -175,7 +175,8 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun StyledComponents.name(set: SeenSet): Box {
             val name =
                 (if (state(set) == null) "§7" else "§f") + (pins.name(set.kind, set.number) ?: Pins.name(set.items))
-            return row(name).or(row(name, isSmall = true)).modest
+            // A small one is as high as the others, or the cards of a row would end at different places.
+            return beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest
         }
 
         private fun StyledComponents.signs(set: SeenSet): Box {

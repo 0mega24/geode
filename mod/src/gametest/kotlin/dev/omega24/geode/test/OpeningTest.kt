@@ -112,14 +112,13 @@ class OpeningTest : FabricClientGameTest {
     private fun follows(context: ClientGameTestContext, fake: FakeSkyBlock) {
         for (title in listOf("SkyBlock Menu", "Wardrobe (1/2)", "Loadouts", "Storage", "Ender Chest (1/9)")) {
             ask(context, fake, title)
-            context.input.setCursorPos(700.0, 300.0)
-            val mouse = context.on { it.mouseHandler.xpos() to it.mouseHandler.ypos() }
             // A second press at once is not a second command.
             check(!context.on { send() }) { "two commands at once" }
+            // The game asks the display for it when a screen opens, and a hidden display knows nothing of a test.
+            context.on { it.mouseHandler.resyncMousePosition() }
+            val mouse = context.mouse()
             follow(context, fake, title)
-            check(context.on { it.mouseHandler.xpos() to it.mouseHandler.ypos() } == mouse) {
-                "$title: the mouse moved"
-            }
+            context.mouse().let { check(it == mouse) { "$title: the mouse went from $mouse to $it" } }
         }
         ask(context, fake) { it.gui.setScreen(SettingsScreen()) }
         follow(context, fake, "our own screen")
@@ -281,6 +280,8 @@ class OpeningTest : FabricClientGameTest {
             },
         )
     }
+
+    private fun ClientGameTestContext.mouse() = on { it.mouseHandler.xpos() to it.mouseHandler.ypos() }
 
     private fun ClientGameTestContext.screen() = on {
         it.gui.screen()?.let { "${it.javaClass.simpleName} ${it.title.string}" }

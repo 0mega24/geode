@@ -14,12 +14,14 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.util.ARGB
+import kotlin.math.ceil
 
 /**
  * Moves the parts of the real HUD. A part stays where you drop it, or beside what is there already, so one part can
@@ -372,7 +374,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             ?: HudPositions.beside(rect, others, limit)?.takeIf { !limit.encompasses(rect) }
         if (to != null) {
             val before = steps.size
-            put(part, to)
+            put(part, to.sized(placedSize(part, rect)))
             // All steps of one part in a row are one for Undo.
             if (nudged === part && steps.size > before && before > 0) steps.removeLast()
         }
@@ -464,16 +466,23 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
         val rect = rect(part) ?: return null
-        val x = rect.left() + drag.first.toInt()
-        val y = rect.top() + drag.second.toInt()
+        val size = placedSize(part, rect)
+        val area = Hud.area(width, height)
+        val x = within(rect.left() + drag.first.toInt(), rect.width(), size.width(), area.right())
+        val y = within(rect.top() + drag.second.toInt(), rect.height(), size.height(), area.bottom())
         val others = others(part)
         val snap = if (snaps && !minecraft.hasAltDown()) {
-            HudPositions.snap(ScreenRectangle(x, y, rect.width(), rect.height()), others, Hud.area(width, height))
+            HudPositions.snap(ScreenRectangle(x, y, size.width(), size.height()), others, area)
         } else {
             HudPositions.Snap(x, y, null, null)
         }
-        val at = ScreenRectangle(snap.x, snap.y, rect.width(), rect.height())
-        return Target(snap, HudPositions.beside(at, others, Hud.limit(width, height)))
+        val at = ScreenRectangle(snap.x, snap.y, size.width(), size.height())
+        val limit = Hud.limit(width, height)
+        // Without room for its own size it stays as small as it is.
+        return Target(
+            snap,
+            HudPositions.beside(at, others, limit) ?: HudPositions.beside(at.sized(rect), others, limit),
+        )
     }
 
     private fun Canvas.guides(target: Target) {
@@ -522,6 +531,29 @@ private fun settings(part: HudPart) = Modules
 
 /** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
 private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
+
+/**
+ * The size of [part] once you put it somewhere. A full column makes it smaller than that, so with the size that it has
+ * there, [seen], it would grow away from where you dropped it.
+ */
+fun placedSize(part: HudPart, seen: ScreenRectangle): ScreenRectangle {
+    if (!part.visible) return seen
+    val (form, isPlaced) = part.form to part.isPlaced
+    part.form = 0
+    part.isPlaced = true
+    val scale = part.layout.scale(Minecraft.getInstance().window.guiScale)
+    val width = ceil(part.fullWidth * scale).toInt()
+    val height = ceil(part.fullHeight * scale).toInt()
+    part.form = form
+    part.isPlaced = isPlaced
+    return ScreenRectangle(seen.left(), seen.top(), width, height)
+}
+
+/** Where something starts that you hold at [at]: when it ends before [end] as [seen], it does so with its own [size]. */
+private fun within(at: Int, seen: Int, size: Int, end: Int) = if (at + seen <= end) minOf(at, end - size) else at
+
+private fun ScreenRectangle.sized(other: ScreenRectangle) =
+    ScreenRectangle(left(), top(), other.width(), other.height())
 
 private fun others(part: HudPart) = Hud.taken
     .filterKeys { it !== part }

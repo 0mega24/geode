@@ -19,6 +19,7 @@ import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
+import dev.omega24.geode.ui.placedSize
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
@@ -273,12 +274,20 @@ class EditorTest : FabricClientGameTest {
             choose(name, scale)
             if (!context.on { part(name).visible }) empty += name
             val to = context.on { free(it, name) }
+            val before = context.on { Hud.taken.toMap() }
             drag(name, scale, to.left(), to.top())
             val now = context.on { Hud.taken[part(name)] }
+            val others =
+                context.on {
+                    Hud.taken
+                        .filter { (part, at) ->
+                            before[part] != at
+                        }.map { (part, at) -> "${part.name}: ${before[part]} to $at" }
+                }
             // The numbers of this line get more digits while it is dragged.
             val slack = if (name == "info") 8 else 0
             check(now != null && abs(now.left() - to.left()) <= slack && now.top() == to.top()) {
-                "$name was dropped at $to and is at $now"
+                "$name was dropped at $to and is at $now; $others"
             }
         }
         context.input.releaseAlt()
@@ -414,8 +423,9 @@ class EditorTest : FabricClientGameTest {
     /** The first room for [name] that is not where it is now, away from all others. */
     private fun free(game: Minecraft, name: String): ScreenRectangle {
         val area = Hud.area(game.window.guiScaledWidth, game.window.guiScaledHeight)
-        val now = Hud.drawn.getValue(part(name))
-        val others = Hud.taken.values + now
+        val seen = Hud.drawn.getValue(part(name))
+        val now = placedSize(part(name), seen)
+        val others = Hud.taken.values + seen
         for (y in area.top()..area.bottom() - now.height() step 4) {
             for (x in area.left()..area.right() - now.width() step 4) {
                 val wide = ScreenRectangle(x - 5, y - 5, now.width() + 10, now.height() + 10)

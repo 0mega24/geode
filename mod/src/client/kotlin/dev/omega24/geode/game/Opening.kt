@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.util.Util
+import net.minecraft.world.item.ItemStack
 
 /**
  * What you saw stays until the next menu of the server has all its items. Hypixel opens a menu empty, then come the panes
@@ -23,8 +24,11 @@ object Opening {
     private var sinceUse = LONG
     private var closing = -1
 
+    /** What you still see while its menu is closed already. */
+    private var held: Screen? = null
+
     internal fun start(scope: Scope) = with(scope) {
-        Menus.slotUsed.listen { sinceUse = 0 }
+        Menus.slotUsed.listen { asked() }
         Incoming.packet.listen {
             val id = when (it) {
                 is ClientboundContainerSetContentPacket -> it.containerId()
@@ -40,7 +44,12 @@ object Opening {
         }
         Incoming.tick.listen { game ->
             sinceUse++
-            if (closing >= 0 && --closing < 0) game.player?.clientSideCloseContainer()
+            if (closing >= 0 && --closing < 0) {
+                // Something else may have come in its place, such as the screen of a new world.
+                val screen = game.gui.screen()
+                if (screen === held || screen is AbstractContainerScreen<*>) game.player?.clientSideCloseContainer()
+                held = null
+            }
             val menu = next?.menu ?: return@listen
             val hasItems = (0 until menu.container.containerSize).any { !menu.container.getItem(it).isEmpty }
             // A whole tick without a change: it is complete.
@@ -51,7 +60,7 @@ object Opening {
 
     /** Around the packet that opens a menu. */
     fun opens(open: Runnable) {
-        closing = -1
+        settle()
         isOpening = true
         try {
             open.run()
@@ -72,12 +81,35 @@ object Opening {
         return true
     }
 
-    /** Returns true when the server closed the menu that you just clicked in: mostly another one follows at once. */
+    /** You clicked in a slot, or sent a command: the server may answer with another menu. */
+    internal fun asked() {
+        if (Minecraft.getInstance().gui.screen() != null) sinceUse = 0
+    }
+
+    /** Returns true when the server closed the menu that you just asked something of: mostly another one follows. */
     fun delaysClose(): Boolean {
         if (sinceUse > SOON || !Boards.place.inSkyBlock) return false
-        if (Minecraft.getInstance().gui.screen() !is AbstractContainerScreen<*>) return false
+        val game = Minecraft.getInstance()
+        val player = game.player ?: return false
+        held = game.gui.screen() ?: return false
         closing = CLOSE
+        // Only the picture stays. The server gives back what was on the mouse, and hears no more of this menu.
+        if (player.containerMenu !== player.inventoryMenu) {
+            player.containerMenu.carried = ItemStack.EMPTY
+            player.containerMenu = player.inventoryMenu
+        }
         return true
+    }
+
+    /**
+     * You leave the menu. Returns true when the server closed it before. Then it must not hear of it: it would close the
+     * next one.
+     */
+    fun wasClosed(): Boolean = (closing >= 0).also { settle() }
+
+    private fun settle() {
+        closing = -1
+        held = null
     }
 
     private fun show() {
@@ -87,6 +119,8 @@ object Opening {
         // You closed it before it came.
         if (game.player?.containerMenu !== screen.menu) return
         game.gui.setScreen(screen)
+        // The mouse was free all the time. A menu that you open later has it in the middle.
+        Menus.keptCursor()
         Stock.look(game)
         log.info("The menu {} showed {} ms after it was opened", screen.title.string, Util.getMillis() - openedAt)
     }

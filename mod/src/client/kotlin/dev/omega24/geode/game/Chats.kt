@@ -189,6 +189,7 @@ object Chats {
             return false
         }
         lastSent = now
+        Opening.asked()
         if (line.startsWith("/")) connection.sendCommand(line.substring(1)) else connection.sendChat(line)
         return true
     }

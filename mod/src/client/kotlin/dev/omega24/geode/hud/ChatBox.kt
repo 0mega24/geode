@@ -3,7 +3,6 @@ package dev.omega24.geode.hud
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
 import net.minecraft.client.Minecraft
@@ -30,7 +29,7 @@ object ChatBox {
     private val lines get() = chat as ChatAccessor
 
     /** Modules that are on start before the game has a chat, and then nothing is in it. */
-    private fun redraw() {
+    internal fun redraw() {
         if (game.isGameLoadFinished) chat.rescaleChat()
     }
 
@@ -57,7 +56,7 @@ object ChatBox {
         set(new) {
             if (field == new) return
             field = new
-            only = null
+            OpenTabs.only = null
             redraw()
         }
 
@@ -91,6 +90,9 @@ object ChatBox {
 
     fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
 
+    /** Whether you stay at the line that you read when this comes: only the lower box can be scrolled. */
+    fun pushes(message: GuiMessage) = !hasBoxes || source(message) == Source.PLAYERS
+
     /** The message as it stands in the list: in the middle for the width of now, and with its colour in front. */
     fun mark(whole: GuiMessage): GuiMessage {
         val message = center(whole)
@@ -116,18 +118,6 @@ object ChatBox {
     /** The second size of text, for what you read second. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
-    /** The tab that is open; null for all. */
-    var only: ChatTab? = null
-        set(new) {
-            if (new == null) heard.unseen.clear() else heard.unseen -= new
-            if (field == new) return
-            field = new
-            redraw()
-        }
-
-    /** The tabs that the open chat has behind the one for all. */
-    var tabs = ChatTab.PLAIN
-
     /** Where the hearts begin, from the left. */
     val beforeHearts get() = game.window.guiScaledWidth / 2 - HEARTS
 
@@ -136,27 +126,16 @@ object ChatBox {
      * in one over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
      */
     val hasTwoRows: Boolean get() {
-        val titles = (listOf(null) + tabs).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
+        val titles =
+            (listOf(null) + OpenTabs.tabs).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
         val widths = titles.map { game.font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
         val half = (widths.size + 1) / 2
         return widths.sum() > beforeHearts &&
             maxOf(widths.take(half).sum(), widths.drop(half).sum()) <= beforeHearts
     }
 
-    /** Whether a tab says how many lines you did not see yet. */
-    var counts = false
-
     /** Where your words go, as the open chat says it. */
     var channel: () -> String? = { null }
-
-    val heard = HeardLines()
-
-    /** Notes where [line] came from, as it shows. */
-    fun wrote(line: Component, from: ChatSource, name: String?) {
-        heard.add(line, from, name)
-        val tab = ChatTab.entries.firstOrNull { it.from == from } ?: return
-        if (!isOpen || (only != null && only != tab)) heard.unseen.merge(tab, 1, Int::plus)
-    }
 
     /** Parts of the lines of mods that do not show; `*` is all of them. */
     var hidden = emptyList<String>()
@@ -179,20 +158,14 @@ object ChatBox {
     /** How many messages show, also those that you have to scroll to. */
     val hits get() = lines.`geode$lines`().count { it.endOfEntry() }
 
-    fun shows(message: GuiMessage) = isIn(only, message) && !hides(message) &&
+    fun shows(message: GuiMessage) = OpenTabs.shows(message) && !hides(message) &&
         (words.isEmpty() || message.content.string.let { text -> words.all { text.contains(it, ignoreCase = true) } })
-
-    private fun isIn(tab: ChatTab?, message: GuiMessage) = when {
-        tab == null -> true
-        tab.source != null -> tab.source == source(message)
-        else -> tab.from == heard.source(message.content)
-    }
 
     private fun hides(message: GuiMessage) = hidden.isNotEmpty() && source(message) == Source.MODS &&
         hidden.any { it == "*" || message.content.string.contains(it, ignoreCase = true) }
 
-    private fun source(message: GuiMessage) = when {
-        message.source == GuiMessageSource.PLAYER || heard.name(message.content) != null -> Source.PLAYERS
+    internal fun source(message: GuiMessage) = when {
+        message.source == GuiMessageSource.PLAYER || OpenTabs.heard.name(message.content) != null -> Source.PLAYERS
         message.source == GuiMessageSource.SYSTEM_CLIENT -> Source.MODS
         else -> Source.SERVER
     }
@@ -258,6 +231,7 @@ object ChatBox {
     /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
     val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART
 
+    /** The width at the last [wrap]; below zero outside of SkyBlock, where other lines show. */
     private var wrapped = 0
 
     /** The next [wrap] breaks all lines anew, for letters that are not as wide as before. */
@@ -271,7 +245,7 @@ object ChatBox {
      */
     fun wrap() {
         val vanilla = ChatComponent.getWidth(game.options.chatWidth().get())
-        val now = if (isOurs) width(vanilla) else vanilla
+        val now = if (isOurs) width(vanilla) else -vanilla
         if (wrapped == now) return
         wrapped = now
         val scroll = lines.`geode$scroll`()

@@ -67,7 +67,6 @@ def all_tests():
 def wanted(names):
     known = all_tests()
     if names == ["all"]:
-        print(*(f"left out, known as red: {name}, {why}" for name, why in RED.items()), sep="\n")
         return [it for it in known if it not in OTHERS and it not in RED]
     for name in names:
         if name not in known:
@@ -151,10 +150,13 @@ class TestGame(shared.Game):
         before, more, env = screen
         shutil.copytree(HERE / "pack/config/roughlyenoughitems", self.run / "config/roughlyenoughitems")
         (self.run / "eula.txt").write_text("eula=true\n")
-        # A test swaps the modules of its own game only.
-        shutil.copytree(base / "build/modules", self.folder / "modules")
-        java, *words = (base / "game-command").read_text().splitlines()
-        words = [f"-Dgeode.modules={self.folder / 'modules'}" if "-Dgeode.modules=" in it else it for it in words]
+        # A game takes new code and modules as soon as these files change, and some tests change them.
+        for kind in ("code", "modules"):
+            shutil.copytree(base / "build" / kind, self.folder / kind)
+        java, *words = (
+            (base / "game-command").read_text().replace(f"{base}/build/code/", f"{self.folder}/code/").splitlines()
+        )
+        words = [f"-Dgeode.modules={self.folder}/modules" if "-Dgeode.modules=" in it else it for it in words]
         # The last of two options counts, so these stand behind those of the build.
         main = words.index("-cp")
         words[main:main] = [*JAVA, *more, f"-Dgeode.only={','.join(tests)}"]
@@ -184,8 +186,10 @@ class TestGame(shared.Game):
             self.began[name] = self.changed = time.monotonic()
         if code is None and time.monotonic() - self.changed < LIMIT_S:
             return True
-        if code == 0 and set(self.began) == set(self.tests):
+        if code == 0:
             self.done("passed")
+            for name in self.left():
+                self.say(name, "FAILED", 0, [f"it never ran: {self.log}"])
         else:
             self.done("FAILED", self.fault(code))
         return False
@@ -193,10 +197,11 @@ class TestGame(shared.Game):
     def done(self, how, why=()):
         """Ends the test that runs now. A game that ends before its first test fails that one."""
         name = next(reversed(self.began), None if how == "passed" else self.tests[0])
-        if name is None or name in self.results:
-            return
-        took = time.monotonic() - self.began.get(name, self.changed)
-        self.results[name] = (how, took)
+        if name and name not in self.results:
+            self.say(name, how, time.monotonic() - self.began.get(name, self.changed), why)
+
+    def say(self, name, how, took, why):
+        self.results[name] = how
         print(f"{how} {took:6.1f} s  {name}", *(f"    {it[:300]}" for it in why), sep="\n")
 
     def fault(self, code):
@@ -235,6 +240,7 @@ def play(tests, run, base):
                 running.append(games[-1])
             for game in [it for it in running if not it.look()]:
                 running.remove(game)
+                game.read.close()
                 shared.end(game)
                 if game.left():
                     ahead.insert(0, game.left())
@@ -244,7 +250,7 @@ def play(tests, run, base):
             signal.signal(number, signal.SIG_IGN)
         for game in games:
             shared.end(game)
-    results = {name: how for game in games for name, (how, _) in game.results.items()}
+    results = {name: how for game in games for name, how in game.results.items()}
     return int(any(results.get(it) != "passed" for it in tests))
 
 
@@ -254,7 +260,10 @@ def tidy():
             shutil.rmtree(old)
 
 
-def here(tests):
+def here(names):
+    tests = wanted(names)
+    if names == ["all"]:
+        print(*(f"left out, known as red: {name}, {why}" for name, why in RED.items()), sep="\n")
     began = time.monotonic()
     run = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     run.mkdir(parents=True)
@@ -303,10 +312,10 @@ def main(names):
     where = names.pop(0) if names[:1] and names[0] in ("--here", "--there") else ""
     if not names or names[0] in ("-h", "--help"):
         shared.stop(__doc__)
-    tests = wanted(names)
+    wanted(names)
     for number in SIGNALS:
         signal.signal(number, lambda which, _: sys.exit(128 + which))
-    code = PLAYS if where == "--there" or shared.plays(shared.processes()) else here(tests)
+    code = PLAYS if where == "--there" or shared.plays(shared.processes()) else here(names)
     if code == PLAYS and where != "--here":
         code = there(names)
     sys.exit(code)

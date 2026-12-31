@@ -100,6 +100,7 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 	$(DEV) python3 -B scripts/game_test.py --buffer
+	$(DEV) python3 -B scripts/game_tests_test.py --buffer
 	$(DEV) python3 -B scripts/rules_test.py --buffer
 	$(DEV) python3 -B scripts/proof_test.py --buffer
 

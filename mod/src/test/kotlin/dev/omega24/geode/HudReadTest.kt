@@ -40,6 +40,8 @@ class HudReadTest {
     fun `damage gets short and names stay`() = table(
         "§712,345,678" gives "12.3M",
         "§f✧§e1§6,§c234§f✧" gives "✧1,234✧",
+        "§f✧§e1§6,§c234§f✧§7⚔§c❤" gives "✧1,234✧⚔❤",
+        "§71,234§d✷" gives "1,234✷",
         "§aGoblin §c1,200❤" gives null,
     ) { Splash.shorten(it)?.replace(Regex("§."), "") }
 }

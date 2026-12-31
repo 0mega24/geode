@@ -36,6 +36,8 @@ class MiningTest {
             Tries(Chance(1 / 500.0), 500, .632489),
             // 60% with 100 Magic Find is one for sure and another one in five tries.
             Tries(Chance(.6, 100), 1, 1.0),
+            Tries(Chance(1 / 500.0, 100, .5), 1, .008),
+            Tries(Chance(1 / 500.0, 0, 1.0), 1, 1.0),
         ),
         { "${it.count} tries, ${it.share}" },
     ) { row -> row.chance.after(row.count).let { "$it".takeIf { _ -> abs(it - row.share) > 1e-6 } } }

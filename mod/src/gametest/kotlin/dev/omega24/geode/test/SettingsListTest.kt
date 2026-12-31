@@ -33,7 +33,29 @@ class SettingsListTest : FabricClientGameTest {
             }
             context.setScreen { null }
             Fits.checkScreens()
+            particles(context, world)
         }
+    }
+
+    /** You see one that you do not know by name, and a click on its line hides it. */
+    private fun particles(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        context.window(1920, 1056, 3)
+        context.command("particles others campfire_cosy_smoke")
+        for (name in listOf("campfire_cosy_smoke", "happy_villager")) {
+            world.server.runCommand("execute at @p run particle minecraft:$name ~ ~1 ~3 1 1 1 0 20 force")
+            context.settle()
+        }
+        context.command("last-particles")
+        val wanted = listOf("happy_villager [hide]", "campfire_cosy_smoke [show]")
+        waitFor(context, { "not the last particles: ${(0..5).map(ChatBox::line)}" }) {
+            (0..5).mapNotNull(ChatBox::line).containsAll(wanted)
+        }
+        context.takeScreenshot("last-particles")
+        context.command("last-particles happy_villager")
+        context.command("last-particles campfire_cosy_smoke")
+        val hidden = context.command("particles others")
+        check("happy_villager" in hidden && "campfire" !in hidden) { hidden }
+        context.command("particles others reset")
     }
 
     /** One that you mute is still told to others, and the list of the last ones says what made it. */

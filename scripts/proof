@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Fails a pull request whose text, in the variable BODY, has no filled part "## Proof"."""
+
+import os
+import re
+import sys
+
+
+def filled(body):
+    # A comment that nobody closed hides the rest of the text, as on GitHub.
+    shown = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)
+    part = re.search(r"^## +Proof[ \t\r]*$(.*?)(?=^##? |\Z)", shown, flags=re.M | re.S)
+    return bool(part and part[1].strip())
+
+
+if __name__ == "__main__":
+    if not filled(os.environ["BODY"]):
+        sys.exit('The pull request needs a filled part "## Proof"; the template says what goes in.')

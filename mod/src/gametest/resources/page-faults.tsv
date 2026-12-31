@@ -737,8 +737,6 @@ SkyBlock Menu as you	320x240 at 3	strip	a box jumps when a number grows	1
 SkyBlock Menu as map	320x240 at 3	strip	a gap of 3	2
 SkyBlock Menu as map	320x240 at 3	strip	a text jumps when a number grows	2
 SkyBlock Menu as map	320x240 at 3	strip	a box jumps when a number grows	1
-SkyBlock Menu as map	320x240 at 6	strip	a gap of 3	2
-SkyBlock Menu as map	320x240 at 6	strip	a gap of 6.4	1
 SkyBlock Menu as list	320x240 at 3	strip	a gap of 3	2
 SkyBlock Menu as list	320x240 at 3	strip	a text jumps when a number grows	2
 SkyBlock Menu as list	320x240 at 3	strip	a box jumps when a number grows	1
@@ -807,11 +805,15 @@ Cow Minion X	320x240 at 6	strip	a gap of 8	1
 Cow Minion X	320x240 at 6	strip	a gap of 11	1
 Cow Minion X	320x240 at 6	strip	a text jumps when a number grows	2
 Cow Minion X	320x240 at 6	strip	a box jumps when a number grows	1
-SkyBlock Menu as you	320x240 at 6	strip	a gap of 3	2
 SkyBlock Menu as you	320x240 at 6	strip	a gap of 2.8	1
 SkyBlock Menu as you	320x240 at 6	strip	a gap of 11	6
+SkyBlock Menu as you	320x240 at 6	strip	a gap of 3	2
 SkyBlock Menu as you	320x240 at 6	strip	a text jumps when a number grows	2
 SkyBlock Menu as you	320x240 at 6	strip	a box jumps when a number grows	1
+SkyBlock Menu as map	320x240 at 6	strip	a gap of 3	2
+SkyBlock Menu as map	320x240 at 6	strip	a gap of 6.4	1
+SkyBlock Menu as map	320x240 at 6	strip	a text jumps when a number grows	2
+SkyBlock Menu as map	320x240 at 6	strip	a box jumps when a number grows	1
 SkyBlock Menu as list	320x240 at 6	strip	a gap of 3	2
 SkyBlock Menu as list	320x240 at 6	strip	a gap of 6.4	1
 SkyBlock Menu as list	320x240 at 6	strip	a text jumps when a number grows	2

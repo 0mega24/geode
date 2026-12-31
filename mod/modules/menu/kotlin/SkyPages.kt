@@ -105,8 +105,10 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         val chart = chart(WIDTH, HEIGHT, spots.values.toList())
         val page = groups(head(), chart, signs(rest))
         val list = listed()
-        // Without room for the chart the islands would be cut. Only the chart says so: the signs give way by themselves.
-        return Box(page.need, page.least) { room -> (if (chart.need <= room) page else list).lay(room) }
+        // Only the chart says when there is no room for it: the signs give way by themselves.
+        return Box(page.need, maxOf(page.least, chart.need)) { room ->
+            (if (chart.least <= room) page else list).lay(room)
+        }
     }
 
     private fun spot(island: Island, from: Spot?) = with(island) {

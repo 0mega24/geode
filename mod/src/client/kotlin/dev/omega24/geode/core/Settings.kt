@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.Keys
 import org.lwjgl.sdl.SDLScancode
 import java.nio.file.Path
 import kotlin.reflect.KProperty
@@ -39,6 +40,7 @@ class Settings(path: Path) {
     ): Setting<T> {
         val setting = Setting(this, key, title, default, kind, changed)
         require(known.putIfAbsent(key, setting) == null) { "the setting $key exists already" }
+        if (kind is Kind.Key) Keys.changed()
         return setting
     }
 
@@ -203,7 +205,7 @@ class Setting<T : Any> internal constructor(
             if (new == current) return
             current = new
             owner.write(key, if (new == default) null else kind.json(new))
-            changed(new)
+            tell(new)
         }
 
     val shown get() = kind.show(current)
@@ -227,7 +229,12 @@ class Setting<T : Any> internal constructor(
         val new = parse()
         if (new == current) return
         current = new
+        tell(new)
+    }
+
+    private fun tell(new: T) {
         changed(new)
+        if (kind is Kind.Key) Keys.changed()
     }
 
     private fun parse(): T {

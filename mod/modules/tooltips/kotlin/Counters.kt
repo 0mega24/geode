@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
 private val COUNTER by HypixelValues.pattern("tooltips.counter")
@@ -12,8 +13,8 @@ private val APPLY_COST by HypixelValues.pattern("tooltips.apply_cost")
 /** What a counter has brought so far, which an ability elsewhere on the item can tell. Null without a counter. */
 fun current(blocks: List<Block>): String? {
     val (meters, others) = blocks.partition { it.section == Section.METER }
-    if (meters.none { COUNTER.matches(plain(it.lines.last())) }) return null
-    return others.flatMap { it.lines }.find { CURRENT.matches(plain(it)) }
+    if (meters.none { COUNTER.matches(it.lines.last().plain) }) return null
+    return others.flatMap { it.lines }.find { CURRENT.matches(it.plain) }
 }
 
 /** Counters and levels: numbers that go up or down. */
@@ -37,7 +38,7 @@ class Counters(private val way: Way) {
 
     /** The counter [above] again when [line] is what it gives. */
     private fun short(line: String, above: Line.Count?, isFirst: Boolean): Line {
-        val text = plain(line)
+        val text = line.plain
         val name = text.substringBefore(": ")
         val stat = Signs.stat(name.removePrefix("Bonus "))
         val gives = stat?.let { Cell(it, "${lastColor(line)}+${text.substringAfter(": ")}") }
@@ -54,13 +55,13 @@ class Counters(private val way: Way) {
     private fun Line.Count.with(cell: Cell) = Line.Count(text, gives + cell)
 
     private fun brought(current: String): Cell {
-        val (number, what) = CURRENT.find(plain(current))!!.destructured
+        val (number, what) = CURRENT.find(current.plain)!!.destructured
         return Cell(Signs.stat(what.trim()) ?: what.trim(), lastColor(current.substringBefore(number)) + number)
     }
 
     /** What a level is at stands at the right edge. */
     private fun meter(line: String): Line {
-        val text = plain(line)
+        val text = line.plain
         val isProgress = PROGRESS.containsMatchIn(text)
         val parts = when {
             isProgress -> line.split(": ", limit = 2)

@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
 /** One line of the sidebar, sorted by what it says. [text] keeps its `§` colours. */
@@ -41,7 +42,7 @@ data class SidebarLine(val kind: SidebarLineKind, val text: String, val value: S
         fun read(lines: List<String>): List<SidebarLine> {
             var objective = false
             return lines.mapIndexed { i, text ->
-                val plain = text.replace(CODE, "").trim()
+                val plain = text.plain.trim()
                 if (plain.isEmpty()) objective = false
                 if (plain.startsWith("Objective") || plain.startsWith("Quest")) objective = true
                 when {
@@ -61,7 +62,5 @@ data class SidebarLine(val kind: SidebarLineKind, val text: String, val value: S
                 }
             }
         }
-
-        private val CODE = Regex("§.")
     }
 }

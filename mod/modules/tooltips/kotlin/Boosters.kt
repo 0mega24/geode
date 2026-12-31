@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
 import com.google.gson.Gson
+import dev.omega24.geode.core.plain
 import net.minecraft.nbt.CompoundTag
 
 /**
@@ -50,7 +51,7 @@ object Boosters {
         .map { (color, sign) ->
             val booster = data.boosters.values.find { it.sign == sign } ?: return@map "$sign: $color$sign"
             val own = lines
-                .find { plain(it).startsWith("${booster.stat}: ") }
+                .find { it.plain.startsWith("${booster.stat}: ") }
                 ?.let { GIVEN.find(it)?.groupValues?.get(1) }
             val give = own?.let { color + it } ?: booster.give(kind(type), COLORS.indexOf(color) + 1)
             "${booster.stat}: ${give ?: color}"

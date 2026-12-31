@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
@@ -10,13 +11,12 @@ import net.minecraft.world.entity.player.Player
 
 /** A mob with the text that Hypixel hangs over it. The text is a stand of its own that floats there. */
 class Mob(val entity: LivingEntity, val stand: ArmorStand, val coded: String) {
-    val text = coded.replace(CODE, "")
+    val text = coded.plain
 
     /** Between the level and the health: `[Lv55] ✯ Zealot 12k/13k❤` is `Zealot`. */
     val name = NAME.replace(text, "").trim()
 
     private companion object {
-        val CODE = Regex("§.")
         val NAME by HypixelValues.pattern("mobs.around_name")
     }
 }

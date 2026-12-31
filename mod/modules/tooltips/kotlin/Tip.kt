@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.TallTooltip
@@ -89,7 +90,7 @@ class Tip(
     /** Which keys say more, when you want to know. */
     private fun hint(written: Writer.Written): String? {
         fun said(lines: List<Line>) =
-            lines.flatMap { it.texts }.joinToString("", transform = ::plain).filterNot(Char::isWhitespace)
+            lines.flatMap { it.texts }.joinToString("", transform = String::plain).filterNot(Char::isWhitespace)
         val hasWhole = options.wholeKey.isNotEmpty() && said(written.whole) != said(written.short)
         val hasAdvice = options.adviceKey.isNotEmpty() && onShift.isNotEmpty()
         val hints = listOfNotNull(

@@ -3,7 +3,10 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
+import java.util.Locale
 
 /**
  * Counts what you get and how long you were busy. All rates come from here, so no two parts of the screen can
@@ -111,7 +114,7 @@ object Session {
                     rise(coins, "Coins", it.value)
                 }
                 lines.forEach { line ->
-                    POWDER.find(line.text.replace(CODE, ""))?.let {
+                    POWDER.find(line.text.plain)?.let {
                         rise(points, "${it.groupValues[1]} powder", it.groupValues[2])
                     }
                 }
@@ -119,13 +122,10 @@ object Session {
             ScreenTextReader.actionBarChanged.listen { bar ->
                 val skill = bar.skill ?: return@listen
                 if (skill.total != null) {
-                    rise(points, "${skill.name} XP", "%.0f".format(skill.total))
+                    rise(points, "${skill.name} XP", "%.0f".format(Locale.ROOT, skill.total))
                 } else if (last.put(skill.name, (skill.percent ?: 0f).toDouble()) != skill.percent?.toDouble()) {
                     // The same line stays for some seconds; only another percentage is another gain.
-                    skill.gain
-                        .replace(",", "")
-                        .toDoubleOrNull()
-                        ?.let { add(points, "${skill.name} XP", it) }
+                    readNumber(skill.gain)?.let { add(points, "${skill.name} XP", it) }
                 }
             }
             Kills.killed.listen { add(kills, "$it kills", 1.0) }
@@ -140,7 +140,7 @@ object Session {
 
     /** Counts how much a number went up. What you spend does not count against you. */
     private fun rise(tally: Tally, name: String, shown: String) {
-        val now = shown.replace(",", "").toDoubleOrNull() ?: return
+        val now = readNumber(shown) ?: return
         val before = last.put(name, now) ?: return
         if (now > before) add(tally, name, now - before)
     }
@@ -153,6 +153,5 @@ object Session {
     }
 
     private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill", procs to "proc")
-    private val CODE = Regex("§.")
     private val POWDER by HypixelValues.pattern("tab_list.powder")
 }

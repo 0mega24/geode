@@ -46,7 +46,7 @@ class Laid(
  * What can stand on a card. [need] is how much width it asks for, and with less than [least] it says less than it
  * should; it is laid out into the width that there is.
  */
-class Box(val need: Int = 0, val least: Int = need, val lay: (Int) -> Laid) {
+class Box(val need: Int = 0, val least: Int = need, private val other: Box? = null, val lay: (Int) -> Laid) {
     /** The same, which takes what width there is. */
     val modest get() = Box(0, lay = lay)
 
@@ -56,7 +56,10 @@ class Box(val need: Int = 0, val least: Int = need, val lay: (Int) -> Laid) {
     fun indented(left: Int) = Box(need + left, least + left) { lay(it - left).moved(left, 0) }
 
     /** The [other] one where there is no room for this. */
-    fun or(other: Box) = Box(need, other.least) { room -> if (need <= room) lay(room) else other.lay(room) }
+    fun or(other: Box) = Box(need, other.least, other) { room -> if (need <= room) lay(room) else other.lay(room) }
+
+    /** What it is in this [room]: this one or the other one. */
+    fun within(room: Int): Box = if (need <= room || other == null) this else other.within(room)
 }
 
 fun Canvas.draw(mark: Mark) = at(mark.x.toFloat(), mark.y.toFloat(), mark.scale) { mark.what.draw(this) }

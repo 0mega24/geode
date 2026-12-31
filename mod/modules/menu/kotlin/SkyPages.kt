@@ -27,7 +27,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     override fun Pieces.content(): Box {
         val left = YOU + PROGRESS
-        val main = columns(list("Progress", left), you(left.size), list("Items and travel", ITEMS + TRAVEL))
+        val main = columns(buttons("Progress", left), you(left.size), buttons("Items and travel", ITEMS + TRAVEL))
         return groups(*listOfNotNull(head(), news(), main, signs(MORE)).toTypedArray())
     }
 
@@ -40,12 +40,12 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     /** As high as the lists beside it, which have so many [lines]. */
     private fun Pieces.you(lines: Int): Box {
-        val inside = pictured(window(FIGURE, lines, PLAYER), stats(false).or(stats(true)), isTop = true)
-        return rows(row("§eStats"), plate(inside, slot = found[STATS.slot]))
+        val inside = pictured(window(FIGURE, lines, PLAYER), spread(lines) { isSmall -> stats(isSmall) })
+        return list("Stats", listOf(plate(inside, slot = found[STATS.slot])))
     }
 
     private fun Pieces.stats(isSmall: Boolean) =
-        rows(stats.map { (name, value) -> ends(row("§7$name", isSmall), row(value, isSmall)) })
+        stats.map { (name, value) -> ends(row("§7$name", isSmall), row(value, isSmall)) }
 
     /** What is ready comes first, then what you miss, then what is next. */
     private fun news(): List<News> {
@@ -134,21 +134,19 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
     }
 }
 
-/** All buttons as lines in four groups. */
+/** All buttons as lines in four groups, beside each other where the window is wide enough. */
 class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
-    override fun Pieces.content() = groups(
-        head(),
-        grid(
-            listOf(
-                list("You", listOf(STATS) + YOU),
-                list("Items", ITEMS),
-                list("Progress", PROGRESS + MORE.take(3)),
-                list("Account", listOf(TRAVEL) + MORE.drop(3)),
-            ),
-            2,
-            Space.APART,
-        ),
+    private val all = listOf(
+        "You" to listOf(STATS) + YOU,
+        "Items" to ITEMS,
+        "Progress" to PROGRESS + MORE.take(3),
+        "Account" to listOf(TRAVEL) + MORE.drop(3),
     )
+
+    override fun Pieces.content() = lists(all.size, isBelow = true).or(lists(all.size / 2, isBelow = false))
+
+    private fun Pieces.lists(wide: Int, isBelow: Boolean) =
+        groups(head(), grid(all.map { (title, entries) -> buttons(title, entries, isBelow) }, wide, Space.APART))
 }
 
 /** Every slot where Hypixel has it, but for the way back and the pages, and yours below. */

@@ -13,6 +13,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.awt.Color
+import javax.imageio.ImageIO
 
 /**
  * Each row of `skyblock-menu.tsv` in each look that has it: what the SkyBlock menu can do, it can do however it looks.
@@ -56,11 +58,78 @@ class SkyMenuTest : FabricClientGameTest {
                 context.window(width, height, scale)
                 LOOKS.flatMap { look -> misses(look, "${width / scale}x${height / scale}") }
             }
+            val uneven = SIZES.flatMap { (width, height, scale) ->
+                context.window(width, height, scale)
+                stats("${width / scale}x${height / scale}")
+            } + list()
             context.command("menu skyLook reset")
             context.on { Dues.remove("forge.1") }
             check(wrong.isEmpty()) { wrong.joinToString("\n", "The SkyBlock menu cannot do this:\n") }
+            check(uneven.isEmpty()) { uneven.joinToString("\n", "The gaps of the SkyBlock menu are not even:\n") }
             Fits.checkScreens()
         }
+    }
+
+    /** The stats go from the top to the bottom of the window with you in it, all as far from each other. */
+    private fun stats(size: String): List<String> {
+        context.command("menu skyLook you")
+        open(0)
+        val scale = context.on { it.window.guiScale }
+        val lines = STATS.map { Fits.find(context, it).second / scale }
+        val steps = lines.zipWithNext { one, next -> next - one }
+        val (first, last) = top(FIRST_LINE).toDouble() to top(LAST_LINE).toDouble()
+        val line = (last - first) / LINES
+        fake.closeMenu()
+        return listOfNotNull(
+            "the stats at $size are $steps apart".takeIf { steps.max() - steps.min() > ROUNDED },
+            "the stats at $size touch: $steps".takeIf { steps.min() < line * STEP / PITCH - ROUNDED },
+            "the last stat at $size is at ${lines.last()}, the last line of the list begins at $last"
+                .takeIf { lines.last() < last + line / 4 },
+        )
+    }
+
+    /** Where the thing begins that stands for [slot]. */
+    private fun top(slot: Int) =
+        context.on { field(it.gui.screen() as AbstractContainerScreen<*>, "topPos") } + slots()[slot].y
+
+    /** Four columns where there is room, and the gaps as you see them on the picture, in pixels of the game. */
+    private fun list(): List<String> {
+        val (width, height, scale) = SIZES[0]
+        context.window(width, height, scale)
+        context.command("menu skyLook list")
+        open(0)
+        val columns = GROUPS.map { slots()[it].x }.distinct().size
+        val isBelow = Fits.find(context, "average 50.5").second > Fits.find(context, "Skills").second + 2 * scale
+        val (left, top, wide) = context.on { game ->
+            val screen = game.gui.screen() as AbstractContainerScreen<*>
+            Triple(field(screen, "leftPos"), field(screen, "topPos"), field(screen, "imageWidth"))
+        }
+        val picture = ImageIO.read(context.takeScreenshot("sky-gaps").toFile())
+        val (x, y) = slots()[PROGRESS].run { left + x to top + y }
+        fake.closeMenu()
+
+        fun light(x: Int, y: Int) = Color(picture.getRGB(x, y)).run { maxOf(red, green, blue) }
+
+        fun isInk(y: Int, xs: IntRange) = xs.any { light(it, y) > light((left + 3) * scale, y) + BRIGHT }
+
+        fun gaps(ys: IntProgression, xs: IntRange): List<Double> {
+            val runs = mutableListOf<Pair<Boolean, Int>>()
+            for (isInk in ys.map { isInk(it, xs) }) {
+                val last = runs.lastOrNull()
+                if (last?.first == isInk) runs[runs.lastIndex] = isInk to last.second + 1 else runs += isInk to 1
+            }
+            return runs.dropWhile { !it.first }.filter { !it.first }.map { it.second / scale.toDouble() }
+        }
+        val title = (x + 2) * scale..(x + 40) * scale
+        val around = gaps((y + 1) * scale + 1 downTo (top + 2) * scale, title).take(2)
+        val name = (left + wide - EDGE - 20) * scale..(left + wide - EDGE) * scale
+        val head = gaps((top + 2) * scale..(top + 40) * scale, name).first()
+        return listOfNotNull(
+            "the list has $columns columns".takeIf { columns != GROUPS.size },
+            "the notes of the list do not stand below the names".takeIf { !isBelow },
+            "below and above the title of a group are $around".takeIf { around != listOf(NEAR, APART) },
+            "between the name of the profile and the level is $head".takeIf { head != APART },
+        )
     }
 
     private fun picture(look: String, size: String) {
@@ -179,6 +248,29 @@ class SkyMenuTest : FabricClientGameTest {
         }
 
         const val PETS = 30
+
+        /** The first of each group in the list; the title of the third has a letter that goes below its line. */
+        val GROUPS = listOf(13, 25, 20, 47)
+        const val PROGRESS = 20
+        val STATS = listOf("Speed", "Strength", "Defense", "Crit Damage", "Crit Chance", "Health", "Intelligence")
+
+        /** Skills and Recipes, the ends of the list beside you, and how many lines are between them. */
+        const val FIRST_LINE = 19
+        const val LAST_LINE = 21
+        const val LINES = 5
+
+        /** What a line of a list takes with its gap, and what a line of text takes at least with its gap. */
+        const val PITCH = 22
+        const val STEP = 10
+
+        /** Places are known in whole pixels of the game. */
+        const val ROUNDED = 1.0
+        const val NEAR = 2.0
+        const val APART = 4.0
+        const val EDGE = 7
+
+        /** So much brighter than the card is a letter or an edge. */
+        const val BRIGHT = 25
 
         /** The first of your own slots. */
         const val CHEST = 54

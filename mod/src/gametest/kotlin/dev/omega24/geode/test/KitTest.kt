@@ -117,6 +117,7 @@ class KitTest : FabricClientGameTest {
 
         private fun Pieces.all() = groups(
             headline("§eEach piece in each state", "§6123,456,789"),
+            head("How far you are", "§7with a name", 0.6f, "§bLevel 210"),
             slots(slots(), WIDE),
             rows(
                 line(ItemStack(Items.IRON_SWORD), "A line", "§b42", click = press("line")),
@@ -134,8 +135,8 @@ class KitTest : FabricClientGameTest {
             rows(bar(0.35f, "§f35 of 100"), bar(1f, "§afull")),
             grid(List(3) { plate(rows(text("§7Plate $it", isSmall = true), row("ready")), click = press("plate")) }, 3),
             columns(
-                rows(row("§eSigns"), grid(List(3) { sign(ItemStack(Items.MAP), "$it", click = press("sign")) }, 3)),
-                rows(row("§eA note"), line(ItemStack(Items.BONE), "Pets", note = "§7Mole", click = press("note"))),
+                list("Signs", listOf(grid(List(3) { sign(ItemStack(Items.MAP), "$it", click = press("sign")) }, 3))),
+                list("A note", listOf(line(ItemStack(Items.BONE), "Pets", note = "§7Mole", click = press("note")))),
             ),
             chart(WIDTH, HEIGHT, spots()),
             beside(

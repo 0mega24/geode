@@ -101,15 +101,27 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     /** Below each other as rows of one group. */
     fun rows(vararg all: Box) = rows(all.toList())
 
-    fun rows(all: List<Box>) = kit.groups(all, Space.NEAR * unit)
+    fun rows(all: List<Box>) = kit.groups(all.map { it.seen() }, Space.NEAR * unit)
 
     /** Below each other as things that have nothing to do with each other. */
-    fun groups(vararg all: Box) = kit.groups(all.toList(), Space.APART * unit)
+    fun groups(vararg all: Box) = kit.groups(all.map { it.seen() }, Space.APART * unit)
+
+    /** Letters such as g go below their line, and the gap to the next thing begins there. */
+    private fun Box.seen() = Box(need, least) { room ->
+        lay(room).run { Laid(marks, width, height, maxOf(low, bottom), rows) }
+    }
+
+    /** What belongs together, with its [title] above. */
+    fun list(title: String, all: List<Box>) = rows(listOf(row("§e$title")) + all)
+
+    /** What the page is about, and below that how far you are, with its [number]. */
+    fun head(title: String, value: String, share: Float, number: String, color: Int = Theme.accent) =
+        groups(ends(row(title), row(value)), bar(share, number, color))
 
     /** In columns as wide as each needs. Without room for that each gives way, and then the last ones go below. */
     fun columns(vararg all: Box): Box {
         val gap = Space.APART * unit
-        val whole = all.map { Box(it.need.whole(), it.least.whole(), it.lay) }
+        val whole = all.map { Box(it.need.whole(), it.least.whole(), lay = it.lay) }
         return Box(whole.sumOf { it.need + gap } - gap, whole.sumOf { it.least + gap } - gap) { room ->
             val lines = mutableListOf(mutableListOf<Box>())
             for (box in whole) {
@@ -183,9 +195,8 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         Laid(marks, room, maxOf(left.height, right.height), low)
     }
 
-    /** A picture with its words, which have the same middle, or begin at the same top. */
-    fun pictured(picture: Box, words: Box, isTop: Boolean = false) =
-        kit.beside(picture, words, Space.APART * unit, isTop)
+    /** A picture with its words, which have the same middle. */
+    fun pictured(picture: Box, words: Box) = kit.beside(picture, words, Space.APART * unit)
 
     /** Below each other, each in the middle. */
     private fun centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
@@ -196,7 +207,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     /** What the page or a part of it is about, with a thin line below. */
     fun headline(title: String, value: String = ""): Box {
         val words = if (value.isEmpty()) row(title) else ends(row(title), row(value))
-        return Box(words.need) { room -> kit.groups(listOf(words, rule()), Space.NEAR * unit).lay(room) }
+        return Box(words.need) { room -> rows(words, rule()).lay(room) }
     }
 
     /** A thin line from edge to edge. */
@@ -207,7 +218,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     /** How far something is, always with its number beside it. */
     fun bar(share: Float, number: String, color: Int = Theme.accent): Box {
         val words = row(number, isSmall = true)
-        val gap = Space.APART * unit
+        val gap = Space.NEAR * unit
         val high = THICK * unit
         return Box(LEAST_BAR * unit + gap + words.need) { room ->
             val right = words.lay(room)
@@ -308,9 +319,28 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
 
     /** A hole in a plate that is as high as so many [lines] of a list beside it. */
     fun window(wide: Int, lines: Int, window: Window): Box {
-        val line = Picture.SIDE + 2 * Space.NEAR
-        val (width, height) = wide * unit to (lines * (line + Space.NEAR) - Space.NEAR - 2 * Space.APART) * unit
+        val (width, height) = wide * unit to high(lines)
         return Box(width) { Laid(listOf(Mark(window, 0, 0, width, height, unit.toFloat())), width, height) }
+    }
+
+    /** Inside a plate that is as high as so many [lines] of a list. */
+    private fun high(lines: Int) =
+        (lines * (Picture.SIDE + 3 * Space.NEAR) - Space.NEAR - 2 * Space.APART) * unit
+
+    /** Rows with the same gap between them, from the top to the bottom of a [window]. They are small without room. */
+    fun spread(lines: Int, rows: (isSmall: Boolean) -> List<Box>): Box {
+        val normal = rows(false)
+        val little = spread(rows(true), small, high(lines))
+        val isTight = normal.size * (Kit.LETTER + Space.NEAR) - Space.NEAR > high(lines) / unit
+        return if (isTight) little else spread(normal, unit, high(lines)).or(little)
+    }
+
+    private fun spread(all: List<Box>, size: Int, high: Int) = Box(all.maxOfOrNull { it.need } ?: 0) { room ->
+        val letter = Kit.LETTER * size
+        val step = maxOf((high - letter) / maxOf(1, all.size - 1), letter + Space.NEAR * unit)
+        val spare = maxOf(0, high - letter - step * (all.size - 1))
+        val laid = all.mapIndexed { i, box -> box.lay(room).moved(0, i * step + minOf(i, spare)) }
+        Laid(laid.flatMap { it.marks }, room, maxOf(high, laid.maxOfOrNull { it.bottom } ?: 0))
     }
 
     /** Things where they lie, on a chart of [width] and [height]. It gets wider when their names need that. */
@@ -359,7 +389,8 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
 
     /**
      * One line of a list: a picture, a name, what there is to say at the right, and how far it is below that. A [note]
-     * is what you read second; it goes when there is no room for all of it.
+     * is what you read second; it goes when there is no room for all of it, or it [stands below][isBelow] the name.
+     * With that all lines are as high as the two texts need.
      */
     fun line(
         stack: ItemStack,
@@ -369,17 +400,37 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         state: State? = null,
         tip: Tip? = null,
         note: String = "",
+        isBelow: Boolean = false,
         slot: Int? = null,
         click: (() -> Unit)? = null,
     ): Box {
         val words = when {
+            isBelow && note.isNotEmpty() -> rows(row(name), row(note, isSmall = true))
             value.isNotEmpty() -> ends(row(name), row(value))
             note.isNotEmpty() -> ends(row(name), row(note, isSmall = true)).or(row(name))
             else -> row(name)
         }
         val color = Parts.color(state) ?: Theme.accent
         val main = if (share == null) words else rows(words, thin(share, color))
-        return plate(pictured(kit.picture(Picture.SIDE * unit) { stack }, main), state, tip, slot, Space.NEAR, click)
+        val high = if (isBelow) (Kit.LETTER + Space.NEAR) * unit + Kit.LETTER * small else 0
+        return plate(pictured(picture(stack, high), main), state, tip, slot, Space.NEAR, click)
+    }
+
+    /** In the middle of what is at least so [high]. */
+    private fun picture(stack: ItemStack, high: Int): Box {
+        val side = Picture.SIDE * unit
+        val all = maxOf(side, high)
+        return Box(side) {
+            Laid(
+                kit
+                    .picture(side) { stack }
+                    .lay(side)
+                    .moved(0, (all - side) / 2)
+                    .marks,
+                side,
+                all,
+            )
+        }
     }
 
     /** A bar in a line, which has its number above it. */

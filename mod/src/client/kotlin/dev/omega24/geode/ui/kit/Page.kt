@@ -199,7 +199,9 @@ class Page(
         val about = side?.invoke(pieces)
         val right = about?.takeIf { isBeside }?.let { pieces.card(it).run { lay(minOf(need, SIDE * unit)) } }
         val after = right?.let { it.width + gap } ?: 0
-        val main = pieces.content().let { if (about != null && !isBeside) pieces.groups(it, about) else it }
+        val most = minOf(room - before - after, widths.last * unit) - 2 * edge
+        val content = pieces.content().within(most)
+        val main = if (about != null && !isBeside) pieces.groups(content, about) else content
         val wish = ((main.need + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
         val wide = minOf(wish, room - before - after) / unit * unit
         val laid = main.lay(wide - 2 * edge)

@@ -145,17 +145,17 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     protected fun Pieces.head(): Box {
         val level = level ?: return headline(TITLE, profile)
-        return groups(ends(row(TITLE), row(profile)), bar(share ?: 0f, "§bLevel $level", Theme.aqua))
+        return head(TITLE, profile, share ?: 0f, "§bLevel $level", Theme.aqua)
     }
 
-    protected fun Pieces.list(title: String, entries: List<Button>) = rows(
-        listOf(row("§e$title")) + entries.map { line(it) },
-    )
+    protected fun Pieces.buttons(title: String, entries: List<Button>, isBelow: Boolean = false) =
+        list(title, entries.map { line(it, isBelow) })
 
-    private fun Pieces.line(entry: Button) = line(
+    private fun Pieces.line(entry: Button, isBelow: Boolean) = line(
         picture(entry),
         entry.title,
         note = note(entry)?.let { "§7$it" }.orEmpty(),
+        isBelow = isBelow,
         slot = found[entry.slot],
         click = send(entry),
     )

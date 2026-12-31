@@ -145,7 +145,7 @@ chests | scoreboard.powder=On the scoreboard | chests.time | chests.lead
 ## Ores and finds
 highlights.titanium | highlights.carpets | highlights.treasures | highlights.corpses
 ## Crystal Hollows
-nucleus | nucleus.detector | nucleus.compass | nucleus.tips | highlights.automatons | alerts.worm | alerts.wormAgain
+nucleus | nucleus.map | nucleus.places | nucleus.detector | nucleus.compass | nucleus.tips | highlights.automatons | alerts.worm | alerts.wormAgain | nucleus.mapLooks=Look: map + nucleus.mapHidden=Islands that hide: map | nucleus.mapLeast=Smallest size: map | nucleus.mapColumn=Column: map | nucleus.mapMenus=In menus: map
 ## Glacite and mineshafts
 glacite | glacite.corpses | glacite.signs | glacite.time=Time in a mineshaft | glacite.frozen | glacite.pity | glacite.entry | glacite.caveSoon | glacite.cold | glacite.limit | glacite.ice | glacite.looks + glacite.from | glacite.most | glacite.hidden | glacite.least | glacite.column | glacite.way | glacite.menus
 ## Dwarven Mines and events

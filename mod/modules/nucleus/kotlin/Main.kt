@@ -17,6 +17,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
@@ -34,6 +35,7 @@ class Main : Module() {
     private val detector = Detector()
     private val compass = Compass()
     private val runs = Runs()
+    private val places = Places()
     private var middle: BlockPos? = null
     private var signs = emptyList<Waypoint>()
 
@@ -45,6 +47,7 @@ class Main : Module() {
         val metal by switch("detector", "Metal detector treasure")
         val wish by switch("compass", "Wishing Compass target")
         val tips by switch("tips", "Compass tips")
+        places()
         var before = Vec3.ZERO
         var still = 0
         GameEvents.tick.listen { game ->
@@ -75,7 +78,7 @@ class Main : Module() {
         GameEvents.used.listen { slot ->
             val player = Minecraft.getInstance().player ?: return@listen
             val isCompass = player.inventory.getItem(slot).skyId == COMPASS
-            if (wish && isCompass && Boards.place.island == HOLLOWS) compass.use(player.eyePosition)
+            if (wish && isCompass && Boards.place.island == HollowsMap.HOLLOWS) compass.use(player.eyePosition)
         }
         GameEvents.packet.listen { packet ->
             if (packet is ClientboundLevelParticlesPacket && packet.particle().type == ParticleTypes.HAPPY_VILLAGER) {
@@ -92,9 +95,24 @@ class Main : Module() {
         command("runs", "your runs of the Crystal Nucleus and what they gave") { runs.list() }
     }
 
+    private fun Scope.places() {
+        val map by switch("map", "Map of the Hollows", false)
+        val shows by switch("places", "Signs at places you found")
+
+        fun feet() = Minecraft.getInstance().player?.blockPosition()
+        Boards.settled.listen { if (it.island == HollowsMap.HOLLOWS) places.enter(it.area, feet() ?: return@listen) }
+        Chats.heard.listen { message ->
+            if (Boards.place.island == HollowsMap.HOLLOWS) places.hear(message.plain, feet() ?: return@listen)
+        }
+        GameEvents.world.listen { places.clear() }
+        onStop(places::clear)
+        waypoints { if (shows) places.signs else emptyList() }
+        show(HollowsMap({ map }, places))
+    }
+
     /** Before you click: each use costs a compass. */
     private fun hint(me: LocalPlayer) {
-        val isHeld = Boards.place.island == HOLLOWS && me.mainHandItem.skyId == COMPASS
+        val isHeld = Boards.place.island == HollowsMap.HOLLOWS && me.mainHandItem.skyId == COMPASS
         val new = when {
             !isHeld -> ""
             Zone.of(me.eyePosition) == Zone.NUCLEUS -> "§eUse the compass outside of the nucleus"
@@ -164,7 +182,6 @@ class Main : Module() {
         const val STILL = 10
         const val MOST = 8
         const val QUIET = 1000L
-        const val HOLLOWS = "Crystal Hollows"
         const val COMPASS = "WISHING_COMPASS"
     }
 }

@@ -53,7 +53,8 @@ class SettingsListTest : FabricClientGameTest {
         context.takeScreenshot("last-particles")
         context.command("last-particles happy_villager")
         context.command("last-particles campfire_cosy_smoke")
-        check(context.command("particles others").endsWith("happy_villager")) { context.command("particles others") }
+        val hidden = context.command("particles others")
+        check("happy_villager" in hidden && "campfire" !in hidden) { hidden }
         context.command("particles others reset")
     }
 

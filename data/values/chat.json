@@ -32,6 +32,15 @@
       "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!"
     ]
   },
+  "ended": {
+    "match": "^ {5,}(\\S.*) ENDED!$",
+    "yes": [
+      "                              RAFFLE ENDED!",
+      "                      MITHRIL GOURMAND ENDED!",
+      "                           2X POWDER ENDED!",
+      "                      BETTER TOGETHER ENDED!"
+    ]
+  },
   "gift_head": {
     "match": "^ {5,}TREE GIFT$",
     "yes": [

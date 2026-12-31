@@ -190,30 +190,33 @@ class Loot(private val now: () -> Long = Dates::now) {
         sum.isNew = false
     }
 
-    private companion object {
+    companion object {
+        /** What the lines of blocks go by. */
+        val BLOCKS = setOf(About.CHEST.name, About.GIFT.name)
+
         /** All lines of a block come at once. */
-        const val SOON = 1000L
+        private const val SOON = 1000L
 
         /** Without another one for so long you do something else. */
-        const val PAUSE = 5 * 60_000L
-        val CODE = Regex("§.")
-        val CODED = Regex("§.|.")
-        val COLOR = Regex("§([0-9a-f])")
+        private const val PAUSE = 5 * 60_000L
+        private val CODE = Regex("§.")
+        private val CODED = Regex("§.|.")
+        private val COLOR = Regex("§([0-9a-f])")
 
         /** Nothing in a line says how its thing looks; all others have the same picture. */
-        val PICTURES = mapOf("Pristine" to "amethyst_shard", "Compact" to "flint")
-        val FOUND by Values.pattern("chat.chest_found")
-        val CHEST by Values.pattern("chat.chest_head")
-        val REWARDS by Values.pattern("chat.chest_rewards")
-        val THING by Values.pattern("chat.chest_thing")
-        val DOUBLED by Values.pattern("chat.chest_doubled")
-        val GIFT by Values.pattern("chat.gift_head")
-        val GIFT_TEXT by Values.pattern("chat.gift_text")
-        val GAINED by Values.pattern("chat.gift_gained")
-        val BONUS by Values.pattern("chat.gift_bonus")
-        val REWARD by Values.pattern("chat.reward")
-        val DROP by Values.pattern("chat.rare_drop")
-        val AND = Regex(",? (?:and )?(?=\\d+x )")
-        val DIVIDER = Regex("^▬{20,}$")
+        private val PICTURES = mapOf("Pristine" to "amethyst_shard", "Compact" to "flint")
+        private val FOUND by Values.pattern("chat.chest_found")
+        private val CHEST by Values.pattern("chat.chest_head")
+        private val REWARDS by Values.pattern("chat.chest_rewards")
+        private val THING by Values.pattern("chat.chest_thing")
+        private val DOUBLED by Values.pattern("chat.chest_doubled")
+        private val GIFT by Values.pattern("chat.gift_head")
+        private val GIFT_TEXT by Values.pattern("chat.gift_text")
+        private val GAINED by Values.pattern("chat.gift_gained")
+        private val BONUS by Values.pattern("chat.gift_bonus")
+        private val REWARD by Values.pattern("chat.reward")
+        private val DROP by Values.pattern("chat.rare_drop")
+        private val AND = Regex(",? (?:and )?(?=\\d+x )")
+        private val DIVIDER = Regex("^▬{20,}$")
     }
 }

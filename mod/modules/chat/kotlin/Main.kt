@@ -12,6 +12,7 @@ import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -52,10 +53,22 @@ class Main : Module() {
         fun tellLate(isOver: Boolean = false) {
             if (Minecraft.getInstance().level == null) return
             while (true) {
-                val late = reader.late(isOver) ?: return
-                val text = late.line.component()
-                put(late, text)
-                Chats.tell(text)
+                when (val late = reader.late(isOver) ?: return) {
+                    is Compact.Sum -> {
+                        late.line.component().let {
+                            put(late, it)
+                            Chats.tell(it)
+                        }
+                    }
+
+                    is Compact.End -> {
+                        end(late.line)?.let(Chats::tell)
+                    }
+
+                    else -> {
+                        error("$late is never late")
+                    }
+                }
             }
         }
         Incoming.tick.listen { tellLate() }
@@ -96,12 +109,47 @@ class Main : Module() {
         }
     }
 
+    /** The lines of a block that is not whole yet. */
+    private val held = ArrayList<Component>()
+
+    /** The line of the block, with all of the block when you point at it; null when the block came back whole. */
+    private fun end(line: ChatLine?): Component? {
+        val block = held.toList()
+        held.clear()
+        if (line == null) {
+            block.forEach(ChatLines::back)
+            return null
+        }
+        val all = Component.literal(block.joinToString("\n") { it.string.trim() })
+        return Component.empty().append(line.component()).withStyle { it.withHoverEvent(HoverEvent.ShowText(all)) }
+    }
+
     private fun apply(message: Message, result: Compact.Result) {
         when (result) {
-            is Compact.Hide -> message.isHidden = true
-            is Compact.Short -> message.shown = small(Theme.paint(result.text), message.text)
-            is Compact.Own -> message.shown = small(result.line.component(), message.text)
-            is Compact.Sum -> message.shown = result.line.component()
+            is Compact.Hide -> {
+                message.isHidden = true
+            }
+
+            is Compact.Hold -> {
+                message.isHidden = true
+                held += message.text
+            }
+
+            is Compact.End -> {
+                message.shown = end(result.line) ?: message.text
+            }
+
+            is Compact.Short -> {
+                message.shown = small(Theme.paint(result.text), message.text)
+            }
+
+            is Compact.Own -> {
+                message.shown = small(result.line.component(), message.text)
+            }
+
+            is Compact.Sum -> {
+                message.shown = result.line.component()
+            }
         }
     }
 

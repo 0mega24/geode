@@ -15,7 +15,8 @@ class CompactTest {
     /** What you see; [AGAIN] stands before a line that takes the place of the one before. */
     private fun said(result: Compact.Result?) = when (result) {
         null -> null
-        is Compact.Hide -> HIDE
+        is Compact.Hide, is Compact.Hold -> HIDE
+        is Compact.End -> result.line?.text
         is Compact.Short -> result.text
         is Compact.Own -> result.line.text
         is Compact.Sum -> (if (result.isAgain) AGAIN else "") + result.line.text
@@ -257,8 +258,14 @@ class CompactTest {
     /** What stands in the chat after all [lines]. A line may have a hover behind a `|`. */
     private fun chat(reader: Compact, lines: List<String>): List<String> {
         val out = ArrayList<Pair<String, String>>()
+        val held = ArrayList<String>()
 
         fun put(result: Compact.Result?, line: String) {
+            if (result is Compact.Hold) held += line
+            if (result is Compact.End) {
+                if (result.line == null) held.forEach { out += "" to it }
+                held.clear()
+            }
             val text = said(result) ?: line
             if (text == HIDE) return
             val key = (result as? Compact.Sum)?.key.orEmpty()
@@ -322,6 +329,102 @@ class CompactTest {
             ),
         ),
     ) { lines -> chat(Compact({ true }), lines) }
+
+    private val aqua = "§a§l" + "▬".repeat(64)
+    private val mining = "§f                                 §7Mining Event"
+    private val heading = "§f                                   Rewards"
+
+    /** All forms that were recorded; the numbers are other ones. */
+    @TestFactory
+    fun `the end of an event is one line with what you got`() = table(
+        Case(
+            "gourmand",
+            listOf(
+                aqua,
+                "§f                      §b§lMITHRIL GOURMAND ENDED!",
+                mining,
+                "§f         §aDon Expresso has eaten enough Mithril. Good job!",
+                "§f           §a§lBONUS! §fYou gave Don Expresso 551/10 Mithril!",
+                heading,
+                "§f                        §8+§325,000 Mining Experience",
+                "§f                          §8+§2119,560 Mithril Powder",
+                "§f                    §8+§fEnchanted Book (§d§lFlowstate I§f)",
+                "§f                          §8+§aDwarven O's Ore Oats",
+                aqua,
+            ),
+            listOf(
+                "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
+                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+            ),
+        ),
+        Case(
+            "a raffle with its winners",
+            listOf(
+                aqua,
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                "§f                                Lucky Winners",
+                "§f                             §b[MVP§c+§b] Somebody§f",
+                "§f             §a§lCOOL! §fYou personally collected §a68 §ftickets!",
+                heading,
+                "§f                        §8+§320,000 Mining Experience",
+                "§f                            §8+§aDwarven Treasure",
+                aqua,
+            ),
+            listOf("§eRaffle over§8: §aDwarven Treasure§8, §fMining XP §7x20,000"),
+        ),
+        Case(
+            "you took no part",
+            listOf(
+                aqua,
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                "§f                          §cYou didn't participate...",
+                aqua,
+            ),
+            listOf("§eRaffle over"),
+        ),
+        Case(
+            "twice the powder, without a divider",
+            listOf(
+                "§f                           §b§l2X POWDER ENDED!",
+                "§f                           §7Passive Active Event",
+                "§f   Powder amount is back to normal, but there will be another",
+                "§f                                 event soon!",
+            ),
+            listOf("§e2x powder over"),
+        ),
+        Case(
+            "a line that nobody knows, below the rewards",
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§f                            §eand a surprise",
+                aqua,
+            ),
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§f                            §eand a surprise",
+                aqua,
+            ),
+        ),
+        Case(
+            "something else between",
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§6Pickobulus §ais now available!",
+            ),
+            listOf("§6Pickobulus §ais now available!", "§eRaffle over§8: §aDwarven Treasure"),
+        ),
+    ) { lines -> chat(Compact(), lines) }
 
     @Test
     fun `a kind that you want whole or gone is not added up`() {

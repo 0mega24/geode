@@ -59,6 +59,12 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
     /** All that came of one kind. With [isAgain] it takes the place of the line about [key] before. */
     data class Sum(val line: ChatLine, val key: String, val isAgain: Boolean) : Result
 
+    /** Not shown for now: it is a part of something, and [End] says what becomes of all that was held. */
+    data object Hold : Result
+
+    /** All that was held is [line], or comes back as it was when that is null. */
+    data class End(val line: ChatLine?) : Result
+
     /** [small] makes the small line; null when another message of the same topic says it already. */
     private class Rule(val topic: Topic, pattern: String, val small: (MatchResult, String) -> Result?) {
         val pattern = Regex(pattern)
@@ -67,9 +73,11 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
     // "New day! Your Lottery buff changed!" comes first and the buff itself in the next message.
     private var buff = "Buff"
     private val loot = Loot()
+    private val ending = Ending()
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
+        ending.read(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
             loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
@@ -109,8 +117,10 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
         return result
     }
 
-    /** See [Loot.late]. */
-    fun late(isOver: Boolean = false) = loot.late(isOver)?.takeIf { wanted(Topic.CHESTS) != Show.HIDDEN }
+    /** See [Loot.late] and [Ending.late]. */
+    fun late(isOver: Boolean = false): Result? =
+        ending.late(isOver)
+            ?: loot.late(isOver)?.takeIf { it.key !in Loot.BLOCKS || wanted(Topic.CHESTS) != Show.HIDDEN }
 
     companion object {
         private val CODE = Regex("§.")

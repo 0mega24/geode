@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.data.Values
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.contents.objects.AtlasSprite
@@ -166,6 +167,12 @@ object ChatLines {
         drop(key)
         said[key] = text
     }
+
+    /** A line of Hypixel that was held back, as it came. The rest of Geode has read it already. */
+    fun back(text: Component) = Minecraft
+        .getInstance()
+        .gui.hud.chat
+        .addServerSystemMessage(text)
 
     fun drop(key: String) {
         said.remove(key)?.let(ChatBox::remove)

@@ -88,7 +88,7 @@ class SettingsScreenTest : FabricClientGameTest {
             (picture.left() + rect.left() * part + 2) * scale to (picture.top() + rect.top() * part + 2) * scale
         }
         press(x, y)
-        sees("Island sections")
+        sees("Scoreboard lines")
         context.shot("settings-topic")
         // The switches stand at the right edge, as Done does.
         press(Fits.find(context, "Done").first, Fits.find(context, "Scoreboard").second)
@@ -184,7 +184,7 @@ class SettingsScreenTest : FabricClientGameTest {
             (rect.left() + 2) * scale to (rect.top() + 2) * scale
         }
         press(x, y, InputConstants.MOUSE_BUTTON_RIGHT)
-        sees("Island sections")
+        sees("Scoreboard lines")
         click("Done")
         check(context.on { it.gui.screen() } is HudEditor) { "it did not go back to the editor" }
     }
@@ -214,7 +214,7 @@ class SettingsScreenTest : FabricClientGameTest {
             Fits.screen(context, "settings-home-$name")
             context.shot("settings-home-$name")
             for (key in listOf(
-                "scoreboard.info",
+                "scoreboard.order",
                 "bars.style",
                 "highlights.names",
                 "outline.color",
@@ -223,7 +223,7 @@ class SettingsScreenTest : FabricClientGameTest {
             )) {
                 open(key)
                 Fits.screen(context, "settings-$key-$name")
-                if (key == "scoreboard.info") context.shot("settings-topic-$name")
+                if (key == "scoreboard.order") context.shot("settings-topic-$name")
             }
             open(null)
             context.input.typeChars("health bar")

@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.ui.Clickable
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
@@ -578,6 +579,7 @@ object Hud {
         // In a menu the middle is not ours, so all parts are in their columns then.
         zones = if (inMenu) parts else columns
         isMoved = laid.isEmpty()
+        menu(game.gui.screen() as? MenuSizeAccessor)
         stand(canvas, inMenu, covered)
         if (!inMenu && !covered) placed(canvas)
         isStripHidden = parts[Zone.OVER]?.any { it.part.hidesStrip && it.part.visible } == true
@@ -594,6 +596,13 @@ object Hud {
             lowBottom = maxOf(lowBottom, lowFloor)
         }
         chat(graphics.guiHeight())
+    }
+
+    /** Notices go around the open menu, so they are worked out again when it has another place or size. */
+    private fun menu(screen: MenuSizeAccessor?) {
+        val now = screen?.run { ScreenRectangle(`geode$left`(), `geode$top`(), `geode$width`(), `geode$height`()) }
+        if (now != menu) isMoved = true
+        menu = now
     }
 
     /** Whether all still stands where it stood; asked for in each frame, so nothing new is made while it does. */
@@ -863,6 +872,9 @@ object Hud {
         }
     }
 
+    /** Where the open menu stands. */
+    private var menu: ScreenRectangle? = null
+
     /** How far to the right the middle may go. */
     private var right = 0
 
@@ -918,13 +930,15 @@ object Hud {
     /** Works out where a column stands. */
     private fun work(canvas: Canvas, zone: Zone, entries: List<PlacedPart>, column: Column) {
         if (zone == Zone.MIDDLE) right = rightEdge(canvas)
+        val menu = menu.takeIf { zone in NOTICES }
         val around = Around(
             canvas.guiScale,
             span(zone, canvas),
             if (zone == Zone.LOW) middleLeft - GAP - MARGIN else Int.MAX_VALUE,
-            taken.values,
+            if (menu == null) taken.values else taken.values + menu,
             { width -> across(zone, width, canvas) },
             { zone != Zone.MIDDLE || it.part.kind == PartKind.PASSING || leavesChat(canvas, it) },
+            { if (menu == null) it else ScreenRectangle(it.left(), menu.top() + Space.EDGE, it.width(), it.height()) },
         )
         val shown = entries.filter { !it.isNested && (it.isShown || it.isSample) }
         // The chat goes by the middle, also when only a part of the strip has changed.
@@ -1037,6 +1051,9 @@ object Hud {
     private const val LONGEST_FRAME = 0.1f
 
     private const val TEXT_HEIGHT = 9
+
+    /** What comes at any time, and so must not lie on an open menu. */
+    private val NOTICES = setOf(Zone.RIGHT, Zone.NOTES, Zone.ALERT)
 
     /** What matters more comes first, and the others go around it. */
     private val DRAW_ORDER = listOf(

@@ -16,10 +16,12 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import kotlin.math.ceil
@@ -100,18 +102,26 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     override val weight get() = Weight.BIG
 
     private val up = BigLines()
-    private val lines get() = up.all
+    private val lines get() = if (isLine) up.all.takeLast(1) else up.all
 
-    override val width get() = ceil(widest * full).toInt()
+    /** Where an open menu leaves no room it is one line that takes the place of its headline. */
+    override val forms get() = if (menu == null) 0 else 1
+    private val menu get() = Minecraft.getInstance().gui.screen() as? MenuSizeAccessor
+    private val isLine get() = form > 0
+
+    override val width: Int get() {
+        val text = ceil(widest * full).toInt()
+        return if (isLine) maxOf(text, (menu?.`geode$width`() ?: 0) - 2 * Space.EDGE) else text
+    }
     override val height get() = ceil(lines.size * LINE * full).toInt()
     private val widest get() = lines.maxOf { it.width }
 
     /** Long texts get smaller, so they stay between the cards; all at once, or two drops would have two sizes. */
-    private val full get() = minOf(2f, Minecraft.getInstance().window.guiScaledWidth / 3f / widest)
+    private val full get() = minOf(if (isLine) 1f else 2f, Minecraft.getInstance().window.guiScaledWidth / 3f / widest)
     override val visible: Boolean get() {
         val now = Dates.now()
         up.expire(now)
-        return lines.isNotEmpty()
+        return up.all.isNotEmpty()
     }
 
     /** False when the same one is up already. */
@@ -121,6 +131,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
         val full = full
         val high = LINE * full
         // Two of the same kind start at the same place, so the names stand in a column.
+        if (isLine) spot(0, -1, width, height + 1, Theme.ground)
         val isColumn = lines.size > 1 && lines.distinctBy { it.kind }.size == 1
         lines.forEachIndexed { i, line ->
             val size = line.size.step(1f, seconds) * full
@@ -141,7 +152,9 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     override val hasCard get() = true
     override val slides get() = true
 
-    private class Note(val text: Component, var end: Long) {
+    /** Its time begins when you see it first: an open menu may leave no room for it. */
+    private class Note(val text: Component, val since: Long) {
+        var end = 0L
         var slide = 1f
     }
 
@@ -151,25 +164,25 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     override val height get() = notes.size * (HEIGHT + 3) - 3
     override val visible: Boolean get() {
         val now = Dates.now()
-        notes.removeIf { it.end < now && it.slide > 0.98f }
+        notes.removeIf { if (it.end == 0L) now - it.since > OLD else it.end < now && it.slide > 0.98f }
         return notes.isNotEmpty()
     }
 
     fun add(alert: Alert) {
         val text = Theme.paint(alert.text)
-        val end = Dates.now() + lifetime()
         // The same again keeps its card longer.
         notes.firstOrNull { it.text == text }?.let {
-            it.end = end
+            it.end = 0
             return
         }
-        notes += Note(text, end)
+        notes += Note(text, Dates.now())
         if (notes.size > MOST) notes.removeFirst()
     }
 
     override fun Canvas.draw() {
         val now = Dates.now()
         notes.forEachIndexed { i, note ->
+            if (note.end == 0L) note.end = now + lifetime()
             note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
             at(note.slide * (width + 8), i * (HEIGHT + 3f)) {
                 if (card) tile(width, HEIGHT)
@@ -182,5 +195,8 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     private companion object {
         const val HEIGHT = 18
         const val MOST = 4
+
+        /** After a minute in which it had no room it is no news any more. */
+        const val OLD = 60_000L
     }
 }

@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.world.item.ItemStack
@@ -30,7 +31,8 @@ object Sacks {
             MOVED.matchEntire(message.plain)?.let {
                 val (count, name) = it.destructured
                 val id = SkyItems.catalog?.idOf(name) ?: return@listen
-                counts.computeIfPresent(id) { _, old -> (old - count.replace(",", "").toLong()).coerceAtLeast(0) }
+                val moved = readCount(count) ?: return@listen
+                counts.computeIfPresent(id) { _, old -> (old - moved).coerceAtLeast(0) }
                 return@listen changed()
             }
             val gains = InventoryChanges.sacks(message.text)
@@ -69,13 +71,14 @@ object Sacks {
         if (id.isEmpty()) return emptyList()
         val gem = GEM.matchEntire(id)?.groupValues?.get(1)
         if (gem != null) {
-            val gems = lore.mapNotNull { QUALITY.find(it) }.map {
-                "${it.groupValues[1].uppercase()}_${gem}_GEM" to it.groupValues[2].replace(",", "").toLong()
+            val gems = lore.mapNotNull { QUALITY.find(it) }.mapNotNull {
+                "${it.groupValues[1].uppercase()}_${gem}_GEM" to
+                    (readCount(it.groupValues[2]) ?: return@mapNotNull null)
             }
             if (gems.isNotEmpty()) return gems
         }
         val stored = lore.firstNotNullOfOrNull { STORED.find(it) } ?: return emptyList()
-        return listOf(id to stored.groupValues[1].replace(",", "").toLong())
+        return listOfNotNull(readCount(stored.groupValues[1])?.let { id to it })
     }
 
     fun load(folder: Path) {

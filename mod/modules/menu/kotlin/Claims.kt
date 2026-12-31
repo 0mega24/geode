@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.SlotUse
@@ -31,12 +32,8 @@ class Claims {
         if (menu.title != Tasks.MENU) return null
         return ChatLine(
             About.COMMISSION,
-            claimed.title.replace(CODE, "").trim(),
+            claimed.title.plain.trim(),
             claimed.rewards.mapNotNull(Thing::read),
         )
-    }
-
-    private companion object {
-        val CODE = Regex("§.")
     }
 }

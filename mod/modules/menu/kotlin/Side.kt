@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Owned
@@ -45,9 +46,9 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
         if (places.singleOrNull()?.let { it.shelf == null && it.name == "here" } == true) return emptyList()
         return listOf(CardRow(stack.hoverName.coded)) +
             places.take(MOST).map {
-                CardRow("§f${it.name.replaceFirstChar(Char::uppercase)}", "§f${number(it.count)}")
+                CardRow("§f${it.name.replaceFirstChar(Char::uppercase)}", "§f${grouped(it.count)}")
             } +
-            if (places.size > 1) listOf(CardRow("§fAll", "§e${number(places.sumOf { it.count })}")) else emptyList()
+            if (places.size > 1) listOf(CardRow("§fAll", "§e${grouped(places.sumOf { it.count })}")) else emptyList()
     }
 
     private fun anvil(): List<CardRow> {
@@ -67,7 +68,5 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
         private const val GAP = 4
         private const val MOST = 8
         private const val COMBINE = 22
-
-        fun number(count: Long) = "%,d".format(count)
     }
 }

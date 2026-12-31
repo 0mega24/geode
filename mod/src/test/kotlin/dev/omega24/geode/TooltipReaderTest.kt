@@ -4,6 +4,7 @@ import dev.omega24.geode.TooltipItems.item
 import dev.omega24.geode.TooltipItems.lines
 import dev.omega24.geode.TooltipItems.read
 import dev.omega24.geode.TooltipItems.texts
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Line
@@ -15,7 +16,6 @@ import dev.omega24.geode.module.tooltips.Slot
 import dev.omega24.geode.module.tooltips.Told
 import dev.omega24.geode.module.tooltips.When
 import dev.omega24.geode.module.tooltips.clean
-import dev.omega24.geode.module.tooltips.plain
 import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,15 +23,17 @@ import kotlin.test.assertTrue
 
 /** What a tooltip of Hypixel becomes: its sections, and the lines of its card. The items are real ones. */
 class TooltipReaderTest {
-    private fun squeeze(lines: List<String>) = lines.joinToString("", transform = ::plain).filterNot(Char::isWhitespace)
+    private fun squeeze(
+        lines: List<String>,
+    ) = lines.joinToString("", transform = String::plain).filterNot(Char::isWhitespace)
 
     private fun options(change: Options.() -> Unit) = Options().apply(change)
 
     /** A line of the item that is in no section, in another order or not on the card with Alt. */
     private fun lost(item: Item): String? {
-        val before = item.lines.filter { plain(it).isNotBlank() }
+        val before = item.lines.filter { it.plain.isNotBlank() }
         val blocks = read(item)
-        if (before != blocks.flatMap { it.lines }.filter { plain(it).isNotBlank() }) return "the sections lose a line"
+        if (before != blocks.flatMap { it.lines }.filter { it.plain.isNotBlank() }) return "the sections lose a line"
         val whole = squeeze(texts(lines(item, isWhole = true)))
         return before.find { squeeze(listOf(said(it))).filterNot(Signs::isOurs) !in whole }
     }
@@ -295,7 +297,7 @@ class TooltipReaderTest {
         Case("a chance", "dungeon-potion", "${Signs.inline('\uE02C')}${Signs.BESIDE}Crit Chance"),
         Case("a number", "cane-cutter", "+75 ${Signs.inline('\uE051')}${Signs.BESIDE}Farming Fortune"),
         rule = { key ->
-            val all = lines(key, options = texts).flatMap { it.texts }.map(::plain)
+            val all = lines(key, options = texts).flatMap { it.texts }.map(String::plain)
             SIGNED.getValue(key).let { word -> all.firstNotNullOf(word::find).value }
         },
     )

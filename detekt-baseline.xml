@@ -225,6 +225,6 @@
     <ID>UnusedPrivateProperty:SpeedTest.kt$SpeedTest$attempt</ID>
     <ID>UseIfInsteadOfWhen:Location.kt$Boards$when (val title = sidebar.firstOrNull()) { null -&gt; Dates.now() - since &lt; SILENT else -&gt; SKYBLOCK.containsMatchIn(title.plain) }</ID>
     <ID>UseIfInsteadOfWhen:SetsEdit.kt$SetsEdit$when (how) { "columns" -&gt; Sets.COLUMNS else -&gt; ((screen.width - 46) / (MODEL + GAP)).coerceIn(3, Sets.COLUMNS) }</ID>
-    <ID>UseIfInsteadOfWhen:Style.kt$PartStyle$when { !isHalfDay -&gt; "%02d:%s".format(now, minute) else -&gt; "${(now + 11) % 12 + 1}:$minute${if (now &lt; 12) "am" else "pm"}" }</ID>
+    <ID>UseIfInsteadOfWhen:Style.kt$PartStyle$when { !isHalfDay -&gt; "%02d:%s".format(Locale.ROOT, now, minute) else -&gt; "${(now + 11) % 12 + 1}:$minute${if (now &lt; 12) "am" else "pm"}" }</ID>
   </CurrentIssues>
 </SmellBaseline>

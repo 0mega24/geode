@@ -2,6 +2,8 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
@@ -18,11 +20,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket
 data class Gain(val name: String, val count: Int, val source: ChangeSource, val isTurned: Boolean = false) {
     enum class ChangeSource { INVENTORY, SACKS }
 
-    val plainName get() = name.replace(CODE, "")
-
-    private companion object {
-        val CODE = Regex("§.")
-    }
+    val plainName get() = name.plain
 }
 
 /**
@@ -120,12 +118,11 @@ object InventoryChanges {
             .forEach {
                 val (sign, count, name) = it.destructured
                 // Here all names are yellow; the colour of most things in a sack is white.
-                counts.merge("§f" + name.replace(CODE, ""), (sign + count.replace(",", "")).toInt(), Int::plus)
+                readCount(sign + count)?.let { moved -> counts.merge("§f" + name.plain, moved.toInt(), Int::plus) }
             }
         return counts.filterValues { it != 0 }.map { (name, count) -> Gain(name, count, Gain.ChangeSource.SACKS) }
     }
 
-    private val CODE = Regex("§.")
     private const val LOBBY_TICKS = 100
     private const val MENU_TICKS = 20
 

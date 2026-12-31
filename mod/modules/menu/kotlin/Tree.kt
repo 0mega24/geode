@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
@@ -54,8 +56,7 @@ class Tree private constructor(
     private val head = screen.stack(HEAD)
     private val coins = head.lore
         .mapNotNull(COIN::find)
-        .associate { it.groupValues[1] to it.groupValues[2] }
-        .mapValues { it.value.replace(",", "").toLong() }
+        .associate { it.groupValues[1] to (readCount(it.groupValues[2]) ?: 0) }
     private val sky = screen.width - 2 * SIDE - 2 * PAD - LEFT
     private val hasNames = screen.style.perks() == "names" && sky / COLUMNS - GAP >= NAMED
     private val cellWidth = if (hasNames) NAMED else SMALL
@@ -108,7 +109,7 @@ class Tree private constructor(
             val sum = perk.most?.let(perk::costTo)
             if (sum != null) {
                 val have = coins[perk.coin] ?: 0
-                add("§7To level ${perk.most}: §f${"%,d".format(sum)} ${perk.coin}")
+                add("§7To level ${perk.most}: §f${grouped(sum)} ${perk.coin}")
                 val reach = perk.levelFor(have)
                 if (reach == perk.most) add("§aYou have enough for all of it")
                 if (reach in perk.level + 1 until perk.most) add("§7You have enough for level §f$reach")

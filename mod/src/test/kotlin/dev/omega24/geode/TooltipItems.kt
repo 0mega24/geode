@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Item
@@ -15,7 +16,6 @@ import dev.omega24.geode.module.tooltips.Signs
 import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.clean
-import dev.omega24.geode.module.tooltips.plain
 import dev.omega24.geode.ui.components.Ink
 import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
@@ -60,7 +60,7 @@ object TooltipItems {
         View(Way(options, isWhole), enchants).write(read(item))
 
     /** The same as texts, without colours and without our signs, which are only drawn. */
-    fun texts(lines: List<Line>) = lines.flatMap { it.texts }.map { plain(it).filterNot(Signs::isOurs) }
+    fun texts(lines: List<Line>) = lines.flatMap { it.texts }.map { it.plain.filterNot(Signs::isOurs) }
 
     fun item(name: String, lore: List<String>, data: JsonObject) = Item(
         (listOf(name) + lore).map(::clean),
@@ -109,7 +109,7 @@ object TooltipItems {
             val name = coded(parts["minecraft:custom_name"] ?: continue, isFull = !hasId)
             val lore = parts["minecraft:lore"]?.asJsonArray?.map { coded(it, isFull = !hasId) }.orEmpty()
             val item = if (hasId) item(name, lore, data) else Item(listOf(name) + lore, CompoundTag())
-            seen.putIfAbsent(listOf(name) + lore, Given("${if (hasId) plain(name) else "button"} #${seen.size}", item))
+            seen.putIfAbsent(listOf(name) + lore, Given("${if (hasId) name.plain else "button"} #${seen.size}", item))
         }
         return seen.values.toList()
     }

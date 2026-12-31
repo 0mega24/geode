@@ -2,6 +2,8 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
@@ -61,7 +63,7 @@ object Ability {
             }
             ScreenTextReader.tabRead.listen { tab ->
                 val line = tab.section("Pickaxe Ability")?.lines?.firstOrNull() ?: return@listen
-                tab(line.replace(CODE, ""), Dates.now())
+                tab(line.plain, Dates.now())
             }
         }
 
@@ -89,8 +91,8 @@ object Ability {
         .drop(1)
         .takeWhile { !it.startsWith("Ability: ") }
         .firstNotNullOfOrNull { WAIT.find(it) }
-        ?.let { it.groupValues[1].replace(",", "").toDouble() * 1000 }
-        ?.toLong()
+        ?.let { readNumber(it.groupValues[1]) }
+        ?.let { (it * 1000).toLong() }
 
     fun tab(line: String, now: Long) {
         val (ability, left) = TAB.find(line)?.destructured ?: return
@@ -107,6 +109,4 @@ object Ability {
     private fun begin(ability: String, length: Long, now: Long) {
         waits[ability] = Wait(now + length, length)
     }
-
-    private val CODE = Regex("§.")
 }

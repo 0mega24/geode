@@ -38,17 +38,25 @@ class Main : Module() {
         look()
         val stack by switch("stack", "Count repeats in one line")
         val next by switch("next", "Only repeats right after each other", false)
-        val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
+        val topics = Topic.entries.associateWith {
+            setting(it.name.lowercase(), it.title, it.default.word, if (it == Topic.DEATHS) DEATHS else SHOW)
+        }
         val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
         val claim by setting("claim", "Click on claim after a commission", Phone.HOW[0], Kind.Choice(Phone.HOW))
+        val deaths = topics.getValue(Topic.DEATHS)
+        val seen = Seen()
+        GameEvents.tick.listen { if (deaths.value == NEAR) seen.look(Minecraft.getInstance()) }
         val phone = Phone()
         Menus.filled.listen(phone::read)
         val reader =
-            Compact({
-                adds
-            }, { Boards.place.island.takeIf { near } }, { Phone.claim(claim, phone.hasQueen) }) { topic ->
-                Show.entries.first { it.word == topics.getValue(topic).value }
+            Compact(
+                { adds },
+                { Boards.place.island.takeIf { near } },
+                { Phone.claim(claim, phone.hasQueen) },
+                { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
+            ) { topic ->
+                Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
             }
         val repeats = Repeats()
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
@@ -199,7 +207,14 @@ class Main : Module() {
     }
 }
 
+/** There you fight together, however far away the others are. */
+private val TEAMS = listOf("Catacombs", "Kuudra")
+
 private val SHOW = Kind.Choice(Show.entries.map { it.word })
+
+/** Small, and only of players who were near you. */
+private const val NEAR = "near"
+private val DEATHS = Kind.Choice(Show.entries.map { it.word } + NEAR)
 
 /** The idea is from CompactChat (caoimhebyrne/compact-chat, MIT): the old line goes and the new one has the count. */
 private class Repeats {

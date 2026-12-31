@@ -67,14 +67,18 @@ object Mobs {
 
     /** The server makes the text right after the mob, so its number is one higher. After Skyblocker (LGPL-3.0). */
     fun under(stand: ArmorStand, distance: Int = 1): LivingEntity? {
-        val level = stand.level()
-        level.getEntity(stand.id - distance)?.let {
-            if (it.isMob && it.distanceToSqr(stand) < CLOSE) return it as LivingEntity
-        }
-        return level
+        above(stand, distance)?.let { return it }
+        return stand
+            .level()
             .getEntities(stand, stand.boundingBox.inflate(0.3, 2.0, 0.3)) { it.isMob }
             .minByOrNull { it.distanceToSqr(stand) } as? LivingEntity
     }
+
+    /** The mob that this text was made for, only by its number: cheap enough for each frame. */
+    fun above(stand: ArmorStand, distance: Int = 1): LivingEntity? = stand
+        .level()
+        .getEntity(stand.id - distance)
+        ?.takeIf { it.isMob && it.distanceToSqr(stand) < CLOSE } as? LivingEntity
 
     /** What the text over it calls it; null without one. */
     fun name(entity: LivingEntity): String? {

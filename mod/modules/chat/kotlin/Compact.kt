@@ -33,6 +33,12 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     PHONE("Phone calls"),
     NPC("NPCs", Show.FULL),
     DEATHS("Deaths"),
+    EFFECTS("Potion effects"),
+    HITS("Damage of abilities and healing"),
+    CONTEST("Jacob's contest"),
+    FACTORY("Chocolate Factory"),
+    SHOWN("What people show with /show", Show.FULL),
+    LEGACY("Legacy items", Show.HIDDEN),
     LOBBY("Lobby joins"),
     ERRORS("Errors and cooldowns"),
     WARNINGS("Safety warnings"),
@@ -54,6 +60,8 @@ class Compact(
     private val island: () -> String? = { null },
     /** What a click on the word `claim` runs. */
     private val claim: () -> String? = { null },
+    /** Whether you want to hear of the death of this player. */
+    private val isNear: (String) -> Boolean = { true },
     private val wanted: (Topic) -> Show = Topic::default,
 ) {
     sealed interface Result
@@ -99,6 +107,7 @@ class Compact(
         commission(plain)?.let { return it }
         if (BUFF_OFF in plain) return Hide
         if (BUFF_CHANGED in plain || BUFF in plain) return buff(plain)
+        if (DEATH_OF.find(plain)?.let { isNear(it.groupValues[1]) } == false) return Hide
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
         for (rule in RULES) {
             val found = rule.find(plain) ?: continue
@@ -166,6 +175,7 @@ class Compact(
     companion object {
         private val BUFF_CHANGED by HypixelValues.pattern("chat.buff_changed")
         private val BUFF by HypixelValues.pattern("chat.buff")
+        private val DEATH_OF by HypixelValues.pattern("chat.death_of")
         private val BUFF_OFF by HypixelValues.pattern("chat.buff_off")
         private val DONE by HypixelValues.pattern("mining.commission_done")
         private val SALE_ITEM by HypixelValues.pattern("chat.fire_sale_item")
@@ -181,6 +191,14 @@ class Compact(
 
         private fun own(topic: Topic, key: String, line: (String) -> ChatLine) =
             Rule(topic, key) { found, _ -> Own(line(found.groupValues.getOrElse(1) { "" })) }
+
+        /** The effect in its own colour, and who threw the potion. */
+        private fun effect(found: MatchResult, coded: String): Result {
+            val (by, name) = found.destructured
+            val color = coded.substringBefore(name).last().takeIf { it in "0123456789abcdef" }
+            val notes = if (by.isEmpty()) emptyList() else listOf("§7by $by")
+            return Own(ChatLine(About.TODAY, "Effect", listOf(Thing(name, color ?: 'f')), notes = notes))
+        }
 
         /** Something that waits for you, and the click that is on the whole line. */
         private fun toDo(head: String, what: String, click: String) =
@@ -214,10 +232,26 @@ class Compact(
             same(Topic.COMPACTOR, "compactor"),
             same(Topic.COMBO, "combo"),
             same(Topic.EXP, "event_xp"),
+            Rule(Topic.EXP, "event_level") { found, _ -> Short("§7${found.value}") },
+            gone(Topic.EXP, "event_level_up"),
             same(Topic.PETS, "autopet"),
             Rule(Topic.PHONE, "ring") { _, _ -> Short("§e✆ Ringing") },
+            Rule(Topic.CONTEST, "anita") { found, _ ->
+                val (item, count, fortune) = found.destructured
+                Own(ChatLine(About.TODAY, item, listOf(Thing("$count $fortune", '6'))))
+            },
+            same(Topic.CONTEST, "contest"),
             same(Topic.NPC, "npc"),
             same(Topic.DEATHS, "death"),
+            Rule(Topic.EFFECTS, "effect", ::effect),
+            Rule(Topic.HITS, "hits") { found, _ ->
+                val (ability, enemies, damage) = found.destructured
+                Short("§7$ability x$enemies §8- §c$damage")
+            },
+            same(Topic.HITS, "healed"),
+            same(Topic.FACTORY, "factory"),
+            same(Topic.SHOWN, "shown"),
+            gone(Topic.LEGACY, "legacy"),
             same(Topic.LOBBY, "joined"),
             same(Topic.ERRORS, "errors"),
             own(Topic.WARNINGS, "safety") {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -41,6 +42,8 @@ class ChatTest : FabricClientGameTest {
             sources()
             boxes()
             hidden()
+            channels()
+            fights()
             chests()
             context.command("timers on")
         }
@@ -118,7 +121,7 @@ class ChatTest : FabricClientGameTest {
     /** The buttons for players, server and mods show only theirs, and closing the chat shows all again. */
     private fun sources() {
         context.on { Chats.tell("§7Only for you") }
-        val (players, server, mods) = ChatBox.Source.entries.map { source ->
+        val (players, server, mods) = ChatTab.PLAIN.map { source ->
             context.on { ChatBox.only = source }
             // A line that wraps is there once for each part.
             lines().distinct()
@@ -142,6 +145,50 @@ class ChatTest : FabricClientGameTest {
         check(lines().none { "for the party" in it || "Only for you" in it }) { "still there: ${lines()}" }
         context.command("rules hide reset")
         check(lines().any { "Only for you" in it }) { "the line of a mod did not come back" }
+    }
+
+    /** Each channel has a tab, also when its name does not stand in the line any more, and a tab says what is new. */
+    private fun channels() {
+        context.command("chat channels short")
+        open()
+        context.setScreen { null }
+        context.settle()
+        fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: a wave for the party")
+        fake.chat("§2Guild §8> §b[MVP§c+§b] Stranger §ejoined.")
+        fake.chat("§aYou are now in the §r§6PARTY§r§a channel")
+        waitFor(context, { "${lines().take(4)}" }) { lines().any { "are now in" in it } }
+
+        fun unseen() = context.on { ChatBox.heard.unseen.toMap() }
+        check(unseen() == mapOf(ChatTab.PARTY to 1, ChatTab.GUILD to 1)) { "new: ${unseen()}" }
+        open()
+        check(context.on { ChatBox.channel() } == "Party") { "you write to ${context.on { ChatBox.channel() }}" }
+        context.takeScreenshot("chat-tabs")
+        for ((tab, words) in mapOf(ChatTab.PARTY to "wave for the party", ChatTab.GUILD to "joined.")) {
+            context.on { ChatBox.only = tab }
+            check(lines().isNotEmpty() && lines().all { words in it || "for the guild" in it }) { "$tab: ${lines()}" }
+        }
+        check(unseen().isEmpty()) { "still new: ${unseen()}" }
+        context.on { ChatBox.only = ChatTab.PARTY }
+        context.takeScreenshot("chat-tabs-party")
+        context.window(SMALL, SMALL * 3 / 4, 3)
+        context.takeScreenshot("chat-tabs-small")
+        context.setScreen { null }
+        context.window(2576, 1415, 4)
+        context.command("chat channels reset")
+    }
+
+    /** Potions, abilities and an event level are one short line, and nobody near you has died. */
+    private fun fights() {
+        context.command("chat deaths near")
+        FIGHTS.forEach(fake::chat)
+        waitFor(context, { "${lines().take(6)}" }) { lines().any { "You were killed" in it } }
+        val seen = lines()
+        check(seen.none { "Stranger was killed" in it || "LEVEL UP" in it }) { "still there: $seen" }
+        listOf("Effect: Strength VIII - by Stranger", "Implosion x3 - 1,234,567.8", "Anita's Talisman: +25").forEach {
+            check(seen.any { line -> it in line }) { "no $it: $seen" }
+        }
+        context.takeScreenshot("chat-fights")
+        context.command("chat deaths reset")
     }
 
     /** With two boxes, people are in the lower one. */
@@ -209,6 +256,20 @@ class ChatTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** At a GUI scale of 3 the least that the game allows. */
+        const val SMALL = 960
+
+        val FIGHTS = listOf(
+            "§a§lBUFF! §fYou were splashed by §b[MVP§c+§b] Stranger §fwith §r§cStrength VIII§r§f! " +
+                "Press TAB or type /effects to view your active effects!",
+            "§7Your Implosion hit §r§c3 §r§7enemies for §r§c1,234,567.8 §r§7damage.",
+            "§e[NPC] Jacob§f: §rYour §9Anita's Talisman §fis giving you §6+25☘ Carrot Fortune §fduring the contest!",
+            "§f                       §r§6§k#§r§6 LEVEL UP! §r§6§k#",
+            "§f                    §r§7You are now §r§aEvent Level 5§r§7!",
+            "§c ☠ §r§7§bStranger§r§7 was killed by Zealot§r§7.",
+            "§c ☠ §r§7You were killed by Zealot§r§7.",
+        )
+
         /** A cut chest is told after one second. */
         const val SOON_MS = 2000
 

@@ -13,10 +13,11 @@ click	Mark the chest	marks it on your island, and closes the page	-	0	CraftScree
 text	12 missing, enough	red, green	-	0	CraftScreen.kt:219
 text	Supercraft can finish 3 now.	what is possible now, or with your chests and bags	-	0	CraftScreen.kt:95
 text	Fetch <item> first, from: Island chest.	what is in the way	-	0	CraftScreen.kt:99
-click	Open the recipe	the recipe on the server	-	0	CraftScreen.kt:231
+click	Supercraft	the recipe on the server, where you can craft it	-	0	CraftScreen.kt:255
+click	Recipe book	all recipes of the server	-	0	CraftScreen.kt:257
 click	Warp home for the chest	is	-	0	CraftScreen.kt:233
 click	Add to my goals	a goal; it says so when it is one already	-	0	CraftScreen.kt:236
 wheel	the parts	more of them	-	0	CraftScreen.kt:135
 key	Escape	the page before	-	0	CraftScreen.kt:141
-click	the button beside a recipe	opens it in the crafting table of the server (setting table)	-	0	Main.kt:30
+click	Supercraft and Recipe book below a recipe	the same (setting table)	-	0	Main.kt:30
 setting	listLook	the item list looks like Geode	-	0	Main.kt:27

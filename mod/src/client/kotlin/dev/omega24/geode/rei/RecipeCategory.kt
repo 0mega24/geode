@@ -16,8 +16,10 @@ import me.shedaniel.rei.api.common.display.Display
 import me.shedaniel.rei.api.common.display.DisplaySerializer
 import me.shedaniel.rei.api.common.entry.EntryIngredient
 import me.shedaniel.rei.api.common.util.EntryStacks
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import java.util.Optional
 
@@ -74,16 +76,47 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
             },
         )
 
-    override fun getDisplayHeight() = 2 * EDGE + head + rows * SLOT + TEXT
+    override fun getDisplayHeight() =
+        2 * EDGE + head + rows * SLOT + TEXT + if (RecipePageOpener.hasButtons) GAP + BUTTON else 0
 
-    override fun getDisplayWidth(display: RecipeDisplay) =
-        maxOf(
-            150,
-            2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP + if (hasButton(display)) GAP + BUTTON else 0,
+    override fun getDisplayWidth(display: RecipeDisplay) = maxOf(
+        150,
+        2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP,
+        if (RecipePageOpener.hasButtons) 2 * EDGE + width(CRAFT) + GAP + width(BOOK) else 0,
+    )
+
+    /** Room for the words, and for a picture at the left of them. */
+    private fun width(words: String) = Minecraft.getInstance().font.width(words) + 2 * (ICON + GAP)
+
+    /** In a row below each recipe, always at the same place. */
+    private fun buttons(recipe: Recipe, bounds: Rectangle): List<Widget> {
+        val y = bounds.maxY - EDGE - BUTTON
+
+        fun button(words: String, icon: Item, x: Int, tip: String, click: () -> Unit) = listOf(
+            Widgets
+                .createButton(Rectangle(x, y, width(words), BUTTON), Component.literal("   $words"))
+                .onClick { click() }
+                .tooltipLine(Component.literal(tip)),
+            Widgets
+                .createSlot(Point(x + 3, y + 1))
+                .entries(EntryIngredient.of(EntryStacks.of(icon)))
+                .disableBackground()
+                .disableHighlight()
+                .disableTooltips()
+                .notInteractable(),
         )
-
-    private fun hasButton(display: RecipeDisplay) =
-        display.recipe.outputs.isNotEmpty() && RecipePageOpener.makes(display.recipe)
+        val made = recipe.outputs.firstOrNull()?.takeIf { RecipePageOpener.makes(recipe) }
+        val craft = made?.let {
+            button(CRAFT, Items.CRAFTING_TABLE, bounds.x + EDGE, "Opens it on Hypixel's page, where you can craft it") {
+                RecipePageOpener.open(it.id)
+            }
+        }
+        val book =
+            button(BOOK, Items.KNOWLEDGE_BOOK, bounds.maxX - EDGE - width(BOOK), "Opens Hypixel's list of recipes") {
+                RecipePageOpener.openBook()
+            }
+        return craft.orEmpty() + book
+    }
 
     override fun setupDisplay(display: RecipeDisplay, bounds: Rectangle): List<Widget> {
         val recipe = display.recipe
@@ -106,13 +139,7 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
         grid(display.inputs, inColumns, bounds.x + EDGE, true)
         out += Widgets.createArrow(Point(arrow, top + rows * SLOT / 2 - 8))
         grid(display.outputs, outColumns, arrow + ARROW + GAP, false)
-        if (hasButton(display)) {
-            val place = Rectangle(bounds.maxX - EDGE - BUTTON, top + rows * SLOT / 2 - 8, BUTTON, 16)
-            out += Widgets
-                .createButton(place, Component.literal("Craft"))
-                .onClick { RecipePageOpener.open(recipe.outputs[0].id) }
-                .tooltipLine(Component.literal("Opens it at Hypixel's crafting table"))
-        }
+        if (RecipePageOpener.hasButtons) out += buttons(recipe, bounds)
         return out
     }
 
@@ -129,7 +156,10 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
         private const val ARROW = 24
         private const val GAP = 5
         private const val TEXT = 11
-        private const val BUTTON = 36
+        private const val BUTTON = 18
+        private const val ICON = 16
+        const val CRAFT = "Supercraft"
+        const val BOOK = "Recipe book"
 
         fun id(kind: RecipeKind): CategoryIdentifier<RecipeDisplay> = CategoryIdentifier
             .of("geode", kind.name.lowercase())

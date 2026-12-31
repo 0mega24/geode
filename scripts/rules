@@ -21,7 +21,7 @@ LIMITS = {
     "once": 5,
     "card-or-text": 0,
     "theme-only": 40,
-    "own-regex": 20,
+    "own-regex": 19,
     "server-text": 47,
     "item-by-name": 31,
     "silent-catch": 5,

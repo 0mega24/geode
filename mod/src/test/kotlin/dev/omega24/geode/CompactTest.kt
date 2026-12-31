@@ -80,6 +80,47 @@ class CompactTest {
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 
+    /** From the patterns and examples of SkyHanni (LGPL-2.1) and Skyblocker (LGPL-3.0). */
+    @TestFactory
+    fun `lines of potions, fights, farming and factory get short`() = table(
+        Case(
+            "a potion",
+            "§a§lBUFF! §fYou were splashed by §b[MVP§c+§b] Stranger §fwith §r§cStrength VIII§r§f! " +
+                "Press TAB or type /effects to view your active effects!",
+            "§2Effect§8: §cStrength VIII §8- §7by Stranger",
+        ),
+        Case("a candy", "§a§lBUFF! §fYou have gained §r§2Poisoned Candy I§r§f!", "§2Effect§8: §2Poisoned Candy I"),
+        Case(
+            "an ability",
+            "§7Your Implosion hit §r§c3 §r§7enemies for §r§c1,234,567.8 §r§7damage.",
+            "§7Implosion x3 §8- §c1,234,567.8",
+        ),
+        Case("healing", "§aYou healed yourself for 1,234 health!", "§aYou healed yourself for 1,234 health!"),
+        Case(
+            "Anita",
+            "§e[NPC] Jacob§f: §rYour §9Anita's Talisman §fis giving you §6+25☘ Carrot Fortune §fduring the contest!",
+            "§2Anita's Talisman§8: §6+25 Carrot Fortune",
+        ),
+        Case(
+            "an event level",
+            "§f     §r§7You are now §r§aEvent Level §r§e5§r§7!",
+            "§7You are now Event Level 5!",
+        ),
+        Case("its head", "§f     §r§6§k#§r§6 LEVEL UP! §r§6§k#", HIDE),
+        Case("another head", "§3§lSKYBLOCK LEVEL UP!", null),
+        Case("a legacy item", "§cYou currently have one or more Legacy Items in your inventory or sacks!", HIDE),
+        Case("what one shows", "§b[MVP§c+§b] Stranger §fis holding §8[§6Heroic Hyperion§8]", null),
+        Case("a guild", "§b[MVP§c+§b] Stranger §ewas promoted from Member to Officer", null),
+    ) { line -> read(line).single() }
+
+    /** `☠ You` is always yours. */
+    @TestFactory
+    fun `a death far away is gone when you want it`() = table(
+        Case("near", "§c ☠ §r§7§bFriend§r§7 was killed by Zealot§r§7.", false),
+        Case("far", "§c ☠ §r§7§bStranger§r§7 was killed by Zealot§r§7.", true),
+        Case("yours", "§c ☠ §r§7You were killed by Zealot§r§7.", false),
+    ) { line -> Compact(isNear = { it == "Friend" }).read(line) == Compact.Hide }
+
     @Test
     fun `each topic can be whole or gone`() {
         assertEquals(null, said(Compact { Show.FULL }.read(AD)))

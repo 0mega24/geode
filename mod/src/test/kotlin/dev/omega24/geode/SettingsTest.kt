@@ -1,10 +1,12 @@
 package dev.omega24.geode
 
+import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
+import dev.omega24.geode.core.SplitSetting
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestFactory
 import java.nio.file.Files
@@ -73,6 +75,31 @@ class SettingsTest {
         typed.forEach(before::set)
         Settings(file).add("nucleus", "Nucleus", true, Kind.Switch).value
     }
+
+    /** The old value goes over to all of them, and what you set for one of them alone stays. */
+    @TestFactory
+    fun `a setting that became several keeps its value`() = table(
+        """{"tools":false}""" gives """{"axes":false,"wands":false}""",
+        """{"tools":true,"zoom":1}""" gives """{"axes":true,"wands":true,"zoom":1}""",
+        """{"tools":false,"wands":true}""" gives """{"axes":false,"wands":true}""",
+        """{"tools@Hub":false}""" gives """{"axes@Hub":false,"wands@Hub":false}""",
+        """{"zoom":1}""" gives """{"zoom":1}""",
+        "{}" gives "{}",
+    ) { before ->
+        file.writeText(before)
+        val settings = Settings(file, moved = listOf(SplitSetting("tools", listOf("axes", "wands"))))
+        val new = settings.all()
+        assertEquals(new, json(file.readText()))
+        // An old file that takes the place of this one, and an old copy that you bring back.
+        file.writeText(before)
+        settings.load()
+        assertEquals(new, settings.all())
+        assertTrue(settings.replace(json(before)))
+        assertEquals(new, settings.all())
+        new.entrySet().sortedBy { it.key }.joinToString(",", "{", "}") { (key, value) -> "\"$key\":$value" }
+    }
+
+    private fun json(text: String) = JsonParser.parseString(text).asJsonObject
 
     @Test
     fun `a file from before stays as it is until you set something`() {

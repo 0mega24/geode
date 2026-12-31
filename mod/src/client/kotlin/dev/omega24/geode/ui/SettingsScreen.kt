@@ -15,11 +15,22 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.controls
+import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.fold
+import dev.omega24.geode.ui.components.head
+import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.link
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.wanted
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
@@ -150,9 +161,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     /** What is in each topic stands there too, unless that would leave room for only two beside each other. */
     private fun StyledComponents.tiles(): Box {
         fun all(hasNotes: Boolean) = SettingPlaces.topics.map { topic ->
-            line(topic.picture, topic.title, note = topic.about.takeIf { hasNotes }.orEmpty(), isBelow = hasNotes) {
-                go(topic)
-            }
+            val words = LineText(topic.title, note = topic.about.takeIf { hasNotes }.orEmpty(), isBelow = hasNotes)
+            line(topic.picture, words, press = Press { go(topic) })
         }
         return Box(grid(all(true), TILES - 1).need) { grid(all(true), TILES).lay(it) }.or(grid(all(false), TILES))
     }

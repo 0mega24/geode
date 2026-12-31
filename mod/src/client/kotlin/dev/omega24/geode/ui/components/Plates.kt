@@ -1,0 +1,106 @@
+package dev.omega24.geode.ui.components
+
+import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.hud.MenuTheme
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.frame
+import dev.omega24.geode.hud.row
+import net.minecraft.world.item.ItemStack
+
+/** A card with anything on it, [around] which it is so high. All of it is one button. */
+fun StyledComponents.plate(
+    inside: Box,
+    state: MenuItemState? = null,
+    press: Press = Press(),
+    around: Int = Space.APART,
+): Box {
+    val (side, top) = Space.APART * unit to around * unit
+    return Box(inside.need + 2 * side, inside.least + 2 * side) { room ->
+        val laid = inside.lay(room - 2 * side).moved(side, top)
+        val height = (laid.low + top).whole()
+        val frame = Frame(room, height, press) { width, high, isLit ->
+            row(width, high, isLit, state)
+            if (state == MenuItemState.LOCKED) spot(0, 0, width, high, Theme.shade)
+        }
+        FinishedLayout(listOf(frame.mark) + laid.marks, room, height)
+    }
+}
+
+/**
+ * What a line of a list says: its [name], a [value] at the right, and how far it is ([share]) below that. A [note] is
+ * what you read second; it goes when there is no room for all of it, or it [stands below][isBelow] the name. With that
+ * all lines are as high as the two texts need.
+ */
+class LineText(
+    val name: String,
+    val value: String = "",
+    val note: String = "",
+    val isBelow: Boolean = false,
+    val share: Float? = null,
+)
+
+/** One line of a list: a picture, if it has one, and its [text]. */
+fun StyledComponents.line(
+    stack: ItemStack?,
+    text: LineText,
+    state: MenuItemState? = null,
+    press: Press = Press(),
+): Box {
+    val name = row(text.name)
+    val note = row(text.note, isSmall = true)
+    val words = when {
+        text.isBelow && text.note.isNotEmpty() -> rows(name, note)
+        text.value.isNotEmpty() -> ends(name, row(text.value))
+        text.note.isNotEmpty() -> ends(name, note).or(name)
+        else -> name
+    }
+    val main = if (text.share == null) words else rows(words, thin(text.share, MenuTheme.color(state) ?: Theme.accent))
+    val high = if (text.isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
+    if (stack == null) return plate(main, state, press)
+    return plate(pictured(picture(stack, high), main), state, press, Space.NEAR)
+}
+
+/** In the middle of what is at least so [high]. */
+private fun StyledComponents.picture(stack: ItemStack, high: Int): Box {
+    val side = Picture.SIDE * unit
+    val all = maxOf(side, high)
+    return Box(side) {
+        FinishedLayout(
+            builder
+                .picture(side) { stack }
+                .lay(side)
+                .moved(0, (all - side) / 2)
+                .marks,
+            side,
+            all,
+        )
+    }
+}
+
+/** A button that is a picture with its name below. */
+fun StyledComponents.sign(stack: ItemStack, name: String, slot: Int? = null, click: (() -> Unit)? = null) =
+    plate(
+        centred(builder.picture(Picture.SIDE * unit) { stack }, row(name, isSmall = true)),
+        press = Press(slot = slot, click = click),
+    )
+
+/** Below each other, each in the middle. */
+fun StyledComponents.centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
+    val middle = all.map { box -> Box { box.lay(room).run { moved((room - width) / 2, 0) } } }
+    rows(middle).lay(room)
+}
+
+/** As large as the largest of them. It shows the one that is [chosen] now. */
+fun StyledComponents.oneOf(all: List<Box>, chosen: () -> Int) = Box(all.maxOf { it.need }) { room ->
+    val laid = all.map { it.seen().lay(room) }
+    val high = laid.maxOf { it.low }
+    val shown = Drawing { canvas -> laid[chosen()].marks.forEach(canvas::draw) }
+    FinishedLayout(listOf(Mark(shown, 0, 0, room, high)), room, high)
+}
+
+/** All about one thing, for the side of a page. */
+fun StyledComponents.details(stack: ItemStack, title: String, lines: List<String>): Box {
+    val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(title))
+    return groups(head, builder.stack(lines.map { text(it, isSmall = true) }))
+}

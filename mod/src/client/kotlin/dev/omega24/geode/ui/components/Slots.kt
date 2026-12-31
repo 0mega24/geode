@@ -1,0 +1,62 @@
+package dev.omega24.geode.ui.components
+
+import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.MenuTheme
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.cell
+import dev.omega24.geode.hud.frame
+import dev.omega24.geode.hud.light
+import net.minecraft.util.ARGB
+import net.minecraft.world.item.ItemStack
+
+private const val DOT = 3
+
+/** A thing in its slot. The frame has the colour of its [state], else that of its [rarity]; pinned has a dot. */
+fun StyledComponents.slot(
+    stack: ItemStack,
+    state: MenuItemState? = null,
+    rarity: Rarity? = null,
+    isPinned: Boolean = false,
+    press: Press = Press(itemTip(stack)),
+): Box {
+    val picture = ItemPicture()
+    val count = if (stack.count > 1) "${stack.count}" else ""
+    val edge = MenuTheme.color(state.takeIf { it != MenuItemState.NEW }) ?: rarity?.let { ARGB.opaque(it.color) }
+    val art: Canvas.(Int, Int, Boolean) -> Unit = { side, _, isLit ->
+        cell(0, 0)
+        if (edge != null) graphics.frame(0, 0, side, edge, MenuTheme.BREATH)
+        if (isLit) light(0, 0)
+        picture.draw(graphics, stack, 0, 0)
+        if (count.isNotEmpty()) textRight(count, side + 1, side - LayoutBuilder.LOW)
+        if (state == MenuItemState.LOCKED) spot(0, 0, side, side, Theme.hide)
+        if (state == MenuItemState.NEW) fill(side - DOT, 0, DOT, DOT, Theme.aqua)
+        if (isPinned) fill(0, 0, DOT, DOT, Theme.title)
+    }
+    val side = Picture.SIDE * unit
+    val mark = Frame(side, side, Press(press.tip.takeIf { !stack.isEmpty }, press.slot, press.click), art).mark
+    return Box(side) { FinishedLayout(listOf(mark), side, side) }
+}
+
+/** A [slot] of the open menu, in which the game [draws] what is in it now. */
+fun StyledComponents.slot(slot: Int, draws: Drawing): Box {
+    val side = Picture.SIDE * unit
+    val frame = Frame(side, side, Press(slot = slot)) { _, _, isLit ->
+        cell(0, 0)
+        if (isLit) light(0, 0)
+        draws.draw(this)
+    }
+    return Box(side) { FinishedLayout(listOf(frame.mark), side, side) }
+}
+
+/** Where a slot could be. */
+fun StyledComponents.gap() = (Picture.SIDE * unit).let { side -> Box(side) { FinishedLayout(emptyList(), side, side) } }
+
+/** Slots in rows of [wide], as in a chest. */
+fun StyledComponents.slots(
+    all: List<Box>,
+    wide: Int,
+) = rows(all.chunked(wide).map { builder.row(it, Space.NEAR * unit) })

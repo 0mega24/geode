@@ -147,7 +147,8 @@ class GeodeMenu(
     /** The server takes most clicks back; until then the item hangs on the mouse and the menu has a hole. */
     private var isWaiting = false
 
-    override val isWide get() = plan is SkyMenu || plan is Shop
+    override val isWide get() = plan is SkyMenu || plan is Shop ||
+        plan.card.let { it != null && width - it.right() < LIST }
     val text get() = font
     val guiScale get() = minecraft.window.guiScale
 
@@ -235,18 +236,15 @@ class GeodeMenu(
     fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        val old = plan as? SkyMenu
-        val sky = SkyMenu.of(this, style.sky())?.also { new -> old?.let(new::follow) }
-        val found = sky ?: (
+        val old = plan as? PagePlan
+        val page = SkyMenu.of(this, style.sky()) ?: page()
+        if (old != null) page?.follow(old)
+        val found = page ?: (
             listOfNotNull(
                 if (style.hasShops()) Shop.of(this) else null,
-                if (style.hasLists()) Lines.of(this) else null,
                 if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
-                if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
-                if (!isEditing) Pets.of(this) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
-                if (style.hasMinions()) Minion.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
                 if (style.hasStash()) Stash.of(this) else null,
             )
@@ -262,6 +260,13 @@ class GeodeMenu(
         side.changed()
         arrange()
     }
+
+    private fun page() = listOfNotNull(
+        if (style.hasLists()) Lines.of(this) else null,
+        if (isEditing) null else Pets.of(this),
+        if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
+        if (style.hasMinions()) Minion.of(this) else null,
+    ).firstOrNull()
 
     private var hasAimed = false
     private val openedAt = Util.getMillis()
@@ -439,6 +444,9 @@ class GeodeMenu(
         /** The system may round where the mouse is. */
         private const val STILL = 2.0
         private const val EDGE = 4
+
+        /** The item list needs so much beside a card. With less it goes. */
+        private const val LIST = 90
         private const val DOUBT = 6
 
         /** The server has this many milliseconds to take a click back; then you see what the game knows. */

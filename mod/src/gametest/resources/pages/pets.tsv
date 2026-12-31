@@ -43,7 +43,7 @@ key	2	[Lvl 100] Armadillo ✦	grid list	0	Pets.kt:43
 text	Pets	the title	grid list	0	Pets.kt:62
 text	100	the level of a pet at the top	grid list	0	Pets.kt:71
 text	94	the level of a pet	grid list	0	Pets.kt:83
-text	[Lvl 94] Ammonite	the pet that you have out	grid list	0	Pets.kt:63
+text	[Lvl 94] Ammonite	the pet that you have out	grid	0	Pets.kt:63
 text	Ammonite	the name of a pet	list	0	Pets.kt:72
 hover	20	Ammonite	grid list	0	GeodeMenu.kt:383
 see	bar	how far the next level is	-	0	Pets.kt:73

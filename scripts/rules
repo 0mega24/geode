@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 84,
-    "shared-components": 16,
+    "space-steps": 70,
+    "shared-components": 12,
     "kit-word": 0,
     "one-name": 0,
     "two-sizes": 3,
@@ -22,7 +22,7 @@ LIMITS = {
     "card-or-text": 0,
     "theme-only": 41,
     "own-regex": 20,
-    "server-text": 48,
+    "server-text": 47,
     "item-by-name": 31,
     "silent-catch": 5,
     "blocking": 44,
@@ -36,9 +36,9 @@ LIMITS = {
     "folder-order": 14,
     "reflection": 0,
     "read-number": 10,
-    "bare-cut": 20,
+    "bare-cut": 18,
     "own-counter": 22,
-    "inside-comment": 377,
+    "inside-comment": 374,
     "unused-name": 0,
 }
 

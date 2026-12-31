@@ -8,15 +8,16 @@ import dev.omega24.geode.game.Icons
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
-import dev.omega24.geode.ui.components.MenuPage
-import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.LineText
+import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.head
+import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.sign
 import net.minecraft.world.item.ItemStack
-import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
@@ -76,18 +77,8 @@ object Notes {
 class Button(val title: String, val slot: String, val command: String)
 
 /** The menu of slot 9 with the line that matters on each button. How they stand is up to the look. */
-abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>) : Plan(screen) {
-    protected abstract fun StyledComponents.content(): Box
-
-    /** The slots that stand on the rail, because nothing else has a place for them. */
-    protected open val away = (0 until screen.size).filter { slot ->
-        val stack = screen.stack(slot)
-        !stack.isEmpty && slot !in found.values && !GeodeMenu.isFiller(stack) && stack.plainName != CLOSE
-    }
-    private val page by lazy {
-        val rail = PageRail(buttons = away.map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) })
-        MenuPage(rail, WIDTHS) { content() }
-    }
+abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>) : PagePlan(screen) {
+    override val away = buttons(found.values).filter { screen.stack(it).plainName != CLOSE }
     private val profile = note("Profile Management")?.let { "§7$it" }.orEmpty()
     private val level = lore("SkyBlock Leveling").firstNotNullOfOrNull { LEVEL.find(it) }?.groupValues?.get(1)
 
@@ -95,34 +86,6 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     private val share = note("SkyBlock Leveling")?.let { WAY.find(it) }?.destructured?.let { (now, next) ->
         ((readNumber(now) ?: return@let null) / (readNumber(next) ?: return@let null)).toFloat()
     }
-
-    override val isWhole get() = true
-    override val card get() = page.card
-    override val edge get() = page.left
-    override val hole get() = page.hole
-    override val width get() = card.width()
-    override val height get() = card.height()
-
-    override fun place(move: (Int, Int, Int) -> Unit) {
-        arrange()
-        for ((slot, at) in page.slots) {
-            val (x, y) = at.left() - card.left() to at.top() - card.top()
-            tiles += Tile(x, y, x, y, at.width(), at.height())
-            move(slot, x, y)
-        }
-    }
-
-    private fun arrange() = page.arrange(screen.text, screen.width, screen.height, screen.guiScale)
-
-    override fun Canvas.draw() {
-        if (arrange()) screen.arrange()
-        at(-screen.left.toFloat(), -screen.top.toFloat()) { page.draw(this, screen) }
-    }
-
-    override fun scroll(by: Int) = page.wheel(-by.toDouble())
-
-    /** The server changed something while you were further down. */
-    fun follow(other: SkyMenu) = page.follow(other.page)
 
     protected fun lore(slot: String) = found[slot]?.let { screen.stack(it).lore }.orEmpty()
 
@@ -155,11 +118,8 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     private fun StyledComponents.line(entry: Button, isBelow: Boolean) = line(
         picture(entry),
-        entry.title,
-        note = note(entry)?.let { "§7$it" }.orEmpty(),
-        isBelow = isBelow,
-        slot = found[entry.slot],
-        click = send(entry),
+        LineText(entry.title, note = note(entry)?.let { "§7$it" }.orEmpty(), isBelow = isBelow),
+        press = Press(slot = found[entry.slot], click = send(entry)),
     )
 
     /** All buttons as lines in four groups. */
@@ -175,7 +135,6 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         private const val TITLE = "SkyBlock"
         private const val CLOSE = "Close"
         private const val SIGNS = 7
-        private val WIDTHS = 160..500
 
         /** With fewer than these the menu is not the one that we know. */
         private const val LEAST = 8

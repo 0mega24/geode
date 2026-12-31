@@ -150,7 +150,13 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             val figure = figure(size.wide, size.high, set.items.map(::tip)) { graphics, at ->
                 doll?.draw(graphics, at, screen.mouseX, screen.mouseY)
             }
-            return card(set, rows(ends(row("§7${set.number}"), signs(set)), centred(figure), centred(name(set))))
+            // The number and the dot stand in the corners beside the head.
+            val parts = listOf(
+                Placed(0, 0, size.wide, figure),
+                Placed(0, 0, size.wide, ends(row("§7${set.number}"), signs(set))),
+                Placed(0, size.high + Space.NEAR, size.wide, centred(name(set))),
+            )
+            return card(set, placed(size.wide, parts))
         }
 
         private fun StyledComponents.line(set: SeenSet): Box {
@@ -199,7 +205,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
 
         /** Models as large as the window has room for. Beside a tall list they stand in more rows, so each is wider. */
         private inner class ModelSize(models: Int, lines: Int) {
-            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - TOP - PAD
+            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - HEAD - PAD
             private val free = screen.width - AROUND - if (lines == 0) 0 else LINE + Space.APART
             private val most = (free / (LEAST + EDGES + GAP)).coerceAtLeast(1)
             private val beside = minOf(lines, room / PITCH) * PITCH / (LOW + WORDS + GAP)
@@ -220,19 +226,20 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             const val TOP = 20
             private const val OLD = 60_000L
 
-            /** What is beside the models: the buttons at the left, and the edges. */
+            /** What is beside the models: the buttons at the left, and the edges. And what is above them. */
             private const val AROUND = 46
+            private const val HEAD = 30
             private const val GAP = Space.NEAR
 
             /** A model, and the text and the edges of its card. */
             private const val LEAST = 38
             private const val WIDE = 56
             private const val LARGE = 68
-            private const val LOW = 28
-            private const val HIGH = 64
-            private const val TALL = 84
+            private const val LOW = 37
+            private const val HIGH = 75
+            private const val TALL = 95
             private const val EDGES = 2 * Space.APART
-            private const val WORDS = 28
+            private const val WORDS = 16
 
             /** The name of equipment, and its line. */
             private const val NAME = 58

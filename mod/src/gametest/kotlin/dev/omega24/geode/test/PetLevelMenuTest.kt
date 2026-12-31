@@ -1,6 +1,9 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.configDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.hud.Texts
@@ -9,6 +12,8 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.math.abs
 
 /** A pet past its highest level, in the grid, in the list, as the one that is out, and in its tooltip. */
@@ -27,7 +32,6 @@ class PetLevelMenuTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
                 context.command("menu petLevel $way")
-                context.command("tooltips petLevel $way")
                 context.command("menu pets list")
                 fake.menu("(1/1) Pets", pets())
                 val list = texts("list $shown")
@@ -44,7 +48,8 @@ class PetLevelMenuTest : FabricClientGameTest {
             }
             button(fake)
             settings()
-            listOf("menu petLevel", "menu pets", "tooltips petLevel").forEach { context.command("$it reset") }
+            apart(fake)
+            listOf("menu petLevel", "menu pets").forEach { context.command("$it reset") }
         }
     }
 
@@ -81,8 +86,34 @@ class PetLevelMenuTest : FabricClientGameTest {
             context.input.typeChars("pet level past the maximum")
             val all = texts("settings $width")
             check(NAMES.last() in all) { "$width: the settings have $all" }
+            check(OWN !in all) { "$width: there are two settings for one thing: $all" }
             context.setScreen { null }
         }
+    }
+
+    /** Who had another way in tooltips keeps it, with a row for it. After a reset it follows the menus again. */
+    private fun apart(fake: FakeSkyBlock) {
+        context.window(480 * SCALE, 792, SCALE)
+        listOf("menu pets grid", "menu petLevel ${PetInfo.TRUE}", "tooltips off").forEach(context::command)
+        val file = configDir.resolve("settings.json")
+        val old = JsonParser.parseString(file.readText()).asJsonObject
+        old.addProperty("tooltips.petLevel", PetInfo.REST)
+        old.addProperty("menu.petLevel", PetInfo.BOTH)
+        file.writeText(old.toString())
+        waitFor(context, { "the file is not read" }) {
+            Modules.all().flatMap { it.settings }.any { it.key == "menu.petLevel" && it.shown == PetInfo.BOTH }
+        }
+        context.command("tooltips on")
+        context.setScreen(::SettingsScreen)
+        context.input.typeChars("pet level in tooltips")
+        texts("settings apart").let { check(OWN in it) { "no row for the tooltips: $it" } }
+        context.setScreen { null }
+        fake.menu("(1/1) Pets", pets())
+        context.hover(BAL)
+        texts("apart").let { check("[Lvl 100 +47] Bal" in it && "100 (147)" in it) { "not both ways: $it" } }
+        context.command("tooltips petLevel reset")
+        texts("joined").let { check("[Lvl 100 +47] Bal" !in it) { "the tooltip does not follow: $it" } }
+        fake.closeMenu()
     }
 
     private fun texts(picture: String): List<String> {
@@ -110,6 +141,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     private companion object {
         const val BAL = 10
         const val SCALE = 3
+        const val OWN = "Pet level in tooltips"
         val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
     }
 }

@@ -199,8 +199,9 @@ class SettingsScreen(private val parent: Screen? = null) :
     }
 
     /** Null while its module is off and the order has no name for it. */
-    private fun title(place: SettingPlace) =
-        place.name.ifEmpty { setting(place.key)?.takeIf { it.key == place.key }?.let(SettingPlaces::title) }
+    private fun title(place: SettingPlace) = setting(place.key)?.let { found ->
+        place.name.ifEmpty { found.takeIf { it.key == place.key }?.let(SettingPlaces::title) }
+    }
 
     /** What the group changes on the HUD as it looks at this moment, so you see at once what a setting does. */
     private fun StyledComponents.picture(group: SettingGroup): Box? {
@@ -225,7 +226,9 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** The rows of [places], and a card with a switch for each module that is off and has made none. */
     private fun StyledComponents.places(group: SettingGroup, places: List<SettingPlace>): List<Box> {
-        val (away, here) = places.filter { it.key != group.module }.partition { setting(it.key)?.key != it.key }
+        val (here, away) = places
+            .filter { it.key != group.module && setting(it.key) != null }
+            .partition { setting(it.key)?.key == it.key }
         val sleeping = away.groupBy { it.key.substringBefore('.') }.filterKeys { it != group.module }
         return list(here.mapNotNull { setting(it.key) }) + sleeping.mapNotNull { (id, all) -> sleeping(id, all) }
     }
@@ -313,10 +316,14 @@ class SettingsScreen(private val parent: Screen? = null) :
         }
     }
 
-    /** The one with this [key], or the switch of its module while that is off and has made none. */
+    /**
+     * The one with this [key], or the switch of its module while that does not run and has made none. Null for one that
+     * a running module has not made: few players have it.
+     */
     private fun setting(key: String): Setting<*>? {
         val info = infos.firstOrNull { it.module.id == key.substringBefore('.') } ?: return null
-        return info.settings.firstOrNull { it.key == key } ?: info.switch
+        val made = info.settings.firstOrNull { it.key == key }
+        return made ?: info.switch.takeIf { it.key == key || !info.isOn || info.error != null }
     }
 
     private fun keys() = infos.flatMap { it.settings }.filter { it.kind is Kind.Key }

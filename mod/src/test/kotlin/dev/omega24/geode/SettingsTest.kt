@@ -8,6 +8,7 @@ import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.SplitSetting
+import dev.omega24.geode.game.PetInfo
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestFactory
 import java.nio.file.Files
@@ -97,6 +98,24 @@ class SettingsTest {
         assertEquals(new, settings.all())
         assertTrue(settings.replace(json(before)))
         assertEquals(new, settings.all())
+        new.entrySet().sortedBy { it.key }.joinToString(",", "{", "}") { (key, value) -> "\"$key\":$value" }
+    }
+
+    /** Also as `on` and `off`, which it was before; without a value it is the first way. */
+    @TestFactory
+    fun `the pet level of tooltips is the one of menus, unless you had them apart`() = table(
+        """{"tooltips.petLevel":"100","menu.petLevel":"100"}""" gives """{"menu.petLevel":"100"}""",
+        """{"tooltips.petLevel":false,"menu.petLevel":"100"}""" gives """{"menu.petLevel":"100"}""",
+        """{"tooltips.petLevel":"134"}""" gives "{}",
+        """{"tooltips.petLevel":"nonsense"}""" gives "{}",
+        """{"menu.petLevel":"100"}""" gives """{"menu.petLevel":"100"}""",
+        """{"menu.petLevel":"100","tooltips.petLevel":"134"}""" gives
+            """{"menu.petLevel":"100","tooltips.petLevel":"134"}""",
+        """{"tooltips.petLevel":"100"}""" gives """{"tooltips.petLevel":"100"}""",
+    ) { before ->
+        file.writeText(before)
+        val new = Settings(file, moved = listOf(PetInfo.JOINED)).all()
+        assertEquals(new, json(file.readText()))
         new.entrySet().sortedBy { it.key }.joinToString(",", "{", "}") { (key, value) -> "\"$key\":$value" }
     }
 

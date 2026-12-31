@@ -3,7 +3,9 @@ package dev.omega24.geode.game
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.JoinedSetting
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.PetLevels
 import net.minecraft.nbt.CompoundTag
@@ -49,6 +51,21 @@ class PetInfo(private val data: CompoundTag) {
             names =
                 mapOf(TRUE to "True level", REST to "100 + extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )
+
+        private const val EVERYWHERE = "menu.petLevel"
+        private const val TOOLTIPS = "tooltips.petLevel"
+
+        /** The tooltips had a setting of their own. */
+        val JOINED = JoinedSetting(EVERYWHERE, TOOLTIPS, LEVEL, TRUE)
+
+        /** Whether the player wants another way in tooltips than in menus. */
+        fun hasOwn(settings: Settings) = settings.chosen(TOOLTIPS, LEVEL) != null
+
+        /** The way in menus and tooltips, also while the menus are off. */
+        fun way(settings: Settings) = settings.chosen(EVERYWHERE, LEVEL) ?: TRUE
+
+        /** The way in tooltips. */
+        fun tooltipWay(settings: Settings) = settings.chosen(TOOLTIPS, LEVEL) ?: way(settings)
 
         /** The level that the game has [written], with the [real] one beside it or in its place as [how] says. */
         fun level(written: String, real: Int?, how: String): String {

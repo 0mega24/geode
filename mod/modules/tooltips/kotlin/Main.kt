@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
@@ -9,6 +10,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
@@ -51,6 +53,10 @@ class Main : Module() {
             group(title)
             all.forEach { follow(it) { last = null } }
         }
+        if (PetInfo.hasOwn(settings)) {
+            val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.way(settings) }
+            setting("petLevel", "Level of a pet in tooltips past its highest", "", kind)
+        }
         MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) }, { options.hasPlace })
         val museum = Museum()
         Menus.filled.listen { if (options.hasMuseum) museum.see(it.slots) }
@@ -64,6 +70,9 @@ class Main : Module() {
             last = null
         }
         Menus.tooltip.listen { tip ->
+            val way = PetInfo.tooltipWay(settings)
+            if (way != options.petLevel) last = null
+            options.petLevel = way
             val isButton = tip.stack.hidden
                 ?.getStringOr("id", "")
                 .isNullOrEmpty()

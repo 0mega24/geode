@@ -73,9 +73,11 @@ object ListLook {
                             row(width, height, isLit)
                         }
 
-                        else -> {
-                            if (hasWords(width, height)) row(width, height, isLit) else key(width, height, isLit)
+                        ItemListElement.BUTTON -> {
+                            button(width, height, isLit)
                         }
+
+                        ItemListElement.SLOT, ItemListElement.LIGHT -> {}
                     }
                 }
             }
@@ -84,7 +86,8 @@ object ListLook {
     }
 
     /** An arrow says what it is. A button with words needs its edge, or it reads as a text. */
-    private fun hasWords(width: Int, height: Int) = width > 2 * height
+    private fun Canvas.button(width: Int, height: Int, isLit: Boolean) =
+        if (width > 2 * height) row(width, height, isLit) else key(width, height, isLit)
 
     /** An edge where the group ends, and no pixel in a corner where two edges meet, as on a card. */
     fun group(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, joins: Int) = canvas(graphics).run {

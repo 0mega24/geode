@@ -19,6 +19,7 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.hide
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
@@ -60,6 +61,7 @@ class Main : Module() {
     }
 }
 
+/** In a narrow window the date gives way to the place, and a long place is cut. */
 private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override val kind get() = PartKind.VALUE
     override val width get() = 0
@@ -112,27 +114,37 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         if (purse.isNotEmpty()) {
             Icon.COIN.draw(this, x, TOP, Theme.coins)
             text(purse, x + ICON, TOP, Theme.coins)
-            x += ICON + font.width(purse) + APART
+            x += ICON + room(purse, MOST_COINS) + APART
         }
         x += currency(x)
-        text(area, x, TOP)
-        gapStart = x + font.width(area) + APART
-        gapEnd = right - SIDE
-        if (time.isEmpty()) return
+        val end = time(right)
+        val place = font.short(area, end - x)
+        text(place, x, TOP)
+        gapStart = x + font.width(place) + APART
+        val hasDate = date.isNotEmpty() && gapStart + font.width(date) <= end - 4
+        if (hasDate) textRight(date, end, TOP)
+        gapEnd = if (hasDate) end - font.width(date) - APART else end
+    }
+
+    /** As much as the largest usual number needs, so what stands behind it stays where it is while it grows. */
+    private fun Canvas.room(value: String, most: String) = maxOf(font.width(value), font.width(look.numbers(most)))
+
+    /** Sun or moon and the clock at the right end; returns where the rest has to end. */
+    private fun Canvas.time(right: Int): Int {
+        if (time.isEmpty()) return right - SIDE
         val night = if (time.endsWith("pm")) hour() in 7..11 else hour() < 6 || hour() == 12
         val sign = if (night) Icon.MOON else Icon.SUN
         sign.draw(this, right - SIDE - 8, TOP, if (night) Theme.aqua else Theme.title)
         val timeX = right - SIDE - 12 - font.width(clock)
         text(clock, timeX, TOP, Theme.quiet)
-        textRight(date, timeX - 4, TOP)
-        gapEnd = timeX - 4 - font.width(date) - APART
+        return timeX - 4
     }
 
     /** Bits for three quarters of the time and gems for the rest, one rolls the other away. Returns the width. */
     private fun Canvas.currency(x: Int): Int {
         if (bits.isEmpty() && gems.isEmpty()) return 0
         // Both get the room of the wider one, so the area behind them stays where it is.
-        val room = ICON + maxOf(font.width(bits), font.width(gems))
+        val room = ICON + maxOf(room(bits, MOST_BITS), font.width(gems))
         val now = Dates.now() % CYCLE
         val roll = when {
             gems.isEmpty() -> 0f
@@ -171,6 +183,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     private fun hour() = time.substringBefore(':').toIntOrNull() ?: 0
 
     private companion object {
+        const val MOST_COINS = "999,999,999"
+        const val MOST_BITS = "999,999"
         const val SIDE = 7
         const val TOP = 6
         const val APART = 10

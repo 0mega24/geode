@@ -935,7 +935,7 @@ object Hud {
     /** Works out where a column stands. */
     private fun work(canvas: Canvas, zone: Zone, entries: List<PlacedPart>, column: Column) {
         if (zone == Zone.MIDDLE) right = rightEdge(canvas)
-        val menu = menu.takeIf { zone in NOTICES }
+        val menu = menu.takeIf { zone in AROUND_MENU }
         val around = Around(
             canvas.guiScale,
             span(zone, canvas),
@@ -1056,8 +1056,8 @@ object Hud {
 
     private const val TEXT_HEIGHT = 9
 
-    /** What comes at any time, and so must not lie on an open menu. */
-    private val NOTICES = setOf(Zone.RIGHT, Zone.NOTES, Zone.ALERT)
+    /** What comes at any time or stands where a tall menu reaches, and so must not lie on an open menu. */
+    private val AROUND_MENU = setOf(Zone.RIGHT, Zone.NOTES, Zone.ALERT, Zone.MIDDLE)
 
     /** What matters more comes first, and the others go around it. */
     private val DRAW_ORDER = listOf(

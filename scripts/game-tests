@@ -42,14 +42,16 @@ RED = {
         ("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), "its item data is not there"
     ),
 }
-# These take the longest and want a game as new, so each has one of its own. The same names always give the same games.
-ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest")
+# The first three take the longest, and all want a game as new: each has one of its own. The same names always give the same games.
+ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest", "StorageTest")
 SHARED_GAMES = 5
 # Seconds, to share out the others. One that is not here takes a few.
 LONG = {"EditorTest": 18, "TooltipsTest": 12, "StyleTest": 12, "RecipesTest": 13, "HudTest": 10, "ModulesTest": 10}
 SHORT = 4
-MOST_GAMES = 6
-CORES = 4
+MOST_GAMES = 8
+# What one game takes on average. It sees some more, or it would start a thread for each of the machine.
+CORES = 3
+JAVA = ("-Xmx2G", "-XX:-UseZGC", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=6")
 # So long may one test take, or the start of a game.
 LIMIT_S = 300
 BEGINS = "game test: "
@@ -131,7 +133,7 @@ def display(card, libs):
         {
             "VK_ICD_FILENAMES": str(next(mesa.glob("share/vulkan/icd.d/lvp*.json"))),
             "LIBGL_ALWAYS_SOFTWARE": "1",
-            "LP_NUM_THREADS": str(CORES),
+            "LP_NUM_THREADS": "4",
             "ALSOFT_DRIVERS": "null",
             "SDL_VIDEO_DRIVER": "x11",
             "LD_LIBRARY_PATH": f"{libs}:{mesa}/lib",
@@ -153,7 +155,10 @@ class TestGame(shared.Game):
         shutil.copytree(base / "build/modules", self.folder / "modules")
         java, *words = (base / "game-command").read_text().splitlines()
         words = [f"-Dgeode.modules={self.folder / 'modules'}" if "-Dgeode.modules=" in it else it for it in words]
-        call = ["nice", "-n", "19", *before, java, *more, f"-Dgeode.only={','.join(tests)}", *words]
+        # The last of two options counts, so these stand behind those of the build.
+        main = words.index("-cp")
+        words[main:main] = [*JAVA, *more, f"-Dgeode.only={','.join(tests)}"]
+        call = ["nice", "-n", "19", *before, java, *words]
         with self.log.open("w") as log:
             self.process = subprocess.Popen(
                 call,

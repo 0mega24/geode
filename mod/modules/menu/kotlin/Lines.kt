@@ -5,7 +5,6 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.row
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.PageButton
@@ -77,7 +76,7 @@ class Entry(
  */
 class Lines private constructor(
     screen: GeodeMenu,
-    private val kind: String,
+    kind: String,
     private val rows: List<Line>,
     override val away: List<Int>,
 ) : PagePlan(screen) {

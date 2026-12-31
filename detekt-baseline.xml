@@ -10,7 +10,6 @@
     <ID>CognitiveComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
     <ID>CognitiveComplexMethod:Columns.kt$Column$private fun lay(around: Around, isLast: Boolean, isStrict: Boolean = false): List&lt;ScreenRectangle?&gt;</ID>
     <ID>CognitiveComplexMethod:Fits.kt$Fits$fun start()</ID>
-    <ID>CognitiveComplexMethod:GeodeMenu.kt$GeodeMenu$fun changed(isSure: Boolean = false)</ID>
     <ID>CognitiveComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CognitiveComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CognitiveComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
@@ -170,7 +169,6 @@
     <ID>LoopWithTooManyJumpStatements:TabList.kt$TabList.Companion$for</ID>
     <ID>LoopWithTooManyJumpStatements:TooltipItems.kt$TooltipItems$for</ID>
     <ID>MayBeConst:Loadouts.kt$Loadouts.Companion$private val HINT = "click: wear, right click: edit"</ID>
-    <ID>MayBeConst:MeasureTest.kt$MeasureTest.Companion$val menus = "(1/2) Pets,(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
     <ID>NestedBlockDepth:LiveTest.kt$LiveTest$private fun change(jar: ByteArray, with: (String, ByteArray) -&gt; ByteArray?): ByteArray</ID>

@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -90,7 +91,7 @@ class MoneyTest : FabricClientGameTest {
         )
         Fits.screen(context, "money-$size-shop")
         for (text in listOf(COINS, "123,456 Bits")) Fits.find(context, text)
-        check(Fits.find(context, "Purse").second == Fits.find(context, COINS).second) { "$size: no purse in the shop" }
+        check(tops(context, "Purse").any { it in tops(context, COINS) }) { "$size: no purse in the shop" }
         fake.closeMenu()
 
         fake.menu("Auction View", mapOf(13 to offer("§dDivan's Drill", "§6$COINS Coins", "§b123,456 Bits")))
@@ -110,6 +111,15 @@ class MoneyTest : FabricClientGameTest {
         check(!isOnMenu) { "$size: the bars lie on the inventory" }
         context.setScreen { null }
         context.settle()
+    }
+
+    /** How high each text with these [words] begins; the coins stand on the strip as well. */
+    private fun tops(context: ClientGameTestContext, words: String): Set<Int> {
+        val out = HashSet<Int>()
+        Texts.seen = { text, state -> if (Fits.words(text) == words) state.bounds()?.let { out += it.top() } }
+        context.settle()
+        Texts.seen = null
+        return out
     }
 
     private companion object {

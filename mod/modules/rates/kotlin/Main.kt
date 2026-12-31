@@ -49,6 +49,8 @@ class Main : Module() {
                 override val coins by coins
                 override val kills by kills
                 override val procs by procs
+                override val hasPowderCard get() = Hud.drawn.keys.any { it.name == "powder" } &&
+                    settings.of("powder").any { it.name == "powder" && it.value == true }
                 override val unit by unit
                 override val levels by levels
                 override val isShown by shown
@@ -222,6 +224,7 @@ private interface Options {
     val coins: String
     val kills: Int
     val procs: Int
+    val hasPowderCard: Boolean
     val unit: String
     val levels: Boolean
     val isShown: Boolean
@@ -260,8 +263,7 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         if (options.coins == "purse" || options.coins == "both") {
             add("§7Purse", Session.coins, Session.coins.total("Coins"), "§6")
         }
-        val hasPowderCard = Hud.drawn.keys.any { it.name == "powder" }
-        for (name in Session.points.names().filterNot { hasPowderCard && it.endsWith(" powder") }) {
+        for (name in Session.points.names().filterNot { options.hasPowderCard && it.endsWith(" powder") }) {
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
         val kills = Session.kills

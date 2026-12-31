@@ -27,6 +27,21 @@ class PartyListTest {
         ) { lines -> lines.forEach(party::read).let { party.names.toList() } }
     }
 
+    /** Only the leader can warp and transfer. As long as nobody knows who leads, you might. */
+    @TestFactory
+    fun `the chat tells whether you lead`() = Members("Me_1").let { party ->
+        table(
+            listOf("Party > [MVP+] Third: hello") gives true,
+            listOf("You have joined [MVP+] Stranger's party!") gives false,
+            listOf("The party was transferred to Me_1 by [MVP+] Stranger") gives true,
+            listOf("The party was transferred to [VIP] Other because Me_1 left") gives false,
+            listOf("Party Leader: [MVP+] Me_1 ●", "Party Members: [VIP] One ●") gives true,
+            listOf("Party Leader: [MVP+] Leader ●") gives false,
+            listOf("[123] [MVP] Liar: Party Leader: Me_1 ●") gives false,
+            listOf("You are not in a party.") gives true,
+        ) { lines -> lines.forEach(party::read).let { party.canLead } }
+    }
+
     /** Hypixel sends the time once in 20 ticks. */
     @TestFactory
     fun `how fast the server runs`() = table(

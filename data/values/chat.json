@@ -73,6 +73,19 @@
       "                      BETTER TOGETHER ENDED!"
     ]
   },
+  "nucleus_head": {
+    "match": "^ +CRYSTAL NUCLEUS LOOT BUNDLE",
+    "yes": [
+      "  CRYSTAL NUCLEUS LOOT BUNDLE"
+    ]
+  },
+  "bal": {
+    "match": "^(?:\\[.+] )?(\\w+) has obtained \\[Lvl 1] Bal!$",
+    "yes": [
+      "[MVP+] Somebody has obtained [Lvl 1] Bal!",
+      "Somebody has obtained [Lvl 1] Bal!"
+    ]
+  },
   "gift_head": {
     "match": "^ {5,}TREE GIFT$",
     "yes": [

@@ -100,7 +100,7 @@ class Lines private constructor(
 
     /** What waits for you stands at the top, so the next one comes to where you claimed the last. */
     override val aim = rows.firstOrNull { it.entry.state == MenuItemState.CLAIM }?.slot
-    override val tip get() = if (hasDetails && pointed() >= 0) ItemStack.EMPTY else null
+    override val tip get() = if (hasDetails && pointed() >= 0) ItemStack.EMPTY else super.tip
     override val extra = listOf(
         PageButton(ItemStack(Items.WRITABLE_BOOK), SAYS, hasDetails, click = {
             screen.style.turnDetails(kind)

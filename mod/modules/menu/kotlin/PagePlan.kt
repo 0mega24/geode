@@ -9,6 +9,7 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
+import net.minecraft.world.item.ItemStack
 import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** A menu of the server as a page of the shared parts, which fits in every window: it can scroll. */
@@ -25,11 +26,14 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     protected open val side: (StyledComponents.() -> Box)? get() = null
 
     private val page by lazy {
-        val theirs = away.map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
+        val theirs = away.filter(::isButton).map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
         MenuPage(PageRail(buttons = theirs + extra), WIDTHS, side) { content() }
     }
 
     override val isWhole get() = true
+
+    /** A piece that tells about itself does so instead of the slot around it. */
+    override val tip: ItemStack? get() = page.pointed?.let { if (it.press.slot == null) ItemStack.EMPTY else null }
     override val card get() = page.card
     override val edge get() = page.left
     override val hole get() = page.hole
@@ -68,10 +72,10 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     }
 
     /** The buttons of the chest that are not in [used]. */
-    protected fun buttons(used: Collection<Int>) = (0 until screen.size).filter { slot ->
-        val stack = screen.stack(slot)
-        slot !in used && !stack.isEmpty && !Outfits.isPane(stack) && !GeodeMenu.isFiller(stack)
-    }
+    protected fun buttons(used: Collection<Int>) = (0 until screen.size).filter { it !in used && isButton(it) }
+
+    private fun isButton(slot: Int) =
+        screen.stack(slot).let { !it.isEmpty && !Outfits.isPane(it) && !GeodeMenu.isFiller(it) }
 
     private companion object {
         const val WIDE = 9

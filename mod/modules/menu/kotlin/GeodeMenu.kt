@@ -243,7 +243,6 @@ class GeodeMenu(
                 if (style.hasShops()) Shop.of(this) else null,
                 if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
-                if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
                 if (style.hasStash()) Stash.of(this) else null,
@@ -264,6 +263,7 @@ class GeodeMenu(
     private fun page() = listOfNotNull(
         if (style.hasLists()) Lines.of(this) else null,
         if (isEditing) null else Pets.of(this),
+        if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
         if (style.hasMinions()) Minion.of(this) else null,
     ).firstOrNull()
 

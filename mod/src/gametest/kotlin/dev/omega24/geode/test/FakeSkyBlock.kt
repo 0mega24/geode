@@ -303,6 +303,7 @@ fun FabricClientGameTest.isWanted(context: ClientGameTestContext): Boolean {
     // A shared game does it between two tests, and may have the settings of the user.
     if (isWanted && System.getProperty("geode.shared") == null) context.on { anew() }
     if (isWanted) println("game test: ${javaClass.simpleName}")
+    TestClock.readsNumbers = false
     return isWanted
 }
 

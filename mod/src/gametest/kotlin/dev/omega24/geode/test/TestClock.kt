@@ -88,13 +88,19 @@ class TestClock : FabricClientGameTest {
         var paints = true
         private var pictures = 0
 
+        /** For a test that looks at what is drawn only by its numbers and in screenshots. The next test sets it back. */
+        @Volatile
+        var readsNumbers = false
+
         /**
          * Whether to paint the next one. A few always are, for what goes on only then, as the chunks. When the processor
-         * draws, only a world that is not whole yet is painted: all else is known before that, and a screenshot paints its own.
+         * draws, none are that nobody looks at: a screenshot paints its own.
          */
         @JvmStatic
         fun isPainted(game: Minecraft): Boolean {
-            if (isSlow) return game.level == null || !game.levelRenderer.hasRenderedAllSections()
+            if (isSlow && game.level != null && game.levelRenderer.hasRenderedAllSections()) {
+                return !readsNumbers && game.gui.screen() == null
+            }
             return paints || ++pictures % UNPAINTED == 0
         }
 

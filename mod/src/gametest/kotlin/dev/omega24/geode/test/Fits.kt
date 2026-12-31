@@ -8,8 +8,10 @@ import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.InteractionResult
@@ -219,6 +221,20 @@ object Fits {
         Texts.seen = old
         return out.joinToString(" ")
     }
+
+    /** All texts of one frame of the open screen, also what the game draws by itself, such as a hover text. */
+    fun frame(context: ClientGameTestContext): String {
+        var out = ""
+        context.on { game ->
+            ScreenEvents.afterExtract(checkNotNull(game.gui.screen())).register { _, graphics, _, _, _ ->
+                out = buildString { graphics.guiRenderState.forEachText { appendLine(words(TEXT.get(it))) } }
+            }
+        }
+        context.settle()
+        return out
+    }
+
+    private val TEXT = GuiTextRenderState::class.java.getDeclaredField("text").apply { isAccessible = true }
 
     /** Cards are read once a second. */
     fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true) =

@@ -172,6 +172,14 @@ object Theme {
         }
     }
 
+    /** Each letter a little nearer to pink, from the accent color on. */
+    fun fade(text: String): Component = Component.empty().apply {
+        text.forEachIndexed { i, letter ->
+            val color = ARGB.srgbLerp(i / (text.length - 1).coerceAtLeast(1).toFloat(), accent, pink)
+            append(Component.literal("$letter").withColor(color and 0xFFFFFF))
+        }
+    }
+
     private const val RAINBOW_MILLIS = 9000L
     private const val RAINBOW_LETTERS = 40f
 

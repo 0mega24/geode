@@ -27,6 +27,18 @@ class CardRow(
     /** Where a row without a value stands: 0 is left, 1 is right. */
     var align = 0f
 
+    /** What stands there in place of [left], for a name with more colors than a text of Hypixel can have. */
+    var name: Component? = null
+
+    /** What a click on it runs, such as `/hotm`; empty for nothing. */
+    var command = ""
+
+    /** What it says when you point at it. */
+    var hint = emptyList<String>()
+
+    /** The line as Hypixel wrote it when nobody here knows it. */
+    var unknown = ""
+
     /** For how many lines it stands, such as 5 for `5 more`. */
     var stands = 1
 
@@ -148,6 +160,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val row: CardRow,
         val left: FormattedCharSequence,
         val right: FormattedCharSequence,
+        val pictureX: Int,
         val leftX: Int,
         val rightX: Int,
     ) {
@@ -161,7 +174,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
     private val end = width - if (rows.any { it.mark != null }) ICON else 0
 
     private val lines = alike(rows.map(::step), rows).zip(rows) { step, row ->
-        val left = Theme.paint(row.left)
+        val left = name(row)
         val room = end - icon(row)
         // The value matters most, but a name keeps at least its half. Only a number is never cut.
         val values = values(row)
@@ -169,19 +182,22 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val right = font.short(Theme.paint(values.getOrElse(step) { values.last() }), room - least)
         val rightWidth = font.width(right)
         val name = font.short(left, if (rightWidth == 0) room else room - rightWidth - APART)
-        val start = icon(row) + ((room - font.width(name)) * row.align).toInt()
+        val pictureX = ((room - font.width(name)) * row.align).toInt()
+        val start = icon(row) + pictureX
         when (look?.values.takeIf { rightWidth > 0 && row.left.isNotEmpty() }) {
-            Style.BEFORE -> MeasuredLine(row, name, right, start + rightWidth + SPACE, start)
-            Style.BESIDE -> MeasuredLine(row, name, right, start, start + font.width(name) + SPACE)
-            else -> MeasuredLine(row, name, right, start, end - rightWidth)
+            Style.BEFORE -> MeasuredLine(row, name, right, pictureX, start + rightWidth + SPACE, start)
+            Style.BESIDE -> MeasuredLine(row, name, right, pictureX, start, start + font.width(name) + SPACE)
+            else -> MeasuredLine(row, name, right, pictureX, start, end - rightWidth)
         }
     }
+
+    private fun name(row: CardRow) = row.name ?: Theme.paint(row.left)
 
     private fun values(row: CardRow) = briefer(look?.numbers(row.right) ?: row.right)
 
     /** Which of the [values] is the first with room behind the name. */
     private fun step(row: CardRow): Int {
-        val room = end - icon(row) - font.width(Theme.paint(row.left)) - APART
+        val room = end - icon(row) - font.width(name(row)) - APART
         val values = values(row)
         return values.indexOfFirst { font.width(Theme.paint(it)) <= room }.takeIf { it >= 0 } ?: values.lastIndex
     }
@@ -202,11 +218,26 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         return CardRows(shown + CardRow("§8$hidden more"), width, look).also { short = room to it }
     }
 
+    /** The one at [y] from the top; null for a gap and beside the rows. */
+    fun rowAt(y: Int): CardRow? {
+        var end = 0
+        return rows
+            .takeIf { y >= 0 }
+            ?.firstOrNull { row ->
+                end += row.height
+                y < end
+            }?.takeIf { it !== CardRow.SPACE }
+    }
+
     fun draw(canvas: Canvas, x: Int, top: Int) {
         var y = top
         for (line in lines) {
             val row = line.row
-            row.icon?.let { canvas.at(x.toFloat(), y.toFloat(), 0.5f) { line.picture.draw(canvas.graphics, it, 0, 0) } }
+            row.icon?.let {
+                canvas.at((x + line.pictureX).toFloat(), y.toFloat(), 0.5f) {
+                    line.picture.draw(canvas.graphics, it, 0, 0)
+                }
+            }
             canvas.text(line.left, x + line.leftX, y)
             canvas.text(line.right, x + line.rightX, y)
             row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }
@@ -311,6 +342,10 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
     private var rows: CardRows? = null
     private var most = 0
     private var high = 0
+    private var drawn: CardRows? = null
+
+    /** [down] is how far down in the card, from 0 to 1. */
+    fun rowAt(down: Float) = drawn?.let { it.rowAt((down * (it.height + 2 * SIDE - 3)).toInt() - SIDE) }
 
     private fun read() {
         val lines = lines
@@ -330,6 +365,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
         val rows = (rows ?: CardRows(short, CardRows.CARD, look).also { rows = it }).within(room - 2 * SIDE + 3)
         if (card) tile(width, rows.height + 2 * SIDE - 3)
         rows.draw(this, SIDE, SIDE)
+        drawn = rows
     }
 
     private companion object {

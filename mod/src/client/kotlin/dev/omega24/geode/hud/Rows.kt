@@ -23,14 +23,6 @@ class Row(
         const val LINE = 11
         val SPACE = Row("", height = 6)
         private val STATE = Regex("""^(.+?) (?:§.)*\[((?:§.)*)([A-Z ]+)(?:§.)*]$""")
-
-        fun brief(value: String, numbers: Regex = NUMBER) = numbers.replace(value) { match ->
-            val number = match.value.replace(",", "").toDouble()
-            if (number < 10_000) "%.1fk".format(number / 1000) else short(number)
-        }
-
-        /** Also `1,234.5`, and one right behind a colour such as `§6`. */
-        val EVERY = Regex("""(?<!§)(?:(?<=§.)|(?<![\d,.]))\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,kMB])""")
         private val NUMBER = Regex("""^((?:§.)*)\d+\) """)
 
         /** A line as Hypixel writes it: `Key: value`, or `Name [STATE]`. */

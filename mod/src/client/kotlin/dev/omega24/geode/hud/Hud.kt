@@ -443,8 +443,9 @@ object Hud {
 
     private var lastFrame = 0L
 
-    internal fun start(settings: Settings) {
+    internal fun start(core: Scope, settings: Settings) {
         this.settings = settings
+        Style.watch(core, settings)
     }
 
     fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&

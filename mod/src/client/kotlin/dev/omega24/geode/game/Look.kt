@@ -86,8 +86,15 @@ object Look {
     /** Returns true for a sound that must not play now; whoever kept it can play it later. */
     var keepsSound: (SoundInstance) -> Boolean = NOTHING
 
-    /** An outline around the entity in this colour; 0 for none. */
-    var glow: (Entity) -> Int = NO_COLOR
+    /** More than one module draws outlines. */
+    private var glows = emptyList<(Entity) -> Int>()
+
+    /** An outline around the entity in the colour that [color] says; 0 for none. The first module that has one wins. */
+    fun Scope.glow(color: (Entity) -> Int) {
+        val safe = guard(color, NO_COLOR)
+        glows += safe
+        onStop { glows -= safe }
+    }
 
     /** Where the camera stands, when that is not where the player is. */
     var camera: (Vec3) -> Vec3 = STAY
@@ -115,7 +122,11 @@ object Look {
     fun guiScale(screen: Screen?, normal: Int) =
         (if (screen is AbstractContainerScreen<*> && Boards.place.inSkyBlock) menuScale() else null) ?: normal
 
-    fun glows(entity: Entity) = if (Boards.place.inSkyBlock) glow(entity) else 0
+    fun glows(entity: Entity): Int {
+        if (!Boards.place.inSkyBlock) return 0
+        for (glow in glows) glow(entity).let { if (it != 0) return it }
+        return 0
+    }
 
     internal fun dim(graphics: GuiGraphicsExtractor) {
         val dark = if (Boards.place.inSkyBlock) worldDim() else 0f

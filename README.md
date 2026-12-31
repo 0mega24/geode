@@ -20,8 +20,9 @@ Early work. What runs now:
 - **Paths**: `/geode go Bank` or `/geode go 10 70 -20` draws the way there at the height of your eyes: around walls, up ladders, over
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
 - **Mining**: `/geode commission` or a key shows the way to a gem in sight or the nearest place for one of your
-  commissions, each time another one, then to an emissary. Precision Mining gets a mark on the block, and a treasure
-  chest is one line in chat. What Fetchur wants and how much you own, and the block that Puzzler means.
+  commissions, each time another one, then to an emissary. While one is done, all emissaries of the map are waypoints.
+  Precision Mining gets a mark on the block, and a treasure chest is one line in chat. What Fetchur wants and how much
+  you own, and the block that Puzzler means.
 - **Sessions**: `/geode session` keeps what you got each time; `name`, `pause` and `new` it, and `compare 1 2` puts two
   side by side by the hour.
 - **Chance**: `/geode chance 1/500 300 mf 150` tells how likely a drop is by now, and the tries for 50%, 90% and 95%.

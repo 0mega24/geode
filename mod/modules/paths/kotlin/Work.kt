@@ -143,9 +143,17 @@ object Work {
             return answer
         }
         if (done.isEmpty()) return "§7No known place for §f${open.joinToString { it.name }}"
-        val emissary = spots.filter { it.name.startsWith("Emissary") }.minByOrNull { far[spots.indexOf(it)] }
-            ?: return "§7No emissary on this map"
-        return mark(emissary, null)
+        return toNearest(emissaries(done, spots), far) ?: "§7No emissary on this map"
+    }
+
+    /** Where you can claim what is done: nowhere while nothing is. */
+    fun emissaries(work: List<TabList.Commission>, spots: List<Spot>) =
+        if (work.none { it.percent >= 100 }) emptyList() else spots.filter { "mines_emissary" in it.tags }
+
+    /** Marks the emissary with the shortest way on foot; null without one. */
+    fun toNearest(emissaries: List<Spot>, far: FloatArray): String? {
+        val spots = Routes.spots()
+        return emissaries.minByOrNull { far[spots.indexOf(it)] }?.let { mark(it, null) }
     }
 
     private fun markVein(at: BlockPos, work: TabList.Commission): String {

@@ -108,7 +108,36 @@ class PathTest : FabricClientGameTest {
         fly("181.5 198 130.5")
         val answer = context.command("commission")
         check("§fRoyal Mines §7for §fRoyal Mines Titanium" in answer) { answer }
+        claim()
+    }
+
+    /** Your own goal stays; without one the way leads to an emissary, until you claimed. */
+    private fun claim() {
+        fun raffle(state: String) = isAt(
+            "§bDwarven Mines",
+            " §7⏣ §bDwarven Village",
+            "",
+            "§9§lCommissions:",
+            " §fLucky Raffle: $state",
+        )
+
+        fun isGoal(name: String?) = waitFor(context, { "goal ${Waypoints.goal?.name}, not $name" }) {
+            Waypoints.goal?.name == name
+        }
+        context.command("paths leads on")
+        raffle("§aDONE")
+        context.waitTicks(20)
+        isGoal("Royal Mines")
         context.command("go stop")
+        isGoal("Emissary Wilson")
+        raffle("§c0%")
+        isGoal(null)
+        raffle("§aDONE")
+        isGoal("Emissary Wilson")
+        context.command("go stop")
+        context.waitTicks(20)
+        isGoal(null)
+        context.command("paths leads reset")
     }
 
     /** A vein that you see comes before the places on the map, and never the same one twice in a row. */

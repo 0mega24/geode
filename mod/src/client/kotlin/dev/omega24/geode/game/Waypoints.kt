@@ -16,7 +16,13 @@ import org.joml.Matrix4f
 import org.joml.Vector4f
 
 /** A place to go to. It shows through walls, because it is about the way and not about what is there. */
-class Waypoint(val name: String, val at: BlockPos, val color: Int, val untilThere: Boolean = false) {
+class Waypoint(
+    val name: String,
+    val at: BlockPos,
+    val color: Int,
+    val untilThere: Boolean = false,
+    val isOneOfMany: Boolean = false,
+) {
     val middle: Vec3 = Vec3.atCenterOf(at)
 }
 
@@ -46,8 +52,9 @@ object Waypoints {
         return Waypoint(name, at, color, untilThere).also { marked = it }
     }
 
-    fun clear() {
-        marked = null
+    /** Takes the goal away, or only [which] when that is still the goal. */
+    fun clear(which: Waypoint? = marked) {
+        if (marked === which) marked = null
     }
 
     internal fun start(scope: Scope) = with(scope) {
@@ -117,7 +124,8 @@ object Waypoints {
         val metres = away.length()
         val way = walk?.takeIf { waypoint === marked && it > metres * DETOUR }?.let { " · $it m to walk" }.orEmpty()
         val distance = "${metres.toInt()} m$way"
-        signs += Sign(waypoint.name, distance, waypoint.color or 0xFF000000.toInt(), metres, x, y).apply {
+        val color = waypoint.color or 0xFF000000.toInt()
+        signs += Sign(waypoint.name, distance, color, metres, x, y, waypoint.isOneOfMany).apply {
             nameWidth = font.width(name) * TEXT
             distanceWidth = font.width(distance) * TEXT
         }
@@ -157,7 +165,15 @@ object Waypoints {
 }
 
 /** A waypoint on the screen, in pixels. Its text stands above its square. */
-class Sign(val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int) {
+class Sign(
+    val name: String,
+    val distance: String,
+    val color: Int,
+    val metres: Double,
+    val x: Int,
+    val y: Int,
+    val isOneOfMany: Boolean = false,
+) {
     enum class Shows { ALL, DISTANCE, NOTHING }
 
     class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -171,6 +187,7 @@ class Sign(val name: String, val distance: String, val color: Int, val metres: D
     var distanceWidth = 0
     var shows = Shows.ALL
         private set
+    private var isCrowded = false
 
     /** 38 at 11 m, 21 at 20 m; from 28 m on it stays as it is. */
     val size = (NEAR / metres).toInt().coerceIn(SMALLEST, LARGEST)
@@ -188,14 +205,25 @@ class Sign(val name: String, val distance: String, val color: Int, val metres: D
 
         /**
          * Sorts by distance. Where two texts would touch, the nearer keeps its own and the other only tells how far
-         * it is, or nothing. There is no text under a part of the HUD.
+         * it is, or nothing. There is no text under a part of the HUD. When one of many has no room for its name, only
+         * the nearest of them keeps its text.
          */
         fun arrange(signs: MutableList<Sign>, hud: List<Box>) {
             signs.sortBy { it.metres }
+            write(signs, hud)
+            val many = signs.filter { it.isOneOfMany }
+            if (many.none { it.isCrowded }) return
+            val silent = many.drop(1)
+            write(signs - silent.toSet(), hud)
+            silent.forEach { it.shows = Shows.NOTHING }
+        }
+
+        private fun write(signs: List<Sign>, hud: List<Box>) {
             val taken = ArrayList<Box>()
             for (sign in signs) {
                 val all = sign.box(maxOf(sign.nameWidth, sign.distanceWidth), sign.nameTop)
                 val short = sign.box(sign.distanceWidth, sign.distanceTop)
+                sign.isCrowded = taken.any(all::touches)
                 sign.shows = when {
                     hud.any(all::touches) -> Shows.NOTHING
                     taken.none(all::touches) -> Shows.ALL

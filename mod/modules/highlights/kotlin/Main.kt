@@ -9,7 +9,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Look.glow
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
@@ -104,7 +104,7 @@ class Main : Module() {
         }
 
         fun now(entity: Entity) = lit[entity.id]?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: 0
-        look(Look::glow) { if (line) now(it) else 0 }
+        glow { if (line) now(it) else 0 }
         look(Bodies::color) { if (body == "own") 0 else now(it) }
     }
 

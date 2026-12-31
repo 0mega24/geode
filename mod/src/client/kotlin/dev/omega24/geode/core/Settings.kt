@@ -52,9 +52,11 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
     /** A file from before is kept beside, and then holds what counted without a word in it. */
     private fun keep(old: OldDefaults) {
         val new = old.keep(values) ?: return
+        values = new
+        // One that could not even be moved aside is the only place where the player's settings are.
+        if (file.isBroken) return
         val copy = path.resolveSibling("${path.nameWithoutExtension}-before-${old.version}.${path.extension}")
         if (path.exists() && !copy.exists()) path.copyTo(copy)
-        values = new
         save()
     }
 

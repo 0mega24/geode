@@ -18,7 +18,9 @@ import kotlin.io.path.writeText
  * [loss], which is what does not work without it. It has no lock: one thread at a time.
  */
 class OwnFile(private val path: Path, loss: String = "") {
-    private var isBroken = false
+    /** It cannot be read and still stands in its place. */
+    var isBroken = false
+        private set
     private var isKnown = false
     private val end = if (loss.isEmpty()) "" else "§7. §c$loss"
 

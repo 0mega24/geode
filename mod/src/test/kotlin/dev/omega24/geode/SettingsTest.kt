@@ -3,11 +3,15 @@ package dev.omega24.geode
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.OldDefaults
+import dev.omega24.geode.core.OwnFile
 import dev.omega24.geode.core.Settings
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestFactory
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -20,6 +24,7 @@ class SettingsTest {
     private companion object {
         /** What a new player gets with the pack. */
         val PACK: Path = Path.of("../pack/config/geode/settings.json")
+        val OLD = OldDefaults("0.2", mapOf("strip" to JsonPrimitive(true), "grid" to JsonPrimitive(true)))
     }
 
     private val file = Files.createTempDirectory("geode").resolve("settings.json")
@@ -76,9 +81,8 @@ class SettingsTest {
         val folder = Files.createTempDirectory("geode")
         val file = folder.resolve("settings.json")
         text?.let(file::writeText)
-        val old = OldDefaults("0.2", mapOf("strip" to JsonPrimitive(true), "grid" to JsonPrimitive(true)))
 
-        fun start() = Settings(file, old).let { settings ->
+        fun start() = Settings(file, OLD).let { settings ->
             listOf("strip", "grid").map { settings.add(it, it, false, Kind.Switch) }
         }
         val first = start().map { it.value }
@@ -89,6 +93,30 @@ class SettingsTest {
         }
         val copy = folder.resolve("settings-before-0.2.json").takeIf { it.exists() }?.readText()
         Start(copy, first[0], first[1])
+    }
+
+    /** The folder can be written or not; then the broken file cannot be moved aside either. */
+    @TestFactory
+    fun `a settings file that cannot be read is never lost at the start`() = table(
+        Case("moved aside", true, "settings-broken"),
+        Case("cannot be moved", false, "settings.json"),
+    ) { canWrite ->
+        val folder = Files.createTempDirectory("geode")
+        val broken = """{"zoom": false, """
+        folder.resolve("settings.json").writeText(broken)
+        val copy = folder.resolve("settings-before-0.2.json").apply { writeText("from the first time") }
+        folder.toFile().setWritable(canWrite)
+        assumeTrue(canWrite || !Files.isWritable(folder), "root may write anywhere")
+        try {
+            val settings = Settings(folder.resolve("settings.json"), OLD)
+            assertTrue(settings.add("strip", "Strip", false, Kind.Switch).value)
+        } finally {
+            folder.toFile().setWritable(true)
+            OwnFile.news()
+        }
+        assertEquals("from the first time", copy.readText())
+        val name = folder.listDirectoryEntries().single { it.readText() == broken }.name
+        if (canWrite) name.substringBefore("-20") else name
     }
 
     @Test

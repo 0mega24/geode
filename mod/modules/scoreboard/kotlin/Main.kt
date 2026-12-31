@@ -3,15 +3,18 @@ package dev.omega24.geode.module.scoreboard
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Sidebars
+import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Sections
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
@@ -38,12 +41,18 @@ class Main : Module() {
         val merge = option("merge", "Combine repeated lines")
         val gaps = option("gaps", "Space between sections")
         val lines = setting("lines", "Lines at most (0 = all)", 0, SettingKind.Number(0..40)) { board.changed() }
-        val chat = switch("chat", "Hide while the chat is open", false)
-        val debug = switch("debug", "Hide while F3 is open", false)
+        val behind = setting("behind", "Hide while open", "", BoardLines.BEHIND)
+        val heading = setting("title", "Own title", "", SettingKind.Text) { board.changed() }
+        val footer = setting("footer", "Own footer", "", SettingKind.Text) { board.changed() }
+        val sides = SettingKind.Choice(BoardLines.SIDES.keys.toList())
+        val align = setting("align", "Place of title and footer", "middle", sides) { board.changed() }
         val spent = SpentPowder { board.changed() }
         spent.start(this)
+        val seen = SeenInMenus { board.changed() }
+        seen.start(this)
+        val mayor = Mayor { board.changed() }
         board = Board(
-            spent,
+            Sources(spent, seen, mayor),
             object : Options {
                 override val order by order
                 override val amount by amount
@@ -53,8 +62,10 @@ class Main : Module() {
                 override val merge by merge
                 override val gaps by gaps
                 override val lines by lines
-                override val chat by chat
-                override val debug by debug
+                override val behind by behind
+                override val title by heading
+                override val footer by footer
+                override val align by align
             },
         )
         hide(VanillaHudElements.SCOREBOARD)
@@ -77,31 +88,56 @@ private interface Options {
     val merge: Boolean
     val gaps: Boolean
     val lines: Int
-    val chat: Boolean
-    val debug: Boolean
+    val behind: String
+    val title: String
+    val footer: String
+    val align: String
 }
 
-private class Board(private val spent: SpentPowder, private val options: Options) :
+/** What the scoreboard says that stands neither in the sidebar nor in the tab list. */
+private class Sources(val spent: SpentPowder, val seen: SeenInMenus, val mayor: Mayor)
+
+private class Board(private val sources: Sources, private val options: Options) :
     ListPart("scoreboard", Zone.LEFT, 0) {
+    override val comes get() = super.comes + (Style.CLOCK to "12 h") + (Style.MINUTES to "every ten")
     override val hasMenuChoice get() = true
     override val inMenus get() = false
     override val visible get() = !isHidden && super.visible
 
     private var all: List<CardRow>? = null
     private var owners = -1
+    private var minute = -1
+    private var hasTime = false
 
     /** Asked in each frame. */
-    private val isHidden get() = (options.chat && ChatBox.isOpen) ||
-        (options.debug && Minecraft.getInstance().debugEntries.isOverlayVisible)
+    private val isHidden get() = (BoardLines.CHAT in options.behind && ChatBox.isOpen) ||
+        (BoardLines.DEBUG in options.behind && Minecraft.getInstance().debugEntries.isOverlayVisible)
 
     fun changed() {
         all = null
     }
 
     override val lines: List<CardRow> get() {
-        all?.takeIf { owners == Sidebars.version }?.let { return it }
+        val now = if (hasTime && look.hasEachMinute) SkyClock.minute() else -1
+        all?.takeIf { owners == Sidebars.version && now == minute }?.let { return it }
         owners = Sidebars.version
-        return read().also { all = it }
+        minute = now
+        hasTime = false
+        return framed(read()).also { all = it }
+    }
+
+    /** With your own title above and your footer below. They do not count for the most lines. */
+    private fun framed(rows: List<CardRow>): List<CardRow> {
+        fun own(text: String) = if (text.isBlank()) {
+            emptyList()
+        } else {
+            listOf(CardRow(BoardLines.colored(text)).apply { align = BoardLines.SIDES.getValue(options.align) })
+        }
+        if (rows.isEmpty()) return rows
+        val gap = if (options.gaps) listOf(CardRow.SPACE) else emptyList()
+        val title = own(options.title).let { if (it.isEmpty()) it else it + gap }
+        val footer = own(options.footer).let { if (it.isEmpty()) it else gap + it }
+        return title + rows + footer
     }
 
     /** The lines about you are one block for as long as nothing else stands between them. */
@@ -174,10 +210,28 @@ private class Board(private val spent: SpentPowder, private val options: Options
             }
 
             else -> {
-                return null
+                ours(name) ?: return null
             }
         }
         return if (island.isEmpty()) emptyList() else rows
+    }
+
+    /** Those that Hypixel says only in a menu; null when [name] is none of them. */
+    private fun ours(name: String): List<CardRow>? = when (name) {
+        BoardLines.BITS_LEFT -> {
+            listOf(CardRow("§fBits left", "§b${sources.seen.bits ?: "?"}"))
+        }
+
+        BoardLines.POWER -> {
+            val strength = sources.seen.strength
+                ?.let { " §7(§6$it§7)" }
+                .orEmpty()
+            listOf(CardRow("§fPower", "§a${sources.seen.power ?: "?"}$strength"))
+        }
+
+        else -> {
+            null
+        }
     }
 
     private fun blocks(name: String, tab: TabList, island: String): List<List<CardRow>> = when (name) {
@@ -195,6 +249,14 @@ private class Board(private val spent: SpentPowder, private val options: Options
 
         BoardLines.SECTIONS -> {
             (PINNED[island].orEmpty() - BoardLines.read(options.order).toSet()).mapNotNull { pinned(tab, it) }
+        }
+
+        BoardLines.MAYOR -> {
+            listOf(sources.mayor.rows())
+        }
+
+        BoardLines.PARTY -> {
+            listOf(pinned(tab, name) ?: party())
         }
 
         else -> {
@@ -232,14 +294,24 @@ private class Board(private val spent: SpentPowder, private val options: Options
     private fun date(): List<CardRow> {
         val date = line(SidebarLineKind.DATE)?.value.orEmpty()
         val time = line(SidebarLineKind.TIME)?.value.orEmpty()
-        return if (date.isEmpty() && time.isEmpty()) emptyList() else listOf(CardRow("§7$date", "§7$time"))
+        if (date.isEmpty() && time.isEmpty()) return emptyList()
+        hasTime = time.isNotEmpty()
+        val exact = if (look.hasEachMinute) SkyClock.exact(time) else time
+        return listOf(CardRow("§7$date", "§7${look.clock(exact)}"))
     }
 
     private fun coins(kind: SidebarLineKind, value: String?, name: String, color: Char) = listOfNotNull(
         value?.takeIf { !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") },
     )
 
-    private fun amount(kind: String, now: String) = BoardLines.amount(options.amount, now, spent.of(kind))
+    private fun amount(kind: String, now: String) = BoardLines.amount(options.amount, now, sources.spent.of(kind))
+
+    /** Who is with you. The tab list has it in some places only. */
+    private fun party(): List<CardRow> {
+        val names = Party.names
+        if (names.isEmpty()) return emptyList()
+        return listOf(Cards.head("Party", "${names.size + 1}")) + names.map { CardRow("§f$it") }
+    }
 
     /** From the sidebar, or from the tab list on islands where the sidebar does not have it. */
     private fun powder(tab: TabList) =

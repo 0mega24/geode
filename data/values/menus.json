@@ -1,4 +1,50 @@
 {
+  "bits_left": {
+    "match": "^Bits Available: ([\\d,]+)",
+    "yes": [
+      "Bits Available: 1,000,000"
+    ]
+  },
+  "selected_power": {
+    "match": "^Selected Power: (.+)$",
+    "yes": [
+      "Selected Power: Sighted"
+    ]
+  },
+  "accessory_power": {
+    "match": "^Accessory Power: ([\\d,]+)$",
+    "yes": [
+      "Accessory Power: 419"
+    ]
+  },
+  "accessory_power_total": {
+    "match": "^Total: ([\\d,]+) Accessory Power$",
+    "yes": [
+      "Total: 419 Accessory Power"
+    ]
+  },
+  "bags": {
+    "match": "^Your Bags$",
+    "yes": [
+      "Your Bags"
+    ]
+  },
+  "powers": {
+    "match": "^(?:\\(\\d+/\\d+\\) )?Accessory Bag Thaumaturgy$",
+    "yes": [
+      "(1/2) Accessory Bag Thaumaturgy",
+      "Accessory Bag Thaumaturgy"
+    ],
+    "no": [
+      "Ore_Friend's Profile"
+    ]
+  },
+  "power_is_selected": {
+    "match": "^Power is selected!$",
+    "yes": [
+      "Power is selected!"
+    ]
+  },
   "sweep": {
     "match": "^\\W*Sweep ([\\d,.]+)$",
     "yes": [

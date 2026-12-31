@@ -54,8 +54,8 @@ import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.ChatBox
-import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.ChatMotion
+import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs

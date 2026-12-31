@@ -21,13 +21,19 @@ class Main : Module() {
 
     override fun Scope.start() {
         val sacks by switch("sacks", "Sacks")
+        val shards by switch("shards", "Shards")
         val losses by switch("losses", "Lost items", false)
         val seconds by setting("seconds", "Shown for", 4, Kind.Number(1..15, unit = " s"))
         // Above the scoreboard there is room for three; for more it goes down.
         val most by setting("lines", "Lines at once", 3, Kind.Number(1..8))
         val log = Log({ most }) { seconds * 1000L }
         InventoryChanges.changed.listen {
-            if ((sacks || it.source != Gain.ChangeSource.SACKS) && (losses || it.count > 0 || it.isTurned)) log.add(it)
+            val isWanted = when (it.source) {
+                Gain.ChangeSource.INVENTORY -> true
+                Gain.ChangeSource.SACKS -> sacks
+                Gain.ChangeSource.SHARDS -> shards
+            }
+            if (isWanted && (losses || it.count > 0 || it.isTurned)) log.add(it)
         }
         show(log)
     }

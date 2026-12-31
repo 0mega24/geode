@@ -318,6 +318,7 @@ pickups.lines = maximum limit max number count rows entries cap list stack clutt
 pickups.looks = pickup items drops size scale background corners style appearance
 pickups.losses = removed remove minus negative dropped sold used gone spent consumed disappeared taken log
 pickups.sacks = sack storage collected gathered gain added farming mining stash loot log feed skyhanni
+pickups.shards = hunting attribute box caught charm capture foraging galatea
 pickups.seconds = duration time timeout fade linger stay length delay disappear vanish long seconds
 powder = powder tracker profit mithril gemstone glacite hourly session loot rates
 powder.chests = treasure lockpick opened picked count amount

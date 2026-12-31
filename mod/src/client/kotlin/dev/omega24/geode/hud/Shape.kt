@@ -97,6 +97,28 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
     }
 }
 
+/**
+ * The flat areas of bars and buttons: one that stays where it was makes nothing new, and one that moves or grows leaves
+ * a shape behind for each place.
+ */
+internal object Spots {
+    private data class SpotKey(val width: Int, val height: Int, val color: Int, val x: Float, val y: Float)
+
+    private const val MOST = 500
+    private val shapes = HashMap<SpotKey, Shape>()
+
+    fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, color: Int) {
+        if (shapes.size > MOST) shapes.clear()
+        val pose = graphics.pose().pushMatrix()
+        pose.translate(x.toFloat(), y.toFloat())
+        shapes
+            .getOrPut(SpotKey(width, height, color, pose.m20(), pose.m21())) {
+                Shape(width, height, 3).apply { spot(0, 0, width, height, color) }
+            }.draw(graphics)
+        pose.popMatrix()
+    }
+}
+
 /** Its own `equals` says no to the stack that the game draws with, whatever the numbers are. */
 private fun Matrix3x2fc.isSame(other: Matrix3x2fc) = equals(other, 0f)
 
@@ -114,10 +136,11 @@ class MovingShape(width: Int, height: Int, most: Int) {
 
 /**
  * How one item looks. The game works that out again in every frame, which is most of what an item costs. Here it is
- * once a second, and once a tick for what moves: animated items and the one [isInHand].
+ * every second or two, and once a tick for what moves: animated items and the one [isInHand].
  */
 class ItemPicture {
     private var stack: ItemStack? = null
+    private var made = 0L
     private var until = 0L
     private var state = TrackingItemStackRenderState()
     private var last: GuiItemRenderState? = null
@@ -133,13 +156,14 @@ class ItemPicture {
     ) {
         if (new.isEmpty) return
         val now = ShapeCache.tick()
-        if (stack !== new || now >= until || (isInHand && now > until - ShapeCache.TICKS)) {
+        if (stack !== new || now !in made until until || (isInHand && now > made)) {
             // The old state may still be waiting to be drawn, so it is not used again.
             state = TrackingItemStackRenderState()
             val game = Minecraft.getInstance()
             game.itemModelResolver.updateForTopItem(state, new, ItemDisplayContext.GUI, game.level, owner, seed)
             stack = new
-            until = now + if (state.isAnimated) 1 else ShapeCache.TICKS
+            made = now
+            until = now + if (state.isAnimated) 1 else ShapeCache.life()
         }
         val scissor = graphics.scissorStack.peek()
         val ready = last?.takeIf {
@@ -151,7 +175,7 @@ class ItemPicture {
 }
 
 /**
- * Text that is laid out once a second and not in every frame, which is most of what a text costs. Text that flickers
+ * Text that is laid out every second or two and not in every frame, which is most of what a text costs. Text that flickers
  * is laid out every time.
  */
 object Texts {
@@ -170,8 +194,11 @@ object Texts {
 
     /** Only to look with, so that finding a text makes nothing new. */
     private val asked = ShapeKey("", 0, 0, 0, false, Matrix3x2f(), null)
-    private val ready = HashMap<ShapeKey, GuiTextRenderState>()
-    private var until = 0L
+
+    private class Ready(val state: GuiTextRenderState, val made: Long, val until: Long)
+
+    private val ready = HashMap<ShapeKey, Ready>()
+    private var cleaned = 0L
 
     /** [text] is a String, a Component or the parts of one. */
     fun draw(
@@ -185,11 +212,7 @@ object Texts {
     ) {
         if (ARGB.alpha(color) == 0) return
         val now = ShapeCache.tick()
-        // Text that moves leaves one entry behind for each place where it was.
-        if (now >= until || now < until - ShapeCache.TICKS || ready.size > MOST) {
-            ready.clear()
-            until = now + ShapeCache.TICKS
-        }
+        clean(now)
         // A component keeps its parts and they are quick to compare; the component itself is not.
         val content = if (text is Component) text.visualOrderText else text
         asked.text = content
@@ -199,16 +222,33 @@ object Texts {
         asked.hasShadow = hasShadow
         asked.pose.set(graphics.pose())
         asked.scissor = graphics.scissorStack.peek()
-        val state = ready[asked] ?: run {
+        val state = ready[asked]?.takeIf { now in it.made until it.until }?.state ?: run {
             val key = asked.copy(pose = Matrix3x2f(asked.pose))
             val parts = content as? FormattedCharSequence
                 ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
             GuiTextRenderState(font, parts, key.pose, x, y, color, 0, hasShadow, false, key.scissor).also {
-                if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
+                if (parts.accept {
+                        _,
+                        style,
+                        _,
+                        ->
+                        !style.isObfuscated
+                    }
+                ) {
+                    ready[key] = Ready(it, now, now + ShapeCache.life())
+                }
             }
         }
         seen?.invoke(text, state)
         graphics.guiRenderState.addText(state)
+    }
+
+    /** Text that moves leaves one entry behind for each place where it was. */
+    private fun clean(now: Long) {
+        if (ready.size > MOST) ready.clear()
+        if (now in cleaned until cleaned + ShapeCache.TICKS) return
+        cleaned = now
+        ready.values.removeIf { now !in it.made until it.until }
     }
 
     /** Finished text holds on to the texture of its letters. */
@@ -237,15 +277,19 @@ object Layers {
     }
 }
 
-/** How long a finished picture or text may be used again. */
+/** How long a finished picture or text may be used again, in ticks. */
 private object ShapeCache {
     const val TICKS = 20L
     private var ticks = 0L
+    private var turn = 0L
+
+    /** One more tick for each in turn, or all that came together would be made again in one frame. */
+    fun life() = TICKS + turn++ % TICKS
 
     /** While resources load, nothing may be kept: its pictures are about to go. */
     fun tick(): Long {
         val game = Minecraft.getInstance()
-        if (game.gui.overlay() != null) return ++ticks * TICKS
+        if (game.gui.overlay() != null) return ++ticks * 2 * TICKS
         ticks = maxOf(ticks, Util.getMillis() / MILLIS)
         return ticks
     }

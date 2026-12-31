@@ -35,6 +35,11 @@ class NumbersTest {
     @TestFactory
     fun `numbers look the same on a German PC`() = table(
         Case("in full", { grouped(1_234_567) }, "1,234,567"),
+        Case("without a comma", { grouped(123) }, "123"),
+        Case("one more digit", { grouped(1_234) }, "1,234"),
+        Case("below zero", { grouped(-123_456) }, "-123,456"),
+        Case("few below zero", { grouped(-123) }, "-123"),
+        Case("a part is left out", { grouped(1_999.9) }, "1,999"),
         Case("short, below ten thousand", { short(1_234.0) }, "1,234"),
         Case("short", { short(38_500.0) }, "38.5k"),
         Case("in a card without room", { CardRows.brief("1,234 of 5,678") }, "1.2k of 5.7k"),

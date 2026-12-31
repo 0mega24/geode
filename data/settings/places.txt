@@ -28,7 +28,7 @@ theme.colors | theme.accent
 ## Letters
 font.letters
 ## Background of menus
-menu.card=Background | menu.solid=How see-through | dim.menus=Darken the world behind menus
+dim.menus=Darken the world behind menus
 ## Size of menus
 menu.size
 # Menus | chest | Your inventory and the menus of SkyBlock
@@ -125,7 +125,7 @@ alerts.rareDrop | beams.least | beams.height | alerts.orb
 ## Goals and rates
 goal.time | rates.shown | rates.view | rates.items | rates.coins + rates.unit | rates.kills | rates.levels | rates.next | rates.pause | rates.log=Keep a log file
 ## Reminders
-timers.minions | timers.UPGRADE=A minion can be upgraded | timers.cakes | timers.buffs | timers.daily | alerts.stash | alerts.expresso | alerts.firesale + timers.hours | timers.fill
+timers.minions | timers.upgrade=A minion can be upgraded | timers.cakes | timers.buffs | timers.daily | alerts.stash | alerts.expresso | alerts.firesale + timers.hours | timers.fill
 ## Calendar
 timers.minutes=Warn before an event starts
 ## Your own timers

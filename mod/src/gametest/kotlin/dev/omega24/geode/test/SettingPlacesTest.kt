@@ -1,6 +1,5 @@
 package dev.omega24.geode.test
 
-import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.ui.SettingsScreen
@@ -15,9 +14,9 @@ class SettingPlacesTest : FabricClientGameTest {
             context.window(1920, 1056, 3)
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             context.command("light off")
-            find(context, listOf("gamma" to "Light and visibility"))
+            find(context, "gamma", "light.light")
             context.runOnClient<RuntimeException> { Modules.all().forEach { Modules.set(it.module.id, true) } }
-            find(context, WORDS)
+            for ((words, key) in WORDS) find(context, words, key)
             context.on { places() }
             context.setScreen { null }
         }
@@ -38,28 +37,30 @@ class SettingPlacesTest : FabricClientGameTest {
         check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
     }
 
-    /** A module that is off has made no settings, so there its own name stands in the list. */
-    private fun find(context: ClientGameTestContext, table: List<Pair<String, String>>) {
-        for ((words, row) in table) {
-            context.setScreen(::SettingsScreen)
-            context.input.typeChars(words)
-            context.settle()
-            check(row in Fits.all(context)) { "'$words' does not find '$row'" }
-            context.input.pressKey(InputConstants.KEY_ESCAPE)
+    /** The row of [key], or the name of its module while that is off and has made no settings. */
+    private fun find(context: ClientGameTestContext, words: String, key: String) {
+        val row = context.on {
+            SettingsScreen.module = key.substringBefore('.')
+            val info = Modules.all().first { it.module.id == SettingsScreen.module }
+            info.settings.firstOrNull { it.key == key }?.title ?: info.module.title
         }
+        context.setScreen(::SettingsScreen)
+        context.input.typeChars(words)
+        context.settle()
+        check(row in Fits.all(context)) { "'$words' does not find '$row'" }
     }
 
     private companion object {
-        /** What a player types, and what the row is called today. First the six tasks of the sketch. */
+        /** What a player types, and what they look for. First the six tasks of the sketch. */
         val WORDS = listOf(
-            "fuel" to "Drill fuel",
-            "F5" to "Front view with F5",
-            "coopadd" to "Confirm /coopadd",
-            "emissary" to "Emissaries while one waits",
-            "thicker" to "Bar height",
-            "streaming" to "Names of others too",
-            "too much chat" to "Things that belong together",
-            "gamma" to "Brightness boost",
+            "fuel" to "grid.fuel",
+            "F5" to "light.front",
+            "coopadd" to "protect.coop",
+            "emissary" to "paths.emissary",
+            "thicker" to "bars.height",
+            "streaming" to "privacy.others",
+            "too much chat" to "chat.together",
+            "gamma" to "light.light",
         )
     }
 }

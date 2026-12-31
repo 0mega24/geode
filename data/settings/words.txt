@@ -15,7 +15,6 @@ slots.rarity = color background
 names.size = nametag
 paths.emissary = waypoint claim npc
 storage.menus = enderchest backpack
-menu.solid = transparent opacity
 alerts.bite = ping reel
 zoom.key = optifine
 bars.height = thick thicker thin

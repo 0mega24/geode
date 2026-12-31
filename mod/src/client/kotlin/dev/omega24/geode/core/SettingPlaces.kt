@@ -56,8 +56,7 @@ object SettingPlaces {
     }
 
     private fun file(name: String) =
-        SettingPlaces::class.java
-            .getResource("/geode-settings/$name.txt")!!
+        checkNotNull(SettingPlaces::class.java.getResource("/geode-settings/$name.txt")) { "no order called $name" }
             .readText()
             .lines()
 }

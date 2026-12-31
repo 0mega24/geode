@@ -37,7 +37,9 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         private val shown = PetInfo.level(level, real, screen.style.petLevel())
         val name = stack.hoverName.coded.substringAfter("] ")
         val title = stack.hoverName.coded.replaceFirst("[Lvl $level]", "[Lvl $shown]")
-        val state = MenuItemState.of(stack).takeIf { it == MenuItemState.CHOSEN }
+
+        /** Of one line at a time, as a pet at its highest level is done too. */
+        val state = MenuItemState.CHOSEN.takeIf { out -> stack.lore.any { MenuItemState.of("", listOf(it)) == out } }
 
         /** Null at the highest level. */
         val share = stack.lore.firstNotNullOfOrNull { NEXT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }

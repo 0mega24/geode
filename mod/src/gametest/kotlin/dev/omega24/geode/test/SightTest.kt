@@ -231,14 +231,21 @@ class SightTest : FabricClientGameTest {
                 .y
             if (up == null) goal == null else goal != null && "Chest" in goal.name && goal.at.y == feet + up
         }
+        // One of nature: nothing is said about it.
+        at("setblock ~3 ~ ~4 minecraft:chest[facing=north]")
+        context.settle()
+        leads(null)
+        fake.chat("§aYou uncovered a treasure chest!")
         at("setblock ~1 ~ ~4 minecraft:chest[facing=north]")
         leads(0)
         at("setblock ~-1 ~1 ~4 minecraft:chest[facing=north]")
+        fake.chat("§aYou uncovered a treasure chest!")
         context.settle()
         at("setblock ~1 ~ ~4 minecraft:air")
         leads(1)
         at("setblock ~-1 ~1 ~4 minecraft:air")
         leads(null)
+        at("setblock ~3 ~ ~4 minecraft:air")
         listOf("chests lead reset", "chests off").forEach(context::command)
     }
 

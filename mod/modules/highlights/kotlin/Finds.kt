@@ -11,6 +11,8 @@ import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
 
 /** Blocks worth a line around them, near you and in plain sight: one side touches air and nothing is in between. */
@@ -64,12 +66,13 @@ class Finds {
                 .filter { at -> AROUND.any { level.getBlockState(at.offset(it)).block in MITHRIL } }
                 .forEach { found[it] = What.CARPET }
         }
-        // After FrozenTreasuresHighlighter of NotEnoughUpdates (LGPL-3.0): a stand in the ice wears the treasure.
         if (wants(What.TREASURE) && Boards.place.area == "Glacial Cave") {
             for (stand in level.entitiesForRendering()) {
-                if (stand !is ArmorStand || stand.getItemBySlot(EquipmentSlot.HEAD).isEmpty) continue
-                val pos = stand.blockPosition().above()
-                if (level.getBlockState(pos).block === Blocks.ICE) found[pos] = What.TREASURE
+                if (stand !is ArmorStand || !holdsTreasure(stand)) continue
+                val pos = stand.blockPosition().above(2)
+                if (level.getBlockState(pos).block.let { it === Blocks.ICE || it === Blocks.PACKED_ICE }) {
+                    found[pos] = What.TREASURE
+                }
             }
         }
         val new = found.entries
@@ -87,6 +90,15 @@ class Finds {
             BlockGroupOutline.of(level, new.filterValues { it == what }.keys)
         }
     }
+
+    /** A stand in the ice wears it and nothing else; after FrozenTreasureHighlighter of SkyHanni (LGPL-2.1). */
+    private fun holdsTreasure(stand: ArmorStand): Boolean {
+        val worn = EquipmentSlot.entries.map(stand::getItemBySlot).filterNot { it.isEmpty }
+        val treasure = stand.getItemBySlot(EquipmentSlot.HEAD)
+        return worn.size == 1 && !treasure.isEmpty && !treasure.isHead
+    }
+
+    private val ItemStack.isHead get() = item === Items.PLAYER_HEAD && hoverName.string.endsWith("Head")
 
     companion object {
         private const val FAR = 20

@@ -66,6 +66,21 @@
       "Your Pickobulus didn't destroy any blocks!"
     ]
   },
+  "chest_found": {
+    "match": "^You uncovered a treasure chest!$",
+    "yes": [
+      "You uncovered a treasure chest!"
+    ]
+  },
+  "corpse_opened": {
+    "match": "^\\s*([A-Z]+) CORPSE LOOT!",
+    "yes": [
+      "  LAPIS CORPSE LOOT! "
+    ],
+    "no": [
+      "Stranger: LAPIS CORPSE LOOT!"
+    ]
+  },
   "mineshaft": "^WOW! You found a Glacite Mineshaft portal!",
   "fetchur": "^\\[NPC] Fetchur: (?:its|theyre) (.+?)\\s*$",
   "puzzler": "^\\[NPC] Puzzler: ([▲▶◀▼]{10})$"

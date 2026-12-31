@@ -5,13 +5,16 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
 import dev.omega24.geode.game.TintedMobs
+import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.game.WorldRenderTweaks.RAINBOW
 import dev.omega24.geode.game.WorldRenderTweaks.glow
@@ -49,8 +52,14 @@ class Main : Module() {
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
         val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
+        val corpseMarks by switch("corpseMarks", "Mark the corpses that you have seen")
         val carpets by switch("carpets", "Carpets in mithril")
         val finds = Finds()
+        val seen = Corpses()
+        waypoints { if (corpseMarks && corpses != "off") seen.marks else emptyList() }
+        Chats.heard.listen { heard ->
+            Minecraft.getInstance().player?.let { seen.hear(heard.plain, it.blockPosition()) }
+        }
 
         fun color(what: Finds.What) = when (what) {
             Finds.What.TITANIUM -> color(titanium)
@@ -59,7 +68,10 @@ class Main : Module() {
             Finds.What.CARPET -> Theme.quiet.takeIf { carpets }
         }
         GameEvents.packet.listen(finds::hear)
-        GameEvents.world.listen { finds.clear() }
+        GameEvents.world.listen {
+            finds.clear()
+            seen.clear()
+        }
         command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
         var ticks = 0
         GameEvents.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
@@ -91,7 +103,7 @@ class Main : Module() {
             for (mob in Mobs.all) {
                 if (open.any { Tasks.isFor(it.name, mob.name) }) add(mob.entity, tasks)
                 if (mob.name in MINIBOSSES) add(mob.entity, mini)
-                if ("✯" in mob.text) add(mob.entity, starred)
+                if (STARRED.containsMatchIn(mob.text)) add(mob.entity, starred)
                 // Last, because what you wrote yourself counts most.
                 own.entries.firstOrNull { it.key in mob.name.lowercase() }?.let {
                     if (Mobs.canSee(mob.entity)) lit.put(mob.entity.id, it.value)
@@ -106,7 +118,7 @@ class Main : Module() {
                 if (plain == "Spawned by: $me") Mobs.under(stand, 3)?.let { add(it, boss) }
             }
             if (Boards.place.island == "Crystal Hollows") golems().forEach { add(it, automatons) }
-            if (Boards.place.island == "Mineshaft") corpses().forEach { add(it, corpses) }
+            if (Boards.place.island == "Mineshaft") corpses(seen, corpses).forEach { add(it, corpses) }
             outlined.clear()
             if (line) outlined.putAll(lit)
         }
@@ -131,16 +143,20 @@ class Main : Module() {
         ?.filterIsInstance<IronGolem>()
         .orEmpty()
 
-    private fun corpses() = Minecraft
-        .getInstance()
-        .level
-        ?.entitiesForRendering()
-        ?.filter { it is ArmorStand && it.getItemBySlot(EquipmentSlot.HEAD).skyId in CORPSES }
-        .orEmpty()
+    private fun helmet(stand: ArmorStand) = stand.getItemBySlot(EquipmentSlot.HEAD).skyId
+
+    /** Those that you did not open yet. */
+    private fun corpses(seen: Corpses, color: String): List<ArmorStand> {
+        val level = Minecraft.getInstance().level ?: return emptyList()
+        val argb = color(color)?.takeIf { it != RAINBOW } ?: Theme.aqua
+        val all = level.entitiesForRendering().filterIsInstance<ArmorStand>().filter { helmet(it) in Corpses.KINDS }
+        for (stand in all) seen.look(stand.blockPosition(), helmet(stand), Mobs.canSee(stand), argb)
+        return all.filterNot { seen.isOpened(it.blockPosition()) }
+    }
 
     private companion object {
-        /** What they wear on the head: Lapis, Umber, Tungsten, Vanguard. From CorpseType of Skyblocker (LGPL-3.0). */
-        val CORPSES = setOf("LAPIS_ARMOR_HELMET", "ARMOR_OF_YOG_HELMET", "MINERAL_HELMET", "VANGUARD_HELMET")
+        /** With its health behind it, so that the number of a hit is none. As in Highlight of Odin (BSD-3). */
+        val STARRED by HypixelValues.pattern("mobs.starred")
 
         /** Ticks from one look for blocks to the next. */
         const val EVERY = 10

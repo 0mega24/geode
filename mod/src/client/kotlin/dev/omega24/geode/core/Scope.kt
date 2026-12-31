@@ -4,11 +4,7 @@ import dev.omega24.geode.loader.LiveHooks
 import net.minecraft.client.Minecraft
 
 /** Everything one running module holds on to. When it stops, all of it is let go, newest first. */
-class Scope(
-    val name: String,
-    val meter: Meter = Meter(),
-    private val onFail: (Throwable) -> Unit = { throw it },
-) {
+class Scope(val name: String, val meter: Meter = Meter(), private val onFail: (Throwable) -> Unit = { throw it }) {
     private val stops = ArrayDeque<() -> Unit>()
 
     fun onStop(run: () -> Unit) = stops.addFirst(run)

@@ -1,5 +1,6 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.ChatSource
@@ -14,6 +15,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
 import net.minecraft.resources.Identifier
+import java.time.format.DateTimeFormatter
 
 /**
  * The place of the chat on the HUD. The game still keeps, wraps and scrolls the lines; it only gets the room
@@ -92,6 +94,8 @@ object ChatBox {
     /** The message as it stands in the list: in the middle for the width of now, and with its colour in front. */
     fun mark(whole: GuiMessage): GuiMessage {
         val message = center(whole)
+        if (whole.addedTime == game.gui.hud.guiTicks) arrived.putIfAbsent(whole.addedTime, Dates.now())
+        if (arrived.size > KEPT) arrived.remove(arrived.keys.first())
         if (!isOurs || split != Split.LINES) return message
         val source = source(message)
         val color = when (source) {
@@ -132,7 +136,8 @@ object ChatBox {
      * in one over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
      */
     val hasTwoRows: Boolean get() {
-        val widths = (listOf(null) + tabs).map { game.font.width(ChatTab.title(it)) + ChatTab.AROUND + ChatTab.BETWEEN }
+        val titles = (listOf(null) + tabs).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
+        val widths = titles.map { game.font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
         val half = (widths.size + 1) / 2
         return widths.sum() > beforeHearts &&
             maxOf(widths.take(half).sum(), widths.drop(half).sum()) <= beforeHearts
@@ -161,7 +166,21 @@ object ChatBox {
             redraw()
         }
 
-    fun shows(message: GuiMessage) = isIn(only, message) && !hides(message)
+    /** Only messages with all of these words show, in whatever order. */
+    var words = emptyList<String>()
+        set(new) {
+            if (field == new) return
+            field = new
+            redraw()
+        }
+
+    var canSearch = false
+
+    /** How many messages show, also those that you have to scroll to. */
+    val hits get() = lines.`geode$lines`().count { it.endOfEntry() }
+
+    fun shows(message: GuiMessage) = isIn(only, message) && !hides(message) &&
+        (words.isEmpty() || message.content.string.let { text -> words.all { text.contains(it, ignoreCase = true) } })
 
     private fun isIn(tab: ChatTab?, message: GuiMessage) = when {
         tab == null -> true
@@ -283,8 +302,46 @@ object ChatBox {
     }
 
     /** Takes the line away that shows [content]. */
-    fun remove(content: Component) {
+    fun remove(content: Component) = staying {
         if (lines.`geode$all`().removeIf { it.content() == content }) lines.`geode$refresh`()
+    }
+
+    /** The game goes to the newest line when it makes the list again; you stay at the message that you read. */
+    private fun staying(change: () -> Unit) {
+        val old = part(lines.`geode$lines`(), false)
+        val scroll = lines.`geode$scroll`()
+        val seen = old.drop(scroll).map { it.parent() }
+        val below = old.take(scroll).takeLastWhile { it.parent() === seen.firstOrNull() }.size
+        change()
+        if (scroll == 0) return
+        val now = part(lines.`geode$lines`(), false)
+        for (message in seen) {
+            val start =
+                now.indexOfFirst {
+                    it.parent().addedTime == message.addedTime && it.parent().content == message.content
+                }
+            if (start < 0) continue
+            chat.resetChatScroll()
+            chat.scrollChat(start + if (message === seen[0]) below else 0)
+            return
+        }
+    }
+
+    private val arrived = LinkedHashMap<Int, Long>()
+
+    /** How the open chat writes the time beside a message; null for not at all. */
+    var clock: DateTimeFormatter? = null
+
+    /** When each message came that shows, and the top of its first line on the screen. */
+    fun times(): List<Pair<Int, Long>> {
+        val all = part(lines.`geode$lines`())
+        val first = scroll(lines.`geode$scroll`())
+        val low = game.window.guiScaledHeight - bottom()
+        return (first until minOf(first + chat.linesPerPage, all.size))
+            .filter { all.getOrNull(it + 1)?.endOfEntry() != false }
+            .mapNotNull { i ->
+                arrived[all[i].parent().addedTime]?.let { (low - (i - first + 1) * lineHeight).toInt() + 1 to it }
+            }
     }
 
     /** The whole message under the mouse while the chat is open. */

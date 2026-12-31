@@ -8,6 +8,7 @@ import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 
@@ -43,6 +44,7 @@ class ChatTest : FabricClientGameTest {
             boxes()
             hidden()
             channels()
+            reading()
             fights()
             chests()
             context.command("timers on")
@@ -177,6 +179,47 @@ class ChatTest : FabricClientGameTest {
         context.command("chat channels reset")
     }
 
+    /** All words of a search count, Enter sends nothing, and a line that is counted again does not take you away. */
+    private fun reading() {
+        context.command("tabs times 14:05")
+        val line = "§cYou can only read this once more"
+        fake.chat(line)
+        repeat(MANY) { fake.chat("§7Old line number ${it + 1}") }
+        waitFor(context, { "${lines().take(2)}" }) { lines().any { "number $MANY" in it } }
+        open()
+        context.input.typeChars("a draft")
+        context.input.holdControl()
+        context.input.pressKey(InputConstants.KEY_F)
+        context.input.releaseControl()
+        context.input.typeChars("number OLD 1")
+        context.settle()
+        context.takeScreenshot("chat-search")
+        check(context.on { ChatBox.hits } == HITS && lines().all { "Old line" in it }) { "found: ${lines()}" }
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        val draft = context.on { game ->
+            game.gui
+                .screen()
+                ?.children()
+                ?.firstNotNullOf { (it as? EditBox)?.value }
+        }
+        check(draft == "a draft" && lines().size > HITS) { "after the search: $draft, ${lines().size} lines" }
+
+        context.on {
+            it.gui.hud.chat
+                .scrollChat(READ)
+        }
+
+        fun lowest() = context.on { ChatBox.at(it.window.guiScaledHeight - ChatBox.bottom() - 4.0)?.string }
+        val read = lowest()
+        repeat(2) { fake.chat(line) }
+        waitFor(context, { "${lines().take(2)}" }) { lines().first().endsWith("x3") }
+        check(read != null && lowest() == read) { "you read $read and stand at ${lowest()}" }
+        context.takeScreenshot("chat-times")
+        context.setScreen { null }
+        context.command("tabs times reset")
+    }
+
     /** Potions, abilities and an event level are one short line, and nobody near you has died. */
     private fun fights() {
         context.command("chat deaths near")
@@ -258,6 +301,11 @@ class ChatTest : FabricClientGameTest {
     private companion object {
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
+        const val MANY = 40
+
+        /** 1, 10 to 19, 21 and 31. */
+        const val HITS = 13
+        const val READ = 9
 
         val FIGHTS = listOf(
             "§a§lBUFF! §fYou were splashed by §b[MVP§c+§b] Stranger §fwith §r§cStrength VIII§r§f! " +

@@ -118,7 +118,7 @@ class RecipesTest : FabricClientGameTest {
 
     /** One click on a recipe of the crafting table opens it there; a forge has no such button, nor has a world of yours. */
     private fun table(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        fun buttons() = context.computeOnClient<List<Button>, RuntimeException> { game ->
+        fun buttons() = context.on { game ->
             game.gui
                 .screen()!!
                 .children()
@@ -126,32 +126,31 @@ class RecipesTest : FabricClientGameTest {
                 .filter { it.text.string == "Craft" }
         }
 
-        fun recipes(id: String) = context.runOnClient<RuntimeException> {
+        fun recipes(id: String) = context.on {
             check(ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(SkyItems.stack(id))).open()) { "none: $id" }
         }
         check(buttons().isEmpty()) { "a button outside of SkyBlock" }
         fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
-        context.waitTicks(5)
+        context.settle()
         recipes("BEJEWELED_HANDLE")
-        context.waitTicks(3)
+        context.settle()
         check(buttons().isEmpty()) { "a button to the table for the forge" }
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
-            context.input.resizeWindow(width, height)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
+            context.window(width, height, scale)
             recipes("ASPECT_OF_THE_END")
-            context.waitTicks(5)
+            context.settle()
             context.shot("recipes-table-$name")
             val at = buttons().single().bounds
             sent.clear()
             context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
-            context.waitTicks(2)
+            context.settle()
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(8)
+            waitFor(context, { "the click sent nothing" }) { sent.isNotEmpty() }
+            context.settle()
             check(sent == listOf("viewrecipe ASPECT_OF_THE_END")) { "the click sent $sent" }
         }
-        context.input.resizeWindow(2576, 1415)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
+        context.window(2576, 1415, 4)
     }
 
     private val sent = mutableListOf<String>()

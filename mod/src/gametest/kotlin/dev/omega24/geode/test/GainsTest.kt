@@ -102,7 +102,7 @@ class GainsTest : FabricClientGameTest {
                 .single()
                 .readText()
             check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
-            pickups(context, fake, ::run)
+            pickups(context, fake)
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))
@@ -113,16 +113,26 @@ class GainsTest : FabricClientGameTest {
     }
 
     /** More items than lines: the last line says how many. With more lines the scoreboard goes down for them. */
-    private fun pickups(context: ClientGameTestContext, fake: FakeSkyBlock, run: (String) -> String) {
+    private fun pickups(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun place(name: String) = Hud.drawn.entries
             .first { it.key.name == name }
             .value
 
-        fun waitForLines(lines: Int) = waitFor(context) {
+        fun drawn() = Hud.drawn.map { it.key.name to it.value }
+
+        fun waitForLines(lines: Int) = waitFor(context, { "the HUD has ${drawn()}" }) {
             Hud.drawn.entries.any { it.key.name == "pickups" && it.value.height() == lines * 11 }
         }
 
-        fun set(line: String) = run(line).let { check(!it.startsWith("§c")) { it } }
+        fun waitForNone() = waitFor(context, { "the pickups stay" }) { Hud.drawn.keys.none { it.name == "pickups" } }
+
+        fun picture(name: String) {
+            Fits.start()
+            context.settle()
+            Fits.check(context)
+            Fits.stop()
+            context.shot(name)
+        }
         val few = arrayOf("+15 Enchanted Diamond", "-2,400 Diamond", "+10,753 Hard Stone")
         val many = arrayOf(
             "+2,254 Coal",
@@ -136,34 +146,30 @@ class GainsTest : FabricClientGameTest {
         )
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
-            context.input.resizeWindow(width, height)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
-            context.waitTicks(100)
+            context.window(width, height, scale)
+            waitForNone()
             fake.chat(sacks(*many))
             waitForLines(3)
-            context.waitTicks(15)
-            context.shot("pickups-3-$name")
+            picture("pickups-3-$name")
             val top = place("scoreboard").top()
             check(top == 42) { "the scoreboard starts at $top" }
-            set("pickups lines 8")
+            context.command("pickups lines 8")
             waitForLines(8)
-            context.waitTicks(15)
-            context.shot("pickups-8-$name")
+            picture("pickups-8-$name")
             check(place("scoreboard").top() >= place("pickups").bottom()) { "the scoreboard is under the pickups" }
-            set("pickups lines reset")
+            context.command("pickups lines reset")
             waitForLines(3)
         }
-        context.input.resizeWindow(1920, 1056)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
-        set("pickups losses on")
+        context.window(1920, 1056, 3)
+        context.command("pickups losses on")
         writeItemData()
-        listOf("recipes off", "recipes on").forEach(::set)
-        waitFor(context) { SkyItems.catalog != null }
-        context.waitTicks(100)
+        listOf("recipes off", "recipes on").forEach(context::command)
+        waitFor(context, { "no items were read" }) { SkyItems.catalog != null }
+        waitForNone()
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.
         waitForLines(2)
-        set("pickups losses reset")
+        context.command("pickups losses reset")
     }
 
     /** As Hypixel sends it: the items stand in the text that shows when you point at it. */

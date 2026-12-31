@@ -22,11 +22,8 @@ class ChatWrapTest : FabricClientGameTest {
     }
 
     private fun wraps(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        fun window(name: String) = SIZES.getValue(name).let { (width, height, scale) ->
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
-            context.input.resizeWindow(width, height)
-            context.waitTicks(3)
-        }
+        fun window(name: String) =
+            SIZES.getValue(name).let { (width, height, scale) -> context.window(width, height, scale) }
 
         fun lines(game: Minecraft) = (game.gui.hud.chat as ChatAccessor).`geode$lines`()
 
@@ -45,7 +42,7 @@ class ChatWrapTest : FabricClientGameTest {
             if (it % 10 == 0) fake.chat(" ".repeat(20) + "§6§lTITLE ${'A' + it / 10}")
         }
         context.input.pressKey { it.keyChat }
-        context.waitTicks(3)
+        context.settle()
         context.runOnClient<RuntimeException> {
             it.gui.hud.chat
                 .scrollChat(30)
@@ -58,7 +55,6 @@ class ChatWrapTest : FabricClientGameTest {
         val read = lowest()
         for (name in listOf("6", "small", "3")) {
             window(name)
-            context.takeScreenshot("chat-wrap-$name")
             val wrong = context.computeOnClient<List<String>, RuntimeException> { game ->
                 // The game puts a space before each line that goes on, and does not count it.
                 val room = ChatBox.width(ChatComponent.getWidth(game.options.chatWidth().get())) + game.font.width(" ")
@@ -77,10 +73,5 @@ class ChatWrapTest : FabricClientGameTest {
             check(off in -8..8) { "the title is $off off the middle in $name" }
         }
         context.setScreen { null }
-        context.waitTicks(3)
-        for (name in listOf("6", "small")) {
-            window(name)
-            context.takeScreenshot("chat-wrap-closed-$name")
-        }
     }
 }

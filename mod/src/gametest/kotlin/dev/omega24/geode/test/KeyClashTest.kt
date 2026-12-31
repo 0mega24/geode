@@ -10,7 +10,6 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.KeyMapping
-import net.minecraft.client.Options
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -18,168 +17,177 @@ import kotlin.io.path.writeText
 class KeyClashTest : FabricClientGameTest {
     private val file = configDir.resolve("settings.json")
 
+    private lateinit var context: ClientGameTestContext
+
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
+        this.context = context
         context.worldBuilder().create().use { world ->
-            val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bGreat Ice Wall", PURSE, BITS)
-            context.input.resizeWindow(1920, 1056)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
-            context.waitTicks(5)
-            settings(context)
-            commands(context)
-            walking(context)
-            pictures(context)
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bGreat Ice Wall", PURSE, BITS)
+            context.window(1920, 1056, 3)
+            settings()
+            others()
+            commands()
+            walking()
+            changed()
+            pictures()
         }
-        context.input.resizeWindow(1920, 1056)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
+        context.window(1920, 1056, 3)
     }
 
-    private fun run(context: ClientGameTestContext, line: String) =
-        context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+    private fun run(line: String) = context.on { Commands.run(line) }
 
-    private fun key() = JsonParser
+    private fun saved() = JsonParser
         .parseString(file.readText())
         .asJsonObject["storage.key"]
         ?.asString
 
-    private fun show(context: ClientGameTestContext) {
-        context.runOnClient<RuntimeException> {
+    private fun show() {
+        context.setScreen { null }
+        context.on {
             SettingsScreen.page = Page.ITEMS
             SettingsScreen.module = "storage"
         }
         context.setScreen(::SettingsScreen)
-        context.waitTicks(3)
+        context.settle()
     }
 
-    /** "none" at the storage key, then the key that you want. */
-    private fun ask(context: ClientGameTestContext, words: String = "none") {
-        val (x, y) = Fits.find(context, words)
+    private fun press(key: InputConstants.Key) {
+        if (key.type == InputConstants.Type.MOUSE) {
+            context.input.pressMouse(key.value)
+        } else {
+            context.input.pressKey(key.value)
+        }
+        context.settle()
+    }
+
+    /** A click on "none" at the storage key, then the key that you want for it. */
+    private fun choose(key: InputConstants.Key) {
+        val (x, y) = Fits.find(context, "none")
         context.input.setCursorPos(x, y)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.waitTicks(2)
+        press(LEFT)
+        press(key)
     }
 
-    private fun settings(context: ClientGameTestContext) {
-        show(context)
-        val digits = (InputConstants.KEY_1..InputConstants.KEY_9).mapIndexed { i, key -> key to "Hotbar Slot ${i + 1}" }
-        val walks = listOf(
-            InputConstants.KEY_S to "Walk Backwards",
-            InputConstants.KEY_W to "Walk Forwards",
-            InputConstants.KEY_SPACE to "Jump",
-        )
-        for ((key, control) in walks + digits) {
-            ask(context)
-            context.input.pressKey(key)
-            context.waitTicks(2)
-            check(key() == null) { "it took ${key()}" }
+    /** Each control of the game in the settings: it is not taken, and the row says what the game does with it. */
+    private fun settings() {
+        show()
+        for ((key, control) in CONTROLS) {
+            choose(key)
+            check(saved() == null) { "it took ${saved()}" }
             val said = Fits.all(context)
             check("is \"$control\" in the game" in said) { "nothing about $control: $said" }
         }
-        ask(context)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.waitTicks(2)
-        check(key() == null) { "it took ${key()}" }
-        Fits.all(context).let {
-            check("is \"Attack/Destroy\" in the game" in it) { "nothing about the left button: $it" }
-        }
-        // One that only looks at something is yours when you want it, and the row says who has it too.
-        context.setScreen { null }
-        show(context)
-        ask(context)
-        context.input.pressKey(InputConstants.KEY_L)
-        context.waitTicks(2)
-        check(key() == "key.keyboard.l") { "it did not take L but ${key()}" }
-        Fits.all(context).let { check("Also: Advancements" in it) { "nothing about the other: $it" } }
-        run(context, "storage key key.keyboard.c")
-        Fits.all(context).let { check("Zoom key (Zoom)" in it) { "nothing about the zoom: $it" } }
-        run(context, "storage key reset")
-        context.setScreen { null }
-        context.waitTicks(2)
     }
 
-    private fun commands(context: ClientGameTestContext) {
+    /** A key that only looks at something is yours when you want it, and the row says who has it too. */
+    private fun others() {
+        show()
+        choose(keyboard(InputConstants.KEY_L))
+        check(saved() == "key.keyboard.l") { "it did not take L but ${saved()}" }
+        Fits.all(context).let { check("Also: Advancements" in it) { "nothing about the other: $it" } }
+        context.command("storage key key.keyboard.c")
+        Fits.all(context).let { check("Zoom key (Zoom)" in it) { "nothing about the zoom: $it" } }
+        context.command("storage key reset")
+        context.setScreen { null }
+    }
+
+    private fun commands() {
         for (line in listOf("storage key key.keyboard.s", "hotkey add s /craft", "hotkey add alt+space /craft")) {
-            val answer = run(context, line)
+            val answer = run(line)
             check(answer.startsWith("§c") && "in the game" in answer) { "$line: $answer" }
         }
         // It acts only while a menu is open, where nobody walks.
-        val answer = run(context, "wiki key key.keyboard.s")
-        check(!answer.startsWith("§c")) { answer }
-        run(context, "wiki key reset")
+        listOf("wiki key key.keyboard.s", "wiki key reset").forEach(context::command)
     }
 
-    private fun screen(context: ClientGameTestContext) =
-        context.computeOnClient<String?, RuntimeException> {
-            it.gui
-                .screen()
-                ?.javaClass
-                ?.simpleName
-        }
+    /** What the settings of before say stays there. */
+    private fun write(key: String) {
+        val json = JsonParser.parseString(file.readText()).asJsonObject
+        json.addProperty("storage.key", key)
+        file.writeText(json.toString())
+        waitFor(context, { "the storage key is ${run("storage key")}" }) { "§a$key" in run("storage key") }
+    }
 
-    private fun change(context: ClientGameTestContext, mapping: (Options) -> KeyMapping, key: Int) =
-        context.runOnClient<RuntimeException> {
-            mapping(it.options).setKey(InputConstants.Type.KEYBOARD.getOrCreate(key))
+    /** The screen of ours that [key] opens while you walk; the inventory and the chat are the game's. */
+    private fun opens(key: InputConstants.Key): String? {
+        context.setScreen { null }
+        press(key)
+        return context
+            .on {
+                it.gui
+                    .screen()
+                    ?.javaClass
+                    ?.name
+            }?.takeIf { it.startsWith("dev.omega24.geode") }
+            .also { context.setScreen { null } }
+    }
+
+    private fun told() = ChatBox.all.count { "Storage key" in it.string && "Walk Backward" in it.string }
+
+    /** Each control of the game as the storage key in a file from before: it does nothing, and the chat says so once. */
+    private fun walking() {
+        write("key.keyboard.s")
+        waitFor(context, { "the chat says it ${told()} times" }) { told() == 1 }
+        for ((key, control) in CONTROLS) {
+            write(key.name)
+            opens(key).let { check(it == null) { "$control opened $it" } }
+        }
+        write("key.keyboard.s")
+        opens(keyboard(InputConstants.KEY_S)).let { check(it == null) { "walking back opened $it" } }
+        context.on { check(told() == 1) { "the chat says it ${told()} times" } }
+        check(saved() == "key.keyboard.s") { "the file says ${saved()} now" }
+    }
+
+    /** It works until the game gets the same key in its controls, and again after that. */
+    private fun changed() {
+        val free = keyboard(InputConstants.KEY_N)
+
+        fun back(key: InputConstants.Key) = context.on {
+            it.options.keyDown.setKey(key)
             KeyMapping.resetMapping()
         }
-
-    private fun press(context: ClientGameTestContext, key: Int) {
-        context.setScreen { null }
-        context.waitTicks(2)
-        context.input.pressKey(key)
-        context.waitTicks(6)
+        write(free.name)
+        check(opens(free) != null) { "a free key opened nothing" }
+        back(free)
+        opens(free).let { check(it == null) { "the new key to walk back opened $it" } }
+        back(keyboard(InputConstants.KEY_S))
+        check(opens(free) != null) { "the key is free again and opened nothing" }
+        context.command("storage key reset")
     }
 
-    /** What a file from before says stays there, and does nothing. */
-    private fun walking(context: ClientGameTestContext) {
-        fun write(key: String) {
-            val json = JsonParser.parseString(file.readText()).asJsonObject
-            json.addProperty("storage.key", key)
-            file.writeText(json.toString())
-            waitFor(context) { "§a$key" in run(context, "storage key") }
-        }
-
-        fun told() = context
-            .computeOnClient<List<String>, RuntimeException> { ChatBox.all.map { it.string } }
-            .count { "Storage key" in it && "Walk Backwards" in it }
-        write("key.keyboard.s")
-        press(context, InputConstants.KEY_S)
-        check(screen(context) == null) { "walking back opened ${screen(context)}" }
-        context.waitTicks(100)
-        check(told() == 1) { "the chat says it ${told()} times" }
-        check(key() == "key.keyboard.s") { "the file says ${key()} now" }
-
-        write("key.mouse.left")
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.waitTicks(6)
-        check(screen(context) == null) { "a hit opened ${screen(context)}" }
-
-        // It works, until the game gets the same key in its controls, and again after that.
-        write("key.keyboard.n")
-        press(context, InputConstants.KEY_N)
-        check(screen(context) != null) { "a free key opened nothing" }
-        change(context, { it.keyDown }, InputConstants.KEY_N)
-        press(context, InputConstants.KEY_N)
-        check(screen(context) == null) { "the new key to walk back opened ${screen(context)}" }
-        change(context, { it.keyDown }, InputConstants.KEY_S)
-        press(context, InputConstants.KEY_N)
-        check(screen(context) != null) { "a free key opened nothing" }
-        context.setScreen { null }
-        run(context, "storage key reset")
-    }
-
-    private fun pictures(context: ClientGameTestContext) {
+    private fun pictures() {
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
-            context.input.resizeWindow(width, height)
-            context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
-            show(context)
-            ask(context)
-            context.input.pressKey(InputConstants.KEY_S)
-            context.waitTicks(3)
+            context.window(width, height, scale)
+            show()
+            choose(keyboard(InputConstants.KEY_S))
             context.shot("key-refused-$name")
         }
         context.setScreen { null }
         Fits.checkScreens()
+    }
+
+    private companion object {
+        fun keyboard(key: Int): InputConstants.Key = InputConstants.Type.KEYBOARD.getOrCreate(key)
+
+        val LEFT: InputConstants.Key = InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_LEFT)
+
+        /** All that you walk and fight with, and what the game calls it. */
+        val CONTROLS = listOf(
+            keyboard(InputConstants.KEY_W) to "Walk Forward",
+            keyboard(InputConstants.KEY_S) to "Walk Backward",
+            keyboard(InputConstants.KEY_A) to "Strafe Left",
+            keyboard(InputConstants.KEY_D) to "Strafe Right",
+            keyboard(InputConstants.KEY_SPACE) to "Jump",
+            keyboard(InputConstants.KEY_LSHIFT) to "Sneak",
+            keyboard(InputConstants.KEY_LCONTROL) to "Sprint",
+            LEFT to "Attack/Destroy",
+            InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT) to "Use Item/Place Block",
+            keyboard(InputConstants.KEY_Q) to "Drop Selected Item",
+            keyboard(InputConstants.KEY_F) to "Swap Item With Off Hand",
+            keyboard(InputConstants.KEY_E) to "Open/Close Inventory",
+            keyboard(InputConstants.KEY_T) to "Open Chat",
+        ) + (1..9).map { keyboard(InputConstants.KEY_1 + it - 1) to "Hotbar Slot $it" }
     }
 }

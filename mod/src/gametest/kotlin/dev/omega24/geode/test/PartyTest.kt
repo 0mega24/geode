@@ -233,11 +233,7 @@ class PartyTest : FabricClientGameTest {
 
     /** At an NPC, right in front of you and with a rod: strangers go, and your people stay when you want that. */
     private fun hidden(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        fun run(line: String) = context.runOnClient<RuntimeException> {
-            Commands.run(line).let { check(!it.startsWith("§c")) { it } }
-        }
-
-        fun shown() = context.computeOnClient<List<String>, RuntimeException> { game ->
+        fun shown() = context.on { game ->
             val me = game.player!!
             PEOPLE.filter { name ->
                 val player = RemotePlayer(game.level!!, GameProfile(UUID.randomUUID(), name))
@@ -249,7 +245,7 @@ class PartyTest : FabricClientGameTest {
                 !Look.hides(player)
             }
         }
-        listOf("mobs on", "mobs near 2").forEach(::run)
+        listOf("mobs on", "mobs near 2").forEach(context::command)
         val partners = Component.literal("Co-op partners:\n- [MVP+] ${PEOPLE[1]}")
         fake.chat("§b[MVP§c+§b] ${PEOPLE[0]} §ejoined the party.")
         fake.chat(
@@ -257,15 +253,15 @@ class PartyTest : FabricClientGameTest {
                 .literal("§aYou are playing on profile: §eCoconut§b (Co-op)")
                 .withStyle { it.withHoverEvent(HoverEvent.ShowText(partners)) },
         )
-        context.waitTicks(5)
+        context.settle()
         check(shown().isEmpty()) { "without the switch these stay: ${shown()}" }
-        run("mobs keeps on")
+        context.command("mobs keeps on")
         check(shown() == PEOPLE.take(2)) { "with the switch these stay: ${shown()}" }
         // The list is read from the file when the module starts anew.
-        listOf("mobs off", "mobs on").forEach(::run)
+        listOf("mobs off", "mobs on").forEach(context::command)
         check(shown() == PEOPLE.take(2)) { "after a new start these stay: ${shown()}" }
         fake.chat("§eYou left the party.")
-        listOf("mobs keeps reset", "mobs near reset", "mobs off").forEach(::run)
+        listOf("mobs keeps reset", "mobs near reset", "mobs off").forEach(context::command)
     }
 
     private var fakeAt = "" to ""

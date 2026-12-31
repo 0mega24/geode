@@ -5,10 +5,13 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.module.recorder.Tape
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.nio.file.StandardWatchEventKinds
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What is on the disk now is what is left when the game is killed now. */
@@ -27,10 +30,12 @@ class TapeTest {
     @Test
     fun `a killed game leaves whole lines, at most 5 seconds old`() {
         val tape = Tape(folder, "killed")
-        // More than the 8 KB after which a buffer empties itself in the middle of a line.
-        repeat(300) { tape.say("line $it of the server, long enough to fill it more than once") }
-        val end = System.nanoTime() + 5_000_000_000
-        while (tape.onDisk().size < 300 && System.nanoTime() < end) Thread.sleep(50)
+        folder.fileSystem.newWatchService().use { written ->
+            folder.register(written, StandardWatchEventKinds.ENTRY_MODIFY)
+            // More than the 8 KB after which a buffer empties itself in the middle of a line.
+            repeat(300) { tape.say("line $it of the server, long enough to fill it more than once") }
+            assertNotNull(written.poll(5, TimeUnit.SECONDS), "nothing is on the disk")
+        }
         assertEquals(300, tape.onDisk().size)
         tape.close()
     }

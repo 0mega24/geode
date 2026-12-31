@@ -1,83 +1,53 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.core.Commands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.client.CameraType
-import java.awt.Color
-import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.phys.AABB
 import kotlin.math.abs
 
-/** With "Name tag size" the whole tag grows, the gaps too, and its lowest line stays where it is. */
+/** With "Name tag size" the gaps between the lines over a mob grow as the letters do, and the lowest line stays. */
 class NameTagTest : FabricClientGameTest {
-    /** The rows of one colour in a picture. */
-    private class Line(val top: Int, val bottom: Int) {
-        val height get() = bottom - top + 1
-    }
-
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
-        context.input.resizeWindow(1920, 1056)
-        context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.worldBuilder().create().use { world ->
-            val fake = FakeSkyBlock(context, world)
-            fake.sidebar(" §7⏣ §bThe End", PURSE)
-
-            fun server(line: String) = world.server.runCommand(line)
-
-            fun run(line: String) = context.runOnClient<RuntimeException> {
-                val answer = Commands.run(line)
-                check(!answer.startsWith("§c")) { "$line: $answer" }
-            }
-            server("time set noon")
-            server("execute as @p at @s run tp @s ~ ~ ~ 0 -5")
-            // The name, and under it the health as Hypixel shows it.
-            server("team add red")
-            server("team modify red color red")
-            server("team join red @p")
-            server("scoreboard objectives add hearts dummy \"§dHHHHH\"")
-            server("scoreboard objectives setdisplay below_name hearts")
-            server("scoreboard players set @p hearts 2551")
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bThe End", PURSE)
             // Each line over a mob or an NPC is a stand of its own.
-            server("execute at @p run summon husk ~ ~ ~5 {NoAI:1b,Rotation:[180f,0f]}")
-            for ((high, text) in listOf(2.75 to "§cHHHHHHHH", 2.5 to "§fHHHHHHHHHHH", 2.25 to "§dHHHHH")) {
-                server(
+            for (high in LINES) {
+                world.server.runCommand(
                     "execute at @p run summon armor_stand ~ ~$high ~5 {Marker:1b,Invisible:1b,NoGravity:1b," +
-                        "CustomNameVisible:1b,CustomName:\"$text\"}",
+                        "CustomNameVisible:1b,CustomName:\"line\"}",
                 )
             }
-            listOf("names on", "names own on", "highlights off").forEach(::run)
-            for ((name, camera) in listOf("mob" to CameraType.FIRST_PERSON, "own" to CameraType.THIRD_PERSON_FRONT)) {
-                context.runOnClient<RuntimeException> { it.options.cameraType = camera }
-                val sizes = listOf(100, 50, 200).associateWith { size ->
-                    run("names size $size")
-                    context.waitTicks(10)
-                    val picture = ImageIO.read(context.takeScreenshot("tag-$name-$size").toFile())
-                    line(picture, isBlue = false) to line(picture, isBlue = true)
-                }
-                val (top, low) = sizes.getValue(100)
-                val gap = (low.bottom - top.bottom).toFloat() / low.height
-                val wrong = sizes.mapNotNull { (size, lines) ->
-                    val now = (lines.second.bottom - lines.first.bottom).toFloat() / lines.second.height
-                    println("MEASURE $name at $size %: gap $now of a line, lowest row ${lines.second.bottom}")
-                    "$name at $size %: the gap is $now lines, not $gap; the lowest row ${lines.second.bottom}, not ${low.bottom}"
-                        .takeIf { abs(now - gap) > 0.15f || abs(lines.second.bottom - low.bottom) > low.height / 3 }
-                }
-                check(wrong.isEmpty()) { wrong }
+            waitFor(context, { "only ${heights(context).size} lines came" }) { heights(context).size == LINES.size }
+            context.command("names on")
+            val (low, middle, high) = heights(context)
+            for (size in listOf(50, 100, 200)) {
+                context.command("names size $size")
+                val wanted = listOf(low, low + (middle - low) * size / 100, low + (high - low) * size / 100)
+                val now = heights(context)
+                check(
+                    now.zip(wanted).all { (a, b) ->
+                        abs(a - b) < 0.01
+                    },
+                ) { "at $size % they hang at $now, not $wanted" }
             }
         }
     }
 
-    /** Red for the upper line and pink for the lowest one; nothing else in the world has these. */
-    private fun line(picture: BufferedImage, isBlue: Boolean): Line {
-        val rows = (0 until picture.height * 3 / 4).filter { y ->
-            (picture.width / 4 until picture.width * 3 / 4).count { x ->
-                val color = Color(picture.getRGB(x, y))
-                color.red > 200 && color.green < 130 && (if (isBlue) color.blue > 200 else color.blue < 130)
-            } > 5
-        }
-        check(rows.isNotEmpty()) { "no ${if (isBlue) "pink" else "red"} text in the picture" }
-        return Line(rows.first(), rows.last())
+    /** Where the game will draw the lines, the lowest first. */
+    private fun heights(context: ClientGameTestContext) = context.on { game ->
+        val player = game.player!!
+        game.level!!
+            .getEntitiesOfClass(ArmorStand::class.java, AABB(player.blockPosition()).inflate(16.0))
+            .mapNotNull {
+                val state = game.entityRenderDispatcher.getRenderer(it).createRenderState(it, 1f)
+                state.nameTagAttachment?.let { at -> it.y + at.y }
+            }.sorted()
+    }
+
+    private companion object {
+        /** As far apart as Hypixel hangs them. */
+        val LINES = listOf(2.75, 2.5, 2.25)
     }
 }

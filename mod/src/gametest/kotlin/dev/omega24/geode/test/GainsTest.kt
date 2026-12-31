@@ -193,7 +193,7 @@ class GainsTest : FabricClientGameTest {
             }
         }
         context.window(1920, 1056, 3)
-        listOf("rates shown on", "pickups style reset", "pickups seconds reset", "pickups coins reset")
+        listOf("pickups style reset", "pickups seconds reset", "pickups coins reset")
             .forEach(context::command)
         waitForNone()
         fake.chat(sacks(*many))
@@ -206,7 +206,7 @@ class GainsTest : FabricClientGameTest {
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.
         waitForLines(2)
-        context.command("pickups losses reset")
+        listOf("pickups losses reset", "rates shown on").forEach(context::command)
     }
 
     /** As Hypixel sends it: the items stand in the text that shows when you point at it. */

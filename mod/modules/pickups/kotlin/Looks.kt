@@ -234,7 +234,7 @@ class TileRows(private val pickups: Pickups, private val most: Int) {
                 x = 0
                 row++
             }
-            Tile(it, count, x, row, wide).also { x += wide + Space.NEAR }
+            Tile(it, count, x, row, wide).also { x += wide + Space.APART }
         }
         width = tiles.maxOfOrNull { it.x + it.wide } ?: 0
         height = (row + 1) * CELL

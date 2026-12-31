@@ -10,13 +10,14 @@ import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
 import net.minecraft.client.Minecraft
@@ -78,19 +79,39 @@ class Pickups(val lines: Lines, private val hasPicture: () -> Boolean, private v
     }
 }
 
-/** The last card of the right column, as long as it must be, so nothing jumps below it. The newest stands first. */
-class PickupCard(private val pickups: Pickups) : ListPart("pickups", Zone.NOTES, LAST) {
-    private var made = -1
-    override var lines = emptyList<CardRow>()
-        private set
-        get() {
-            if (made != pickups.version) field = read()
-            return field
-        }
+/**
+ * The last card of the right column, as long as it must be, so nothing jumps below it. The newest stands first. Where
+ * the list has no room it is a row of pictures.
+ */
+class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, LAST) {
+    override val kind get() = PartKind.PASSING
+    override val hasCard get() = true
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
     override val visible get() = !pickups.isEmpty
+    override val hasForms get() = true
+    override val forms get() = 1
+    private val isShort get() = form > 0
+    private val tiles = TileRows(pickups, CardRows.CARD)
+    private var made = -1
+    private var ofLook: Any? = null
+    private var list = CardRows(emptyList(), CardRows.CARD)
 
-    private fun read(): List<CardRow> {
+    override val width get() = CardRows.CARD + 2 * SIDE
+    override val height: Int get() {
+        read()
+        return if (isShort) tiles.height + 2 * SIDE else list.height + 2 * SIDE - UNDER
+    }
+    override val least get() = if (isShort) TileRows.CELL + 2 * SIDE else CardRows.LEAST
+
+    private fun read() {
+        tiles.read()
+        if (made == pickups.version && ofLook === look) return
         made = pickups.version
+        ofLook = look
+        list = CardRows(rows(), CardRows.CARD, look)
+    }
+
+    private fun rows(): List<CardRow> {
         val isCountFirst = pickups.isCountFirst(false)
         val rows = pickups.all.asReversed().map {
             val count = it.color + grouped(it.count)
@@ -105,7 +126,23 @@ class PickupCard(private val pickups: Pickups) : ListPart("pickups", Zone.NOTES,
         return if (more == 0) rows else rows + CardRow("§8$more more").apply { stands = more }
     }
 
+    override fun Canvas.draw() {
+        read()
+        if (isShort) {
+            val height = minOf(tiles.height, room - 2 * SIDE)
+            if (card) tile(width, height + 2 * SIDE)
+            return with(tiles) { draw(SIDE, SIDE, height) }
+        }
+        val rows = list.within(room - 2 * SIDE + UNDER)
+        if (card) tile(width, rows.height + 2 * SIDE - UNDER)
+        rows.draw(this, SIDE, SIDE)
+    }
+
     private companion object {
+        const val SIDE = 6
+
+        /** What the last line has below its letters. */
+        const val UNDER = 3
         val SACK by lazy { ItemStack(Items.BUNDLE) }
     }
 }
@@ -172,64 +209,100 @@ class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, 
     }
 }
 
-/** A picture and a count for each, and above them the names of what is rare or has no picture of its own. */
-class PickupTiles(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, LAST) {
+/** A picture and a count for each, in rows of [most] pixels, the newest first. What has no room is said at the end, in the room of the last ones. */
+class TileRows(private val pickups: Pickups, private val most: Int) {
     private class Tile(val pickup: Pickups.Pickup, val count: Component, val x: Int, val row: Int, val wide: Int)
 
-    override val kind get() = PartKind.PASSING
-    override val visible get() = !pickups.isEmpty
     private var made = -1
     private var tiles = emptyList<Tile>()
-    private var names = emptyList<Component>()
-    private var widest = 0
-    override val width: Int get() {
-        read()
-        return widest
-    }
-    override val height: Int get() {
-        read()
-        return names.size * CardRow.LINE + ((tiles.lastOrNull()?.row ?: -1) + 1) * CELL
-    }
+    var width = 0
+        private set
+    var height = 0
+        private set
 
-    private fun read() {
-        if (made == pickups.version) return
+    /** True when they are others than before. */
+    fun read(): Boolean {
+        if (made == pickups.version) return false
         made = pickups.version
         val font = Minecraft.getInstance().font
         var x = 0
         var row = 0
-        tiles = pickups.all.map {
+        tiles = pickups.all.asReversed().map {
             val count = Theme.paint((if (it.count > 0) "§f" else "§c") + short(it.count.toDouble()))
             val wide = maxOf(PICTURE, font.width(count))
-            if (x + wide > MOST_WIDE) {
+            if (x + wide > most) {
                 x = 0
                 row++
             }
             Tile(it, count, x, row, wide).also { x += wide + Space.NEAR }
         }
-        val told = pickups.all
-            .filter { it.isTold }
-            .takeLast(MOST_NAMES)
-            .map { Theme.paint(it.name) }
-        val more = pickups.lines.more
-        names = if (more == 0) told else listOf(Theme.paint("§8$more more")) + told
-        widest = maxOf(tiles.maxOfOrNull { it.x + it.wide } ?: 0, names.maxOfOrNull(font::width) ?: 0)
+        width = tiles.maxOfOrNull { it.x + it.wide } ?: 0
+        height = (row + 1) * CELL
+        return true
+    }
+
+    fun Canvas.draw(left: Int, top: Int, height: Int) {
+        val rows = height / CELL
+        var shown = tiles.filter { it.row < rows }
+        var more = pickups.lines.more + tiles.size - shown.size
+        if (more > 0) {
+            shown = shown.filter { it.row < rows - 1 || it.x + it.wide <= most - TEXT_ROOM }
+            more = pickups.lines.more + tiles.size - shown.size
+            text(
+                "$more more",
+                left + most - TEXT_ROOM + Space.APART,
+                top + (rows - 1) * CELL + PICTURE - UP,
+                Theme.quiet,
+            )
+        }
+        for (tile in shown) {
+            val x = left + tile.x
+            val y = top + tile.row * CELL
+            tile.pickup.picture.draw(graphics, tile.pickup.icon, x + (tile.wide - PICTURE) / 2, y)
+            textRight(tile.count, x + tile.wide, y + PICTURE - UP)
+        }
+    }
+
+    companion object {
+        const val CELL = 20
+        private const val PICTURE = 16
+        private const val UP = 6
+        private const val TEXT_ROOM = 48
+    }
+}
+
+/** The pictures above the hotbar, and above them the names of what is rare or has no picture of its own. */
+class PickupTiles(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, LAST) {
+    override val kind get() = PartKind.PASSING
+    override val visible get() = !pickups.isEmpty
+    private val tiles = TileRows(pickups, MOST_WIDE)
+    private var names = emptyList<Component>()
+    override val width: Int get() {
+        read()
+        return if (pickups.lines.more > 0) MOST_WIDE else maxOf(tiles.width, names.maxOfOrNull(font::width) ?: 0)
+    }
+    override val height: Int get() {
+        read()
+        return names.size * CardRow.LINE + tiles.height
+    }
+    private val font get() = Minecraft.getInstance().font
+
+    private fun read() {
+        if (tiles.read()) {
+            names = pickups.all
+                .filter { it.isTold }
+                .takeLast(MOST_NAMES)
+                .map { Theme.paint(it.name) }
+        }
     }
 
     override fun Canvas.draw() {
         read()
         names.forEachIndexed { i, name -> text(name, 0, i * CardRow.LINE) }
-        val top = names.size * CardRow.LINE
-        for (tile in tiles) {
-            val y = top + tile.row * CELL
-            tile.pickup.picture.draw(graphics, tile.pickup.icon, tile.x + (tile.wide - PICTURE) / 2, y)
-            textRight(tile.count, tile.x + tile.wide, y + PICTURE - TEXT_UP)
-        }
+        with(tiles) { draw(0, names.size * CardRow.LINE, height) }
     }
 
     private companion object {
-        const val PICTURE = 16
-        const val CELL = 20
-        const val TEXT_UP = 6
         const val MOST_WIDE = 160
         const val MOST_NAMES = 3
     }

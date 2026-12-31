@@ -348,7 +348,6 @@ pickups.sacks = sack storage collected gathered gain added farming mining stash 
 pickups.seconds = duration time timeout fade linger stay length delay disappear vanish long seconds
 pickups.shards = hunting attribute box caught charm capture foraging galatea
 pickups.style = card list text tiles hotbar layout look design compact
-pickups.way = pickup items drops room shorter fold smaller shrink
 powder = powder tracker profit mithril gemstone glacite hourly session loot rates
 powder.chests = treasure lockpick opened picked count amount
 powder.column = column left right side position align placement

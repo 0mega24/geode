@@ -21,7 +21,7 @@ gear.pet=Active pet | gear.petLooks=Appearance + gear.petHidden=Hide on islands 
 ## Arrows
 gear.arrows=Arrows left | gear.quiverLooks=Appearance + gear.quiverHidden=Hide on islands | gear.quiverLeast=Minimum size
 ## Item pickup log
-pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side | pickups.way=When space is limited
+pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
 ## Island events
 events | events.zone=Event location | events.looks=Appearance + events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
 > Calendar events

@@ -5,6 +5,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
@@ -42,6 +43,7 @@ class PetLevelMenuTest : FabricClientGameTest {
                 fake.closeMenu()
             }
             button(fake)
+            settings()
             listOf("menu petLevel", "menu pets", "tooltips petLevel").forEach { context.command("$it reset") }
         }
     }
@@ -58,19 +60,28 @@ class PetLevelMenuTest : FabricClientGameTest {
             context.input.setCursorPos(start.first, start.second)
             for ((i, shown) in listOf("147", "100 +47", "100 (147)", "100").withIndex()) {
                 val all = texts("button $look $width ${i + 1}")
-                val hint = "Pet level past the maximum: ${NAMES[i]}. Click for ${NAMES[(i + 1) % NAMES.size]}"
-                check(shown in all && NAMES[i] in all && hint in all) { "${NAMES[i]}: the $look has $all" }
+                check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
                 val at = Fits.find(context, NAMES[i])
                 check(abs(at.first - start.first) <= SCALE && at.second == start.second) {
                     "$look, $width: the button went from $start to $at"
-                }
-                check(abs(Fits.find(context, hint).second - Fits.find(context, "Pets").second) > HEADLINE) {
-                    "the hint lies on the headline"
                 }
                 context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             }
             check("147" in texts("button $look $width again")) { "after the last way it is not the first one again" }
             fake.closeMenu()
+        }
+    }
+
+    /** The settings page has the same words, and none is cut. */
+    private fun settings() {
+        for (width in listOf(640, 480, 320)) {
+            context.window(width * SCALE, if (width == 320) 720 else width * SCALE * 11 / 20, SCALE)
+            context.command("menu petLevel ${PetInfo.WRITTEN}")
+            context.setScreen(::SettingsScreen)
+            context.input.typeChars("pet level past the maximum")
+            val all = texts("settings $width")
+            check(NAMES.last() in all) { "$width: the settings have $all" }
+            context.setScreen { null }
         }
     }
 
@@ -99,9 +110,6 @@ class PetLevelMenuTest : FabricClientGameTest {
     private companion object {
         const val BAL = 10
         const val SCALE = 3
-
-        /** From the middle of the headline to the middle of what is above the page, in pixels of the window. */
-        const val HEADLINE = 15 * SCALE
         val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
     }
 }

@@ -24,16 +24,21 @@ class PageTip(private val words: String) : Tip {
         val font = Minecraft.getInstance().font
         val lines = font.split(Component.literal(words), graphics.guiWidth() - 2 * AROUND)
         val beside = ClientTooltipPositioner { wide, _, _, _, width, height ->
-            val above = page.top() - AROUND - height
-            val left = (x - width / 2).coerceIn(AROUND, maxOf(AROUND, wide - width - AROUND))
-            Vector2i(left, if (above >= AROUND) above else page.bottom() + AROUND)
+            place(page, x, wide, width, height)
         }
         graphics.setTooltipForNextFrame(font, lines, beside, x, y, false)
     }
 
-    private companion object {
+    companion object {
         /** From the page, and from the edge of the window; the frame of the words is in it. */
-        const val AROUND = 6
+        private const val AROUND = 6
+
+        /** Where words of [width] and [height] stand in a [window] so wide, with their middle at [x] if they can. */
+        fun place(page: ScreenRectangle, x: Int, window: Int, width: Int, height: Int): Vector2i {
+            val above = page.top() - AROUND - height
+            val left = (x - width / 2).coerceIn(AROUND, maxOf(AROUND, window - width - AROUND))
+            return Vector2i(left, if (above >= AROUND) above else page.bottom() + AROUND)
+        }
     }
 }
 

@@ -14,6 +14,8 @@ class BoardTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             context.window(1920, 1056, 3)
+            // Else the purse, the area and the time stand there.
+            context.command("strip off")
             fake.tab(*recorded("tab/dwarven-mines.txt").toTypedArray())
             fake.sidebar(*SIDEBAR)
             stands("Dwarven Mines", "The Mist", "Purse", "Mithril", "Commissions")
@@ -29,6 +31,8 @@ class BoardTest : FabricClientGameTest {
             context.shot("board-own")
             context.command("board order reset")
             stands("Dwarven Mines", "The Mist", "Purse", "Mithril", "Commissions")
+            // On the left it goes for our chat anyway.
+            context.command("scoreboard column right")
             hides("chat", { context.input.pressKey { it.keyChat } }) { context.setScreen { null } }
             hides("debug", { toggle() }, ::toggle)
         }
@@ -37,11 +41,12 @@ class BoardTest : FabricClientGameTest {
     /** All of [words] are drawn, one below the other. */
     private fun stands(vararg words: String) {
         var all = ""
-        waitFor(context, { "not ${words.toList()} in this order: $all" }) {
+        val isThere = (1..TRIES).any {
             all = Fits.all(context)
             val places = words.map(all::indexOf)
             -1 !in places && places == places.sorted()
         }
+        check(isThere) { "not ${words.toList()} in this order: $all" }
     }
 
     private fun hides(setting: String, open: () -> Unit, close: () -> Unit) {
@@ -60,6 +65,8 @@ class BoardTest : FabricClientGameTest {
     private fun isThere() = context.on { _ -> Hud.drawn.any { it.key.name == "scoreboard" && it.value.width() > 0 } }
 
     private companion object {
+        /** The sidebar and the tab list are read once a second. */
+        const val TRIES = 30
         val SIDEBAR = arrayOf(
             "§712/26/26 §8m123AB",
             " ",

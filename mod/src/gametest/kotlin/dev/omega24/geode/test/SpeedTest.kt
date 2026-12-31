@@ -109,9 +109,9 @@ class SpeedTest : FabricClientGameTest {
     private companion object {
         const val FRAMES = 120
         const val SECONDS = 11
-        const val MOST_MS = 0.3
+        const val MOST_MS = 0.22
         const val MOST_SLOW_MS = 1.0
         const val MOST_GPU_MS = 0.3
-        const val MOST_BYTES = 40 * 1024
+        const val MOST_BYTES = 28 * 1024
     }
 }

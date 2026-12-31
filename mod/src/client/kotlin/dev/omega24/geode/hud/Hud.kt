@@ -334,9 +334,6 @@ object Hud {
     internal const val MARGIN = Space.APART
     private const val GAP = HudPositions.GAP
 
-    // Three lines of pickups stand above the left column.
-    internal const val LEFT_TOP = 42
-
     /** Where the left column ends, from the top. */
     var leftBottom = 0
         private set
@@ -822,16 +819,12 @@ object Hud {
         val low = bottom - floor(zone)
         return when (zone) {
             Zone.LEFT -> {
-                val corner = zones[Zone.CORNER]?.maxOf { below(it, canvas) } ?: 0
-                maxOf(LEFT_TOP, corner)..bottom - lowBottom - LEAST_CHAT
+                val corner = zones[Zone.CORNER]?.maxOf { below(it, canvas) } ?: MARGIN
+                corner..bottom - lowBottom - LEAST_CHAT
             }
 
             Zone.NOTES -> {
                 MARGIN..rightTop
-            }
-
-            Zone.CORNER, Zone.TOP -> {
-                MARGIN..low
             }
 
             Zone.ALERT -> {
@@ -846,7 +839,7 @@ object Hud {
                 MARGIN..minOf(low, bottom - lowFloor)
             }
 
-            else -> {
+            Zone.CORNER, Zone.TOP, Zone.RIGHT, Zone.STRIP, Zone.OVER -> {
                 MARGIN..low
             }
         }

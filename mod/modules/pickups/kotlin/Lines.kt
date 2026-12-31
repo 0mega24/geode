@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.pickups
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.Component
@@ -33,7 +34,7 @@ class Lines(private val most: () -> Int, private val lifetime: () -> Long) {
         } else {
             // All of one message is equally new.
             line.time = all.maxOf { it.time }.takeIf { now - it < TOGETHER } ?: now
-            line.text = Theme.paint("${if (line.count > 0) "§a+" else "§c"}${"%,d".format(line.count)} ${line.name}")
+            line.text = Theme.paint("${if (line.count > 0) "§a+" else "§c"}${grouped(line.count)} ${line.name}")
         }
         choose()
     }

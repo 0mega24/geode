@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Due
 
@@ -11,12 +12,11 @@ object Buffs {
         POTION to ("God Potion" to HypixelValues.pattern("tab_list.god_potion")),
         COOKIE to ("Booster Cookie" to HypixelValues.pattern("tab_list.booster_cookie")),
     )
-    private val CODE = Regex("§.")
     private val WORD = Regex("""(\d+) ?([dhms])[a-z]*,?""")
 
     /** Those that are on. A text without one of them means that it is off. */
     fun read(footer: String, now: Long, old: (String) -> Due?): List<Due> {
-        val plain = footer.replace(CODE, "")
+        val plain = footer.plain
         return LINES.mapNotNull { (id, line) ->
             val (name, pattern) = line
             // `3 days, 17 hours` as `3d 17h`.

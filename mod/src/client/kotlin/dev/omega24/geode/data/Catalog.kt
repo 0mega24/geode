@@ -3,7 +3,9 @@ package dev.omega24.geode.data
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Rarity
 import java.nio.file.Path
 import java.util.zip.ZipFile
@@ -21,10 +23,9 @@ class SkyItem(
     /** Mobs and people stand in the data as items too. */
     val isBeing = BEINGS.any(id::endsWith)
     val isPet get() = name.contains("[Lvl")
-    val rarity get() = lore.asReversed().firstNotNullOfOrNull { Rarity.read(it.replace(CODES, "")) }
+    val rarity get() = lore.asReversed().firstNotNullOfOrNull { Rarity.read(it.plain) }
 
     private companion object {
-        val CODES = Regex("§.")
         val BEINGS = listOf("_NPC", "_MONSTER", "_BOSS", "_MINIBOSS", "_ANIMAL", "_SC", "_CREATURE")
     }
 }
@@ -65,7 +66,7 @@ class Catalog(
     private val used = HashMap<String, MutableList<Recipe>>()
     private val shards = items.values
         .filter { it.id.startsWith("ATTRIBUTE_SHARD_") }
-        .associate { it.name.replace(CODES, "") to it.id }
+        .associate { it.name.plain to it.id }
 
     init {
         for (recipe in recipes) {
@@ -103,7 +104,7 @@ class Catalog(
         return usesOf(id)
             .filter { it.kind == Recipe.RecipeKind.CRAFTING && it.inputs.all { part -> part == null || part.id == id } }
             .flatMap { it.outputs }
-            .mapNotNull { items[it.id]?.name?.replace(CODES, "") }
+            .mapNotNull { items[it.id]?.name?.plain }
     }
 
     /** The names of all that [name] is crafted from. */
@@ -112,7 +113,7 @@ class Catalog(
         .orEmpty()
         .filter { it.kind == Recipe.RecipeKind.CRAFTING }
         .flatMap { it.inputs.filterNotNull() }
-        .mapNotNull { items[it.id]?.name?.replace(CODES, "") }
+        .mapNotNull { items[it.id]?.name?.plain }
         .toSet()
 
     /** Enchanted items and gems are made of many of one thing; a pickaxe or a block is not. */
@@ -128,16 +129,16 @@ class Catalog(
 
     private val names by lazy {
         items.values.filter { !it.isBeing }.associate {
-            it.name.replace(CODES, "").replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
+            it.name.plain.replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
         }
     }
 
     /** Null for a name that no item has. */
-    fun idOf(name: String) = names[name.replace(CODES, "").trim()]
+    fun idOf(name: String) = names[name.plain.trim()]
 
     private val people by lazy {
         items.values.filter { it.id.endsWith("_NPC") }.associate {
-            it.name.replace(CODES, "").removeSuffix(" (NPC)") to it.id
+            it.name.plain.removeSuffix(" (NPC)") to it.id
         }
     }
 
@@ -148,7 +149,7 @@ class Catalog(
     fun find(part: String, most: Int): List<SkyItem> = items.values
         .asSequence()
         .filter { !it.isBeing }
-        .map { it.name.replace(CODES, "").replace(LEVEL, "") to it }
+        .map { it.name.plain.replace(LEVEL, "") to it }
         .filter { (name, _) -> name.contains(part, ignoreCase = true) }
         .distinctBy { (name, _) -> name }
         .sortedWith(compareBy({ (name, _) -> !name.startsWith(part, ignoreCase = true) }, { (name, _) -> name.length }))
@@ -157,14 +158,13 @@ class Catalog(
         .toList()
 
     /** Shards in a menu do not say which one they are, only their name does. */
-    fun shard(name: String) = shards[name.replace(CODES, "").trim()]
+    fun shard(name: String) = shards[name.plain.trim()]
 
     companion object {
         const val COINS = "SKYBLOCK_COIN"
         private const val MANY = 32
         private const val USUAL = 160
         private const val DEEPEST = 4
-        private val CODES = Regex("§.")
         private val LEVEL = Regex("""^\[Lvl [^]]+] """)
         private val GRID = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
         private val PLACEHOLDER = Regex("""\{(\w+)}""")
@@ -367,14 +367,14 @@ class Catalog(
         /** A slot has no room for a price, so it stands below in words. */
         private fun coins(cost: List<Amount?>): String {
             val sum = cost.filterNotNull().filter { it.id == COINS }.sumOf { it.count }
-            return if (sum > 0) "%,d coins".format(sum) else ""
+            return if (sum > 0) "${grouped(sum)} coins" else ""
         }
 
         private fun gains(json: JsonObject) =
             listOf("level" to "level", "coins" to "coins", "combat_xp" to "Combat XP", "fishing_xp" to "Fishing XP")
                 .filter { json.number(it.first) > 0 }
                 .joinToString("  ") { (key, name) ->
-                    val number = "%,d".format(json.number(key))
+                    val number = grouped(json.number(key))
                     if (key == "level") "$name $number" else "$number $name"
                 }
 

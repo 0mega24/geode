@@ -197,6 +197,9 @@ func (s *Service) Account(ctx context.Context, token string) (string, error) {
 	return id, err
 }
 
+// Plays says whether the account is on the list.
+func (s *Service) Plays(account string) bool { return s.allowed[account] }
+
 // SignOut takes the token of the account back.
 func (s *Service) SignOut(ctx context.Context, account string) error {
 	return s.db.EndToken(ctx, account)

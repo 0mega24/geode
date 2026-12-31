@@ -28,6 +28,7 @@ import (
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
+	"github.com/0mega24/geode/server/internal/shared"
 	"github.com/0mega24/geode/server/migrations"
 	"github.com/0mega24/geode/server/web"
 )
@@ -92,6 +93,7 @@ func run(ctx context.Context) error {
 		mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
 		a.Login = login.New(db, address, mojang, strings.Fields(players))
 		a.Party = party.New()
+		a.Shared = &shared.Service{Pool: pool, Plays: a.Login.Plays}
 		a.Closing = loops
 	} else {
 		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")

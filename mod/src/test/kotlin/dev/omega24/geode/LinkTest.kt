@@ -4,11 +4,14 @@ import com.google.gson.JsonObject
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import dev.omega24.geode.together.Fact
+import dev.omega24.geode.together.GoalCounting
+import dev.omega24.geode.together.GoalMembership
 import dev.omega24.geode.together.PartyFacts
 import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.Player
 import dev.omega24.geode.together.Say
 import dev.omega24.geode.together.ServerConnection
+import dev.omega24.geode.together.SharedGoals
 import dev.omega24.geode.together.Told
 import dev.omega24.geode.together.Waits
 import org.junit.jupiter.api.AfterEach
@@ -292,6 +295,66 @@ class LinkTest {
         eventually("a new place is a new try") { mojang.joined.size == 2 }
     }
 
+    /** One gathers while the server is away, one leaves and comes back, one was never asked. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "GEODE_TEST_SERVER", matches = ".+")
+    fun `a shared goal goes on after each break`() {
+        val mojang = Mojang().also(open::add)
+        val server = Server(mojang.address, (1..3).map(::account)).also(open::add)
+        val goals = (1..3).map { SharedGoals({ true }, { 0 }) }.toMutableList()
+
+        fun play(n: Int) = link(server.address, n, mojang.player(n), goals = goals[n - 1])
+            .also { it.enter(PartyRun("m$n", setOf())) }
+        val games = (1..3).map(::play)
+
+        fun knows(n: Int, have: Long, mine: Long, whenIsIt: String) = eventually("$n knows $have, $mine $whenIsIt") {
+            clock.pass(Duration.ofSeconds(5))
+            goals[n - 1].all.any { goal ->
+                goals[n - 1].progress(goal.id, "LEATHER")?.let { it.have == have && it.mine == mine } == true
+            }
+        }
+
+        fun state(n: Int, state: GoalMembership?) = eventually("$n is $state") {
+            clock.pass(Duration.ofSeconds(5))
+            goals[n - 1].all.map { it.state } == listOfNotNull(state)
+        }
+        val id = goals[0].make(GoalCounting.GAINED, mapOf("LEATHER" to 512), setOf(account(2)))
+        state(1, GoalMembership.JOINED)
+        state(2, GoalMembership.INVITED)
+        goals[1].join(id)
+        state(2, GoalMembership.JOINED)
+        goals[0].gained("LEATHER", 100)
+        goals[1].gained("LEATHER", 140)
+        knows(1, 240, 100, "at first")
+        knows(2, 240, 140, "at first")
+
+        server.kill()
+        eventually("it is noticed") { games.all { it.state == ServerConnection.ConnectionState.APART } }
+        goals[0].gained("LEATHER", 5)
+        knows(1, 245, 105, "without the server")
+        server.start()
+        knows(2, 245, 140, "after the server came back")
+
+        games[0].close()
+        goals[0] = SharedGoals({ true }, { 0 }, goals[0].save())
+        knows(1, 245, 105, "after a new start of the game, before the server is asked")
+        play(1)
+        goals[0].gained("LEATHER", 1)
+        knows(2, 246, 140, "after a new start of the game")
+
+        goals[1].leave(id)
+        state(2, GoalMembership.LEFT)
+        goals[1].gained("LEATHER", 50)
+        goals[1].join(id)
+        knows(2, 246, 140, "back again")
+        assertEquals(listOf(), goals[2].all, "the stranger sees nothing")
+        goals[2].join(id)
+        eventually("the stranger is refused") { logs.any { it.startsWith("P3: The server does not take") } }
+        assertEquals(listOf(), goals[2].all)
+        goals[0].end(id)
+        state(2, null)
+    }
+
     private fun link(
         address: URI,
         n: Int,
@@ -299,8 +362,16 @@ class LinkTest {
         token: String? = null,
         waits: Waits = this.waits,
         clock: TestClock = this.clock,
-    ) = ServerConnection(address, player, token, log = { logs += "P$n: $it" }, waits = waits, now = clock::now)
-        .also(open::add)
+        goals: SharedGoals? = null,
+    ) = ServerConnection(
+        address,
+        player,
+        token,
+        log = { logs += "P$n: $it" },
+        waits = waits,
+        now = clock::now,
+        goals = goals,
+    ).also(open::add)
 
     /** Goes on only when told to, and knows how often somebody looked at it. */
     private class TestClock {

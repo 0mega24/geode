@@ -8,11 +8,8 @@ import net.minecraft.util.ARGB
 /** What all menus are made of, so the same thing looks the same everywhere. Each part has its rule in one place. */
 object Parts {
     /** Without it the parts of a menu float over the world. */
-    var hasCard = true
-
-    /** How much of the theme's ground a menu has, from 0 to 1; with less you see more of the world. */
-    var solid = 1f
-    val panel get() = ARGB.color((ARGB.alpha(Theme.panel) * solid).toInt(), Theme.panel)
+    val hasCard get() = Style.menu.hasCard
+    val panel get() = Style.menu.fill(Theme.panel)
 
     /** The edge of a thing in this state; null for those that have another sign. */
     fun color(state: State?) = when (state) {

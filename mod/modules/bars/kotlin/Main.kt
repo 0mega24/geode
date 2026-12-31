@@ -16,8 +16,11 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.hud.Look
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.hide
@@ -75,9 +78,10 @@ class Main : Module() {
     }
 }
 
-private class Bars(private val hasIcons: () -> Boolean, private val look: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
+private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
+    override val comes get() = mapOf<Trait<*>, Any>(Style.NUMBERS to "full")
     private val side get() = if (card) SIDE else 0
     override val width get() = maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE) + 2 * side
 
@@ -85,11 +89,11 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     private val isAtHotbar get() = Hud.hasHotbar && !Hud.hasStrip && !isPlaced
     private val narrowest get() = if (isAtHotbar) HOTBAR else 0
     override val height get() = high + 2 * side
-    private val high get() = if (look.number() == "above") LINE + look.thick else maxOf(LEAST, look.thick)
+    private val high get() = if (shape.number() == "above") LINE + shape.thick else maxOf(LEAST, shape.thick)
 
     /** Where the bar and the numbers start, from the top. */
-    private val line get() = if (look.number() == "above") LINE else (high - look.thick) / 2
-    private val words get() = if (look.number() == "above") TEXT else (high - 7) / 2
+    private val line get() = if (shape.number() == "above") LINE else (high - shape.thick) / 2
+    private val words get() = if (shape.number() == "above") TEXT else (high - 7) / 2
     override val inStrip get() = true
     override val weight get() = Weight.BIG
     override val visible get() = health.amount != null
@@ -98,6 +102,9 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     private val mana = Bar(Icon.STAR, hasIcons) { Theme.mana }
     private val guess = ManaGuess()
     private var defense = ""
+
+    /** The look that the health was written in. */
+    private var shown: Look? = null
 
     // What Hypixel said last, and the health that the game had then.
     private var said: Amount? = null
@@ -111,7 +118,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
         }
         guess.read(bar, Dates.now())
         showMana()
-        bar.defense?.let { defense = "%,d".format(it) }
+        bar.defense?.let { defense = look.number(it.toLong()) }
     }
 
     /** The action bar comes twice a second at best, and not always with everything. */
@@ -125,13 +132,15 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
     }
 
     private fun showHealth(new: Amount) {
-        if (new != health.amount) health.set(new, "%,d".format(new.now))
+        if (new == health.amount && shown === look) return
+        shown = look
+        health.set(new, look.number(new.now.toLong()))
     }
 
     private fun showMana() {
         val new = guess.amount ?: return
         val sign = if (guess.isGuess && new.now < new.max) "~" else ""
-        mana.set(new, "$sign%,d/%,d".format(new.now, new.max))
+        mana.set(new, "$sign${look.number(new.now.toLong())}/${look.number(new.max.toLong())}")
     }
 
     override fun Canvas.draw() {
@@ -165,8 +174,8 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
 
         /** Large numbers need more than the usual room. */
         val width: Int get() {
-            val line = if (isAtHotbar) AT_HOTBAR else look.width()
-            return if (look.number() == "off") line else maxOf(line, letters)
+            val line = if (isAtHotbar) AT_HOTBAR else shape.width()
+            return if (shape.number() == "off") line else maxOf(line, letters)
         }
 
         /** Runs behind the bar, so a hit stays visible for a moment. */
@@ -180,7 +189,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
 
         fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
             // Hypixel says no mana while you hold a drill; above the hotbar its bar keeps the place.
-            val amount = amount ?: return@at if (isAtHotbar) look.draw(this, 0, line, width, emptyList()) else Unit
+            val amount = amount ?: return@at if (isAtHotbar) shape.draw(this, 0, line, width, emptyList()) else Unit
             if (filled < 0) filled = amount.share
             filled = approach(filled, amount.share, seconds, 14f)
             trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)
@@ -198,11 +207,11 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
                 parts += BarLook.Part(1f, Theme.coins)
                 parts += BarLook.Part(amount.max / amount.now.toFloat(), color)
             }
-            look.draw(this, 0, line, width, parts)
-            if (look.number() == "off") return@at
+            shape.draw(this, 0, line, width, parts)
+            if (shape.number() == "off") return@at
             val from = if (hasIcon()) ICON else 0
-            if (hasIcon()) icon.draw(this, if (look.isInside) 2 else 0, words, if (look.isInside) Theme.text else shade)
-            if (look.isInside) {
+            if (hasIcon()) icon.draw(this, if (shape.isInside) 2 else 0, words, if (shape.isInside) Theme.text else shade)
+            if (shape.isInside) {
                 // White on the colour of the bar; low health still beats.
                 text(text, from + (width - from - font.width(text)) / 2, words, if (beat > 0) shade else Theme.text)
             } else {
@@ -254,13 +263,14 @@ private class Extras(
     private var lastSpeed = -1
 
     override val title get() = "Extra stats"
+    override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val height get() = 9
     override val width get() = widest
     override val visible get() = isWanted() && all.any { it.ticksLeft > 0 }
     private var widest = 0
 
     fun read(bar: ActionBar) {
-        bar.vitality?.let { vitality.show("%,d/%,d".format(it.now, it.max), BAR_TICKS) }
+        bar.vitality?.let { vitality.show("${look.number(it.now.toLong())}/${look.number(it.max.toLong())}", BAR_TICKS) }
         bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
         measure()
     }
@@ -315,6 +325,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
 
     override val visible get() = ticksLeft > 0
     override val height get() = 13
+    override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val width get() = 116
 
     fun read(bar: ActionBar) {
@@ -326,7 +337,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
         val new = Theme.paint("§7${skill.name}$number")
         if (new != label) filled = 0f
         label = new
-        gain = "+${skill.gain}"
+        gain = "+${look.numbers(skill.gain)}"
         share = ((level?.percent ?: skill.percent ?: 0f) / 100).coerceIn(0f, 1f)
         ticksLeft = SHOWN_TICKS
     }

@@ -77,7 +77,7 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
         val picture = ItemPicture()
     }
 
-    val motion = UseMotion()
+    val motion = UseMotion { look }
 
     /** The backgrounds of all slots; null when one of them has changed. */
     var backs: Shape? = null

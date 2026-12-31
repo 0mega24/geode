@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -43,7 +44,7 @@ class Main : Module() {
                     if (tps) "${server.color()}%.1f §7tps".format(server.tps) else null,
                     if (ping) "§f${player.connection.getPlayerInfo(player.uuid)?.latency ?: 0} §7ms" else null,
                     if (day) "§7day §f${(game.level?.gameTime ?: 0) / DAY}" else null,
-                    if (clock) "§f${LocalTime.now().format(CLOCK)}" else null,
+                    if (clock) "§f${line.look.clock(LocalTime.now().format(CLOCK))}" else null,
                 ).joinToString("  "),
             )
         }
@@ -84,6 +85,7 @@ private class Server {
 
 private class Line : HudPart("info", Zone.NOTES, 0) {
     override val kind get() = PartKind.VALUE
+    override val comes get() = TEXT + (Style.CLOCK to "24 h")
     var text: Component = Component.empty()
 
     override val width get() = Minecraft.getInstance().font.width(text)

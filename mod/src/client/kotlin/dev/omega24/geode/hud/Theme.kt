@@ -222,7 +222,7 @@ object Theme {
         own = read(file.readText(), "$file") ?: return
         themes = file.resolveSibling("themes").createDirectories()
         paint()
-        (own.keySet() - colors.map { it.name }.toSet()).forEach { log.warn("The theme has no colour called {}", it) }
+        (own.keySet() - colors.map { it.name }.toSet() - LOOK).forEach { log.warn("The theme has no colour called {}", it) }
     }
 
     private fun read(text: String, name: String) = try {
@@ -236,6 +236,13 @@ object Theme {
     private var own = JsonObject()
     private var picked = JsonObject()
     private var themes: Path? = null
+
+    /** What the theme says about the [Trait] with this [id], from `"look": {"corners": 1}` in its file. */
+    fun look(id: String) = listOf(own, picked).firstNotNullOfOrNull { file ->
+        (file.get(LOOK) as? JsonObject)?.get(id)?.takeIf { it.isJsonPrimitive }?.asString
+    }
+
+    private const val LOOK = "look"
 
     /** The themes that come with Geode, and yours from the folder `themes`. */
     fun all() = OURS + themes

@@ -52,6 +52,7 @@ import dev.omega24.geode.game.Worn
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -170,6 +171,7 @@ class Kit : Ports {
         values.forEach { watcher.watch(it) { Values.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { Values.report() }
         Hud.start(settings)
+        Style.watch(core, settings)
         ChatButtons.start()
         Modules.open(settings, watcher)
         Switches.start()

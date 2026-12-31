@@ -9,18 +9,18 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** A short movement of an item that you used, so you see that the click arrived. The grid and all menus share it. */
-class UseMotion {
+class UseMotion(private val look: () -> Look = { Style.menu }) {
     private val starts = HashMap<Int, Long>()
 
     fun start(slot: Int) {
         val now = Util.getNanos()
         // A held button uses the item again and again; each movement may end first.
-        if (style != "off" && (now - (starts[slot] ?: 0)) / 1e9 > LENGTH) starts[slot] = now
+        if (style != "off" && look().moves && (now - (starts[slot] ?: 0)) / 1e9 > LENGTH) starts[slot] = now
     }
 
     /** Seconds since the use; negative when nothing moves. */
     fun time(slot: Int): Float {
-        val time = (Util.getNanos() - (starts[slot] ?: return -1f)) / 1e9f
+        val time = (Util.getNanos() - (starts[slot] ?: return -1f)) / 1e9f * look().speed
         if (time <= LENGTH) return time
         starts.remove(slot)
         return -1f

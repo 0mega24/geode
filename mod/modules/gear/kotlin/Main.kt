@@ -13,8 +13,10 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Look
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -93,12 +95,13 @@ private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     private var rows: Rows? = null
 
     override val width get() = 120
+    override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val height get() = rows?.height ?: 0
     override val visible get() = isWanted() && rows != null
     override val inMenus get() = false
 
     fun read() {
-        rows = Stats.tab.section("Pet")?.let { Rows(Cards.of(Stats.tab, it).drop(1).take(2), width) }
+        rows = Stats.tab.section("Pet")?.let { Rows(Cards.of(Stats.tab, it).drop(1).take(2), width, look) }
     }
 
     override fun Canvas.draw() {
@@ -111,15 +114,18 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
     override val kind get() = PartKind.VALUE
     var isWanted = { true }
     private var stack: ItemStack = ItemStack.EMPTY
+    private var shown: Look? = null
     private var text: Component = Component.empty()
 
     override val width get() = Minecraft.getInstance().font.width(text)
     override val height get() = 9
+    override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val visible get() = isWanted() && !stack.isEmpty
     override val inMenus get() = false
 
     fun read(slot: ItemStack) {
-        if (slot === stack) return
+        if (slot === stack && look === shown) return
+        shown = look
         stack = if (slot.item in ARROWS) slot else ItemStack.EMPTY
         if (stack.isEmpty) return
         val left = stack.lore
@@ -128,7 +134,7 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
             ?.drop(1)
             ?.first(String::isNotEmpty) ?: "${stack.count}"
         val few = (left.replace(",", "").toIntOrNull() ?: 0) < FEW
-        text = Theme.paint("§7${stack.plainName} ${if (few) "§c" else "§f"}$left")
+        text = Theme.paint("§7${stack.plainName} ${if (few) "§c" else "§f"}${look.numbers(left)}")
     }
 
     override fun Canvas.draw() = text(text, width - font.width(text), 0)

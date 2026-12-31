@@ -13,7 +13,9 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.hide
@@ -38,7 +40,10 @@ class Main : Module() {
         val strip = Strip()
         strip.read(Stats.sidebar)
         Stats.sidebarRead.listen(strip::read)
-        Theme.changed.listen { strip.read(Stats.sidebar) }
+        Theme.changed.listen {
+            strip.read(Stats.sidebar)
+            strip.gems = Stats.tab.info("Gems")
+        }
         // Searching the tab list takes too long for every frame.
         strip.gems = Stats.tab.info("Gems")
         Stats.tabRead.listen { strip.gems = Stats.tab.info("Gems") }
@@ -51,6 +56,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override val kind get() = PartKind.VALUE
     override val width get() = 0
     override val height get() = Hud.STRIP_HEIGHT
+    override val hasCard get() = true
+    override val comes get() = mapOf<Trait<*>, Any>(Style.NUMBERS to "full", Style.CLOCK to "12 h")
 
     override val visible get() = purse.isNotEmpty() || time.isNotEmpty()
 
@@ -60,18 +67,22 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         private set
 
     var gems = ""
+        set(value) {
+            field = look.numbers(value)
+        }
     private var purse = ""
     private var bits = ""
     private var area: Component = Component.empty()
     private var date = ""
     private var time = ""
+    private var clock = ""
     private var experience = 0f
 
     fun read(lines: List<SidebarLine>) {
         fun value(kind: Kind) = lines.firstOrNull { it.kind == kind }?.value.orEmpty()
         // While you gather, Hypixel puts powder or whispers in the place of the purse.
-        purse = value(Kind.PURSE).ifEmpty { purse }
-        bits = value(Kind.BITS).ifEmpty { bits }
+        purse = look.numbers(value(Kind.PURSE).ifEmpty { purse })
+        bits = look.numbers(value(Kind.BITS).ifEmpty { bits })
         // The area keeps the colour that Hypixel gives it.
         area = Theme.paint(
             lines
@@ -83,11 +94,12 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         )
         date = value(Kind.DATE)
         time = value(Kind.TIME)
+        clock = look.clock(time)
     }
 
     override fun Canvas.draw() {
         val right = graphics.guiWidth()
-        fill(0, 0, right, height, Theme.strip)
+        if (card) fill(0, 0, right, height, look.fill(Theme.strip))
         experience(right)
         var x = SIDE
         if (purse.isNotEmpty()) {
@@ -103,8 +115,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         val night = if (time.endsWith("pm")) hour() in 7..11 else hour() < 6 || hour() == 12
         val sign = if (night) Icon.MOON else Icon.SUN
         sign.draw(this, right - SIDE - 8, TOP, if (night) Theme.aqua else Theme.title)
-        val timeX = right - SIDE - 12 - font.width(time)
-        text(time, timeX, TOP, Theme.quiet)
+        val timeX = right - SIDE - 12 - font.width(clock)
+        text(clock, timeX, TOP, Theme.quiet)
         textRight(date, timeX - 4, TOP)
         gapEnd = timeX - 4 - font.width(date) - APART
     }
@@ -118,8 +130,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         val roll = when {
             gems.isEmpty() -> 0f
             bits.isEmpty() -> 1f
-            now < BITS_TIME -> 1 - ease(now / ROLL)
-            else -> ease((now - BITS_TIME) / ROLL)
+            now < BITS_TIME -> 1 - ease(now / ROLL * look.speed)
+            else -> ease((now - BITS_TIME) / ROLL * look.speed)
         }
         graphics.enableScissor(x, LINE_HEIGHT, x + room + 1, height)
         val step = height - LINE_HEIGHT

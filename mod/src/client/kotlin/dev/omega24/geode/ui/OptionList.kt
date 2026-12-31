@@ -4,8 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.darker
 import dev.omega24.geode.hud.short
@@ -94,16 +96,39 @@ class OptionList(private val clicks: Clickable) {
     /** Whether the value goes on its own line below the name, because there is no room for both. */
     private fun isTall(setting: Setting<*>, width: Int): Boolean {
         val room = width - game.font.width(setting.title) - APART
-        return when (val kind = setting.kind) {
+        return when (val kind = setting.control) {
             is Kind.Text -> true
             is Kind.Choice -> (if (isLong(kind, width)) STEPPER else widthOf(kind)) > room
             is Kind.Number -> STEPPER > room
             is Kind.Key -> KEY > room
+            is Kind.Fold -> FOLD > room
             else -> false
         }
     }
 
-    private fun height(setting: Setting<*>, width: Int) = when (val kind = setting.kind) {
+    /** What you set it with: also for one that can leave it to others. */
+    private val Setting<*>.control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
+
+    /** The row whose own rows you see, by its key, and whether those are the ones for this island. */
+    private var open = ""
+    private var isHereOnly = false
+
+    /** The rows below [setting] while it is open. */
+    private fun inside(setting: Setting<*>): List<Setting<*>> {
+        val fold = setting.kind as? Kind.Fold ?: return emptyList()
+        if (setting.key != open) return emptyList()
+        return if (isHere(fold)) fold.on!!(Boards.place.island) else fold.all
+    }
+
+    private fun isHere(fold: Kind.Fold) = isHereOnly && fold.on != null && Boards.place.island.isNotEmpty()
+
+    private fun height(setting: Setting<*>, width: Int): Int = when (val kind = setting.kind) {
+        is Kind.Fold -> {
+            val rows = inside(setting)
+            val head = if (isTall(setting, width)) 2 * LINE else LINE
+            head + if (rows.isEmpty()) 0 else LINE + rows.sumOf { height(it, width - INSIDE) }
+        }
+
         is Kind.Order -> LINE + kind.items.size * ROW + 3
         is Rows -> LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3
         else -> if (isTall(setting, width)) 2 * LINE else LINE
@@ -113,7 +138,7 @@ class OptionList(private val clicks: Clickable) {
     private fun title(setting: Setting<*>, width: Int) = game.font.split(
         Component.literal(setting.title),
         when {
-            setting.kind is Kind.Switch -> width - 24 - APART
+            setting.control is Kind.Switch -> width - 24 - APART
             canReset(setting) -> width - RESET - APART
             else -> width
         },
@@ -178,17 +203,26 @@ class OptionList(private val clicks: Clickable) {
         // What you changed is brighter than what is as Geode came.
         val color = if (setting.isChanged) Theme.text else Theme.quiet
         title(setting, width).forEachIndexed { i, part -> text(part, x, y + 4 + 10 * i, color) }
-        when (val kind = setting.kind) {
+        val now = setting.now()
+        when (val kind = setting.control) {
             is Kind.Switch -> {
-                toggle(right - 20, y + 4, setting.value == true)
-                clicks.spot(x, y, width, list - y) { setting.set(if (setting.value == true) "off" else "on") }
+                toggle(right - 20, y + 4, now == "on")
+                clicks.spot(x, y, width, list - y) { setting.set(if (now == "on") "off" else "on") }
+            }
+
+            is Kind.Own<*> -> {
+                error("you set ${setting.key} with what it can hold")
+            }
+
+            is Kind.Fold -> {
+                fold(module, setting, kind, x, line, width)
             }
 
             is Kind.Choice -> {
                 if (isLong(kind, width)) {
-                    val shown = if (isColors(kind)) color(setting.shown) else plain(setting.shown)
+                    val shown = if (isColors(kind)) color(now) else plain(now)
                     return stepper(right, line, shown) { by ->
-                        setting.set(kind.choices[(kind.choices.indexOf(setting.value) + by).mod(kind.choices.size)])
+                        setting.set(kind.choices[(kind.choices.indexOf(now) + by).mod(kind.choices.size)])
                     }
                 }
                 var left = right
@@ -196,15 +230,15 @@ class OptionList(private val clicks: Clickable) {
                     val wide = font.width(choice) + 10
                     left -= wide
                     with(clicks) {
-                        button(choice, left, line + 1, wide, 14, setting.value == choice) { setting.set(choice) }
+                        button(choice, left, line + 1, wide, 14, now == choice) { setting.set(choice) }
                     }
                     left -= 2
                 }
             }
 
             is Kind.Number -> {
-                stepper(right, line, plain(setting.shown + kind.unit)) { by ->
-                    setting.set("${(setting.value as Int + by * kind.step).coerceIn(kind.range)}")
+                stepper(right, line, plain(now + kind.unit)) { by ->
+                    setting.set("${(now.toInt() + by * kind.step).coerceIn(kind.range)}")
                 }
             }
 
@@ -255,6 +289,38 @@ class OptionList(private val clicks: Clickable) {
                     }
                 }
             }
+        }
+    }
+
+    /** One row that opens. What is in it is bright when it is its own, and as everywhere else when it is not. */
+    context(clicks: Clickable)
+    private fun Canvas.fold(module: String, setting: Setting<*>, kind: Kind.Fold, x: Int, line: Int, width: Int) {
+        val rows = inside(setting)
+        val isOpen = rows.isNotEmpty()
+        with(clicks) {
+            button(setting.shown, x + width - FOLD, line + 1, FOLD, 14, isOpen) {
+                open = if (isOpen) "" else setting.key
+                isHereOnly = false
+            }
+        }
+        if (!isOpen) return
+        val left = x + INSIDE
+        val room = width - INSIDE
+        val half = (room - Space.NEAR) / 2
+        val island = Boards.place.island
+        var y = line + LINE
+        with(clicks) {
+            button("As everywhere", left, y + 1, half, 14, rows.none { it.isChanged }) { rows.forEach { it.set("reset") } }
+            if (kind.on != null && island.isNotEmpty()) {
+                val name = font.short("Only: $island", half - 8)
+                button(name, left + half + Space.NEAR, y + 1, half, 14, isHere(kind)) { isHereOnly = !isHereOnly }
+            }
+        }
+        y += LINE
+        for (row in rows) {
+            val below = below(row, room)
+            option(module, row, left, y, room, if (isTall(row, room)) y + below + LINE - 2 else y, y + below + LINE)
+            y += height(row, room)
         }
     }
 
@@ -617,6 +683,10 @@ class OptionList(private val clicks: Clickable) {
 
     companion object {
         const val LINE = 17
+
+        /** The button of a row that opens, and how far what is in it stands to the right. */
+        private const val FOLD = 90
+        private const val INSIDE = 2 * Space.APART
 
         /** A row of a list: its grip, what stands in it, and the cross that takes it out. */
         private const val ROW = 13

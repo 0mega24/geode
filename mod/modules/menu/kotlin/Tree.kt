@@ -10,7 +10,6 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
-import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
@@ -19,6 +18,7 @@ import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tip
 import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.counted
 import dev.omega24.geode.ui.components.details
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.itemTip
@@ -26,6 +26,7 @@ import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.oneOf
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
@@ -103,7 +104,7 @@ class Tree private constructor(
 
     override fun StyledComponents.content() = groups(
         headline(screen.name, coins.entries.joinToString("  ") { (coin, amount) -> coin(coin, amount) }),
-        groups(*cells.map { (tier, all) -> tier(tier, all) }.toTypedArray()),
+        rows(cells.map { (tier, all) -> tier(tier, all) }),
     )
 
     private fun coin(coin: String, amount: Long): String {
@@ -119,7 +120,10 @@ class Tree private constructor(
             val press = Press(click = { go(tier) })
             return line(null, LineText("§8Tier $tier: click to look at it once"), press = press)
         }
-        return grid(all.map { if (it == null) gap() else cell(it) }, COLUMNS, Space.APART)
+        val boxes = all.map { if (it == null) gap() else cell(it) }
+        if (hasNames) return grid(boxes, COLUMNS)
+        val perks = slots(boxes.drop(1), COLUMNS - 1)
+        return ends(boxes.first(), Box(perks.need) { perks.lay(perks.need) })
     }
 
     private fun StyledComponents.cell(cell: Cell): Box {
@@ -127,11 +131,10 @@ class Tree private constructor(
         if (perk.isTier) {
             // The colour of the glass tells whether you have the tier.
             val color = if ("lime" in cell.stack.item.descriptionId) "§a" else "§8"
-            return plate(centred(row(color + perk.name.removePrefix("Tier "))), press = cell.press)
+            return plate(centred(row(color + perk.name)), press = cell.press)
         }
         if (hasNames) return line(cell.stack, LineText(cell.ink + perk.name, cell.level), cell.state, cell.press)
-        val picture = slot(cell.stack, cell.state, press = cell.press)
-        return if (cell.level.isEmpty()) centred(picture) else centred(picture, row(cell.level, isSmall = true))
+        return counted(slot(cell.stack.copyWithCount(1), cell.state, press = cell.press), cell.level)
     }
 
     private fun StyledComponents.about(cell: Cell): Box {

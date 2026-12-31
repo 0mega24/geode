@@ -39,7 +39,7 @@ class TreeTest : FabricClientGameTest {
             }
             context.command("menu perks reset")
             check("click to look at it once" !in Fits.all(context)) { "a tier that was seen is not there" }
-            Fits.find(context, "10").let { (x, y) -> context.input.setCursorPos(x, y) }
+            Fits.find(context, "Tier 10").let { (x, y) -> context.input.setCursorPos(x, y) }
             context.settle()
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.settle()

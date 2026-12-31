@@ -1,0 +1,25 @@
+{
+  "mining": {
+    "match": "^(?:Golemforge|Deep Caverns|Dwarven Mines|Crystal Hollows|Mineshaft)$",
+    "yes": [
+      "Dwarven Mines",
+      "Crystal Hollows"
+    ],
+    "no": [
+      "Moonglade Marsh",
+      "Hub"
+    ]
+  },
+  "foraging": {
+    "match": "^(?:The Park|Moonglade Marsh|Torrhus Canyon)$",
+    "yes": [
+      "The Park",
+      "Moonglade Marsh",
+      "Torrhus Canyon"
+    ],
+    "no": [
+      "Dwarven Mines",
+      "Private Island"
+    ]
+  }
+}

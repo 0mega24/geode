@@ -9,6 +9,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Keys
 import org.lwjgl.sdl.SDLScancode
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.reflect.KProperty
 
 /**
@@ -18,6 +19,10 @@ import kotlin.reflect.KProperty
 class Settings(path: Path) {
     private val file = OwnFile(path)
     private var values = JsonObject()
+
+    /** No file yet: a new player. */
+    private val isNew = !path.exists()
+    private val begun = HashSet<String>()
     private val known = LinkedHashMap<String, Setting<*>>()
 
     init {
@@ -65,6 +70,8 @@ class Settings(path: Path) {
         known.values.toList().forEach { it.reload() }
         return true
     }
+
+    internal fun begins(key: String) = isNew && begun.add(key)
 
     internal fun forget(key: String) {
         known.remove(key)
@@ -212,6 +219,11 @@ class Setting<T : Any> internal constructor(
     val isChanged get() = current != default
 
     operator fun getValue(self: Any?, property: KProperty<*>) = current
+
+    /** For a better start that no one who has settings already should notice: only a new player gets [first]. */
+    fun beginWith(first: T) {
+        if (owner.begins(key)) value = first
+    }
 
     /** False when the text does not fit; nothing changes then. `reset` is the default again. */
     fun set(text: String): Boolean {

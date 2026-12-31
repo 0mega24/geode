@@ -4,8 +4,8 @@ import java.nio.file.Path
 
 /**
  * Seconds [from] to [to] of the recording [of]. [menus] and [said] are the truth, counted from the packets: how many
- * menus open, and how many messages have these words. [chests] is what Geode has to say about them, and the words of
- * [stays] are in the chat as often as they were said. [fault] is the bead of a repair that is still missing.
+ * menus open, and how many messages have these words. [sums] is how often Geode has to say that each kind came,
+ * and the words of [stays] are in the chat as often as they were said. [fault] is the bead of a repair that is still missing.
  */
 class Segment(
     val name: String,
@@ -14,7 +14,7 @@ class Segment(
     val to: Int,
     val menus: Int,
     val said: Map<String, Int> = emptyMap(),
-    val chests: Int = 0,
+    val sums: Map<String, Int> = emptyMap(),
     val stays: Set<String> = emptySet(),
     val fault: String? = null,
 ) {
@@ -66,7 +66,7 @@ class Segment(
                 436,
                 6,
                 mapOf(CHEST to 22, PRISTINE to 24, COMPACT to 16, "already been looted" to 10, DROP to 1),
-                chests = 22,
+                sums = mapOf("Chest" to 22, "Pristine" to 24, "Compact" to 16),
             ),
             Segment(
                 "chests-short",
@@ -75,9 +75,9 @@ class Segment(
                 300,
                 2,
                 mapOf(CHEST to 4, PRISTINE to 7, COMPACT to 3),
-                chests = 4,
+                sums = mapOf("Chest" to 4, "Pristine" to 7, "Compact" to 3),
             ),
-            Segment("gift-creature", NIGHT, 436, 480, 2, mapOf(GIFT to 1, BONUS to 1), stays = setOf(GIFT, BONUS)),
+            Segment("gift-creature", NIGHT, 436, 480, 2, mapOf(GIFT to 1, BONUS to 1), mapOf("Tree gift" to 1)),
             Segment("end-fight", NIGHT, 493, 553, 4),
             Segment("shops", NIGHT, 667, 749, 53),
             Segment("home-menus", NIGHT, 749, 905, 81),
@@ -85,14 +85,22 @@ class Segment(
             Segment("minions", MORNING, 6, 30, 4),
             Segment("forge", MORNING, 67, 82, 9),
             Segment("anvil", MORNING, 82, 104, 1),
-            Segment("ice", MORNING, 114, 174, 0, mapOf("FROZEN TREASURE!" to 21)),
+            Segment("ice", MORNING, 114, 174, 0, mapOf("FROZEN TREASURE!" to 21), mapOf("Frozen treasure" to 21)),
             Segment("wardrobe", MORNING, 440, 500, 11),
             Segment("sacks", MORNING, 880, 900, 2),
             Segment("walkers", MORNING, 930, 1006, 0, mapOf(DROP to 2, DONE to 1, "2X POWDER ENDED!" to 1)),
             Segment("titanium", MORNING, 1015, 1060, 2, mapOf(PICKOBULUS to 1, DONE to 1)),
             Segment("gourmand-start", MORNING, 1265, 1290, 28),
             Segment("goblins", MORNING, 1360, 1420, 0, mapOf(PICKOBULUS to 2, COMPACT to 4, DROP to 1)),
-            Segment("gourmand-end", MORNING, 1715, 1730, 0, mapOf("MITHRIL GOURMAND ENDED!" to 1)),
+            Segment(
+                "gourmand-end",
+                MORNING,
+                1715,
+                1730,
+                0,
+                mapOf("MITHRIL GOURMAND ENDED!" to 1),
+                mapOf("Mithril gourmand over" to 1),
+            ),
             Segment("mithril", MORNING, 1790, 1812, 2, mapOf(PICKOBULUS to 1, DONE to 1)),
             Segment("park", MORNING, 1990, 2060, 0, mapOf(GIFT to 0)),
             Segment(
@@ -102,7 +110,7 @@ class Segment(
                 2206,
                 0,
                 mapOf(GIFT to 6, BONUS to 4),
-                stays = setOf(GIFT, BONUS),
+                mapOf("Tree gift" to 6),
             ),
             Segment("slayer-wolf", MORNING, 2222, 2312, 9, mapOf(QUEST to 1, SLAIN to 1)),
             Segment("slayer-zombie", MORNING, 2312, 2390, 1, mapOf(QUEST to 1, SLAIN to 1)),

@@ -294,17 +294,17 @@ class MinesTest : FabricClientGameTest {
     private fun powderOnce() {
         listOf("rates view total", "rates shown on").forEach(context::command)
         waitFor(context, { "no rates" }) { "rates" in Hud.drawn.keys.map { it.name } }
-        check(says(false)) { "powder stands on two cards" }
+        check(says("Gemstone powd", false)) { "powder stands on two cards" }
         context.command("powder powder off")
-        check(says(true)) { "the card leaves the powder out, and so do the rates" }
+        check(says("Gemstone powd")) { "the card leaves the powder out, and so do the rates" }
         listOf("powder powder reset", "powder off").forEach(context::command)
         waitFor(context, { "the rates lost the powder" }) { "powder" !in Hud.drawn.keys.map { it.name } }
-        check(says(true)) { "no card has the powder: ${Fits.all(context)}" }
+        check(says("Gemstone powd")) { "no card has the powder: ${Fits.all(context)}" }
         listOf("rates shown off", "rates view reset", "powder on").forEach(context::command)
     }
 
-    /** The rates are read once a second. */
-    private fun says(wanted: Boolean) = (1..20).any { ("Gemstone powd" in Fits.all(context)) == wanted }
+    /** Cards are read once a second. */
+    private fun says(text: String, wanted: Boolean = true) = (1..20).any { (text in Fits.all(context)) == wanted }
 
     /** Ice from 25 on, an alert at 50, and a campfire takes all of it away. */
     private fun cold() {
@@ -329,7 +329,7 @@ class MinesTest : FabricClientGameTest {
         fun card() = context.on { "glacite" in Hud.drawn.keys.map { it.name } }
 
         fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
-        waitFor(context, { "no pity" }) { "124" in Fits.all(context) }
+        check(says("124")) { "no pity: ${Fits.all(context)}" }
         fake.sidebar(" §712/31/26 §8m12AB RUBY_C", " §7⏣ §bGlacite Mineshafts", PURSE, BITS, "Cold: §b-3❄")
         val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
@@ -343,7 +343,7 @@ class MinesTest : FabricClientGameTest {
         corpses[0] = " Lapis: §aLOOTED"
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
         waitFor(context, { "a sign at an open corpse" }) { Waypoints.names.isEmpty() }
-        waitFor(context, { "no open corpse: ${Fits.all(context)}" }) { "1/2" in Fits.all(context) }
+        check(says("1/2")) { "no open corpse: ${Fits.all(context)}" }
         context.takeScreenshot("mineshaft")
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
         check(context.command("mineshafts") == all) { context.command("mineshafts") }

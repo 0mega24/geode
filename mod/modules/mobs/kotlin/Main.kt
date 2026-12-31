@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Party
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
@@ -45,7 +46,7 @@ class Main : Module() {
         Incoming.tick.listen { game ->
             if (++ticks % 10 != 0) return@listen
             val people = if (nearNpcs) game.level?.players().orEmpty() else emptyList()
-            val npcs = people.filter { it.uuid.version() == NPC }
+            val npcs = people.filter(Mobs::isNpc)
             atNpcs = if (npcs.isEmpty()) {
                 emptySet()
             } else {
@@ -101,7 +102,6 @@ class Main : Module() {
 
     private companion object {
         const val REAL = 4
-        const val NPC = 2
         const val AT_NPC = 4.0
     }
 }

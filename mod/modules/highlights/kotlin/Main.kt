@@ -9,13 +9,15 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.Look.RAINBOW
+import dev.omega24.geode.game.Look.glow
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
 import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.Entity
@@ -74,37 +76,39 @@ class Main : Module() {
         var own = emptyMap<String, Int>()
         val list by setting("names", "More mobs", "", MOBS) { own = read(it) }
         own = read(list)
-        var lit = emptyMap<Int, Int>()
+        val lit = Int2IntOpenHashMap()
+        val outlined = Int2IntOpenHashMap()
 
-        fun add(to: MutableMap<Int, Int>, entity: Entity, color: String) {
+        fun add(entity: Entity, color: String) {
             val argb = color(color) ?: return
-            if (Mobs.canSee(entity)) to[entity.id] = argb
+            if (Mobs.canSee(entity)) lit.put(entity.id, argb)
         }
         mobs {
-            val now = HashMap<Int, Int>()
+            lit.clear()
             for (mob in Mobs.all) {
-                if (mob.name in MINIBOSSES) add(now, mob.entity, mini)
-                if ("✯" in mob.text) add(now, mob.entity, starred)
+                if (mob.name in MINIBOSSES) add(mob.entity, mini)
+                if ("✯" in mob.text) add(mob.entity, starred)
                 // Last, because what you wrote yourself counts most.
                 own.entries.firstOrNull { it.key in mob.name.lowercase() }?.let {
-                    if (Mobs.canSee(mob.entity)) now[mob.entity.id] = it.value
+                    if (Mobs.canSee(mob.entity)) lit.put(mob.entity.id, it.value)
                 }
             }
             val me = Minecraft.getInstance().user.name
             for ((stand, text) in Mobs.stands) {
                 val plain = text.replace(CODE, "")
                 // The head with the key is the stand itself.
-                if (plain == "Wither Key" || plain == "Blood Key") add(now, stand, keys)
+                if (plain == "Wither Key" || plain == "Blood Key") add(stand, keys)
                 // The boss, its health, its timer and its owner stand in this order.
-                if (plain == "Spawned by: $me") Mobs.under(stand, 3)?.let { add(now, it, boss) }
+                if (plain == "Spawned by: $me") Mobs.under(stand, 3)?.let { add(it, boss) }
             }
-            if (Boards.place.island == "Crystal Hollows") golems().forEach { add(now, it, automatons) }
-            if (Boards.place.island == "Mineshaft") corpses().forEach { add(now, it, corpses) }
-            lit = now
+            if (Boards.place.island == "Crystal Hollows") golems().forEach { add(it, automatons) }
+            if (Boards.place.island == "Mineshaft") corpses().forEach { add(it, corpses) }
+            outlined.clear()
+            if (line) outlined.putAll(lit)
         }
 
-        fun now(entity: Entity) = lit[entity.id]?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: 0
-        look(Look::glow) { if (line) now(it) else 0 }
+        fun now(entity: Entity) = lit.get(entity.id).let { if (it == RAINBOW) Theme.rainbow() else it }
+        glow(outlined)
         look(Bodies::color) { if (body == "own") 0 else now(it) }
     }
 
@@ -133,9 +137,6 @@ class Main : Module() {
     private companion object {
         /** What they wear on the head: Lapis, Umber, Tungsten, Vanguard. From CorpseType of Skyblocker (LGPL-3.0). */
         val CORPSES = setOf("LAPIS_ARMOR_HELMET", "ARMOR_OF_YOG_HELMET", "MINERAL_HELMET", "VANGUARD_HELMET")
-
-        /** Not a colour that anyone would write. */
-        const val RAINBOW = 1
 
         /** Ticks from one look for blocks to the next. */
         const val EVERY = 10

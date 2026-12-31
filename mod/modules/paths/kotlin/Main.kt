@@ -30,7 +30,12 @@ class Main : Module() {
         val through by switch("through", "Through blocks", false)
         val next by setting("next", "Next commission key", "", Kind.Key)
         val goesOn by switch("goesOn", "Path to the next commission", false)
+        val emissary by setting("emissary", "Emissaries while one waits", "outline", Kind.Choice(Claims.LOOKS))
+        val leads by switch("leads", "Path to the nearest emissary", false)
         val follow = Follow()
+        val claims = Claims(part())
+        claims.read(Stats.tab)
+        Stats.tabRead.listen(claims::read)
 
         command(
             "commission",
@@ -49,10 +54,17 @@ class Main : Module() {
         Incoming.world.listen {
             follow.forget()
             Work.forget()
+            claims.forget()
         }
         Incoming.tick.listen { game ->
-            // The tab list tells it a little later than the chat.
-            if (waits >= 0 && waits-- == 0) Work.next("").takeUnless { it.startsWith("§c") }?.let(Chats::tell)
+            claims.tick(game, emissary, leads)
+            // The tab list tells it a little later than the chat. With a way to the emissary you claim first.
+            if (waits > 0) {
+                waits--
+            } else if (waits == 0 && !(leads && claims.isWaiting)) {
+                waits = -1
+                Work.next("").takeUnless { it.startsWith("§c") }?.let(Chats::tell)
+            }
             val goal = Waypoints.goal
             val player = game.player
             if (player != null && goal?.untilThere == true) {
@@ -65,6 +77,7 @@ class Main : Module() {
         onStop {
             Waypoints.walk = null
             Work.forget()
+            claims.forget()
         }
         scenery {
             val route = follow.route ?: return@scenery

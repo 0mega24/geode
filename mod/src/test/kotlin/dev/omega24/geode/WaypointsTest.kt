@@ -99,6 +99,22 @@ class WaypointsTest {
         assertEquals(listOf("near ALL", "far DISTANCE"), apart.map { "${it.name} ${it.shows}" })
     }
 
+    /** Three emissaries and a place of yours, from left to right. */
+    @Test
+    fun `only the nearest of many has a text when they have no room`() {
+        fun shows(vararg x: Int): String {
+            val signs = x.mapIndexedTo(ArrayList()) { i, at ->
+                Sign("$i", "", 0, 10.0 * (i + 1), at, 500, isOneOfMany = i < 3).apply { nameWidth = 200 }
+            }
+            Sign.arrange(signs, emptyList())
+            return signs.joinToString { "${it.shows}" }
+        }
+        assertEquals("ALL, ALL, ALL, ALL", shows(200, 500, 800, 1100))
+        assertEquals("ALL, NOTHING, NOTHING, ALL", shows(200, 500, 550, 800))
+        // Only yours has no room, so theirs stay.
+        assertEquals("ALL, ALL, ALL, DISTANCE", shows(200, 500, 800, 920))
+    }
+
     private companion object {
         const val SKYTILS = """{"categories":[{"name":"cat","island":"mining_3","waypoints":[
             {"name":"§aone","x":0.5,"y":1,"z":-0.5,"enabled":true,"color":-872382209},{"name":2,"x":1,"y":2,"z":3}]}]}"""

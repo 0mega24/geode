@@ -121,7 +121,19 @@ class CompactTest {
 
     /** Whole blocks as Hypixel sends them, with their empty lines; the numbers are made up. */
     @TestFactory
-    fun `a block about something else stays`() = table(
+    fun `one chest is one, and other rewards stay`() = table(
+        Case(
+            "a chest with its empty line",
+            listOf(
+                divider,
+                "  §6§lCHEST LOCKPICKED ",
+                "",
+                "  §a§lREWARDS",
+                "    §f\ue003 Rough Topaz Gemstone §8x12",
+                divider,
+            ),
+            List(5) { Hide } + Compact.Chest("§6Chest§8: §712 Rough Topaz", isAgain = false),
+        ),
         Case(
             "a milestone",
             listOf(
@@ -136,23 +148,6 @@ class CompactTest {
                 "§3§l" + "▬".repeat(64),
             ),
             listOf(Hide, Hide, null, null, Hide, null, null, Hide, Hide),
-        ),
-    ) { lines -> read(*lines.toTypedArray()) }
-
-    @TestFactory
-    fun `one chest is one, and a level up is none`() = stillWrong(
-        "geode-play.43",
-        Case(
-            "a chest with its empty line",
-            listOf(
-                divider,
-                "  §6§lCHEST LOCKPICKED ",
-                "",
-                "  §a§lREWARDS",
-                "    §f\ue003 Rough Topaz Gemstone §8x12",
-                divider,
-            ),
-            List(5) { Hide } + Compact.Chest("§6Chest§8: §712 Rough Topaz", isAgain = false),
         ),
         Case(
             "a level up",

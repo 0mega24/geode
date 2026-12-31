@@ -4,8 +4,9 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.data.Values
 
 /**
- * The lines about one treasure chest as one line: a head, `REWARDS`, a line for each thing and a divider. The lines
- * that belong to it are after PowderMiningChatFilter of SkyHanni (LGPL-2.1) and recorded chat.
+ * The lines about one treasure chest as one line: a head, an empty line, `REWARDS`, a line for each thing and a
+ * divider. Only the head begins one: a skill level up has the same `REWARDS`. The lines that belong to it are after
+ * PowderMiningChatFilter of SkyHanni (LGPL-2.1) and recorded chat.
  */
 class Loot(private val now: () -> Long = Dates::now) {
     private class Thing(val name: String, val color: Char, var count: Long) {
@@ -59,6 +60,10 @@ class Loot(private val now: () -> Long = Dates::now) {
             DIVIDER in plain -> {
                 isOpen = false
                 return if (isNew) tell() else Compact.Hide
+            }
+
+            plain.isBlank() || REWARDS in plain -> {
+                return Compact.Hide
             }
 
             else -> {
@@ -129,6 +134,7 @@ class Loot(private val now: () -> Long = Dates::now) {
         val COLOR = Regex("§([0-9a-f])")
         val FOUND by Values.pattern("chat.chest_found")
         val HEAD by Values.pattern("chat.chest_head")
+        val REWARDS by Values.pattern("chat.chest_rewards")
         val THING by Values.pattern("chat.chest_thing")
         val DOUBLED by Values.pattern("chat.chest_doubled")
         val DIVIDER = Regex("^▬{20,}$")

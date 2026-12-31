@@ -31,6 +31,7 @@ import kotlin.io.path.readText
 class StorageTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
+        TestClock.readsNumbers = true
         val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)

@@ -229,21 +229,22 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private fun Canvas.all(top: Int) {
         at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
         val columns = columns
-        // With all modules on there are many, and below them is a line of text.
-        val step = minOf(16, (HEIGHT - 32 - 28) / (columns.firstOrNull()?.size ?: 1))
+        // With all modules on there are many, and a line of text follows them.
+        val rows = columns.firstOrNull()?.size ?: 1
+        val step = minOf(16, (HEIGHT - 32 - 28) / rows)
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
             column.forEachIndexed { i, part ->
                 val name = font.short(part.title, width - 4)
                 val isHidden = part.layout.hidden.value == Layout.NOWHERE
-                button(if (isHidden) "§8$name" else name, x, top + 28 + i * step, width, step - 2) {
+                button(if (isHidden) "§8$name" else name, x, top + 29 + i * step, width, step - 2) {
                     chosen = part
                     note = null
                 }
             }
             x += width + 2
         }
-        text("Click a part to change it.", panelX + PAD, top + HEIGHT - 32, Theme.quiet)
+        text("Click a part to change it.", panelX + PAD, top + 29 + rows * step, Theme.quiet)
     }
 
     private fun Canvas.choices(part: HudPart, top: Int) {

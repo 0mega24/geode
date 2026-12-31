@@ -220,6 +220,7 @@ class EditorTest : FabricClientGameTest {
 
         val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
         setup.forEach(context::command)
+        listOf("glacite on", "timers on", "timers next 1").forEach(context::command)
         listOf("flowstate on", "flowstate idle on", "powder on", "powder keeps on").forEach(context::command)
         listOf("  §6§lCHEST LOCKPICKED ", "    §dGemstone Powder §8x1,056", "§e§l" + "▬".repeat(64)).forEach(fake::chat)
         val equipment = listOf(Items.GOLD_NUGGET, Items.LEATHER, Items.STRING, Items.FEATHER)
@@ -236,6 +237,9 @@ class EditorTest : FabricClientGameTest {
             "",
             "§e§lEvent: §9Year of the Seal",
             " Ends In: §e2d",
+            "",
+            "Pity:",
+            " Glacite Mineshafts: §b124§8/§b2,000",
         )
         fake.level(34, 0.6f)
         fake.boss(Component.literal("§fObjective: §eTalk to Gulliver"))
@@ -263,6 +267,9 @@ class EditorTest : FabricClientGameTest {
         val empty = mutableSetOf<String>()
         context.input.holdAlt()
         for (name in names) {
+            // Its card shows in one area only.
+            val area = if (name == "glacite") " §7⏣ §bGlacite Tunnels" else SIDEBAR.first()
+            fake.sidebar(area, *SIDEBAR.drop(1).toTypedArray())
             feed()
             choose(name, scale)
             if (!context.on { part(name).visible }) empty += name
@@ -276,9 +283,11 @@ class EditorTest : FabricClientGameTest {
             }
         }
         context.input.releaseAlt()
+        fake.sidebar(*SIDEBAR)
         everySetting()
         // No test has music or a list of favourite items.
-        check(empty.all { it == "music" || it == "sacks" }) { "never seen: $empty" }
+        val unseen = empty - setOf("music", "sacks")
+        check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)
         val texts = context.on { names.map { part(it).layout.place.value } }
@@ -298,8 +307,14 @@ class EditorTest : FabricClientGameTest {
         context.setScreen { null }
         fake.noBoss()
         context.on { Session.clear() }
-        listOf("gear off", "info off", "music off", "rates shown reset", "goals remove Flawless Ruby")
-            .forEach(context::command)
+        listOf(
+            "gear off",
+            "info off",
+            "music off",
+            "rates shown reset",
+            "timers next reset",
+            "goals remove Flawless Ruby",
+        ).forEach(context::command)
     }
 
     /** What the editor shows of a part stands on a page of the settings too, under the same name. */

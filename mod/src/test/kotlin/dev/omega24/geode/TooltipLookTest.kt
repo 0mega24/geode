@@ -23,7 +23,7 @@ class TooltipLookTest {
         """{"bars.x":1,"tooltips.size":85}""" gives """{"bars.x":1,"tooltips.size":"85%"}""",
         """{"tooltips.scroll":false}""" gives """{"tooltips.scroll":"off"}""",
         """{"tooltips.rarity":"bar","tooltips.line":"bar"}""" gives
-            """{"tooltips.line":"bar","tooltips.rarity":"border"}""",
+            """{"tooltips.rarity":"border","tooltips.line":"bar"}""",
         """{"tooltips.layout":"game"}""" gives """{"tooltips.layout":"list"}""",
         """{"menu.shift":false,"menu.where":false}""" gives """{"tooltips.wornSet":false,"tooltips.where":false}""",
         """{"tooltips.size":"85%","tooltips.scroll":"off","tooltips.layout":"list"}""" gives null,

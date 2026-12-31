@@ -8,6 +8,7 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
@@ -160,6 +161,12 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         click = send(entry),
     )
 
+    /** All buttons as lines in four groups. */
+    protected fun StyledComponents.listed() = lists(GROUPS.size, true).or(lists(GROUPS.size / 2, false))
+
+    private fun StyledComponents.lists(wide: Int, isBelow: Boolean) =
+        groups(head(), grid(GROUPS.map { (title, entries) -> buttons(title, entries, isBelow) }, wide, Space.APART))
+
     protected fun StyledComponents.signs(entries: List<Button>) =
         grid(entries.map { sign(picture(it), it.title, found[it.slot], send(it)) }, SIGNS)
 
@@ -205,6 +212,12 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         )
         private val NAMES =
             (listOf(STATS, TRAVEL) + YOU + ITEMS + PROGRESS + MORE).map { it.slot }.filter(String::isNotEmpty)
+        private val GROUPS = listOf(
+            "You" to listOf(STATS) + YOU,
+            "Items" to ITEMS,
+            "Progress" to PROGRESS + MORE.take(3),
+            "Account" to listOf(TRAVEL) + MORE.drop(3),
+        )
 
         /** The look that you chose, or null when this is not the menu that we know. */
         fun of(screen: GeodeMenu, look: String): SkyMenu? {

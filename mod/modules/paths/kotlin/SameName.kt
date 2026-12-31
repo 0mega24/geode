@@ -22,7 +22,7 @@ class SameName {
     /** Another one has to be nearer by some blocks, or the way would turn around at each step in the middle. */
     fun tick(from: Vec3) {
         if (all.size < 2 || goal == null || goal !== Waypoints.goal) return
-        val spot = nearest(all, now, ways(from)) ?: return
+        val spot = turn(all, now, Routes.spots(), Routes.distances(from)) ?: return
         if (spot !== now) mark(spot)
     }
 
@@ -40,6 +40,10 @@ class SameName {
 
     companion object {
         private const val MUCH = 10
+
+        /** On another map, such as in the tunnels, none of them is [here], and the way stays until you are back. */
+        fun turn(all: List<NamedSpot>, now: NamedSpot?, here: List<NamedSpot>, far: FloatArray?): NamedSpot? =
+            if (far == null || !here.containsAll(all)) now else nearest(all, now) { far[here.indexOf(it)].toDouble() }
 
         fun nearest(all: List<NamedSpot>, now: NamedSpot?, way: (NamedSpot) -> Double): NamedSpot? {
             val best = all.minByOrNull(way) ?: return null

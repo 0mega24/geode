@@ -20,4 +20,12 @@ class SameNameTest {
         // One that no way leads to comes last.
         assertSame(spots[2], nearest(null, Float.MAX_VALUE.toDouble(), 90.0, 60.0))
     }
+
+    @Test
+    fun `on another map the way stays as it is`() {
+        val other = List(5) { NamedSpot("Fossil", setOf("npc"), BlockPos(it, 9, 0)) }
+        assertSame(spots[0], SameName.turn(spots, spots[0], other, floatArrayOf(1f, 2f, 3f, 4f, 5f)))
+        assertSame(spots[0], SameName.turn(spots, spots[0], emptyList(), null))
+        assertSame(spots[2], SameName.turn(spots, spots[0], other + spots, FloatArray(8) { 100f - 10 * it }))
+    }
 }

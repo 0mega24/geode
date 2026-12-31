@@ -418,6 +418,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val isDrop = hand.isDragged
         val isDone = hand.drop()
         val isChanged = steps.end()
+        steps.pause()
         if (!isDrop) return super.mouseReleased(event)
         if (!isDone) note = "No room there"
         if (isDone && isChanged) {

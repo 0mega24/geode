@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.sounds.SoundEventListener
 import net.minecraft.world.item.Items
+import net.minecraft.world.phys.HitResult
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -42,6 +43,8 @@ class SightTest : FabricClientGameTest {
             listOf("highlights titanium reset", "highlights off").forEach(context::command)
             hotspot()
             chests()
+            lock()
+            corpse()
             menu()
         }
     }
@@ -247,6 +250,57 @@ class SightTest : FabricClientGameTest {
         leads(null)
         at("setblock ~3 ~ ~4 minecraft:air")
         listOf("chests lead reset", "chests off").forEach(context::command)
+    }
+
+    /** Sparks at the lock show where to look, and after the first chest it says how many turns are left. */
+    private fun lock() {
+        context.command("chests on")
+        fake.chat("§aYou uncovered a treasure chest!")
+        at("setblock ~ ~1 ~3 minecraft:chest[facing=north]")
+        waitFor(context, { "it leads to no chest" }) { Minecraft.getInstance().hitResult?.type == HitResult.Type.BLOCK }
+        context.settle()
+
+        fun sound(name: String) = at("playsound minecraft:$name master @p ~ ~ ~ 1 1")
+        repeat(3) { sound("entity.experience_orb.pickup") }
+        sound("block.chest.open")
+        sound("entity.experience_orb.pickup")
+        // One that goes on by itself: a spark is gone after a moment.
+        val spark = "particle minecraft:crit ~0.2 ~3.6 ~-0.6 0 0 0 0 1 force"
+        at("setblock ~ ~-2 ~3 minecraft:repeating_command_block{auto:1b,Command:\"$spark\"}")
+        context.settle()
+        context.takeScreenshot("lock")
+        at("setblock ~ ~-2 ~3 minecraft:stone")
+        at("setblock ~ ~1 ~3 minecraft:air")
+        context.command("chests off")
+    }
+
+    /** Seen once, a corpse keeps its mark behind a wall, until you open it. One that you never saw has none. */
+    private fun corpse() {
+        fake.tab("Area: §bMineshaft")
+        context.command("highlights on")
+
+        fun body(at: String, helmet: String) = at(
+            "summon armor_stand $at {NoGravity:1b,equipment:{head:{id:\"minecraft:lapis_block\",count:1," +
+                "components:{\"minecraft:custom_data\":{id:\"$helmet\"}}}}}",
+        )
+
+        fun marks(vararg wanted: String) = waitFor(context, { "marks: ${Waypoints.names}, not ${wanted.toList()}" }) {
+            Waypoints.names.filter { "corpse" in it } == wanted.toList()
+        }
+        body("~-2 ~ ~7", "LAPIS_ARMOR_HELMET")
+        marks("Lapis corpse")
+        context.takeScreenshot("corpse-seen")
+        at("fill ~-4 ~ ~4 ~4 ~3 ~4 minecraft:stone")
+        body("~2 ~ ~7", "MINERAL_HELMET")
+        context.settle()
+        marks("Lapis corpse")
+        context.takeScreenshot("corpse-behind")
+        fake.chat("  §9§lLAPIS §r§b§lCORPSE LOOT! ")
+        marks()
+        at("fill ~-4 ~ ~4 ~4 ~3 ~4 minecraft:air")
+        marks("Tungsten corpse")
+        at("kill @e[type=!player]")
+        context.command("highlights off")
     }
 
     private fun menu() {

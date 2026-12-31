@@ -2,6 +2,7 @@ package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
 import net.minecraft.client.Minecraft
@@ -111,21 +112,45 @@ object ChatBox {
     /** The second size of text, for what you read second. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
-    /** The only source that shows; null for all. */
-    var only: Source? = null
+    /** The tab that is open; null for all. */
+    var only: ChatTab? = null
         set(new) {
+            if (new == null) heard.unseen.clear() else heard.unseen -= new
             if (field == new) return
             field = new
             redraw()
         }
 
-    // Our short form of a line does not always look like one of a person any more.
-    internal val said = ArrayDeque<Component>()
+    /** The tabs that the open chat has behind the one for all. */
+    var tabs = ChatTab.PLAIN
 
-    /** Notes that a person wrote [line]. */
-    fun wrote(line: Component) {
-        said.addLast(line)
-        if (said.size > KEPT) said.removeFirst()
+    /** Where the hearts begin, from the left. */
+    val beforeHearts get() = game.window.guiScaledWidth / 2 - HEARTS
+
+    /**
+     * More tabs than fit before the hearts stand in two rows. In a small window two rows are not enough, and then all are
+     * in one over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
+     */
+    val hasTwoRows: Boolean get() {
+        val widths = (listOf(null) + tabs).map { game.font.width(ChatTab.title(it)) + ChatTab.AROUND + ChatTab.BETWEEN }
+        val half = (widths.size + 1) / 2
+        return widths.sum() > beforeHearts &&
+            maxOf(widths.take(half).sum(), widths.drop(half).sum()) <= beforeHearts
+    }
+
+    /** Whether a tab says how many lines you did not see yet. */
+    var counts = false
+
+    /** Where your words go, as the open chat says it. */
+    var channel: () -> String? = { null }
+
+    val heard = HeardLines()
+
+    /** Notes where [line] came from, as it shows. */
+    fun wrote(line: Component, from: ChatSource, isPerson: Boolean) {
+        heard.add(line, from, isPerson)
+        val tab = ChatTab.entries.firstOrNull { it.from == from } ?: return
+        if (!isOpen || (only != null && only != tab)) heard.unseen.merge(tab, 1, Int::plus)
     }
 
     /** Parts of the lines of mods that do not show; `*` is all of them. */
@@ -136,13 +161,19 @@ object ChatBox {
             redraw()
         }
 
-    fun shows(message: GuiMessage) = only.let { it == null || it == source(message) } && !hides(message)
+    fun shows(message: GuiMessage) = isIn(only, message) && !hides(message)
+
+    private fun isIn(tab: ChatTab?, message: GuiMessage) = when {
+        tab == null -> true
+        tab.source != null -> tab.source == source(message)
+        else -> tab.from == heard.source(message.content)
+    }
 
     private fun hides(message: GuiMessage) = hidden.isNotEmpty() && source(message) == Source.MODS &&
         hidden.any { it == "*" || message.content.string.contains(it, ignoreCase = true) }
 
     private fun source(message: GuiMessage) = when {
-        message.source == GuiMessageSource.PLAYER || said.any { it === message.content } -> Source.PLAYERS
+        message.source == GuiMessageSource.PLAYER || heard.isPerson(message.content) -> Source.PLAYERS
         message.source == GuiMessageSource.SYSTEM_CLIENT -> Source.MODS
         else -> Source.SERVER
     }
@@ -159,7 +190,7 @@ object ChatBox {
     private fun lowest() = if (!isOpen) {
         Hud.lowBottom
     } else if (split == Split.TABS) {
-        OPEN_BOTTOM
+        OPEN_BOTTOM + if (hasTwoRows) ChatTab.PITCH else 0
     } else {
         OPEN_BOTTOM - 14
     }
@@ -299,6 +330,7 @@ object ChatBox {
     private const val LINE = 9
     private const val CENTERED = 5
     private const val MIDDLE = 132
+    private const val HEARTS = 95
     private const val APART = 6
 
     /** A window without room for this is smaller than the game allows. */

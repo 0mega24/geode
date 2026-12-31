@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Sacks
+import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -16,6 +17,7 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.OriginalButton
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
@@ -53,7 +55,11 @@ internal class Wish(val id: String, val wanted: Long) {
 /** The "Pull from sacks" screen of the look board. One click is one `/gfs`, and nothing follows by itself. */
 internal class PullScreen(private val search: String) :
     CanvasScreen("Pull from sacks"),
-    CoversHud {
+    CoversHud,
+    StandsFor {
+    override val command = "/sacks"
+    override val spare get() = OriginalButton.beside(left, top)
+
     private enum class From(val title: String) {
         GOAL("My goal"),
         RECIPE("A recipe"),

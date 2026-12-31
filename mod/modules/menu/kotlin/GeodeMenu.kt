@@ -62,6 +62,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
     open val card: ScreenRectangle? get() = null
     open val edge: Int? get() = null
 
+    /** Its own free place for the button to the menu of the server; null leaves that to the [Rail]. */
+    open val spare: ScreenRectangle? get() = null
+
     /** Your own slots, as in every menu of the game. */
     protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
         for (i in 0 until YOURS) move(screen.size + i, x + i % 9 * 18, y + i / 9 * 18 + if (i >= 27) 4 else 0)
@@ -100,15 +103,15 @@ private class Plain(screen: GeodeMenu) : Plan(screen) {
         if (screen.isEditing) Own(ItemStack(Items.WRITABLE_BOOK), "As cards") { screen.edit(false) } else null
 
     /** The last row of the chest often has nothing else; then what is yours moves up. */
-    private val spare =
+    private val less =
         ((screen.size - 9) until screen.size).let { row ->
             if (row.any { it in buttons } && row.all { it in buttons || screen.isHidden(it) }) 18 else 0
         }
     override val width = 176
-    override val height = 114 + screen.menu.rowCount * 18 - spare
+    override val height = 114 + screen.menu.rowCount * 18 - less
 
     override fun place(move: (Int, Int, Int) -> Unit) = screen.places.forEachIndexed { i, (x, y) ->
-        if (!screen.isHidden(i) && i !in buttons) move(i, x, if (i < screen.size) y else y - spare)
+        if (!screen.isHidden(i) && i !in buttons) move(i, x, if (i < screen.size) y else y - less)
     }
 
     override fun Canvas.draw() {
@@ -172,6 +175,7 @@ class GeodeMenu(
     }
 
     override val order get() = plan.order
+    override val spare get() = plan.spare ?: rail.spare
 
     override fun isReady(): Boolean {
         val window = minecraft.window

@@ -1,0 +1,80 @@
+package dev.omega24.geode.ui
+
+import dev.omega24.geode.game.OriginalMenu
+import dev.omega24.geode.game.StandsFor
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.key
+import dev.omega24.geode.loader.SwappableListener
+import dev.omega24.geode.mixin.MenuSizeAccessor
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/**
+ * From each page of ours to the menu of the server that it stands for, and back. The page only leaves room for it: it is
+ * drawn here, so a page that is wrong has it too.
+ */
+object OriginalButton {
+    const val SIDE = 18
+    private const val LEFT_BUTTON = 1
+
+    private class Side(item: Item, title: String) {
+        val stack = ItemStack(item)
+        val title: Component = Component.literal(title)
+        val picture = ItemPicture()
+    }
+
+    private val there by lazy { Side(Items.CHEST, "Original menu") }
+    private val back by lazy { Side(Items.AMETHYST_CLUSTER, "Back to Geode") }
+
+    internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
+        if (screen !is StandsFor && !OriginalMenu.isOriginal(screen)) return@register
+        ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
+            place(screen)?.let { draw(graphics, screen, it, it.containsPoint(mouseX, mouseY)) }
+        }
+        ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
+            val isHere = click.button() == LEFT_BUTTON &&
+                place(screen)?.containsPoint(click.x().toInt(), click.y().toInt()) == true
+            if (isHere) press(screen)
+            !isHere
+        }
+    }
+
+    private fun press(screen: Screen) =
+        if (screen is StandsFor) OriginalMenu.show(screen) else OriginalMenu.leave(screen)
+
+    /** Where it is on this [screen], always inside of the window; null on a menu that you did not ask for. */
+    fun place(screen: Screen): ScreenRectangle? {
+        val corner = ScreenRectangle(Space.NEAR, Space.NEAR, SIDE, SIDE)
+        val at = when {
+            screen is StandsFor -> screen.spare ?: corner
+            !OriginalMenu.isWanted -> return null
+            else -> (screen as MenuSizeAccessor).run { beside(`geode$left`(), `geode$top`()) }
+        }
+        return ScreenRectangle(maxOf(at.left(), 0), maxOf(at.top(), 0), at.width(), at.height())
+    }
+
+    /** At the left of a card with this corner. */
+    fun beside(left: Int, top: Int) = ScreenRectangle(left - Space.APART - SIDE, top, SIDE, SIDE)
+
+    private fun draw(graphics: GuiGraphicsExtractor, screen: Screen, at: ScreenRectangle, isLit: Boolean) {
+        val game = Minecraft.getInstance()
+        val way = if (screen is StandsFor) there else back
+        val canvas = Canvas(graphics, game.font, game.window.guiScale, 0f)
+        canvas.at(at.left().toFloat(), at.top().toFloat()) {
+            canvas.key(at.width(), at.height(), isLit)
+            val size = minOf(at.width(), at.height()) - 2
+            canvas.at(1f, 1f, size / 16f) { way.picture.draw(graphics, way.stack, 0, 0) }
+        }
+        if (isLit) graphics.setTooltipForNextFrame(game.font, way.title, at.right(), at.bottom())
+    }
+}

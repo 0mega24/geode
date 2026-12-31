@@ -193,7 +193,7 @@ timers.own=Alert at the end
 ## Goals
 goal | goal.time | goal.looks + goal.hidden | goal.least | goal.way
 ## Per hour
-rates | rates.shown | rates.view | rates.items | rates.coins | rates.unit=Count in enchanted items | rates.looks + rates.kills | rates.levels | rates.next | rates.pause | rates.log=Keep a log file | rates.hidden | rates.least | rates.column | rates.way | rates.menus
+rates | rates.shown | rates.view | rates.items | rates.coins | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.looks + rates.kills | rates.levels | rates.next | rates.pause | rates.log=Keep a log file | rates.hidden | rates.least | rates.column | rates.way | rates.menus
 ## Drop chances
 luck
 # Places and paths | compass | Waypoints and the way there

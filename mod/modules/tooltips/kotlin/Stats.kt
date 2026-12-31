@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.Ink
@@ -128,7 +129,7 @@ class Stats(
 
     private fun value(number: String) =
         NUMBER
-            .find(plain(number))
+            .find(number.plain)
             ?.value
             ?.replace(",", "")
             ?.toBigDecimalOrNull() ?: BigDecimal.ZERO

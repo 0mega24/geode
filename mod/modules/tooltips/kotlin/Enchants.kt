@@ -2,6 +2,8 @@ package dev.omega24.geode.module.tooltips
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.game.roman
 
@@ -26,7 +28,7 @@ class Enchants private constructor(private val data: Data) {
     /** Those that are newer than our list, from the books in the item data, and levels that are new. */
     fun learn(items: Collection<SkyItem>) {
         val books = items.filter { it.vanilla == "minecraft:enchanted_book" }.mapNotNull { book ->
-            book.lore.firstNotNullOfOrNull { ENCHANT.find(it.replace(CODE, "")) }?.let { found ->
+            book.lore.firstNotNullOfOrNull { ENCHANT.find(it.plain) }?.let { found ->
                 val (name, level) = found.destructured
                 roman(level)?.let { name to it }
             }
@@ -48,11 +50,11 @@ class Enchants private constructor(private val data: Data) {
      */
     fun paint(name: String, top: String? = null): String {
         val (enchant, level) = find(name) ?: return name
-        return color(enchant, level, top) + name.replace(CODE, "")
+        return color(enchant, level, top) + name.plain
     }
 
     private fun find(name: String): Pair<Enchant, Int>? {
-        val (word, level) = ENCHANT.find(name.replace(CODE, ""))?.destructured ?: return null
+        val (word, level) = ENCHANT.find(name.plain)?.destructured ?: return null
         return (byName[word.lowercase()] ?: return null) to (roman(level) ?: return null)
     }
 
@@ -73,7 +75,7 @@ class Enchants private constructor(private val data: Data) {
         var code = ""
         val names = coded.replace(COUNTER, "").split(", ").map { part ->
             val name = part.trim().replace(END, "")
-            if (find(name) == null && !NEW.matches(name.replace(CODE, ""))) return null
+            if (find(name) == null && !NEW.matches(name.plain)) return null
             (if (name.startsWith('§')) name else code + name).also {
                 code = CODES.findAll(part).lastOrNull()?.value ?: code
             }
@@ -85,7 +87,7 @@ class Enchants private constructor(private val data: Data) {
     fun twice(game: Map<String, String>, lore: List<String>): Set<String> {
         val named = lore
             .flatMap { names(it, isFirst = true).orEmpty() }
-            .mapTo(HashSet()) { it.replace(CODE, "").substringBeforeLast(' ').lowercase() }
+            .mapTo(HashSet()) { it.plain.substringBeforeLast(' ').lowercase() }
         return game
             .filter { (line, id) ->
                 (data.enchants[id]?.name ?: line.substringBeforeLast(' ')).lowercase() in named
@@ -121,11 +123,10 @@ class Enchants private constructor(private val data: Data) {
         val enchant = data.enchants[id]
         val next = enchant?.steps?.getOrNull(level) ?: return@mapNotNull null
         val now = count(enchant.counter ?: return@mapNotNull null) ?: return@mapNotNull null
-        "§7${enchant.name} ${level + 1}: §f${"%,d".format(now)}§7/${"%,d".format(next)}"
+        "§7${enchant.name} ${level + 1}: §f${grouped(now)}§7/${grouped(next)}"
     }
 
     companion object {
-        private val CODE = Regex("§.")
         private val CODES = Regex("(?:§.)+")
         private val END = Regex("(?:§.|,)+$")
 

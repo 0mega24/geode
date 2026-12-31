@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.mobs
 
 import com.google.gson.JsonArray
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.ProfileFile
 import net.minecraft.network.chat.Component
@@ -38,7 +39,7 @@ class Partners(private val file: ProfileFile = ProfileFile("coop.json")) {
 
         /** They stand in the text that shows when you point at the line. Null for any other line. */
         fun listed(message: Component): Set<String>? {
-            if (!PLAYING.containsMatchIn(message.string.replace(CODES, ""))) return null
+            if (!PLAYING.containsMatchIn(message.string.plain)) return null
             return message
                 .toFlatList()
                 .mapNotNull { (it.style.hoverEvent as? HoverEvent.ShowText)?.value()?.string }
@@ -47,7 +48,5 @@ class Partners(private val file: ProfileFile = ProfileFile("coop.json")) {
                 .mapNotNull { PARTNER.find(it)?.groupValues?.get(1) }
                 .toSet()
         }
-
-        private val CODES = Regex("§.")
     }
 }

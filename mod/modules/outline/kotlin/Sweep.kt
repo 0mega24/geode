@@ -1,6 +1,8 @@
 package dev.omega24.geode.module.outline
 
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -55,7 +57,7 @@ class Sweep {
     /** Null when nobody told it. */
     fun now(tab: TabList, axe: ItemStack, armor: List<ItemStack>): Double? {
         val lines = tab.sections.asSequence().flatMap { it.lines }
-        lines.firstNotNullOfOrNull { TAB.find(it.replace(CODES, ""))?.number() }?.let { return it }
+        lines.firstNotNullOfOrNull { TAB.find(it.plain)?.number() }?.let { return it }
         val last = seen ?: return null
         return if (last.armor == ids(armor)) last.rest + of(axe) else null
     }
@@ -67,7 +69,7 @@ class Sweep {
         val island = Boards.place.island
         if (island.isEmpty() || ++waited < PATIENCE || !told.add(island)) return
         val why = if (isOff) "Sweep does nothing here" else "Sweep is not known. §fOpen /stats"
-        log.info("No logs lit on {}: {}", island, why.replace(CODES, ""))
+        log.info("No logs lit on {}: {}", island, why.plain)
         Chats.tell("§7No logs lit: $why")
     }
 
@@ -78,7 +80,6 @@ class Sweep {
         private val CHAT by HypixelValues.pattern("chat.sweep")
         private val ITEM by HypixelValues.pattern("items.sweep")
         private val AXE by HypixelValues.pattern("items.axe")
-        private val CODES = Regex("§.")
 
         /** Ticks with a log in front of you. */
         private const val PATIENCE = 40
@@ -86,7 +87,7 @@ class Sweep {
         /** By name, because their lore has no Sweep; that they use yours is from SweepOverlay of Skyblocker (LGPL-3.0). */
         private val PLAIN = setOf("ROOKIE_AXE", "PROMISING_AXE", "SWEET_AXE", "EFFICIENT_AXE")
 
-        private fun MatchResult.number() = groupValues[1].replace(",", "").toDoubleOrNull()
+        private fun MatchResult.number() = readNumber(groupValues[1])
 
         /** What the axe itself adds. */
         private fun of(axe: ItemStack) =

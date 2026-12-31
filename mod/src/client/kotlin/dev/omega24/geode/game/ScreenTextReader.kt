@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
@@ -78,7 +79,7 @@ object ScreenTextReader {
                     sidebar
                         .filter {
                             it.kind == SidebarLine.SidebarLineKind.UNKNOWN
-                        }.forEach { unknown.add("sidebar", it.text.replace(CODE, ""), place.area) }
+                        }.forEach { unknown.add("sidebar", it.text.plain, place.area) }
                 }
             }
             var ticks = 0
@@ -119,7 +120,7 @@ object ScreenTextReader {
         if (!Boards.place.inSkyBlock) return message.also { left = it }
         last = message
         val bar = ActionBar.read(message.coded)
-        bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
+        bar.rest.forEach { unknown.add("action bar", it.plain, Boards.place.area) }
         actionBarChanged.send(bar)
         val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null ||
             bar.riftTime != null
@@ -128,5 +129,4 @@ object ScreenTextReader {
     }
 
     private const val SAVE_TICKS = 20 * 60
-    private val CODE = Regex("§.")
 }

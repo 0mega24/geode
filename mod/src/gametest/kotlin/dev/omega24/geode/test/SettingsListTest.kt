@@ -177,8 +177,7 @@ class SettingsListTest : FabricClientGameTest {
         click("Add a tab")
         context.takeScreenshot("list-example")
         Fits.find(context, "Trades = /lowball|selling/ public > /ac")
-        type("Trades")
-        type("selling > /ac")
+        type("Trades = selling > /ac")
         saved("rules.tabs", "Waves = wave, Trades = selling > /ac")
         context.runOnClient<RuntimeException> { Commands.run("rules tabs reset") }
 

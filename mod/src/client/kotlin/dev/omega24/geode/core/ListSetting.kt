@@ -51,10 +51,13 @@ class ListSetting(
     }
 
     /** What you typed can hold no sign that would make two rows of it. */
+
+    /** You may also write all of `name = command` as the name. */
     fun write(first: String, second: String): String {
         val name = first.replace(between, ' ').trim()
         val rest = second.replace(between, ' ').trim()
         return when {
+            isPair && rest.isEmpty() -> "${name.substringBefore('=').trim()} = ${name.substringAfter('=', "").trim()}"
             isPair -> "${name.replace("=", "").trim()} = $rest"
             this.second != null -> "$name $rest"
             else -> name

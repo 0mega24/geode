@@ -1,7 +1,9 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Pulse
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -39,14 +41,15 @@ class GameHudTest : FabricClientGameTest {
             larger()
             crosshair()
             level()
+            pulse()
             world.server.runCommand("effect give @p minecraft:speed 60")
             hidden()
             world.server.runCommand("summon horse ~ ~ ~ {Tame:1b,NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\"}}}")
             world.server.runCommand("ride @p mount @e[type=horse,limit=1]")
             horse()
             check(Modules.isRunning("gamehud")) { "the module stopped" }
+            listOf("bars on", "strip on").forEach(context::command)
         }
-        listOf("bars reset", "strip reset", "grid reset").forEach { runCatching { context.command(it) } }
     }
 
     private fun asInTheGame() {
@@ -127,6 +130,41 @@ class GameHudTest : FabricClientGameTest {
         context.settle()
         check(count(picture("level"), place("xpbar"), purple) > 0) { "the level number is not purple" }
         listOf("level", "outline").forEach { context.command("gamehud $it reset") }
+    }
+
+    /** A hit colors the hotbar red and moves it, and it comes back; mana colors it too, and little of it does not. */
+    private fun pulse() {
+        fun bar(health: Int, mana: Int) = fake.actionBar("§c$health/1,000\uE010     §a336\uE008     §b$mana/1,000\uE003")
+
+        fun now() = context.on { GameHud.pulse }
+
+        /** The change that shows, once it does. */
+        fun change(name: String): Pulse.Change? {
+            waitFor(context, { "$name: nothing shows" }) { context.on { now()?.shown != null } }
+            context.takeScreenshot("gamehud-pulse-$name")
+            return context.on { now()?.shown }
+        }
+
+        fun calm() = waitFor(context, { "it does not end" }) { context.on { now()?.shown == null && now()?.right == 0f } }
+        check(now() == null) { "it is there at first" }
+        context.command("gamehud pulse color and shake")
+        bar(900, 900)
+        context.settle()
+        check(context.on { now()?.shown } == null) { "something shows without a change" }
+        bar(600, 900)
+        check(change("damage") == Pulse.Change.DAMAGE) { "no damage" }
+        calm()
+        bar(800, 900)
+        check(change("healing") == Pulse.Change.HEALING) { "no healing" }
+        calm()
+        bar(800, 500)
+        check(change("mana") == Pulse.Change.MANA) { "no mana" }
+        calm()
+        bar(790, 490)
+        context.settle()
+        check(context.on { now()?.shown } == null) { "one percent shows" }
+        context.command("gamehud pulse reset")
+        check(now() == null) { "it is still there" }
     }
 
     private fun horse() {

@@ -15,6 +15,9 @@ class Pulse(private val shakes: Boolean) {
     private var light = 0f
     private var change = Change.MANA
 
+    /** What it shows now, if anything. */
+    val shown get() = change.takeIf { light > 0 }
+
     /** How far it is to the right now. */
     val right get() = sway.value
 

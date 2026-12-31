@@ -106,7 +106,9 @@ class Options {
     var pictureSize by number("pictureSize", "Size of the picture", 100, 50..200, 25, "%")
     var hasStars by switch("stars", "Stars")
     var hasDyeColors by switch("dyeColors", "Dye in its colours")
-    var petLevel by option("petLevel", "Level of a pet past its highest", PetInfo.TRUE, PetInfo.LEVEL)
+
+    /** As the setting of the menus has it, so it is none of these. */
+    var petLevel = PetInfo.TRUE
 
     init {
         shows(Area.LOOK, Area.NOTE)

@@ -85,21 +85,25 @@ class OptionList {
     /** Where [field] is on the screen. */
     private var fieldAt = ScreenRectangle.empty()
 
-    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(it) + 12 }
+    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(kind.name(it)) + 12 }
 
     /** Too many to stand side by side, such as all colours: then you step through them. */
     private fun isLong(kind: Kind.Choice, width: Int) = widthOf(kind) > width
+
+    /** How wide the steps are: a choice shows the longest name of its own. */
+    private fun steps(kind: Kind.Choice) =
+        if (isColors(kind)) STEPPER else maxOf(STEPPER, kind.choices.maxOf { game.font.width(kind.name(it)) } + BUTTONS)
 
     /** Whether the value goes on its own line below the name, because there is no room for both. */
     private fun isTall(setting: Setting<*>, width: Int): Boolean {
         val room = width - game.font.width(SettingPlaces.title(setting)) - APART
         return when (val kind = setting.control) {
             is Kind.Text -> true
-            is Kind.Choice -> (if (isLong(kind, width)) STEPPER else widthOf(kind)) > room
+            is Kind.Choice -> (if (isLong(kind, width)) steps(kind) else widthOf(kind)) > room
             is Kind.Number -> STEPPER > room
             is Kind.Key -> KEY > room
             is Kind.Fold -> FOLD > room
-            else -> false
+            Kind.Switch, is Kind.Order, is Kind.Own<*>, is ListSetting -> false
         }
     }
 
@@ -276,16 +280,18 @@ class OptionList {
     private fun Canvas.choice(setting: Setting<*>, kind: Kind.Choice, x: Int, line: Int, width: Int) {
         val now = setting.now()
         if (isLong(kind, width)) {
-            val shown = if (isColors(kind)) color(now) else plain(now)
-            return stepper(x + width, line, shown) { by ->
+            val wide = minOf(steps(kind), width)
+            val shown = if (isColors(kind)) color(now) else plain(kind.name(now), wide)
+            return stepper(x + width, line, shown, wide) { by ->
                 setting.set(kind.choices[(kind.choices.indexOf(now) + by).mod(kind.choices.size)])
             }
         }
         var left = x + width
         for (choice in kind.choices.asReversed()) {
-            val wide = font.width(choice) + 10
+            val name = kind.name(choice)
+            val wide = font.width(name) + 10
             left -= wide
-            with(clicks) { button(choice, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
+            with(clicks) { button(name, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
             left -= 2
         }
     }
@@ -592,7 +598,7 @@ class OptionList {
         return true
     }
 
-    private fun Canvas.plain(value: String) = Component.literal(font.short(value, STEPPER - 34))
+    private fun Canvas.plain(value: String, wide: Int = STEPPER) = Component.literal(font.short(value, wide - BUTTONS))
 
     private fun isColors(kind: Kind.Choice) = kind.choices.containsAll(Theme.names)
 
@@ -608,10 +614,16 @@ class OptionList {
     }
 
     context(clicks: Clickable)
-    private fun Canvas.stepper(right: Int, y: Int, shown: Component, step: (Int) -> Unit) = with(clicks) {
+    private fun Canvas.stepper(
+        right: Int,
+        y: Int,
+        shown: Component,
+        wide: Int = STEPPER,
+        step: (Int) -> Unit,
+    ) = with(clicks) {
         button("+", right - 14, y + 1, 14, 14) { step(1) }
-        text(shown, right - STEPPER / 2 - font.width(shown) / 2, y + 4)
-        button("-", right - STEPPER, y + 1, 14, 14) { step(-1) }
+        text(shown, right - wide / 2 - font.width(shown) / 2, y + 4)
+        button("-", right - wide, y + 1, 14, 14) { step(-1) }
     }
 
     /** Escape takes the key away. True when a setting waited for one, or a row that you picked went up or down. */
@@ -702,6 +714,9 @@ class OptionList {
         private val SPACES = Regex("""[,\s]+""")
         private const val APART = 8
         private const val STEPPER = 100
+
+        /** What of it is not for the name. */
+        private const val BUTTONS = 34
         private const val RESET = 40
         private const val KEY = 78
     }

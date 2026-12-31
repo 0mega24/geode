@@ -75,7 +75,7 @@ class Main : Module() {
             "grid",
             Kind.Choice(listOf("grid", "list", "chest")),
         )
-        val petLevel by setting("petLevel", "Level of a pet in the menu past its highest", PetInfo.TRUE, PetInfo.LEVEL)
+        val petLevel = setting("petLevel", "Level of a pet in the menu past its highest", PetInfo.TRUE, PetInfo.LEVEL)
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
         val perks by setting(
             "perks",
@@ -151,7 +151,7 @@ class Main : Module() {
             { pen },
             { other },
             { pets },
-            { petLevel },
+            petLevel,
             { claimKeys },
             { tips },
             PlayerPreview({ previewPet }, { previewOver }),
@@ -226,7 +226,7 @@ class Style(
     val hasPen: () -> Boolean,
     val otherSets: () -> String,
     val pets: () -> String,
-    val petLevel: () -> String,
+    val petLevel: Setting<String>,
     val hasClaimKeys: () -> Boolean,
     val hasTips: () -> Boolean,
     val preview: PlayerPreview,

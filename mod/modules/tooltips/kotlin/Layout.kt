@@ -304,8 +304,10 @@ class Layout(
         return Box(need, lay = builder.flow(boxes, 2 * unit).saying(Theme.paint(line.text)).lay)
     }
 
+    /** A name that is longer than a row breaks. */
     private fun names(line: Line.Names, size: Int) = Box { room ->
-        builder.stack(breaks(line, room / size).map { builder.line(it, size) }).lay(room)
+        val rows = breaks(line, room / size).flatMap { builder.rows(it, room / size) }
+        builder.stack(rows.map { builder.line(it, size) }).lay(room)
     }
 
     /** When you leave the size of the names of enchants to us, few are large and many are small. */

@@ -164,10 +164,21 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
     fun pictured(picture: Box, words: Box) = builder.beside(listOf(picture, words), Space.APART * unit)
 
     /** What the page or a part of it is about, with a thin line below. */
-    fun headline(title: String, value: String = ""): Box {
-        val words = if (value.isEmpty()) row(title) else ends(row(title), row(value))
-        return Box(words.need) { room -> rows(words, rule()).lay(room) }
+    fun headline(title: String, value: String = "") =
+        ruled(if (value.isEmpty()) row(title) else ends(row(title), row(value)))
+
+    /** The same with a [button] at the right end; [words] have the rest of the line. */
+    fun headline(words: Box, button: Box): Box {
+        val gap = Space.APART * unit
+        val end = button.need + gap
+        return ruled(
+            Box(words.need + end) { room ->
+                builder.beside(listOf(Box(room - end) { words.lay(room - end) }, button), gap).lay(room)
+            },
+        )
     }
+
+    private fun ruled(words: Box) = Box(words.need) { room -> rows(words, rule()).lay(room) }
 
     /** A thin line from edge to edge. */
     private fun rule() = Box { room ->

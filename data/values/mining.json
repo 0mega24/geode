@@ -118,6 +118,12 @@
       " Glacite Mineshafts: 124/2,000"
     ]
   },
+  "jungle_key": {
+    "match": "^JUNGLE_KEY$",
+    "yes": [
+      "JUNGLE_KEY"
+    ]
+  },
   "mineshaft": "^WOW! You found a Glacite Mineshaft portal!",
   "fetchur": "^\\[NPC] Fetchur: (?:its|theyre) (.+?)\\s*$",
   "puzzler": "^\\[NPC] Puzzler: ([▲▶◀▼]{10})$"

@@ -55,6 +55,7 @@ class TallyTest {
     @TestFactory
     fun `what gave you more is counted by its word`() = table(
         "COMPACT! You found an Enchanted Hard Stone!" gives "Compact procs",
+        "  CRYSTAL NUCLEUS LOOT BUNDLE" gives "Nucleus runs",
         "PRISTINE! You found \uE010 Flawed Jade Gemstone x20!" gives "Pristine procs",
         "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!" gives "Serendipitous procs",
         "                                TREE GIFT" gives "Tree gifts",

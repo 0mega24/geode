@@ -29,6 +29,12 @@ class ReadersTest {
     fun `the action bar tells more than that`() = table(
         // Absorption goes over the maximum, and the wand adds what it will heal.
         Case("absorption", Ask("§62,900/2,400❤+§c120▅") { it.health?.share }, 1f),
+        Case("healing", Ask("§c2484/2484❤+§c120▄     §a642§a❈ Defense") { it.healing }, 120),
+        Case("no healing", Ask("§c934/1086❤     §a159§a❈ Defense") { it.healing }, null),
+        Case("overflow mana", Ask("§b548/548✎ §3200ʬ") { it.mana to it.overflow }, NowAndMax(548, 548) to 200),
+        Case("no overflow", Ask("§b562/516✎ Mana") { it.mana to it.overflow }, NowAndMax(562, 516) to 0),
+        Case("the time in the Rift", Ask(RIFT) { it.riftTime }, "71m31s"),
+        Case("mana in the Rift", Ask(RIFT) { it.mana }, NowAndMax(209, 209)),
         Case("a skill", Ask("§3+274.4 Mining (62.1%)") { it.skill }, Skill("274.4", "Mining", 62.1f)),
         Case("a skill in numbers", Ask("§3+10 Farming (1,000,000/2M)") { it.skill?.percent }, 50f),
         Case("mana spent", Ask("§c1/1❤     $SPENT") { it.notes }, listOf(SPENT)),
@@ -44,6 +50,7 @@ class ReadersTest {
     fun `nothing of a known action bar is left over`() = each(
         listOf(
             DEEP,
+            RIFT,
             "§65,635/5,260\uE010     §7\uE067 §bUpper Mines     §b-50 Mana (§6Maniac Miner§b)",
             "§c1/1\uE010     §cNOT ENOUGH MANA     §3+6 SkyBlock XP (Attribute Levels) (29/100)",
         ),
@@ -189,6 +196,7 @@ class ReadersTest {
     private companion object {
         const val FUEL = "§21,250/3k Drill Fuel"
         const val SPENT = "§b-50 Mana (§6Instant Transmission§b)"
+        const val RIFT = "§771m31sф Left     §7⏣ §dWizard Tower     §b209/209✎ Mana"
         const val DEEP = "§65,635/5,260\uE010     §4111/130\uE028     §9Pressure: \uE01B40%"
         val AT_70 = 111_672_425.0 + (1..10).sumOf { 7_000_000.0 + 600_000 * it }
         val TAB = listOf(

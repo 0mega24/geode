@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.state.BlockState
 
 /** Where a commission can be done: at a vein in sight, or the known place whose name stands in the commission. */
 object Work {
-    private val CODES = Regex("§.")
+    val CODES = Regex("§.")
 
     /** The Crystal Hollows are made anew each time, so its map knows no places for them. */
-    private val MAPS = setOf("dwarven_mines", Routes.TUNNELS)
+    val MAPS = setOf("dwarven_mines", Routes.TUNNELS)
 
     /**
      * The colour of the glass of each gem. By name, because the game has no other word for it;
@@ -106,14 +106,20 @@ object Work {
             ?.let { it to wanted.getValue(color(level.getBlockState(it))!!) }
     }
 
-    /** The longest name says the most: `Glacite Walker` and not `Glacite`. People are no place to mine. */
+    /**
+     * The longest name says the most: `Goblin Raid` and not `Goblin`. It has to be the first word too, because a
+     * `Golden Goblin` is not where the goblins are. People are no place to mine, and a raid is each time elsewhere.
+     */
     fun spots(commission: String, all: List<Spot>): List<Spot> {
         val fitting = all.filter { spot ->
             val name = spot.name.replace(CODES, "")
             name.length > 3 && "npc" !in spot.tags && " $name " in " $commission "
         }
         val longest = fitting.maxOfOrNull { it.name.replace(CODES, "").length }
-        return fitting.filter { it.name.replace(CODES, "").length == longest }
+        return fitting.filter { spot ->
+            val name = spot.name.replace(CODES, "")
+            name.length == longest && commission.startsWith("$name ") && "dev" !in spot.tags
+        }
     }
 
     /**
@@ -144,6 +150,14 @@ object Work {
         }
         if (done.isEmpty()) return "§7No known place for §f${open.joinToString { it.name }}"
         return toNearest(emissaries(done, spots), far) ?: "§7No emissary on this map"
+    }
+
+    fun toEmissary(): String {
+        val work = Stats.tab.commissions
+        if (work.none { it.percent >= 100 }) return "§7No commission is done"
+        val far = Minecraft.getInstance().player?.let { Routes.distances(it.position()) }
+        return toNearest(emissaries(work, Routes.spots()), far ?: return "§7The map is not ready yet")
+            ?: "§7No emissary on this map"
     }
 
     /** Where you can claim what is done: nowhere while nothing is. */

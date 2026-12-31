@@ -16,6 +16,7 @@ import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
@@ -49,6 +50,8 @@ class Main : Module() {
         ) { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed(isSure = true) }
         val shops by switch("shops", "Shops")
         val lists by switch("lists", "Commissions, slayer and quests")
+        val claimKeys by switch("claimKeys", "1 to 4 claim a commission")
+        val tips by switch("tips", "How to do a commission")
         val bag by setting(
             "inventory",
             "Inventory",
@@ -144,6 +147,8 @@ class Main : Module() {
             { pen },
             { other },
             { pets },
+            { claimKeys },
+            { tips },
         )
 
         Menus.skin(this, any = true) { menu, inventory, title ->
@@ -155,6 +160,10 @@ class Main : Module() {
         Menus.filled.listen(seen::read)
         Menus.filled.listen { menu -> if (menu.title == "SkyBlock Menu") SeenStats.read(menu.slots) }
         Stats.tabRead.listen(SeenStats::read)
+        Menus.key.listen { if (claimKeys) Tasks.press(it) }
+        Menus.tooltip.listen { tip ->
+            if (tips && Menus.title == Tasks.MENU) Tasks.tip(tip.stack)?.let { tip.lines += Theme.paint("§b$it") }
+        }
         val claims = Claims()
         Menus.slotUsed.listen(claims::used)
         Menus.slotUsed.listen { use ->
@@ -211,6 +220,8 @@ class Style(
     val hasPen: () -> Boolean,
     val otherSets: () -> String,
     val pets: () -> String,
+    val hasClaimKeys: () -> Boolean,
+    val hasTips: () -> Boolean,
 ) {
     val pins = Pins()
     private val withDetails get() = details.value

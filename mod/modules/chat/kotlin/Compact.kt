@@ -51,6 +51,8 @@ class Compact(
     private val adds: () -> Boolean = { false },
     /** The island that you are on, for buffs that only count on some; null when you want to see them everywhere. */
     private val island: () -> String? = { null },
+    /** What a click on the word `claim` runs. */
+    private val claim: () -> String? = { null },
     private val wanted: (Topic) -> Show = Topic::default,
 ) {
     sealed interface Result
@@ -120,7 +122,7 @@ class Compact(
         val show = wanted(Topic.COMMISSIONS)
         if (show != Show.SMALL) return if (show == Show.FULL) null else Hide
         val name = title.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
-        val line = ChatLine(About.COMMISSION, "Commission done", listOf(Thing(name)), notes = listOf("§bclaim"))
+        val line = ChatLine(About.COMMISSION, "Commission done", listOf(Thing(name)), notes = listOf("§bclaim"), click = claim())
         return Sum(line, ChatLines.commission(title), isAgain = true)
     }
 

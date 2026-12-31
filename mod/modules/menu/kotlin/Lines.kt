@@ -82,7 +82,7 @@ class Lines private constructor(
     private val rows: List<Line>,
     override val buttons: List<Int>,
 ) : Plan(screen) {
-    private class Line(val slot: Int, val stack: ItemStack, hasRewards: Boolean) {
+    private class Line(val slot: Int, val stack: ItemStack, hasRewards: Boolean, hasTips: Boolean) {
         val entry = Entry.of(stack)
         val picture = ItemPicture()
         private val rewards = if (hasRewards &&
@@ -92,7 +92,8 @@ class Lines private constructor(
         } else {
             null
         }
-        val text = (entry.details + rewards.orEmpty()).map(Theme::paint)
+        private val tip = if (hasTips) Tasks.tip(stack)?.let { listOf("", "§b$it") } else null
+        val text = (entry.details + rewards.orEmpty() + tip.orEmpty()).map(Theme::paint)
         lateinit var tile: Tile
         var row: Rows? = null
 
@@ -104,7 +105,7 @@ class Lines private constructor(
     private val head = screen
         .stack(TITLE_SLOT)
         .takeIf { stack -> !stack.isEmpty && !GeodeMenu.isFiller(stack) && rows.none { it.slot == TITLE_SLOT } }
-        ?.let { Line(TITLE_SLOT, it, false) }
+        ?.let { Line(TITLE_SLOT, it, false, false) }
     private val all = rows + listOfNotNull(head)
     private val hasIcons = rows.size == 1 || rows.distinctBy { it.stack.item }.size > 1
     private val columns = if (rows.size > LONG) 2 else 1
@@ -138,7 +139,8 @@ class Lines private constructor(
             val icon = if (hasIcons) ICON else 5
             // Two columns have no room for a number; the bar says it too.
             val note = if (columns == 2 && line.entry.state != State.CLAIM) "" else line.entry.note
-            line.row = Rows(listOf(Row(line.entry.title, note)), rowWidth - icon - 5)
+            val key = if (screen.style.hasClaimKeys()) Tasks.number(line.stack)?.let { "§8$it  " } else null
+            line.row = Rows(listOf(Row(key.orEmpty() + line.entry.title, note)), rowWidth - icon - 5)
         }
         // It tells about the menu, so the title stands for it.
         head?.put(Tile(PAD, 0, PAD - 3, 3, font.width(screen.name) + 6, 14), move)
@@ -245,7 +247,7 @@ class Lines private constructor(
                 !stack.isEmpty && !GeodeMenu.isFiller(stack) && stack.plainName != "Close"
             }
             val (upper, buttons) = slots.partition { it < screen.size - 9 }
-            val above = upper.map { Line(it, screen.stack(it), screen.style.hasRewards()) }
+            val above = upper.map { Line(it, screen.stack(it), screen.style.hasRewards(), screen.style.hasTips()) }
             // The thing at the top in the middle tells about the menu itself.
             val rows = above.filter { it.slot != TITLE_SLOT }.ifEmpty { above }
             if (rows.isEmpty() || rows.size > 2 * LONG) return null

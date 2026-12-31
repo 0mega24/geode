@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.Waypoints.waypoints
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 
@@ -30,6 +31,7 @@ class Main : Module() {
         val through by switch("through", "Through blocks", false)
         val next by setting("next", "Next commission key", "", Kind.Key)
         val goesOn by switch("goesOn", "Path to the next commission", false)
+        val signs by setting("signs", "Signs for open commissions", "nearest", Kind.Choice(Places.WHICH))
         val emissary by setting("emissary", "Emissaries while one waits", "outline", Kind.Choice(Claims.LOOKS))
         val leads by switch("leads", "Path to the nearest emissary", false)
         val follow = Follow()
@@ -50,14 +52,19 @@ class Main : Module() {
             Work.finished()
             if (goesOn) waits = LATER
         }
+        val places = Places()
+        waypoints { places.marks }
+        command("emissary", "the way to the nearest emissary, when a commission is done") { Work.toEmissary() }
         command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
         Incoming.world.listen {
             follow.forget()
             Work.forget()
             claims.forget()
+            places.forget()
         }
         Incoming.tick.listen { game ->
             claims.tick(game, emissary, leads)
+            places.tick(game, signs)
             // The tab list tells it a little later than the chat. With a way to the emissary you claim first.
             if (waits > 0) {
                 waits--

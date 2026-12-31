@@ -36,6 +36,9 @@
     ]
   },
   "commission": "^Commission #\\d+(?: NEW)?$",
+  "phone": "^Abiphone .+$",
+  "contacts": "^Your contacts: (\\d+)/\\d+$",
+  "callable": "^Left-click to call!$",
   "navigation": "\\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\\W*",
   "outfits": {
     "match": "^\\(\\d+/\\d+\\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\\(\\d+/\\d+\\) )?Pets$|^Heart of the (?:Mountain|Forest)$",

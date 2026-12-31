@@ -113,6 +113,7 @@
     <ID>LongMethod:PartyTest.kt$PartyTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:RecipesTest.kt$RecipesTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:SettingsScreenTest.kt$SettingsScreenTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:SharedGoalsTest.kt$SharedGoalsTest$@TestFactory fun `the sum and my part`()</ID>
     <ID>LongMethod:StorageTest.kt$StorageTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:StorageTest.kt$StorageTest$private fun use(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList&lt;String&gt;)</ID>
     <ID>LongMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
@@ -131,7 +132,7 @@
     <ID>LongParameterList:Hud.kt$Hud$( canvas: Canvas, zone: Zone, entries: List&lt;PlacedPart&gt;, column: Column, inMenu: Boolean, covered: Boolean, )</ID>
     <ID>LongParameterList:HudPositions.kt$HudPositions$( want: ScreenRectangle, isUpward: Boolean, from: Int, to: Int, least: Int, taken: List&lt;ScreenRectangle&gt;, )</ID>
     <ID>LongParameterList:Layout.kt$Frame$( val options: Options, val screen: Screen, val rarity: Rarity? = null, val chroma: Chroma = Chroma.ALL, val item: Thing? = null, data: CompoundTag = CompoundTag(), val given: Map&lt;String, Component&gt; = emptyMap(), private val isWhole: Boolean = false, private val thing: (String) -&gt; Thing? = { null }, )</ID>
-    <ID>LongParameterList:LinkTest.kt$LinkTest$( address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits, clock: TestClock = this.clock, )</ID>
+    <ID>LongParameterList:LinkTest.kt$LinkTest$( address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits, clock: TestClock = this.clock, goals: SharedGoals? = null, )</ID>
     <ID>LongParameterList:ListLook.kt$ListLook$( graphics: GuiGraphicsExtractor, part: ItemListElement, x: Int, y: Int, width: Int, height: Int, isLit: Boolean, )</ID>
     <ID>LongParameterList:ListLook.kt$ListLook$(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, isNext: Boolean, isLit: Boolean)</ID>
     <ID>LongParameterList:ListSetting.kt$ListSetting$( /** What the + adds, such as `Add a mob`. */ val add: String, /** What stands behind the last space of a row, such as its colour. */ val second: Kind&lt;*&gt;? = null, /** What counts for a row without its [second]. */ val start: String = "", /** Whether a row is `name = command`. */ val isPair: Boolean = false, /** When there is nothing else to choose from. */ val known: List&lt;String&gt; = emptyList(), /** For a list of keys: the name of the game for one of them. They have spaces between. */ val key: ((String) -&gt; String)? = null, /** More than so many do nothing. */ val most: Int = Int.MAX_VALUE, private val fits: (String) -&gt; Boolean = { true }, )</ID>
@@ -150,7 +151,7 @@
     <ID>LongParameterList:Pathfinder.kt$Pathfinder$(x: Int, y: Int, z: Int, dx: Int, dz: Int, cost: Float, spot: Int)</ID>
     <ID>LongParameterList:Places.kt$Places$(map: Graph, open: List&lt;String&gt;, event: Happening?, area: String, feet: Vec3, one: Boolean)</ID>
     <ID>LongParameterList:Segment.kt$Segment$( val name: String, val of: String, val from: Int, val to: Int, val menus: Int, val said: Map&lt;String, Int&gt; = emptyMap(), val sums: Map&lt;String, Int&gt; = emptyMap(), val stays: Set&lt;String&gt; = emptySet(), val fault: String? = null, )</ID>
-    <ID>LongParameterList:ServerConnection.kt$ServerConnection$( private val address: URI, private val player: Player, @Volatile private var token: String? = null, private val keep: (String) -&gt; Unit = {}, private val log: (String) -&gt; Unit = {}, private val waits: Waits = Waits(), private val now: () -&gt; Long = System::nanoTime, )</ID>
+    <ID>LongParameterList:ServerConnection.kt$ServerConnection$( private val address: URI, private val player: Player, @Volatile private var token: String? = null, private val keep: (String) -&gt; Unit = {}, private val log: (String) -&gt; Unit = {}, private val waits: Waits = Waits(), private val now: () -&gt; Long = System::nanoTime, private val goals: SharedGoals? = null, )</ID>
     <ID>LongParameterList:Sets.kt$Sets.Companion$(style: Style, screen: GeodeMenu, kind: String, count: Int, hasPins: Boolean, isShort: Boolean)</ID>
     <ID>LongParameterList:Shape.kt$ItemPicture$( graphics: GuiGraphicsExtractor, new: ItemStack, x: Int, y: Int, seed: Int = 0, owner: LivingEntity? = null, isInHand: Boolean = false, )</ID>
     <ID>LongParameterList:Shape.kt$Texts$( graphics: GuiGraphicsExtractor, font: Font, text: Any, x: Int, y: Int, color: Int, hasShadow: Boolean, )</ID>

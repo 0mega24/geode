@@ -22,6 +22,11 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
         scope.onStop { listeners = listeners.filter { it !== listener }.toTypedArray() }
     }
 
+    /** For a value that costs something: without a listener it is not made. */
+    inline fun sendIfHeard(make: () -> T) {
+        if (isHeard) send(make())
+    }
+
     fun send(value: T) {
         for (listener in listeners) Perf.run(listener.scope, cost) { listener.run(value) }
     }

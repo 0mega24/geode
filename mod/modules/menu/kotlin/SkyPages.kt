@@ -102,8 +102,11 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         val spots = LinkedHashMap<Warps, Spot>()
         for (it in ISLANDS) spots[it.warp] = spot(it, spots[it.from])
         val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
-        // Without room for the chart the islands would be cut and lie on each other.
-        return groups(head(), chart(WIDTH, HEIGHT, spots.values.toList()), signs(rest)).or(listed())
+        val chart = chart(WIDTH, HEIGHT, spots.values.toList())
+        val page = groups(head(), chart, signs(rest))
+        val list = listed()
+        // Without room for the chart the islands would be cut. Only the chart says so: the signs give way by themselves.
+        return Box(page.need, page.least) { room -> (if (chart.need <= room) page else list).lay(room) }
     }
 
     private fun spot(island: Island, from: Spot?) = with(island) {

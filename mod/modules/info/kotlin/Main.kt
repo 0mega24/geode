@@ -17,8 +17,9 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** FPS, TPS, ping and the clock in one line. TPS is measured as in Odin (BSD-3): by the time between time packets. */
+/** FPS, TPS, ping and the clock in one line. */
 class Main : Module() {
     override val page = SettingsPage.HUD
     override val title = "FPS, TPS, ping and clock"
@@ -31,9 +32,9 @@ class Main : Module() {
         val clock by switch("clock", "Clock")
         val day by switch("day", "Server age (days)", false)
         val line = Line()
-        val server = Server()
+        val server = ServerSpeed()
         var ticks = 0
-        GameEvents.packet.listen { if (it is ClientboundSetTimePacket) server.time() }
+        GameEvents.packet.listen { if (it is ClientboundSetTimePacket) server.time(Dates.now()) }
         GameEvents.world.listen { server.reset() }
         GameEvents.tick.listen { game ->
             if (++ticks % 10 != 0) return@listen
@@ -41,8 +42,8 @@ class Main : Module() {
             line.text = Theme.paint(
                 listOfNotNull(
                     if (fps) "§f${game.fps} §7fps" else null,
-                    if (tps) "${server.color()}%.1f §7tps".format(server.tps) else null,
-                    if (ping) "§f${player.connection.getPlayerInfo(player.uuid)?.latency ?: 0} §7ms" else null,
+                    if (tps) "${speed(server.tps(Dates.now()))} §7tps" else null,
+                    if (ping) "§f${ping(player.connection.getPlayerInfo(player.uuid)?.latency)} §7ms" else null,
                     if (day) "§7day §f${(game.level?.gameTime ?: 0) / DAY}" else null,
                     if (clock) "§f${line.look.clock(LocalTime.now().format(CLOCK))}" else null,
                 ).joinToString("  "),
@@ -51,35 +52,21 @@ class Main : Module() {
         show(line)
     }
 
+    private fun speed(tps: Double?): String {
+        val color = when {
+            tps == null || tps > 18 -> "§f"
+            tps > 14 -> "§e"
+            else -> "§c"
+        }
+        return color + (tps?.let { "%.1f".format(Locale.ROOT, it) } ?: "-")
+    }
+
+    /** Hypixel writes 1 for everybody. Asking it for the real one would send what you did not press. */
+    private fun ping(told: Int?) = told?.takeIf { it > 1 } ?: "-"
+
     private companion object {
         const val DAY = 24_000
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-    }
-}
-
-private class Server {
-    private val samples = ArrayDeque<Float>()
-    private var last = 0L
-    val tps get() = if (samples.isEmpty()) 20f else samples.average().toFloat()
-
-    fun time() {
-        val now = Dates.now()
-        if (last > 0) samples.addLast((20_000f / (now - last + 1)).coerceIn(0f, 20f))
-        if (samples.size > 10) samples.removeFirst()
-        last = now
-    }
-
-    fun reset() {
-        samples.clear()
-        last = 0
-    }
-
-    fun color() = if (tps > 18) {
-        "§f"
-    } else if (tps > 14) {
-        "§e"
-    } else {
-        "§c"
     }
 }
 

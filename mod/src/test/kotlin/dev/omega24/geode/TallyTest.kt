@@ -4,13 +4,17 @@ import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
+import dev.omega24.geode.game.Goal
+import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.alerts.BigLines
 import dev.omega24.geode.module.alerts.Triggers
+import dev.omega24.geode.module.info.ServerSpeed
 import dev.omega24.geode.module.rates.Collected
 import dev.omega24.geode.module.rates.Run
 import dev.omega24.geode.module.rates.Units
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -66,8 +70,7 @@ class TallyTest {
         assertEquals(emptyList(), read("§b[MVP] Stranger§f: Maniac Miner is now available!!"))
     }
 
-    @Test
-    fun `a wrong line goes with all that counts into it, and the rest stays`() {
+    private val catalog = run {
         fun item(id: String, name: String) = id to SkyItem(id, name, emptyList(), "", 0, "")
         val pressed = Recipe(
             Recipe.RecipeKind.CRAFTING,
@@ -75,7 +78,40 @@ class TallyTest {
             listOf(Amount("ENCHANTED_MITHRIL")),
         )
         val items = mapOf(item("MITHRIL", "§fMithril"), item("ENCHANTED_MITHRIL", "§aEnchanted Mithril"))
-        val units = Units(Catalog(items, emptyMap(), listOf(pressed)))
+        Catalog(items, emptyMap(), listOf(pressed))
+    }
+
+    private class Got(val goal: String, val catalog: Catalog?, vararg val items: Pair<String, Double>)
+
+    @TestFactory
+    fun `what you get counts for a goal by what it is made of`() = table(
+        Case("the pressed one for the raw", Got("Mithril", catalog, "§aEnchanted Mithril" to 2.0), 320.0),
+        Case("the raw one for the pressed", Got("Enchanted Mithril", catalog, "§fMithril" to 80.0), 0.5),
+        Case("both", Got("mithril", catalog, "§aEnchanted Mithril" to 1.0, "§fMithril" to 5.0), 165.0),
+        Case("something else", Got("Mithril", catalog, "§fTitanium" to 5.0), 0.0),
+        Case("no item data", Got("Mithril", null, "§aEnchanted Mithril" to 9.0, "§fMithril" to 5.0), 5.0),
+    ) { case ->
+        val tally = Tally()
+        for ((name, count) in case.items) tally.add(name, count, 1_000)
+        Goals.got(Goal(case.goal, 1), tally, case.catalog)
+    }
+
+    @TestFactory
+    fun `the speed of the server, packets by the second`() = table(
+        Case("just arrived", listOf(1, 2, 3) to 3, null),
+        Case("all is well", listOf(1, 2, 3, 4) to 5, 20.0),
+        Case("half as fast", listOf(2, 4, 6, 8) to 9, 10.0),
+        Case("it stands still", listOf(1, 2, 3, 4) to 24, 15.25),
+        Case("no packet at all", emptyList<Int>() to 9, null),
+    ) { (packets, now) ->
+        val server = ServerSpeed()
+        packets.forEach { server.time(it * 1000L) }
+        server.tps(now * 1000L)
+    }
+
+    @Test
+    fun `a wrong line goes with all that counts into it, and the rest stays`() {
+        val units = Units(catalog)
         val names = listOf("§fMithril", "§aEnchanted Mithril", "§fTitanium")
 
         fun drop(typed: String, unit: String): List<String> {

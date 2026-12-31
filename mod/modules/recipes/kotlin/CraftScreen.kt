@@ -165,8 +165,8 @@ class CraftScreen(
         val what = "${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}" + if (coins > 0) " for " else ""
         text(what, left + 35, top + 21, Theme.quiet)
         if (coins > 0) {
-            val purse = ScreenTextReader.purse?.let(::readNumber) ?: 0.0
-            val color = if (purse < coins) Theme.red else Theme.coins
+            val purse = ScreenTextReader.purse?.let(::readNumber)
+            val color = if (purse != null && purse < coins) Theme.red else Theme.coins
             text("${short(coins.toDouble())} coins", left + 35 + font.width(what), top + 21, color)
         }
         val right = left + WIDTH - 7

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -86,7 +87,9 @@ func run(ctx context.Context) error {
 	}
 
 	if address, players := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && players != "" {
-		a.Login = login.New(db, address, login.Mojang, strings.Fields(players))
+		// Only the test of the mod's own client sets GEODE_MOJANG.
+		mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
+		a.Login = login.New(db, address, mojang, strings.Fields(players))
 		a.Party = party.New()
 		a.Closing = loops
 	} else {

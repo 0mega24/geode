@@ -17,6 +17,7 @@ class TogetherTest {
     fun `messages of the server`() = listOf<Pair<String, (JsonElement) -> Any>>(
         "told" to Messages::told,
         "word" to Messages::word,
+        "token" to Messages::token,
     ).flatMap { (kind, read) ->
         val both = samples["messages"].asJsonObject[kind].asJsonObject
         cases(both, "good", "bad") { message -> runCatching { read(message) }.isSuccess }

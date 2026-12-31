@@ -248,7 +248,7 @@ class OpeningTest : FabricClientGameTest {
             context.setScreen { null }
             context.input.pressKey { it.keyInventory }
             answered(context)
-            check(context.on { it.gui.screen() } is InventoryScreen) {
+            check(context.on { (it.gui.screen() as? AbstractContainerScreen<*>)?.menu === it.player!!.inventoryMenu }) {
                 "$before, then the inventory, and you see ${context.screen()}"
             }
             context.setScreen { null }

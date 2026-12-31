@@ -180,7 +180,10 @@ class HudTest : FabricClientGameTest {
             val call = checkNotNull(drawn["alerts"]) { "$name: the alert is not there" }
             val isLine = call.height() <= LINE && call.bottom() <= menu.top() + HEADLINE
             check(!call.overlaps(menu) || isLine) { "$name: the alert $call lies on the menu $menu" }
+            val level = drawn["experience"]
+            check(level == null || !level.overlaps(menu)) { "$name: the level $level lies on the menu $menu" }
             fake.closeMenu()
+            shows("the strip, $name")
             waitFor(context, { "$name: the notice is lost" }) { Hud.drawn.keys.any { it.name == "notes" } }
             waitFor(context, { "$name: the notice stays" }) { Hud.drawn.keys.none { it.name == "notes" } }
         }

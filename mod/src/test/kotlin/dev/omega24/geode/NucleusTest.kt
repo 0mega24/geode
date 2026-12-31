@@ -36,12 +36,9 @@ class NucleusTest {
     @Test
     fun `a distance that is a little off is another chest`() {
         val detector = Detector()
-        detector
-            .measure(
-                Vec3(0.0, -20.0, 0.0),
-                Vec3(0.0, -20.0, 0.0).distanceTo(Vec3(12.0, -21.0, 31.0)) + 0.2,
-                BlockPos.ZERO,
-            )
+        val eye = Vec3(0.0, -20.0, 0.0)
+        val metres = eye.distanceTo(Vec3(12.0, -21.0, 31.0)) + 0.2
+        detector.measure(eye, metres, BlockPos.ZERO)
         check(BlockPos(12, -22, 31) !in detector.spots) { detector.spots }
     }
 

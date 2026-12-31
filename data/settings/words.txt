@@ -289,6 +289,7 @@ names.size = nametag scale bigger smaller text font readability huge tiny labels
 nucleus = nucleus crystals hollows jungle temple precursor divan goblin automaton
 nucleus.compass = solver waypoint locator nucleus crystal particles direction coords temple city king queen
 nucleus.detector = solver chest waypoint locator divan mines jade dwarven scavenger finder keeper coords
+nucleus.tips = hint alert warning wishing far near distance waste click
 off = disable off toggle killswitch master everything mod pause
 off.key = keybind bind hotkey toggle disable enable panic kill switch mod killswitch shutdown emergency
 outline = outline selection box overlay highlight hitbox border targeted

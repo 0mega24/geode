@@ -29,7 +29,6 @@ import net.minecraft.world.phys.Vec3
 class Main : Module() {
     override val page = SettingsPage.MINING
     override val title = "Crystal Nucleus"
-    override val onByDefault get() = false
 
     private val detector = Detector()
     private val compass = Compass()
@@ -44,13 +43,14 @@ class Main : Module() {
     override fun Scope.start() {
         val metal by switch("detector", "Metal detector treasure")
         val wish by switch("compass", "Wishing Compass target")
+        val tips by switch("tips", "Compass tips")
         var before = Vec3.ZERO
         var still = 0
         GameEvents.tick.listen { game ->
             val at = game.player?.position() ?: return@listen
             still = if (at == before) still + 1 else 0
             before = at
-            if (wish) hint(game.player ?: return@listen)
+            if (wish && tips) hint(game.player ?: return@listen)
         }
         ScreenTextReader.actionBarChanged.listen { bar ->
             if (!metal || still < STILL || Dates.now() < quietUntil ||

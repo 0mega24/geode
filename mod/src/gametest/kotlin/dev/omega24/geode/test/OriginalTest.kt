@@ -49,7 +49,10 @@ class OriginalTest : FabricClientGameTest {
             fake = FakeSkyBlock(context, world)
             val replay = Replay(context, world, fake, recorded("menus.jsonl"))
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
+            val server = context.on { it.singleplayerServer }
             ClientSendMessageEvents.ALLOW_COMMAND.register { line ->
+                // It cannot be taken off again, and the next test in this game sends commands too.
+                if (Minecraft.getInstance().singleplayerServer !== server) return@register true
                 sent += line
                 false
             }

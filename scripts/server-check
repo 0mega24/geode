@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# All checks of server/. The tests get a Postgres of their own in a container, open to localhost only.
+# All checks of server/. The tests get a Postgres of their own.
 set -euo pipefail
 cd "$(dirname "$0")/../server"
 
@@ -10,12 +10,4 @@ pnpm --dir web install --frozen-lockfile
 pnpm --dir web build
 go vet ./...
 
-db=$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:17-alpine)
-trap 'docker rm -f "$db" >/dev/null' EXIT
-# Over TCP: the server that sets the database up listens on its socket only.
-for _ in $(seq 60); do
-  docker exec "$db" pg_isready -q -h 127.0.0.1 && break
-  sleep 1
-done
-port=$(docker port "$db" 5432/tcp | cut -d: -f2)
-GEODE_TEST_DB="postgres://postgres@127.0.0.1:$port/postgres?sslmode=disable" go test -count=1 ./...
+../scripts/with-postgres go test -count=1 ./...

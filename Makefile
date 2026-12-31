@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game kotlin pack publish record rules scripts server words
+NOUNS := code files format full game kotlin pack publish record rules scripts server together words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -114,7 +114,7 @@ quick: ## Format, spelling, secrets, workflow, script, Kotlin and rule checks; n
 	$(DEV) $(MAKE) DEV= -j5 --output-sync=target check/format check/kotlin check/rules check/scripts check/words
 
 ##@ Tests
-.PHONY: test test/game test/pack test/record
+.PHONY: test test/game test/pack test/record test/together
 ifeq ($(NOUN),)
 test: ## Unit tests
 	$(GRADLE) test
@@ -126,6 +126,9 @@ test/game: ## Scripted game tests on a hidden display; screenshots in mod/build/
 	@# One test: ARGS=-Ponly=HudTest. A recording: ARGS="-Ponly=ReplayTest -Preplay=<file> -Pfrom=60 -Pto=120".
 	$(GAME) ../scripts/headless 360 ./gradlew --console=plain runClientGameTest $(ARGS)
 	scripts/speed
+
+test/together: ## The client of the mod against the real server, with a Postgres in Docker and a fake Mojang
+	scripts/together-test
 
 test/pack: ## Speed run with the whole pack; NAME=<run> ARGS=-PwithoutGeode for the baseline
 	python3 pack/sync.py $(MODS)

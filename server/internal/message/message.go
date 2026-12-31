@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -98,7 +99,7 @@ func (e Event) check(now time.Time) error {
 		return errors.New("id and session must be lowercase uuids")
 	case !kind.MatchString(e.Kind):
 		return errors.New("bad kind")
-	case e.Profile == "" || len(e.Profile) > 40 || bytes.IndexByte([]byte(e.Profile), 0) >= 0:
+	case e.Profile == "" || len(e.Profile) > 40 || strings.IndexByte(e.Profile, 0) >= 0:
 		return errors.New("bad profile")
 	case e.At <= 0 || e.Time().After(now.Add(24*time.Hour)):
 		return errors.New("bad time")

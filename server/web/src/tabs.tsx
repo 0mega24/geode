@@ -12,7 +12,7 @@ import {
   type Stock,
   type Suggestion,
   useList,
-} from "./api";
+} from "./api.ts";
 
 function State({ query, empty, children }: {
   query: { isPending: boolean; error: Error | null; data?: unknown[] | undefined };
@@ -27,7 +27,7 @@ function State({ query, empty, children }: {
 const missing = (goal: Goal) => goal.needs.filter((need) => need.wanted > need.have);
 
 /** Items that more than one goal takes, when there is not enough for all of them. */
-export function conflicts(goals: Goal[]) {
+function conflicts(goals: Goal[]) {
   const all = new Map<string, { name: string; wanted: number; have: number; goals: string[] }>();
   for (const goal of goals) {
     for (const need of goal.needs) {
@@ -98,7 +98,7 @@ function Suggestions() {
   return (
     <section className="card" aria-label="Suggestions">
       <h2>Suggestions</h2>
-      {answer.error && <p className="red" role="alert">{answer.error.message}</p>}
+      {answer.error ? <p className="red" role="alert">{answer.error.message}</p> : null}
       {query.data.map((one) => (
         <div className="row" key={one.id}>
           <span>{number(one.amount)} {one.item} <span className="quiet">{one.reason}</span></span>
@@ -106,10 +106,10 @@ function Suggestions() {
             <span className="green">goes to the game</span>
           ) : (
             <span>
-              <button disabled={answer.isPending} onClick={() => answer.mutate({ id: one.id, word: "accept" })}>
+              <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: one.id, word: "accept" })}>
                 Accept
               </button>{" "}
-              <button disabled={answer.isPending} onClick={() => answer.mutate({ id: one.id, word: "refuse" })}>
+              <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: one.id, word: "refuse" })}>
                 No
               </button>
             </span>

@@ -3,6 +3,7 @@ package party
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -51,7 +52,7 @@ func (s Say) check() error {
 	case s.Schema != version:
 		return fmt.Errorf("schema %d is not %d", s.Schema, version)
 	case !server.MatchString(s.Server):
-		return fmt.Errorf("bad server")
+		return errors.New("bad server")
 	case s.Party == nil || len(s.Party) > mostMembers:
 		return fmt.Errorf("%d members, allowed are 0 to %d", len(s.Party), mostMembers)
 	case s.Facts == nil || len(s.Facts) > mostFacts:
@@ -59,7 +60,7 @@ func (s Say) check() error {
 	}
 	for _, id := range s.Party {
 		if !account.MatchString(id) {
-			return fmt.Errorf("a member is no account")
+			return errors.New("a member is no account")
 		}
 	}
 	return nil

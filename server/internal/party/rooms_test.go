@@ -56,6 +56,7 @@ func (h *heard) all() map[Fact]int {
 
 // listen runs until the test ends or stop is called.
 func listen(t *testing.T, r *Rooms, id string) (*heard, func()) {
+	t.Helper()
 	h := &heard{best: map[Fact]int{}, from: map[string]bool{}}
 	ctx, stop := context.WithCancel(t.Context())
 	go func() { _ = r.Listen(ctx, id, h.take, func() error { return nil }) }()
@@ -181,10 +182,14 @@ func TestForgotten(t *testing.T) {
 		between func(*testing.T, *Rooms)
 		want    int
 	}{
-		"soon after":      {func(*testing.T, *Rooms) { time.Sleep(50 * time.Minute) }, 1},
-		"an hour later":   {func(*testing.T, *Rooms) { time.Sleep(61 * time.Minute) }, 0},
-		"the finder left": {func(t *testing.T, r *Rooms) { must(t, r.Say(b, said("m2", both))) }, 1},
+		"soon after":    {func(*testing.T, *Rooms) { time.Sleep(50 * time.Minute) }, 1},
+		"an hour later": {func(*testing.T, *Rooms) { time.Sleep(61 * time.Minute) }, 0},
+		"the finder left": {func(t *testing.T, r *Rooms) {
+			t.Helper()
+			must(t, r.Say(b, said("m2", both)))
+		}, 1},
 		"all left and came back": {func(t *testing.T, r *Rooms) {
+			t.Helper()
 			must(t, r.Say(b, said("m2", both)))
 			must(t, r.Say(a, said("m2", both)))
 		}, 0},

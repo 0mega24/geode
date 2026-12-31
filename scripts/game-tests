@@ -4,9 +4,11 @@
 scripts/game-tests PagesTest HudTest   these, for a merge
 scripts/game-tests all                 all but those of OTHERS and RED, once at the end of a batch
 
-They run on this PC, on the graphics card with the least to do. While a person plays here they run on the machine that
-GEODE_TESTS_HOST names (as for ssh), with the pushed commit; `--there` before the names does that at any time. That one
-needs no graphics card.
+They run on this PC, on the graphics card with the least to do. When GEODE_TESTS_HOST or the file
+~/.config/geode/tests-host names another machine (as for ssh), all of them run there, with the pushed commit, and no
+test game starts here: `--here`, `make test game` and all else with scripts/headless stop with one line. That machine
+needs no graphics card. GEODE_HERE=1 allows it for one call, when the person at this PC said yes; `--there` before the
+names takes the other machine all the same.
 Logs and pictures are in ~/.cache/geode/game-tests/<run>/<game> of the machine that ran them, for some days.
 """
 
@@ -27,7 +29,6 @@ HERE = Path(__file__).resolve().parent.parent
 shared = SourceFileLoader("game", str(HERE / "scripts/game")).load_module()
 
 RUNS = Path.home() / ".cache/geode/game-tests"
-HOST = "GEODE_TESTS_HOST"
 KEPT_S = 3 * 24 * 3600
 TOOL = "is a tool and checks nothing"
 # No tests of this command, and why.
@@ -46,8 +47,8 @@ RED = {
 ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest", "StorageTest")
 SHARED_GAMES = 7
 # Seconds on a machine without a graphics card, to share out the others. One that is not here takes as long as SHORT.
-LONG = {"EditorTest": 100, "StyleTest": 95, "TooltipsTest": 76, "GainsTest": 46, "KeyClashTest": 40, "HudTest": 35}
-LONG |= {"SettingsListTest": 34, "ChatWrapTest": 26, "LiveTest": 26, "SightTest": 25, "ChatTest": 23}
+LONG = {"EditorTest": 100, "OriginalTest": 95, "StyleTest": 95, "TooltipsTest": 76, "GainsTest": 46, "KeyClashTest": 40}
+LONG |= {"HudTest": 35, "SettingsListTest": 34, "ChatWrapTest": 26, "LiveTest": 26, "SightTest": 25, "ChatTest": 23}
 SHORT = 16
 MOST_GAMES = 8
 # What one game takes on average. It sees some more, or it would start a thread for each of the machine.
@@ -296,9 +297,9 @@ exec scripts/game-tests --here "$@"
 
 
 def there(names):
-    host = os.environ.get(HOST)
+    host = shared.tests_host()
     if not host:
-        shared.stop(f"A person plays on this PC, and {HOST} names no other machine for the tests", PLAYS)
+        shared.stop(f"No other machine for the tests: name it in {shared.HOST} or in {shared.HOST_FILE}", PLAYS)
     commit = git("rev-parse", "HEAD")
     if git("status", "--porcelain") or not git("branch", "-r", "--contains", commit):
         shared.stop("The other machine tests the pushed commit: commit and push first", PLAYS)
@@ -316,7 +317,10 @@ def main(names):
     wanted(names)
     for number in SIGNALS:
         signal.signal(number, lambda which, _: sys.exit(128 + which))
-    code = PLAYS if where == "--there" or shared.plays(shared.processes()) else here(names)
+    is_kept_free = shared.is_kept_free()
+    if is_kept_free and where == "--here":
+        shared.stop_here()
+    code = PLAYS if is_kept_free or where == "--there" or shared.plays(shared.processes()) else here(names)
     if code == PLAYS and where != "--here":
         code = there(names)
     sys.exit(code)

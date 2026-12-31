@@ -208,6 +208,8 @@ There is no stop function. Whatever goes through the scope is taken back when th
 does: sidebar, tab list, action bar, menus and items with hidden data, from a local world. No account
 and no server.
 `make test game ARGS=-Ponly=RecipesTest` runs one test class.
+To keep a PC free of test games, write the ssh name of another machine to `~/.config/geode/tests-host`: then
+`scripts/game-tests` runs all of them there, and nothing else starts one here.
 
 `make profile` plays the busiest screen with a flight recorder running and writes one page with flame
 graphs, heat maps and the cost of each change. The speed test fails when Geode needs more than 0.3 ms or

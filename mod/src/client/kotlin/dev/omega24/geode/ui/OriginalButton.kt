@@ -14,8 +14,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonInfo
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
-import net.minecraft.world.item.Item
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -27,14 +28,9 @@ object OriginalButton {
     const val SIDE = 18
     private const val LEFT_BUTTON = 1
 
-    private class Destination(item: Item, title: String) {
-        val stack = ItemStack(item)
-        val title: Component = Component.literal(title)
-        val picture = ItemPicture()
-    }
-
-    private val there by lazy { Destination(Items.CHEST, "Original menu") }
-    private val back by lazy { Destination(Items.AMETHYST_CLUSTER, "Back to Geode") }
+    private val LOGO = Identifier.fromNamespaceAndPath("geode", "logo")
+    private val block by lazy { ItemStack(Items.GRASS_BLOCK) }
+    private val grass = ItemPicture()
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (!isOn(screen)) return@register
@@ -72,13 +68,20 @@ object OriginalButton {
 
     private fun draw(graphics: GuiGraphicsExtractor, screen: Screen, at: ScreenRectangle, isLit: Boolean) {
         val game = Minecraft.getInstance()
-        val way = if (screen is StandsFor) there else back
         val canvas = Canvas(graphics, game.font, game.window.guiScale, 0f)
         canvas.at(at.left().toFloat(), at.top().toFloat()) {
             canvas.key(at.width(), at.height(), isLit)
             val size = minOf(at.width(), at.height()) - 2
-            canvas.at(1f, 1f, size / 16f) { way.picture.draw(graphics, way.stack, 0, 0) }
+            canvas.at(1f, 1f, size / 16f) {
+                if (screen is StandsFor) {
+                    grass.draw(graphics, block, 0, 0)
+                } else {
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOGO, 0, 0, 16, 16)
+                }
+            }
         }
-        if (isLit) graphics.setTooltipForNextFrame(game.font, way.title, at.right(), at.bottom())
+        if (!isLit) return
+        val title = if (screen is StandsFor) "Vanilla menu" else "Back to Geode"
+        graphics.setTooltipForNextFrame(game.font, Component.literal(title), at.right(), at.bottom())
     }
 }

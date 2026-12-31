@@ -21,7 +21,12 @@ class CardRow(
     val icon: ItemStack? = null,
     /** How full the line below the text is; negative for no line. */
     val meter: Float = -1f,
+    /** A small picture behind the value. One row with it keeps the room free in all rows, so the values stay in line. */
+    val mark: ItemStack? = null,
 ) {
+    /** For how many lines it stands, such as 5 for `5 more`. */
+    var stands = 1
+
     companion object {
         const val LINE = 11
         val SPACE = CardRow("", height = 6)
@@ -140,15 +145,18 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val rightX: Int,
     ) {
         val picture = ItemPicture()
+        val mark = ItemPicture()
     }
 
     private val font: Font = Minecraft.getInstance().font
     val height = rows.sumOf { it.height }
 
+    private val end = width - if (rows.any { it.mark != null }) ICON else 0
+
     private val lines =
         rows.map { row ->
             val left = Theme.paint(row.left)
-            val room = width - icon(row)
+            val room = end - icon(row)
             // The value matters most, but a name keeps at least its half. Only a number is never cut.
             val values = briefer(look?.numbers(row.right) ?: row.right)
             val value = values.firstOrNull { font.width(left) + APART + font.width(Theme.paint(it)) <= room }
@@ -159,7 +167,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
                 row,
                 font.short(left, if (rightWidth == 0) room else room - rightWidth - APART),
                 right,
-                width - rightWidth,
+                end - rightWidth,
             )
         }
 
@@ -175,7 +183,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
                 left -= it.height
                 left >= 0
             }.dropLastWhile { it === CardRow.SPACE }
-        val hidden = rows.drop(shown.size).count { it !== CardRow.SPACE }
+        val hidden = rows.drop(shown.size).filter { it !== CardRow.SPACE }.sumOf { it.stands }
         return CardRows(shown + CardRow("§8$hidden more"), width, look).also { short = room to it }
     }
 
@@ -186,6 +194,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
             row.icon?.let { canvas.at(x.toFloat(), y.toFloat(), 0.5f) { line.picture.draw(canvas.graphics, it, 0, 0) } }
             canvas.text(line.left, x + icon(row), y)
             canvas.text(line.right, x + line.rightX, y)
+            row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }
             if (row.meter >= 0) canvas.meter(x, y + 10, width, row.meter, Theme.pink)
             y += row.height
         }
@@ -198,6 +207,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         /** Three lines and the edges of a card: less says nothing. */
         const val LEAST = 3 * CardRow.LINE + 9
         private const val APART = 5
+        private const val ICON = 11
 
         /**
          * The same value with less each time: the number short, then without the words behind it and what is in brackets there.
@@ -219,7 +229,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         private val NUMBER = Regex("""(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,.kMB])""")
         private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z](?:§.|[^\d§(])*(?:\(.*)?$""")
 
-        private fun icon(row: CardRow) = if (row.icon == null) 0 else 11
+        private fun icon(row: CardRow) = if (row.icon == null) 0 else ICON
 
         /** How wide the lines would like to be. */
         fun wish(rows: List<CardRow>): Int {

@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.ShardsOnce
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
+import dev.omega24.geode.module.pickups.Purse
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
@@ -160,6 +161,29 @@ class GainsReadTest {
         )
         lines.add(Gain("§fHard Stone", -10, Gain.ChangeSource.INVENTORY, isTurned = true), 1_200)
         assertEquals(listOf("§aEnchanted Hard Stone"), lines.shown.map { it.name })
+    }
+
+    /** The lines of the sidebar are in `data/values/sidebar.json`. */
+    @Test
+    fun `the purse tells which coins came and went`() {
+        val purse = Purse()
+        assertEquals(null, purse.read("123,456,779"))
+        assertEquals(Gain(Purse.COINS, 10, Gain.ChangeSource.INVENTORY), purse.read("123,456,789"))
+        assertEquals(null, purse.read("123,456,789"))
+        assertEquals(-456_789, purse.read("123,000,000")?.count)
+        // What you carried somewhere else is not lost here.
+        purse.forget()
+        assertEquals(null, purse.read("5"))
+    }
+
+    @Test
+    fun `a line says whether the last of it went to a sack`() {
+        val lines = Lines({ 30 }, { 4_000 })
+        lines.add(Gain("§fCoal", 6, Gain.ChangeSource.INVENTORY), 1_000)
+        val before = lines.version
+        lines.add(Gain("§fCoal", 60, Gain.ChangeSource.SACKS), 2_000)
+        assertEquals(listOf(66 to true), lines.shown.map { it.count to it.isSacked })
+        assertTrue(lines.version != before)
     }
 
     @Test

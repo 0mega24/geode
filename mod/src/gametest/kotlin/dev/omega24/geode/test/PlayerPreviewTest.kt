@@ -83,7 +83,10 @@ class PlayerPreviewTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { checkNotNull(it.player).isInvisible = !isSeen }
 
     /** Without the right third: names shine there in colours that change. */
-    private fun changed(one: BufferedImage, other: BufferedImage) = (0 until one.width * one.height).filterTo(HashSet()) {
+    private fun changed(
+        one: BufferedImage,
+        other: BufferedImage,
+    ) = (0 until one.width * one.height).filterTo(HashSet()) {
         val (x, y) = it % one.width to it / one.width
         x < one.width * 2 / 3 && away(Color(one.getRGB(x, y)), Color(other.getRGB(x, y))) > CLEAR
     }

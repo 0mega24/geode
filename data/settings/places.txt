@@ -1,6 +1,6 @@
 # HUD | screen | What stands on your screen
 ## Health, mana and skill XP
-bars | bars.style | bars.number=Numbers | bars.icons | bars.effects | bars.extras | bars.riftTime | bars.speed | bars.looks + bars.height | bars.width | bars.hidden | bars.least | bars.skillLooks=Look: skill XP | bars.skillHidden=Islands that hide: skill XP | bars.skillLeast=Smallest size: skill XP | bars.extrasLooks=Look: vitality and air | bars.extrasHidden=Islands that hide: vitality and air | bars.extrasLeast=Smallest size: vitality and air
+bars | bars.style | bars.number=Numbers | bars.icons | bars.effects | bars.instantMana | bars.extras | bars.riftTime | bars.speed | bars.looks + bars.height | bars.width | bars.hidden | bars.least | bars.skillLooks=Look: skill XP | bars.skillHidden=Islands that hide: skill XP | bars.skillLeast=Smallest size: skill XP | bars.extrasLooks=Look: vitality and air | bars.extrasHidden=Islands that hide: vitality and air | bars.extrasLeast=Smallest size: vitality and air
 ## Hotbar and item grid
 grid | grid.ability=Cooldown on the item | grid.use=Item moves when you use it | grid.looks + grid.hidden | grid.least
 > Drill and pickaxe

@@ -38,6 +38,7 @@ bars.extrasLooks = vitality air oxygen breath bubbles drowning appearance size b
 bars.height = size thickness thick thin tall short big small scale vertical resize chunky
 bars.hidden = health mana hide disable islands dungeons garden rift location
 bars.icons = heart hearts symbol picture image sprite hp intelligence emblem logo wand hunger
+bars.instantMana = click ability guess predict delay lag cost spend intelligence
 bars.least = health mana minimum size scale tiny small shrink readable
 bars.looks = health mana appearance style size scale background corners color
 bars.number = text digits values amount hp position placement overlay label percent readout hide actionbar

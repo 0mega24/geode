@@ -14,11 +14,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import kotlin.math.roundToInt
 
 /** What only sometimes says something: each stands here while it does. */
-class Extras(
-    isWanted: () -> Boolean,
-    private val hasSpeed: () -> Boolean,
-    hasRiftTime: () -> Boolean,
-) : HudPart("extras", Zone.MIDDLE, 1) {
+class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRiftTime: () -> Boolean) :
+    HudPart("extras", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.PASSING
 
     private class Extra(val icon: Icon, val isWanted: () -> Boolean, val color: () -> Int) {

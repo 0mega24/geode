@@ -70,16 +70,8 @@ class Main : Module() {
             skill.read(it)
             extras.read(it)
         }
-        GameEvents.used.listen {
-            bars.used(
-                Minecraft
-                    .getInstance()
-                    .player
-                    ?.mainHandItem
-                    ?.lore
-                    .orEmpty(),
-            )
-        }
+        val instantMana by switch("instantMana", "Instant mana use")
+        GameEvents.used.listen { if (instantMana) bars.used() }
         GameEvents.world.listen { bars.leave() }
         hideHeartsWhile { bars.visible }
         GameEvents.tick.listen {
@@ -155,8 +147,10 @@ private class Bars(
         defense = ""
     }
 
-    fun used(lore: List<String>) {
-        guess.click(Ability.cost(lore) ?: return, Dates.now())
+    /** Takes off what the tool in the hand costs, before Hypixel tells. */
+    fun used() {
+        val tool = Minecraft.getInstance().player?.mainHandItem ?: return
+        guess.click(Ability.cost(tool.lore) ?: return, Dates.now())
         showMana()
     }
 

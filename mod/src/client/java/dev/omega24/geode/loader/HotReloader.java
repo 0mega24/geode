@@ -193,8 +193,10 @@ public final class HotReloader implements ClientModInitializer {
     private static MixinCalls make(byte[] jar) throws Exception {
         ClassLoader loader =
                 jar == null ? HotReloader.class.getClassLoader() : new HotReloadClassLoader(jar);
-        return (MixinCalls)
-                Class.forName(MAIN, true, loader).getDeclaredConstructor().newInstance();
+        return Class.forName(MAIN, true, loader)
+                .asSubclass(MixinCalls.class)
+                .getDeclaredConstructor()
+                .newInstance();
     }
 
     /** Null is the code that the game itself loaded. */
@@ -244,7 +246,8 @@ public final class HotReloader implements ClientModInitializer {
         leave(mixinCalls);
         KEPT_ACROSS_RELOAD.clear();
         between.run();
-        return swap(running) && swap(running);
+        boolean isCold = swap(running);
+        return isCold && swap(running);
     }
 
     private static void leave(MixinCalls mixinCalls) {

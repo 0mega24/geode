@@ -1,33 +1,165 @@
-# Only what the compiler and ktlint do not see. What was there on the first day is in detekt-baseline.xml:
-# that list may only get shorter, `make check/kotlin` fails on anything new.
+# Every rule is on (`--all-rules`), also those of a newer detekt. What is off or changed stands here with its reason.
+# What was there on the first day is in detekt-baseline.xml: that list may only get shorter.
+# Rules that need types run in CI, from detekt-types.yml. Formatting belongs to ktlint.
+config:
+  validation: true
+  warningsAsErrors: true
+
+comments:
+  # The link still leads to the thing for who reads the file.
+  KDocReferencesNonPublicProperty:
+    active: false
+  # A comment is for a why that the name cannot say, so it is never asked for.
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+  # One line above a private declaration is where a why belongs in this project.
+  CommentOverPrivateFunction:
+    active: false
+  CommentOverPrivateProperty:
+    active: false
+  # The first sentence may be a phrase.
+  EndOfSentenceFormat:
+    active: false
+
 complexity:
   CyclomaticComplexMethod:
-    active: true
-    threshold: 20
+    threshold: 15
+    ignoreSimpleWhenEntries: true
+  CognitiveComplexMethod:
+    threshold: 25
   LongMethod:
-    active: true
-    threshold: 80
+    threshold: 60
   LargeClass:
-    active: true
-    threshold: 600
+    threshold: 400
   NestedBlockDepth:
-    active: true
+    threshold: 4
+  LongParameterList:
+    functionThreshold: 6
+    constructorThreshold: 7
+  ComplexCondition:
     threshold: 5
-
-empty-blocks:
-  EmptyCatchBlock:
-    active: true
+  # Size is held by LargeClass and the count `long-file`. The core has objects with many one-line answers.
+  TooManyFunctions:
+    active: false
+  ComplexInterface:
+    active: false
+  # `apply` in `let` is how a layout is written here; depth is held by CognitiveComplexMethod.
+  NestedScopeFunctions:
+    active: false
+  # `draw(x, y, width, height)` is plain, and the 6-input limit holds the rest.
+  NamedArguments:
+    active: false
+  # Overloads for String and Component are the same act.
+  MethodOverloading:
+    active: false
+  # Colour codes and setting words come twice; the texts of Hypixel are held by `server-text`.
+  StringLiteralDuplication:
+    active: false
+  LabeledExpression:
+    active: false
+  # A chain with `?.` is the usual way through the objects of the game, most of which can be null.
+  ReplaceSafeCallChainWithRun:
+    active: false
 
 exceptions:
   TooGenericExceptionCaught:
-    active: true
+    allowedExceptionNameRegex: '_'
+
+naming:
+  # `modules/<id>/kotlin` holds the package dev.omega24.geode.module.<id>; the build puts them together.
+  InvalidPackageDeclaration:
+    active: false
+  # `object Light { fun light() }` says it well enough.
+  MemberNameEqualsClassName:
+    active: false
+  # The name of a test is a sentence.
+  FunctionMaxLength:
+    excludes: ['**/test/**', '**/gametest/**']
+  # ktlint has `filename`.
+  MatchingDeclarationName:
+    active: false
+  # `of`, `at`, `or` are good names.
+  FunctionMinLength:
+    active: false
+  # `x`, `y`, `to`.
+  VariableMinLength:
+    active: false
+  # 185 places such as `done` and `full`, which read well.
+  BooleanPropertyNaming:
+    active: false
+
+performance:
+  # Small lists; a sequence costs more there.
+  CouldBeSequence:
+    active: false
+  # Five places, none of them in a frame.
+  SpreadOperator:
+    active: false
+
+potential-bugs:
+  # For what the game gives later, such as a layout; the compiler cannot do it better.
+  LateinitUsage:
+    active: false
 
 style:
-  UnusedParameter:
-    active: true
-  UnusedPrivateClass:
-    active: true
-  UnusedPrivateMember:
-    active: true
-  UnusedPrivateProperty:
-    active: true
+  # ktlint holds the length of a line and the shape of code.
+  MaxLineLength:
+    active: false
+  # Pixels, slots and colours. Gaps are held by `space-steps`, colours by `theme-only`.
+  MagicNumber:
+    active: false
+  # An early return is easier to read than one more level.
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    maxJumpCount: 2
+  # `groupValues` of a pattern has up to six parts.
+  DestructuringDeclarationWithTooManyEntries:
+    maxDestructuringEntries: 6
+  # A class is a data class only when it is compared or copied.
+  UseDataClass:
+    active: false
+  # `it` in a short block of more than one line is fine; two at once is NoNameShadowing.
+  MultilineLambdaItParameter:
+    active: false
+  # What belongs together stands together, also when that is before a companion.
+  ClassOrdering:
+    active: false
+  # Line breaks belong to ktlint.
+  CascadingCallWrapping:
+    active: false
+  # Patterns and pictures stand as they are, without an indent to take off.
+  MultilineRawStringIndentation:
+    active: false
+  TrimMultilineRawString:
+    active: false
+  # A test writes a text with its escapes, as the server sends it.
+  StringShouldBeRawString:
+    excludes: ['**/test/**', '**/gametest/**']
+  # Brackets that say what is counted first.
+  UnnecessaryParentheses:
+    active: false
+  # A shape is one closed thing, in one piece.
+  DataClassContainsFunctions:
+    active: false
+  ForbiddenComment:
+    comments:
+      - value: 'TODO'
+        reason: 'It goes in bd.'
+      - value: 'FIXME'
+        reason: 'It goes in bd.'
+  ForbiddenImport:
+    imports:
+      - value: 'java.lang.reflect.*'
+        reason: 'Only the loader and the recorder; see guide 9.'
+      - value: 'kotlin.reflect.full.*'
+        reason: 'Never; it needs a library of its own and is slow.'
+      - value: 'kotlin.reflect.jvm.*'
+        reason: 'Never; it needs a library of its own and is slow.'
+  # Needs types, and stops with an error in detekt 2.0.0-alpha.8; `own-clock` holds the clocks.
+  ForbiddenMethodCall:
+    active: false

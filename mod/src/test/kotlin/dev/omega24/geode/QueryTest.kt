@@ -1,6 +1,5 @@
 package dev.omega24.geode
 
-import com.mojang.serialization.JsonOps
 import dev.omega24.geode.module.storage.Query
 import net.minecraft.nbt.CompoundTag
 import org.junit.jupiter.api.TestFactory

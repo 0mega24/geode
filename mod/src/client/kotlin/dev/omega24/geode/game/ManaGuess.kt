@@ -29,11 +29,7 @@ class ManaGuess {
     fun read(bar: ActionBar, now: Long) {
         val real = bar.mana
         if (real != null) {
-            val before = amount
-            val isStep = !isGuess && clicked == 0
-            if (before != null && isStep && real.max == before.max && real.now > before.now && real.now < real.max) {
-                learn((real.now - before.now) / real.max.toFloat())
-            }
+            if (!isGuess && clicked == 0) amount?.let { learn(it, real) }
             amount = real
             exact = real.now.toFloat()
             isGuess = false
@@ -67,7 +63,9 @@ class ManaGuess {
     }
 
     /** It comes back once a second, so one step is what a second gives. More than that is an item that gives mana. */
-    private fun learn(step: Float) {
+    private fun learn(before: NowAndMax, real: NowAndMax) {
+        if (real.max != before.max || real.now >= real.max) return
+        val step = (real.now - before.now) / real.max.toFloat()
         if (step in 0.01f..0.08f) refill = step
     }
 

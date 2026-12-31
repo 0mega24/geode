@@ -32,7 +32,22 @@ LIMITS = {
     "own-clock": 4,
     "shortcut": 4,
     "live-hook": 0,
+    "long-file": 10,
+    "folder-order": 14,
+    "reflection": 0,
+    "read-number": 32,
+    "bare-cut": 20,
+    "own-counter": 22,
+    "inside-comment": 383,
+    "unused-name": 0,
 }
+
+# A folder of the core uses only those before it. `ui/components` counts as `ui`.
+FOLDERS = ("engine", "core", "data", "game", "hud", "ui")
+TYPE_BODY = re.compile(r"\b(?:class|object|interface)\b[^=;]*$")
+NAMED = re.compile(
+    r"^(?!.*\b(?:override|operator)\b).*?\b(?:fun|val|var|class|object) (?:<[^>]*> )?(?:[\w<>?, ]+\.)?(\w+)", re.M
+)
 
 # A type, at any depth. A companion without a name declares none.
 DECLARED = re.compile(
@@ -136,6 +151,40 @@ def scan(root):
             if own and not re.search(r"(?:\(|&& )card\)", t):
                 yield f, line_of(t, own.start()), "draws its card without asking for `card`"
 
+    def folder_order():
+        core = "mod/src/client/kotlin/dev/omega24/geode/"
+        for f, t in src.items():
+            own = f.removeprefix(core).split("/")[0]
+            if f.startswith(core) and own in FOLDERS:
+                for m in re.finditer(r"^import dev\.omega24\.geode\.(\w+)\.\S+", t, re.M):
+                    if m[1] in FOLDERS[FOLDERS.index(own) + 1 :]:
+                        yield f, line_of(t, m.start()), m[0]
+
+    def inside_comment():
+        for f, t in src.items():
+            # For each open bracket: is it the body of a type? A comment between its members is fine.
+            types = []
+            for n, line in enumerate(t.split("\n"), 1):
+                if line.lstrip().startswith("//") and not all(types):
+                    yield f, n, line.strip()
+                if not is_code(line):
+                    continue
+                code = re.sub(r'"(?:\\.|[^"\\])*"|//.*', "", line)
+                for m in re.finditer(r"[({\[]|[)}\]]", code):
+                    if m[0] in "({[":
+                        types.append(m[0] == "{" and bool(TYPE_BODY.search(code[: m.start()])))
+                    elif types:
+                        types.pop()
+
+    def unused_name():
+        words = collections.Counter()
+        for t in read(root, "mod/src/**/*.kt", "mod/src/**/*.java", "mod/modules/**/*.kt").values():
+            words.update(re.findall(r"\w+", t))
+        for f, t in src.items():
+            for m in NAMED.finditer(t):
+                if words[m[1]] == 1:
+                    yield f, line_of(t, m.start(1)), m[0].strip()
+
     def silent():
         for f, t in src.items():
             for m in re.finditer(r"catch \((\w+): (\w+)\) \{([^{}]*)\}", t):
@@ -202,6 +251,19 @@ def scan(root):
         "shortcut": lines(r"shortcut:", comments=True),
         # LiveHooks is what `hook` is made of.
         "live-hook": lines(r"(?<!fun )(?<!LiveHooks\.)\bhook\("),
+        "long-file": [(f, 1, f"{n} lines") for f, t in src.items() if (n := t.count("\n")) > 400],
+        "folder-order": list(folder_order()),
+        # Code is loaded there, and the recorder writes packets of any kind.
+        "reflection": lines(
+            r"java\.lang\.reflect|kotlin\.reflect\.(?:full|jvm)|Class\.forName|\.getDeclared|\.declared[A-Z]",
+            ("core/ModuleJar.kt", "recorder/kotlin/Packets.kt"),
+        ),
+        "read-number": lines(r'\.replace\(",", ""\)'),
+        # Font.short of CardRows shows that something is missing.
+        "bare-cut": lines(r"\b(?:plainSubstrByWidth|substrByWidth)\(", ("hud/CardRows.kt",)),
+        "own-counter": lines(r"\+\+\w+ % \w+"),
+        "inside-comment": list(inside_comment()),
+        "unused-name": list(unused_name()),
     }
 
 

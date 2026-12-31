@@ -56,7 +56,7 @@ object Ability {
         .drop(1)
         .takeWhile { !it.startsWith("Ability: ") }
         .firstNotNullOfOrNull { COST.find(it) }
-        ?.let { it.groupValues[1].replace(",", "").toIntOrNull() }
+        ?.let { number(it.groupValues[1]).toInt() }
 
     internal fun start(scope: Scope) =
         with(scope) {
@@ -98,7 +98,7 @@ object Ability {
         .drop(1)
         .takeWhile { !it.startsWith("Ability: ") }
         .firstNotNullOfOrNull { WAIT.find(it) }
-        ?.let { it.groupValues[1].replace(",", "").toDouble() * 1000 }
+        ?.let { number(it.groupValues[1]) * 1000 }
         ?.toLong()
 
     fun tab(line: String, now: Long) {
@@ -116,6 +116,8 @@ object Ability {
     private fun begin(ability: String, length: Long, now: Long) {
         waits[ability] = Wait(now + length, length)
     }
+
+    private fun number(text: String) = text.replace(",", "").toDouble()
 
     private val CODE = Regex("§.")
 }

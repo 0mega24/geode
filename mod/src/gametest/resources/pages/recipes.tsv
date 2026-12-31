@@ -1,0 +1,22 @@
+# not recorded
+# What the crafting helper and the recipes can do. The recipes are drawn by REI. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+key	C on an item	what a craft needs and where you have it (setting key)	-	0	Main.kt:44
+command	/craft 3 Large Gemstone Sack	the same	-	0	Main.kt:47
+key	R, U on an item	its recipe, its uses (REI)	-	0	Main.kt:22
+text	Craft 3, Forge 3	how many	-	0	CraftScreen.kt:153
+click	Most I can: 12	so many	-	0	CraftScreen.kt:157
+click	+ and -	one more or less	-	0	CraftScreen.kt:158
+text	the lines of parts	have / need, and where they are	-	0	CraftScreen.kt:195
+hover	a part	its tooltip	-	0	CraftScreen.kt:198
+click	Craft 64 more	the same page for this part; Escape comes back	-	0	CraftScreen.kt:206
+click	Mark the chest	marks it on your island, and closes the page	-	0	CraftScreen.kt:212
+text	12 missing, enough	red, green	-	0	CraftScreen.kt:219
+text	Supercraft can finish 3 now.	what is possible now, or with your island chests	-	0	CraftScreen.kt:95
+text	Fetch <item> from your island chest first.	what is in the way	-	0	CraftScreen.kt:99
+click	Open the recipe	the recipe on the server	-	0	CraftScreen.kt:231
+click	Warp home for the chest	is	-	0	CraftScreen.kt:233
+click	Add to my goals	a goal; it says so when it is one already	-	0	CraftScreen.kt:236
+wheel	the parts	more of them	-	0	CraftScreen.kt:135
+key	Escape	the page before	-	0	CraftScreen.kt:141
+click	the button beside a recipe	opens it in the crafting table of the server (setting table)	-	0	Main.kt:30
+setting	listLook	the item list looks like Geode	-	0	Main.kt:27

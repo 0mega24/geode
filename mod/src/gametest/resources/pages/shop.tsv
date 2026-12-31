@@ -1,0 +1,13 @@
+# not recorded
+# What a shop can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+slot	each thing with a price	buys it; the whole line takes the click	-	0	Shop.kt:63
+right	each thing with a price	as in the chest	-	0	Shop.kt:63
+text	the name and the price	such as 25k, 42 Exp Levels or 10x Ruby +2	-	0	Shop.kt:40
+slot	your own 36 slots	a click sells, as in the chest	-	0	Shop.kt:68
+slot	all else of the chest	the buttons at the left, such as Sell Item	-	0	Shop.kt:47
+text	Purse	your coins	-	0	Shop.kt:100
+text	You have	how many you own of the thing under the mouse	-	0	Shop.kt:101
+hover	a thing	its tooltip	-	0	GeodeMenu.kt:383
+see	two columns	with many things	-	0	Shop.kt:45
+see	the chest of the server	with too many things	-	0	Shop.kt:125
+setting	shops	off: the chest of the server	-	0	Main.kt:48

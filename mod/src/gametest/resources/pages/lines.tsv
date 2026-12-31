@@ -1,0 +1,22 @@
+# not recorded
+# What slayer, quests and the other menus of lines can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+menu	Commission Milestones	the same list	-	0	Lines.kt:234
+menu	Slayer	the same list	-	0	Lines.kt:235
+menu	Quest Log, Quests & Chapters, Chapters	the same list	-	0	Lines.kt:236
+menu	Claim Reward	the same list	-	0	Lines.kt:237
+menu	Collections, <name> Collection, <name> Rewards	the same list	-	0	Lines.kt:238
+menu	Your Skills	the same list	-	0	Lines.kt:239
+menu	Dungeoneering	the same list	-	0	Lines.kt:240
+menu	Crystal Nucleus Guide	the same list	-	0	Lines.kt:241
+menu	Gifts - <name>	the same list	-	0	Lines.kt:242
+slot	each thing above the last row	as in the chest; the whole line takes the click	-	0	Lines.kt:142
+slot	the last row of the chest	the buttons at the left, without Close	-	0	Lines.kt:254
+hover	the title	what slot 4 says about the menu	-	0	Lines.kt:149
+click	the title	slot 4	-	0	Lines.kt:149
+see	two columns	with more than 9 things; then only what waits has a note	-	0	Lines.kt:111
+see	the chest of the server	with more than 18 things	-	0	Lines.kt:258
+text	percent	how far it is	-	0	Lines.kt:34
+text	done, chosen, locked	the state	-	0	Lines.kt:32
+click	the small window at the right end	the whole text at the side, for this kind of menu	-	0	Lines.kt:185
+hover	a line	its whole text	-	0	Lines.kt:169
+setting	lists	off: the chest of the server	-	0	Main.kt:49

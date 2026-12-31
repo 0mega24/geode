@@ -1,0 +1,9 @@
+# not recorded
+# What the powers of the accessories can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+slot	each power	chooses it; the whole line takes the click	-	0	Powers.kt:39
+slot	the last row of the chest	the buttons at the left, without Close	-	0	Powers.kt:74
+hover	a power	its whole text at the side; at first that of the chosen one	-	0	Powers.kt:47
+text	Power	the title	-	0	Powers.kt:44
+text	the name of a power	in its own colour	-	0	Powers.kt:52
+see	the frame	the one that you have	-	0	Powers.kt:49
+setting	powers	off: the chest of the server	-	0	Main.kt:84

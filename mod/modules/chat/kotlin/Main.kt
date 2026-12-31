@@ -218,7 +218,7 @@ private val DEATHS = Kind.Choice(Show.entries.map { it.word } + NEAR)
 
 /** The idea is from CompactChat (caoimhebyrne/compact-chat, MIT): the old line goes and the new one has the count. */
 private class Repeats {
-    private class Seen(var count: Int, var time: Long, var shown: Component)
+    private class Seen(var count: Int, var time: Long, var line: Message)
 
     private val seen = LinkedHashMap<String, Seen>()
 
@@ -230,14 +230,14 @@ private class Repeats {
         if (next) seen.keys.retainAll { it == text }
         val old = seen[text]
         if (old == null) {
-            seen[text] = Seen(1, now, message.shown)
+            seen[text] = Seen(1, now, message)
             return
         }
-        ChatBox.remove(old.shown)
+        ChatBox.remove(old.line.shown)
         old.count++
         old.time = now
-        old.shown = message.shown.copy().append(Theme.paint(" §8x${old.count}"))
-        message.shown = old.shown
+        old.line = message
+        message.shown = message.shown.copy().append(Theme.paint(" §8x${old.count}"))
     }
 
     /** The words and what shows when you point at them: two messages of the sacks can have the same words. */

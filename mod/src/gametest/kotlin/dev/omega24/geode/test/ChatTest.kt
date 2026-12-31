@@ -9,8 +9,10 @@ import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.chat.contents.ObjectContents
 
 /** Recorded chat: it stays under a long scoreboard card, spam is small, nothing is lost and a right click copies. */
 class ChatTest : FabricClientGameTest {
@@ -45,6 +47,7 @@ class ChatTest : FabricClientGameTest {
             hidden()
             channels()
             reading()
+            people()
             fights()
             chests()
             context.command("timers on")
@@ -220,6 +223,52 @@ class ChatTest : FabricClientGameTest {
         context.command("tabs times reset")
     }
 
+    /** Pointing at a name shows its command, your own line has your head, and each press sends one thing. */
+    private fun people() {
+        context.command("tabs yes on")
+        val stranger = Component.literal("§b[MVP§c+§b] Stranger§f: who comes along?")
+        fake.chat(stranger.withStyle { it.withClickEvent(ClickEvent.RunCommand(PROFILE)) })
+        fake.chat("§b[MVP§c+§b] ${context.on { it.user.name }}§f: I do")
+        waitFor(context, { "${lines().take(2)}" }) { lines().any { "I do" in it } }
+        val (asked, own) = listOf("who comes", "I do").map { words ->
+            context.on { ChatBox.all.first { words in it.string } }
+        }
+        check(PROFILE in "${asked.style.hoverEvent}") { "you see ${asked.style.hoverEvent}" }
+        check(own.siblings.first().contents is ObjectContents) { "no head: $own" }
+
+        open()
+        press(FIRST, 1, InputConstants.MOUSE_BUTTON_RIGHT)
+        context.takeScreenshot("chat-player")
+        val menu = context.on { FIRST + it.font.width("Copy with formatting") + 22.0 }
+        // Of seven choices that end above the bottom of the screen the third from below.
+        press(menu, null, InputConstants.MOUSE_BUTTON_LEFT, 4 + 13 * 2.5)
+        waitFor(context, { "${lines().take(3)}" }) { lines().any { "ah Stranger" in it } }
+
+        val yes =
+            Component.literal("§a§l[YES]").withStyle { it.withClickEvent(ClickEvent.RunCommand("/chatprompt a yes")) }
+        val no =
+            Component.literal(" §c§l[NO]").withStyle { it.withClickEvent(ClickEvent.RunCommand("/chatprompt a no")) }
+        fake.chat(Component.literal("§eAnother race? ").append(yes).append(no))
+        waitFor(context, { "${lines().take(3)}" }) { lines().any { "Another race" in it } }
+        context.takeScreenshot("chat-yes")
+        repeat(2) { press(FAR, null, InputConstants.MOUSE_BUTTON_LEFT, FAR) }
+        waitFor(context, { "${lines().take(3)}" }) { lines().any { "chatprompt a yes" in it } }
+        check(lines().none { "prompt a yes" in it && "x2" in it }) { "sent twice: ${lines().take(4)}" }
+        context.setScreen { null }
+        context.command("tabs yes reset")
+    }
+
+    /** [up] is from the bottom of the screen; without it, it is the middle of a [line], counted from the lowest. */
+    private fun press(x: Double, line: Int?, button: Int, up: Double = 0.0) {
+        val (left, top) = context.on { game ->
+            val above = line?.let { ChatBox.bottom() + it * 9 + 4.0 } ?: up
+            listOf(x, game.window.guiScaledHeight - above).map { it * game.window.guiScale }
+        }
+        context.input.setCursorPos(left, top)
+        context.input.pressMouse(button)
+        context.settle()
+    }
+
     /** Potions, abilities and an event level are one short line, and nobody near you has died. */
     private fun fights() {
         context.command("chat deaths near")
@@ -299,6 +348,10 @@ class ChatTest : FabricClientGameTest {
     }
 
     private companion object {
+        const val PROFILE = "/viewprofile 01234567-89ab-cdef-0123-456789abcdef"
+        const val FIRST = 60.0
+        const val FAR = 200.0
+
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
         const val MANY = 40

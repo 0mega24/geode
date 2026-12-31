@@ -51,7 +51,7 @@ class Main : Module() {
             PlayerChat.read(line)?.let { learn(it.name) }
         }
         // What was said before stands in the chat as well.
-        ChatBox.all.forEach { hear(it.plain) }
+        ChatBox.all.forEach { hear(it.plain.trim()) }
         Chats.heard.listen { hear(it.plain) }
         var ticks = 0
         GameEvents.tick.listen { game ->

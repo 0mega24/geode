@@ -42,7 +42,7 @@ enum class ChatTab(val word: String, val source: ChatBox.Source? = null, val fro
  * not always look like one of a person or a channel any more.
  */
 class HeardLines {
-    private class Heard(val source: ChatSource, val isPerson: Boolean)
+    private class Heard(val source: ChatSource, val name: String?)
 
     private val lines = IdentityHashMap<Component, Heard>()
     private val order = ArrayDeque<Component>()
@@ -50,26 +50,28 @@ class HeardLines {
     /** How many came in a channel that you did not see in the open chat yet. */
     val unseen = EnumMap<ChatTab, Int>(ChatTab::class.java)
 
-    fun add(line: Component, source: ChatSource, isPerson: Boolean) {
-        if (source == ChatSource.SERVER && !isPerson) return
-        lines[line] = Heard(source, isPerson)
+    /** With the [name] of the person who wrote it. */
+    fun add(line: Component, source: ChatSource, name: String?) {
+        if (source == ChatSource.SERVER && name == null) return
+        lines[line] = Heard(source, name)
         order += line
         if (order.size > ChatBox.KEPT) lines -= order.removeFirst()
     }
 
-    fun isPerson(line: Component) = lines[line]?.isPerson == true
+    fun name(line: Component) = lines[line]?.name
 
     fun source(line: Component) = lines[line]?.source
 
     /** For new code in a running game, which has other classes of its own. */
     fun keep(): List<List<Any>> = order.mapNotNull { line ->
-        lines[line]?.let { listOf(line, it.source.word, it.isPerson) }
+        lines[line]?.let { listOf(line, it.source.word, it.name.orEmpty()) }
     }
 
     fun again(kept: List<*>) {
         for (one in kept) {
-            val (line, word, isPerson) = one as? List<*> ?: continue
-            if (line is Component && word is String) add(line, ChatSource.named(word) ?: continue, isPerson == true)
+            val (line, word, name) = one as? List<*> ?: continue
+            val source = (word as? String)?.let(ChatSource::named) ?: continue
+            if (line is Component) add(line, source, (name as? String)?.ifEmpty { null })
         }
     }
 }

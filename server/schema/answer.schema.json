@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/0mega24/geode/server/schema/answer.schema.json",
+  "title": "Answers from the server to the mod",
+  "$defs": {
+    "events": {
+      "title": "Answer to POST /v1/events",
+      "type": "object",
+      "required": ["new", "goals"],
+      "properties": {
+        "new": { "type": "integer", "description": "Events that the server did not have yet" },
+        "goals": {
+          "description": "Accepted suggestions that the mod has not applied yet",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "item", "amount"],
+            "properties": {
+              "id": { "type": "integer" },
+              "item": { "type": "string" },
+              "amount": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "prices": {
+      "title": "Answer to GET /v1/prices",
+      "type": "object",
+      "required": ["at", "prices"],
+      "properties": {
+        "at": { "type": "integer" },
+        "prices": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "description": "A price that is not known is left out",
+            "properties": {
+              "buy": { "type": "number", "description": "What you pay in the bazaar at once" },
+              "sell": { "type": "number", "description": "What you get in the bazaar at once, before tax" },
+              "bin": { "type": "number", "description": "The lowest Buy It Now for one" },
+              "npc": { "type": "number", "description": "What an NPC pays" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

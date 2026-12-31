@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/0mega24/geode/server/schema/batch.schema.json",
+  "title": "Events from the mod to the server, POST /v1/events",
+  "description": "Counts are raw. A new kind or field needs no new version; a changed or removed one does.",
+  "type": "object",
+  "required": ["schema", "events"],
+  "properties": {
+    "schema": { "const": 1 },
+    "events": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["id", "at", "profile", "session", "kind", "data"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid", "description": "Made once by the mod. The server counts it once." },
+        "at": { "type": "integer", "description": "Milliseconds since 1970" },
+        "profile": { "type": "string", "maxLength": 40, "description": "Name of the SkyBlock profile, not of the player" },
+        "session": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string", "pattern": "^[a-z_]{1,30}$" },
+        "data": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "gain" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/gain" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "drop" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/drop" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "state" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/state" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "goals" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/goals" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "stock" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/stock" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "applied" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/applied" } } }
+        }
+      ]
+    },
+    "gain": {
+      "type": "object",
+      "required": ["what", "name", "area", "count"],
+      "properties": {
+        "what": { "enum": ["item", "coins", "points", "kill"] },
+        "name": { "type": "string" },
+        "item": { "type": "string", "description": "SkyBlock id in the form of NotEnoughUpdates, when known" },
+        "area": { "type": "string" },
+        "count": { "type": "number" }
+      }
+    },
+    "drop": {
+      "type": "object",
+      "required": ["name", "rarity", "area"],
+      "properties": {
+        "name": { "type": "string" },
+        "rarity": { "type": "string" },
+        "area": { "type": "string" },
+        "magicFind": { "type": "integer" }
+      }
+    },
+    "state": {
+      "description": "Once a minute while you play. The server counts it as one minute in the area.",
+      "type": "object",
+      "required": ["area"],
+      "properties": {
+        "area": { "type": "string" },
+        "purse": { "type": "number" },
+        "bits": { "type": "number" }
+      }
+    },
+    "goals": {
+      "type": "object",
+      "required": ["goals"],
+      "properties": {
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "amount", "have", "needs"],
+            "properties": {
+              "name": { "type": "string" },
+              "item": { "type": "string" },
+              "amount": { "type": "integer" },
+              "have": { "type": "integer" },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "name", "wanted", "have"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "name": { "type": "string" },
+                    "wanted": { "type": "integer" },
+                    "have": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stock": {
+      "type": "object",
+      "required": ["items"],
+      "properties": { "items": { "type": "object", "additionalProperties": { "type": "integer" } } }
+    },
+    "applied": {
+      "description": "The mod has made a goal of an accepted suggestion.",
+      "type": "object",
+      "required": ["id"],
+      "properties": { "id": { "type": "integer" } }
+    }
+  }
+}

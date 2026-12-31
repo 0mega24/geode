@@ -17,6 +17,17 @@ object Keys {
     class Used(val key: String, val what: String)
 
     var more: () -> List<Used> = { emptyList() }
+        set(new) {
+            field = new
+            changed()
+        }
+
+    /** To list all settings costs too much to do it again and again, so only when a key can have changed. */
+    private var isDue = true
+
+    fun changed() {
+        isDue = true
+    }
 
     /** You walk and fight with these. A key of ours that takes one of them can kill you. */
     private val controls by lazy {
@@ -66,9 +77,16 @@ object Keys {
 
     /** A clash may stand in the file already, or come when you change the controls of the game. */
     internal fun start(scope: Scope) = with(scope) {
-        var ticks = 0
+        changed()
+        Incoming.world.listen { changed() }
+        var hadScreen = false
         Incoming.tick.listen {
-            if (it.player == null || !Boards.place.inSkyBlock || ++ticks % EACH != 0) return@listen
+            val hasScreen = it.gui.screen() != null
+            // The controls of the game and `keys.json` change in one.
+            if (hadScreen && !hasScreen) changed()
+            hadScreen = hasScreen
+            if (!isDue || it.player == null || !Boards.place.inSkyBlock) return@listen
+            isDue = false
             val all = ours().map { (what, setting) -> Used(setting.shown, what) } + more()
             val new = all.filter { one -> control(one.key) != null && told.add("${one.key} ${one.what}") }
             if (new.isNotEmpty()) {
@@ -80,6 +98,4 @@ object Keys {
             }
         }
     }
-
-    private const val EACH = 40
 }

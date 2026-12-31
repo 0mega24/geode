@@ -261,7 +261,7 @@ object Perf {
 
     private const val ROW = "%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms"
 
-    private fun memory(scope: Scope, frames: Int) =
+    private fun memory(scope: Scope, frames: Long) =
         " §7new memory §f%.1f KB".format(Locale.ROOT, scope.meter.bytes / 1024.0 / frames)
 
     fun report(): String {

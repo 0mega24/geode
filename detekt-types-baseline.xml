@@ -53,7 +53,6 @@
     <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
     <ID>NoNameShadowing:Enchants.kt:Enchants${ find(it) != null }</ID>
     <ID>NoNameShadowing:Geode.kt:Geode${ it.schedule { it.gui.setScreen(HudEditor(null)) } }</ID>
-    <ID>NoNameShadowing:InventoryChanges.kt:InventoryChanges${ counts.merge("§f" + name.plain, it.toInt(), Int::plus) }</ID>
     <ID>NoNameShadowing:Keys.kt:Keys${ "§f${it.what}§c, ${refusal(it.key)}" }</ID>
     <ID>NoNameShadowing:Kills.kt:Kills${ now - it.second > LINE }</ID>
     <ID>NoNameShadowing:Main.kt:Main${ "§f$it" }</ID>
@@ -118,7 +117,6 @@
     <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$vein!!</ID>
     <ID>UnusedImport:Tree.kt:import dev.omega24.geode.hud.key</ID>
-    <ID>UnusedPrivateFunction:Meter.kt:Perf$private fun memory</ID>
     <ID>UnusedPrivateProperty:Bag.kt:Column$val</ID>
     <ID>UnusedPrivateProperty:Main.kt:Bars$val</ID>
     <ID>UnusedPrivateProperty:Reader.kt:Reader$val</ID>

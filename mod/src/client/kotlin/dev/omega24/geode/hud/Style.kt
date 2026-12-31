@@ -212,10 +212,8 @@ class PartStyle(looks: Looks) {
     fun clock(text: String): String {
         val (hour, minute, half) = TIME.find(text)?.destructured ?: return text
         val now = if (half.isEmpty()) hour.toInt() else hour.toInt() % 12 + if (half == "pm") 12 else 0
-        return when {
-            !isHalfDay -> "%02d:%s".format(Locale.ROOT, now, minute)
-            else -> "${(now + 11) % 12 + 1}:$minute${if (now < 12) "am" else "pm"}"
-        }
+        if (!isHalfDay) return "%02d:%s".format(Locale.ROOT, now, minute)
+        return "${(now + 11) % 12 + 1}:$minute${if (now < 12) "am" else "pm"}"
     }
 
     val moves get() = speed < OFF

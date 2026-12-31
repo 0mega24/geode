@@ -16,7 +16,7 @@ click	Arrange, Done	changes which pages a layout has, and in which order	-	0	Boa
 click	a dark page while you arrange	adds it	-	0	Board.kt:665
 drag	a page while you arrange	moves it to the place of another	-	0	Board.kt:638
 click	x on a page while you arrange	takes it out	-	0	Board.kt:668
-click	the chest at the left of the tabs	the menu as the game draws it, and back	-	0	OriginalButton.kt:52
+click	the chest at the left of the tabs	the menu as the game draws it, and back	-	0	OriginalButton.kt:47
 type	a name	lights what fits on all pages, and the rest goes dark	-	0	Board.kt:759
 type	a sum such as 3*160	= 480	-	0	Board.kt:494
 text	1,234 in 3 places	how many the search found, and Nowhere	-	0	Board.kt:498

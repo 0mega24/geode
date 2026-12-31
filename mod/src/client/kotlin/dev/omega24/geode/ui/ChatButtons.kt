@@ -23,6 +23,7 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
@@ -66,7 +67,7 @@ object ChatButtons {
         ChatBox.words = emptyList()
         search = screen.children().firstNotNullOfOrNull { it as? EditBox }?.let { ChatSearch(screen, it) }
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
-            !ChatBox.isOurs || search?.takes(event) != true
+            !ChatBox.isOurs || (search?.takes(event) != true && !isStuck(screen, event))
         }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
@@ -80,12 +81,20 @@ object ChatButtons {
         }
     }
 
+    /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
+    private fun isStuck(screen: Screen, event: KeyEvent) = event.isConfirmation && TabWriter.isStuck &&
+        screen
+            .children()
+            .firstNotNullOf { it as? EditBox }
+            .value
+            .let { it.isNotBlank() && !it.startsWith("/") }
+
     private fun Canvas.draw(screen: Screen) = with(clicks) {
         places.clear()
         val box = screen.children().firstNotNullOf { it as? EditBox }
         val input = box.value
         TabWriter.typing(input)
-        val target = TabWriter.target?.takeIf { !input.startsWith("/") }?.let { "to $it" }
+        val target = TabWriter.target?.takeIf { !input.startsWith("/") }
         box.end(screen.width - if (target == null) 0 else font.width(target) + 2 * LEFT)
         // The list of commands of the game opens at the same place.
         if (!input.startsWith("/")) {
@@ -185,7 +194,7 @@ object ChatButtons {
         var end = screen.width - LEFT
         if (target != null) {
             end -= font.width(target)
-            text(target, end, screen.height - INPUT, Theme.quiet)
+            text(target, end, screen.height - INPUT, if (TabWriter.isStuck) Theme.red else Theme.quiet)
             end -= 2 * LEFT
         }
         val word = prompt?.answer?.let { "a click says ${it.words}" }

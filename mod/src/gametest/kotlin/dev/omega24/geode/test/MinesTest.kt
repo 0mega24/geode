@@ -50,6 +50,7 @@ class MinesTest : FabricClientGameTest {
             powder()
             cold()
             mineshaft()
+            nucleus()
             listOf("highlights off", "outline off").forEach(context::command)
         }
     }
@@ -346,6 +347,25 @@ class MinesTest : FabricClientGameTest {
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
         check(context.command("mineshafts") == all) { context.command("mineshafts") }
         context.command("glacite off")
+    }
+
+    /** What a run gave, and what to do with a compass in the hand before it is used up. */
+    private fun nucleus() {
+        fun alert(text: String) = check(says(text)) { "not '$text': ${Fits.all(context)}" }
+        context.command("nucleus on")
+        fake.tab("Area: §bCrystal Hollows")
+        world.server.runCommand("tp @p 513 100 513")
+        fake.give(0, item(Items.COMPASS, "WISHING_COMPASS", "Wishing Compass"))
+        fake.select(0)
+        alert("outside of the nucleus")
+        fake.chat("  §5§lCRYSTAL NUCLEUS LOOT BUNDLE ")
+        fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
+        fake.chat("    §dGemstone Powder §8x1,056")
+        fake.chat("§3§l" + "▬".repeat(64))
+        val all = "§eRuns: §71\n§eLoot: §fFine Onyx §72"
+        waitFor(context, { Commands.run("runs") }) { Commands.run("runs") == all }
+        context.takeScreenshot("nucleus")
+        context.command("nucleus off")
     }
 
     private fun look(down: Int) {

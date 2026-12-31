@@ -6,8 +6,9 @@ scripts/game ls                    who has which game, with which code, and its 
 scripts/game take [NAME]           wait for a free game; it starts clean. `ls` shows NAME for you
 scripts/game load GAME [SPACE]     build SPACE (default: this one) and swap its code and tests in
 scripts/game config GAME FILE      a config file of the pack; the game starts again with it
-scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean`, `test WheelTest`, or `own` for `test` with the user's settings
-scripts/game segments GAME [NAME]  cut pieces of real play, all or these, with the settings of the user
+scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean`, `test WheelTest`, `own` or `vanilla` for `test` with those settings
+scripts/game segments GAME [NAME]  cut pieces of real play, all or these, with the settings of the user; `default` or
+                                   `vanilla` before the names takes those
 scripts/game give GAME             free for the next one
 scripts/game down [all]            end your games and the free ones; `all`: also those that others have
 """
@@ -54,6 +55,8 @@ ALONE = (
 )
 CODE = ("kitJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
+# What a task is called that starts a test with these settings.
+SETUPS = {"mine": "own", "default": "test", "vanilla": "vanilla"}
 
 
 def stop(text, code=1):
@@ -494,12 +497,13 @@ def do(name, what):
 
 def segments(name, *which):
     """Plays them one by one. The first time cuts them out of the recordings on this PC."""
+    setup, which = (which[0], which[1:]) if which[:1] and which[0] in SETUPS else ("mine", which)
     if not list(SEGMENTS.glob("*.mcpr")):
         do(name, "test Cut")
     red = 0
     for segment in which or sorted(it.stem for it in SEGMENTS.glob("*.mcpr")):
         try:
-            do(name, f"own SegmentTest {segment}")
+            do(name, f"{SETUPS[setup]} SegmentTest {segment}")
         except SystemExit:
             red += 1
     if red:

@@ -71,8 +71,8 @@ fun StyledComponents.line(
     return plate(pictured(picture(stack, high), main), state, press, Space.NEAR)
 }
 
-/** In the middle of what is at least so [high]. */
-private fun StyledComponents.picture(stack: ItemStack, high: Int): Box {
+/** A thing without a slot, in the middle of what is at least so [high]. */
+fun StyledComponents.picture(stack: ItemStack, high: Int = 0): Box {
     val side = Picture.SIDE * unit
     val all = maxOf(side, high)
     return Box(side) {
@@ -114,3 +114,7 @@ fun StyledComponents.details(stack: ItemStack, title: String, lines: List<String
     val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(title))
     return groups(head, builder.stack(lines.map { text(it, isSmall = true) }))
 }
+
+/** [rest] at the right in its own width, or in all that a [head] so [wide] leaves. The head has what is left. */
+fun StyledComponents.headed(head: Box, rest: Box, wide: Int? = null) =
+    ends(head, Box(rest.need) { room -> rest.lay(if (wide == null) rest.need else room - wide * unit) })

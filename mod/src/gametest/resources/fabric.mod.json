@@ -12,6 +12,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TestClock" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ModulesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.OriginalTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.TreeTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.HudTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecipesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.CraftTest" },

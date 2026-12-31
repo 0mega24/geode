@@ -179,8 +179,8 @@ private class Bars(private val hasIcons: () -> Boolean, private val look: BarLoo
         }
 
         fun Canvas.draw(x: Int) = at(x.toFloat(), 0f) {
-            // Hypixel says no mana while you hold a drill; its bar keeps the place.
-            val amount = amount ?: return@at look.draw(this, 0, line, width, emptyList())
+            // Hypixel says no mana while you hold a drill; above the hotbar its bar keeps the place.
+            val amount = amount ?: return@at if (isAtHotbar) look.draw(this, 0, line, width, emptyList()) else Unit
             if (filled < 0) filled = amount.share
             filled = approach(filled, amount.share, seconds, 14f)
             trail = if (trail < filled) filled else approach(trail, filled, seconds, 3f)

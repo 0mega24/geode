@@ -7,6 +7,7 @@ import dev.omega24.geode.module.chat.Names
 import dev.omega24.geode.module.links.Main
 import dev.omega24.geode.module.party.Asked
 import dev.omega24.geode.module.party.Coordinates
+import dev.omega24.geode.module.party.Flood
 import dev.omega24.geode.module.rules.Action
 import dev.omega24.geode.module.rules.Rule
 import net.minecraft.core.BlockPos
@@ -65,6 +66,20 @@ class TalkTest {
         "x: 1, y: 70, z: -3" gives null,
         rule = Coordinates::note,
     )
+
+    /** Each is a player, the place and the second. The rules of ChatCoordDetector in waypointer. */
+    @TestFactory
+    fun `nobody floods you with places`() = table(
+        Case("the same again", listOf("Digger 1 0", "Digger 1 14", "Digger 1 16"), listOf(true, false, true)),
+        Case("another place or player", listOf("Digger 1 0", "Digger 2 1", "Friend 1 1"), listOf(true, true, true)),
+        Case("five in half a minute", List(6) { "Digger $it $it" } + "Digger 9 30", List(5) { true } + false + true),
+    ) { lines ->
+        val flood = Flood()
+        lines.map { line ->
+            val (name, x, second) = line.split(' ')
+            flood.lets(name, BlockPos(x.toInt(), 70, 0), second.toLong() * 1000)
+        }
+    }
 
     @TestFactory
     fun `party words become commands and nothing else does`() = table(

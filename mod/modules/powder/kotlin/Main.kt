@@ -70,10 +70,12 @@ class Main : Module() {
     }
 
     private fun Card.powder(view: String) =
-        powder.names().map { row("§d$it", powder.total(it), powder.perHour(powder.total(it)), view) }
+        powder.names().map {
+            row("§7${it.removeSuffix(POWDER)}", powder.total(it), powder.perHour(powder.total(it)), view)
+        }
 
     private fun Card.opened(view: String) =
-        if (chests.count > 0) listOf(row("§6Chests", chests.count, chests.perHour, view)) else emptyList()
+        if (chests.count > 0) listOf(row("§7Chests", chests.count, chests.perHour, view)) else emptyList()
 
     private fun list(): String {
         val numbers = powder.names().map { it to powder.total(it) } + ("Chests" to chests.count)
@@ -100,8 +102,11 @@ private class Card(private val make: Card.() -> List<List<CardRow>>) : ListPart(
     override val visible get() = isWanted && super.visible
 
     fun read() {
-        lines = make().filter { it.isNotEmpty() }.flatMap { listOf(CardRow.SPACE) + it }.drop(1)
+        val groups = make().filter { it.isNotEmpty() }
+        lines = if (groups.isEmpty()) emptyList() else listOf(CardRow("§dPowder")) + apart(groups)
     }
+
+    private fun apart(groups: List<List<CardRow>>) = groups.flatMap { listOf(CardRow.SPACE) + it }.drop(1)
 
     /** [hour] is null while there is too little time to say it. */
     fun row(name: String, total: Double, hour: Double?, view: String): CardRow {

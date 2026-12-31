@@ -27,7 +27,7 @@ LIMITS = {
     "silent-catch": 5,
     "blocking": 44,
     "no-real-line": 56,
-    "untested-module": 5,
+    "untested-module": 4,
     "fixed-wait": 200,
     "own-clock": 4,
     "shortcut": 4,

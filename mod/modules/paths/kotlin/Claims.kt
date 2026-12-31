@@ -90,6 +90,8 @@ class Claims {
         marks = pairs.filter { it.first !in close }.map { (spot, npc) ->
             Waypoint(spot.name, npc?.blockPosition() ?: spot.at.below(), Theme.green, isOneOfMany = true)
         }
+        // The names of those far behind him would lie on his face.
+        marks.forEach { it.isSilent = close.isNotEmpty() }
         hush()
     }
 

@@ -36,6 +36,7 @@ import dev.omega24.geode.game.MixinEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.OneActionPerPress
+import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.Routes
@@ -63,6 +64,7 @@ import dev.omega24.geode.rei.ReiPlugin
 import dev.omega24.geode.ui.ChatButtons
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.HudEditor
+import dev.omega24.geode.ui.OriginalButton
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -72,8 +74,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.gui.screens.inventory.ContainerScreen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -91,9 +91,7 @@ import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.ContainerInput
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.equipment.EquipmentAsset
@@ -176,6 +174,7 @@ class Geode : MixinCalls {
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         ChatButtons.start()
+        OriginalButton.start()
         Modules.open(settings, watcher)
         RemoteSwitches.start()
         val hasRei = FabricLoader.getInstance().isModLoaded("roughlyenoughitems")
@@ -193,33 +192,11 @@ class Geode : MixinCalls {
             when (keptAcrossReload.remove("screen")) {
                 "settings" -> game.gui.setScreen(SettingsScreen())
                 "edit" -> game.gui.setScreen(HudEditor(null))
-                "menu" -> menuAgain(game)
+                "menu" -> game.gui.screen()?.let(OriginalMenu::again)
             }
             if (hasRei) Rei.reload()
             // Nothing else shows that you look at new code.
             if (game.player != null) Chats.tell("§7New code: Geode §f${ScreenTextReader.version}")
-        }
-    }
-
-    /** The same menu of the server in a new screen: nothing is sent, and the items stay. */
-    private fun menuAgain(game: Minecraft) {
-        val old = game.gui.screen() ?: return
-        val player = game.player ?: return
-        val menu = (old as? AbstractContainerScreen<*>)?.menu
-        // It gives the slots back their places; the new one may be the plain one of the game.
-        if (menu != null) old.removed()
-        when {
-            menu is ChestMenu -> {
-                game.gui.setScreen(ContainerScreen(menu, player.inventory, old.title))
-            }
-
-            menu is InventoryMenu -> {
-                game.gui.setScreen(InventoryScreen(player))
-            }
-
-            else -> {
-                old.resize(old.width, old.height)
-            }
         }
     }
 
@@ -296,7 +273,7 @@ class Geode : MixinCalls {
 
     override fun up(event: KeyEvent) = GameEvents.up(event)
 
-    override fun down(button: MouseButtonInfo) = GameEvents.down(button)
+    override fun down(button: MouseButtonInfo) = OriginalButton.press(button) || GameEvents.down(button)
 
     override fun up(button: MouseButtonInfo) = GameEvents.up(button)
 
@@ -329,6 +306,10 @@ class Geode : MixinCalls {
     override fun dress(screen: Screen?) = Menus.dress(screen)
 
     override fun keptCursor() = Menus.keptCursor()
+
+    override fun isBroken(screen: Screen) = OriginalMenu.isBroken(screen)
+
+    override fun broke(screen: Screen, error: Throwable) = OriginalMenu.broke(screen.title.string, error, screen)
 
     override fun holds(screen: Screen?) = KeepMenuUntilLoaded.holds(screen)
 

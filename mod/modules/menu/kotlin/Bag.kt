@@ -72,10 +72,11 @@ class Bag(
     private var lines = emptyList<List<Tag>>()
     private var page = page()
 
+    override val spare get() = page.spare
     override val isWide get() = width - page.right < LIST
 
     private fun page() = MenuPage(
-        Rail(buttons = folds()),
+        Rail(buttons = folds(), hasSpare = true),
         if (isLight) WIDE..WIDE else CARD..CARD,
         if (style.bagSide.value) ({ with(vitals) { content() } }) else null,
         fit = PageFit(fixed = HIGH + lines.size * PITCH, hasGround = !isLight),

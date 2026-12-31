@@ -22,6 +22,8 @@ class Rail(
     val buttons: List<PageButton> = emptyList(),
     /** Whether its pages have their names beside them, where there is room for that. */
     val hasNames: Boolean = false,
+    /** Its first place stays free for the button to the menu of the server. */
+    val hasSpare: Boolean = false,
 )
 
 /** How a page takes its room. */
@@ -116,6 +118,9 @@ class MenuPage(
 
     /** Where it ends at the right, with its side. */
     val right get() = whole?.still?.maxOfOrNull { it.x + it.width }?.ceilDiv(scale) ?: 0
+
+    /** The place that the rail leaves free. */
+    val spare get() = whole?.still?.firstOrNull { it.what === SPARE }?.let { seen(it, null)?.inGame() }
 
     /** Where the slots of the open menu are that can be seen now. */
     val slots: Map<Int, ScreenRectangle> get() = whole
@@ -239,7 +244,7 @@ class MenuPage(
         val high = area.height() * now.guiScale - 2 * margin
         val edge = if (fit.hasGround) Space.EDGE * unit else 0
         val gap = Space.APART * unit
-        val left = with(rail) { pieces.rail(back, pages, buttons, high, hasNames) }.takeIf { !rail.isEmpty }?.lay(room)
+        val left = rail.takeIf { !it.isEmpty }?.let { pieces.rail(it, high, hasNames).lay(room) }
         val before = left.with(gap)
         val about = side?.invoke(pieces)
         val right = about?.takeIf { isBeside }?.let { pieces.card(it).run { lay(minOf(need, SIDE * unit)) } }
@@ -273,7 +278,7 @@ class MenuPage(
     /** The room that it takes beside the card. */
     private fun FinishedLayout?.with(gap: Int) = if (this == null) 0 else width + gap
 
-    private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty()
+    private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty() && !hasSpare
 
     private companion object {
         /** The widest that a side gets, and the narrowest card that is worth having one beside it. */

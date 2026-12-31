@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.RecipePageOpener
+import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
@@ -21,6 +22,7 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.OriginalButton
 import net.minecraft.client.gui.screens.Screen
 import kotlin.math.max
 
@@ -34,7 +36,11 @@ class CraftScreen(
     private var amount: Long,
     private val parent: Screen?,
 ) : CanvasScreen("Craft helper"),
-    CoversHud {
+    CoversHud,
+    StandsFor {
+    override val command = "/craft"
+    override val spare get() = OriginalButton.beside(left, top)
+
     private class Line(val need: Need, val depth: Int, val name: String, val places: List<Owned.HeldAt>) {
         val picture = ItemPicture()
         val stack = SkyItems.stack(need.id)

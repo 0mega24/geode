@@ -42,7 +42,7 @@ object TallTooltip {
     private var canScroll: () -> Boolean = { false }
     private var card: Card? = null
     private var owner: Scope? = null
-    private val isOn get() = owner != null && Boards.place.inSkyBlock
+    private val isOn get() = owner != null && Boards.place.inSkyBlock && !OriginalMenu.isShown
 
     /** With the part of a pixel: a touchpad sends steps smaller than one. */
     private var offset = 0f

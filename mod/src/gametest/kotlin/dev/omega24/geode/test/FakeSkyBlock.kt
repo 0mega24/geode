@@ -140,6 +140,12 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     fun noBoss() = player { bossBar.removePlayer(it) }
 
+    /** Puts [stack] on the mouse. */
+    fun carry(stack: ItemStack) = player {
+        it.containerMenu.carried = stack
+        it.containerMenu.broadcastChanges()
+    }
+
     fun closeMenu() = player { it.closeContainer() }
 
     fun menu(title: String, items: Map<Int, ItemStack>, rows: Int = 6) =

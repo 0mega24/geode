@@ -55,9 +55,7 @@ import kotlin.math.sin
 class Main : Module() {
     override val title = "Recorder"
     override val help = "Saves what the server sends, without names"
-
-    // shortcut: on while we build Geode, so every session can be checked; off before other people use it.
-    override val onByDefault get() = !java.lang.Boolean.getBoolean("geode.offline")
+    override val onByDefault get() = false
 
     private lateinit var tape: Tape
     private lateinit var privacy: Privacy

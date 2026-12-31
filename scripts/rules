@@ -30,7 +30,7 @@ LIMITS = {
     "untested-module": 1,
     "fixed-wait": 200,
     "own-clock": 4,
-    "shortcut": 4,
+    "shortcut": 3,
     "live-hook": 0,
     "long-file": 8,
     "folder-order": 14,

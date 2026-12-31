@@ -4,6 +4,7 @@ import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.SackMoves
+import dev.omega24.geode.game.ShardsOnce
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
 import net.minecraft.network.chat.Component
@@ -197,4 +198,55 @@ class GainsReadTest {
         moves.chat("You Supercrafted Enchanted Mithril x3!", 1_000)
         assertEquals(listOf(true, false), List(2) { moves.mark(gain, 2_000) { emptySet() }.single().isMoved })
     }
+
+    /** The lines that SkyHanni is tested with, with another name for the other player. */
+    @TestFactory
+    fun `a shard counts when the chat tells of it`() = table(
+        "You caught x2 Bal Shards!" gives "§6Bal Shard 2",
+        "You caught an Invisibug Shard!" gives "§fInvisibug Shard 1",
+        "\uE025 GREAT CATCH! You caught Giant Water Bug Shard x3!" gives "§fGiant Water Bug Shard 3",
+        "\uE025 GOOD CATCH! You caught an a Shinyfish Shard!" gives "§fShinyfish Shard 1",
+        "LOOT SHARE You received 2 Mossybit Shards for assisting Stranger!" gives "§fMossybit Shard 2",
+        "LOOT SHARE! You received an Areita Shard from Stranger catching an Areita!" gives "§fAreita Shard 1",
+        "CHARM! You charmed the Slug and received 1 Keeled Slug Shard!" gives "§fKeeled Slug Shard 1",
+        "CAPTURE! You found Hideyho, and as a reward he gave you 4x Hideyho Shard!" gives "§fHideyho Shard 4",
+        "FLOOR DROP! You found Litterbug Shard on the ground!" gives "§fLitterbug Shard 1",
+        "SHARD! Your contribution earned you the End Stone Protector Shard!" gives "§fEnd Stone Protector Shard 1",
+        "You have been given a Bal!" gives "§6Bal Shard 1",
+        "You have been given a cookie!" gives null,
+        "You sent 6 Voracious Spider Shards to your Hunting Box." gives null,
+        "Stranger: You caught x2 Bal Shards!" gives null,
+    ) { line ->
+        InventoryChanges.shard(line) { name -> "§6$name".takeIf { name == "Bal Shard" } }?.let {
+            "${it.name} ${it.count}"
+        }
+    }
+
+    /** `chat 2` is a line about two of them, `bag 2` is two more in the inventory; the last number is the time. */
+    @TestFactory
+    fun `a shard that also comes through the inventory counts once`() = table(
+        listOf("chat 2 0", "bag 2 100") gives 2,
+        listOf("bag 2 0", "chat 2 100") gives 2,
+        listOf("chat 2 0", "bag 3 100") gives 3,
+        listOf("chat 1 0", "bag 1 100", "bag 1 200") gives 2,
+        listOf("chat 1 0", "chat 1 100") gives 2,
+        listOf("chat 1 0", "bag 1 5000") gives 2,
+        listOf("bag 2 0", "bag -2 100") gives 0,
+    ) { steps ->
+        val once = ShardsOnce()
+        steps.sumOf { step ->
+            val (from, count, time) = step.split(' ')
+            val source = if (from == "chat") Gain.ChangeSource.SHARDS else Gain.ChangeSource.INVENTORY
+            once.read(Gain("§fBal Shard", count.toInt(), source), time.toLong())?.count ?: 0
+        }
+    }
+
+    /** Recorded lore. */
+    @TestFactory
+    fun `a book goes by what is in it`() = table(
+        listOf("§8Combinable in Anvil", "", "§9Looting VI", "§7Grants §b+20 Magic Find§7.") gives "§9Looting VI",
+        listOf("§8Combinable in Anvil", "", "§d§lFlowstate I", "§7Consecutive blocks") gives "§d§lFlowstate I",
+        listOf("§7Something else") gives null,
+        rule = InventoryChanges::enchantment,
+    )
 }

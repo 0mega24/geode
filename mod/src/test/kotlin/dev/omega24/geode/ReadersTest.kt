@@ -39,6 +39,8 @@ class ReadersTest {
         Case("a skill in numbers", Ask("§3+10 Farming (1,000,000/2M)") { it.skill?.percent }, 50f),
         Case("mana spent", Ask("§c1/1❤     $SPENT") { it.notes }, listOf(SPENT)),
         Case("drill fuel", Ask("$FUEL     §a300\uE008") { it.notes }, listOf(FUEL)),
+        Case("true defense", Ask("§a300❈ Defense     §f69\uE027") { it.trueDefense }, 69),
+        Case("true defense for others", Ask("§f69\uE027") { it.notes }, listOf("§f69\uE027")),
         Case("vitality", Ask(DEEP) { it.vitality }, NowAndMax(111, 130)),
         Case("pressure", Ask(DEEP) { it.pressure }, 40),
     ) { it.about(ActionBar.read(it.line)) }

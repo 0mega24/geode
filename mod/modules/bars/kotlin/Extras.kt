@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.bars
 
 import dev.omega24.geode.game.ActionBar
+import dev.omega24.geode.game.ActionBar.NowAndMax
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
@@ -11,11 +12,17 @@ import dev.omega24.geode.hud.Zone
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.ai.attributes.Attributes
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What only sometimes says something: each stands here while it does. */
-class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRiftTime: () -> Boolean) :
-    HudPart("extras", Zone.MIDDLE, 1) {
+class Extras(
+    isWanted: () -> Boolean,
+    private val hasSpeed: () -> Boolean,
+    hasRiftTime: () -> Boolean,
+    private val health: () -> NowAndMax?,
+) : HudPart("extras", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.PASSING
 
     private class Extra(val icon: Icon, val isWanted: () -> Boolean, val color: () -> Int) {
@@ -37,6 +44,28 @@ class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRi
     private val pressure = Extra(Icon.WAVES, isWanted) { Theme.blue }
     private val speed = Extra(Icon.BOLT, isWanted) { Theme.text }
     private val riftTime = Extra(Icon.CLOCK, hasRiftTime) { Theme.purple }
+    private val effective = Extra(Icon.HEART, { true }) { Theme.green }
+    private val reduction = Extra(Icon.SHIELD, { true }) { Theme.green }
+    private val trueDefense = Extra(Icon.SHIELD, { true }) { Theme.text }
+    private val change = Extra(Icon.HEART, { true }) { if (isLess) Theme.red else Theme.green }
+    private var isLess = false
+    private val numbers = MoreNumbers()
+
+    /** Those of [MORE] that you want, in your order; each word is one. */
+    var more = emptyList<String>()
+        set(new) {
+            field = new
+            chosen = new.map {
+                when (it) {
+                    EFFECTIVE -> effective
+                    REDUCTION -> reduction
+                    TRUE_DEFENSE -> trueDefense
+                    else -> change
+                }
+            }
+        }
+    private var chosen = emptyList<Extra>()
+    val hasTrueDefense get() = trueDefense in chosen
     private val all = listOf(riftTime, vitality, healing, air, pressure, speed)
     private var shown = emptyList<Extra>()
     private var lastSpeed = -1
@@ -48,7 +77,11 @@ class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRi
     override val visible get() = shown.isNotEmpty()
     private var widest = 0
 
+    fun leave() = numbers.leave()
+
     fun read(bar: ActionBar) {
+        numbers.read(bar)
+        bar.trueDefense?.let { trueDefense.show(look.number(it.toLong()), BAR_TICKS) }
         bar.vitality?.let {
             vitality.show("${look.number(it.now.toLong())}/${look.number(it.max.toLong())}", BAR_TICKS)
         }
@@ -62,7 +95,8 @@ class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRi
     }
 
     fun tick(player: LocalPlayer?) {
-        for (extra in all) if (extra.ticksLeft > 0) extra.ticksLeft--
+        for (extra in all + chosen) if (extra.ticksLeft > 0) extra.ticksLeft--
+        if (chosen.isNotEmpty()) health()?.let(::count)
         if (player == null) return
         if (player.airSupply < player.maxAirSupply) {
             air.show("${(player.airSupply / 20).coerceAtLeast(0)} s", 2)
@@ -74,9 +108,18 @@ class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRi
         measure()
     }
 
+    private fun count(health: NowAndMax) {
+        numbers.effective(health)?.let { effective.show("${look.number(it)} EHP", 2) }
+        numbers.reduction?.let { reduction.show("%.1f%%".format(Locale.ENGLISH, it), 2) }
+        numbers.tick(health)?.let {
+            isLess = it < 0
+            change.show("${if (isLess) "-" else "+"}${look.number(abs(it.toLong()))}", CHANGE_TICKS)
+        }
+    }
+
     private fun measure() {
         val font = Minecraft.getInstance().font
-        shown = all.filter { it.ticksLeft > 0 && it.isWanted() }
+        shown = (all + chosen).filter { it.ticksLeft > 0 && it.isWanted() }
         widest = shown.sumOf { ICON + font.width(it.text) + barRoom(it) + GAP } - GAP
     }
 
@@ -94,14 +137,19 @@ class Extras(isWanted: () -> Boolean, private val hasSpeed: () -> Boolean, hasRi
         }
     }
 
-    private companion object {
-        const val ICON = 9
-        const val GAP = 8
-        const val NEAR = 2
-        const val BAR = 40
+    companion object {
+        private const val EFFECTIVE = "effective health"
+        private const val REDUCTION = "damage reduction"
+        private const val TRUE_DEFENSE = "true defense"
+        val MORE = listOf(EFFECTIVE, REDUCTION, TRUE_DEFENSE, "health change")
+        private const val ICON = 9
+        private const val GAP = 8
+        private const val NEAR = 2
+        private const val BAR = 40
 
         /** The action bar comes every half second or so, and sometimes without a piece. */
-        const val BAR_TICKS = 40
-        const val SPEED_TICKS = 60
+        private const val BAR_TICKS = 40
+        private const val SPEED_TICKS = 60
+        private const val CHANGE_TICKS = 60
     }
 }

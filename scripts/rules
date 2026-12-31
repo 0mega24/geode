@@ -10,14 +10,14 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 92,
+    "space-steps": 90,
     "one-kit": 19,
     "two-sizes": 4,
     "no-stripe": 1,
     "has-setting": 5,
     "short-groups": 5,
     "once": 5,
-    "card-or-text": 16,
+    "card-or-text": 0,
     "theme-only": 41,
     "own-regex": 57,
     "server-text": 60,
@@ -91,10 +91,10 @@ def scan(root):
 
     def cardless():
         for f, t in src.items():
-            if "override val hasCard" in t:
-                continue
-            for m in re.finditer(r'class (\w+)[^{]*?: HudPart\(\s*"\w+"', t):
-                yield f, line_of(t, m.start()), m[1]
+            # The HUD draws the card of all other parts, and there it is a choice already.
+            own = re.search(r"override val hasCard get\(\) = true", t)
+            if own and not re.search(r"(?:\(|&& )card\)", t):
+                yield f, line_of(t, own.start()), "draws its card without asking for `card`"
 
     def silent():
         for f, t in src.items():

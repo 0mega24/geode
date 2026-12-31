@@ -81,7 +81,7 @@ class OpeningTest : FabricClientGameTest {
             waitFor(context, { "dead, and you see ${context.screen()}" }) {
                 Minecraft.getInstance().gui.screen() is DeathScreen
             }
-            context.settle()
+            answered(context)
             check(context.on { it.gui.screen() } is DeathScreen) { "dead, and you see ${context.screen()}" }
             check(heard.isEmpty()) { "dead, and the server heard $heard" }
             context.on { it.player!!.respawn() }
@@ -143,12 +143,15 @@ class OpeningTest : FabricClientGameTest {
         ask(context, fake)
         fake.wait = 0
         fake.closeMenu()
-        context.settle()
-        check(context.on { it.gui.screen() } == null) { "after a warp you still see ${context.screen()}" }
+        var ticks = 0
+        waitFor(context, { "after a warp the menu stays" }) {
+            ticks++ > 0 && Minecraft.getInstance().gui.screen() == null
+        }
+        check(ticks <= HOLDS) { "after a warp the menu stayed for $ticks ticks" }
         // Nobody asked for it: it closes at once.
         fake.wait = 3
         open(context, fake, "SkyBlock Menu")
-        waitFor(context, { "the clock stands still" }) { Util.getMillis() - sentAt > ANSWERED }
+        answered(context)
         fake.wait = 0
         fake.closeMenu()
         context.waitTick()
@@ -223,7 +226,7 @@ class OpeningTest : FabricClientGameTest {
         fake.closeMenu()
         context.waitTick()
         context.setScreen(::SettingsScreen)
-        context.settle()
+        answered(context)
         check(context.on { it.gui.screen() } is SettingsScreen) { "the settings became ${context.screen()}" }
         context.setScreen { null }
     }
@@ -247,6 +250,10 @@ class OpeningTest : FabricClientGameTest {
         fake.menu(title, items("a"))
         waitFor(context, { "$title did not open" }) { Menus.title == title }
     }
+
+    /** From now on a menu that the server closes has nothing to do with the command. */
+    private fun answered(context: ClientGameTestContext) =
+        waitFor(context, { "the clock stands still" }) { Util.getMillis() - sentAt > ANSWERED }
 
     /** As soon as Geode lets it go: two commands need some time between them. */
     private fun send(context: ClientGameTestContext) {
@@ -294,8 +301,11 @@ class OpeningTest : FabricClientGameTest {
         const val HELD = 20
         const val TICK = 50
 
-        /** So many milliseconds after a command a menu that closes has nothing to do with it. */
+        /** In milliseconds. */
         const val ANSWERED = 600L
+
+        /** So many ticks at most an old menu waits for a next one, with the way of the packet. */
+        const val HOLDS = 5
 
         /**
          * Recorded on 29 December 2026: each time that the server closed one page and opened the next. The player left the

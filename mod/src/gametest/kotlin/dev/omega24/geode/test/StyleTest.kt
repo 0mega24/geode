@@ -192,7 +192,7 @@ class StyleTest : FabricClientGameTest {
         fun points(slot: Int?, at: String) =
             waitFor(context, { "$at the mouse is on ${pointed()} and not on $slot" }) { pointed() == slot }
 
-        fun told(task: String) = heard.count { it.startsWith("$task: ") && "1,000 Mithril Powder" in it }
+        fun told(task: String) = heard.count { it.startsWith("$task: ") && "Mithril Powder x1,000" in it }
         context.input.setCursorPos(5.0, 5.0)
         open(TASKS, back = 1)
         Fits.screen(context, TASKS)

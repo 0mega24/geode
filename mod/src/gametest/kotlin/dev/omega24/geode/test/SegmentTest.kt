@@ -181,7 +181,7 @@ class SegmentTest : FabricClientGameTest {
         /** Ticks after which a menu has all its slots. */
         const val FILLED = 8
         val REPEATS = Regex(" x(\\d+)$")
-        val CHESTS = Regex("^(?:(\\d+) chests|Chest): ")
+        val CHESTS = Regex("^Chests?(?: x(\\d+))?: ")
 
         /** What Minecraft says to each server without a hand on the keys. Closing a menu or a sign is what the recording did. */
         val BY_ITSELF = setOf<PacketType<*>>(

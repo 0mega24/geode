@@ -1,6 +1,9 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.data.Values
+import dev.omega24.geode.hud.About
+import dev.omega24.geode.hud.ChatLine
+import dev.omega24.geode.hud.Thing
 
 /** How much of a kind of message you want to see. */
 enum class Show {
@@ -49,11 +52,14 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
     /** One small line in its place, with `§` colours. */
     data class Short(val text: String) : Result
 
-    /** A line for all of a chest. With [isAgain] it takes the place of the one before. */
-    data class Chest(val text: String, val isAgain: Boolean) : Result
+    /** A line of ours in its place. */
+    data class Own(val line: ChatLine) : Result
+
+    /** All that came of one kind. With [isAgain] it takes the place of the line about [key] before. */
+    data class Sum(val line: ChatLine, val key: String, val isAgain: Boolean) : Result
 
     /** [small] makes the small line; null when another message of the same topic says it already. */
-    private class Rule(val topic: Topic, pattern: String, val small: (MatchResult, String) -> String?) {
+    private class Rule(val topic: Topic, pattern: String, val small: (MatchResult, String) -> Result?) {
         val pattern = Regex(pattern)
     }
 
@@ -75,10 +81,16 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
             return when (wanted(rule.topic)) {
                 Show.FULL -> null
                 Show.HIDDEN -> Hide
-                Show.SMALL -> rule.small(found, coded)?.let { Short(it.replace("%buff", buff)) } ?: Hide
+                Show.SMALL -> small(rule, found, coded)
             }
         }
         return null
+    }
+
+    private fun small(rule: Rule, found: MatchResult, coded: String): Result {
+        val result = rule.small(found, coded) ?: return Hide
+        if (result is Own && result.line.about == About.TODAY) return Own(result.line.copy(head = buff))
+        return result
     }
 
     /** See [Loot.late]. */
@@ -90,49 +102,47 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
         private val SALE_TIME by Values.pattern("chat.fire_sale_time")
 
         /** The message itself, only smaller. */
-        private val SAME = { _: MatchResult, coded: String -> coded.trim().replace("§l", "") }
+        private val SAME = { _: MatchResult, coded: String -> Short(coded.trim().replace("§l", "")) }
         private val NOTHING = { _: MatchResult, _: String -> null }
 
         private fun same(topic: Topic, vararg patterns: String) = patterns.map { Rule(topic, it, SAME) }
 
         private fun gone(topic: Topic, vararg patterns: String) = patterns.map { Rule(topic, it, NOTHING) }
 
-        private fun short(topic: Topic, pattern: String, text: String) =
-            listOf(Rule(topic, pattern) { found, _ -> text.replace("$1", found.groupValues.getOrElse(1) { "" }) })
+        private fun own(topic: Topic, pattern: String, line: (String) -> ChatLine) =
+            listOf(Rule(topic, pattern) { found, _ -> Own(line(found.groupValues.getOrElse(1) { "" })) })
 
-        private fun sale(coded: String): String {
-            val items = SALE_ITEM.findAll(coded).map { it.groupValues[1].trim() }.toList()
+        /** Something that waits for you, and the click that is on the whole line. */
+        private fun toDo(head: String, what: String, click: String) =
+            ChatLine(About.TO_DO, head, listOf(Thing.read(what) ?: Thing(what)), notes = listOf("§b$click"))
+
+        private fun sale(coded: String): Result {
+            val items = SALE_ITEM.findAll(coded).mapNotNull { Thing.read(it.groupValues[1]) }.toList()
             val left = SALE_TIME.find(coded.replace(CODE, ""))?.groupValues?.get(1) ?: "now"
-            return "§cFire sale: ${items.joinToString("§7, ").ifEmpty { "§esomething new" }} §8- §7$left §8- §awarp"
+            val things = items.ifEmpty { listOf(Thing("something new")) }
+            return Own(ChatLine(About.WARNING, "Fire sale", things, notes = listOf("§7$left", "§bwarp")))
         }
 
         /** The first that fits counts. A line of a person never starts like one of these. */
         private val RULES =
-            short(
-                Topic.STASH,
-                """^You have ([\d,]+ (?:materials?|items?)) stashed away!$""",
-                "§7Stash: §3$1 §8- §bpick up",
-            ) +
-                short(
+            own(Topic.STASH, """^You have ([\d,]+ (?:materials?|items?)) stashed away!$""") {
+                toDo("Stash", it, "pick up")
+            } +
+                own(
                     Topic.STASH,
                     """^One or more items didn't fit in your inventory and were added to your (\w+) stash!""",
-                    "§eInventory full, sent to the $1 stash §8- §bpick up",
-                ) +
+                ) { toDo("Inventory full", "sent to the $it stash", "pick up") } +
                 gone(
                     Topic.STASH,
                     """^\(This totals [\d,]+ types? of (?:material|item)s? stashed!\)$""",
                     """^>>> CLICK HERE to pick (?:them|it) up! <<<$""",
                 ) +
-                short(
-                    Topic.CLAIMS,
-                    """^You have ([\d,]+) pending Bestiary Milestones? to be claimed!$""",
-                    "§7Bestiary: §3$1 milestones §8- §6claim",
-                ) +
-                short(
-                    Topic.CLAIMS,
-                    """^You have ([\d,]+) unclaimed deliver(?:y|ies)!""",
-                    "§6Jerry: §e$1 deliveries §8- §6claim",
-                ) +
+                own(Topic.CLAIMS, """^You have ([\d,]+) pending Bestiary Milestones? to be claimed!$""") {
+                    toDo("Bestiary", "$it milestones", "claim")
+                } +
+                own(Topic.CLAIMS, """^You have ([\d,]+) unclaimed deliver(?:y|ies)!""") {
+                    toDo("Jerry", "$it deliveries", "claim")
+                } +
                 gone(Topic.CLAIMS, """^>>> CLICK HERE to claim (?:them|it)! <<<$""") +
                 same(
                     Topic.CLAIMS,
@@ -145,10 +155,10 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
                 same(Topic.COMBO, """^\+\d+ Kill Combo""", """^Your Kill Combo has expired!""") +
                 same(Topic.EXP, """^You earned [\d,]+ (?:Event EXP|GEXP)""") +
                 gone(Topic.DAILY, """^New day! Your (.+) (?:buff|perk) changed!$""") +
-                short(Topic.DAILY, """^New buff: (.+?)\.?$""", "§2%buff: §f$1") +
+                own(Topic.DAILY, """^New buff: (.+?)\.?$""") { ChatLine(About.TODAY, "", listOf(Thing(it))) } +
                 same(Topic.PETS, """^Autopet equipped your """) +
                 // Three messages with one more RING each; the same text makes them one line with a count.
-                short(Topic.PHONE, """^✆ RING""", "§e✆ Ringing") +
+                listOf(Rule(Topic.PHONE, """^✆ RING""") { _, _ -> Short("§e✆ Ringing") }) +
                 same(Topic.NPC, """^\[NPC] """) +
                 same(Topic.DEATHS, """^☠ (?!SLAYER)""") +
                 same(Topic.LOBBY, """^(?:>+ )?\S+(?: \S+)? (?:slid into|joined) the lobby!""") +
@@ -160,11 +170,9 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
                     """^This menu has been throttled! Please slow down""",
                     """^No \w+ Slayer Boss found!$""",
                 ) +
-                short(
-                    Topic.WARNINGS,
-                    """You should NEVER enter your Microsoft account""",
-                    "§cHypixel warns: log in to Microsoft only on Microsoft's own site",
-                ) +
+                own(Topic.WARNINGS, """You should NEVER enter your Microsoft account""") {
+                    ChatLine(About.WARNING, "Hypixel warns", listOf(Thing("log in to Microsoft only on its own site")))
+                } +
                 Rule(Topic.SALES, "FIRE SALE") { _, coded -> sale(coded) } +
                 same(
                     Topic.ADS,

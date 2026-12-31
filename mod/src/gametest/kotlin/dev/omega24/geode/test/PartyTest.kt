@@ -226,8 +226,8 @@ class PartyTest : FabricClientGameTest {
         val told = context
             .computeOnClient<List<Component>, RuntimeException> { ChatBox.all }
             .map { it.string }
-            .filter { "minions" in it }
-        check(told == listOf("Check on your minions\n- Cow Minion X x2\n- Cod Minion IX")) { "the chat says $told" }
+            .filter { "inion" in it }
+        check(told == listOf("Minion: Cow X x2\nMinion: Cod IX")) { "the chat says $told" }
         context.runOnClient<RuntimeException> { listOf("3", "4", "5").forEach { Dues.remove("full.1,2,$it") } }
     }
 

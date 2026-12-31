@@ -1,8 +1,6 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.module.chat.Compact
-import dev.omega24.geode.module.chat.Compact.Hide
-import dev.omega24.geode.module.chat.Compact.Short
 import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
 import dev.omega24.geode.module.chat.Topic
@@ -12,7 +10,16 @@ import kotlin.test.assertEquals
 
 /** All lines are from recorded chat. */
 class CompactTest {
-    private fun read(vararg lines: String) = Compact().let { c -> lines.map(c::read) }
+    private fun read(vararg lines: String) = Compact().let { c -> lines.map { said(c.read(it)) } }
+
+    /** What you see; [AGAIN] stands before a line that takes the place of the one before. */
+    private fun said(result: Compact.Result?) = when (result) {
+        null -> null
+        is Compact.Hide -> HIDE
+        is Compact.Short -> result.text
+        is Compact.Own -> result.line.text
+        is Compact.Sum -> (if (result.isAgain) AGAIN else "") + result.line.text
+    }
 
     @TestFactory
     fun `lines that say little get short`() = table(
@@ -23,12 +30,12 @@ class CompactTest {
                 "§f               §8(This totals 2 types of materials stashed!)",
                 "§f                §3§l>>> §3§lCLICK HERE§b to pick them up! §3§l<<<",
             ),
-            listOf(Short("§7Stash: §31,361 materials §8- §bpick up"), Hide, Hide),
+            listOf("§eStash§8: §fmaterials §7x1,361 §8- §bpick up", HIDE, HIDE),
         ),
         Case(
             "the buff of the day",
             listOf("§bNew day! §eYour §2Lottery §ebuff changed!", "§eNew buff§r: §fGain §6+50 Mangrove Fortune§f."),
-            listOf(Hide, Short("§2Lottery: §fGain +50 Mangrove Fortune")),
+            listOf(HIDE, "§2Lottery§8: §fGain +50 Mangrove Fortune"),
         ),
         Case(
             "a fire sale",
@@ -39,19 +46,17 @@ class CompactTest {
                     "§c♨ §a§l[WARP] §eTo §dElizabeth §ein the next §c2d 10h 29m §eto grab yours!",
             ),
             listOf(
-                Short(
-                    "§cFire sale: §6Tactical Canine Wolf Skin§7, §4Tactical Wolfhound Helmet Skin " +
-                        "§8- §72d 10h 29m §8- §awarp",
-                ),
+                "§cFire sale§8: §4Tactical Wolfhound Helmet Skin§8, §6Tactical Canine Wolf Skin " +
+                    "§8- §72d 10h 29m §8- §bwarp",
             ),
         ),
         Case(
             "a phone that rings",
             listOf("§e✆ RING... ", "§e✆ RING... RING... ", "§e✆ RING... RING... RING... "),
-            List(3) { Short("§e✆ Ringing") },
+            List(3) { "§e✆ Ringing" },
         ),
-        Case("an ad", listOf(AD), listOf(Hide)),
-        Case("sacks", listOf(SACKS), listOf(Short(SACKS))),
+        Case("an ad", listOf(AD), listOf(HIDE)),
+        Case("sacks", listOf(SACKS), listOf(SACKS)),
         Case(
             "people",
             listOf("§8[§b201§8] §b[MVP§c+§b] Stranger§f: You have 5 materials stashed away!"),
@@ -67,8 +72,8 @@ class CompactTest {
 
     @Test
     fun `each topic can be whole or gone`() {
-        assertEquals(null, Compact { Show.FULL }.read(AD))
-        assertEquals(Hide, Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(SACKS))
+        assertEquals(null, said(Compact { Show.FULL }.read(AD)))
+        assertEquals(HIDE, said(Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(SACKS)))
     }
 
     private val divider = "§e§l" + "▬".repeat(64)
@@ -85,28 +90,31 @@ class CompactTest {
     )
     private val second = chest("    §f\uE008 Rough Amethyst Gemstone §8x48", "    §aSludge Juice §8x5")
 
+    private val small = "§6Chest§8: §aSludge Juice §7x5§8, §fRough Amethyst §7x48"
+
     @Test
     fun `a chest is one line with its rare things first`() {
         val lines = read("§aYou uncovered a treasure chest!", *first.toTypedArray(), *second.toTypedArray())
         assertEquals(
             listOf(
-                "§6Chest§8: §aFlawed Amethyst§8, §a25 Sludge Juice§8, §716 Rough Amethyst§8, §71,056 Gem Powder",
-                "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst",
-            ).map { Compact.Chest(it, isAgain = false) },
-            lines.filter { it != Hide },
+                "§6Chest§8: §aSludge Juice §7x25§8, §aFlawed Amethyst§8, §fGem Powder §7x1,056§8, §fRough Amethyst §7x16",
+                "§6Chest§8: §aSludge Juice §7x5§8, §fRough Amethyst §7x48",
+            ),
+            lines.filter { it != HIDE },
         )
         // The doubled rewards may be told before or after the divider.
-        val inside = read(*second.dropLast(1).toTypedArray(), doubled, divider).last { it != Hide }
-        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", false), inside)
+        val inside = read(*second.dropLast(1).toTypedArray(), doubled, divider).last { it != HIDE }
+        assertEquals("$small §8- §2doubled", inside)
         val after = read(*second.toTypedArray(), doubled).last()
-        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", true), after)
+        assertEquals("$AGAIN$small §8- §2doubled", after)
     }
 
     @Test
     fun `chests add up while you dig when you want it`() {
-        val lines = Compact({ true }).let { (first + second).map(it::read) }.filter { it != Hide }
-        val sum = "§62 chests§8: §aFlawed Amethyst§8, §a30 Sludge Juice§8, §764 Rough Amethyst§8, §71,056 Gem Powder"
-        assertEquals(Compact.Chest(sum, isAgain = true), lines.last())
+        val lines = Compact({ true }).let { (first + second).map { line -> said(it.read(line)) } }.filter { it != HIDE }
+        val sum = "§6Chests §7x2§8: §aSludge Juice §7x30§8, §aFlawed Amethyst§8, " +
+            "§fGem Powder §7x1,056§8, §fRough Amethyst §7x64"
+        assertEquals(AGAIN + sum, lines.last())
         assertEquals(2, lines.size)
     }
 
@@ -132,7 +140,7 @@ class CompactTest {
                 "    §f\ue003 Rough Topaz Gemstone §8x12",
                 divider,
             ),
-            List(5) { Hide } + Compact.Chest("§6Chest§8: §712 Rough Topaz", isAgain = false),
+            List(5) { HIDE } + "§6Chest§8: §fRough Topaz §7x12",
         ),
         Case(
             "a milestone",
@@ -147,7 +155,7 @@ class CompactTest {
                 " ",
                 "§3§l" + "▬".repeat(64),
             ),
-            listOf(Hide, Hide, null, null, Hide, null, null, Hide, Hide),
+            listOf(HIDE, HIDE, null, null, HIDE, null, null, HIDE, HIDE),
         ),
         Case(
             "a level up",
@@ -160,15 +168,14 @@ class CompactTest {
                 "   §7§8+§65,000 Coins",
                 "§3§l" + "▬".repeat(64),
             ),
-            listOf(Hide, null, Hide, null, null, null, Hide),
+            listOf(HIDE, null, HIDE, null, null, null, HIDE),
         ),
-    ) { lines -> Compact({ true }).let { lines.map(it::read) } }
+    ) { lines -> Compact({ true }).let { lines.map { line -> said(it.read(line)) } } }
 
     @Test
     fun `no reward vanishes when the divider does not come`() {
         var now = 0L
         val cut = second.dropLast(1)
-        val line = "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst"
 
         fun loot(adds: Boolean = false, lines: List<String> = cut) =
             Loot { now }.also { loot -> lines.forEach { loot.read(it, adds) } }
@@ -176,32 +183,34 @@ class CompactTest {
         val slow = loot()
         assertEquals(null, slow.late())
         now += 1001
-        assertEquals(Compact.Chest(line, isAgain = false), slow.late())
+        assertEquals(small, said(slow.late()))
         assertEquals(null, slow.late())
         // Another line, a new chest and another world do not wait. The other line stays.
         val other = loot()
         assertEquals(null, other.read("§cThere are blocks in the way!", false))
-        assertEquals(line, other.late()?.text)
+        assertEquals(small, other.late()?.line?.text)
         val next = loot(lines = cut + first.drop(1))
-        assertEquals(line, next.late()?.text)
+        assertEquals(small, next.late()?.line?.text)
         assertEquals(null, next.late())
-        assertEquals(line, loot().late(isOver = true)?.text)
+        assertEquals(small, loot().late(isOver = true)?.line?.text)
         // Rewards that come after the other line are not hidden.
         assertEquals(null, loot(lines = cut + "§cThere are blocks in the way!").read("    §aOil Barrel", false))
         // Doubled is told in the same line, also when that one is late.
         val twice = loot(lines = cut + "§cThere are blocks in the way!")
-        assertEquals(Compact.Chest("$line §2doubled", isAgain = false), twice.read(doubled, false))
+        assertEquals("$small §8- §2doubled", said(twice.read(doubled, false)))
         assertEquals(null, twice.late())
         // One sum has the things of both, whether the first was told or not.
         val sum = loot(adds = true, lines = cut + second.drop(1).dropLast(1))
-        val both = "§62 chests§8: §a10 Sludge Juice§8, §796 Rough Amethyst"
-        assertEquals(Compact.Chest(both, isAgain = false), sum.read(divider, true))
+        val both = "§6Chests §7x2§8: §aSludge Juice §7x10§8, §fRough Amethyst §7x96"
+        assertEquals(both, said(sum.read(divider, true)))
         assertEquals(null, sum.late())
         // A head without a thing says nothing.
         assertEquals(null, loot(lines = second.take(3)).late(isOver = true))
     }
 
     private companion object {
+        const val HIDE = "hidden"
+        const val AGAIN = "again: "
         const val AD = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"
         const val SACKS = "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)"
     }

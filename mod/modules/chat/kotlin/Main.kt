@@ -11,6 +11,7 @@ import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -36,7 +37,6 @@ class Main : Module() {
         val adds by switch("adds", "Add up chests", false)
         val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
-        var chest: Component? = null
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
         val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
@@ -48,26 +48,25 @@ class Main : Module() {
             if (Minecraft.getInstance().level == null) return
             while (true) {
                 val late = reader.late(isOver) ?: return
-                if (late.isAgain) chest?.let(ChatBox::remove)
-                chest = small(late.text, Component.empty()).also(Chats::tell)
+                val text = late.line.component()
+                put(late, text)
+                Chats.tell(text)
             }
         }
         Incoming.tick.listen { tellLate() }
         Incoming.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
-            // Our own line, which has no repeats.
-            if (message.text === chest) return@listen
+            if (ChatLines.isOurs(message.text)) return@listen
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded)
             if (result != null) apply(message, result)
             if (Talk.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
-            if (result is Compact.Chest) {
+            if (result is Compact.Sum) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
-                if (result.isAgain) chest?.let(ChatBox::remove)
-                chest = message.shown
+                put(result, message.shown)
             } else if (stack && !message.isHidden) {
                 repeats.count(message)
             }
@@ -77,13 +76,19 @@ class Main : Module() {
     private fun apply(message: Message, result: Compact.Result) {
         when (result) {
             is Compact.Hide -> message.isHidden = true
-            is Compact.Short -> message.shown = small(result.text, message.text)
-            is Compact.Chest -> message.shown = small(result.text, message.text)
+            is Compact.Short -> message.shown = small(Theme.paint(result.text), message.text)
+            is Compact.Own -> message.shown = small(result.line.component(), message.text)
+            is Compact.Sum -> message.shown = result.line.component()
         }
     }
 
+    private fun put(sum: Compact.Sum, text: Component) {
+        if (!sum.isAgain) ChatLines.close(sum.key)
+        ChatLines.put(sum.key, text)
+    }
+
     /** Clicks and what shows when you point at it stay as they were. */
-    private fun small(coded: String, old: Component): Component {
+    private fun small(text: Component, old: Component): Component {
         val style =
             old
                 .visit(
@@ -98,7 +103,7 @@ class Main : Module() {
                     },
                     Style.EMPTY,
                 )
-        return Component.empty().append(Theme.paint(coded)).withStyle {
+        return Component.empty().append(text).withStyle {
             it
                 .withFont(ChatBox.SMALL)
                 .withClickEvent(style.map(Style::getClickEvent).orElse(null))

@@ -160,7 +160,8 @@ class Main : Module() {
             if (!WITH_ITEMS.matches(use.menu)) (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.used(use)
         }
         Menus.filled.listen { menu ->
-            claims.filled(menu)?.takeIf { rewards == "chat" || rewards == "both" }?.let(Chats::tell)
+            val line = claims.filled(menu)?.takeIf { rewards == "chat" || rewards == "both" }
+            if (line != null) Chats.tell(line.component())
         }
         Menus.filled.listen { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed() }
         Menus.slotUsed.listen { if (cursor && Boards.place.inSkyBlock) Menus.keepCursor() }

@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3
 class Main : Module() {
     override val page = SettingsPage.MINING
     override val title = "Crystal Nucleus"
+    override val onByDefault get() = false
 
     private val detector = Detector()
     private val compass = Compass()

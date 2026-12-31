@@ -9,7 +9,9 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Prompt
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
+import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.ui.ChatButtons
+import dev.omega24.geode.ui.TabWriter
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -19,24 +21,35 @@ class Main : Module() {
     override val help = "A tab shows the lines of one channel"
 
     override fun Scope.start() {
-        val tabs = setting("tabs", "Tabs", TABS.join(WORDS), TABS) { ChatBox.tabs = read(it) }
-        ChatBox.tabs = read(tabs.value)
-        val count = switch("count", "Number of new messages on a tab") { ChatBox.counts = it }
-        ChatBox.counts = count.value
+        val tabs = setting("tabs", "Tabs", TABS.join(WORDS), TABS) { OpenTabs.tabs = read(it) }
+        OpenTabs.tabs = read(tabs.value)
+        val count = switch("count", "Number of new messages on a tab") { OpenTabs.counts = it }
+        OpenTabs.counts = count.value
         val search = switch("search", "Search with Ctrl + F") { ChatBox.canSearch = it }
         ChatBox.canSearch = search.value
         val times = setting("times", "Time beside each message", OFF, Kind.Choice(listOf(OFF) + CLOCKS.keys)) {
             ChatBox.clock = CLOCKS[it]
         }
         ChatBox.clock = CLOCKS[times.value]
+        val keep = switch("keep", "The open tab stays when you close the chat", false) { OpenTabs.keeps = it }
+        OpenTabs.keeps = keep.value
+        val send = switch("send", "What you write in a tab goes to its channel", false) { TabWriter.isOn = it }
+        TabWriter.isOn = send.value
+        val combine = switch("combine", "Right click a tab to see its lines in the open one too", false) {
+            ChatButtons.canCombine = it
+        }
+        ChatButtons.canCombine = combine.value
         val shows by switch("channel", "Channel that you write to")
         val channel = Channel()
         Chats.heard.listen { channel.read(it.plain) }
         ChatBox.channel = { if (shows) channel.name else null }
         extras()
         onStop {
-            ChatBox.tabs = ChatTab.PLAIN
-            ChatBox.counts = false
+            OpenTabs.keeps = false
+            TabWriter.isOn = false
+            ChatButtons.canCombine = false
+            OpenTabs.tabs = ChatTab.PLAIN
+            OpenTabs.counts = false
             ChatBox.canSearch = false
             ChatBox.clock = null
             ChatBox.channel = { null }

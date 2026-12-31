@@ -8,7 +8,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
-import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.CommandsAccessor
@@ -76,7 +76,7 @@ object Chats {
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
             val name = PlayerChat.read(message.plain)?.name
             message.shown = finish(message.shown, name)
-            ChatBox.wrote(message.shown, ChatSource.of(message.plain), name)
+            OpenTabs.wrote(message.shown, ChatSource.of(message.plain), name)
             message.shown
         }
     }

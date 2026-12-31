@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.sugar.Local;
 
 import dev.omega24.geode.loader.HotReloader;
 
@@ -135,6 +136,19 @@ abstract class ChatMixin {
                                     "Lnet/minecraft/client/gui/components/ChatComponent;chatScrollbarPos:I"))
     private int geode$scroll(int lines) {
         return HotReloader.mixinCalls.chatScroll(lines);
+    }
+
+    /** A line of the upper box does not move the lower one. */
+    @WrapWithCondition(
+            method = "addMessageToDisplayQueue",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/components/ChatComponent;scrollChat(I)V"))
+    private boolean geode$pushes(
+            ChatComponent chat, int lines, @Local(argsOnly = true) GuiMessage message) {
+        return HotReloader.mixinCalls.chatPushes(message);
     }
 
     @ModifyExpressionValue(

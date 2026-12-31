@@ -88,7 +88,7 @@ class SettingsScreenTest : FabricClientGameTest {
             (picture.left() + rect.left() * part + 2) * scale to (picture.top() + rect.top() * part + 2) * scale
         }
         press(x, y)
-        sees("Sections for the island")
+        sees("Island sections")
         context.shot("settings-topic")
         // The switches stand at the right edge, as Done does.
         press(Fits.find(context, "Done").first, Fits.find(context, "Scoreboard").second)
@@ -174,7 +174,7 @@ class SettingsScreenTest : FabricClientGameTest {
             (rect.left() + 2) * scale to (rect.top() + 2) * scale
         }
         press(x, y, InputConstants.MOUSE_BUTTON_RIGHT)
-        sees("Sections for the island")
+        sees("Island sections")
         click("Done")
         check(context.on { it.gui.screen() } is HudEditor) { "it did not go back to the editor" }
     }
@@ -215,6 +215,13 @@ class SettingsScreenTest : FabricClientGameTest {
                 Fits.screen(context, "settings-$key-$name")
                 if (key == "scoreboard.info") context.shot("settings-topic-$name")
             }
+            // The group that was open last is in none of these.
+            for (topic in if (setup == "default") CLOSED else emptyList()) {
+                open(null)
+                click(topic)
+                Fits.screen(context, "settings-$topic-$size")
+                context.shot("settings-closed-${topic.substringAfterLast(' ')}-$size")
+            }
         }
     }
 
@@ -241,6 +248,10 @@ class SettingsScreenTest : FabricClientGameTest {
             "bars.height",
             "privacy.others",
         )
+
+        /** The topics that are seen with all their groups closed. */
+        val CLOSED = listOf("HUD", "Menus", "Item tooltips")
+
         val SIZES = listOf(Triple("scale3", 1920, 3), Triple("scale6", 2560, 6), Triple("small", 1440, 3))
     }
 }

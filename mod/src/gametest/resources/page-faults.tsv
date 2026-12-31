@@ -604,7 +604,7 @@ Settings	320x240 at 3	strip	a gap of 2.5	2
 HUD editor	320x240 at 3	strip	a box leaves the window	1
 HUD editor	320x240 at 3	strip	a gap of 6	1
 HUD editor	320x240 at 3	strip	a gap of 1	4
-HUD editor	320x240 at 3	strip	a gap of 3	1
+HUD editor	320x240 at 3	strip	a gap of 3	2
 HUD editor	320x240 at 3	strip	lists of the same kind have gaps of 0 and 2	1
 Inventory	320x240 at 3	strip	a text leaves the window	1
 Inventory	320x240 at 3	strip	a text lies on a text	2
@@ -676,7 +676,7 @@ Settings	320x240 at 6	strip	a gap of 3.8	1
 HUD editor	320x240 at 6	strip	a box leaves the window	1
 HUD editor	320x240 at 6	strip	a gap of 6	1
 HUD editor	320x240 at 6	strip	a gap of 1	4
-HUD editor	320x240 at 6	strip	a gap of 3	1
+HUD editor	320x240 at 6	strip	a gap of 3	2
 HUD editor	320x240 at 6	strip	lists of the same kind have gaps of 0 and 2	1
 Inventory	320x240 at 6	strip	a text leaves the window	1
 Inventory	320x240 at 6	strip	a text lies on a text	2

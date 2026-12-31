@@ -1,224 +1,224 @@
-# HUD | screen | What stands on your screen
+# HUD | screen | Bars, scoreboard and overlays
 ## Health, mana and skill XP
-bars | bars.style | bars.number=Numbers | bars.icons | bars.extras | bars.speed | bars.looks + bars.height | bars.width | bars.hidden | bars.least | bars.skillLooks=Look: skill XP | bars.skillHidden=Islands that hide: skill XP | bars.skillLeast=Smallest size: skill XP | bars.extrasLooks=Look: vitality and air | bars.extrasHidden=Islands that hide: vitality and air | bars.extrasLeast=Smallest size: vitality and air
-## Hotbar and item grid
-grid | grid.ability=Cooldown on the item | grid.use=Item moves when you use it | grid.looks + grid.hidden | grid.least
+bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and mana icons | bars.extras=Vitality, air and pressure | bars.speed=Speed when it changes | bars.looks=Appearance + bars.height=Bar height | bars.width=Bar width | bars.hidden=Hide on islands | bars.least=Minimum size | bars.skillLooks=Appearance: skill XP | bars.skillHidden=Hide on islands: skill XP | bars.skillLeast=Minimum size: skill XP | bars.extrasLooks=Appearance: vitality and air | bars.extrasHidden=Hide on islands: vitality and air | bars.extrasLeast=Minimum size: vitality and air
+## Hotbar and inventory
+grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
 ## Scoreboard
-scoreboard | scoreboard.info | scoreboard.quests | scoreboard.blocks=Sections for the island | scoreboard.looks + scoreboard.merge=Join lines that repeat | scoreboard.gaps=Space between sections | scoreboard.lines=Most lines (0 = all) | scoreboard.hidden | scoreboard.least | scoreboard.column | scoreboard.way | scoreboard.menus
+scoreboard | scoreboard.info=Weather, events and lobby | scoreboard.quests=Quests and purse | scoreboard.blocks=Island sections | scoreboard.looks=Appearance + scoreboard.merge=Combine repeated lines | scoreboard.gaps=Section spacing | scoreboard.lines=Max lines (0 = all) | scoreboard.hidden=Hide on islands | scoreboard.least=Minimum size | scoreboard.column=Screen side | scoreboard.way=When space is limited | scoreboard.menus=Show in menus
 > Commissions | Powder | Slayer
 ## Bottom bar
-strip | strip.looks | strip.experienceLooks=Look: level bar + strip.experienceHidden=Islands that hide: level bar | strip.experienceLeast=Smallest size: level bar
+strip | strip.looks=Appearance | strip.experienceLooks=Appearance: level bar + strip.experienceHidden=Hide on islands: level bar | strip.experienceLeast=Minimum size: level bar
 ## Tab list
-tablist | tablist.looks
+tablist | tablist.looks=Appearance
 ## Boss bar
-boss | boss.most=Bars at once | boss.full | boss.looks + boss.hidden
+boss | boss.most=Max boss bars | boss.full=Full bars for events | boss.looks=Appearance + boss.hidden=Hide on islands
 > Slayer
 ## Armor and equipment
-gear | gear.armor | gear.equipment | gear.armorLooks=Look: armor | gear.equipmentLooks=Look: equipment + gear.armorHidden=Islands that hide: armor | gear.armorLeast=Smallest size: armor | gear.equipmentHidden=Islands that hide: equipment | gear.equipmentLeast=Smallest size: equipment
+gear | gear.armor=Armor | gear.equipment=Equipment | gear.armorLooks=Appearance: armor | gear.equipmentLooks=Appearance: equipment + gear.armorHidden=Hide on islands: armor | gear.armorLeast=Minimum size: armor | gear.equipmentHidden=Hide on islands: equipment | gear.equipmentLeast=Minimum size: equipment
 ## Pet
-gear.pet=Active pet | gear.petLooks + gear.petHidden | gear.petLeast
+gear.pet=Active pet | gear.petLooks=Appearance + gear.petHidden=Hide on islands | gear.petLeast=Minimum size
 ## Arrows
-gear.arrows=Arrows left | gear.quiverLooks + gear.quiverHidden | gear.quiverLeast
-## Item pickups
-pickups | pickups.sacks=Items into sacks | pickups.losses | pickups.seconds | pickups.lines | pickups.looks + pickups.hidden | pickups.least | pickups.column
+gear.arrows=Arrows left | gear.quiverLooks=Appearance + gear.quiverHidden=Hide on islands | gear.quiverLeast=Minimum size
+## Item pickup log
+pickups | pickups.sacks=Sack items | pickups.losses=Lost items | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
 ## Island events
-events | events.zone=Where the event is | events.looks + events.hidden | events.least | events.column | events.way
-> Calendar
-## FPS, ping and clock
-info | info.fps | info.tps | info.ping | info.clock | info.day | info.looks + info.hidden | info.least | info.column
+events | events.zone=Event location | events.looks=Appearance + events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
+> Calendar events
+## FPS, TPS, ping and clock
+info | info.fps=FPS | info.tps=TPS | info.ping=Ping | info.clock=Clock | info.day=World age (days) | info.looks=Appearance + info.hidden=Hide on islands | info.least=Minimum size | info.column=Screen side
 ## Spotify
-music | music.looks + music.hidden | music.least
-## Alerts on your screen
-> How alerts look and sound
-# Colors and style | palette | One look for everything
+music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Minimum size
+## On-screen alerts
+> Alert style and sound
+# Appearance | palette | Colors, font and menu size
 ## Theme
-theme | theme.colors | theme.accent
-## One look for all
-theme.size | theme.card | theme.solid | theme.edge | theme.corners | theme.shadow | theme.numbers | theme.hours | theme.motion
-## Looks by kind
-theme.valueLooks | theme.listLooks | theme.passingLooks | theme.callLooks | theme.pictureLooks
-## Letters
-font | font.letters
-## Background of menus
-menu.looks | dim.menus=Darken the world behind menus
-## Size of menus
-menu.size
-## Other colours
-> Glow on mobs | Ores and finds | Outline of the block you look at | On the item | Enchants | Hotspots
+theme | theme.colors=Color theme | theme.accent=Accent color
+## Default appearance
+theme.size=Size | theme.card=Background | theme.solid=Background opacity | theme.edge=Background border | theme.corners=Rounded corners | theme.shadow=Text shadow | theme.numbers=Number format | theme.hours=Time format | theme.motion=Animations
+## Appearance by type
+theme.valueLooks=Numbers and values | theme.listLooks=Lists | theme.passingLooks=Pop-ups | theme.callLooks=Alerts and boss bars | theme.pictureLooks=Items and icons
+## Font
+font | font.letters=Font
+## Menu background
+menu.looks=Appearance | dim.menus=Menu background darkness
+## Menu size
+menu.size=Menu size
+## Other colors
+> Mob highlights | Ores and treasure | Block outline | Item display | Enchants | Hotspots
 # Menus | chest | Inventory, storage, sacks
 ## All menus
-menu | menu.look=Geode style | menu.panes | menu.cursor=Mouse stays where it was | slots.states=Mark new, claimable, done and locked | menu.details=Menus with text at the side | menu.rewards=Show claimed rewards
-> Background of menus
-## Look of each menu
-menu.skyLook | menu.shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets | menu.minions | menu.stash + menu.powers | menu.anvil | menu.perks=Perk text
+menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
+> Menu background
+## Menu styles
+menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
-menu.inventory=Style | menu.bagSide=Stats at the side | menu.craft=Crafting grid
-> Shortcuts beside menus | Item pickups
-## Shortcuts beside menus
-menu.beside | menu.jumps | menu.strip=Buttons below the inventory | menu.buttons=Which buttons + menu.buttonNames=Names on buttons | menu.pictures=Pictures on buttons | menu.fightButtons=Buttons in dungeons and Kuudra too
+menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid
+> Inventory buttons | Item pickup log
+## Inventory buttons
+menu.beside=Right side of the inventory | menu.jumps=Shortcuts on the right | menu.strip=Button bar below inventory | menu.buttons=Edit inventory buttons + menu.buttonNames=Show button labels | menu.pictures=Button icons | menu.fightButtons=Buttons in dungeons and Kuudra
 ## Wardrobe and loadouts
-menu.outfits=Geode style | menu.sets | menu.emptySets=Empty slots + menu.edit=Edit view | menu.pen=Edit button as + | menu.otherSets=Command for the other sets
-## Ender chest and backpacks
-storage | storage.menus=Geode style | storage.key | storage.all | storage.pages | storage.lore=Search descriptions too | storage.ideas + storage.barLooks
+menu.outfits=Geode style | menu.sets=Loadouts shown first | menu.emptySets=Empty wardrobe slots + menu.edit=Set editor view | menu.pen=Plus icon for the edit button | menu.otherSets=Command for other sets
+## Ender Chest and backpacks
+storage | storage.menus=Geode style | storage.key=Storage key | storage.all=Show all pages tab | storage.pages=Page size | storage.lore=Search item lore | storage.ideas=Sorting suggestions + storage.barLooks=Appearance
 ## Sacks
-sacks | sacks.key | sacks.low=Red when below | sacks.next=Key: take the next goal item | sacks.looks + sacks.hidden | sacks.least | sacks.column | sacks.way | sacks.menus
+sacks | sacks.key=Sacks key | sacks.low=Low sack warning below | sacks.next=Take next goal item key | sacks.looks=Appearance + sacks.hidden=Hide on islands | sacks.least=Minimum size | sacks.column=Screen side | sacks.way=When space is limited | sacks.menus=Show in menus
 ## Recipes and item list
-recipes | recipes.key | recipes.table | recipes.listLook=Item list in Geode style | menu.itemList=Show the item list
-# Items | sword | Looks, locks, wiki
-## On the item
-slots | itemlook | slots.rarity=Rarity colour behind the item | slots.strength | slots.texts | itemlook.glint
-> Hotbar and item grid | Name, picture and rarity
-## Lock items and slots
-protect | protect.itemKey | protect.slotKey | protect.pairKey
-## Wiki page of an item
-wiki | wiki.key | wiki.reader
-# Item tooltips | tag | The box of an item
-## Design and size
-tooltips | tooltips.design | tooltips.rarity | tooltips.size | tooltips.textSize | tooltips.enchantSize | tooltips.narrowest | tooltips.widest | tooltips.height | tooltips.scroll | tooltips.line | tooltips.buttons=Buttons in Geode style + tooltips.shines
-## Short, or in full with Alt and Shift
-tooltips.calm | tooltips.wholeKey | tooltips.adviceKey | tooltips.hint | tooltips.wornSet | tooltips.order=Order without Alt | tooltips.altOrder=Order with Alt
-> Gems, boosters and parts | Enchants | Stats
-## Name, picture and rarity
-tooltips.picture | tooltips.pictureSize | tooltips.nameSize | tooltips.stars | tooltips.foot | tooltips.tier | tooltips.dyeColors
+recipes | recipes.key=Crafting helper key | recipes.table=Crafting table button in recipes | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
+# Items | sword | Rarity, item locks, wiki
+## Item display
+slots | itemlook | slots.rarity=Item rarity background | slots.strength=Rarity background strength | slots.texts=Item levels and tiers | itemlook.glint=Enchantment glint
+> Hotbar and inventory | Name, icon and rarity
+## Item and slot locking
+protect | protect.itemKey=Lock item key | protect.slotKey=Lock slot key | protect.pairKey=Bind slots key
+## Item wiki
+wiki | wiki.key=Wiki key | wiki.reader=Open wiki in
+# Item tooltips | tag | Stats, enchants and layout
+## Layout and size
+tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint on Mythic and above
+## Compact and full tooltips
+tooltips.calm=Compact tooltips without Alt | tooltips.wholeKey=Full tooltip key | tooltips.adviceKey=Details key | tooltips.hint=Show key hints | tooltips.wornSet=Show armor set with Shift | tooltips.order=Tooltip order without Alt | tooltips.altOrder=Tooltip order with Alt
+> Gemstones, boosters and parts | Enchants | Stats
+## Name, icon and rarity
+tooltips.picture=Item icon | tooltips.pictureSize=Item icon size | tooltips.nameSize=Item name size | tooltips.stars=Item stars | tooltips.foot=Rarity and type | tooltips.tier=Item type and tier | tooltips.dyeColors=Color dye names
 ## Stats
-tooltips.stats | tooltips.layout=Stats without Alt | tooltips.altLayout=Stats with Alt | tooltips.brackets | tooltips.signs=Plus signs and symbols | tooltips.columns=Most stats beside each other + tooltips.dots | tooltips.sources
+tooltips.stats=Stats | tooltips.layout=Stat layout without Alt | tooltips.altLayout=Stat layout with Alt | tooltips.brackets=Stat bonuses in brackets | tooltips.signs=Plus signs and symbols | tooltips.columns=Max stats per line + tooltips.dots=Dots between name and value | tooltips.sources=Stat breakdown
 ## Enchants
-tooltips.enchants | tooltips.enchantTexts | tooltips.altEnchantTexts | tooltips.missingEnchants | tooltips.growing | tooltips.colors | tooltips.chroma
-## Gems, boosters and parts
-tooltips.gems | tooltips.boosters | tooltips.parts=Installed parts | tooltips.gemStats | tooltips.open | tooltips.missingBoosters + tooltips.boosterStyle | tooltips.shortItems | tooltips.altItems | tooltips.locked | tooltips.partTexts | tooltips.partItems
+tooltips.enchants=Enchants | tooltips.enchantTexts=Enchant descriptions without Alt | tooltips.altEnchantTexts=Enchant descriptions with Alt | tooltips.missingEnchants=Missing enchants | tooltips.growing=Stacking enchant progress | tooltips.colors=Color enchants by level | tooltips.chroma=Rainbow max enchants
+## Gemstones, boosters and parts
+tooltips.gems=Gemstone slots | tooltips.boosters=Boosters | tooltips.parts=Installed parts | tooltips.gemStats=Gemstone stats | tooltips.open=Highlight empty gemstone slots | tooltips.missingBoosters=Missing boosters + tooltips.boosterStyle=Booster display without Alt | tooltips.shortItems=Gemstone items without Alt | tooltips.altItems=Gemstone items with Alt | tooltips.locked=Locked gemstone slots | tooltips.partTexts=Full part descriptions without Alt | tooltips.partItems=Item boxes with icons
 ## Descriptions and abilities
-tooltips.text | tooltips.abilities | tooltips.costs | tooltips.bonuses | tooltips.needs | tooltips.help=Explain parts of an item + tooltips.abilityTexts | tooltips.click | tooltips.bonusTexts | tooltips.clicks | tooltips.limit | tooltips.cost
-## Extra facts
-tooltips.where | tooltips.look | tooltips.petLevel | tooltips.museum | tooltips.note | tooltips.reforge | tooltips.soulbound | tooltips.date | tooltips.told | tooltips.id + tooltips.counters | tooltips.quality | tooltips.bars | tooltips.gives | tooltips.color
-# Chat and party | book | Fewer lines, tabs, people
+tooltips.text=Descriptions | tooltips.abilities=Abilities | tooltips.costs=Ability cost and cooldown | tooltips.bonuses=Bonuses | tooltips.needs=Unmet requirements | tooltips.help=Item explanations + tooltips.abilityTexts=Always show ability descriptions | tooltips.click=Item usage text | tooltips.bonusTexts=Always show bonus descriptions | tooltips.clicks=Click hints | tooltips.limit=Item restrictions | tooltips.cost=Shop price
+## Extra info
+tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltips.petLevel=Real pet level | tooltips.museum=Missing museum donations | tooltips.note=Reclaim notice | tooltips.reforge=Reforgeable notice | tooltips.soulbound=Soulbound | tooltips.date=Date obtained | tooltips.told=Year and source | tooltips.id=SkyBlock ID + tooltips.counters=Counters and levels | tooltips.quality=Dungeon quality | tooltips.bars=Progress bars | tooltips.gives=What it gives | tooltips.color=Dye hex color with Alt
+# Chat and party | book | Chat filters, tabs and party
 ## Chat window
-chat | chat.look | chat.split | chat.peek + chat.ranks | chat.levels | chat.channels
-## Shorter chat
-chat.stack | chat.together | chat.adds=One line for all chests | chat.near
-## Kinds of messages
-chat.lines | chat.commissions | chat.events | chat.daily | chat.exp | chat.pets | chat.chests | chat.sacks | chat.sales | chat.stash | chat.npc | chat.lobby + chat.ads | chat.warnings | chat.errors | chat.claims | chat.combo | chat.compactor | chat.deaths | chat.phone | chat.profile | chat.travel
-## Links and pictures
-links | links.pictures | links.hosts
+chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
+## Compact chat
+chat.stack=Stack repeated messages | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
+## Message filters
+chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages | chat.lobby=Lobby join messages + chat.ads=Ads | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
+## Links and image previews
+links | links.pictures=Image preview | links.hosts=Allowed image hosts
 ## Party and co-op
-party.buttons=!warp and !inv as buttons | protect.coop=Ask before /coopadd
-> Places from your party
-## Your own rules
+party.buttons=Clickable !warp and !inv | protect.coop=Confirm /coopadd
+> Party waypoints
+## Custom chat rules
 rules
-# World and camera | spyglass | Light, view, players, marks
+# World and camera | spyglass | Brightness, zoom, highlights
 ## Brightness and time of day
-light | dim | light.light=Brightness | dim.world=Darken the world | light.time
+light | dim | light.light=Brightness | dim.world=World darkness | light.time=Time of day
 ## Water, lava and fire
-light.clear | light.fire
+light.clear=Clear water and lava | light.fire=Fire overlay
 ## Camera and zoom
-zoom | zoom.key | zoom.start=Zoom strength | light.front=F5 also shows the front view | light.teleport
-## Item in your hand
-hand | hand.pace | hand.still | hand.size | hand.x | hand.y | hand.z | hand.swing
-## Outline of the block you look at
-outline | outline.color | outline.width | outline.fill | outline.tools=All blocks a tool takes | outline.toolColor | outline.etherwarp
+zoom | zoom.key=Zoom key | zoom.start=Zoom level | light.front=Front view with F5 | light.teleport=Smooth teleports
+## Held item
+hand | hand.pace=Swing at mining speed | hand.still=Hide item update animation | hand.size=Item size | hand.x=Item position X | hand.y=Item position Y | hand.z=Item position Z | hand.swing=Swing duration
+## Block outline
+outline | outline.color=Outline color | outline.width=Line width | outline.fill=Fill opacity | outline.tools=Highlight blocks a tool breaks | outline.toolColor=Correct tool color | outline.etherwarp=Etherwarp preview
 ## Hide players and mobs
-mobs | mobs.keeps | mobs.near=Players closer than | mobs.nearNpcs=Players at NPCs
-> Bites and creatures
+mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs
+> Bites and sea creatures
 ## Name tags and player size
-names | names.size | names.own | names.self
+names | names.size=Name tag size | names.own=Own name tag | names.self=Own player size
 ## Particles, lightning and orbs
-particles | particles.explosions | particles.spells | mobs.lightning=Lightning | mobs.orbs=Experience orbs | mobs.blocks=Falling blocks | particles.others=Hide more
+particles | particles.explosions=Hide explosion particles | particles.spells=Hide potion and spell particles | mobs.lightning=Hide lightning | mobs.orbs=Hide experience orbs | mobs.blocks=Hide falling blocks | particles.others=Hide other particles
 > Hits and damage
-## Beams of light
-beams | beams.least | beams.height | beams.tickets
-## Glow on mobs
-highlights | highlights.line=Outline | highlights.body | highlights.names=Your own mobs
-## Sounds of the game
-sounds | sounds.muted=Mute or make quieter
-# Mining | pick | Commissions, powder, drill
+## Item beams
+beams | beams.least=Minimum item rarity | beams.height=Beam height | beams.tickets=Raffle ticket beams
+## Mob highlights
+highlights | highlights.line=Mob outline | highlights.body=Mob fill | highlights.names=Highlight mobs by name
+## Game sounds
+sounds | sounds.muted=Muted and quieter sounds
+# Mining | pick | Commissions, powder, drills
 ## Commissions
-scoreboard.commissions=On the scoreboard | scoreboard.done=Finished ones on the scoreboard | scoreboard.bars=Progress bars | paths.signs=Signs where they are done | highlights.tasks=Light up their mobs | paths.emissary=Emissaries when one is done | menu.claimKeys=Keys 1 to 4 claim | alerts.commission=Tell me when one is done + chat.claim | menu.tips | paths.goesOn=Path to the next one | paths.next=Key: next commission | paths.leads
+scoreboard.commissions=Commissions on scoreboard | scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission progress bars | paths.signs=Commission waypoints | highlights.tasks=Highlight commission mobs | paths.emissary=Emissary markers | menu.claimKeys=Claim with keys 1 to 4 | alerts.commission=Finished commission alert + chat.claim=Click to claim commissions | menu.tips=Commission tips | paths.goesOn=Path to next commission | paths.next=Next commission key | paths.leads=Path to nearest emissary
 ## Drill and pickaxe
-grid.fuel=Fuel bar on the drill | alerts.fuel | alerts.ability | outline.precision
-> Outline of the block you look at
+grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pickaxe ability alert | outline.precision=Precision Mining helper
+> Block outline
 ## Powder
-chests | scoreboard.powder=On the scoreboard | chests.time | chests.lead
-## Ores and finds
-highlights.titanium | highlights.carpets | highlights.treasures | highlights.corpses
+chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn timer | chests.lead=Path to next expiring chest
+## Ores and treasure
+highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in mithril | highlights.treasures=Highlight Frozen Treasure | highlights.corpses=Highlight Mineshaft corpses
 ## Crystal Hollows
-nucleus | nucleus.detector | nucleus.compass | highlights.automatons | alerts.worm | alerts.wormAgain
-## Dwarven Mines and events
-alerts.event=Mining event starts | timers.mining | timers.seconds=Warn before it ends | alerts.raffle | alerts.goblin | alerts.mineshaft
+nucleus | nucleus.detector=Metal Detector solver | nucleus.compass=Wishing Compass solver | highlights.automatons=Highlight Automatons | alerts.worm=Worm and Scatha alert | alerts.wormAgain=Worm cooldown alert
+## Dwarven Mines and mining events
+alerts.event=Mining event start alert | timers.mining=Mining event end alert | timers.seconds=Warn before event ends | alerts.raffle=Raffle closing alert | alerts.goblin=Golden Goblin alert | alerts.mineshaft=Glacite Mineshaft alert
 ## Forge
-timers.forge
+timers.forge=Forge ready alert
 ## Fetchur and Puzzler
-puzzles | puzzles.fetchur | puzzles.puzzler
+puzzles | puzzles.fetchur=Fetchur solver | puzzles.puzzler=Puzzler solver
 # Fishing | rod | Bites, hotspots, sea creatures
-## Bites and creatures
-alerts.bite=Sound when a fish bites | alerts.legendaryCreature | mobs.rods=Hide bobbers of others
+## Bites and sea creatures
+alerts.bite=Fish bite sound | alerts.legendaryCreature=Rare sea creature alert | mobs.rods=Hide other players' bobbers
 ## Hotspots
-hotspots | hotspots.ring=Ring colour | hotspots.width=Ring width | hotspots.radar | hotspots.share
-# Foraging | axe | Trees, traps, forest souls
-## Blocks an axe takes
-> Outline of the block you look at
-## In the forest
-highlights.mushrooms | alerts.traps=Trap caught something | sounds.foraging
-# Combat | blade | Hits, slayer, dungeons, drops
+hotspots | hotspots.ring=Ring color | hotspots.width=Ring width | hotspots.radar=Hotspot Radar waypoint | hotspots.share=Share nearest hotspot key
+# Foraging | axe | Trees, traps and mushrooms
+## Axe block highlights
+> Block outline
+## Mushrooms, traps and sounds
+highlights.mushrooms=Highlight glowing mushrooms | alerts.traps=Trap catch alert | sounds.foraging=Mute phantoms and falling trees
+# Combat | blade | Damage, slayer, dungeons
 ## Hits and damage
-damage | damage.style | hand.hit | hand.hitStrength | particles.hits | mobs.dying=Hide dying mobs
+damage | damage.style=Damage number style | hand.hit=Mob hit tint | hand.hitStrength=Mob hit tint strength | particles.hits=Hide hit, crit and heart particles | mobs.dying=Hide dying mobs
 ## Slayer
-boss.slayer=Bar for your boss | scoreboard.slayer=On the scoreboard | highlights.boss=Mark your boss | highlights.mini=Mark minibosses | alerts.boss=Tell me when your boss comes | alerts.miniboss
+boss.slayer=Slayer boss bar | scoreboard.slayer=Slayer quest on scoreboard | highlights.boss=Highlight own slayer boss | highlights.mini=Highlight slayer minibosses | alerts.boss=Slayer boss alert | alerts.miniboss=Slayer miniboss alert
 ## Dungeons
-highlights.starred | highlights.keys | protect.dungeons=Drop key works in dungeons
+highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons
 ## Drops
-alerts.rareDrop | alerts.orb
-> Beams of light
-# Alerts and timers | bell | What tells you something
-## How alerts look and sound
-alerts | alerts.sound | alerts.seconds | alerts.titles=Titles of Hypixel | alerts.looks | alerts.notesLooks=Look: small notes + alerts.hidden | alerts.notesHidden=Islands that hide: small notes | alerts.notesLeast=Smallest size: small notes | alerts.notesColumn=Column: small notes
+alerts.rareDrop=Rare drop alert | alerts.orb=Power orb expiry alert
+> Item beams
+# Alerts and timers | bell | Events, reminders and timers
+## Alert style and sound
+alerts | alerts.sound=Alert sound | alerts.seconds=Alert duration | alerts.titles=Hypixel titles | alerts.looks=Appearance | alerts.notesLooks=Appearance: small notes + alerts.hidden=Hide on islands | alerts.notesHidden=Hide on islands: small notes | alerts.notesLeast=Minimum size: small notes | alerts.notesColumn=Screen side: small notes
 ## Minions
-timers.minions | timers.upgrade=A minion can be upgraded | timers.hours | timers.fill | timers.full
+timers.minions=Minion check alert | timers.upgrade=Minion upgrade alert | timers.hours=Minion check interval | timers.fill=Minion counts as full at | timers.full=Full minion alert
 ## Reminders
-timers | timers.cakes | timers.buffs | timers.daily | alerts.stash | alerts.expresso
+timers | timers.cakes=Century Cake alert | timers.buffs=God Potion and Booster Cookie alert | timers.daily=Daily quest alert | alerts.stash=Full inventory alert | alerts.expresso=Don Expresso alert
 > Arrows
-## Calendar
-events.season=Event of the calendar | events.soon=Events that start soon | timers.minutes=Warn before an event starts | alerts.firesale | timers.darkAuction | timers.jacob | timers.zoo | timers.cult | timers.spooky | timers.jerry + timers.workshop | timers.newYear
-> Dwarven Mines and events | Island events
-## Your own timers
-timers.own=Alert at the end
-## Alerts for mining, fishing and combat
-> Commissions | Drill and pickaxe | Powder | Crystal Hollows | Dwarven Mines and events | Forge | Bites and creatures | Slayer | Drops | In the forest
-# Goals and rates | clock | What you want and make
+## Calendar events
+events.season=Current calendar event | events.soon=Upcoming events | timers.minutes=Warn before event starts | alerts.firesale=Fire sale alert | timers.darkAuction=Dark Auction alert | timers.jacob=Jacob's Farming Contest alert | timers.zoo=Traveling Zoo alert | timers.cult=Cult of the Fallen Star alert | timers.spooky=Spooky Festival alert | timers.jerry=Season of Jerry alert + timers.workshop=Jerry's Workshop alert | timers.newYear=New Year Celebration alert
+> Dwarven Mines and mining events | Island events
+## Custom timers
+timers.own=Custom timer alert
+## Mining, fishing and combat alerts
+> Commissions | Drill and pickaxe | Powder | Crystal Hollows | Dwarven Mines and mining events | Forge | Bites and sea creatures | Slayer | Drops | Mushrooms, traps and sounds
+# Goals and rates | clock | Goals and items per hour
 ## Goals
-goal | goal.time | goal.looks + goal.hidden | goal.least | goal.way
-## Per hour
-rates | rates.shown | rates.view | rates.items | rates.coins | rates.unit=Count in enchanted items | rates.looks + rates.kills | rates.levels | rates.next | rates.pause | rates.log=Keep a log file | rates.hidden | rates.least | rates.column | rates.way | rates.menus
+goal | goal.time=Time left | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
+## Items per hour
+rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances
 luck
-# Places and paths | compass | Waypoints and the way there
+# Waypoints and paths | compass | Waypoints, paths and souls
 ## Paths
-paths | paths.ahead | paths.width=Width of the line | paths.height=Height of the line | paths.moves=Moving light | paths.through=See through blocks
-## Your waypoints
-waypoints | waypoints.arrive | waypoints.through=See through blocks
-> Commissions | Places from your party
+paths | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
+## Custom waypoints
+waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls
+> Commissions | Party waypoints
 ## Fairy and Enigma Souls
-souls | souls.near | souls.leads
-## Places from your party
-party | party.from | party.time=Keep for | party.way=Path to them | party.key | party.ping | party.to
-# Keys and commands | keys | Every key on one keyboard
-## All keys
+souls | souls.near=Soul highlight range | souls.leads=Path to the next soul
+## Party waypoints
+party | party.from=Accept waypoints from | party.time=Waypoint duration | party.way=Path to party waypoints | party.key=Send coordinates key | party.ping=Ping block key | party.to=Send coordinates to
+# Keybinds and commands | keys | Keybinds, aliases, wheel
+## All keybinds
 @keys
 ## Command wheel
-wheel | wheel.key | wheel.entries | wheel.pointer | wheel.wait=Hold to open the next wheel | wheel.looks + wheel.radius | wheel.reach
-## Keys inside menus
-keys | keys.picks | keys.pages | keys.takeOff
-## Your own short commands
+wheel | wheel.key=Command wheel key | wheel.entries=Command wheel entries | wheel.pointer=Wheel pointer | wheel.wait=Submenu delay | wheel.looks=Appearance + wheel.radius=Wheel size | wheel.reach=Mouse distance to select
+## Menu keybinds
+keys | keys.picks=Pet, set and loadout keys | keys.pages=Page navigation keys | keys.takeOff=Unequip key
+## Command aliases
 > Wardrobe and loadouts
-# Geode itself | geode | Backup, streaming, versions
-## Turn all of Geode off
-off | off.key
-## Size of this window
-> Size of menus
+# Geode | geode | Backup, streamer mode, recorder
+## Turn off Geode
+off | off.key=Toggle Geode key
+## Settings window size
+> Menu size
 ## Backup and sharing
-backup | backup.keep
-## Streaming
-privacy | privacy.name=Show your name as | privacy.others=Hide other names | privacy.lobby=Hide the lobby number
+backup | backup.keep=Days to keep backups
+## Streamer mode
+privacy | privacy.name=Name shown instead of yours | privacy.others=Hide other player names | privacy.lobby=Hide lobby number
 ## Recorder
-recorder | recorder.pauseKey | recorder.packets
+recorder | recorder.pauseKey=Pause recording key | recorder.packets=Count and sample packets
 ## Copy game data
-clipboard | clipboard.key
+clipboard | clipboard.key=Copy item data key

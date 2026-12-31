@@ -17,6 +17,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.loader.HotReloader
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import dev.omega24.geode.ui.placedSize
@@ -250,6 +251,7 @@ class EditorTest : FabricClientGameTest {
         val feed = {
             fake.actionBar(FULL_BAR)
             context.on {
+                HotReloader.mixinCalls.spare().drawsRecordingSign(false, 2_282_000)
                 // Nothing that comes into the inventory counts while a screen is open.
                 InventoryChanges.changed.send(Gain("§fTest Stone", 1, Gain.ChangeSource.INVENTORY))
                 // Rates need some time before they say anything.

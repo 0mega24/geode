@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Message
@@ -41,7 +42,13 @@ class Main : Module() {
         val adding = switch("adds", "One line for rewards that come again", false)
         adding.beginWith(true)
         val adds by adding
-        val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
+        val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
+        val reader =
+            Compact({
+                adds
+            }, { Boards.place.island.takeIf { near } }) { topic ->
+                Show.entries.first { it.word == topics.getValue(topic).value }
+            }
         val repeats = Repeats()
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
@@ -72,6 +79,7 @@ class Main : Module() {
             }
         }
         Incoming.tick.listen { tellLate() }
+        Boards.placeChanged.listen { place -> reader.arrived(place.island).forEach { Chats.tell(it.component()) } }
         Incoming.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->

@@ -45,7 +45,12 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
  * other mods have too are from SkyHanni's ChatFilter (LGPL-2.1) and Skyblocker's chat filters (LGPL-3.0); the
  * rest is from recorded chat.
  */
-class Compact(private val adds: () -> Boolean = { false }, private val wanted: (Topic) -> Show = Topic::default) {
+class Compact(
+    private val adds: () -> Boolean = { false },
+    /** The island that you are on, for buffs that only count on some; null when you want to see them everywhere. */
+    private val island: () -> String? = { null },
+    private val wanted: (Topic) -> Show = Topic::default,
+) {
     sealed interface Result
 
     data object Hide : Result
@@ -70,8 +75,7 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
         val pattern = Regex(pattern)
     }
 
-    // "New day! Your Lottery buff changed!" comes first and the buff itself in the next message.
-    private var buff = "Buff"
+    private val buffs = Buffs()
     private val loot = Loot()
     private val ending = Ending()
 
@@ -84,14 +88,15 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
         }
         val plain = coded.replace(CODE, "").trim()
         commission(plain)?.let { return it }
+        if (BUFF_OFF in plain) return Hide
+        if (BUFF_CHANGED in plain || BUFF in plain) return buff(plain)
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
         for (rule in RULES) {
             val found = rule.pattern.find(plain) ?: continue
-            if (plain.startsWith("New day!")) buff = found.groupValues[1]
             return when (wanted(rule.topic)) {
                 Show.FULL -> null
                 Show.HIDDEN -> Hide
-                Show.SMALL -> single(coded) ?: small(rule, found, coded)
+                Show.SMALL -> single(coded) ?: rule.small(found, coded) ?: Hide
             }
         }
         return single(coded)
@@ -111,11 +116,23 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
 
     private fun single(coded: String) = if (adds()) loot.single(coded) else null
 
-    private fun small(rule: Rule, found: MatchResult, coded: String): Result {
-        val result = rule.small(found, coded) ?: return Hide
-        if (result is Own && result.line.about == About.TODAY) return Own(result.line.copy(head = buff))
-        return result
+    private fun buff(plain: String): Result? {
+        val show = wanted(Topic.DAILY)
+        BUFF_CHANGED.find(plain)?.let { buffs.changed(it.groupValues[1]) }
+        val buff = BUFF.find(plain)?.groupValues?.get(1)
+        if (island()?.let(buffs::counts) == false) {
+            if (buff != null && show != Show.HIDDEN) buffs.wait(buff)
+            return Hide
+        }
+        return when (show) {
+            Show.FULL -> null
+            Show.HIDDEN -> Hide
+            Show.SMALL -> if (buff == null) Hide else Own(buffs.line(buff))
+        }
     }
+
+    /** What you should know on the island that you came to. */
+    fun arrived(island: String) = buffs.arrived(island)
 
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
@@ -124,6 +141,9 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
 
     companion object {
         private val CODE = Regex("§.")
+        private val BUFF_CHANGED by Values.pattern("chat.buff_changed")
+        private val BUFF by Values.pattern("chat.buff")
+        private val BUFF_OFF by Values.pattern("chat.buff_off")
         private val DONE by Values.pattern("mining.commission_done")
         private val SALE_ITEM by Values.pattern("chat.fire_sale_item")
         private val SALE_TIME by Values.pattern("chat.fire_sale_time")
@@ -181,8 +201,6 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
                 same(Topic.COMPACTOR, """^COMPACT! """) +
                 same(Topic.COMBO, """^\+\d+ Kill Combo""", """^Your Kill Combo has expired!""") +
                 same(Topic.EXP, """^You earned [\d,]+ (?:Event EXP|GEXP)""") +
-                gone(Topic.DAILY, """^New day! Your (.+) (?:buff|perk) changed!$""") +
-                own(Topic.DAILY, """^New buff: (.+?)\.?$""") { ChatLine(About.TODAY, "", listOf(Thing(it))) } +
                 same(Topic.PETS, """^Autopet equipped your """) +
                 // Three messages with one more RING each; the same text makes them one line with a count.
                 listOf(Rule(Topic.PHONE, """^✆ RING""") { _, _ -> Short("§e✆ Ringing") }) +

@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.module.chat.Compact
 import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
@@ -473,7 +474,43 @@ class CompactTest {
         assertEquals(null, loot(lines = second.take(3)).late(isOver = true))
     }
 
+    private val mall = listOf(
+        "§bNew day! §eYour §2Sky Mall §ebuff changed!",
+        "§eNew buff§r: §fGain §6+100 Mining Speed§f.",
+        "§8You can disable this messaging by toggling Sky Mall in your /hotm!",
+    )
+    private val lottery =
+        listOf("§bNew day! §eYour §2Lottery §ebuff changed!", "§eNew buff§r: §fGain §6+50 Fig Fortune§f.")
+
+    /** You go from island to island; the buffs change on the first one. */
+    @TestFactory
+    fun `a buff of the day shows where it counts, and once`() = table(
+        Case("in the mines", listOf("Dwarven Mines", "Hub", "Crystal Hollows"), listOf(MALL)),
+        Case("in the woods", listOf("Moonglade Marsh", "Hub", "The Park"), listOf(LOTTERY)),
+        Case("on neither", listOf("Private Island", "Hub"), emptyList()),
+        Case("the mines later", listOf("Hub", "", "Crystal Hollows", "Hub", "Dwarven Mines"), listOf(MALL)),
+        Case("both later", listOf("Hub", "Torrhus Canyon", "Mineshaft"), listOf(LOTTERY, MALL)),
+        Case("before the island is known", listOf("", "Dwarven Mines"), listOf(MALL)),
+    ) { islands ->
+        var island = islands[0]
+        val reader = Compact(island = { island })
+        chat(reader, mall + lottery) + islands.drop(1).flatMap {
+            island = it
+            reader.arrived(it).map(ChatLine::text)
+        }
+    }
+
+    @TestFactory
+    fun `a buff of the day keeps your setting for it`() = table(
+        Case("everywhere", null to Show.SMALL, listOf(MALL, LOTTERY)),
+        Case("whole", "Dwarven Mines" to Show.FULL, mall.take(2)),
+        Case("whole everywhere", null to Show.FULL, mall.take(2) + lottery),
+        Case("never", "Dwarven Mines" to Show.HIDDEN, emptyList()),
+    ) { (island, show) -> chat(Compact(island = { island }) { show }, mall + lottery) }
+
     private companion object {
+        const val MALL = "§2Sky Mall§8: §fGain +100 Mining Speed"
+        const val LOTTERY = "§2Lottery§8: §fGain +50 Fig Fortune"
         const val HIDE = "hidden"
         const val AGAIN = "again: "
         const val AD = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"

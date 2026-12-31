@@ -32,6 +32,38 @@
       "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!"
     ]
   },
+  "buff_changed": {
+    "match": "^New day! Your (.+) (?:buff|perk) changed!$",
+    "yes": [
+      "New day! Your Sky Mall buff changed!",
+      "New day! Your Lottery buff changed!"
+    ]
+  },
+  "buff": {
+    "match": "^New buff: (.+?)\\.?$",
+    "yes": [
+      "New buff: Gain +15% more Powder while mining.",
+      "New buff: Gain 5x Titanium drops"
+    ]
+  },
+  "buff_off": {
+    "match": "^You can disable this messaging by toggling ",
+    "yes": [
+      "You can disable this messaging by toggling Sky Mall in your /hotm!"
+    ]
+  },
+  "mining_buff": {
+    "match": "^Sky Mall$",
+    "yes": [
+      "Sky Mall"
+    ]
+  },
+  "foraging_buff": {
+    "match": "^Lottery$",
+    "yes": [
+      "Lottery"
+    ]
+  },
   "ended": {
     "match": "^ {5,}(\\S.*) ENDED!$",
     "yes": [

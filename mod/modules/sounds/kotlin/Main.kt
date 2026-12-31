@@ -14,7 +14,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val foraging by switch("foraging", "Mute phantoms and falling trees", false)
-        var list = Loudness("")
+        var list: Loudness
         val text by setting(
             "muted",
             "Mute or quieter",

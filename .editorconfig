@@ -16,7 +16,11 @@ indent_size = 2
 ktlint_code_style = ktlint_official
 ktlint_standard_multiline-expression-wrapping = disabled
 ktlint_standard_function-signature = disabled
-ktlint_standard_class-signature = disabled
+ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = unset
 
 [Makefile]
 indent_style = tab
+
+# Open in the pull request of the settings screen; goes away with its merge.
+[mod/src/client/kotlin/dev/omega24/geode/ui/components/Drawing.kt]
+ktlint_standard_class-signature = disabled

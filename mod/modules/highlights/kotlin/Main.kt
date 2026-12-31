@@ -75,7 +75,7 @@ class Main : Module() {
                 for (pos in finds.seen.filterValues { it == what }.keys) cross(pos, color)
             }
         }
-        var own = emptyMap<String, Int>()
+        var own: Map<String, Int>
         val list by setting("names", "More mobs", "", MOBS) { own = read(it) }
         own = read(list)
         val lit = Int2IntOpenHashMap()

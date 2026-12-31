@@ -168,6 +168,7 @@ public final class LiveHooks {
     }
 
     /** The changed methods call this. An answer that does not fit would end the game. */
+    @SuppressWarnings("ModifyCollectionInEnhancedForLoop") // HOOKS is a CopyOnWriteArrayList.
     public static Object ask(int id, Object self, Object[] args) {
         for (InstalledHook installed : HOOKS) {
             if (installed.id != id) continue;

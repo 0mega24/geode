@@ -4,6 +4,8 @@ import static java.lang.constant.ConstantDescs.CD_Object;
 import static java.lang.constant.ConstantDescs.CD_int;
 import static java.lang.constant.ConstantDescs.CD_void;
 
+import com.sun.tools.attach.VirtualMachine;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +34,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Asks our code at the start of a method of the game, put there and taken away while it runs. Only
- * for building: it needs {@code -Dgeode.dev=true} and the agent jar in the Java arguments.
+ * for building: it needs {@code -Dgeode.dev=true}, {@code -Dgeode.agent=<jar>} and two arguments
+ * that let a game load an agent by itself; mod/build.gradle.kts has them.
  */
 public final class Weave {
     /**
@@ -59,25 +62,34 @@ public final class Weave {
     private static final List<Place> PLACES = new CopyOnWriteArrayList<>();
 
     private static final ClassDesc ME = ClassDesc.of(Weave.class.getName());
-    private static final Instrumentation TOOL = Boolean.getBoolean("geode.dev") ? tool() : null;
+    private static Instrumentation tool;
     private static int last;
     private static Throwable failed;
 
     private Weave() {}
 
+    /**
+     * The agent comes with the first hook, so a game without hooks runs as that of a player, and a
+     * jar that is not there does not stop the start.
+     */
     private static Instrumentation tool() {
+        String jar = System.getProperty("geode.agent");
+        if (tool != null || jar == null || !Boolean.getBoolean("geode.dev")) return tool;
         try {
+            var self = VirtualMachine.attach(String.valueOf(ProcessHandle.current().pid()));
+            self.loadAgent(jar);
+            self.detach();
             var agent = Class.forName("geodeagent.Agent", true, ClassLoader.getSystemClassLoader());
-            Instrumentation tool = (Instrumentation) agent.getField("tool").get(null);
+            tool = (Instrumentation) agent.getField("tool").get(null);
             tool.addTransformer(new Weaver(), true);
-            return tool;
-        } catch (ReflectiveOperationException e) {
-            return null;
+        } catch (Exception | LinkageError e) {
+            LOG.error("Geode engine: The agent did not load", e);
         }
+        return tool;
     }
 
     public static boolean isThere() {
-        return TOOL != null;
+        return tool() != null;
     }
 
     /**
@@ -86,7 +98,7 @@ public final class Weave {
      */
     public static Runnable hook(Class<?> owner, String method, String type, Hook hook) {
         String where = owner.getName() + "." + method + (type == null ? "" : type);
-        if (TOOL == null) {
+        if (tool() == null) {
             LOG.error("Geode engine: No hook at {}: this game runs without the agent", where);
             return () -> {};
         }
@@ -144,7 +156,7 @@ public final class Weave {
     private static boolean redo(Class<?> owner) {
         failed = null;
         try {
-            TOOL.retransformClasses(owner);
+            tool.retransformClasses(owner);
         } catch (Exception | LinkageError e) {
             failed = e;
         }

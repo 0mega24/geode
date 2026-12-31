@@ -44,7 +44,8 @@ loom {
             }
         }
         // Hooks that come while the game runs. Never in the pack of players.
-        vmArgs("-Dgeode.dev=true", "-javaagent:${layout.buildDirectory.file("kit/agent.jar").get().asFile}")
+        vmArgs("-Dgeode.dev=true", "-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
+        vmArgs("-Dgeode.agent=${layout.buildDirectory.file("kit/agent.jar").get().asFile}")
         vmArgs("-Dgeode.kit=${layout.buildDirectory.file("kit/kit.jar").get().asFile}")
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }
@@ -256,6 +257,6 @@ val agentJar by tasks.registering(Jar::class) {
     archiveFileName = "agent.jar"
     destinationDirectory = layout.buildDirectory.dir("kit")
     from(agent.output)
-    manifest.attributes("Premain-Class" to "geodeagent.Agent", "Can-Retransform-Classes" to true)
+    manifest.attributes("Agent-Class" to "geodeagent.Agent", "Can-Retransform-Classes" to true)
 }
 tasks.matching { it.name == "runClient" || it.name == "runClientGameTest" }.configureEach { dependsOn(agentJar) }

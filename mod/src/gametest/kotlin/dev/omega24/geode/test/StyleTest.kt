@@ -356,13 +356,24 @@ class StyleTest : FabricClientGameTest {
                     .containerMenu.carried.item
             } == Items.COMPASS,
         ) { "a click took ${carried()}" }
+        // The first button and the headline: the item stays on the mouse, and nothing is sent.
+        for (down in listOf(88.0, -88.0)) {
+            check(sentBy { click(9, 8.0, down) }.isEmpty()) {
+                "with an item it sent $sent"
+            }
+        }
         click(10)
         check(own(10) == Items.COMPASS) { "it was not put down but ${own(10)} is there" }
         pair()
-        for (look in listOf("strip off", "bagSide off", "inventory light", "craft on")) {
+
+        fun top() = context.on { field(it.gui.screen() as AbstractContainerScreen<*>, "topPos") }
+        val usual = top()
+        for (look in listOf("strip off", "bagSide off", "buttonNames on", "inventory light", "craft on")) {
             context.command("menu $look")
             inventory()
             Fits.screen(context, "inventory with $look")
+            context.takeScreenshot("inventory with $look")
+            if (look.endsWith("off")) check(top() == usual) { "$look moved the slots from $usual to ${top()}" }
             context.command("menu ${look.substringBefore(' ')} reset")
         }
         // In a fight there is nothing to click by mistake.

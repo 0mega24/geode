@@ -13,8 +13,8 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.bare
 import dev.omega24.geode.ui.components.line
-import dev.omega24.geode.ui.components.plate
 import net.minecraft.world.item.ItemStack
 
 /** Your stats as you saw them last, in the tab list of another island or in the menu of slot 9. */
@@ -67,7 +67,7 @@ class Vitals {
 
     fun StyledComponents.content(): Box {
         val command = if (isKnown) "/stats" else "/sbmenu"
-        val all = plate(rows(stats.map { row(it) }), press = Press(click = { Chats.send(command) }))
+        val all = bare(rows(stats.map { row(it) }), Press(click = { Chats.send(command) }))
         return groups(*(listOf(all) + listOfNotNull(pet())).toTypedArray())
     }
 

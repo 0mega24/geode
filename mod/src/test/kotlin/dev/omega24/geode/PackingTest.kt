@@ -127,6 +127,18 @@ class PackingTest {
         assertEquals((429 - packed.size.width) / 2, packed.places[0].first)
     }
 
+    /** Only where that would make the pages smaller, they stand where the button would be. */
+    @Test
+    fun `there is room for the button before the first page`() {
+        val tight = cases.filter { (screen, rows) ->
+            val packed = assertNotNull(Packing.largest(rows, screen.gui downTo 1, screen.gui, screen.room))
+            packed.places.minOf { it.first } < Packing.LEFT
+        }
+        assertEquals(emptyList(), tight.map { (screen, rows) -> screen.name(rows) })
+        val long = Packing.endless(List(27) { 5 }, Size(2, 6), screens[0].room)
+        assertTrue(long.places.minOf { it.first } >= Packing.LEFT, "to scroll")
+    }
+
     @Test
     fun `pages that all fit in one row stay in their order`() {
         val packed = assertNotNull(Packing.largest(listOf(5, 1, 3), 4 downTo 1, 4, screens[1].room))

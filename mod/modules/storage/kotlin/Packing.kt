@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.ui.OriginalButton
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -56,31 +58,41 @@ object Packing {
     const val MARGIN = 2
     const val BETWEEN = 3
 
+    /** Where the first page starts when the button to the menu of Hypixel stands before it. */
+    const val LEFT = MARGIN + OriginalButton.SIDE + Space.APART
+
     private class Column(val x: Int, val start: Int, val limit: Int) {
         val pages = mutableListOf<Int>()
         var next = start
     }
 
-    /** The first of [sizes] that has them all in sight; null when none has. [rows] has the rows of each page. */
+    /**
+     * The first of [sizes] that has them all in sight; null when none has. [rows] has the rows of each page. The room
+     * for the button costs no size.
+     */
     fun largest(rows: List<Int>, sizes: IntProgression, gui: Int, room: Room) =
-        sizes.firstNotNullOfOrNull { fit(rows, Size(it, gui), room) }
+        sizes.firstNotNullOfOrNull { dots ->
+            val size = Size(dots, gui)
+            fit(rows, size, room, LEFT) ?: fit(rows, size, room, MARGIN)
+        }
 
     /** All above your inventory and as long as it takes, to scroll. */
     fun endless(rows: List<Int>, size: Size, room: Room): Packed {
-        val count = most(size, room).coerceIn(1, max(1, rows.size))
-        val columns = line(count, size, room).map { Column(it, room.start, Int.MAX_VALUE) }
+        val count = most(size, room, LEFT).coerceIn(1, max(1, rows.size))
+        val columns = line(count, size, room, LEFT).map { Column(it, room.start, Int.MAX_VALUE) }
         val heights = rows.map(size::height)
         inRows(heights, columns)
         return packed(size, heights, columns)
     }
 
     // shortcut: tries a few ways and not all, so a very tight case may get the next smaller size.
-    private fun fit(rows: List<Int>, size: Size, room: Room): Packed? {
+    private fun fit(rows: List<Int>, size: Size, room: Room, left: Int): Packed? {
         if (rows.isEmpty()) return Packed(size, emptyList(), room.start)
         val heights = rows.map(size::height)
-        val most = most(size, room)
+        val most = most(size, room, left)
         val counts = min(most, rows.size)..most
-        val lines = (counts.map { line(it, size, room) } + counts.map { aside(line(it, size, room), size, room) })
+        val middle = counts.map { line(it, size, room, left) }
+        val lines = (middle + middle.map { aside(it, size, room, left) })
             .map { line -> line.map { Column(it, room.start, limit(it, size, room)) } }
         val falling = rows.indices.sortedByDescending { heights[it] }
         // The order wins over how the columns stand, and only the size wins over the order.
@@ -92,25 +104,27 @@ object Packing {
         return done?.let { packed(size, heights, it) }
     }
 
-    private fun most(size: Size, room: Room) = (room.width - 2 * MARGIN + BETWEEN) / (size.width + BETWEEN)
+    private fun most(size: Size, room: Room, left: Int) =
+        (room.width - left - MARGIN + BETWEEN) / (size.width + BETWEEN)
 
     private fun limit(x: Int, size: Size, room: Room) =
         if (x < room.until + BETWEEN && x + size.width + BETWEEN > room.from) room.top - BETWEEN else room.bottom
 
-    /** So many columns in the middle. */
-    private fun line(count: Int, size: Size, room: Room): List<Int> {
+    /** So many columns in the middle, or as near to it as [left] lets them. */
+    private fun line(count: Int, size: Size, room: Room, left: Int): List<Int> {
         val step = size.width + BETWEEN
-        val first = (room.width - count * step + BETWEEN) / 2
+        val first = max(left, (room.width - count * step + BETWEEN) / 2)
         return List(count) { first + it * step }
     }
 
     /** The outer ones move out as far as it takes to stand beside your inventory; there they can be longer. */
-    private fun aside(line: List<Int>, size: Size, room: Room): List<Int> {
+    private fun aside(line: List<Int>, size: Size, room: Room, start: Int): List<Int> {
         if (line.isEmpty()) return line
-        val spare = line.first() - MARGIN
+        val before = line.first() - start
+        val after = room.width - MARGIN - line.last() - size.width
         val half = line.size / 2
-        val left = (1..half).lastOrNull { line[it - 1] + size.width + BETWEEN - room.from <= spare } ?: 0
-        val right = (1..half).lastOrNull { room.until + BETWEEN - line[line.size - it] <= spare } ?: 0
+        val left = (1..half).lastOrNull { line[it - 1] + size.width + BETWEEN - room.from <= before } ?: 0
+        val right = (1..half).lastOrNull { room.until + BETWEEN - line[line.size - it] <= after } ?: 0
         return line.mapIndexed { i, x ->
             when {
                 i < left -> x - max(0, line[left - 1] + size.width + BETWEEN - room.from)

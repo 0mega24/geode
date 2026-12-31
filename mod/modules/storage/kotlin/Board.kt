@@ -28,6 +28,7 @@ import dev.omega24.geode.module.storage.Size.Companion.PAD
 import dev.omega24.geode.module.storage.Size.Companion.SLOT
 import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
+import dev.omega24.geode.ui.OriginalButton
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -164,6 +165,10 @@ class Board(
     }
 
     private var panels = emptyList<Panel>()
+
+    /** The button to the menu of Hypixel: at the left of the first page, or before the tabs where that has no room. */
+    var spare = CORNER
+        private set
 
     private var tab = Tab()
 
@@ -378,6 +383,9 @@ class Board(
         val order = if (all != null || finder.isEmpty) shown else shown.sortedByDescending { it.matches > 0 }
         val packed = all ?: Packing.endless(order.map { rows(it.shelf) }, Size(sizes.last, gui), room)
         size = packed.size
+        val left = packed.places.minOfOrNull { it.first } ?: room.from
+        val top = packed.places.minOfOrNull { it.second } ?: room.top
+        spare = if (left < Packing.LEFT) CORNER else OriginalButton.beside(left, top)
         view.scroll = view.scroll.coerceIn(0, max(0, packed.end - clip))
         for ((panel, at) in order.zip(packed.places)) {
             panel.x = at.first
@@ -550,7 +558,8 @@ class Board(
         val all = allTabs()
         // Three digits, so the tabs do not move with each letter that you type.
         val count = if (isLooking) font.width(" 000") else 0
-        val space = screen.width - MARGIN - TABS - TAB - if (isOnTop) buttonsWidth() else 0
+        val start = if (spare == CORNER) MARGIN + TAB + BETWEEN else MARGIN
+        val space = screen.width - MARGIN - start - TAB - if (isOnTop) buttonsWidth() else 0
 
         fun title(tab: Tab, titles: Map<Shelf.StorageKind, String>) =
             tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
@@ -561,7 +570,7 @@ class Board(
         // Only names of your own are cut, each to the same share of what is left.
         val (own, fixed) = all.partition { it.layout != null }
         val share = if (length(titles) <= space) Int.MAX_VALUE else (space - length(titles, fixed)) / own.size - BETWEEN
-        var x = TABS
+        var x = start
         tabs = all.map { one ->
             val width = wide(title(one, titles)) + count
             val place = TabPlace(one, x, if (one.layout == null) width else minOf(width, share))
@@ -875,9 +884,7 @@ class Board(
         private const val UNKNOWN = "not opened"
         private const val TAB = 14
 
-        /** Before the tabs is the button to the menu of Hypixel. */
-        private const val TABS = MARGIN + TAB + BETWEEN
-        val SPARE = ScreenRectangle(MARGIN, MARGIN, TAB, TAB)
+        private val CORNER = ScreenRectangle(MARGIN, MARGIN, TAB, TAB)
         private const val MORE = 24
         private const val LONGEST = 16
         private const val OWN_SLOTS = 36

@@ -6,6 +6,7 @@
   "description": "A mod for Hypixel SkyBlock.",
   "authors": ["Sean Lidy (0mega24)"],
   "contact": { "sources": "https://github.com/0mega24/geode" },
+  "icon": "assets/geode/icon.png",
   "license": "GPL-3.0-or-later",
   "environment": "client",
   "entrypoints": {

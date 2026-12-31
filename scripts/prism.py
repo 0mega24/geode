@@ -6,6 +6,10 @@ usage: prism.py parts PACK_TOML | prism.py settings PRE_LAUNCH_COMMAND
 import json
 import sys
 import tomllib
+from pathlib import Path
+
+# Prism finds it by the name behind iconKey: beside instance.cfg in a zip, or in its own folder of icons.
+ICON = Path(__file__).resolve().parent.parent / "branding/logo/icon-512.png"
 
 
 def parts(pack):
@@ -27,7 +31,7 @@ def settings(command):
 ConfigVersion=1.3
 InstanceType=OneSix
 name=Geode
-iconKey=default
+iconKey=geode
 OverrideCommands=true
 PreLaunchCommand="{command}"
 OverrideMemory=true

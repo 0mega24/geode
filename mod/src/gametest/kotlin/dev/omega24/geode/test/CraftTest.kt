@@ -50,6 +50,9 @@ class CraftTest : FabricClientGameTest {
             sent.clear()
             click("40 in sacks")
             check(sent == listOf("gfs $EYE 40")) { "a click on the first item sent $sent" }
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+            check(sent.size == 1) { "a second click right after it sent $sent" }
             fake.chat("§aMoved §r§e24 Enchanted Eye of Ender§r§a from your Sacks to your inventory.")
             waitFor(context, { "${Sacks.count(EYE)} are left in the sack" }) { Sacks.count(EYE) == 16L }
 
@@ -67,6 +70,8 @@ class CraftTest : FabricClientGameTest {
             fake.closeMenu()
             open("pull")
             sent.clear()
+            waitFor(context, { "the sacks stay grey" }) { Sacks.isReady }
+            context.settle()
             click("100 in sacks")
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             context.command("goals remove Aspect of the End")

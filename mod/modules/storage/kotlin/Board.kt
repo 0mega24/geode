@@ -170,6 +170,8 @@ class Board(
     var spare = CORNER
         private set
 
+    private val tabsAt get() = if (spare == CORNER) MARGIN + TAB + BETWEEN else MARGIN
+
     private var tab = Tab()
 
     /** The pages of the tab. While you arrange, those that you can add come after them. */
@@ -558,8 +560,7 @@ class Board(
         val all = allTabs()
         // Three digits, so the tabs do not move with each letter that you type.
         val count = if (isLooking) font.width(" 000") else 0
-        val start = if (spare == CORNER) MARGIN + TAB + BETWEEN else MARGIN
-        val space = screen.width - MARGIN - start - TAB - if (isOnTop) buttonsWidth() else 0
+        val space = screen.width - MARGIN - tabsAt - TAB - if (isOnTop) buttonsWidth() else 0
 
         fun title(tab: Tab, titles: Map<Shelf.StorageKind, String>) =
             tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
@@ -570,7 +571,7 @@ class Board(
         // Only names of your own are cut, each to the same share of what is left.
         val (own, fixed) = all.partition { it.layout != null }
         val share = if (length(titles) <= space) Int.MAX_VALUE else (space - length(titles, fixed)) / own.size - BETWEEN
-        var x = start
+        var x = tabsAt
         tabs = all.map { one ->
             val width = wide(title(one, titles)) + count
             val place = TabPlace(one, x, if (one.layout == null) width else minOf(width, share))

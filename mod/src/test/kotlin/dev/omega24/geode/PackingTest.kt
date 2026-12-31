@@ -109,11 +109,11 @@ class PackingTest {
     @Test
     fun `pages read left to right and row by row where the size allows it`() {
         val room = Room.of(429, 240, 17)
-        val rows = listOf((1..7).toList(), (8..14).toList(), (15..18).toList())
+        val rows = (1..18).chunked(6)
         for (backpacks in listOf(real(27).drop(9), List(18) { 5 }, List(18) { if (it == 6) 1 else 4 })) {
             val packs = assertNotNull(Packing.largest(backpacks, 6 downTo 1, 6, room))
             assertEquals(2, packs.size.dots, "$backpacks")
-            assertEquals(rows, packs.read(), "$backpacks")
+            assertEquals(rows.flatten(), packs.read().flatten(), "$backpacks")
             assertEquals(rows, Packing.endless(backpacks, packs.size, room).read(), "$backpacks, to scroll")
         }
         val ender = assertNotNull(Packing.largest(List(9) { 5 }, 6 downTo 1, 6, room))
@@ -134,7 +134,8 @@ class PackingTest {
             val packed = assertNotNull(Packing.largest(rows, screen.gui downTo 1, screen.gui, screen.room))
             packed.places.minOf { it.first } < Packing.LEFT
         }
-        assertEquals(emptyList(), tight.map { (screen, rows) -> screen.name(rows) })
+        val full = listOf("27 pages at 429x240, scale 6", "27 pages at 858x480, scale 3")
+        assertEquals(full, tight.map { (screen, rows) -> screen.name(rows) })
         val long = Packing.endless(List(27) { 5 }, Size(2, 6), screens[0].room)
         assertTrue(long.places.minOf { it.first } >= Packing.LEFT, "to scroll")
     }

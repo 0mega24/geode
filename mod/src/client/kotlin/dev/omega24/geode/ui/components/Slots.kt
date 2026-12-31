@@ -41,6 +41,17 @@ fun StyledComponents.slot(
     return Box(side) { FinishedLayout(listOf(mark), side, side) }
 }
 
+/** The [slot] with [words] in its corner, inside of its frame. */
+fun StyledComponents.counted(slot: Box, words: String): Box {
+    val side = Picture.SIDE * unit
+    val art = Drawing { canvas ->
+        canvas.at(0f, 0f, unit.toFloat()) {
+            canvas.textRight(Theme.paint(words), Picture.SIDE, Picture.SIDE - LayoutBuilder.LOW - 1)
+        }
+    }
+    return Box(side) { FinishedLayout(slot.lay(side).marks + Mark(art, 0, 0, side, side), side, side) }
+}
+
 /** A [slot] of the open menu, in which the game [draws] what is in it now. */
 fun StyledComponents.slot(slot: Int, draws: Drawing): Box {
     val side = Picture.SIDE * unit

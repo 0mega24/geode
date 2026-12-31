@@ -22,7 +22,6 @@
     <ID>CognitiveComplexMethod:Raw.kt$RawServer$private fun play()</ID>
     <ID>CognitiveComplexMethod:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>
     <ID>CognitiveComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
-    <ID>CognitiveComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
     <ID>CognitiveComplexMethod:Wheel.kt$Wheel$override fun Canvas.draw()</ID>
     <ID>CognitiveComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
     <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
@@ -64,7 +63,6 @@
     <ID>CyclomaticComplexMethod:TabList.kt$TabList.Companion$fun read(tab: List&lt;String&gt;): TabList</ID>
     <ID>CyclomaticComplexMethod:Told.kt$Told$fun mark(coded: String): String</ID>
     <ID>CyclomaticComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
-    <ID>CyclomaticComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$fun read(title: String, html: String): WikiPage</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>

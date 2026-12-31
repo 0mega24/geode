@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Commissions
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
@@ -150,7 +151,7 @@ class Main : Module() {
         val level = Minecraft.getInstance().level ?: return emptyList()
         val argb = color(color)?.takeIf { it != RAINBOW } ?: Theme.aqua
         val all =
-            level.entitiesForRendering().filterIsInstance<ArmorStand>().filter { Corpses.kind(helmet(it)) != null }
+            level.entitiesForRendering().filterIsInstance<ArmorStand>().filter { Corpse.wearing(helmet(it)) != null }
         for (stand in all) seen.look(stand.blockPosition(), helmet(stand), Mobs.canSee(stand), argb)
         return all.filterNot { seen.isOpened(it.blockPosition()) }
     }

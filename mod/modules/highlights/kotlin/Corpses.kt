@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.highlights
 
-import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.Waypoint
 import net.minecraft.core.BlockPos
 
@@ -9,9 +9,9 @@ import net.minecraft.core.BlockPos
  * that you know, not a view through walls. After CorpseFinder of Skyblocker (LGPL-3.0).
  */
 class Corpses {
-    private class Corpse(val kind: String, val mark: Waypoint)
+    private class Find(val corpse: Corpse, val mark: Waypoint)
 
-    private val seen = HashMap<BlockPos, Corpse>()
+    private val seen = HashMap<BlockPos, Find>()
     private val opened = HashSet<BlockPos>()
 
     var marks = emptyList<Waypoint>()
@@ -27,13 +27,9 @@ class Corpses {
 
     /** [helmet] is what it wears. While you see it ([isInSight]), its light is enough. */
     fun look(at: BlockPos, helmet: String, isInSight: Boolean, color: Int) {
-        val kind = kind(helmet) ?: return
+        val corpse = Corpse.wearing(helmet) ?: return
         if (isInSight && at !in opened && at !in seen) {
-            seen[at] =
-                Corpse(
-                    kind,
-                    Waypoint("${kind.lowercase().replaceFirstChar(Char::uppercase)} corpse", at.above(), color),
-                )
+            seen[at] = Find(corpse, Waypoint("${corpse.title} corpse", at.above(), color))
             marks = seen.values.map { it.mark }
         }
         seen[at]?.mark?.isSilent = isInSight
@@ -41,23 +37,10 @@ class Corpses {
 
     /** `LAPIS CORPSE LOOT!` is about the nearest one of its kind. */
     fun hear(line: String, me: BlockPos) {
-        val kind = OPENED.find(line)?.groupValues?.get(1) ?: return
-        val at = seen.filterValues { it.kind == kind }.keys.minByOrNull(me::distSqr) ?: return
+        val corpse = Corpse.opened(line) ?: return
+        val at = seen.filterValues { it.corpse == corpse }.keys.minByOrNull(me::distSqr) ?: return
         seen -= at
         opened += at
         marks = seen.values.map { it.mark }
-    }
-
-    companion object {
-        private val OPENED by HypixelValues.pattern("mining.corpse_opened")
-
-        /** One for each of [KINDS]: what it wears on the head. */
-        private val HELMETS by HypixelValues.patterns("mining.corpse_helmets")
-
-        /** From CorpseType of Skyblocker (LGPL-3.0). */
-        private val KINDS = listOf("LAPIS", "UMBER", "TUNGSTEN", "VANGUARD")
-
-        /** Null for a stand that is no corpse. */
-        fun kind(helmet: String) = KINDS.getOrNull(HELMETS.indexOfFirst { it.matches(helmet) })
     }
 }

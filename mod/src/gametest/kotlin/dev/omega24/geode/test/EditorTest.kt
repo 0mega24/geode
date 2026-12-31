@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -64,7 +65,7 @@ class EditorTest : FabricClientGameTest {
                     "§aRogue Sword",
                     "§6Ability: Speed Boost §e§lRIGHT CLICK",
                     "§8Cooldown: §a5s",
-                ),
+                ) { put("enchantments", CompoundTag().apply { putInt("ultimate_flowstate", 3) }) },
             )
             fake.select(1)
             fake.actionBar(ACTION_BAR)
@@ -219,6 +220,8 @@ class EditorTest : FabricClientGameTest {
 
         val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
         setup.forEach(context::command)
+        listOf("flowstate on", "flowstate idle on", "powder on", "powder keeps on").forEach(context::command)
+        listOf("  §6§lCHEST LOCKPICKED ", "    §dGemstone Powder §8x1,056", "§e§l" + "▬".repeat(64)).forEach(fake::chat)
         val equipment = listOf(Items.GOLD_NUGGET, Items.LEATHER, Items.STRING, Items.FEATHER)
         fake.menu("(1/3) Loadouts", listOf(10, 19, 28, 37).zip(equipment.map(::ItemStack)).toMap())
         context.settle()
@@ -250,7 +253,7 @@ class EditorTest : FabricClientGameTest {
                     Session.changed.send(Unit)
                 }
                 // As many as it ever shows: with one more each time its height would hang on the speed of the PC.
-                repeat(6) { Alerts.raise("§eA big one", Weight.BIG) }
+                repeat(6) { Alerts.raise("§eA big one, $it", Weight.BIG) }
                 Alerts.raise("§eA small one", Weight.SMALL)
             }
             context.settle()

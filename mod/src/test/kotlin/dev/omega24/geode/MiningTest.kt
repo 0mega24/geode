@@ -1,10 +1,13 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.data.NamedSpot
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.module.flowstate.Streak
 import dev.omega24.geode.module.glacite.Cold
+import dev.omega24.geode.module.glacite.Shaft
+import dev.omega24.geode.module.glacite.Stay
 import dev.omega24.geode.module.luck.Chance
 import dev.omega24.geode.module.outline.Precise
 import dev.omega24.geode.module.paths.Claims
@@ -62,6 +65,37 @@ class MiningTest {
         now += 1000
         assertEquals(false to 1, read("Cold: -1❄"))
         assertEquals(true to 60, read("Cold: -60❄"))
+    }
+
+    /** The codes are those of MineshaftDetection of SkyHanni. */
+    @TestFactory
+    fun `which mineshaft it is`() = table(
+        "12/31/26 m12AB TOPA_2" gives "§eTopaz 2",
+        "12/31/26 m12AB RUBY_C" gives "§cRuby Crystal",
+        "12/31/26 m12AB JASP_1" gives "§dJasper",
+        "12/31/26 m12AB LITT_L" gives "§bLittlefoot's Den",
+        "12/31/26 m12AB" gives null,
+        "12/31/26 m12AB ABCD_1" gives null,
+        rule = { Shaft.read(listOf("SKYBLOCK", it)) },
+    )
+
+    @Test
+    fun `corpses that are open, of each kind`() = assertEquals(
+        mapOf(Corpse.LAPIS to (1 to 2), Corpse.VANGUARD to (0 to 1)),
+        Corpse.read(listOf("Frozen Corpses:", " Lapis: NOT LOOTED", " Lapis: LOOTED", " Vanguard: NOT LOOTED")),
+    )
+
+    @Test
+    fun `how long you can stay in a mineshaft`() {
+        val stay = Stay(1000)
+        stay.cold(0, 1000)
+        assertEquals(59_000L to null, stay.entrance(2000) to stay.freezes(2000), "nobody knows your cold yet")
+        stay.cold(30, 2000)
+        stay.cold(40, 12_000)
+        assertEquals(60_000L, stay.freezes(12_000), "10 in 10 seconds, and 60 are left")
+        stay.cold(40, 20_000)
+        assertEquals(0L to 40_000L, stay.entrance(61_000) to stay.freezes(32_000))
+        assertEquals(listOf(false, true, false), listOf(45_999L, 46_000L, 47_000L).map(stay::isClosing))
     }
 
     @Test

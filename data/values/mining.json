@@ -1,4 +1,16 @@
 {
+  "spent_powder": {
+    "match": "^\\s*- ([\\d,]+) (Mithril|Gemstone|Glacite) Powder$",
+    "yes": [
+      "  - 1,000,000 Mithril Powder"
+    ]
+  },
+  "tree_reset": {
+    "match": "^Reset your Heart of the Mountain! Your Perks and Abilities have been reset\\.$",
+    "yes": [
+      "Reset your Heart of the Mountain! Your Perks and Abilities have been reset."
+    ]
+  },
   "commission_done": {
     "match": "^(.+) Commission Complete!",
     "yes": [

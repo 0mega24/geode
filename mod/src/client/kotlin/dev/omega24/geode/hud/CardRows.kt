@@ -156,23 +156,30 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
 
     private val end = width - if (rows.any { it.mark != null }) ICON else 0
 
-    private val lines =
-        rows.map { row ->
-            val left = Theme.paint(row.left)
-            val room = end - icon(row)
-            // The value matters most, but a name keeps at least its half. Only a number is never cut.
-            val values = briefer(look?.numbers(row.right) ?: row.right)
-            val value = values.firstOrNull { font.width(left) + APART + font.width(Theme.paint(it)) <= room }
-            val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
-            val right = font.short(Theme.paint(value ?: values.last()), room - least)
-            val rightWidth = font.width(right)
-            MeasuredLine(
-                row,
-                font.short(left, if (rightWidth == 0) room else room - rightWidth - APART),
-                right,
-                end - rightWidth,
-            )
-        }
+    private val lines = alike(rows.map(::step), rows).zip(rows) { step, row ->
+        val left = Theme.paint(row.left)
+        val room = end - icon(row)
+        // The value matters most, but a name keeps at least its half. Only a number is never cut.
+        val values = values(row)
+        val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
+        val right = font.short(Theme.paint(values.getOrElse(step) { values.last() }), room - least)
+        val rightWidth = font.width(right)
+        MeasuredLine(
+            row,
+            font.short(left, if (rightWidth == 0) room else room - rightWidth - APART),
+            right,
+            end - rightWidth,
+        )
+    }
+
+    private fun values(row: CardRow) = briefer(look?.numbers(row.right) ?: row.right)
+
+    /** Which of the [values] is the first with room behind the name. */
+    private fun step(row: CardRow): Int {
+        val room = end - icon(row) - font.width(Theme.paint(row.left)) - APART
+        val values = values(row)
+        return values.indexOfFirst { font.width(Theme.paint(it)) <= room }.takeIf { it >= 0 } ?: values.lastIndex
+    }
 
     private var short: Pair<Int, CardRows>? = null
 
@@ -222,9 +229,29 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
             return listOf(value, brief, value.replace(WORDS, ""), brief.replace(WORDS, ""))
         }
 
+        /**
+         * Rows of one block write their numbers the same way: when one of [steps] has it short, all have. Every second
+         * step of [briefer] is short.
+         */
+        fun alike(steps: List<Int>, rows: List<CardRow>): List<Int> {
+            val new = steps.toMutableList()
+            var from = 0
+            for (i in 0..rows.size) {
+                if (i < rows.size && rows[i] !== CardRow.SPACE) continue
+                val numbers = (from until i).filter { NUMBER.containsMatchIn(rows[it].right) }
+                if (numbers.any { steps[it] % 2 == 1 }) numbers.forEach { new[it] = steps[it] or 1 }
+                from = i + 1
+            }
+            return new
+        }
+
         fun brief(value: String, numbers: Regex = NUMBER) = numbers.replace(value) { match ->
             val number = readNumber(match.value) ?: return@replace match.value
-            if (number < 10_000) "%.1fk".format(Locale.ROOT, number / 1000) else short(number)
+            when (number) {
+                in 0.0..<10_000.0 -> "%.1fk".format(Locale.ROOT, number / 1000)
+                in 999_500.0..<9_995_000.0 -> "%.2f".format(Locale.ROOT, number / 1e6).trimEnd('0').trimEnd('.') + "M"
+                else -> short(number)
+            }
         }
 
         /** Also `1,234.5`, and one right behind a colour such as `§6`. */

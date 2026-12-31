@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Theme
@@ -16,6 +17,7 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.Minecraft
 import dev.omega24.geode.core.Kind as SettingKind
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
@@ -26,30 +28,33 @@ class Main : Module() {
         lateinit var board: Board
 
         fun option(name: String, title: String) = switch(name, title) { board.changed() }
-        val info = option("info", "Weather, events and lobby")
-        val powder = option("powder", "Powder")
-        val commissions = option("commissions", "Commissions")
+        val order = setting("order", "Lines and their order", BoardLines.USUAL.joinToString(), BoardLines.LIST) {
+            board.changed()
+        }
+        val amount = setting("amount", "Amount of powder", BoardLines.AVAILABLE, BoardLines.AMOUNTS) { board.changed() }
         val done = option("done", "Finished commissions")
         val bars = setting("bars", "Commission bars", "started", BARS) { board.changed() }
-        val quests = option("quests", "Quests and purse")
         val slayer = option("slayer", "Slayer quest")
-        val blocks = option("blocks", "Island sections")
         val merge = option("merge", "Combine repeated lines")
         val gaps = option("gaps", "Space between sections")
         val lines = setting("lines", "Lines at most (0 = all)", 0, SettingKind.Number(0..40)) { board.changed() }
+        val chat = switch("chat", "Hide while the chat is open", false)
+        val debug = switch("debug", "Hide while F3 is open", false)
+        val spent = SpentPowder { board.changed() }
+        spent.start(this)
         board = Board(
+            spent,
             object : Options {
-                override val info by info
-                override val powder by powder
-                override val commissions by commissions
+                override val order by order
+                override val amount by amount
                 override val done by done
                 override val bars by bars
-                override val quests by quests
                 override val slayer by slayer
-                override val blocks by blocks
                 override val merge by merge
                 override val gaps by gaps
                 override val lines by lines
+                override val chat by chat
+                override val debug by debug
             },
         )
         hide(VanillaHudElements.SCOREBOARD)
@@ -64,25 +69,30 @@ class Main : Module() {
 private val BARS = SettingKind.Choice(listOf("all", "started", "none"))
 
 private interface Options {
-    val info: Boolean
-    val powder: Boolean
-    val commissions: Boolean
+    val order: String
+    val amount: String
     val done: Boolean
     val bars: String
-    val quests: Boolean
     val slayer: Boolean
-    val blocks: Boolean
     val merge: Boolean
     val gaps: Boolean
     val lines: Int
+    val chat: Boolean
+    val debug: Boolean
 }
 
-private class Board(private val options: Options) : ListPart("scoreboard", Zone.LEFT, 0) {
+private class Board(private val spent: SpentPowder, private val options: Options) :
+    ListPart("scoreboard", Zone.LEFT, 0) {
     override val hasMenuChoice get() = true
     override val inMenus get() = false
+    override val visible get() = !isHidden && super.visible
 
     private var all: List<CardRow>? = null
     private var owners = -1
+
+    /** Asked in each frame. */
+    private val isHidden get() = (options.chat && ChatBox.isOpen) ||
+        (options.debug && Minecraft.getInstance().debugEntries.isOverlayVisible)
 
     fun changed() {
         all = null
@@ -94,28 +104,23 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
         return read().also { all = it }
     }
 
+    /** The lines about you are one block for as long as nothing else stands between them. */
     private fun read(): List<CardRow> {
         val tab = ScreenTextReader.tab
         val island = Boards.place.island
-        val groups = mutableListOf(
-            header(tab, island),
-            if (options.powder) powder(tab) else emptyList(),
-            if (options.commissions) Cards.commissions(tab, options.bars, options.done) else emptyList(),
-        )
-        // The sidebar has its own groups, with an empty line between them.
-        val group = mutableListOf<CardRow>()
-        for (line in if (options.quests) ScreenTextReader.sidebar else emptyList()) {
-            if (line.kind == SidebarLineKind.BLANK) {
-                groups += short(group)
-                group.clear()
-            } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
-                Cards.powder(line.text) == null
-            ) {
-                group += if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+        val groups = mutableListOf<List<CardRow>>()
+        var wasTop = false
+        for (name in BoardLines.read(options.order)) {
+            val top = top(name, tab, island)
+            if (top == null) {
+                groups += blocks(name, tab, island)
+            } else if (wasTop) {
+                groups[groups.lastIndex] += top
+            } else {
+                groups.add(top)
             }
+            wasTop = top != null
         }
-        groups += short(group)
-        if (options.blocks) groups += PINNED[island].orEmpty().filter(::isFree).mapNotNull { pinned(tab, it) }
         val rows =
             Sections
                 .once(groups.filter { it.isNotEmpty() })
@@ -139,49 +144,117 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
             group.toList()
         }
 
-    /** The island in its own colour, how full the lobby is, and what goes on there. */
-    private fun header(tab: TabList, island: String): List<CardRow> {
-        if (island.isEmpty()) return emptyList()
-        val info = tab.info.map(CardRow::of).filter { row ->
-            options.info && row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
-                (island == "Hub" || "Fairy Souls" !in row.left)
+    /** One of the lines about where and when you are and what you have; null when [name] is none of them. */
+    private fun top(name: String, tab: TabList, island: String): List<CardRow>? {
+        val rows = when (name) {
+            BoardLines.ISLAND -> {
+                listOf(CardRow(Cards.island(island), "§a${tab.lobby(island)}"))
+            }
+
+            BoardLines.AREA -> {
+                listOfNotNull(
+                    line(SidebarLineKind.AREA)?.let { CardRow(it.text.trim().replace(INDENT, "$1")) },
+                )
+            }
+
+            BoardLines.DATE -> {
+                date()
+            }
+
+            BoardLines.PURSE -> {
+                coins(SidebarLineKind.PURSE, ScreenTextReader.purse, "Purse", '6')
+            }
+
+            BoardLines.BITS -> {
+                coins(SidebarLineKind.BITS, ScreenTextReader.bits, "Bits", 'b')
+            }
+
+            BoardLines.INFO -> {
+                info(tab, island)
+            }
+
+            else -> {
+                return null
+            }
         }
-        return listOf(CardRow(Cards.island(island), "§a${tab.lobby(island)}")) + you() + info
+        return if (island.isEmpty()) emptyList() else rows
     }
 
-    /** Where and when you are and what you have, when there is no status bar that says it. */
-    private fun you(): List<CardRow> {
-        fun line(
-            kind: SidebarLineKind,
-        ) = ScreenTextReader.sidebar.firstOrNull { it.kind == kind && !Sidebars.isOwned(kind) }
+    private fun blocks(name: String, tab: TabList, island: String): List<List<CardRow>> = when (name) {
+        BoardLines.POWDER -> {
+            listOf(powder(tab))
+        }
 
-        fun coins(kind: SidebarLineKind, value: String?, name: String, color: Char) =
-            value?.takeIf { options.quests && !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") }
+        BoardLines.COMMISSIONS -> {
+            listOf(Cards.commissions(tab, options.bars, options.done))
+        }
+
+        BoardLines.QUESTS -> {
+            quests()
+        }
+
+        BoardLines.SECTIONS -> {
+            (PINNED[island].orEmpty() - BoardLines.read(options.order).toSet()).mapNotNull { pinned(tab, it) }
+        }
+
+        else -> {
+            listOfNotNull(pinned(tab, name))
+        }
+    }
+
+    /** The rest of the sidebar. It has its own groups, with an empty line between them. */
+    private fun quests(): List<List<CardRow>> {
+        val groups = mutableListOf<List<CardRow>>()
+        val group = mutableListOf<CardRow>()
+        for (line in ScreenTextReader.sidebar) {
+            if (line.kind == SidebarLineKind.BLANK) {
+                groups += short(group)
+                group.clear()
+            } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
+                Cards.powder(line.text) == null
+            ) {
+                group += if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+            }
+        }
+        return groups.apply { add(short(group)) }
+    }
+
+    /** What goes on on the island, without the sign behind it that only the resource pack of Hypixel has. */
+    private fun info(tab: TabList, island: String) = tab.info.map { CardRow.of(it.replace(SIGN, "")) }.filter { row ->
+        row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
+            (island == "Hub" || "Fairy Souls" !in row.left)
+    }
+
+    /** Null when a status bar says it. */
+    private fun line(kind: SidebarLineKind) =
+        ScreenTextReader.sidebar.firstOrNull { it.kind == kind && !Sidebars.isOwned(kind) }
+
+    private fun date(): List<CardRow> {
         val date = line(SidebarLineKind.DATE)?.value.orEmpty()
         val time = line(SidebarLineKind.TIME)?.value.orEmpty()
-        return listOfNotNull(
-            line(SidebarLineKind.AREA)?.let { CardRow(it.text.trim().replace(INDENT, "$1")) },
-            CardRow("§7$date", "§7$time").takeIf { date.isNotEmpty() || time.isNotEmpty() },
-            coins(SidebarLineKind.PURSE, ScreenTextReader.purse, "Purse", '6'),
-            coins(SidebarLineKind.BITS, ScreenTextReader.bits, "Bits", 'b'),
-        )
+        return if (date.isEmpty() && time.isEmpty()) emptyList() else listOf(CardRow("§7$date", "§7$time"))
     }
+
+    private fun coins(kind: SidebarLineKind, value: String?, name: String, color: Char) = listOfNotNull(
+        value?.takeIf { !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") },
+    )
+
+    private fun amount(kind: String, now: String) = BoardLines.amount(options.amount, now, spent.of(kind))
 
     /** From the sidebar, or from the tab list on islands where the sidebar does not have it. */
     private fun powder(tab: TabList) =
         ScreenTextReader.sidebar
-            .mapNotNull { Cards.powder(it.text) }
+            .mapNotNull { Cards.powder(it.text, ::amount) }
             .ifEmpty {
                 tab
                     .section("Powders")
                     ?.lines
                     .orEmpty()
-                    .mapNotNull(Cards::powder)
+                    .mapNotNull { Cards.powder(it, ::amount) }
             }
 
-    private fun isFree(title: String) = title !in EVENTS || !Sidebars.isOwned(SidebarLineKind.HAPPENING)
-
     private fun pinned(tab: TabList, title: String): List<CardRow>? {
+        if (title in EVENTS && Sidebars.isOwned(SidebarLineKind.HAPPENING)) return null
         val section = tab.section(title) ?: return null
         if (Cards.isIdle(section.value)) return null
         val rows = Cards.of(tab, section).let { if (options.merge) CardRow.merge(it) else it }
@@ -198,6 +271,7 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
             SidebarLineKind.DATE,
             SidebarLineKind.TIME,
         )
+        val SIGN = Regex("""\s*(?:§.)*[\uE000-\uF8FF]\s*$""")
         val INDENT = Regex("""^((?:§.)*) +""")
         val NEVER = setOf(SidebarLineKind.TITLE, SidebarLineKind.LOBBY, SidebarLineKind.ADDRESS)
 

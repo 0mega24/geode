@@ -1,0 +1,84 @@
+package dev.omega24.geode.module.scoreboard
+
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.readNumber
+
+/** What the scoreboard can say. The names are what a player sees in the list and what stands in their file. */
+object BoardLines {
+    const val ISLAND = "island"
+    const val AREA = "area"
+    const val DATE = "date"
+    const val PURSE = "purse"
+    const val BITS = "bits"
+    const val INFO = "island info"
+    const val POWDER = "powder"
+    const val COMMISSIONS = "commissions"
+    const val QUESTS = "quests"
+    const val SECTIONS = "island sections"
+
+    /** What stands there, from the top, until you choose. */
+    val USUAL = listOf(ISLAND, AREA, DATE, PURSE, BITS, INFO, POWDER, COMMISSIONS, QUESTS, SECTIONS)
+
+    /** Blocks of the tab list that can stand there on every island, with the headings of Hypixel. */
+    private val BLOCKS = listOf(
+        "Active Effects",
+        "Bestiary",
+        "Collection",
+        "Composter",
+        "Crop Milestones",
+        "Crystals",
+        "Daily Quests",
+        "Dragon",
+        "Dungeons",
+        "Election",
+        "Essence",
+        "Event",
+        "Event Trackers",
+        "Faction Quests",
+        "Fire Sales",
+        "Forest Whispers",
+        "Forges",
+        "Frozen Corpses",
+        "Jacob's Contest",
+        "Mining Event",
+        "Minions",
+        "Moonglade Beacon",
+        "Party",
+        "Pest Traps",
+        "Pests",
+        "Pet",
+        "Pickaxe Ability",
+        "Pity",
+        "Profile",
+        "Salts",
+        "Shard Traps",
+        "Skills",
+        "Slayer",
+        "Starborn Temple",
+        "Stats",
+        "Timers",
+        "Trapper",
+        "Trophy Fish",
+        "Visitors",
+    )
+    val LIST = ListSetting("Add a line", known = USUAL + BLOCKS)
+
+    /** How much powder of a kind it says. */
+    const val AVAILABLE = "available"
+    const val TOTAL = "total"
+    const val BOTH = "available / total"
+    val AMOUNTS = Kind.Choice(listOf(AVAILABLE, TOTAL, BOTH))
+
+    /** The names in [words] as we write them, each once; what nobody knows is left out. */
+    fun read(words: String) =
+        LIST.split(words).mapNotNull { one -> LIST.known.firstOrNull { it.equals(one, ignoreCase = true) } }.distinct()
+
+    /** [now] is what you have, such as `99,918`, and [spent] what is in the tree; null when that is not known. */
+    fun amount(kind: String, now: String, spent: Long?): String {
+        if (kind == AVAILABLE) return now
+        val total = spent?.let { grouped(it + (readNumber(now)?.toLong() ?: 0)) } ?: "?"
+        return if (kind == TOTAL) total else "$now / $total"
+    }
+}

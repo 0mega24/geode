@@ -95,7 +95,7 @@ tooltips.where | tooltips.look | tooltips.petLevel | tooltips.museum | tooltips.
 ## Chat window
 chat | chat.look | chat.split | chat.peek + chat.ranks | chat.levels | chat.channels
 ## Shorter chat
-chat.stack | chat.together | chat.adds=One line for all chests | chat.near
+chat.stack | chat.next | chat.together | chat.adds=One line for all chests | chat.near
 ## Kinds of messages
 chat.lines | chat.commissions | chat.events | chat.daily | chat.exp | chat.pets | chat.chests | chat.sacks | chat.sales | chat.stash | chat.npc | chat.lobby + chat.ads | chat.warnings | chat.errors | chat.claims | chat.combo | chat.compactor | chat.deaths | chat.phone | chat.profile | chat.travel
 ## Links and pictures

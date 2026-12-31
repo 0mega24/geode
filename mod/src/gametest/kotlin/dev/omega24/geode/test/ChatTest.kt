@@ -53,9 +53,21 @@ class ChatTest : FabricClientGameTest {
         check(seen.count { "no space" in it } == 1 && seen.any { it.endsWith("x3") }) { "not counted: $seen" }
         check(seen.none { "CLICK HERE" in it || "HOLIDAYS" in it }) { "still there: $seen" }
         check(seen.any { it.startsWith("Stash: materials x31,361") }) { "no stash: $seen" }
+        hovers()
         context.on { game ->
             val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
             check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
+        }
+    }
+
+    /** Two messages of the sacks with the same words and other things in them are two, and the same again is one. */
+    private fun hovers() {
+        for (thing in listOf("Coal", "Ice", "Ice")) {
+            val hover = HoverEvent.ShowText(Component.literal(thing))
+            fake.chat(Component.literal("§6[Sacks] §r§a+7 §r§eitems").withStyle { it.withHoverEvent(hover) })
+        }
+        waitFor(context, { "sacks: ${lines()}" }) {
+            lines().filter { "+7" in it }.map { it.substringAfter("items") } == listOf(" x2", "")
         }
     }
 

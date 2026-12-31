@@ -71,6 +71,8 @@ object Opening {
 
     /** Returns true when the game must not show it yet. */
     fun holds(screen: Screen?): Boolean {
+        // The old menu is gone: what you open from here on is yours, and stays.
+        if (screen == null) settle()
         if (!isOpening || screen !is ContainerScreen || !Boards.place.inSkyBlock) return false
         // A real chest may well be empty.
         if (screen.title.string == "Chest" || screen.title.string == "Large Chest") return false

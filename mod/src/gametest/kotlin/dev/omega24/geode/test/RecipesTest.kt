@@ -130,8 +130,8 @@ class RecipesTest : FabricClientGameTest {
         fun all(parent: ContainerEventHandler): List<GuiEventListener> =
             parent.children().flatMap { listOf(it) + if (it is ContainerEventHandler) all(it) else emptyList() }
 
-        fun buttons() = context.on { game ->
-            all(game.gui.screen()!!).filterIsInstance<Button>().filter { it.text.string == "Craft" }.distinct()
+        fun buttons(words: String = "Supercraft") = context.on { game ->
+            all(game.gui.screen()!!).filterIsInstance<Button>().filter { it.text.string.trim() == words }.distinct()
         }
 
         // The first side bar starts the modules anew, so REI may still read the items.
@@ -145,6 +145,7 @@ class RecipesTest : FabricClientGameTest {
         recipes("BEJEWELED_HANDLE")
         context.settle()
         check(buttons().isEmpty()) { "a button to the table for the forge" }
+        check(buttons("Recipe book").size == 1) { "no button to the recipe book for the forge" }
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)
@@ -155,14 +156,18 @@ class RecipesTest : FabricClientGameTest {
             check(found.size == 1) {
                 "${found.size} buttons in ${context.on { all(it.gui.screen()!!).map { one -> one.javaClass.name } }}"
             }
-            val at = found.single().bounds
-            sent.clear()
-            context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
-            context.settle()
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            waitFor(context, { "the click sent nothing" }) { sent.isNotEmpty() }
-            context.settle()
-            check(sent == listOf("viewrecipe ASPECT_OF_THE_END")) { "the click sent $sent" }
+            for ((words, line) in listOf("Supercraft" to "viewrecipe ASPECT_OF_THE_END", "Recipe book" to "recipes")) {
+                recipes("ASPECT_OF_THE_END")
+                context.settle()
+                val at = buttons(words).single().bounds
+                sent.clear()
+                context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
+                context.settle()
+                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+                waitFor(context, { "the click on $words sent nothing" }) { sent.isNotEmpty() }
+                context.settle()
+                check(sent == listOf(line)) { "the click on $words sent $sent" }
+            }
         }
         context.window(2576, 1415, 4)
     }
@@ -171,7 +176,7 @@ class RecipesTest : FabricClientGameTest {
 
     /** The search stands above the strip with nothing beside it, and a group is one shape with its corners cut. */
     private fun list(context: ClientGameTestContext, scale: Int) {
-        if (scale == 6) context.input.resizeWindow(2576, 1440) else context.input.resizeWindow(1920, 1056)
+        if (scale == 6) context.input.resizeWindow(3840, 2109) else context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
         context.setScreen { null }
         context.input.pressKey { it.keyInventory }

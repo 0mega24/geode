@@ -64,7 +64,7 @@ storage | storage.menus=Geode style | storage.key=Storage key | storage.all=Show
 ## Sacks
 sacks | sacks.key=Sacks key | sacks.low=Low sack warning below | sacks.next=Take next goal item key | sacks.looks=Appearance + sacks.hidden=Hide on islands | sacks.least=Minimum size | sacks.column=Screen side | sacks.way=When space is limited | sacks.menus=Show in menus
 ## Recipes and item list
-recipes | recipes.key=Crafting helper key | recipes.table=Crafting table button in recipes | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
+recipes | recipes.key=Crafting helper key | recipes.table=Supercraft and recipe book buttons | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
 # Items | sword | Rarity, item locks, wiki
 ## Item display
 slots | itemlook | slots.rarity=Item rarity background | slots.strength=Rarity background strength | slots.texts=Item levels and tiers | itemlook.glint=Enchantment glint

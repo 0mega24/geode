@@ -96,6 +96,26 @@ class CatalogTest {
         assertEquals(71, catalog.dyes["DYE_SPOOKY"]?.size)
     }
 
+    @Test
+    fun `knows what each star takes`() {
+        val catalog = catalog()
+        val stars = catalog.recipesFor("CRIMSON_CHESTPLATE").filter { it.kind == RecipeKind.STARS }
+        assertEquals(10, stars.size)
+        assertEquals(listOf(Amount("CRIMSON_CHESTPLATE"), Amount("ESSENCE_CRIMSON", 30)), stars[0].inputs)
+        assertEquals("Star 1 of 10", stars[0].note)
+        assertEquals(Amount("HEAVY_PEARL", 4), stars[9].inputs.last())
+        assertEquals("Star 10 of 10  1,000,000 coins", stars[9].note)
+        assertEquals(3, catalog.usesOf("HEAVY_PEARL").count { it.kind == RecipeKind.STARS })
+    }
+
+    @Test
+    fun `a book is found by its enchantment`() {
+        val catalog = catalog()
+        assertEquals("§9Sharpness VI", catalog.items.getValue("SHARPNESS;6").name)
+        assertEquals("SHARPNESS;7", catalog.idOf("Sharpness VII"))
+        assertEquals(listOf("SHARPNESS;6", "SHARPNESS;7"), catalog.find("sharp", 9).map { it.id })
+    }
+
     /** It comes from the net as it is today. */
     @Test
     fun `what is new in the data costs only itself`() {
@@ -106,11 +126,13 @@ class CatalogTest {
             part("dyes", "static").addProperty("DYE_NEW", "rainbow")
             all.getAsJsonObject("constants/museum.json").addProperty("sets_to_items", 1)
             all.getAsJsonObject("constants/parents.json").addProperty("NEW", 1)
+            all.getAsJsonObject("constants/essencecosts.json").addProperty("HEAVY_PEARL", 1)
             all.getAsJsonObject("constants/pets.json").addProperty("pet_levels", "many")
         }
         assertEquals(whole.items.keys, catalog.items.keys)
         assertEquals(whole.gems.keys, catalog.gems.keys)
         assertEquals(whole.dyes, catalog.dyes)
+        assertEquals(10, catalog.recipesFor("CRIMSON_CHESTPLATE").count { it.kind == RecipeKind.STARS })
         assertEquals(emptySet(), catalog.museum)
         assertEquals(null, catalog.pets)
     }

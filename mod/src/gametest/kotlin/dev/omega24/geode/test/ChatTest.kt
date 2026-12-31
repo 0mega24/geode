@@ -52,7 +52,7 @@ class ChatTest : FabricClientGameTest {
         val seen = lines()
         check(seen.count { "no space" in it } == 1 && seen.any { it.endsWith("x3") }) { "not counted: $seen" }
         check(seen.none { "CLICK HERE" in it || "HOLIDAYS" in it }) { "still there: $seen" }
-        check(seen.any { it.startsWith("Stash: 31,361") }) { "no stash: $seen" }
+        check(seen.any { it.startsWith("Stash: materials x31,361") }) { "no stash: $seen" }
         context.on { game ->
             val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
             check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
@@ -113,20 +113,21 @@ class ChatTest : FabricClientGameTest {
     /** A line for each chest with its rare things first, one sum when you want it, and none is lost. */
     private fun chests() {
         fun told() = lines().filter { "hest" in it }.distinct()
+        context.command("chat adds off")
         dig()
         waitFor(context, { "${told().size} of ${CHESTS.size} chests: ${told()}" }) { told().size == CHESTS.size }
-        check(told().any { "25 Sludge Juice" in it && "16 Rough Amethyst" in it }) { "${told()}" }
+        check(told().any { "Sludge Juice x25" in it && "Rough Amethyst x16" in it }) { "${told()}" }
         context.command("chat adds on")
         dig()
         // The first of them follows at once, so it adds to the last one.
-        waitFor(context, { "no sum: ${told()}" }) { told().count { "11 chests" in it } == 1 }
-        check(told().none { "10 chests" in it }) { "a sum stands twice: ${told()}" }
+        waitFor(context, { "no sum: ${told()}" }) { told().count { "Chests x11" in it } == 1 }
+        check(told().none { "Chests x10" in it }) { "a sum stands twice: ${told()}" }
         context.command("chat adds reset")
 
         // No divider: a second later, before another line, and when the chat window goes off.
         fun isTold(thing: String) {
             val cut = Dates.now()
-            waitFor(context, { "7 $thing vanished: ${told()}" }) { told().any { "7 $thing" in it } }
+            waitFor(context, { "$thing x7 vanished: ${told()}" }) { told().any { "$thing x7" in it } }
             check(Dates.now() - cut < SOON_MS) { "$thing came ${Dates.now() - cut} ms late" }
         }
         cut("Superlite Motor")

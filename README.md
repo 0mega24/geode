@@ -21,7 +21,7 @@ Early work. What runs now:
   gaps. The marked chest, places from party chat and Fairy Souls (`/geode soul next`) lead you the same way.
 - **Mining**: `/geode commission` or a key shows the way to a gem in sight or the nearest place for one of your
   commissions, each time another one, then to an emissary. While one is done, all emissaries of the map are waypoints.
-  Precision Mining gets a mark on the block, and a treasure chest is one line in chat. What Fetchur wants and how much
+  Precision Mining gets a mark on the block, and what chests, trees and finds give adds up in one line in chat. What Fetchur wants and how much
   you own, and the block that Puzzler means.
 - **Sessions**: `/geode session` keeps what you got each time; `name`, `pause` and `new` it, and `compare 1 2` puts two
   side by side by the hour.

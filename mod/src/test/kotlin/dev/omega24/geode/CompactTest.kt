@@ -1,8 +1,7 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.module.chat.Compact
-import dev.omega24.geode.module.chat.Compact.Hide
-import dev.omega24.geode.module.chat.Compact.Short
 import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
 import dev.omega24.geode.module.chat.Topic
@@ -12,7 +11,17 @@ import kotlin.test.assertEquals
 
 /** All lines are from recorded chat. */
 class CompactTest {
-    private fun read(vararg lines: String) = Compact().let { c -> lines.map(c::read) }
+    private fun read(vararg lines: String) = Compact().let { c -> lines.map { said(c.read(it)) } }
+
+    /** What you see; [AGAIN] stands before a line that takes the place of the one before. */
+    private fun said(result: Compact.Result?) = when (result) {
+        null -> null
+        is Compact.Hide, is Compact.Hold -> HIDE
+        is Compact.End -> result.line?.text
+        is Compact.Short -> result.text
+        is Compact.Own -> result.line.text
+        is Compact.Sum -> (if (result.isAgain) AGAIN else "") + result.line.text
+    }
 
     @TestFactory
     fun `lines that say little get short`() = table(
@@ -23,12 +32,12 @@ class CompactTest {
                 "§f               §8(This totals 2 types of materials stashed!)",
                 "§f                §3§l>>> §3§lCLICK HERE§b to pick them up! §3§l<<<",
             ),
-            listOf(Short("§7Stash: §31,361 materials §8- §bpick up"), Hide, Hide),
+            listOf("§eStash§8: §fmaterials §7x1,361 §8- §bpick up", HIDE, HIDE),
         ),
         Case(
             "the buff of the day",
             listOf("§bNew day! §eYour §2Lottery §ebuff changed!", "§eNew buff§r: §fGain §6+50 Mangrove Fortune§f."),
-            listOf(Hide, Short("§2Lottery: §fGain +50 Mangrove Fortune")),
+            listOf(HIDE, "§2Lottery§8: §fGain +50 Mangrove Fortune"),
         ),
         Case(
             "a fire sale",
@@ -39,19 +48,17 @@ class CompactTest {
                     "§c♨ §a§l[WARP] §eTo §dElizabeth §ein the next §c2d 10h 29m §eto grab yours!",
             ),
             listOf(
-                Short(
-                    "§cFire sale: §6Tactical Canine Wolf Skin§7, §4Tactical Wolfhound Helmet Skin " +
-                        "§8- §72d 10h 29m §8- §awarp",
-                ),
+                "§cFire sale§8: §4Tactical Wolfhound Helmet Skin§8, §6Tactical Canine Wolf Skin " +
+                    "§8- §72d 10h 29m §8- §bwarp",
             ),
         ),
         Case(
             "a phone that rings",
             listOf("§e✆ RING... ", "§e✆ RING... RING... ", "§e✆ RING... RING... RING... "),
-            List(3) { Short("§e✆ Ringing") },
+            List(3) { "§e✆ Ringing" },
         ),
-        Case("an ad", listOf(AD), listOf(Hide)),
-        Case("sacks", listOf(SACKS), listOf(Short(SACKS))),
+        Case("an ad", listOf(AD), listOf(HIDE)),
+        Case("sacks", listOf(SACKS), listOf(SACKS)),
         Case(
             "people",
             listOf("§8[§b201§8] §b[MVP§c+§b] Stranger§f: You have 5 materials stashed away!"),
@@ -60,15 +67,23 @@ class CompactTest {
         Case("a drop", listOf("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"), listOf(null)),
         Case(
             "a commission",
-            listOf("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!"),
-            listOf(null),
+            listOf(
+                "§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!",
+                "§a§l2X MITHRIL POWDER COLLECTOR §eCommission Complete! Visit the King to claim your rewards!",
+                "§8[§b201§8] §b[MVP§c+§b] Stranger§f: MITHRIL MINER Commission Complete!",
+            ),
+            listOf(
+                "$AGAIN§9Commission done§8: §fTreasure Hoarder Puncher §8- §bclaim",
+                "$AGAIN§9Commission done§8: §f2x Mithril Powder Collector §8- §bclaim",
+                null,
+            ),
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 
     @Test
     fun `each topic can be whole or gone`() {
-        assertEquals(null, Compact { Show.FULL }.read(AD))
-        assertEquals(Hide, Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(SACKS))
+        assertEquals(null, said(Compact { Show.FULL }.read(AD)))
+        assertEquals(HIDE, said(Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(SACKS)))
     }
 
     private val divider = "§e§l" + "▬".repeat(64)
@@ -85,28 +100,31 @@ class CompactTest {
     )
     private val second = chest("    §f\uE008 Rough Amethyst Gemstone §8x48", "    §aSludge Juice §8x5")
 
+    private val small = "§6Chest§8: §aSludge Juice §7x5§8, §fRough Amethyst §7x48"
+
     @Test
     fun `a chest is one line with its rare things first`() {
         val lines = read("§aYou uncovered a treasure chest!", *first.toTypedArray(), *second.toTypedArray())
         assertEquals(
             listOf(
-                "§6Chest§8: §aFlawed Amethyst§8, §a25 Sludge Juice§8, §716 Rough Amethyst§8, §71,056 Gem Powder",
-                "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst",
-            ).map { Compact.Chest(it, isAgain = false) },
-            lines.filter { it != Hide },
+                "§6Chest§8: §aSludge Juice §7x25§8, §aFlawed Amethyst§8, §fGem Powder §7x1,056§8, §fRough Amethyst §7x16",
+                "§6Chest§8: §aSludge Juice §7x5§8, §fRough Amethyst §7x48",
+            ),
+            lines.filter { it != HIDE },
         )
         // The doubled rewards may be told before or after the divider.
-        val inside = read(*second.dropLast(1).toTypedArray(), doubled, divider).last { it != Hide }
-        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", false), inside)
+        val inside = read(*second.dropLast(1).toTypedArray(), doubled, divider).last { it != HIDE }
+        assertEquals("$small §8- §2doubled", inside)
         val after = read(*second.toTypedArray(), doubled).last()
-        assertEquals(Compact.Chest("§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst §2doubled", true), after)
+        assertEquals("$AGAIN$small §8- §2doubled", after)
     }
 
     @Test
     fun `chests add up while you dig when you want it`() {
-        val lines = Compact({ true }).let { (first + second).map(it::read) }.filter { it != Hide }
-        val sum = "§62 chests§8: §aFlawed Amethyst§8, §a30 Sludge Juice§8, §764 Rough Amethyst§8, §71,056 Gem Powder"
-        assertEquals(Compact.Chest(sum, isAgain = true), lines.last())
+        val lines = Compact({ true }).let { (first + second).map { line -> said(it.read(line)) } }.filter { it != HIDE }
+        val sum = "§6Chests §7x2§8: §aSludge Juice §7x30§8, §aFlawed Amethyst§8, " +
+            "§fGem Powder §7x1,056§8, §fRough Amethyst §7x64"
+        assertEquals(AGAIN + sum, lines.last())
         assertEquals(2, lines.size)
     }
 
@@ -132,7 +150,7 @@ class CompactTest {
                 "    §f\ue003 Rough Topaz Gemstone §8x12",
                 divider,
             ),
-            List(5) { Hide } + Compact.Chest("§6Chest§8: §712 Rough Topaz", isAgain = false),
+            List(5) { HIDE } + "§6Chest§8: §fRough Topaz §7x12",
         ),
         Case(
             "a milestone",
@@ -147,7 +165,7 @@ class CompactTest {
                 " ",
                 "§3§l" + "▬".repeat(64),
             ),
-            listOf(Hide, Hide, null, null, Hide, null, null, Hide, Hide),
+            listOf(HIDE, HIDE, null, null, HIDE, null, null, HIDE, HIDE),
         ),
         Case(
             "a level up",
@@ -160,15 +178,299 @@ class CompactTest {
                 "   §7§8+§65,000 Coins",
                 "§3§l" + "▬".repeat(64),
             ),
-            listOf(Hide, null, Hide, null, null, null, Hide),
+            listOf(HIDE, null, HIDE, null, null, null, HIDE),
         ),
-    ) { lines -> Compact({ true }).let { lines.map(it::read) } }
+    ) { lines -> Compact({ true }).let { lines.map { line -> said(it.read(line)) } } }
+
+    /** The words that Hypixel sends, without the names of players. Each result is what stands in the chat at the end. */
+    @TestFactory
+    fun `rewards add up in one line for each word`() = table(
+        Case(
+            "four finds of ruby, one of them four times",
+            pristine(11) + pristine(26) + "§aYou equipped §bGemstone Mining§a!" + pristine(14) + pristine(14) +
+                pristine(14) + pristine(14) + pristine(13),
+            listOf("§aYou equipped §bGemstone Mining§a!", "§dPristine §7x7§8: §aFlawed Ruby §7x106"),
+        ),
+        Case(
+            "frozen treasure",
+            List(3) { "§3§lFROZEN TREASURE! §fYou found §aIce Bait§f!" } +
+                List(2) { "§3§lFROZEN TREASURE! §fYou found §9Enchanted Ice§f!" } +
+                List(6) { "§3§lFROZEN TREASURE! §fYou found §fWhite Gift§f!" },
+            listOf("§3Frozen treasure §7x11§8: §9Enchanted Ice §7x2§8, §aIce Bait §7x3§8, §fWhite Gift §7x6"),
+        ),
+        Case(
+            "compact",
+            List(2) { "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
+                "§b§lCOMPACT! §fYou found an §9Enchanted Mithril§f!",
+            listOf("§bCompact §7x3§8: §9Enchanted Mithril§8, §aEnchanted Hard Stone §7x2"),
+        ),
+        Case(
+            "a can of worms",
+            listOf(
+                "§2§lWORMS! §fYour §aCan of Worms §fcontained §aFish Bait §8x16§f!",
+                "§2§lWORMS! §fYour §aCan of Worms §fcontained §31,000 Fishing Skill Exp§f!",
+            ),
+            listOf("§2Worms §7x2§8: §aFish Bait §7x16§8, §fFishing XP §7x1,000"),
+        ),
+        Case(
+            "loot share leaves the player out",
+            listOf(
+                "§e§lLOOT SHARE! §fYou received a §6Titanoboa Shard §ffor assisting §bSomebody§f!",
+                "§e§lLOOT SHARE! §fYou received §62 Titanoboa Shards §ffor assisting §bSomebody§f!",
+            ),
+            listOf("§eLoot share §7x2§8: §6Titanoboa Shard §7x3"),
+        ),
+        Case(
+            "one and more north stars",
+            listOf("§5§lEXTRA! §d+1 North Star", "§5§lEXTRA! §d+5 North Stars"),
+            listOf("§5Extra §7x2§8: §dNorth Star §7x6"),
+        ),
+        Case(
+            "a grubber",
+            listOf("§2§lGRUB! §aYou received §2381 ᠅ Mithril Powder §afrom killing a §2Mithril Grubber§a!"),
+            listOf("§2Grub§8: §fMithril Powder §7x381"),
+        ),
+        Case(
+            "an egg",
+            listOf("§d§lHOPPITY'S HUNT §dYou found a §9Hitman Egg§d!"),
+            listOf("§dHoppity's hunt§8: §9Hitman Egg"),
+        ),
+        Case(
+            "a box with several things",
+            listOf(
+                "§d§lWOW! §eYou found §a1x §aBusted Belt Buckle§e, §a1x §aOld Leather Boot§e, and §a3x §aRusty Coin " +
+                    "§einside the box!",
+            ),
+            listOf("§dWow§8: §aRusty Coin §7x3§8, §aBusted Belt Buckle§8, §aOld Leather Boot"),
+        ),
+        same("a portal", "§b§lWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
+        same("a drop", "§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"),
+        same("a charm", "§b§lCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
+        same("a gift of another", "§f§lCOMMON! §6+2,000 Coins §egift with §7Somebody§e!"),
+        same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
+        same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
+    ) { lines -> Compact({ true }).let { chat(it, lines) } }
+
+    /** Hypixel says it again and again. Items and materials are two stashes. */
+    @TestFactory
+    fun `a stash has one line, the last`() = table(
+        Case(
+            "materials three times, and items",
+            listOf(
+                "§f                 §7You have §34,415 §7materials stashed away!",
+                "§f                 §7You have §312 §7items stashed away!",
+                "§f                 §7You have §331,828 §7materials stashed away!",
+                "§f                 §7You have §331,828 §7materials stashed away!",
+            ),
+            listOf(
+                "§eStash§8: §fitems §7x12 §8- §bpick up",
+                "§eStash§8: §fmaterials §7x31,828 §8- §bpick up",
+            ),
+        ),
+        Case(
+            "a full inventory, twice",
+            List(2) {
+                "§eOne or more items didn't fit in your inventory and were added to your material stash! " +
+                    "§eClick here to pick them up!"
+            },
+            listOf("§eInventory full§8: §fsent to the material stash §8- §bpick up"),
+        ),
+    ) { lines -> chat(Compact(), lines) }
+
+    private fun pristine(count: Int) =
+        listOf("§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!")
+
+    private fun same(name: String, line: String) = Case(name, listOf(line, line), listOf(line, line))
+
+    /** What stands in the chat after all [lines]. A line may have a hover behind a `|`. */
+    private fun chat(reader: Compact, lines: List<String>): List<String> {
+        val out = ArrayList<Pair<String, String>>()
+        val held = ArrayList<String>()
+
+        fun put(result: Compact.Result?, line: String) {
+            if (result is Compact.Hold) held += line
+            if (result is Compact.End) {
+                if (result.line == null) held.forEach { out += "" to it }
+                held.clear()
+            }
+            val text = said(result) ?: line
+            if (text == HIDE) return
+            val fact = (result as? Compact.Own)?.key
+            val key = fact ?: (result as? Compact.Sum)?.key.orEmpty()
+            if (text.startsWith(AGAIN) || fact != null) out.removeAll { it.first == key }
+            out += key to text.removePrefix(AGAIN)
+        }
+        for (line in lines) put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line)
+        generateSequence { reader.late(isOver = true) }.forEach { put(it, "") }
+        return out.map { it.second }
+    }
+
+    private val green = "§2§l" + "▬".repeat(64)
+    private val head = "§f                                 §2§lTREE GIFT"
+    private val helped = "§f                 §7You helped cut §a100% §7of the §aFig Tree§7."
+    private val bonus = listOf(
+        "§f                                §d§lBONUS GIFT",
+        "§f                          §7§aStretching Sticks §8(§a10%§8)",
+    )
+    private val creature = "§f                     §7A §dPhanpyre §7fell from the Tree!"
+
+    private fun gained(essence: Int, xp: Int) = "§f                       §e+5 rewards gained! §8(hover)|" +
+        "§2Forest Essence§8 x$essence\n§3Foraging Experience §8x$xp\n§aHOTF Experience §8x20\n" +
+        "§aTender Wood §8x3\n§3Forest Whispers §8x100"
+
+    /** Whole blocks as they are recorded; what a tree gave stands in the hover. */
+    @TestFactory
+    fun `tree gifts add up, and a creature keeps its line`() = table(
+        Case(
+            "two gifts, one with a bonus and a creature",
+            listOf(green, head, helped, gained(4, 200)) + bonus + listOf(creature, green, green, head, helped) +
+                listOf(gained(6, 300), green),
+            listOf(
+                creature,
+                "§aTree gifts §7x2§8: §aTender Wood §7x6§8, §aStretching Sticks§8, §fForaging XP §7x500§8, " +
+                    "§fForest Whispers §7x200§8, §fHOTF XP §7x40§8, §fForest Essence §7x10",
+            ),
+        ),
+        Case(
+            "no reward",
+            listOf(green, head, helped, "§f                            §e+0 rewards gained!", green),
+            emptyList(),
+        ),
+        Case(
+            "a hover that has less than the line says",
+            listOf(
+                green,
+                head,
+                helped,
+                "§f                       §e+5 rewards gained! §8(hover)|§2Forest Essence§8 x4",
+                green,
+            ),
+            listOf("§f                       §e+5 rewards gained! §8(hover)|§2Forest Essence§8 x4"),
+        ),
+        Case(
+            "a find between, and no divider",
+            listOf(green, head, helped, gained(4, 200)) + pristine(2),
+            listOf(
+                "§dPristine§8: §aFlawed Ruby §7x2",
+                "§aTree gift§8: §aTender Wood §7x3§8, §fForaging XP §7x200§8, §fForest Whispers §7x100§8, " +
+                    "§fHOTF XP §7x20§8, §fForest Essence §7x4",
+            ),
+        ),
+    ) { lines -> chat(Compact({ true }), lines) }
+
+    private val aqua = "§a§l" + "▬".repeat(64)
+    private val mining = "§f                                 §7Mining Event"
+    private val heading = "§f                                   Rewards"
+
+    private val gourmand = listOf(
+        aqua,
+        "§f                      §b§lMITHRIL GOURMAND ENDED!",
+        mining,
+        "§f         §aDon Expresso has eaten enough Mithril. Good job!",
+        "§f           §a§lBONUS! §fYou gave Don Expresso 551/10 Mithril!",
+        heading,
+        "§f                        §8+§325,000 Mining Experience",
+        "§f                          §8+§2119,560 Mithril Powder",
+        "§f                    §8+§fEnchanted Book (§d§lFlowstate I§f)",
+        "§f                          §8+§aDwarven O's Ore Oats",
+        aqua,
+    )
+
+    /** All forms that were recorded; the numbers are other ones. */
+    @TestFactory
+    fun `the end of an event is one line with what you got`() = table(
+        Case(
+            "gourmand",
+            gourmand,
+            listOf(
+                "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
+                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+            ),
+        ),
+        Case(
+            "a raffle with its winners",
+            listOf(
+                aqua,
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                "§f                                Lucky Winners",
+                "§f                             §b[MVP§c+§b] Somebody§f",
+                "§f             §a§lCOOL! §fYou personally collected §a68 §ftickets!",
+                heading,
+                "§f                        §8+§320,000 Mining Experience",
+                "§f                            §8+§aDwarven Treasure",
+                aqua,
+            ),
+            listOf("§eRaffle over§8: §aDwarven Treasure§8, §fMining XP §7x20,000"),
+        ),
+        Case(
+            "you took no part",
+            listOf(
+                aqua,
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                "§f                          §cYou didn't participate...",
+                aqua,
+            ),
+            listOf("§eRaffle over"),
+        ),
+        Case(
+            "twice the powder, without a divider",
+            listOf(
+                "§f                           §b§l2X POWDER ENDED!",
+                "§f                           §7Passive Active Event",
+                "§f   Powder amount is back to normal, but there will be another",
+                "§f                                 event soon!",
+            ),
+            listOf("§e2x powder over"),
+        ),
+        Case(
+            "a line that nobody knows, below the rewards",
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§f                            §eand a surprise",
+                aqua,
+            ),
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§f                            §eand a surprise",
+                aqua,
+            ),
+        ),
+        Case(
+            "something else between",
+            listOf(
+                "§f                              §6§lRAFFLE ENDED!",
+                mining,
+                heading,
+                "§f                            §8+§aDwarven Treasure",
+                "§6Pickobulus §ais now available!",
+            ),
+            listOf("§6Pickobulus §ais now available!", "§eRaffle over§8: §aDwarven Treasure"),
+        ),
+    ) { lines -> chat(Compact(), lines) }
+
+    @Test
+    fun `a kind that you want whole or gone is not added up`() {
+        val compact = "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
+        assertEquals(null, Compact({ true }) { Show.FULL }.read(compact))
+        assertEquals(HIDE, said(Compact({ true }) { Show.HIDDEN }.read(compact)))
+        assertEquals(
+            "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!",
+            said(Compact().read(compact)),
+        )
+    }
 
     @Test
     fun `no reward vanishes when the divider does not come`() {
         var now = 0L
         val cut = second.dropLast(1)
-        val line = "§6Chest§8: §a5 Sludge Juice§8, §748 Rough Amethyst"
 
         fun loot(adds: Boolean = false, lines: List<String> = cut) =
             Loot { now }.also { loot -> lines.forEach { loot.read(it, adds) } }
@@ -176,32 +478,104 @@ class CompactTest {
         val slow = loot()
         assertEquals(null, slow.late())
         now += 1001
-        assertEquals(Compact.Chest(line, isAgain = false), slow.late())
+        assertEquals(small, said(slow.late()))
         assertEquals(null, slow.late())
         // Another line, a new chest and another world do not wait. The other line stays.
         val other = loot()
         assertEquals(null, other.read("§cThere are blocks in the way!", false))
-        assertEquals(line, other.late()?.text)
+        assertEquals(small, other.late()?.line?.text)
         val next = loot(lines = cut + first.drop(1))
-        assertEquals(line, next.late()?.text)
+        assertEquals(small, next.late()?.line?.text)
         assertEquals(null, next.late())
-        assertEquals(line, loot().late(isOver = true)?.text)
+        assertEquals(small, loot().late(isOver = true)?.line?.text)
         // Rewards that come after the other line are not hidden.
         assertEquals(null, loot(lines = cut + "§cThere are blocks in the way!").read("    §aOil Barrel", false))
         // Doubled is told in the same line, also when that one is late.
         val twice = loot(lines = cut + "§cThere are blocks in the way!")
-        assertEquals(Compact.Chest("$line §2doubled", isAgain = false), twice.read(doubled, false))
+        assertEquals("$small §8- §2doubled", said(twice.read(doubled, false)))
         assertEquals(null, twice.late())
         // One sum has the things of both, whether the first was told or not.
         val sum = loot(adds = true, lines = cut + second.drop(1).dropLast(1))
-        val both = "§62 chests§8: §a10 Sludge Juice§8, §796 Rough Amethyst"
-        assertEquals(Compact.Chest(both, isAgain = false), sum.read(divider, true))
+        val both = "§6Chests §7x2§8: §aSludge Juice §7x10§8, §fRough Amethyst §7x96"
+        assertEquals(both, said(sum.read(divider, true)))
         assertEquals(null, sum.late())
         // A head without a thing says nothing.
         assertEquals(null, loot(lines = second.take(3)).late(isOver = true))
     }
 
+    private val mall = listOf(
+        "§bNew day! §eYour §2Sky Mall §ebuff changed!",
+        "§eNew buff§r: §fGain §6+100 Mining Speed§f.",
+        "§8You can disable this messaging by toggling Sky Mall in your /hotm!",
+    )
+    private val lottery =
+        listOf("§bNew day! §eYour §2Lottery §ebuff changed!", "§eNew buff§r: §fGain §6+50 Fig Fortune§f.")
+
+    /** You go from island to island; the buffs change on the first one. */
+    @TestFactory
+    fun `a buff of the day shows where it counts, and once`() = table(
+        Case("in the mines", listOf("Dwarven Mines", "Hub", "Crystal Hollows"), listOf(MALL)),
+        Case("in the woods", listOf("Moonglade Marsh", "Hub", "The Park"), listOf(LOTTERY)),
+        Case("on neither", listOf("Private Island", "Hub"), emptyList()),
+        Case("the mines later", listOf("Hub", "", "Crystal Hollows", "Hub", "Dwarven Mines"), listOf(MALL)),
+        Case("both later", listOf("Hub", "Torrhus Canyon", "Mineshaft"), listOf(LOTTERY, MALL)),
+        Case("before the island is known", listOf("", "Dwarven Mines"), listOf(MALL)),
+    ) { islands ->
+        var island = islands[0]
+        val reader = Compact(island = { island })
+        chat(reader, mall + lottery) + islands.drop(1).flatMap {
+            island = it
+            reader.arrived(it).map(ChatLine::text)
+        }
+    }
+
+    @TestFactory
+    fun `a buff of the day keeps your setting for it`() = table(
+        Case("everywhere", null to Show.SMALL, listOf(MALL, LOTTERY)),
+        Case("whole", "Dwarven Mines" to Show.FULL, mall.take(2)),
+        Case("whole everywhere", null to Show.FULL, mall.take(2) + lottery),
+        Case("never", "Dwarven Mines" to Show.HIDDEN, emptyList()),
+    ) { (island, show) -> chat(Compact(island = { island }) { show }, mall + lottery) }
+
+    private val done = "§a§lMITHRIL MINER §eCommission Complete! Visit the King to claim your rewards!"
+
+    /** The divider before the head is hidden by its own setting, and so is the one behind it when the block is whole. */
+    @TestFactory
+    fun `a commission and the end of an event show as you want it`() = table(
+        Case("full", Show.FULL, listOf(done) + gourmand.drop(1).dropLast(1)),
+        Case(
+            "small",
+            Show.SMALL,
+            listOf(
+                "§9Commission done§8: §fMithril Miner §8- §bclaim",
+                "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
+                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+            ),
+        ),
+        Case("hidden", Show.HIDDEN, emptyList()),
+    ) { show ->
+        val topics = setOf(Topic.COMMISSIONS, Topic.EVENTS)
+        val lines = listOf(done) + gourmand
+        val cut = chat(Compact { if (it in topics) show else it.default }, lines.dropLast(1))
+        chat(
+            Compact {
+                if (it in
+                    topics
+                ) {
+                    show
+                } else {
+                    it.default
+                }
+            },
+            lines,
+        ).also { assertEquals(it, cut, "without a divider") }
+    }
+
     private companion object {
+        const val MALL = "§2Sky Mall§8: §fGain +100 Mining Speed"
+        const val LOTTERY = "§2Lottery§8: §fGain +50 Fig Fortune"
+        const val HIDE = "hidden"
+        const val AGAIN = "again: "
         const val AD = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"
         const val SACKS = "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)"
     }

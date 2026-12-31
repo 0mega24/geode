@@ -15,8 +15,11 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Weight
-import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.About
+import dev.omega24.geode.hud.ChatLine
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Thing
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -143,7 +146,7 @@ class Main : Module() {
             if (same[0].kind in EVENTS && now - same[0].at > LATE) continue
             val text = text(same[0], now) + if (same.size > 1) " §7x${same.size}" else ""
             Alerts.raise(text, weight(same[0].kind))
-            same[0].command?.let { say(same[0].kind, text, it) }
+            same[0].command?.let { say(same[0].kind, Theme.paint(text), it) }
         }
     }
 
@@ -152,34 +155,36 @@ class Main : Module() {
     private fun forge(now: Long) {
         val all = Dues.all.filter { it.kind == Forge.KIND }
         val ready = all.filter { it.at <= now }
-        val head = "§aForge ready §f${ready.size}/${all.size}"
-        Alerts.raise(head, weight(Forge.KIND))
-        val names = counted(ready).joinToString("§8, ")
-        say(Forge.KIND, "$head§8: $names", ready.firstNotNullOfOrNull { it.command } ?: return)
+        val share = "${ready.size}/${all.size}"
+        Alerts.raise("§aForge ready §f$share", weight(Forge.KIND))
+        val line = ChatLine(About.FORGE, "Forge ready $share", counted(ready))
+        say(Forge.KIND, line.component(), ready.firstNotNullOfOrNull { it.command } ?: return, line.rest)
     }
 
     private fun minions(weight: Weight, now: Long) {
         val full = Dues.all.filter { it.kind == Minions.FULL && it.at <= now }
-        val head = "§eCheck on your minions"
-        Alerts.raise(head, weight)
-        say(MINIONS, (listOf(head) + counted(full).map { "§8- $it" }).joinToString("\n"), HOME)
+        val head = "Check on your minions"
+        Alerts.raise("§e$head", weight)
+        val line = if (full.isEmpty()) {
+            ChatLine(About.TO_DO, head)
+        } else {
+            ChatLine(About.MINION, "Minion", counted(full), apart = true)
+        }
+        say(MINIONS, line.component(), HOME, line.rest)
     }
 
     private fun counted(due: List<Due>) = due.groupingBy { it.name }.eachCount().map { (name, count) ->
-        "§f$name" + if (count > 1) " §7x$count" else ""
+        Thing(name.replace(" Minion", ""), count = count.toLong())
     }
 
-    private val said = HashMap<String, Component>()
-
     /** The whole message is the button. The new one takes the place of the one before about the same thing. */
-    private fun say(kind: String, text: String, command: String) {
-        said[kind]?.let(ChatBox::remove)
-        val message = Theme.paint(text).copy().withStyle {
+    private fun say(kind: String, text: Component, command: String, rest: String = "") {
+        val message = text.copy().withStyle {
             it
                 .withClickEvent(ClickEvent.RunCommand(command))
-                .withHoverEvent(HoverEvent.ShowText(Component.literal("Click: $command")))
+                .withHoverEvent(HoverEvent.ShowText(Theme.paint("$rest\n§fClick: $command".trim())))
         }
-        said[kind] = message
+        ChatLines.put("timers.$kind", message)
         Chats.tell(message)
     }
 

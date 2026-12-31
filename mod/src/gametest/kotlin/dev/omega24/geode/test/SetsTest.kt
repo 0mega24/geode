@@ -61,7 +61,7 @@ class SetsTest : FabricClientGameTest {
         }
         val states = names.indices.map { column ->
             val state = if (column == 1) "Equipped" else "Ready"
-            COLUMNS * 4 + column to FakeSkyBlock.item(Items.LIME_DYE, "", "§7Slot ${column + 1}: §a$state")
+            COLUMNS * 4 + column to FakeSkyBlock.item(Items.EMERALD, "", "§7Slot ${column + 1}: §a$state")
         }
         val buttons = mapOf(
             45 to FakeSkyBlock.item(Items.ARROW, "", "§aPrevious Page"),

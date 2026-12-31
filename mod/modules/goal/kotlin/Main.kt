@@ -2,6 +2,7 @@ package dev.omega24.geode.module.goal
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
@@ -85,15 +86,10 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
     private fun time(goal: Goal, have: Long): String {
         if (!hasTime() || have >= goal.amount) return ""
         val items = Session.items
-        val name = items.names().firstOrNull { it.replace(CODE, "").contains(goal.item, ignoreCase = true) }
-        val rate = name?.let { items.perHour(items.total(it)) }?.takeIf { it > 0 } ?: return ""
+        val rate = items.perHour(Goals.got(goal, items, SkyItems.catalog))?.takeIf { it > 0 } ?: return ""
         val minutes = ((goal.amount - have) / rate * 60).toLong() + 1
         return " §8" + if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
     }
 
     override fun Canvas.draw() = text(font.short(text, across - 3), 3, 0)
-
-    private companion object {
-        val CODE = Regex("§.")
-    }
 }

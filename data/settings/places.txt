@@ -1,6 +1,6 @@
 # HUD | screen | Bars, scoreboard and overlays
 ## Health, mana and skill XP
-bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and mana icons | bars.extras=Vitality, air and pressure | bars.speed=Speed when it changes | bars.looks=Appearance + bars.height=Bar height | bars.width=Bar width | bars.hidden=Hide on islands | bars.least=Minimum size | bars.skillLooks=Appearance: skill XP | bars.skillHidden=Hide on islands: skill XP | bars.skillLeast=Minimum size: skill XP | bars.extrasLooks=Appearance: vitality and air | bars.extrasHidden=Hide on islands: vitality and air | bars.extrasLeast=Minimum size: vitality and air
+bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and mana icons | bars.effects=Poison and wither color | bars.instantMana=Instant mana use | bars.extras=Vitality, healing, air and pressure | bars.riftTime=Rift time | bars.speed=Speed when it changes | bars.looks=Appearance + bars.height=Bar height | bars.width=Bar width | bars.hidden=Hide on islands | bars.least=Minimum size | bars.skillLooks=Appearance: skill XP | bars.skillHidden=Hide on islands: skill XP | bars.skillLeast=Minimum size: skill XP | bars.extrasLooks=Appearance: vitality and air | bars.extrasHidden=Hide on islands: vitality and air | bars.extrasLeast=Minimum size: vitality and air
 ## Hotbar and inventory
 grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
@@ -138,6 +138,8 @@ grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pic
 > Block outline
 ## Flowstate
 flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flowstate.best=Best streak | flowstate.tell=New best streak message | flowstate.idle=Show while not mining | flowstate.looks=Appearance + flowstate.hidden=Hide on islands | flowstate.least=Minimum size | flowstate.column=Screen side | flowstate.way=When space is limited | flowstate.menus=Show in menus
+## Powder tracker
+powder | powder.powder=Powder gained | powder.chests=Chests opened | powder.loot=Max loot items | powder.without=Hidden loot | powder.view=Totals or per hour | powder.keeps=Show while not mining | powder.looks=Appearance + powder.hidden=Hide on islands | powder.least=Minimum size | powder.column=Screen side | powder.way=When space is limited | powder.menus=Show in menus
 ## Powder
 chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn timer | chests.lead=Path to next expiring chest
 ## Ores and treasure

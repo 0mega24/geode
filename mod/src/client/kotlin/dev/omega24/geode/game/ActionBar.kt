@@ -13,6 +13,12 @@ data class ActionBar(
     val vitality: NowAndMax? = null,
     /** In percent, deep under water. */
     val pressure: Int? = null,
+    /** What a wand gives you back in the next moments. */
+    val healing: Int? = null,
+    /** Mana over the maximum that Hypixel counts on its own. It comes with [mana]. */
+    val overflow: Int = 0,
+    /** How long you may stay in the Rift, such as `71m31s`. */
+    val riftTime: String? = null,
     /** Known text that has no place of its own yet, as it came. */
     val notes: List<String> = emptyList(),
     /** The pieces that no pattern knows, as they came. */
@@ -31,6 +37,7 @@ data class ActionBar(
         private val HEALTH by HypixelValues.pattern("action_bar.health")
         private val DEFENSE by HypixelValues.pattern("action_bar.defense")
         private val MANA by HypixelValues.pattern("action_bar.mana")
+        private val RIFT_TIME by HypixelValues.pattern("action_bar.rift_time")
         private val MANA_USE by HypixelValues.pattern("action_bar.mana_used")
         private val VITALITY by HypixelValues.pattern("action_bar.vitality")
 
@@ -48,9 +55,10 @@ data class ActionBar(
             for (piece in text.split(GAP)) {
                 val plain = piece.replace(CODE, "").trim()
                 if (plain.isEmpty()) continue
-                bar = HEALTH.find(plain)?.let { bar.copy(health = amount(it)) }
+                bar = HEALTH.find(plain)?.let { bar.copy(health = amount(it), healing = extra(it)) }
                     ?: DEFENSE.find(plain)?.let { bar.copy(defense = number(it.groupValues[1])) }
-                    ?: MANA.find(plain)?.let { bar.copy(mana = amount(it)) }
+                    ?: MANA.find(plain)?.let { bar.copy(mana = amount(it), overflow = extra(it) ?: 0) }
+                    ?: RIFT_TIME.find(plain)?.let { bar.copy(riftTime = it.groupValues[1]) }
                     ?: MANA_USE.find(plain)?.let {
                         bar.copy(manaUse = ManaUse(number(it.groupValues[1]), plain), notes = bar.notes + piece.trim())
                     }
@@ -65,6 +73,8 @@ data class ActionBar(
         }
 
         private fun amount(match: MatchResult) = NowAndMax(number(match.groupValues[1]), number(match.groupValues[2]))
+
+        private fun extra(match: MatchResult) = match.groupValues[3].ifEmpty { null }?.let(::number)
 
         private fun number(text: String) = text.replace(",", "").toIntOrNull() ?: Int.MAX_VALUE
 

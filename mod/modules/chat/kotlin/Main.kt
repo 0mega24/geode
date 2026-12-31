@@ -39,6 +39,7 @@ class Main : Module() {
         onStop { ChatBox.split = ChatBox.Split.TABS }
         look()
         val stack by switch("stack", "Count repeats in one line")
+        val next by switch("next", "Only repeats right after each other", false)
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
@@ -98,7 +99,7 @@ class Main : Module() {
             } else if (result is Compact.Own && result.key != null) {
                 ChatLines.put(result.key, message.shown)
             } else if (stack && !message.isHidden) {
-                repeats.count(message)
+                repeats.count(message, next)
             }
         }
     }
@@ -208,10 +209,12 @@ private class Repeats {
 
     private val seen = LinkedHashMap<String, Seen>()
 
-    fun count(message: Message) {
+    /** With [next] only the one right before is a repeat. */
+    fun count(message: Message, next: Boolean) {
         val now = Dates.now()
         seen.values.removeIf { now - it.time > FORGET }
-        val text = message.shown.string
+        val text = all(message.shown)
+        if (next) seen.keys.retainAll { it == text }
         val old = seen[text]
         if (old == null) {
             seen[text] = Seen(1, now, message.shown)
@@ -222,6 +225,14 @@ private class Repeats {
         old.time = now
         old.shown = message.shown.copy().append(Theme.paint(" §8x${old.count}"))
         message.shown = old.shown
+    }
+
+    /** The words and what shows when you point at them: two messages of the sacks can have the same words. */
+    private fun all(text: Component) = buildString {
+        text.visit({ style, words ->
+            append(words).append(style.hoverEvent ?: "")
+            Optional.empty<Unit>()
+        }, Style.EMPTY)
     }
 
     private companion object {

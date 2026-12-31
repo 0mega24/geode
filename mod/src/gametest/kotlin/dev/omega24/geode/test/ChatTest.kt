@@ -7,6 +7,8 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 
 /** Recorded chat: it stays under a long scoreboard card, spam is small, nothing is lost and a right click copies. */
 class ChatTest : FabricClientGameTest {
@@ -33,6 +35,7 @@ class ChatTest : FabricClientGameTest {
                 " §fHard Stone: §aDONE",
                 "",
             )
+            nucleus()
             spam()
             copy()
             sources()
@@ -43,6 +46,28 @@ class ChatTest : FabricClientGameTest {
     }
 
     private fun lines() = context.on { (0 until 90).mapNotNull(ChatBox::line) }
+
+    /** A crystal and the bundle of the Nucleus, one line each. */
+    private fun nucleus() {
+        val divider = "§5§l" + "▬".repeat(64)
+        val crystal = listOf(
+            "§f                       §r§5§l✦ CRYSTAL FOUND §r§7(1§r§7/5§r§7)",
+            "§f                              §r§5Amethyst Crystal",
+        )
+        val bundle = listOf(
+            "  §r§5§lCRYSTAL NUCLEUS LOOT BUNDLE",
+            "  §r§a§lREWARDS",
+            "    §r§5Jungle Key",
+            "    §r§dGemstone Powder §8x4,000",
+        )
+        for (block in listOf(crystal, bundle)) (listOf(divider) + block + divider).forEach(fake::chat)
+        hovers()
+        val seen = lines()
+        for (start in listOf("Crystal found: Amethyst Crystal", "Nucleus bundle: Jungle Key")) {
+            check(seen.count { it.startsWith(start) } == 1) { "not one line of $start: $seen" }
+        }
+        context.takeScreenshot("chat-nucleus")
+    }
 
     private fun spam() {
         SPAM.forEach(fake::chat)
@@ -56,6 +81,17 @@ class ChatTest : FabricClientGameTest {
         context.on { game ->
             val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
             check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
+        }
+    }
+
+    /** Two messages of the sacks with the same words and other things in them are two, and the same again is one. */
+    private fun hovers() {
+        for (thing in listOf("Coal", "Ice", "Ice")) {
+            val hover = HoverEvent.ShowText(Component.literal(thing))
+            fake.chat(Component.literal("§6[Sacks] §r§a+7 §r§eitems").withStyle { it.withHoverEvent(hover) })
+        }
+        waitFor(context, { "sacks: ${lines()}" }) {
+            lines().filter { "+7" in it }.map { it.substringAfter("items") } == listOf(" x2", "")
         }
     }
 

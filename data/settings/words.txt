@@ -79,6 +79,7 @@ chat.lines = filter hide spam clean compact messages remove block mute declutter
 chat.lobby = lobby join joined mvp vip welcome mystery box hub
 chat.look = mod messages prefix style colour format appearance theme text tag notifications own design
 chat.near = skymall hotm hotf mining foraging perk daily buff spam hide mute irrelevant filter
+chat.next = consecutive directly after row stack compact repeat duplicate
 chat.npc = npc dialogue villager talk quest story speech character
 chat.peek = peek scrollback scroll hold button keybind hotkey bind older previous log messages open
 chat.pets = pet autopet summon despawn levelup equip rule swap

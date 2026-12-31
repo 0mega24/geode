@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
+import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.CardRow
@@ -176,7 +177,7 @@ class Main : Module() {
         val most = run.totals.entries
             .maxByOrNull { it.value.hour ?: 0.0 }
             ?.let { " §8${it.key} ${it.value.hour?.let(::short) ?: "-"}/h" }
-        "§b$i §f${run.title} §7${time(run.busy)}${most.orEmpty()}" + if (i == 0) " §8runs" else ""
+        "§b$i §f${run.title} §7${Times.minutes(run.busy)}${most.orEmpty()}" + if (i == 0) " §8runs" else ""
     }
 
     private fun compare(all: List<Run>, typed: String): String {
@@ -205,11 +206,6 @@ class Main : Module() {
         const val MINUTE = 1200
         const val LISTED = 12
     }
-}
-
-private fun time(ms: Long): String {
-    val minutes = ms / 60_000
-    return if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
 }
 
 private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
@@ -269,7 +265,8 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         val procs = Session.procs
         for (name in procs.names().take(options.procs)) add("§7$name", procs, procs.total(name), "§e")
         if (lines.isEmpty()) return
-        val head = CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
+        val head =
+            CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + Times.minutes(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
         this.lines = shown
     }
@@ -284,7 +281,7 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         return collections.mapNotNull { one ->
             val hourly = got[one.name]?.let(Session.items::perHour)?.takeIf { it > 0 } ?: return@mapNotNull null
             val level = (roman(one.level) ?: 0) + 1
-            CardRow("§7to ${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
+            CardRow("§7to ${one.name} $level", "§a" + Times.minutes((one.hours(hourly) * Tally.HOUR).toLong()))
         }
     }
 

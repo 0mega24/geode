@@ -6,6 +6,7 @@ import dev.omega24.geode.game.Warps
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.ui.CanvasScreen
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
@@ -68,7 +69,7 @@ class WarpScreen(private val memory: Memory, private val typed: String = "") :
                 place(warp, column, y + HEAD + i * ROW)
             }
         }
-        text(font.plainSubstrByWidth(hint, WIDTH - 16), left + 8, top + tall - 12, Theme.quiet)
+        text(font.short(hint, WIDTH - 16), left + 8, top + tall - 12, Theme.quiet)
     }
 
     private fun go(word: String) {

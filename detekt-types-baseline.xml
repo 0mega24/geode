@@ -54,7 +54,6 @@
     <ID>NoNameShadowing:Geode.kt:Geode${ it.schedule { it.gui.setScreen(HudEditor(null)) } }</ID>
     <ID>NoNameShadowing:Keys.kt:Keys${ "§f${it.what}§c, ${refusal(it.key)}" }</ID>
     <ID>NoNameShadowing:Kills.kt:Kills${ now - it.second > LINE }</ID>
-    <ID>NoNameShadowing:Main.kt:Main${ "§f$it" }</ID>
     <ID>NoNameShadowing:Main.kt:Main${ it.at == goal?.at }</ID>
     <ID>NoNameShadowing:Main.kt:Main${ it.key !in done }</ID>
     <ID>NoNameShadowing:Main.kt:Main${ it.word }</ID>
@@ -62,7 +61,6 @@
     <ID>NoNameShadowing:SkyMenu.kt:Notes$name</ID>
     <ID>NoNameShadowing:StorageContents.kt:StorageContents${ "/enderchest" in it }</ID>
     <ID>NoNameShadowing:StorageContents.kt:StorageContents${ SIZE.find(it) }</ID>
-    <ID>NoNameShadowing:StyledComponents.kt:StyledComponents${ it.lastOrNull()?.second ?: 0 }</ID>
     <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(it, tier)}</ID>
     <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(kind, tier + 1)}</ID>
     <ID>NullableToStringCall:Keys.kt:Keys$${refusal(it.key)}</ID>
@@ -94,9 +92,7 @@
     <ID>UnsafeCallOnNullableType:Hud.kt:Hud$it.wish!!</ID>
     <ID>UnsafeCallOnNullableType:Location.kt:ChatFormatting.getByCode(it)!!</ID>
     <ID>UnsafeCallOnNullableType:Location.kt:TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!)!!</ID>
-    <ID>UnsafeCallOnNullableType:Main.kt:Main$Minecraft.getInstance().player!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$Routes.graph!!</ID>
-    <ID>UnsafeCallOnNullableType:Main.kt:Main$compass.found!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$find(target()!!)!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$game.player!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$shelf.at!!</ID>

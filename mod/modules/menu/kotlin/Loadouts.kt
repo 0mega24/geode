@@ -4,13 +4,18 @@ import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.back
-import dev.omega24.geode.hud.cell
-import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.figure
+import dev.omega24.geode.ui.components.itemTip
+import dev.omega24.geode.ui.components.pin
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
 import net.minecraft.world.item.ItemStack
 
 /** What the text of a loadout says: `Helmet: Wise Yog Helmet ✦`, and `None` for what it leaves as it is. */
@@ -35,26 +40,28 @@ class Loadout(lore: List<String>) {
  * Your loadouts as cards: you in the armour, the equipment and the pet beside you. A click wears it, a right click
  * edits it, as in the chest. At the left are the real slots of what you wear now, and the empty ones are small.
  */
-class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private val page: Int) : Plan(screen) {
+class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private val page: Int) : PagePlan(screen) {
     private val pins = screen.style.pins
 
     private inner class Card(val slot: Int, outfits: Outfits) {
         private val stack = screen.stack(slot)
         val loadout = Loadout(stack.lore)
         val armor = Loadout.ARMOR.map { outfits.named(loadout.part(it)) }
-        val beside = Loadout.EQUIPMENT.map { outfits.named(loadout.part(it)) }
-        val pet = outfits.named(loadout.part("Pet"))
+        val equipment = Loadout.EQUIPMENT.map { outfits.named(loadout.part(it)) }
 
-        /** The pictures of the menu for what else it changes, such as the tree. */
-        val others = OTHERS.filterKeys { loadout.part(it) != Loadout.NONE }.values.map(screen::stack)
+        /** The pet, and the pictures of the menu for what else it changes, such as the tree. */
+        val others = listOf(outfits.named(loadout.part("Pet"))) +
+            OTHERS.filterKeys { loadout.part(it) != Loadout.NONE }.values.map(screen::stack)
         val doll = if (loadout.isEmpty) null else Sets.doll(armor)
-        val pictures = List(4) { ItemPicture() }
-        val petPicture = ItemPicture()
-        val otherPictures = others.map { ItemPicture() }
         val name = stack.plainName
-        val number = (page - 1) * PLACES.size + PLACES.indexOf(slot) + 1
+        val place = PLACES.indexOf(slot) + 1
+        val number = (page - 1) * PLACES.size + place
         val isPinned = pins.isPinned(Outfits.LOADOUTS, number)
-        lateinit var tile: Tile
+        val state = when {
+            loadout.isWorn -> MenuItemState.CHOSEN
+            screen.style.outfits.wanted == number -> MenuItemState.CLAIM
+            else -> null
+        }
     }
 
     private val all = PLACES.filter { !screen.stack(it).isEmpty }.map { Card(it, outfits) }
@@ -63,20 +70,17 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     private val isShort = hasPins && screen.style.view.value == Sets.PINNED
     private val cards = filled.filter { !isShort || it.isPinned }
     private val empty = if (isShort) emptyList() else all.filter { it.loadout.isEmpty }
+    private val tabs = listOfNotNull(Sets.turn(screen, outfits, Outfits.LOADOUTS, page)) +
+        Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
     override val order = cards.map { it.slot }
-    private val columns = ((screen.width - 30 - 2 * PAD - OWN) / (CARD + GAP)).coerceIn(1, 5)
-    private val rows = maxOf(1, (cards.size + columns - 1) / columns)
-    override val buttons = listOf(BACK, BEFORE, NEXT)
-    private val missing = Sets.turn(screen, outfits, Outfits.LOADOUTS, page)
-    private var pointed: ItemStack? = null
+    override val away = listOf(BACK, BEFORE, NEXT)
+    override val widths get() = 160..600
 
     init {
         // You wear it now, so nothing is asked for any more.
         val asked = screen.style.outfits
         if (cards.any { it.number == asked.wanted && it.loadout.isWorn }) asked.wanted = 0
     }
-
-    override val isWhole get() = true
 
     /** The one that you asked for in the inventory, or the way to its page. */
     override val aim: Int?
@@ -90,115 +94,58 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         }
 
     /** The slots at the left keep their own text. */
-    override val tip get() = if (cards.none { screen.isOver(it.tile) }) {
-        null
-    } else if (MenuTips.hasSet()) {
-        pointed
-    } else {
-        ItemStack.EMPTY
-    }
-    override val width = 2 * PAD + OWN + maxOf(minOf(cards.size, columns) * (CARD + GAP), empty.size * 18 + 40) - GAP
-    override val height = TOP + maxOf(rows * (HIGH + GAP), OWN_HEIGHT) + PAD + if (empty.isEmpty()) 0 else SMALL
+    override val tip get() =
+        if (!MenuTips.hasSet() && cards.any { it.slot == screen.hovered?.index }) ItemStack.EMPTY else super.tip
 
-    override fun place(move: (Int, Int, Int) -> Unit) {
-        for (slot in WORN) move(slot, PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
-        cards.forEachIndexed { i, card ->
-            card.put(PAD + OWN + i % columns * (CARD + GAP), TOP + i / columns * (HIGH + GAP), CARD, HIGH, move)
-        }
-        val y = height - PAD - 16
-        empty.forEachIndexed { i, card -> card.put(PAD + OWN + 38 + i * 18, y, 16, 16, move) }
+    override fun StyledComponents.content(): Box {
+        val worn = list("Worn now", listOf(live(WORN, WORN_WIDE) { it % ROW == WORN_WIDE - 1 && it != PET }))
+        val sets = if (cards.isEmpty()) emptyList() else listOf(grid(cards.map { card(it) }, minOf(cards.size, MOST)))
+        val rest = if (empty.isEmpty()) emptyList() else listOf(list("Empty", listOf(numbers())))
+        return groups(
+            headline("Loadouts", HINT),
+            flow(tabs.map { button(it.text, it.isOn, click = it.click) }),
+            columns(worn, groups(*(sets + rest).toTypedArray())),
+        )
     }
 
-    private fun Card.put(x: Int, y: Int, width: Int, height: Int, move: (Int, Int, Int) -> Unit) {
-        tile = Tile(x, y, x, y, width, height)
-        tiles += tile
-        move(slot, x, y)
-    }
+    private fun StyledComponents.numbers() = grid(
+        empty.map { plate(centred(row("§7${it.place}", isSmall = true)), press = Press(slot = it.slot)) },
+        PLACES.size,
+    )
 
-    override fun Canvas.draw() {
-        pointed = null
-        back(width, height)
-        text("Loadouts", PAD, PAD)
-        for (slot in WORN) cell(PAD + slot % 9 * 18, TOP + (slot / 9 - 1) * 18)
-        screen.drawSlots(graphics, WORN)
-        cards.forEach { draw(it) }
-        val tabs = listOfNotNull(missing) +
-            Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
-        tabs(screen, width - PAD, tabs)
-        if (cards.any { screen.isOver(it.tile) }) {
-            val left = PAD + font.width("Loadouts") + 6
-            val used = tabs.sumOf { font.width(it.text) + 12 }
-            fitted(pointed?.hoverName?.string ?: HINT, left, PAD, width - PAD - used - left, Theme.dark)
-        }
-        if (empty.isEmpty()) return
-        text("Empty", PAD + OWN, empty[0].tile.y + 4, Theme.quiet)
-        for (card in empty) {
-            val isOver = screen.isOver(card.tile)
-            at(card.tile.x.toFloat(), card.tile.y.toFloat()) {
-                key(16, 16, isOver)
-                val number = "${PLACES.indexOf(card.slot) + 1}"
-                text(number, (17 - font.width(number)) / 2, 4, Theme.quiet)
-            }
-        }
-    }
-
-    private fun Canvas.draw(card: Card) {
-        val isOver = screen.isOver(card.tile)
-        val (x, y) = card.tile.x to card.tile.y
-        at(x.toFloat(), y.toFloat()) {
-            row(CARD, HIGH, isOver, MenuItemState.CHOSEN.takeIf { card.loadout.isWorn })
-            text("${card.number}", 4, 4, Theme.quiet)
-            fitted(card.name, 3, HIGH - 12, CARD - 6, if (isOver) Theme.text else Theme.quiet, isCentered = true)
-            card.pictures.forEachIndexed { i, picture ->
-                cell(CARD - 20, 3 + i * 18)
-                picture.draw(graphics, card.beside[i], CARD - 20, 3 + i * 18)
-            }
-            cell(4, 14)
-            card.petPicture.draw(graphics, card.pet, 4, 14)
-            card.otherPictures.forEachIndexed { i, picture ->
-                cell(4, 32 + i * 18)
-                picture.draw(graphics, card.others[i], 4, 32 + i * 18)
-            }
-        }
-        card.doll?.draw(graphics, screen.left + x + 21, screen.top + y + 6, 50, 72, screen.mouseX, screen.mouseY)
-        pin(screen, x + CARD - PIN - 21, y + 1, card.isPinned, isOver) {
+    private fun StyledComponents.card(card: Card): Box {
+        val pin = pin(card.isPinned) {
             pins.turn(Outfits.LOADOUTS, card.number)
             screen.changed()
         }
-        if (screen.style.outfits.wanted == card.number && !card.loadout.isWorn) {
-            at(x.toFloat(), y.toFloat()) { tile(CARD, HIGH, 0, Theme.accent, cut = 1) }
+        val figure = figure(WIDE, HIGH, card.armor.map(::tip)) { graphics, at ->
+            card.doll?.draw(graphics, at, screen.mouseX, screen.mouseY)
         }
-        if (isOver) pointed = card.under(screen.mouseX - screen.left - x, screen.mouseY - screen.top - y)
+        val pieces = beside(pictures(card.others), figure, pictures(card.equipment))
+        return plate(rows(ends(row(card.name), pin), centred(pieces)), card.state, Press(slot = card.slot))
     }
 
-    /** The item below the mouse; elsewhere on the card the whole text of the loadout. */
-    private fun Card.under(x: Int, y: Int): ItemStack? =
-        when {
-            y !in 3 until HIGH - 14 -> null
-            x >= CARD - 21 -> beside[((y - 3) / 18).coerceAtMost(3)]
-            x < 21 -> if (y in 14 until 32) pet else null
-            else -> armor[((y - 13) * 4 / 64).coerceIn(0, 3)]
-        }?.takeIf { !it.isEmpty }
+    private fun StyledComponents.pictures(all: List<ItemStack>) = slots(all.map { slot(it, press = Press(tip(it))) }, 1)
+
+    private fun tip(stack: ItemStack) = if (stack.isEmpty || !MenuTips.hasSet()) null else itemTip(stack)
 
     companion object {
-        private const val PAD = 7
-        private const val GAP = 2
-        private const val TOP = 20
-        private const val CARD = 92
-        private const val HIGH = 90
-        private const val OWN = 80
-        private const val OWN_HEIGHT = 72
-        private const val SMALL = 20
+        private const val WIDE = 50
+        private const val HIGH = 72
+        private const val MOST = 5
+        private const val ROW = 9
+        private const val WORN_WIDE = 4
+        private const val PET = 21
         private const val BEFORE = 17
         private const val BACK = 48
         private const val NEXT = 44
-        private val HINT = "click: wear, right click: edit"
+        private const val HINT = "§8click: wear, right click: edit"
 
         /** The slots that open the loadouts of the trees. */
         const val HOTM = 18
         const val HOTF = 9
-        val PLACES = (1..4).flatMap { row -> List(3) { row * 9 + 5 + it } }
-        private val WORN = listOf(9, 10, 11, 18, 19, 20, 21, 27, 28, 29, 36, 37, 38)
+        val PLACES = (1..4).flatMap { row -> List(3) { row * ROW + 5 + it } }
+        private val WORN = (1..4).flatMap { row -> List(WORN_WIDE) { row * ROW + it } }
         private val OTHERS =
             mapOf("HOTM" to HOTM, "HOTF" to HOTF, "Power Stone" to 27, "Tuning Template Slot" to 36)
 

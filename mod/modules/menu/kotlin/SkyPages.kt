@@ -9,10 +9,15 @@ import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
 import dev.omega24.geode.ui.components.chart
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.spread
+import dev.omega24.geode.ui.components.window
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
@@ -37,13 +42,13 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     private fun StyledComponents.news(one: News) = plate(
         rows(row("§7${one.title}", isSmall = true), row(one.value)),
-        click = one.command?.let { { Chats.send(it) } },
+        press = Press(click = one.command?.let { { Chats.send(it) } }),
     )
 
     /** As high as the lists beside it, which have so many [lines]. */
     private fun StyledComponents.you(lines: Int): Box {
         val inside = pictured(window(FIGURE, lines, PLAYER), spread(lines) { isSmall -> stats(isSmall) })
-        return list("Stats", listOf(plate(inside, slot = found[STATS.slot])))
+        return list("Stats", listOf(plate(inside, press = Press(slot = found[STATS.slot]))))
     }
 
     private fun StyledComponents.stats(isSmall: Boolean) =
@@ -152,26 +157,11 @@ class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, fou
     override val away = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
 
     override fun StyledComponents.content(): Box {
-        val (theirs, yours) = screen.menu.slots.indices
-            .partition { it < screen.size }
-        return groups(headline(screen.name), field(theirs), field(yours.dropLast(WIDE)), field(yours.takeLast(WIDE)))
+        val theirs = (0 until screen.size).toList()
+        return groups(headline(screen.name), live(theirs) { it in away || screen.isHidden(it) }, yours())
     }
 
-    private fun StyledComponents.field(all: List<Int>) = slots(
-        all.map {
-            if (it in away ||
-                screen.isHidden(it)
-            ) {
-                gap()
-            } else {
-                slot(it) { canvas -> screen.drawSlot(canvas, it) }
-            }
-        },
-        WIDE,
-    )
-
     private companion object {
-        const val WIDE = 9
         val NAVIGATION by HypixelValues.pattern("menus.navigation")
     }
 }

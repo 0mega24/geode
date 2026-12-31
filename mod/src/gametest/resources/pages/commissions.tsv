@@ -15,7 +15,7 @@ text	Commissions	the title	on off	0	Lines.kt:162
 text	2 to claim	how many wait	on off	1	Lines.kt:165
 text	claim	what waits for you	on off	1	Lines.kt:31
 text	NEW	a new one	on off	0	Lines.kt:33
-click	the small window at the right end	the whole text at the side, or not (setting details)	-	0	Lines.kt:185
+click	the book at the left	the whole text at the side, or not (setting details)	-	0	Lines.kt:185
 hover	a line	its whole text at the side, or its tooltip beside the list	-	0	Lines.kt:169
 text	Rewards	with the setting rewards beside or both	-	0	Lines.kt:88
 text	how to do it	in the tooltip and at the side (setting tips)	-	0	Tasks.kt:48

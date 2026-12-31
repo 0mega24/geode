@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.row
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
 import kotlin.math.max
 
@@ -175,10 +176,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             }
             card.doll?.draw(
                 graphics,
-                screen.left + x + 2,
-                screen.top + y + 4,
-                cardWidth - 4,
-                cardHeight - 17,
+                ScreenRectangle(screen.left + x + 2, screen.top + y + 4, cardWidth - 4, cardHeight - 17),
                 screen.mouseX,
                 screen.mouseY,
             )

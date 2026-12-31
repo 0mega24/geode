@@ -1,0 +1,130 @@
+package dev.omega24.geode.ui.components
+
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.frame
+import dev.omega24.geode.hud.key
+import dev.omega24.geode.hud.short
+import dev.omega24.geode.ui.Clickable
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.EditBox
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
+
+private const val BUTTON = 16
+private const val MAIN = 20
+
+/** A picture with one pixel around it. */
+private const val RAIL = Picture.SIDE + 2
+
+/** A button that is a picture. [title] is what the mouse is told. */
+class PageButton(
+    val stack: ItemStack,
+    val title: String,
+    val isChosen: Boolean = false,
+    val click: (() -> Unit)? = null,
+    val slot: Int? = null,
+)
+
+/** Something that draws itself, as [high] as it says for a width, and takes its own clicks. */
+fun StyledComponents.controls(
+    high: (width: Int) -> Int,
+    show: Canvas.(clicks: Clickable, width: Int) -> Unit,
+) = Box { room ->
+    val (width, height) = room / unit to high(room / unit) * unit
+    val mark = Mark(Controls { show(it, width) }, 0, 0, room, height, unit.toFloat())
+    FinishedLayout(listOf(mark), room, height)
+}
+
+/** A line to write in, as high as a button. The [hint] stands there until you write. */
+fun StyledComponents.field(box: EditBox, hint: String) = controls({ BUTTON }) { clicks, width ->
+    tile(width, BUTTON, Theme.slot, Theme.cardEdge, cut = 1)
+    val y = (BUTTON - LayoutBuilder.LETTER) / 2
+    if (box.value.isEmpty()) text(font.short(hint, width - 3 * Space.EDGE), 2 * Space.EDGE, y, Theme.quiet)
+    field(box, Space.APART, y, width - 2 * Space.APART, clicks)
+}
+
+/** Small words that lead somewhere. */
+fun StyledComponents.link(words: String, click: () -> Unit): Box {
+    val scale = small / unit.toFloat()
+    val text = Theme.paint(words)
+    val need = builder.width(text) * small
+    return Box(need) { room ->
+        val wide = minOf(need, room)
+        val shown = if (need <= room) text else cut(Ink(text), room / small).text
+        val frame = Frame(wide, LayoutBuilder.LETTER * small, Press(click = click)) { _, _, isLit ->
+            at(0f, 0f, scale) { text(shown, 0, 0, if (isLit) Theme.accent else Theme.quiet) }
+        }
+        FinishedLayout(listOf(frame.mark), wide, LayoutBuilder.LETTER * small)
+    }
+}
+
+/** Quiet until the mouse comes. The [isMain] one of a page is higher than the others. */
+fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit): Box {
+    val height = (if (isMain) MAIN else BUTTON) * unit
+    val text = Theme.paint(words)
+    val need = builder.width(text) * unit + 2 * Space.EDGE * unit
+    val art: Canvas.(Int, Int, Boolean) -> Unit = { width, high, isLit ->
+        val isBright = isLit || isChosen
+        key(width, high, isLit, isChosen)
+        val color = if (isBright) Theme.text else Theme.quiet
+        text(text, (width - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
+    }
+    return Box(need) { FinishedLayout(listOf(Frame(need, height, Press(click = click), art).mark), need, height) }
+}
+
+/**
+ * What gets you away from a page, at its left and outside of the card, so that the card has only content: [back],
+ * the pages, and the [buttons] of the chest. A new column begins where [height] ends; the first is next to the card.
+ */
+fun StyledComponents.rail(
+    back: PageButton?,
+    pages: List<PageButton>,
+    buttons: List<PageButton>,
+    height: Int,
+    hasNames: Boolean = false,
+): Box {
+    val side = RAIL * unit
+    val name = if (hasNames) pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
+    val broad = side + name * unit
+    val groups = listOf(listOfNotNull(back), pages, buttons).filter { it.isNotEmpty() }
+    val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
+    var y = 0
+    for (group in groups) {
+        for (press in group) {
+            if (y + side > height && columns.last().isNotEmpty()) {
+                columns += mutableListOf<Pair<PageButton, Int>>()
+                y = 0
+            }
+            columns.last() += press to y
+            y += side + Space.NEAR * unit
+        }
+        y += (Space.APART - Space.NEAR) * unit
+    }
+    val step = broad + Space.NEAR * unit
+    val marks = columns.asReversed().flatMapIndexed { i, column ->
+        column.flatMap { (press, top) -> press(press, broad, hasNames).moved(i * step, top).marks }
+    }
+    val wide = columns.size * step - Space.NEAR * unit
+    val high = columns.maxOf { it.lastOrNull()?.second ?: 0 } + side
+    return Box(wide) { FinishedLayout(marks, wide, high) }
+}
+
+private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolean): FinishedLayout {
+    val picture = ItemPicture()
+    val title = Component.literal(press.title)
+    val tip = Tip { graphics, x, y -> graphics.setTooltipForNextFrame(Minecraft.getInstance().font, title, x, y) }
+    val side = RAIL * unit
+    val hasTip = press.slot == null && !hasName
+    val frame = Frame(wide, side, Press(tip.takeIf { hasTip }, press.slot, press.click)) { width, height, isLit ->
+        val isBright = isLit || press.isChosen
+        key(width, height, isLit, press.isChosen)
+        val edge = (height - Picture.SIDE) / 2
+        picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
+        val y = (height - LayoutBuilder.LETTER) / 2
+        if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
+    }
+    return FinishedLayout(listOf(frame.mark), wide, side)
+}

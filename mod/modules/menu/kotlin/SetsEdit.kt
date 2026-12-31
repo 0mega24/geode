@@ -10,6 +10,7 @@ import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
 import kotlin.math.max
 
@@ -189,7 +190,8 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
     }
 
     private fun Canvas.doll(set: Set, x: Int, y: Int, width: Int, height: Int) {
-        set.doll?.draw(graphics, screen.left + x, screen.top + y, width, height, screen.mouseX, screen.mouseY)
+        val at = ScreenRectangle(screen.left + x, screen.top + y, width, height)
+        set.doll?.draw(graphics, at, screen.mouseX, screen.mouseY)
     }
 
     private fun Canvas.pin(set: Set, x: Int, y: Int, isOver: Boolean) = pin(screen, x, y, set.isPinned, isOver) {

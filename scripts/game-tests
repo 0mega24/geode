@@ -4,7 +4,7 @@
 scripts/game-tests PagesTest HudTest   these, for a merge
 scripts/game-tests all                 all but those of OTHERS and RED, once at the end of a batch
 
-They run on this PC, on the graphics card with the least to do. When GEODE_TESTS_HOST or the file
+They run on this PC, each on the graphics card with the most free memory. When GEODE_TESTS_HOST or the file
 ~/.config/geode/tests-host names another machine (as for ssh), all of them run there, with the pushed commit, and no
 test game starts here: `--here`, `make test game` and all else with scripts/headless stop with one line. That machine
 needs no graphics card. GEODE_HERE=1 allows it for one call, when the person at this PC said yes; `--there` before the
@@ -21,6 +21,7 @@ import signal
 import subprocess
 import sys
 import time
+from functools import cache
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
@@ -54,8 +55,13 @@ MOST_GAMES = 8
 # What one game takes on average. It sees some more, or it would start a thread for each of the machine.
 CORES = 3
 JAVA = ("-Xmx2G", "-XX:-UseZGC", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=6")
+# What one game takes of its graphics card with its hidden display, how long until it has it, and what must stay free there.
+CARD_NEEDS_MB = 900
+FILLS_S = 60
+CARD_FREE_MB = 2000
 # So long may one test take, or the start of a game.
 LIMIT_S = 300
+ABORTED = 134
 BEGINS = "game test: "
 PLAYS = shared.PLAYS
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -87,19 +93,19 @@ def groups(tests):
     return [[it] for it in tests if it in ALONE] + [sorted(it, key=tests.index) for it in games]
 
 
-def idle_card():
-    """The graphics card with the least to do in a second, None when there is none. Its load jumps, so three looks."""
+def cards(games=()):
+    """The free memory of each graphics card in MB, less what the games that just began on it will take."""
     if not shutil.which("nvidia-smi"):
-        return None
-    ask = ["nvidia-smi", "--query-gpu=pci.device_id,utilization.gpu,memory.used", "--format=csv,noheader,nounits"]
-    cards = {}
-    for _ in range(3):
-        for line in subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines():
-            number, busy, memory = line.removeprefix("0x").split(", ")
-            cards[number] = (cards.get(number, (0, 0))[0] + int(busy), int(memory))
-        time.sleep(0.4)
-    number = min(cards, key=cards.get, default="")
-    return f"{number[4:]}:{number[:4]}".lower() if number else None
+        return {}
+    ask = ["nvidia-smi", "--query-gpu=pci.device_id,memory.free", "--format=csv,noheader,nounits"]
+    free = {}
+    for line in subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines():
+        number, memory = line.removeprefix("0x").split(", ")
+        free[f"{number[4:]}:{number[:4]}".lower()] = int(memory)
+    for game in games:
+        if time.monotonic() - game.started < FILLS_S:
+            free[game.card] -= CARD_NEEDS_MB
+    return free
 
 
 def idle_s():
@@ -107,15 +113,17 @@ def idle_s():
     return int(Path("/proc/stat").read_text().split()[4]) / os.sysconf("SC_CLK_TCK")
 
 
-def room():
+def room(free):
     """How many games this machine takes now without anybody noticing. The load average still counts the build."""
     before = idle_s()
     time.sleep(1)
     cores = int((idle_s() - before) / CORES)
     memory = (shared.free_mb() - shared.FREE_MB) // shared.NEEDS_MB
-    return max(1, min(MOST_GAMES, cores, memory))
+    on_cards = sum(max(0, it - CARD_FREE_MB) // CARD_NEEDS_MB for it in free.values()) if free else MOST_GAMES
+    return max(1, min(MOST_GAMES, cores, memory, on_cards))
 
 
+@cache
 def nix(package):
     call = ["nix", "build", "--no-link", "--print-out-paths", "--inputs-from", str(HERE), f"nixpkgs#{package}"]
     return Path(subprocess.run(call, check=True, capture_output=True, text=True).stdout.split()[0])
@@ -145,11 +153,12 @@ def display(card, libs):
 class TestGame(shared.Game):
     """One game with its tests. What it prints tells which test it is at."""
 
-    def __init__(self, name, tests, base, screen):
+    def __init__(self, name, tests, base, card):
         super().__init__(name)
+        self.card, self.started = card, time.monotonic()
         self.tests, self.began, self.results = tests, {}, {}
         self.log = self.folder / "log"
-        before, more, env = screen
+        before, more, env = display(card, (base / "game-libs").read_text())
         shutil.copytree(HERE / "pack/config/roughlyenoughitems", self.run / "config/roughlyenoughitems")
         (self.run / "eula.txt").write_text("eula=true\n")
         # A game takes new code and modules as soon as these files change, and some tests change them.
@@ -211,7 +220,16 @@ class TestGame(shared.Game):
         first = next((i + 1 for i, it in enumerate(lines) if "gametests failed" in it), max(0, len(lines) - 12))
         said = [it for it in lines[first:] if not re.match(r"\s*at |\s*\.\.\. ", it)][:12]
         end = f"nothing new for {LIMIT_S} s" if code is None else f"the game ended with {code}"
+        if code == ABORTED and self.card and self.has_card_fault():
+            said.insert(
+                0, "the graphics card stopped the game (Xid in journalctl -k), so this says nothing about the test"
+            )
         return [*said, f"{end}: {self.log}"]
+
+    def has_card_fault(self):
+        since = f"@{time.time() - (time.monotonic() - self.started):.0f}"
+        call = ["journalctl", "-kq", "--since", since, "--grep", "Xid"]
+        return bool(subprocess.run(call, check=False, capture_output=True, text=True).stdout)
 
     def left(self):
         return [it for it in self.tests if it not in self.results]
@@ -229,16 +247,17 @@ def build(run):
 
 def play(tests, run, base):
     """Runs the tests. A game ends with its first fault, so a new one goes on with the tests behind it."""
-    card, most = idle_card(), room()
-    screen = display(card, (base / "game-libs").read_text())
+    free = cards()
+    most = room(free)
     ahead, games, running = groups(tests), [], []
-    print(f"{len(tests)} tests in {len(ahead)} games, {most} at once, {f'card {card}' if card else 'no card'}: {run}")
+    print(f"{len(tests)} tests in {len(ahead)} games, {most} at once, {len(free)} cards: {run}")
     try:
         while ahead or running:
-            if card and shared.plays(shared.processes()):
+            if free and shared.plays(shared.processes()):
                 return PLAYS
             while ahead and len(running) < most:
-                games.append(TestGame(f"g{len(games) + 1}", ahead.pop(0), base, screen))
+                free = cards(running)
+                games.append(TestGame(f"g{len(games) + 1}", ahead.pop(0), base, max(free, key=free.get, default=None)))
                 running.append(games[-1])
             for game in [it for it in running if not it.look()]:
                 running.remove(game)

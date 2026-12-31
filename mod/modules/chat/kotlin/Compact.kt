@@ -192,7 +192,10 @@ class Compact(
             return Own(ChatLine(About.WARNING, "Fire sale", things, notes = listOf("§7$left", "§bwarp")))
         }
 
-        /** The first that fits counts. A line of a person never starts like one of these. */
+        /**
+         * The first that fits counts. A line of a person never starts like one of these. A phone sends three messages with
+         * one more RING each; the same text makes them one line with a count.
+         */
         private val RULES = listOf(
             Rule(Topic.STASH, "stashed") { found, _ ->
                 val (what, kind) = found.destructured
@@ -211,7 +214,6 @@ class Compact(
             same(Topic.COMBO, "combo"),
             same(Topic.EXP, "event_xp"),
             same(Topic.PETS, "autopet"),
-            // Three messages with one more RING each; the same text makes them one line with a count.
             Rule(Topic.PHONE, "ring") { _, _ -> Short("§e✆ Ringing") },
             same(Topic.NPC, "npc"),
             same(Topic.DEATHS, "death"),

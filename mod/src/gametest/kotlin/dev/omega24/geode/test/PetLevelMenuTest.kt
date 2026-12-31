@@ -8,6 +8,7 @@ import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
+import kotlin.math.abs
 
 /** A pet past its highest level, in the grid, in the list, as the one that is out, and in its tooltip. */
 class PetLevelMenuTest : FabricClientGameTest {
@@ -45,23 +46,30 @@ class PetLevelMenuTest : FabricClientGameTest {
         }
     }
 
-    /** The button on the page takes the next way each time, and the page and the setting follow. */
+    /** The mouse goes to the button once: each click takes the next way, and nothing moves away from under it. */
     private fun button(fake: FakeSkyBlock) {
-        context.window(1440, 792, 3)
         context.command("menu petLevel ${PetInfo.TRUE}")
-        for (look in listOf("grid", "list")) {
+        for ((width, look) in listOf(480 to "grid", 480 to "list", 320 to "grid", 320 to "list")) {
+            context.window(width * SCALE, if (width == 480) 792 else 720, SCALE)
             context.command("menu pets $look")
             fake.menu("(1/1) Pets", pets())
-            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
-                val all = texts("button $look $shown")
-                check("Level $way" in all && shown in all) { "$way: the $look has $all" }
-                val (x, y) = Fits.find(context, "Level $way")
-                context.input.setCursorPos(x, y)
-                context.settle()
-                context.takeScreenshot("pets tip $look $shown")
+            context.settle()
+            val start = Fits.find(context, NAMES[0])
+            context.input.setCursorPos(start.first, start.second)
+            for ((i, shown) in listOf("147", "100 +47", "100 (147)", "100").withIndex()) {
+                val all = texts("button $look $width ${i + 1}")
+                val hint = "Pet level past the maximum: ${NAMES[i]}. Click for ${NAMES[(i + 1) % NAMES.size]}"
+                check(shown in all && NAMES[i] in all && hint in all) { "${NAMES[i]}: the $look has $all" }
+                val at = Fits.find(context, NAMES[i])
+                check(abs(at.first - start.first) <= SCALE && at.second == start.second) {
+                    "$look, $width: the button went from $start to $at"
+                }
+                check(abs(Fits.find(context, hint).second - Fits.find(context, "Pets").second) > HEADLINE) {
+                    "the hint lies on the headline"
+                }
                 context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             }
-            check("147" in texts("button $look again")) { "after the last way it is not the first one again" }
+            check("147" in texts("button $look $width again")) { "after the last way it is not the first one again" }
             fake.closeMenu()
         }
     }
@@ -90,5 +98,10 @@ class PetLevelMenuTest : FabricClientGameTest {
 
     private companion object {
         const val BAL = 10
+        const val SCALE = 3
+
+        /** From the middle of the headline to the middle of what is above the page, in pixels of the window. */
+        const val HEADLINE = 15 * SCALE
+        val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
     }
 }

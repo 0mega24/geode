@@ -85,7 +85,7 @@ class OptionList {
     /** Where [field] is on the screen. */
     private var fieldAt = ScreenRectangle.empty()
 
-    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(it) + 12 }
+    private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(kind.name(it)) + 12 }
 
     /** Too many to stand side by side, such as all colours: then you step through them. */
     private fun isLong(kind: Kind.Choice, width: Int) = widthOf(kind) > width
@@ -276,16 +276,17 @@ class OptionList {
     private fun Canvas.choice(setting: Setting<*>, kind: Kind.Choice, x: Int, line: Int, width: Int) {
         val now = setting.now()
         if (isLong(kind, width)) {
-            val shown = if (isColors(kind)) color(now) else plain(now)
+            val shown = if (isColors(kind)) color(now) else plain(kind.name(now))
             return stepper(x + width, line, shown) { by ->
                 setting.set(kind.choices[(kind.choices.indexOf(now) + by).mod(kind.choices.size)])
             }
         }
         var left = x + width
         for (choice in kind.choices.asReversed()) {
-            val wide = font.width(choice) + 10
+            val name = kind.name(choice)
+            val wide = font.width(name) + 10
             left -= wide
-            with(clicks) { button(choice, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
+            with(clicks) { button(name, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
             left -= 2
         }
     }

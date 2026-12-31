@@ -10,6 +10,7 @@ import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.Press
@@ -18,6 +19,7 @@ import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.choice
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.steady
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -35,17 +37,19 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
             (Rarity.of(stack) ?: info.rarity(stack.hoverName.coded))
                 ?.let { info.past(SkyItems.catalog?.pets, it)?.level }
         }
-        private val shown = PetInfo.level(level, real, screen.style.petLevel.value)
         val name = stack.hoverName.coded.substringAfter("] ")
-        val title = stack.hoverName.coded.replaceFirst("[Lvl $level]", "[Lvl $shown]")
 
         /** Of one line at a time, as a pet at its highest level is done too. */
         val state = MenuItemState.CHOSEN.takeIf { out -> stack.lore.any { MenuItemState.of("", listOf(it)) == out } }
 
         /** Null at the highest level. */
         val share = stack.lore.firstNotNullOfOrNull { NEXT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }
-        val number = if (share == null) "§6$shown" else "§7$shown"
         val press = Press(slot = slot)
+
+        fun title(how: String) = stack.hoverName.coded
+            .replaceFirst("[Lvl $level]", "[Lvl ${PetInfo.level(level, real, how)}]")
+
+        fun number(how: String) = (if (share == null) "§6" else "§7") + PetInfo.level(level, real, how)
     }
 
     private val pets = slots.map(::Pet)
@@ -55,21 +59,28 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         listOf(PageButton(ItemStack(Items.WRITABLE_BOOK), CHEST, click = { screen.edit(true) }))
 
     override fun StyledComponents.content() = if (isList) {
-        val lines = pets.map { line(it.stack, LineText(it.name, it.number, share = it.share), it.state, it.press) }
-        groups(heading(), grid(lines, LISTS))
+        groups(heading(row("")), grid(pets.map { long(it) }, LISTS))
     } else {
-        val out = pets.firstOrNull { it.state != null }?.title
-        groups(heading(out.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
+        val out = pets.firstOrNull { it.state != null }
+        groups(heading(inEachWay { row(out?.title(it).orEmpty()) }), grid(pets.map { small(it) }, WIDE, Space.APART))
     }
 
     /** The button is for a level past the highest one. */
-    private fun StyledComponents.heading(out: String = "") =
-        headline("Pets", out, choice("Level", screen.style.petLevel) { screen.changed() })
+    private fun StyledComponents.heading(out: Box) =
+        headline(ends(row("Pets"), out), choice(screen.style.petLevel) { screen.changed() })
+
+    /** What has a level in it takes the room that it needs in the widest way, or the button would leave the mouse. */
+    private fun inEachWay(box: (how: String) -> Box) =
+        PetInfo.LEVEL.choices.let { ways -> steady(ways.map(box), ways.indexOf(screen.style.petLevel.value)) }
+
+    private fun StyledComponents.long(pet: Pet) = inEachWay {
+        line(pet.stack, LineText(pet.name, pet.number(it), share = pet.share), pet.state, pet.press)
+    }
 
     private fun StyledComponents.small(pet: Pet) =
         centred(
             slot(pet.stack, pet.state, Rarity.of(pet.stack), press = pet.press),
-            row(pet.number, isSmall = true),
+            inEachWay { row(pet.number(it), isSmall = true) },
         )
 
     companion object {

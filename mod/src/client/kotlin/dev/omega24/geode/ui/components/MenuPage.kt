@@ -175,7 +175,7 @@ class MenuPage(
         pointed = null
         canvas.show(whole, clicks)
         canvas.live(whole, clicks)
-        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
+        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY, card)
     }
 
     /** What lives in the window. It counts in pixels of the game. */

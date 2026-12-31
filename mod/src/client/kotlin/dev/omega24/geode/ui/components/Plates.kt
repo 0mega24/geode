@@ -109,6 +109,9 @@ fun StyledComponents.oneOf(all: List<Box>, chosen: () -> Int) = Box(all.maxOf { 
     FinishedLayout(listOf(Mark(shown, 0, 0, room, high)), room, high)
 }
 
+/** The [shown] one of [all] in the room that the widest needs, so nothing moves when another one takes its place. */
+fun steady(all: List<Box>, shown: Int) = Box(all.maxOf { it.need }, all.maxOf { it.least }) { all[shown].lay(it) }
+
 /** All about one thing, for the side of a page. */
 fun StyledComponents.details(stack: ItemStack, title: String, lines: List<String>): Box {
     val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(title))

@@ -39,6 +39,7 @@ class OldDefaults(val version: String, private val values: Map<String, JsonEleme
 class Settings(private val path: Path, private val old: OldDefaults? = null) {
     private val file = OwnFile(path)
     private var values = JsonObject()
+
     private val known = LinkedHashMap<String, Setting<*>>()
 
     init {

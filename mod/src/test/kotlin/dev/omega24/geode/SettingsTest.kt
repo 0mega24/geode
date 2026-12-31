@@ -24,7 +24,11 @@ class SettingsTest {
     private companion object {
         /** What a new player gets with the pack. */
         val PACK: Path = Path.of("../pack/config/geode/settings.json")
-        val OLD = OldDefaults("0.2", mapOf("strip" to JsonPrimitive(true), "grid" to JsonPrimitive(true)))
+        val OLD =
+            OldDefaults(
+                "0.2",
+                mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
+            )
     }
 
     private val file = Files.createTempDirectory("geode").resolve("settings.json")
@@ -66,24 +70,34 @@ class SettingsTest {
         assertEquals(5, room.value)
     }
 
-    /** Whether both are on, and the copy that is kept of the file. */
-    private data class Start(val copy: String?, val strip: Boolean, val grid: Boolean)
+    /** What is on, and the copy that is kept of the file. */
+    private data class Start(val copy: String?, val strip: Boolean, val grid: Boolean, val adds: Boolean)
 
     /** A module that is on or off by the file, as the next start finds it too. */
     @TestFactory
     fun `who has settings keeps the bar and the grid, and only a new player starts without`() = table(
-        Case("no file", null, Start(null, strip = false, grid = false)),
-        Case("nothing set in 0.1.0", "{}", Start("{}", strip = true, grid = true)),
-        Case("something else set", """{"zoom": false}""", Start("""{"zoom": false}""", strip = true, grid = true)),
-        Case("the grid off", """{"grid": false}""", Start("""{"grid": false}""", strip = true, grid = false)),
-        Case("the file of the pack", PACK.readText(), Start(null, strip = false, grid = false)),
+        Case("no file", null, Start(null, strip = false, grid = false, adds = true)),
+        Case("nothing set in 0.1.0", "{}", Start("{}", strip = true, grid = true, adds = false)),
+        Case(
+            "something else set",
+            """{"zoom": false}""",
+            Start("""{"zoom": false}""", strip = true, grid = true, adds = false),
+        ),
+        Case(
+            "the grid off",
+            """{"grid": false}""",
+            Start("""{"grid": false}""", strip = true, grid = false, adds = false),
+        ),
+        Case("the file of the pack", PACK.readText(), Start(null, strip = false, grid = false, adds = true)),
     ) { text ->
         val folder = Files.createTempDirectory("geode")
         val file = folder.resolve("settings.json")
         text?.let(file::writeText)
 
         fun start() = Settings(file, OLD).let { settings ->
-            listOf("strip", "grid").map { settings.add(it, it, false, Kind.Switch) }
+            listOf("strip" to false, "grid" to false, "chat.adds" to true).map { (key, isOn) ->
+                settings.add(key, key, isOn, Kind.Switch)
+            }
         }
         val first = start().map { it.value }
         // Whoever switches one later has it so at the next start.
@@ -92,7 +106,7 @@ class SettingsTest {
             assertEquals(isOn, start().first().value)
         }
         val copy = folder.resolve("settings-before-0.2.json").takeIf { it.exists() }?.readText()
-        Start(copy, first[0], first[1])
+        Start(copy, first[0], first[1], first[2])
     }
 
     /** The folder can be written or not; then the broken file cannot be moved aside either. */

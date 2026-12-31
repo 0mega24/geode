@@ -32,6 +32,128 @@
       "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!"
     ]
   },
+  "buff_changed": {
+    "match": "^New day! Your (.+) (?:buff|perk) changed!$",
+    "yes": [
+      "New day! Your Sky Mall buff changed!",
+      "New day! Your Lottery buff changed!"
+    ]
+  },
+  "buff": {
+    "match": "^New buff: (.+?)\\.?$",
+    "yes": [
+      "New buff: Gain +15% more Powder while mining.",
+      "New buff: Gain 5x Titanium drops"
+    ]
+  },
+  "buff_off": {
+    "match": "^You can disable this messaging by toggling ",
+    "yes": [
+      "You can disable this messaging by toggling Sky Mall in your /hotm!"
+    ]
+  },
+  "mining_buff": {
+    "match": "^Sky Mall$",
+    "yes": [
+      "Sky Mall"
+    ]
+  },
+  "foraging_buff": {
+    "match": "^Lottery$",
+    "yes": [
+      "Lottery"
+    ]
+  },
+  "ended": {
+    "match": "^ {5,}(\\S.*) ENDED!$",
+    "yes": [
+      "                              RAFFLE ENDED!",
+      "                      MITHRIL GOURMAND ENDED!",
+      "                           2X POWDER ENDED!",
+      "                      BETTER TOGETHER ENDED!"
+    ]
+  },
+  "gift_head": {
+    "match": "^ {5,}TREE GIFT$",
+    "yes": [
+      "                                 TREE GIFT"
+    ]
+  },
+  "gift_text": {
+    "match": "^ +(?:You helped cut [\\d.]+% of the .+\\.|BONUS GIFT)$",
+    "yes": [
+      "                 You helped cut 100% of the Fig Tree.",
+      "                  You helped cut 4.9% of the Fig Tree.",
+      "                                BONUS GIFT"
+    ]
+  },
+  "gift_gained": {
+    "match": "^ +\\+(\\d+) rewards? gained!(?: \\(hover\\))?$",
+    "yes": [
+      "                       +5 rewards gained! (hover)",
+      "                            +0 rewards gained!"
+    ]
+  },
+  "gift_bonus": {
+    "match": "^ {5,}\\S.* \\([\\d.]+%\\)$",
+    "yes": [
+      "                          Stretching Sticks (10%)"
+    ],
+    "no": [
+      "                     A Phanpyre fell from the Tree!"
+    ]
+  },
+  "reward": {
+    "match": "^([A-Z][A-Z' ]*[A-Z])(?:!? (?:You (?:found|received)|Your .+? contained) (.+?)(?: (?:for assisting|from killing|inside|on the) .+)?!|! (\\+[\\d,]+ [\\w' ]+))$",
+    "yes": [
+      "PRISTINE! You found \uE010 Flawed Ruby Gemstone x11!",
+      "WORMS! Your Can of Worms contained Fish Bait x16!",
+      "HOPPITY'S HUNT You found a Hitman Egg!",
+      "EXTRA! +1 North Star"
+    ],
+    "no": [
+      "CHARM! You charmed the Alligator and received 2 Alligator Shards!",
+      "COMMON! +2,000 Coins gift with Somebody!",
+      "NEW RABBIT! +4 Chocolate and +0.004x Chocolate per second!",
+      "RARE DROP! Enchanted Book",
+      "You received 512 \u1805 Mithril Powder from killing a Golden Goblin!"
+    ]
+  },
+  "thing": {
+    "match": "^(?:- )?\\+?(?:an? |([\\d,.]+)([kM]?)x? )?(?:[^\\w\\s(\\[] )?(\\S.*?)(?: x([\\d,]+))?!?$",
+    "yes": [
+      "+25,000 Mining Experience",
+      "381 \u1805 Mithril Powder",
+      "5x Rusty Coin",
+      "an Enchanted Hard Stone",
+      "\uE010 Flawed Ruby Gemstone x11"
+    ]
+  },
+  "book": {
+    "match": "^Enchanted Book \\((.+)\\)$",
+    "yes": [
+      "Enchanted Book (Flowstate I)"
+    ]
+  },
+  "plenty": {
+    "match": "\\b(?:Powder|Essence|Experience|Exp|Coins|Whispers)$",
+    "yes": [
+      "Gemstone Powder",
+      "Forest Whispers",
+      "Foraging Experience"
+    ],
+    "no": [
+      "Rusty Coin",
+      "Flawed Ruby Gemstone"
+    ]
+  },
+  "experience": {
+    "match": "(?:Skill )?(?:Experience|Exp)$",
+    "yes": [
+      "Foraging Experience",
+      "Fishing Skill Exp"
+    ]
+  },
   "sweep": {
     "match": "^Sweep Details: ([\\d,.]+)\\S? Sweep",
     "yes": [

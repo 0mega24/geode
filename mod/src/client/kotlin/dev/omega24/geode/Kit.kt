@@ -154,8 +154,11 @@ class Kit : Ports {
         }
         watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
-        // Since 0.2.0 a new player starts with the hotbar of the game. Who played before keeps our bar and grid.
-        val before = OldDefaults("0.2", mapOf("strip" to JsonPrimitive(true), "grid" to JsonPrimitive(true)))
+        // Since 0.2.0 a new player starts with the hotbar of the game and with rewards that add up in the chat.
+        val before = OldDefaults(
+            "0.2",
+            mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
+        )
         val settings = Settings(file, before)
         watcher.watch(file, settings::load)
         val theme = configDir.resolve("theme.json")

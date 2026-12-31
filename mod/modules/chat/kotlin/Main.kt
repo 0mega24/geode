@@ -5,15 +5,20 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatLine
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 import java.util.Optional
 
@@ -31,12 +36,18 @@ class Main : Module() {
         }
         ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
         onStop { ChatBox.split = ChatBox.Split.TABS }
+        look()
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val adds by switch("adds", "Add up chests", false)
-        val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
+        val adds by switch("adds", "One line for rewards that come again")
+        val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
+        val reader =
+            Compact({
+                adds
+            }, { Boards.place.island.takeIf { near } }) { topic ->
+                Show.entries.first { it.word == topics.getValue(topic).value }
+            }
         val repeats = Repeats()
-        var chest: Component? = null
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
         val levels by switch("levels", "SkyBlock levels of players")
         val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
@@ -47,43 +58,121 @@ class Main : Module() {
         fun tellLate(isOver: Boolean = false) {
             if (Minecraft.getInstance().level == null) return
             while (true) {
-                val late = reader.late(isOver) ?: return
-                if (late.isAgain) chest?.let(ChatBox::remove)
-                chest = small(late.text, Component.empty()).also(Chats::tell)
+                when (val late = reader.late(isOver) ?: return) {
+                    is Compact.Sum -> {
+                        late.line.component().let {
+                            put(late, it)
+                            Chats.tell(it)
+                        }
+                    }
+
+                    is Compact.End -> {
+                        end(late.line)?.let(Chats::tell)
+                    }
+
+                    else -> {
+                        error("$late is never late")
+                    }
+                }
             }
         }
         Incoming.tick.listen { tellLate() }
+        Boards.placeChanged.listen { place -> reader.arrived(place.island).forEach { Chats.tell(it.component()) } }
         Incoming.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
-            // Our own line, which has no repeats.
-            if (message.text === chest) return@listen
+            if (ChatLines.isOurs(message.text)) return@listen
             // It has to hear each one, because some messages belong together.
-            val result = reader.read(message.coded)
+            val result = reader.read(message.coded) { hover(message.text) }
             if (result != null) apply(message, result)
             if (Talk.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
-            if (result is Compact.Chest) {
+            if (result is Compact.Sum) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
-                if (result.isAgain) chest?.let(ChatBox::remove)
-                chest = message.shown
+                put(result, message.shown)
+            } else if (result is Compact.Own && result.key != null) {
+                ChatLines.put(result.key, message.shown)
             } else if (stack && !message.isHidden) {
                 repeats.count(message)
             }
         }
     }
 
-    private fun apply(message: Message, result: Compact.Result) {
-        when (result) {
-            is Compact.Hide -> message.isHidden = true
-            is Compact.Short -> message.shown = small(result.text, message.text)
-            is Compact.Chest -> message.shown = small(result.text, message.text)
+    private fun Scope.look() {
+        val looks = ChatLines.Look.entries
+        val look = setting("look", "Our lines", looks[0].word, Kind.Choice(looks.map { it.word })) { word ->
+            ChatLines.look = looks.first { it.word == word }
+        }
+        ChatLines.look = looks.first { it.word == look.value }
+        val ways = ChatLines.Together.entries
+        val kind = Kind.Choice(ways.map { it.word })
+        val together = setting("together", "Things that belong together", ways[0].word, kind) { word ->
+            ChatLines.together = ways.first { it.word == word }
+        }
+        ChatLines.together = ways.first { it.word == together.value }
+        onStop {
+            ChatLines.look = looks[0]
+            ChatLines.together = ways[0]
         }
     }
 
+    /** The lines of a block that is not whole yet. */
+    private val held = ArrayList<Component>()
+
+    /** The line of the block, with all of the block when you point at it; null when the block came back whole. */
+    private fun end(line: ChatLine?): Component? {
+        val block = held.toList()
+        held.clear()
+        if (line == null) {
+            block.forEach(ChatLines::back)
+            return null
+        }
+        val all = Component.literal(block.joinToString("\n") { it.string.trim() })
+        return Component.empty().append(line.component()).withStyle { it.withHoverEvent(HoverEvent.ShowText(all)) }
+    }
+
+    private fun apply(message: Message, result: Compact.Result) {
+        when (result) {
+            is Compact.Hide -> {
+                message.isHidden = true
+            }
+
+            is Compact.Hold -> {
+                message.isHidden = true
+                held += message.text
+            }
+
+            is Compact.End -> {
+                message.shown = end(result.line) ?: message.text
+            }
+
+            is Compact.Short -> {
+                message.shown = small(Theme.paint(result.text), message.text)
+            }
+
+            is Compact.Own -> {
+                message.shown = small(result.line.component(), message.text)
+            }
+
+            is Compact.Sum -> {
+                message.shown = result.line.component()
+            }
+        }
+    }
+
+    private fun hover(text: Component) = text
+        .visit({ style, _ -> Optional.ofNullable((style.hoverEvent as? HoverEvent.ShowText)?.value()) }, Style.EMPTY)
+        .map { it.coded }
+        .orElse(null)
+
+    private fun put(sum: Compact.Sum, text: Component) {
+        if (!sum.isAgain) ChatLines.close(sum.key)
+        ChatLines.put(sum.key, text)
+    }
+
     /** Clicks and what shows when you point at it stay as they were. */
-    private fun small(coded: String, old: Component): Component {
+    private fun small(text: Component, old: Component): Component {
         val style =
             old
                 .visit(
@@ -98,7 +187,7 @@ class Main : Module() {
                     },
                     Style.EMPTY,
                 )
-        return Component.empty().append(Theme.paint(coded)).withStyle {
+        return Component.empty().append(text).withStyle {
             it
                 .withFont(ChatBox.SMALL)
                 .withClickEvent(style.map(Style::getClickEvent).orElse(null))

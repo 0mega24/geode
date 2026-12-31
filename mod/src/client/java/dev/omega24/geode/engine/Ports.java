@@ -61,6 +61,10 @@ public interface Ports {
 
     default void start(Map<String, Object> carry) {}
 
+    default Taps taps() {
+        return Taps.NONE;
+    }
+
     default void stop(Map<String, Object> carry) {}
 
     default @Nullable Object rei() {

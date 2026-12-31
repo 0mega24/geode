@@ -1,0 +1,47 @@
+package dev.omega24.geode.engine;
+
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.blockentity.state.SkullBlockRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/** Places of the game that parts to come need, so that those come without a restart. */
+public interface Taps {
+    Taps NONE = new Taps() {};
+
+    default boolean drawsMenuBack(AbstractContainerScreen<?> screen) {
+        return true;
+    }
+
+    /** Before the game takes over what the server says about a block. */
+    default void blockSaid(ClientLevel level, BlockPos at, BlockState now) {}
+
+    default boolean makesDust(BlockPos at) {
+        return true;
+    }
+
+    default void sent(Packet<?> packet) {}
+
+    default boolean usesBlock(InteractionHand hand, BlockHitResult hit) {
+        return true;
+    }
+
+    default void held(int slot) {}
+
+    /** Once for each picture; what is changed in it is what you see. */
+    default void fog(FogData fog) {}
+
+    default boolean drawsHead(EntityRenderState wearer) {
+        return true;
+    }
+
+    default boolean drawsSkull(SkullBlockRenderState skull) {
+        return true;
+    }
+}

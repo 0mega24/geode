@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player
 
 /** What the game tells Geode. All of it arrives on the main thread. */
 object Incoming {
-    /** Each packet from the server, after the game has used it. */
+    /** Each packet from the server, after the game has used it. Who wants only some kinds listens to [Feed]. */
     val packet = Signal<Packet<*>>()
 
     /**
@@ -56,11 +56,16 @@ object Incoming {
 
     fun handled(packet: Packet<*>) {
         try {
-            if (packet is BundlePacket<*>) packet.subPackets().forEach(this.packet::send) else this.packet.send(packet)
+            if (packet is BundlePacket<*>) packet.subPackets().forEach(::pass) else pass(packet)
         } catch (e: Exception) {
             // Never let our mistake look like a broken packet: the game would disconnect.
             log.error("A packet reader failed", e)
         }
+    }
+
+    private fun pass(packet: Packet<*>) {
+        this.packet.send(packet)
+        Feed.send(packet)
     }
 
     fun used(player: Player, hand: InteractionHand) {

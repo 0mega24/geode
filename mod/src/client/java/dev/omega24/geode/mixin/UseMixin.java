@@ -20,6 +20,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(MultiPlayerGameMode.class)
 abstract class UseMixin {
+    /** Before the server hears of it. */
+    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
+    private void geode$usesOn(
+            LocalPlayer player,
+            InteractionHand hand,
+            BlockHitResult hit,
+            CallbackInfoReturnable<InteractionResult> info) {
+        if (!Boot.ports.taps().usesBlock(hand, hit)) {
+            info.setReturnValue(InteractionResult.FAIL);
+        }
+    }
+
     @Inject(method = "useItem", at = @At("RETURN"))
     private void geode$use(
             Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {

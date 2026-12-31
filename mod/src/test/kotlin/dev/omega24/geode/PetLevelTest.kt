@@ -72,7 +72,8 @@ class PetLevelTest {
             .write(item, options)
             .short
             .first()
-            .toString()
+            .texts
+            .first()
             .plain
     }
 

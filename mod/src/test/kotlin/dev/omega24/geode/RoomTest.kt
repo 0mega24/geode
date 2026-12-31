@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.hud.Room
 import dev.omega24.geode.hud.Row
+import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Way
 import org.junit.jupiter.api.TestFactory
@@ -52,6 +53,23 @@ class RoomTest {
         Case("no room between", 4 to Way.FOLDED, "Marsh South Contest Beacon Traps"),
         Case("shorter", 1 to Way.SHORTER, "Marsh South Contest Uncommon Beacon Fig Cooldown Traps Trap"),
     ) { (form, way) -> words(form, way) }
+
+    @TestFactory
+    fun `what the tab list says again is left out, by whole words`() = table(
+        Case("the same", listOf("§3Whispers" to "§b101.4k", "Forest Whispers" to "101.2k"), listOf("§3Whispers")),
+        Case("the end of a word", listOf("Gold" to "3", "Marigold" to "5"), listOf("Gold", "Marigold")),
+        Case("without a name", listOf("§a" to "3", "Marigold" to "5"), listOf("§a", "Marigold")),
+        Case("no number", listOf("Mode" to "Fast", "Drill Mode" to "Slow"), listOf("Mode", "Drill Mode")),
+    ) { rows -> Sections.once(rows.map { (left, right) -> listOf(Row(left, right)) }).map { it[0].left } }
+
+    @TestFactory
+    fun `a value gets shorter and stays true`() = table(
+        Case("a word behind it", "§a1,234 left", "§a1.2k"),
+        Case("another number behind the word", "3 of 5", "3 of 5"),
+        Case("only what is behind the last number", "3 of 5 §7rooms", "3 of 5"),
+        Case("a colour is no number", "12 §7days §7left", "12"),
+        Case("words alone", "AVAILABLE", "AVAILABLE"),
+    ) { value -> Rows.briefer(value).last() }
 
     private fun traps(vararg states: String) =
         listOf(Row("§eShard Traps")) + states.mapIndexed { i, state -> Row("§fTrap ${i + 1}", state) }

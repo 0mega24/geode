@@ -73,6 +73,19 @@ object Sections {
         return all.filter { it.isNotEmpty() }
     }
 
+    /**
+     * `Forest Whispers 101.4k` of the tab list says the same as `Whispers 101.4k (+24)` of the sidebar, which comes first.
+     * Only the names are compared: the tab list is some seconds behind.
+     */
+    fun once(groups: List<List<Row>>): List<List<Row>> {
+        val names = mutableListOf<String>()
+        return groups.filter { group ->
+            val name = group[0].left.replace(CODES, "").trim()
+            if (group.size > 1 || name.isEmpty() || !COUNT.containsMatchIn(group[0].right)) return@filter true
+            names.none { " $name".endsWith(" $it") || " $it".endsWith(" $name") }.also { names += name }
+        }
+    }
+
     /** How often [short] makes it shorter. */
     fun forms(rows: List<Row>, way: String?): Int {
         val gaps = if (Row.SPACE in rows) 1 else 0
@@ -107,6 +120,7 @@ object Sections {
         section.any { it.meter > 0 || GOING.containsMatchIn("${it.left} ${it.right}".replace(CODES, "")) }
 
     private val CODES = Regex("§.")
+    private val COUNT = Regex("""^(?:§.)*\d""")
     private val GOING = Regex("""\d+[ms]\b|[1-9][\d,.k]*/\d""")
 }
 
@@ -178,8 +192,11 @@ class Rows(private val rows: List<Row>, val width: Int) {
         const val LEAST = 3 * Row.LINE + 9
         private const val APART = 5
 
-        /** The same value with less each time: the number short, then without the words behind it. */
-        private fun briefer(value: String): List<String> {
+        /**
+         * The same value with less each time: the number short, then without the words behind it. `3 of 5` stays, since
+         * `3` alone would be wrong.
+         */
+        fun briefer(value: String): List<String> {
             if (!NUMBER.containsMatchIn(value) && !WORDS.containsMatchIn(value)) return listOf(value)
             val brief = NUMBER.replace(value) { match ->
                 val number = match.value.replace(",", "").toDouble()
@@ -189,7 +206,7 @@ class Rows(private val rows: List<Row>, val width: Int) {
         }
 
         private val NUMBER = Regex("""(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,.kMB])""")
-        private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z].*$""")
+        private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z](?:§.|[^\d§])*$""")
 
         private fun icon(row: Row) = if (row.icon == null) 0 else 11
 

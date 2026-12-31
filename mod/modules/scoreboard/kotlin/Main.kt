@@ -11,6 +11,7 @@ import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
+import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
@@ -116,7 +117,8 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
         groups += short(group)
         if (options.blocks) groups += PINNED[island].orEmpty().filter(::isFree).mapNotNull { pinned(tab, it) }
         val rows =
-            once(groups.filter { it.isNotEmpty() })
+            Sections
+                .once(groups.filter { it.isNotEmpty() })
                 .flatMap { if (options.gaps) listOf(Row.SPACE) + it else it }
                 .dropWhile { it === Row.SPACE }
         if (options.lines == 0) return rows
@@ -169,26 +171,7 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
         return if (title == "Minions") rows.filter { !it.right.endsWith("active") } else rows
     }
 
-    /**
-     * `Forest Whispers 101.4k` of the tab list says the same as `Whispers 101.4k (+24)` of the sidebar, which comes first.
-     * Only the names are compared: the tab list is some seconds behind.
-     */
-    private fun once(groups: List<List<Row>>): List<List<Row>> {
-        val counts = groups.filter { it.size == 1 && COUNT.containsMatchIn(it[0].right) }
-        return groups.filterNot { group ->
-            val name = plain(group[0].left)
-            group in counts &&
-                counts.takeWhile { it !== group }.map { plain(it[0].left) }.any {
-                    name.endsWith(it) || it.endsWith(name)
-                }
-        }
-    }
-
-    private fun plain(text: String) = text.replace(CODES, "").trim()
-
     private companion object {
-        val CODES = Regex("§.")
-        val COUNT = Regex("""^(?:§.)*\d""")
         val NEVER = setOf(Kind.TITLE, Kind.LOBBY, Kind.ADDRESS)
 
         // The server is on the tab list and the gems are on the strip.

@@ -149,7 +149,8 @@ class Main : Module() {
     private fun corpses(seen: Corpses, color: String): List<ArmorStand> {
         val level = Minecraft.getInstance().level ?: return emptyList()
         val argb = color(color)?.takeIf { it != RAINBOW } ?: Theme.aqua
-        val all = level.entitiesForRendering().filterIsInstance<ArmorStand>().filter { helmet(it) in Corpses.KINDS }
+        val all =
+            level.entitiesForRendering().filterIsInstance<ArmorStand>().filter { Corpses.kind(helmet(it)) != null }
         for (stand in all) seen.look(stand.blockPosition(), helmet(stand), Mobs.canSee(stand), argb)
         return all.filterNot { seen.isOpened(it.blockPosition()) }
     }

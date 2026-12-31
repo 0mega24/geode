@@ -67,13 +67,12 @@ class Finds {
                 .forEach { found[it] = What.CARPET }
         }
         if (wants(What.TREASURE) && Boards.place.area == "Glacial Cave") {
-            for (stand in level.entitiesForRendering()) {
-                if (stand !is ArmorStand || !holdsTreasure(stand)) continue
-                val pos = stand.blockPosition().above(2)
-                if (level.getBlockState(pos).block.let { it === Blocks.ICE || it === Blocks.PACKED_ICE }) {
-                    found[pos] = What.TREASURE
-                }
-            }
+            level
+                .entitiesForRendering()
+                .filter { it is ArmorStand && holdsTreasure(it) }
+                .map { it.blockPosition().above(2) }
+                .filter { level.getBlockState(it).block in ICE }
+                .forEach { found[it] = What.TREASURE }
         }
         val new = found.entries
             .filter { it.key.distSqr(player.blockPosition()) < FAR * FAR }
@@ -101,6 +100,7 @@ class Finds {
     private val ItemStack.isHead get() = item === Items.PLAYER_HEAD && hoverName.string.endsWith("Head")
 
     companion object {
+        private val ICE = setOf(Blocks.ICE, Blocks.PACKED_ICE)
         private const val FAR = 20
         private const val MOST = 60
         private const val GLOWS = 5000

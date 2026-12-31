@@ -27,7 +27,7 @@ class Corpses {
 
     /** [helmet] is what it wears. While you see it ([isInSight]), its light is enough. */
     fun look(at: BlockPos, helmet: String, isInSight: Boolean, color: Int) {
-        val kind = KINDS[helmet] ?: return
+        val kind = kind(helmet) ?: return
         if (isInSight && at !in opened && at !in seen) {
             seen[at] =
                 Corpse(
@@ -51,12 +51,13 @@ class Corpses {
     companion object {
         private val OPENED by HypixelValues.pattern("mining.corpse_opened")
 
-        /** By what they wear on the head, from CorpseType of Skyblocker (LGPL-3.0). */
-        val KINDS = mapOf(
-            "LAPIS_ARMOR_HELMET" to "LAPIS",
-            "ARMOR_OF_YOG_HELMET" to "UMBER",
-            "MINERAL_HELMET" to "TUNGSTEN",
-            "VANGUARD_HELMET" to "VANGUARD",
-        )
+        /** One for each of [KINDS]: what it wears on the head. */
+        private val HELMETS by HypixelValues.patterns("mining.corpse_helmets")
+
+        /** From CorpseType of Skyblocker (LGPL-3.0). */
+        private val KINDS = listOf("LAPIS", "UMBER", "TUNGSTEN", "VANGUARD")
+
+        /** Null for a stand that is no corpse. */
+        fun kind(helmet: String) = KINDS.getOrNull(HELMETS.indexOfFirst { it.matches(helmet) })
     }
 }

@@ -72,6 +72,21 @@
       "You uncovered a treasure chest!"
     ]
   },
+  "corpse_helmets": {
+    "match": [
+      "^LAPIS_ARMOR_HELMET$",
+      "^ARMOR_OF_YOG_HELMET$",
+      "^MINERAL_HELMET$",
+      "^VANGUARD_HELMET$"
+    ],
+    "yes": [
+      "ARMOR_OF_YOG_HELMET",
+      "MINERAL_HELMET"
+    ],
+    "no": [
+      "MINERAL_CHESTPLATE"
+    ]
+  },
   "corpse_opened": {
     "match": "^\\s*([A-Z]+) CORPSE LOOT!",
     "yes": [

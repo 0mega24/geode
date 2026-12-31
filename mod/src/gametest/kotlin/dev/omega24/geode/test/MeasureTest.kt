@@ -46,6 +46,7 @@ class MeasureTest : FabricClientGameTest {
             WINDOWS.first().let { (width, height, scale) -> context.window(width, height, scale) }
             turn(isOn = false)
             Plant.entries.forEach(::finds)
+            small()
             pages()
             compare(SETTINGS.flatMap(::faults))
             turn(isOn = false)
@@ -72,6 +73,13 @@ class MeasureTest : FabricClientGameTest {
         check(plant.fault !in faults(null)) { "the page of all components has already: ${plant.fault}" }
         val found = faults(plant)
         check(plant.fault in found) { "$plant is not found, only ${found.distinct()}" }
+    }
+
+    /** The window of a fresh game, in which the page of all components scrolls. */
+    private fun small() {
+        context.window(854, 480, 2)
+        val faults = components(COINS, null).faults()
+        check(faults.isEmpty()) { "the page of all components in a small window: $faults" }
     }
 
     private fun faults(setting: String): List<String> {

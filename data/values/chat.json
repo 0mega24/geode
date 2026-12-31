@@ -79,6 +79,17 @@
       "  CRYSTAL NUCLEUS LOOT BUNDLE"
     ]
   },
+  "hollows_place": {
+    "match": "^(?: {32}(Jade|Amber|Sapphire|Topaz) Crystal|\\[NPC] (Kalhuiki Door Guardian|Golden Dragon|King Yolkar|Odawa|Xalx):)",
+    "yes": [
+      "                                Jade Crystal",
+      "[NPC] Odawa: Hello"
+    ],
+    "no": [
+      "  Jade Crystal",
+      "[NPC] Fetchur: its red and white"
+    ]
+  },
   "bal": {
     "match": "^(?:\\[.+] )?(\\w+) has obtained \\[Lvl 1] Bal!$",
     "yes": [

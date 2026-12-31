@@ -23,7 +23,7 @@ LIMITS = {
     "theme-only": 41,
     "own-regex": 20,
     "server-text": 48,
-    "item-by-name": 32,
+    "item-by-name": 31,
     "silent-catch": 5,
     "blocking": 44,
     "no-real-line": 56,
@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 20,
     "own-counter": 22,
-    "inside-comment": 381,
+    "inside-comment": 379,
     "unused-name": 0,
 }
 

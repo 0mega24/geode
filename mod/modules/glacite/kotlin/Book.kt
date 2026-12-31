@@ -3,6 +3,7 @@ package dev.omega24.geode.module.glacite
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.hud.Thing
@@ -36,19 +37,18 @@ class Book {
         return "§7the last one was ${all - last["last"].asInt} ago, ${Times.write(now - last["at"].asLong)}"
     }
 
-    /** Returns the corpse that [plain] says you opened; [coded] is the same line with its colours. */
-    fun read(plain: String, coded: String): Corpse? {
-        val opened = LOOT.find(plain)?.let { Corpse.of(it.groupValues[1]) }
+    /** A line of the chat; [coded] is the same with its colours. */
+    fun read(plain: String, coded: String) {
+        val opened = Corpse.opened(plain)
         if (opened != null) {
             corpse = opened
             file.raise("corpses", opened.title, 1)
-            return opened
+            return
         }
         if (KEY_SAVED in plain) file.raise("keys", "saved", 1)
-        if (corpse == null) return null
+        if (corpse == null) return
         if (DIVIDER in plain) corpse = null
         coded.takeIf { THING in plain }?.let(Thing::read)?.let { file.raise("loot", it.key, it.count) }
-        return null
     }
 
     /** A block that a world change cut in two. */
@@ -68,7 +68,6 @@ class Book {
     }
 
     private companion object {
-        val LOOT by HypixelValues.pattern("mining.corpse_loot")
         val KEY_SAVED by HypixelValues.pattern("mining.key_saved")
         val THING by HypixelValues.pattern("chat.chest_thing")
         val DIVIDER = Regex("^▬{20,}$")

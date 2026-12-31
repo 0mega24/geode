@@ -200,6 +200,10 @@ object Fits {
         return out.joinToString(" ")
     }
 
+    /** Cards are read once a second. */
+    fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true) =
+        (1..20).any { (text in all(context)) == wanted }
+
     /** Where all things of the open screen stand, as soon as nothing slides or grows any more. */
     fun measure(context: ClientGameTestContext): Measured {
         var last = context.on(::Measured)

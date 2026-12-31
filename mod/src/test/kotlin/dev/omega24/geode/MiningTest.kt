@@ -1,11 +1,11 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.data.NamedSpot
+import dev.omega24.geode.game.Corpse
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.module.flowstate.Streak
 import dev.omega24.geode.module.glacite.Cold
-import dev.omega24.geode.module.glacite.Corpse
 import dev.omega24.geode.module.glacite.Shaft
 import dev.omega24.geode.module.glacite.Stay
 import dev.omega24.geode.module.luck.Chance

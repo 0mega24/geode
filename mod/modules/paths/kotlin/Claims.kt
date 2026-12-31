@@ -15,7 +15,10 @@ class Claims {
     private var places = emptyList<Spot>()
     private var marks = emptyList<Waypoint>()
 
-    /** Where you stand before him, so that his look is enough, and the tick at which you saw each last. */
+    /**
+     * Where you stand before him and claim, so his look is enough: marks of others far behind would lie on him. And the
+     * tick at which you saw each last.
+     */
     private var close = emptySet<Spot>()
     private val lastSeen = HashMap<Spot, Int>()
 
@@ -87,11 +90,13 @@ class Claims {
         people = loaded.filterNotNull().filter(Mobs::canSee)
         val pairs = shown.zip(loaded)
         close = pairs.filter { (spot, npc) -> npc != null && isClose(game, spot, npc) }.mapTo(HashSet()) { it.first }
-        marks = pairs.filter { it.first !in close }.map { (spot, npc) ->
-            Waypoint(spot.name, npc?.blockPosition() ?: spot.at.below(), Theme.green, isOneOfMany = true)
+        marks = if (close.isNotEmpty()) {
+            emptyList()
+        } else {
+            pairs.map { (spot, npc) ->
+                Waypoint(spot.name, npc?.blockPosition() ?: spot.at.below(), Theme.green, isOneOfMany = true)
+            }
         }
-        // The names of those far behind him would lie on his face.
-        marks.forEach { it.isSilent = close.isNotEmpty() }
         hush()
     }
 

@@ -103,7 +103,7 @@ class OptionList {
             is Kind.Number -> STEPPER > room
             is Kind.Key -> KEY > room
             is Kind.Fold -> FOLD > room
-            Kind.Switch, is Kind.Order, is Kind.Own<*> -> false
+            Kind.Switch, is Kind.Order, is Kind.Own<*>, is ListSetting -> false
         }
     }
 

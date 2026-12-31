@@ -5,6 +5,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.SafeFile
+import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.Weight
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
@@ -29,11 +30,19 @@ enum class Action(val weight: Weight = Weight.OFF) {
 
 /**
  * [find] is a part of the message, or a pattern when it stands between slashes. `$1` in [text] is its first group.
- * [where] is an island or area; empty is everywhere.
+ * [where] is an island or area; empty is everywhere. With a source to come [from], `*` is all that comes from there.
  */
-class Rule(val find: String, val action: Action, val text: String = "", val where: String = "") {
+class Rule(
+    val find: String,
+    val action: Action,
+    val text: String = "",
+    val where: String = "",
+    val from: ChatSource? = null,
+) {
     private val pattern =
-        if (find.length > 2 && find.startsWith("/") && find.endsWith("/")) {
+        if (find == ALL && from != null) {
+            Regex("^")
+        } else if (find.length > 2 && find.startsWith("/") && find.endsWith("/")) {
             Regex(find.substring(1, find.length - 1))
         } else {
             Regex(Regex.escape(find), RegexOption.IGNORE_CASE)
@@ -43,21 +52,27 @@ class Rule(val find: String, val action: Action, val text: String = "", val wher
     fun read(plain: String, island: String, area: String): String? {
         if (where.isNotEmpty() && where != island && where != area) return null
         val found = pattern.find(plain) ?: return null
+        if (from != null && from != ChatSource.of(plain)) return null
         return found.groupValues.drop(1).foldIndexed(text) { i, out, group -> out.replace("$${i + 1}", group) }
     }
 
     override fun toString() =
         "§f$find §8> §e${action.word}" + (if (text.isEmpty()) "" else " §r$text") +
-            if (where.isEmpty()) "" else " §7in $where"
+            (if (from == null) "" else " §7from ${from.word}") + if (where.isEmpty()) "" else " §7in $where"
 
     companion object {
-        private val LINE = Regex("""^(.+?) > (hide|text|note|alert)(?: (.+?))?(?: in "([^"]+)")?$""")
+        const val ALL = "*"
 
-        /** `slain by > hide`, `/^(\w+) is ready/ > alert §a$1!` or `Boop > note in "Dungeon Hub"`. */
+        /** The server never sends the lines of mods, so a rule never hears one. */
+        private val HEARD = (ChatSource.entries - ChatSource.MODS).joinToString("|") { it.word }
+        private val LINE =
+            Regex("""^(.+?) > (hide|text|note|alert)(?: (.+?))?(?: from ($HEARD))?(?: in "([^"]+)")?$""")
+
+        /** `slain by > hide`, `/^(\w+) is ready/ > alert §a$1!`, `* > hide from guild` or `Boop > note in "Dungeon Hub"`. */
         fun parse(line: String): Rule? {
-            val (find, action, text, where) = LINE.find(line.trim())?.destructured ?: return null
+            val (find, action, text, from, where) = LINE.find(line.trim())?.destructured ?: return null
             if (action == "text" && text.isEmpty()) return null
-            return Rule(find, Action.valueOf(action.uppercase()), text.replace('&', '§'), where)
+            return Rule(find, Action.valueOf(action.uppercase()), text.replace('&', '§'), where, ChatSource.named(from))
         }
     }
 }
@@ -86,7 +101,8 @@ class Rules(private val path: Path) {
         val json = it.asJsonObject
 
         fun text(name: String) = json.get(name)?.asString.orEmpty()
-        Rule(text("find"), Action.valueOf(text("do").uppercase()), text("text"), text("where"))
+        val action = Action.valueOf(text("do").uppercase())
+        Rule(text("find"), action, text("text"), text("where"), ChatSource.named(text("from")))
     }
 
     fun report() =
@@ -102,7 +118,11 @@ class Rules(private val path: Path) {
         } catch (e: java.util.regex.PatternSyntaxException) {
             return "§cThat pattern is broken: ${e.description}"
         }
-        if (rule == null) return "§cSay it like this: slain by > hide. Also: > text <new text>, > note, > alert"
+        if (rule ==
+            null
+        ) {
+            return "§cSay it like this: slain by > hide. Also: > text <new text>, > note, > alert, and at the end: from guild"
+        }
         save(all + rule)
         return "§7Rule ${all.size}: $rule"
     }
@@ -123,6 +143,7 @@ class Rules(private val path: Path) {
                     addProperty("do", rule.action.word)
                     if (rule.text.isNotEmpty()) addProperty("text", rule.text)
                     if (rule.where.isNotEmpty()) addProperty("where", rule.where)
+                    if (rule.from != null) addProperty("from", rule.from.word)
                 },
             )
         }

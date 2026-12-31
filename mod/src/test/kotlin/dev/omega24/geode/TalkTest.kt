@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Channel
+import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.without
 import dev.omega24.geode.module.chat.Names
@@ -9,6 +10,7 @@ import dev.omega24.geode.module.party.Asked
 import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.party.Flood
 import dev.omega24.geode.module.rules.Action
+import dev.omega24.geode.module.rules.Hidden
 import dev.omega24.geode.module.rules.Rule
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -104,7 +106,43 @@ class TalkTest {
         Triple("slain BY > hide", "You were slain by a Goblin", "") gives "",
         Triple("something > explode", "something", "") gives null,
         Triple("something > text", "something", "") gives null,
+        Triple("* > hide from guild", "Guild > Somebody joined.", "") gives "",
+        Triple("* > hide from guild", "Party > [MVP+] Somebody: hello", "") gives null,
+        Triple("""hello > note §aHi from guild in "Hub"""", "G > Somebody: Hello", "Hub") gives "§aHi",
+        Triple("* > hide from mods", "Guild > Somebody joined.", "") gives null,
+        Triple("* > hide", "Guild > Somebody joined.", "") gives null,
     ) { (rule, line, island) -> Rule.parse(rule)?.read(line, island, "") }
+
+    /** The lines are those of `data/values/chat.json`. */
+    @TestFactory
+    fun `each line comes from somewhere`() = table(
+        "Party > [MVP+] Somebody: peee" gives ChatSource.PARTY,
+        "G > Somebody: hello" gives ChatSource.GUILD,
+        "Officer > Somebody: hello" gives ChatSource.GUILD,
+        "Co-op > Somebody: hello" gives ChatSource.COOP,
+        "From [MVP+] Somebody: hello" gives ChatSource.PRIVATE,
+        "To Somebody: hello" gives ChatSource.PRIVATE,
+        "[58] Somebody: haiiiii" gives ChatSource.PUBLIC,
+        "[NPC] Professor Robot: You've brought me all of the components!" gives ChatSource.NPC,
+        "☠ You were killed by Zealot." gives ChatSource.SERVER,
+        "From stone to gold" gives ChatSource.SERVER,
+        rule = ChatSource::of,
+    )
+
+    @TestFactory
+    fun `the list in the settings hides by text and source`() = table(
+        ("wave guild" to "Guild > Somebody: a WAVE to you") gives true,
+        ("wave guild" to "Party > Somebody: a wave to you") gives false,
+        ("wave any" to "Party > Somebody: a wave to you") gives true,
+        ("wave" to "Party > Somebody: a wave to you") gives true,
+        ("coal party, * npc" to "[NPC] Professor Robot: You've brought me all of the components!") gives true,
+        ("*" to "a * in the text") gives false,
+    ) { (rows, line) -> Hidden().has(rows, line) }
+
+    @Test
+    fun `the lines of mods are hidden where they are shown`() {
+        assertEquals(listOf("tick", "*", "wave"), Hidden.ofMods("tick mods, * mods, wave, * guild, *"))
+    }
 
     @TestFactory
     fun `pictures come from known hosts only`() = table(

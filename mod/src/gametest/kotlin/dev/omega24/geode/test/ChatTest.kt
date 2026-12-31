@@ -39,6 +39,7 @@ class ChatTest : FabricClientGameTest {
             spam()
             copy()
             sources()
+            hidden()
             boxes()
             chests()
             context.command("timers on")
@@ -130,6 +131,17 @@ class ChatTest : FabricClientGameTest {
         context.setScreen { null }
         context.settle()
         check(context.on { ChatBox.only } == null && lines().size > 3) { "after closing: ${lines()}" }
+    }
+
+    /** What you hide by its source is gone, the rest stays, and lines of mods come back. */
+    private fun hidden() {
+        context.command("rules hide * party, only mods")
+        fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: a wave for the party")
+        fake.chat("§2Guild §8> §b[MVP§c+§b] Stranger§f: a wave for the guild")
+        waitFor(context, { "${lines().take(4)}" }) { lines().any { "for the guild" in it } }
+        check(lines().none { "for the party" in it || "Only for you" in it }) { "still there: ${lines()}" }
+        context.command("rules hide reset")
+        check(lines().any { "Only for you" in it }) { "the line of a mod did not come back" }
     }
 
     /** With two boxes, people are in the lower one. */

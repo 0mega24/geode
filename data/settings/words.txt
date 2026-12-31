@@ -397,6 +397,7 @@ recorder = recorder record log capture debug session bug report data
 recorder.packets = network traffic protocol statistics stats tally log debug data server frequency examples dev
 recorder.pauseKey = keybind bind hotkey stop halt freeze resume recording logging capture toggle suspend
 rules = custom filter regex replace hide keyword highlight trigger pattern own chat
+rules.hide = filter mute block party guild coop private public npc server mods channel spam text
 sacks = sacks sack bags materials contents tracker stash items resources
 sacks.column = sacks sack column left right side position placement move
 sacks.hidden = sacks sack hide hidden island islands world disable area

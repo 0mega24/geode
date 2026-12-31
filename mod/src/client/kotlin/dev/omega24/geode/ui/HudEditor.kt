@@ -37,7 +37,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private var scroll = 0
 
     /** Where the mouse took hold of the chosen part; null when it did not. */
-    private var grip: Pair<Double, Double>? = null
+    private var grip: Grip? = null
 
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
@@ -393,7 +393,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
         val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
         // Only a drag that starts on the part moves it.
-        grip = (event.x() to event.y()).takeIf { !isOnPanel && chosen?.let(::rect)?.containsPoint(x, y) == true }
+        grip = chosen?.takeIf { !isOnPanel }?.let { part ->
+            rect(part)?.takeIf { it.containsPoint(x, y) }?.let { Grip(event.x(), event.y(), it, others(part)) }
+        }
         return isDone
     }
 
@@ -423,7 +425,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
             nudged = null
         }
-        dragged = event.x() - from.first to event.y() - from.second
+        dragged = event.x() - from.x to event.y() - from.y
         return true
     }
 
@@ -462,6 +464,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     /**
+     * Where the mouse took a part, and where that and all [others] stood then. A column can change while you drag, and
+     * makes room for what you drop.
+     */
+    private class Grip(val x: Double, val y: Double, val rect: ScreenRectangle, val others: List<ScreenRectangle>)
+
+    /**
      * Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room.
      * Where its own size has no room it stays as small as it is.
      */
@@ -469,11 +477,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
         val rect = rect(part) ?: return null
+        val from = grip ?: return null
         val size = placedSize(part, rect)
         val area = Hud.area(width, height)
-        val x = within(rect.left() + drag.first.toInt(), rect.width(), size.width(), area.right())
-        val y = within(rect.top() + drag.second.toInt(), rect.height(), size.height(), area.bottom())
-        val others = others(part)
+        val x = within(from.rect.left() + drag.first.toInt(), rect.width(), size.width(), area.right())
+        val y = within(from.rect.top() + drag.second.toInt(), rect.height(), size.height(), area.bottom())
+        val others = from.others
         val snap = if (snaps && !minecraft.hasAltDown()) {
             HudPositions.snap(ScreenRectangle(x, y, size.width(), size.height()), others, area)
         } else {

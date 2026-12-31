@@ -274,20 +274,12 @@ class EditorTest : FabricClientGameTest {
             choose(name, scale)
             if (!context.on { part(name).visible }) empty += name
             val to = context.on { free(it, name) }
-            val before = context.on { Hud.taken.toMap() }
             drag(name, scale, to.left(), to.top())
             val now = context.on { Hud.taken[part(name)] }
-            val others =
-                context.on {
-                    Hud.taken
-                        .filter { (part, at) ->
-                            before[part] != at
-                        }.map { (part, at) -> "${part.name}: ${before[part]} to $at" }
-                }
             // The numbers of this line get more digits while it is dragged.
             val slack = if (name == "info") 8 else 0
             check(now != null && abs(now.left() - to.left()) <= slack && now.top() == to.top()) {
-                "$name was dropped at $to and is at $now; $others"
+                "$name was dropped at $to and is at $now"
             }
         }
         context.input.releaseAlt()
@@ -310,6 +302,7 @@ class EditorTest : FabricClientGameTest {
         check(context.on { Hud.movable.all { it.layout.free == null } }) {
             "Reset all left a part"
         }
+        shrunk(scale, feed)
         buttons(scale, feed)
         runsOut(scale)
         context.setScreen { null }
@@ -323,6 +316,46 @@ class EditorTest : FabricClientGameTest {
             "timers next reset",
             "goals remove Flawless Ruby",
         ).forEach(context::command)
+    }
+
+    /** A part stays where you drop it, also when a column grows meanwhile, and when it was small in a full one. */
+    private fun shrunk(scale: Int, feed: () -> Unit) {
+        context.input.holdAlt()
+        feed()
+        choose("goal", scale)
+        val lowest = context.on {
+            Hud.drawn
+                .filterKeys { it.zone == part("rates").zone }
+                .maxBy { it.value.bottom() }
+                .key.name
+        }
+        context.on { part(lowest).layout.size.set("small") }
+        context.settle()
+        val last = place(lowest)
+        val left = last.left() - place("goal").width() - 1
+        drag("goal", scale, left, last.top()) {
+            context.on { part(lowest).layout.size.set("large") }
+            context.settle()
+            check(place(lowest).left() < last.left()) { "$lowest did not grow" }
+        }
+        same(place("goal"), at(place("goal"), left, last.top())) { "dropped while the column grew" }
+        apart("the column makes room")
+        press("Back", scale)
+        press("Reset all", scale)
+
+        context.window(480 * scale, 264 * scale, scale)
+        feed()
+        choose("rates", scale)
+        val small = place("rates")
+        val to = context.on { free(it, "rates") }
+        check(to.width() > small.width()) { "the column is not full: $small" }
+        drag("rates", scale, to.left(), to.top())
+        same(place("rates"), to) { "dropped out of a full column" }
+        context.input.releaseAlt()
+        press("Back", scale)
+        press("Reset all", scale)
+        context.window(1920, 1056, scale)
+        context.settle()
     }
 
     /** What the editor shows of a part stands on a page of the settings too, under the same name. */

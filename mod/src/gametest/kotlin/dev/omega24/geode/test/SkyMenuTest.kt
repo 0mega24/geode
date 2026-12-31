@@ -63,6 +63,7 @@ class SkyMenuTest : FabricClientGameTest {
                 stats("${width / scale}x${height / scale}")
             } + list()
             context.command("menu skyLook reset")
+            context.command("menu shadow reset")
             context.on { Dues.remove("forge.1") }
             check(wrong.isEmpty()) { wrong.joinToString("\n", "The SkyBlock menu cannot do this:\n") }
             check(uneven.isEmpty()) { uneven.joinToString("\n", "The gaps of the SkyBlock menu are not even:\n") }
@@ -92,44 +93,51 @@ class SkyMenuTest : FabricClientGameTest {
     private fun top(slot: Int) =
         context.on { field(it.gui.screen() as AbstractContainerScreen<*>, "topPos") } + slots()[slot].y
 
-    /** Four columns where there is room, and the gaps as you see them on the picture, in pixels of the game. */
+    /** Four columns with the notes below the names where there is room, else two. Shadows are no gap and no letter. */
     private fun list(): List<String> {
-        val (width, height, scale) = SIZES[0]
-        context.window(width, height, scale)
-        context.command("menu skyLook list")
-        open(0)
-        val columns = GROUPS.map { slots()[it].x }.distinct().size
-        val isBelow = Fits.find(context, "average 50.5").second > Fits.find(context, "Skills").second + 2 * scale
+        val sizes = listOf(SIZES[0] to GROUPS.size, NARROW to GROUPS.size / 2)
+        return sizes.flatMap { (size, most) ->
+            context.window(size.first, size.second, size.third)
+            context.command("menu shadow off")
+            context.command("menu skyLook list")
+            open(0)
+            val columns = GROUPS.map { slots()[it].x }.distinct().size
+            val isBelow =
+                Fits.find(context, "average 50.5").second > Fits.find(context, "Skills").second + 2 * size.third
+            val (title, head) = gaps(size.third)
+            fake.closeMenu()
+            listOfNotNull(
+                "the list has $columns columns and not $most".takeIf { columns != most },
+                "the notes stand below the names: $isBelow, with $most columns".takeIf { isBelow == (most == 2) },
+                "below and above the title of a group are $title".takeIf { most == 2 && title != listOf(NEAR, APART) },
+                "between the name of the profile and the level is $head".takeIf { head != APART },
+            )
+        }
+    }
+
+    /** What is free below and above a title, and below the name of the profile, in pixels of the game. */
+    private fun gaps(scale: Int): Pair<List<Double>, Double> {
         val (left, top, wide) = context.on { game ->
             val screen = game.gui.screen() as AbstractContainerScreen<*>
             Triple(field(screen, "leftPos"), field(screen, "topPos"), field(screen, "imageWidth"))
         }
-        val picture = ImageIO.read(context.takeScreenshot("sky-gaps").toFile())
         val (x, y) = slots()[PROGRESS].run { left + x to top + y }
-        fake.closeMenu()
+        val picture = ImageIO.read(context.takeScreenshot("sky-gaps").toFile())
 
         fun light(x: Int, y: Int) = Color(picture.getRGB(x, y)).run { maxOf(red, green, blue) }
 
-        fun isInk(y: Int, xs: IntRange) = xs.any { light(it, y) > light((left + 3) * scale, y) + BRIGHT }
-
         fun gaps(ys: IntProgression, xs: IntRange): List<Double> {
             val runs = mutableListOf<Pair<Boolean, Int>>()
-            for (isInk in ys.map { isInk(it, xs) }) {
+            for (row in ys) {
+                val isInk = xs.any { light(it, row) > light((left + 3) * scale, row) + BRIGHT }
                 val last = runs.lastOrNull()
                 if (last?.first == isInk) runs[runs.lastIndex] = isInk to last.second + 1 else runs += isInk to 1
             }
             return runs.dropWhile { !it.first }.filter { !it.first }.map { it.second / scale.toDouble() }
         }
-        val title = (x + 2) * scale..(x + 40) * scale
-        val around = gaps((y + 1) * scale + 1 downTo (top + 2) * scale, title).take(2)
-        val name = (left + wide - EDGE - 20) * scale..(left + wide - EDGE) * scale
-        val head = gaps((top + 2) * scale..(top + 40) * scale, name).first()
-        return listOfNotNull(
-            "the list has $columns columns".takeIf { columns != GROUPS.size },
-            "the notes of the list do not stand below the names".takeIf { !isBelow },
-            "below and above the title of a group are $around".takeIf { around != listOf(NEAR, APART) },
-            "between the name of the profile and the level is $head".takeIf { head != APART },
-        )
+        val title = gaps((y + 1) * scale + 1 downTo (top + 2) * scale, (x + 2) * scale..(x + 40) * scale)
+        val right = left + wide - EDGE
+        return title.take(2) to gaps((top + 2) * scale..(top + 40) * scale, (right - 20) * scale..right * scale).first()
     }
 
     private fun picture(look: String, size: String) {
@@ -241,6 +249,9 @@ class SkyMenuTest : FabricClientGameTest {
         const val MENU = "SkyBlock Menu"
         val LOOKS = listOf("you", "map", "list", "chest")
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1440, 6))
+
+        /** Too narrow for four columns. */
+        val NARROW = Triple(1300, 1056, 3)
         val PICTURES = SIZES + listOf(Triple(1920, 1056, 4), Triple(2576, 1440, 3))
         val ROWS = recorded("skyblock-menu.tsv").filter { !it.startsWith("#") }.map { line ->
             val (kind, what, leads, looks, back) = line.split('\t')

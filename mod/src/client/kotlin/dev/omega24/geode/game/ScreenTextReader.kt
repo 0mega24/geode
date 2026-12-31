@@ -87,12 +87,14 @@ object ScreenTextReader {
             GameEvents.world.listen { save() }
         }
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
-            if (overlay) actionBar(message) else message
+            if (overlay) painted(actionBar(message)) else message
         }
         SwappableListener.of(ClientReceiveMessageEvents.GAME_CANCELED).register { message, overlay ->
             if (overlay) hidden(message)
         }
     }
+
+    private fun painted(line: Component) = paint?.takeIf { Boards.place.inSkyBlock }?.invoke(line) ?: line
 
     private fun value(kind: SidebarLine.SidebarLineKind) = sidebar.firstOrNull { it.kind == kind }?.value
 
@@ -101,6 +103,9 @@ object ScreenTextReader {
 
     /** Whether a part of the HUD shows your true defense, so the line above the hotbar does not. */
     var ownsTrueDefense = false
+
+    /** Another look for what is left above the hotbar. */
+    var paint: ((Component) -> Component)? = null
 
     /** What the vanilla line shows of it. */
     var left: Component? = null

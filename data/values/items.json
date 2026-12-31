@@ -1,4 +1,10 @@
 {
+  "bone_helmet": {
+    "match": "^SKELETON_HELMET$",
+    "yes": [
+      "SKELETON_HELMET"
+    ]
+  },
   "teleport": {
     "match": "(?i)\\bteleports?\\b",
     "yes": [

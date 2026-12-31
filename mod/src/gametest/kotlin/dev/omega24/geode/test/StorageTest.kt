@@ -180,6 +180,8 @@ class StorageTest : FabricClientGameTest {
         context.press(ENDER_2)
         isFramed(ENDER_2, "you clicked it")
         check(placed() == 0) { "${placed()} slots of the old page can be used" }
+        context.waitTicks(SLOW)
+        isFramed(ENDER_2, "the server is slow")
         context.waitTicks(UNANSWERED)
         isFramed(ENDER_1, "no answer came")
         check(placed() == 45) { "only ${placed()} slots are back" }
@@ -635,7 +637,10 @@ class StorageTest : FabricClientGameTest {
         const val PACK_NEW = "Backpack 18|Pack 18"
 
         /** More ticks than a page waits for the server. */
-        const val UNANSWERED = 14
+        const val UNANSWERED = 34
+
+        /** As many as a slow moment of Hypixel. */
+        const val SLOW = 20
         val HEAD = Regex("""(Ender Chest |Ender |E|Backpack |Pack |P)\d+""")
     }
 

@@ -10,6 +10,17 @@
       "Hub"
     ]
   },
+  "own_mining": {
+    "match": "^(?:Dwarven Mines|Crystal Hollows|Mineshaft|The End|Crimson Isle|Spider's Den)$",
+    "yes": [
+      "Mineshaft",
+      "Spider's Den"
+    ],
+    "no": [
+      "Deep Caverns",
+      "Hub"
+    ]
+  },
   "foraging": {
     "match": "^(?:The Park|Moonglade Marsh|Torrhus Canyon)$",
     "yes": [

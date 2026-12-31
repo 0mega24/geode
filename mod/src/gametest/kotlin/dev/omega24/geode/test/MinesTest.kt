@@ -2,8 +2,10 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -12,11 +14,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundSoundPacket
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
+import net.minecraft.world.level.block.Blocks
 
 /** What is marked while you mine and chop: stuck carpets and logs, and the arm goes with the blocks. */
 class MinesTest : FabricClientGameTest {
@@ -36,6 +46,7 @@ class MinesTest : FabricClientGameTest {
             carpets()
             axes()
             dig()
+            flowstate()
             listOf("highlights off", "outline off").forEach(context::command)
         }
     }
@@ -174,6 +185,74 @@ class MinesTest : FabricClientGameTest {
         at("fill ~-1 ~1 ~2 ~1 ~2 ~3 air")
     }
 
+    /**
+     * The server says each break with a sound and then the block, in turns. What others break has the same sound at
+     * a place that you did not hit. After ten quiet seconds the streak is over and the best one is kept.
+     */
+    private fun flowstate() {
+        fake.sidebar(" §7⏣ §bRoyal Mines", PURSE, BITS)
+        fake.tab("Area: §bDwarven Mines", "Profile: §aApple")
+        context.command("flowstate on")
+        world.server.runCommand("gamemode survival @p")
+        at("fill ~-1 ~1 ~2 ~1 ~1 ~2 obsidian")
+        fake.give(0, item(Items.PRISMARINE_SHARD, "DIVAN_DRILL", "Drill") { put("enchantments", FLOWSTATE) })
+        fake.select(0)
+        look(5)
+        check(!isStreakShown()) { "a streak without a block" }
+        repeat(3) { mine() }
+        waitFor(context, { "no card after a break" }) { "flowstate" in Hud.drawn.keys.map { it.name } }
+        fake.chat("You used your Pickobulus Pickaxe Ability!")
+        fake.chat("Your Pickobulus destroyed 140 blocks!")
+        context.settle()
+        context.takeScreenshot("flowstate")
+        waitFor(context, { "it kept ${best()} blocks as the best" }) { best() == 3 * 2 + 140 }
+        waitFor(context, { "the card stays" }) { "flowstate" !in Hud.drawn.keys.map { it.name } }
+        at("fill ~-1 ~1 ~2 ~1 ~1 ~2 air")
+        world.server.runCommand("gamemode creative @p")
+        context.command("flowstate off")
+    }
+
+    private fun isStreakShown() = context.on { "flowstate" in Hud.drawn.keys.map { it.name } }
+
+    private fun best() = ProfileFile("flowstate.json").json["best"]?.asInt
+
+    /** The block that you hit and the one beside it go, and somebody else breaks a third. */
+    private fun mine() {
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        world.server.runOnServer<RuntimeException> { server ->
+            val player = server.playerList.players.first()
+            val hit = player.blockPosition().offset(0, 1, 2)
+
+            fun sound(at: BlockPos) = player.connection.send(
+                ClientboundSoundPacket(
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.STONE_BREAK),
+                    SoundSource.BLOCKS,
+                    at.x + 0.5,
+                    at.y + 0.5,
+                    at.z + 0.5,
+                    1f,
+                    BREAKS,
+                    0,
+                ),
+            )
+
+            fun gone(at: BlockPos) =
+                player.connection.send(ClientboundBlockUpdatePacket(at, Blocks.AIR.defaultBlockState()))
+            sound(hit.west())
+            gone(hit.west())
+            sound(hit)
+            gone(hit.east())
+            sound(hit.east())
+            gone(hit)
+        }
+        context.settle()
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        at("fill ~-1 ~1 ~2 ~1 ~1 ~2 air")
+        at("fill ~-1 ~1 ~2 ~1 ~1 ~2 obsidian")
+        context.settle()
+    }
+
     private fun look(down: Int) {
         world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 $down")
         context.settle()
@@ -187,5 +266,8 @@ class MinesTest : FabricClientGameTest {
     private companion object {
         /** The slot of the inventory for what you wear on the head. */
         const val HEAD = 39
+
+        const val BREAKS = 0.7936508f
+        val FLOWSTATE = CompoundTag().apply { putInt("ultimate_flowstate", 3) }
     }
 }

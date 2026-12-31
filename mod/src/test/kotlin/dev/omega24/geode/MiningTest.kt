@@ -3,6 +3,7 @@ package dev.omega24.geode
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.module.flowstate.Streak
 import dev.omega24.geode.module.luck.Chance
 import dev.omega24.geode.module.outline.Precise
 import dev.omega24.geode.module.paths.Claims
@@ -171,5 +172,22 @@ class MiningTest {
             "§8Onyx Gemstone" to "grind_ores",
             "Royal" to "npc",
         ).map { (name, tag) -> NamedSpot(name, setOf(tag), BlockPos.ZERO) }
+    }
+
+    /** The numbers that FlowstateHelper of SkyHanni shows as its example. */
+    @TestFactory
+    fun `Flowstate III gives three for each block up to 200`() = table(
+        40 gives 120,
+        200 gives 600,
+        812 gives 600,
+    ) { blocks -> Streak().apply { add(blocks, 0) }.speed(3) }
+
+    @Test
+    fun `each block gives ten seconds more, and the end tells how many there were`() {
+        val streak = Streak()
+        streak.add(3, 1_000)
+        streak.add(2, 9_000)
+        assertEquals(listOf(10_000L, 1L, 0L), listOf(9_000L, 18_999L, 19_000L).map(streak::left))
+        assertEquals(listOf(5, 0), listOf(streak.end(), streak.blocks))
     }
 }

@@ -136,6 +136,8 @@ scoreboard.commissions=Commissions on scoreboard | scoreboard.done=Finished comm
 ## Drill and pickaxe
 grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pickaxe ability alert | outline.precision=Precision Mining helper
 > Block outline
+## Flowstate
+flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flowstate.best=Best streak | flowstate.tell=New best streak in chat | flowstate.idle=Show while not mining | flowstate.looks=Appearance + flowstate.hidden=Hide on islands | flowstate.least=Minimum size | flowstate.column=Screen side | flowstate.way=When space is limited | flowstate.menus=Show in menus
 ## Powder
 chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn timer | chests.lead=Path to next expiring chest
 ## Ores and treasure

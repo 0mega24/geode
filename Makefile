@@ -30,7 +30,7 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
-NOUNS := code files format full game kotlin pack publish record scripts words
+NOUNS := code files format full game kotlin pack publish record scripts server words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -97,6 +97,9 @@ check/scripts: ## Lint of the shell and Python scripts, and tests of the release
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 	$(DEV) python3 -B scripts/game_test.py --buffer
+
+check/server: ## The server alone: format, generated code, web page, vet, tests with a Postgres in Docker
+	nix develop .#server -c scripts/server-check
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors

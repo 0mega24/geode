@@ -153,6 +153,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
     override val kind get() = PartKind.PASSING
     override val title get() = "Small alerts"
+    override val hasCard get() = true
     override val slides get() = true
 
     private class Note(val text: Component, var end: Long) {
@@ -186,7 +187,7 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
         notes.forEachIndexed { i, note ->
             note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
             at(note.slide * (width + 8), i * (HEIGHT + 3f)) {
-                tile(width, HEIGHT)
+                if (card) tile(width, HEIGHT)
                 val size = minOf(1f, (width - 12f) / font.width(note.text))
                 at(6f, (HEIGHT - 8 * size) / 2, size) { text(note.text, 0, 0) }
             }

@@ -80,6 +80,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
     override val kind get() = PartKind.PICTURE
     override val width get() = 0
     override val height get() = 0
+    override val hasCard get() = true
 
     override val visible: Boolean
         get() {
@@ -123,11 +124,11 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
         val room = graphics.guiHeight() - Hud.STRIP_HEIGHT - 2 * EDGE
         val scale = minOf(1f, (graphics.guiWidth() - 2f * EDGE) / WIDTH, room / bottom.toFloat())
         at((graphics.guiWidth() - WIDTH * scale) / 2, EDGE - (1 - open) * SLIDE, scale) {
-            tile(WIDTH, bottom, Theme.panel, cut = 3)
+            if (card) tile(WIDTH, bottom, look.fill(Theme.panel))
             at(SIDE.toFloat(), 7f, 1.5f) { text(heading, 0, 0) }
             textRight(facts, WIDTH - SIDE, 10)
             for (block in all) {
-                if (block.card) {
+                if (block.card && card) {
                     at(block.x - 5f, block.y - 5f) {
                         fill(0, 0, block.rows.width + 10, block.rows.height + 7, Theme.slot)
                     }

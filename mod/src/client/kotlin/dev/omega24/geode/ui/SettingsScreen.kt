@@ -214,10 +214,10 @@ class SettingsScreen :
     private fun Canvas.picture(id: String, y: Int): Int {
         val part = Hud.of(id).firstOrNull { it.zone != Zone.OVER && it.zone != Zone.STRIP && it.visible } ?: return y
         if (part.width <= 0 || part.height <= 0) return y
-        val scale = minOf(1f, (optionWidth - 12f) / part.width, SIGHT / part.height)
-        val height = (part.height * scale).toInt() + 12
+        val scale = minOf(1f, (optionWidth - 12f) / part.fullWidth, SIGHT / part.fullHeight)
+        val height = (part.fullHeight * scale).toInt() + 12
         at(optionX.toFloat(), y + 2f) { tile(optionWidth, height, Theme.slot, cut = 1) }
-        at(optionX + (optionWidth - part.width * scale) / 2, y + 8f, scale) { with(part) { this@picture.draw() } }
+        at(optionX + (optionWidth - part.fullWidth * scale) / 2, y + 8f, scale) { part(part) }
         return y + height + 4
     }
 

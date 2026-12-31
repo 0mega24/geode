@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.configDir
@@ -308,7 +309,9 @@ class EditorTest : FabricClientGameTest {
                 // You drag it to its place, and Up and Down change two parts at once.
                 val shown = layout.all - layout.place - layout.row
                 val isNamed = part.title == info.module.title || info.settings.any { part.title in it.group }
-                shown.filter { it !in info.settings }.map { "${part.title}: ${it.title}" } +
+                // The row "Look" has the others in it.
+                val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
+                shown.filter { it !in listed }.map { "${part.title}: ${it.title}" } +
                     listOfNotNull("${part.title} is ${info.module.title} there".takeUnless { isNamed })
             }
         }

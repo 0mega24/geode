@@ -67,7 +67,7 @@ data class Place(val side: Side, val level: Side, val x: Double, val y: Double) 
 
 /** Finds room for parts, so that none is on another one or outside of the screen. */
 object Places {
-    const val GAP = 4
+    const val GAP = Space.APART
 
     /** How near a line has to be to pull a part, and how near another part has to be to have lines. */
     private const val PULL = 3

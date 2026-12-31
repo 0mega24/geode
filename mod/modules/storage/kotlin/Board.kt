@@ -75,9 +75,11 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
     override val height get() = 0
     override val visible get() = board != null
     override val isAlone get() = false
+    override val hasCard get() = true
+    override val hidesStrip get() = !card
 
     override fun Canvas.draw() {
-        board?.run { bar() }
+        board?.run { bar(card) }
     }
 }
 
@@ -456,7 +458,7 @@ class Board(
         if (view.showsIdeas()) ideas()
         dragged?.let { graphics.setTooltipForNextFrame(font, Component.literal(it.name), mouseX, mouseY) }
         // Without the HUD there is nobody else to draw it.
-        if (!Boards.place.inSkyBlock) bar()
+        if (!Boards.place.inSkyBlock) bar(hasGround = true)
         if (Util.getMillis() < saysUntil) {
             graphics.setTooltipForNextFrame(font, Component.literal(says), mouseX, mouseY)
         }
@@ -466,9 +468,9 @@ class Board(
      * The line at the bottom: sacks and chests that the search found, the search, buttons. The tabs are at the top, but
      * whatever can be clicked is drawn in one go.
      */
-    fun Canvas.bar() {
+    fun Canvas.bar(hasGround: Boolean) {
         // The bars below must not shine through the words.
-        fill(0, line, screen.width, Room.STRIP, ARGB.opaque(Theme.strip))
+        if (hasGround) fill(0, line, screen.width, Room.STRIP, ARGB.opaque(Theme.strip))
         field()
         val away = places.filter { it.isAway() }
         if (away.isNotEmpty()) away(away)

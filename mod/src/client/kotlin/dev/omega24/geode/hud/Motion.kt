@@ -10,7 +10,8 @@ class Spring(var value: Float, private val stiffness: Float = 420f, private val 
     var speed = 0f
 
     fun step(target: Float, seconds: Float): Float {
-        if (abs(target - value) < STILL && abs(speed) < STILL * 10) {
+        val isOff = seconds > AT_ONCE
+        if (isOff || (abs(target - value) < STILL && abs(speed) < STILL * 10)) {
             speed = 0f
             value = target
             return value
@@ -28,6 +29,9 @@ class Spring(var value: Float, private val stiffness: Float = 420f, private val 
     private companion object {
         const val STILL = 0.001f
         const val LONGEST = 0.008f
+
+        /** No picture takes so long; with movement off all of the way goes by in one. */
+        const val AT_ONCE = 1f
     }
 }
 

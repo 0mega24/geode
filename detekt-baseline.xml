@@ -2,47 +2,201 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>AlsoCouldBeApply:Bench.kt$Bench$also</ID>
+    <ID>AlsoCouldBeApply:LinkTest.kt$LinkTest$also</ID>
+    <ID>CastToNullableType:TabList.kt$TabList.Companion$as</ID>
+    <ID>CastToNullableType:build.gradle.kts$as</ID>
+    <ID>CognitiveComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
+    <ID>CognitiveComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>CognitiveComplexMethod:Columns.kt$Column$private fun lay(around: Around, isLast: Boolean, isStrict: Boolean = false): List&lt;ScreenRectangle?&gt;</ID>
+    <ID>CognitiveComplexMethod:Fits.kt$Fits$fun start()</ID>
+    <ID>CognitiveComplexMethod:GeodeMenu.kt$GeodeMenu$fun changed(isSure: Boolean = false)</ID>
+    <ID>CognitiveComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
+    <ID>CognitiveComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
+    <ID>CognitiveComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
+    <ID>CognitiveComplexMethod:Main.kt$Bars.Bar$fun Canvas.draw(x: Int)</ID>
+    <ID>CognitiveComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
+    <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
+    <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
+    <ID>CognitiveComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
+    <ID>CognitiveComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
+    <ID>CognitiveComplexMethod:Raw.kt$RawServer$private fun play()</ID>
+    <ID>CognitiveComplexMethod:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>
+    <ID>CognitiveComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
+    <ID>CognitiveComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
+    <ID>CognitiveComplexMethod:Wheel.kt$Wheel$override fun Canvas.draw()</ID>
+    <ID>CognitiveComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
+    <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
+    <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
+    <ID>CognitiveComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
+    <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
+    <ID>ComplexCondition:Main.kt$Main$(sacks || it.source != Gain.ChangeSource.SACKS) &amp;&amp; (losses || it.count &gt; 0 || it.isTurned)</ID>
+    <ID>ComplexCondition:ManaGuess.kt$ManaGuess$before != null &amp;&amp; !isGuess &amp;&amp; real.max == before.max &amp;&amp; real.now &gt; before.now &amp;&amp; real.now &lt; real.max</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:Catalog.kt$Catalog.Companion$private fun recipe(json: JsonObject, item: SkyItem, needs: String): Recipe?</ID>
+    <ID>CyclomaticComplexMethod:Columns.kt$Column$private fun lay(around: Around, isLast: Boolean, isStrict: Boolean = false): List&lt;ScreenRectangle?&gt;</ID>
+    <ID>CyclomaticComplexMethod:Compact.kt$Compact$fun read(coded: String, hover: () -&gt; String? = { null }): Result?</ID>
     <ID>CyclomaticComplexMethod:Finds.kt$Finds$fun look(game: Minecraft, wants: (What) -&gt; Boolean)</ID>
+    <ID>CyclomaticComplexMethod:Fits.kt$Fits$fun start()</ID>
     <ID>CyclomaticComplexMethod:GeodeMenu.kt$GeodeMenu$fun changed(isSure: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
+    <ID>CyclomaticComplexMethod:Hud.kt$Hud$fun drawVanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable)</ID>
+    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun beside(canvas: Canvas, entries: List&lt;PlacedPart&gt;, covered: Boolean)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
-    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$override fun Canvas.draw()</ID>
+    <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$private fun Canvas.outline(part: HudPart)</ID>
+    <ID>CyclomaticComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
-    <ID>CyclomaticComplexMethod:Loot.kt$Loot$fun read(coded: String, adds: Boolean): Compact.Result?</ID>
+    <ID>CyclomaticComplexMethod:Loot.kt$Loot$fun read(coded: String, adds: Boolean, hover: () -&gt; String? = { null }): Compact.Result?</ID>
+    <ID>CyclomaticComplexMethod:Main.kt$Board$private fun read(): List&lt;CardRow&gt;</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
+    <ID>CyclomaticComplexMethod:Main.kt$Main$private fun mobs(game: Minecraft)</ID>
+    <ID>CyclomaticComplexMethod:Main.kt$Rates$fun read()</ID>
     <ID>CyclomaticComplexMethod:OldSettings.kt$OldSettings$fun carry(all: JsonObject): JsonObject?</ID>
     <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
     <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
     <ID>CyclomaticComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
+    <ID>CyclomaticComplexMethod:Raw.kt$RawServer$private fun play()</ID>
+    <ID>CyclomaticComplexMethod:Reach.kt$Reach$fun blocks(player: Player, level: ClientLevel, sweep: Sweep): Collection&lt;BlockPos&gt;</ID>
+    <ID>CyclomaticComplexMethod:Routes.kt$Routes$fun find(steps: Pathfinder, graph: Graph?, from: Vec3, to: BlockPos, ahead: Int): Route?</ID>
+    <ID>CyclomaticComplexMethod:SegmentTest.kt$SegmentTest.Seen$fun look()</ID>
+    <ID>CyclomaticComplexMethod:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>
+    <ID>CyclomaticComplexMethod:TabList.kt$TabList.Companion$fun read(tab: List&lt;String&gt;): TabList</ID>
+    <ID>CyclomaticComplexMethod:Told.kt$Told$fun mark(coded: String): String</ID>
     <ID>CyclomaticComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>CyclomaticComplexMethod:Tree.kt$Tree$private fun Canvas.draw(cell: Cell)</ID>
+    <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$fun read(title: String, html: String): WikiPage</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
     <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
     <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
+    <ID>DataClassShouldBeImmutable:ItemLooks.kt$ItemLook$@Transient private var built: ArmorTrim? = null</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var color: Int</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var hasShadow: Boolean</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var scissor: ScreenRectangle?</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var text: Any</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var x: Int</ID>
+    <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var y: Int</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:Main.kt$Chance.Companion$val (one, percent, typed, mob, magicFind, meter, got) = LINE.matchEntire(text.trim().lowercase())?.destructured ?: return null</ID>
+    <ID>DoubleNegativeLambda:Chests.kt$Chests$none { it !== me &amp;&amp; it.closerThan(me, OTHERS) }</ID>
+    <ID>DoubleNegativeLambda:Hud.kt$Hud$none { entry -&gt; taken[entry.part].let { it != null &amp;&amp; it.left() &lt; right } }</ID>
+    <ID>DoubleNegativeLambda:Measured.kt$Measured$none { it.at != one.at &amp;&amp; it.at.holds(one.at, unit) }</ID>
+    <ID>ExplicitGarbageCollectionCall:Bench.kt$Bench$gc()</ID>
+    <ID>ExplicitItLambdaParameter:Geode.kt$Geode${ _, it -&gt; GameEvents.world.send(it) }</ID>
+    <ID>ExplicitItLambdaParameter:TooltipItems.kt$TooltipItems${ it -&gt; it.extension == "jsonl" }</ID>
+    <ID>ForbiddenImport:Packets.kt$import java.lang.reflect.Modifier</ID>
+    <ID>LargeClass:Board.kt$Board : Clickable</ID>
+    <ID>LargeClass:CompactTest.kt$CompactTest</ID>
+    <ID>LargeClass:EditorTest.kt$EditorTest : FabricClientGameTest</ID>
+    <ID>LargeClass:Hud.kt$Hud</ID>
+    <ID>LargeClass:OptionList.kt$OptionList</ID>
+    <ID>LargeClass:StorageTest.kt$StorageTest : FabricClientGameTest</ID>
+    <ID>LargeClass:TooltipRules.kt$TooltipRules</ID>
+    <ID>LargeClass:WikiScreen.kt$WikiScreen : CanvasScreenCoversHud</ID>
+    <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `rewards add up in one line for each word`()</ID>
+    <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `the end of an event is one line with what you got`()</ID>
+    <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(scale: Int)</ID>
+    <ID>LongMethod:EditorTest.kt$EditorTest$private fun everyPart()</ID>
+    <ID>LongMethod:GainsTest.kt$GainsTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:Geode.kt$Geode$override fun start(keptAcrossReload: MutableMap&lt;String, Any&gt;)</ID>
+    <ID>LongMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
+    <ID>LongMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
+    <ID>LongMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
     <ID>LongMethod:Main.kt$Main$override fun Scope.start()</ID>
+    <ID>LongMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
+    <ID>LongMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
+    <ID>LongMethod:PartyTest.kt$PartyTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:RecipesTest.kt$RecipesTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:SettingsScreenTest.kt$SettingsScreenTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:StorageTest.kt$StorageTest$override fun runTest(context: ClientGameTestContext)</ID>
+    <ID>LongMethod:StorageTest.kt$StorageTest$private fun use(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList&lt;String&gt;)</ID>
     <ID>LongMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
+    <ID>LongMethod:TooltipsTest.kt$TooltipsTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
+    <ID>LongParameterList:Bag.kt$Bag$( private val style: Style, private val isLight: Boolean, private val player: LocalPlayer, private val clicks: Clicks = Clicks(), all: Column = Column.read(), private val column: Column? = all.takeIf { style.bagSide.value }, private val extras: Extras = Extras(style), )</ID>
+    <ID>LongParameterList:Bag.kt$Bag$(x: Int, y: Int, fromX: Int, fromY: Int, width: Int, height: Int)</ID>
+    <ID>LongParameterList:Bag.kt$Extras.Link$( val name: String, val stack: ItemStack, val x: Int, val y: Int, val isWorn: Boolean = false, val high: Int = 16, val run: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:BlockGroupOutline.kt$BlockGroupOutline.Companion$( pos: BlockPos, side: Direction, u: Direction.Axis, a: Int, v: Direction.Axis, b: Int, )</ID>
+    <ID>LongParameterList:BlockGroupOutline.kt$BlockGroupOutline.Companion$( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>LongParameterList:Catalog.kt$Catalog$( val items: Map&lt;String, SkyItem&gt;, val groups: Map&lt;String, List&lt;String&gt;&gt;, recipes: List&lt;Recipe&gt;, /** The ids of all that the museum takes, each piece of a set on its own. */ val museum: Set&lt;String&gt; = emptySet(), /** By the type of the gem, such as `RUBY`. */ val gems: Map&lt;String, Gem&gt; = emptyMap(), /** The colours of each dye by its id, as `0xRRGGBB`: one, or all that it runs through. */ val dyes: Map&lt;String, List&lt;Int&gt;&gt; = emptyMap(), val pets: PetLevels? = null, )</ID>
+    <ID>LongParameterList:Clicks.kt$Clickable$( text: String, x: Int, y: Int, width: Int, height: Int, chosen: Boolean = false, click: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:Enchants.kt$Enchants.Enchant$( val name: String, /** The highest level of the enchanting table. */ val good: Int, val max: Int, @SerializedName("on") val items: List&lt;String&gt;, val kind: String? = null, /** Where the item counts for an enchant that grows with use, and what each level needs. */ val counter: String? = null, val steps: List&lt;Int&gt;? = null, )</ID>
+    <ID>LongParameterList:Hud.kt$Canvas$( width: Int, height: Int, fill: Int = look.fill(Theme.card), edge: Int = if (look.hasEdge) Theme.cardEdge else fill, lowEdge: Int = edge, cut: Int = look.corners, )</ID>
+    <ID>LongParameterList:Hud.kt$Canvas$( x: Int, y: Int, width: Int, share: Float, color: Int, hasGround: Boolean = true, thick: Int = 2, )</ID>
+    <ID>LongParameterList:Hud.kt$Hud$( canvas: Canvas, zone: Zone, entries: List&lt;PlacedPart&gt;, column: Column, inMenu: Boolean, covered: Boolean, )</ID>
+    <ID>LongParameterList:HudPositions.kt$HudPositions$( want: ScreenRectangle, isUpward: Boolean, from: Int, to: Int, least: Int, taken: List&lt;ScreenRectangle&gt;, )</ID>
+    <ID>LongParameterList:Layout.kt$Frame$( val options: Options, val screen: Screen, val rarity: Rarity? = null, val chroma: Chroma = Chroma.ALL, val item: Thing? = null, data: CompoundTag = CompoundTag(), val given: Map&lt;String, Component&gt; = emptyMap(), private val isWhole: Boolean = false, private val thing: (String) -&gt; Thing? = { null }, )</ID>
+    <ID>LongParameterList:LinkTest.kt$LinkTest$( address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits, clock: TestClock = this.clock, )</ID>
+    <ID>LongParameterList:ListLook.kt$ListLook$( graphics: GuiGraphicsExtractor, part: ItemListElement, x: Int, y: Int, width: Int, height: Int, isLit: Boolean, )</ID>
+    <ID>LongParameterList:ListLook.kt$ListLook$(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int, isNext: Boolean, isLit: Boolean)</ID>
+    <ID>LongParameterList:ListSetting.kt$ListSetting$( /** What the + adds, such as `Add a mob`. */ val add: String, /** What stands behind the last space of a row, such as its colour. */ val second: Kind&lt;*&gt;? = null, /** What counts for a row without its [second]. */ val start: String = "", /** Whether a row is `name = command`. */ val isPair: Boolean = false, /** When there is nothing else to choose from. */ val known: List&lt;String&gt; = emptyList(), /** For a list of keys: the name of the game for one of them. They have spaces between. */ val key: ((String) -&gt; String)? = null, /** More than so many do nothing. */ val most: Int = Int.MAX_VALUE, private val fits: (String) -&gt; Boolean = { true }, )</ID>
+    <ID>LongParameterList:Main.kt$Style$( val hidesPanes: () -&gt; Boolean, val sky: () -&gt; String, val hasShops: () -&gt; Boolean, val hasLists: () -&gt; Boolean, val hasOutfits: () -&gt; Boolean, val hasTrees: () -&gt; Boolean, val perks: () -&gt; String, val hasPowers: () -&gt; Boolean, val hasMinions: () -&gt; Boolean, val hasAnvil: () -&gt; Boolean, val hasStash: () -&gt; Boolean, val outfits: Outfits, private val details: Setting&lt;String&gt;, val hasRewards: () -&gt; Boolean, val hasCraft: () -&gt; Boolean, val bagSide: Setting&lt;Boolean&gt;, val hasQuick: () -&gt; Boolean, val beside: () -&gt; String, val jumps: () -&gt; String, val buttons: () -&gt; String, val hasNames: () -&gt; Boolean, val strip: Setting&lt;Boolean&gt;, val view: Setting&lt;String&gt;, val empty: Setting&lt;Boolean&gt;, val edit: () -&gt; String, val hasPen: () -&gt; Boolean, val otherSets: () -&gt; String, val pets: () -&gt; String, val hasClaimKeys: () -&gt; Boolean, val hasTips: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:MenuKeys.kt$Rack$( press: MenuKey, items: List&lt;ItemStack&gt;, order: List&lt;Int&gt;?, picks: List&lt;String&gt;, pages: List&lt;String&gt;, off: List&lt;String&gt;, )</ID>
+    <ID>LongParameterList:MenuPage.kt$(x: Int, top: Int, view: Int, content: Int, from: Int, unit: Int)</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$( canvas: Canvas, module: String, settings: List&lt;Setting&lt;*&gt;&gt;, x: Int, top: Int, width: Int, seen: IntRange = Int.MIN_VALUE..Int.MAX_VALUE, )</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, isSecond: Boolean, value: String, x: Int, y: Int, width: Int, color: Int, )</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, row: ListSetting.SettingRow, x: Int, y: Int, width: Int, )</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, row: ListSetting.SettingRow, x: Int, y: Int, width: Int, color: Int, )</ID>
+    <ID>LongParameterList:OptionList.kt$OptionList$(module: String, setting: Setting&lt;*&gt;, kind: Kind.Fold, x: Int, line: Int, width: Int)</ID>
+    <ID>LongParameterList:Options.kt$Design$(stats: String, rarity: String, scroll: String, name: Int, size: Int, enchants: Int, text: Int)</ID>
+    <ID>LongParameterList:Options.kt$Options$(id: String, title: String, start: Int, range: IntRange, step: Int = 1, unit: String = "")</ID>
+    <ID>LongParameterList:Outfits.kt$Doll$( graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, mouseX: Int, mouseY: Int, )</ID>
+    <ID>LongParameterList:Pathfinder.kt$Pathfinder$(x: Int, y: Int, z: Int, dx: Int, dz: Int, cost: Float, spot: Int)</ID>
+    <ID>LongParameterList:Places.kt$Places$(map: Graph, open: List&lt;String&gt;, event: Happening?, area: String, feet: Vec3, one: Boolean)</ID>
+    <ID>LongParameterList:Segment.kt$Segment$( val name: String, val of: String, val from: Int, val to: Int, val menus: Int, val said: Map&lt;String, Int&gt; = emptyMap(), val sums: Map&lt;String, Int&gt; = emptyMap(), val stays: Set&lt;String&gt; = emptySet(), val fault: String? = null, )</ID>
+    <ID>LongParameterList:ServerConnection.kt$ServerConnection$( private val address: URI, private val player: Player, @Volatile private var token: String? = null, private val keep: (String) -&gt; Unit = {}, private val log: (String) -&gt; Unit = {}, private val waits: Waits = Waits(), private val now: () -&gt; Long = System::nanoTime, )</ID>
+    <ID>LongParameterList:Sets.kt$Sets.Companion$(style: Style, screen: GeodeMenu, kind: String, count: Int, hasPins: Boolean, isShort: Boolean)</ID>
+    <ID>LongParameterList:Shape.kt$ItemPicture$( graphics: GuiGraphicsExtractor, new: ItemStack, x: Int, y: Int, seed: Int = 0, owner: LivingEntity? = null, isInHand: Boolean = false, )</ID>
+    <ID>LongParameterList:Shape.kt$Texts$( graphics: GuiGraphicsExtractor, font: Font, text: Any, x: Int, y: Int, color: Int, hasShadow: Boolean, )</ID>
+    <ID>LongParameterList:Style.kt$( scope: Scope, settings: Settings, module: String, word: String, looks: Looks, changed: () -&gt; Unit = Style::changed, )</ID>
+    <ID>LongParameterList:Style.kt$Style$( scope: Scope, settings: Settings, key: String, title: String, rows: List&lt;Setting&lt;*&gt;&gt;, on: ((String) -&gt; List&lt;Setting&lt;*&gt;&gt;)? = null, )</ID>
+    <ID>LongParameterList:StyledComponents.kt$Spot$( val x: Int, val y: Int, val stack: ItemStack, val name: String, val from: Spot?, val isChosen: Boolean, val click: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:StyledComponents.kt$StyledComponents$( inside: Box, state: MenuItemState? = null, tip: Tip? = null, slot: Int? = null, around: Int = Space.APART, click: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:StyledComponents.kt$StyledComponents$( stack: ItemStack, name: String, value: String = "", share: Float? = null, state: MenuItemState? = null, tip: Tip? = null, note: String = "", isBelow: Boolean = false, slot: Int? = null, click: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:StyledComponents.kt$StyledComponents$( stack: ItemStack, state: MenuItemState? = null, rarity: Rarity? = null, isPinned: Boolean = false, tip: Tip? = tip(stack), click: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:Tabs.kt$(screen: GeodeMenu, x: Int, y: Int, isPinned: Boolean, isOver: Boolean, click: () -&gt; Unit)</ID>
+    <ID>LongParameterList:Tabs.kt$(text: String, x: Int, y: Int, room: Int, color: Int = Theme.quiet, isCentered: Boolean = false)</ID>
+    <ID>LongParameterList:Tabs.kt$(text: String, x: Int, y: Int, room: Int, color: Int = Theme.text, isCentered: Boolean = false)</ID>
+    <ID>LongParameterList:TooltipCards.kt$Seen$( val item: Item, val keys: Keys, val window: Window, val options: Options, val lines: List&lt;Line&gt;, val layout: Layout, val advice: List&lt;Block&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:UseMotion.kt$UseMotion.Companion$(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, time: Float)</ID>
+    <ID>LongParameterList:Waypoints.kt$Sign$( val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int, val isOneOfMany: Boolean = false, )</ID>
+    <ID>LongParameterList:WikiScreen.kt$WikiScreen$( name: String, x: Int, y: Int, width: Int, height: Int, stack: ItemStack? = null, )</ID>
+    <ID>LongParameterList:WorldDrawing.kt$Brush$(from: Vec3, to: Vec3, color: Int, strength: Double, width: Float, through: Boolean)</ID>
+    <ID>LoopWithTooManyJumpStatements:Countdowns.kt$Countdowns$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Hud.kt$Hud$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Main.kt$Main$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Modules.kt$Modules$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Raw.kt$RawServer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:TabList.kt$TabList.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:TooltipItems.kt$TooltipItems$for</ID>
+    <ID>MayBeConst:Loadouts.kt$Loadouts.Companion$private val HINT = "click: wear, right click: edit"</ID>
+    <ID>MayBeConst:MeasureTest.kt$MeasureTest.Companion$val menus = "(1/2) Pets,(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
-    <ID>NestedBlockDepth:Hud.kt$Hud$private fun stack( canvas: Canvas, zone: Zone, entries: List&lt;Entry&gt;, zones: Map&lt;Zone, List&lt;Entry&gt;&gt;, inMenu: Boolean, covered: Boolean, )</ID>
-    <ID>NestedBlockDepth:VisibleBlocks.kt$VisibleBlocks$fun near(level: ClientLevel, middle: BlockPos, far: Int, fits: (BlockState) -&gt; Boolean): List&lt;BlockPos&gt;</ID>
+    <ID>NestedBlockDepth:LiveTest.kt$LiveTest$private fun change(jar: ByteArray, with: (String, ByteArray) -&gt; ByteArray?): ByteArray</ID>
+    <ID>NestedBlockDepth:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
+    <ID>NestedBlockDepth:Raw.kt$RawServer$private fun read()</ID>
+    <ID>NestedBlockDepth:RecordTest.kt$RecordTest$private fun checkWhole(file: File)</ID>
     <ID>NestedBlockDepth:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>
+    <ID>NestedBlockDepth:VisibleBlocks.kt$VisibleBlocks$fun near(level: ClientLevel, middle: BlockPos, far: Int, fits: (BlockState) -&gt; Boolean): List&lt;BlockPos&gt;</ID>
+    <ID>NestedBlockDepth:WikiPage.kt$Reader$fun read(title: String, html: String): WikiPage</ID>
+    <ID>OptionalUnit:FeedTest.kt$FeedTest$Unit</ID>
+    <ID>OptionalUnit:TooltipRulesTest.kt$TooltipRulesTest.Set${ Unit }</ID>
     <ID>TooGenericExceptionCaught:Beams.kt$Beams$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Catalog.kt$Catalog.Companion$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:Group.kt$Groups$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:FontTextureSwap.kt$FontTextureSwap$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GameEvents.kt$GameEvents$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GeodeTextures.kt$GeodeTextures$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:HypixelValues.kt$HypixelValues$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:HypixelValues.kt$HypixelValues.Live$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Installed.kt$Installed$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:LockedItems.kt$LockedItems$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:FontTextureSwap.kt$FontTextureSwap$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WorldRenderTweaks.kt$WorldRenderTweaks$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:WorldRenderTweaks.kt$WorldRenderTweaks$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:Main.kt$Main$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Main.kt$Main.Companion$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Menus.kt$Menus$e: RuntimeException</ID>
@@ -50,20 +204,26 @@
     <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:OldPack.kt$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:GeodeTextures.kt$GeodeTextures$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:RemoteSwitches.kt$RemoteSwitches$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:SafeFile.kt$SafeFile$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Scope.kt$Scope$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:StorageContents.kt$StorageContents$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RemoteSwitches.kt$RemoteSwitches$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Tape.kt$Tape$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Theme.kt$Theme$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:UnknownLines.kt$UnknownLines$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:HypixelValues.kt$HypixelValues$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:HypixelValues.kt$HypixelValues.Live$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:WorldRenderTweaks.kt$WorldRenderTweaks$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:WorldRenderTweaks.kt$WorldRenderTweaks$e: Throwable</ID>
+    <ID>UnconditionalJumpStatementInLoop:Main.kt$Main$for (rule in rules.all) { val place = Boards.place val done = rule.read(message.plain, place.island, place.area) ?: continue when (rule.action) { Action.HIDE -&gt; message.isHidden = true Action.TEXT -&gt; message.shown = Theme.paint(done) else -&gt; Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) } break }</ID>
+    <ID>UnderscoresInNumericLiterals:Bench.kt$Bench$1048576.0</ID>
+    <ID>UnderscoresInNumericLiterals:StockTest.kt$StockTest$12480L</ID>
+    <ID>UnderscoresInNumericLiterals:WorldRenderTweaks.kt$WorldRenderTweaks$1291911168</ID>
+    <ID>UnnecessaryPartOfBinaryExpression:ComponentsTest.kt$ComponentsTest$screen.presses(x, y) &amp;&amp; screen.presses(x, y)</ID>
     <ID>UnusedParameter:ModulesTest.kt$ModulesTest$context: ClientGameTestContext</ID>
     <ID>UnusedPrivateMember:LiveTest.kt$LiveTest$private fun without(line: String, text: ByteArray)</ID>
-    <ID>UnusedPrivateProperty:LiveTest.kt$LiveTest$i</ID>
     <ID>UnusedPrivateProperty:Side.kt$Side$private val style: Style</ID>
     <ID>UnusedPrivateProperty:SpeedTest.kt$SpeedTest$attempt</ID>
+    <ID>UseIfInsteadOfWhen:Location.kt$Boards$when (val title = sidebar.firstOrNull()) { null -&gt; Dates.now() - since &lt; SILENT else -&gt; SKYBLOCK.containsMatchIn(title.plain) }</ID>
+    <ID>UseIfInsteadOfWhen:SetsEdit.kt$SetsEdit$when (how) { "columns" -&gt; Sets.COLUMNS else -&gt; ((screen.width - 46) / (MODEL + GAP)).coerceIn(3, Sets.COLUMNS) }</ID>
+    <ID>UseIfInsteadOfWhen:Style.kt$PartStyle$when { !isHalfDay -&gt; "%02d:%s".format(now, minute) else -&gt; "${(now + 11) % 12 + 1}:$minute${if (now &lt; 12) "am" else "pm"}" }</ID>
   </CurrentIssues>
 </SmellBaseline>

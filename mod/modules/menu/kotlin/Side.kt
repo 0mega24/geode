@@ -9,7 +9,6 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.MenuTheme
-import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 

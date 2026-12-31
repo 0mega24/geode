@@ -37,13 +37,7 @@ class WikiPage(val title: String, val facts: List<Block>, val body: List<Block>)
 
 /** Reads the HTML that MediaWiki makes. It is not for any other HTML. */
 private class Reader {
-    private class Open(
-        val tag: String,
-        val color: Char?,
-        val link: String?,
-        val isIcon: Boolean,
-        val end: () -> Unit,
-    )
+    private class Open(val tag: String, val color: Char?, val link: String?, val isIcon: Boolean, val end: () -> Unit)
 
     private val facts = mutableListOf<Block>()
     private val body = mutableListOf<Block>()

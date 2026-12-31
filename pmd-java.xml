@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<ruleset name="Geode" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+  <description>Java is only the loader and the mixins. Bugs are found by Error Prone; here stand size and care.</description>
+  <!-- Left out: casts and assignments (a mixin casts itself, and what it calls reads its fields), static state (the loader swaps it), unused methods and parameters (the game calls a mixin), final on each local, line shape (google-java-format). -->
+  <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+  <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
+  <rule ref="category/java/bestpractices.xml/PreserveStackTrace"/>
+  <rule ref="category/java/bestpractices.xml/MissingOverride"/>
+  <rule ref="category/java/codestyle.xml/UnnecessaryImport"/>
+  <rule ref="category/java/codestyle.xml/UnnecessaryModifier"/>
+  <rule ref="category/java/codestyle.xml/UselessParentheses"/>
+  <rule ref="category/java/design.xml/CognitiveComplexity">
+    <properties><property name="reportLevel" value="21"/></properties>
+  </rule>
+  <rule ref="category/java/design.xml/CyclomaticComplexity"/>
+  <rule ref="category/java/design.xml/AvoidDeeplyNestedIfStmts"/>
+  <rule ref="category/java/errorprone.xml/EmptyCatchBlock"/>
+  <rule ref="category/java/errorprone.xml/CloseResource"/>
+  <rule ref="category/java/multithreading.xml/NonThreadSafeSingleton"/>
+</ruleset>

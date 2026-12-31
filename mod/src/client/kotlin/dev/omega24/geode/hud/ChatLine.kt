@@ -3,19 +3,21 @@ package dev.omega24.geode.hud
 import dev.omega24.geode.data.Values
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.chat.contents.objects.AtlasSprite
+import net.minecraft.resources.Identifier
 
-/** What a line of Geode is about, with the colour of its head. */
-enum class About(val color: Char) {
-    CHEST('6'),
-    GIFT('a'),
-    REWARD('d'),
-    COMMISSION('9'),
-    EVENT('e'),
-    FORGE('a'),
-    MINION('3'),
-    TO_DO('e'),
-    TODAY('2'),
-    WARNING('c'),
+/** What a line of Geode is about, with the colour of its head and an item of the game as its picture. */
+enum class About(val color: Char, val picture: String) {
+    CHEST('6', "chest_minecart"),
+    GIFT('a', "mangrove_propagule"),
+    REWARD('d', "bundle"),
+    COMMISSION('9', "writable_book"),
+    EVENT('e', "cookie"),
+    FORGE('a', "lava_bucket"),
+    MINION('3', "armor_stand"),
+    TO_DO('e', "paper"),
+    TODAY('2', "clock_00"),
+    WARNING('c', "barrier"),
 }
 
 /**
@@ -85,6 +87,7 @@ data class ChatLine(
     val notes: List<String> = emptyList(),
     val apart: Boolean = false,
     val color: Char = about.color,
+    val picture: String = about.picture,
 ) {
     private val sorted = things.sortedWith(Thing.ORDER)
     private val title get() = "§$color$head" + if (times > 1) " §7x$times" else ""
@@ -101,8 +104,14 @@ data class ChatLine(
         val end = notes.joinToString("") { " §8- $it" }
         val all = shown + listOfNotNull(more)
         if (all.isEmpty()) return listOf(title + end)
-        if (apart) return all.mapIndexed { i, one -> "${if (i == 0) title else "§$color$head"}§8: $one$end" }
+        if (isApart) return all.mapIndexed { i, one -> "${if (i == 0) title else "§$color$head"}§8: $one$end" }
         return listOf("$title§8: ${all.joinToString("§8, ")}$end")
+    }
+
+    private val isApart get() = when (ChatLines.together) {
+        ChatLines.Together.FITS -> apart
+        ChatLines.Together.ONE -> false
+        ChatLines.Together.EACH -> true
     }
 
     private fun shown(): List<Thing> {
@@ -114,10 +123,20 @@ data class ChatLine(
     }
 
     fun component(): Component {
-        val line = Component.empty().append(Theme.paint(text)).withStyle { it.withFont(ChatBox.SMALL) }
+        val line = Component.empty().withStyle { it.withFont(ChatBox.SMALL) }
+        rows().forEachIndexed { i, row ->
+            if (i > 0) line.append("\n")
+            if (ChatLines.look == ChatLines.Look.PICTURE) line.append(picture()).append(" ")
+            line.append(Theme.paint(row))
+        }
         if (rest.isEmpty()) return line
         return line.withStyle { it.withHoverEvent(HoverEvent.ShowText(Theme.paint(rest))) }
     }
+
+    private fun picture() = Component.`object`(
+        AtlasSprite(Identifier.withDefaultNamespace("items"), Identifier.withDefaultNamespace("item/$picture")),
+        Component.empty(),
+    )
 
     companion object {
         /** Letters of all things together: about four rows in a window of 640. */
@@ -127,6 +146,13 @@ data class ChatLine(
 
 /** The lines of Geode in the chat. A new one about the same thing takes the place of the one before. */
 object ChatLines {
+    enum class Look(val word: String) { PLAIN("plain"), PICTURE("small picture") }
+
+    /** Whether things stand in one line. [FITS] is one line, but a line each for what you visit one by one. */
+    enum class Together(val word: String) { FITS("as it fits"), ONE("one line"), EACH("a line each") }
+
+    var look = Look.PLAIN
+    var together = Together.FITS
     private val said = HashMap<String, Component>()
 
     /** Such a line has numbers of its own, and no one needs to read it again. */

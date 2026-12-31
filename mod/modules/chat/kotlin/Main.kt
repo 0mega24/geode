@@ -32,6 +32,7 @@ class Main : Module() {
         }
         ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
         onStop { ChatBox.split = ChatBox.Split.TABS }
+        look()
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val adds by switch("adds", "Add up chests", false)
@@ -70,6 +71,24 @@ class Main : Module() {
             } else if (stack && !message.isHidden) {
                 repeats.count(message)
             }
+        }
+    }
+
+    private fun Scope.look() {
+        val looks = ChatLines.Look.entries
+        val look = setting("look", "Our lines", looks[0].word, Kind.Choice(looks.map { it.word })) { word ->
+            ChatLines.look = looks.first { it.word == word }
+        }
+        ChatLines.look = looks.first { it.word == look.value }
+        val ways = ChatLines.Together.entries
+        val kind = Kind.Choice(ways.map { it.word })
+        val together = setting("together", "Things that belong together", ways[0].word, kind) { word ->
+            ChatLines.together = ways.first { it.word == word }
+        }
+        ChatLines.together = ways.first { it.word == together.value }
+        onStop {
+            ChatLines.look = looks[0]
+            ChatLines.together = ways[0]
         }
     }
 

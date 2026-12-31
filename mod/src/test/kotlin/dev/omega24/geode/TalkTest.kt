@@ -156,6 +156,11 @@ class TalkTest {
         "Helpers = * npc" gives "Helpers to null: 3",
         "A = wave, B = selling party > /msg Somebody" gives "A to null: 2; B to msg Somebody: 1",
         "All = *" gives "",
+        "G = /^Guild > /" gives "G to null: 2",
+        "G = /^Guild > / guild" gives "G to null: 2",
+        "G = /^Guild > / > /gc" gives "G to gc: 2",
+        "G = /^Guild > / guild > /gc" gives "G to gc: 2",
+        "G = * guild > /1" gives "G to null: ",
         "Broken = /(/" gives "",
         "Nothing =" gives "",
     ) { rows ->

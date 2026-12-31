@@ -19,6 +19,8 @@ class ListSetting(
     val key: ((String) -> String)? = null,
     /** More than so many do nothing. */
     val most: Int = Int.MAX_VALUE,
+    /** A whole row, which stands in an empty one until you write. */
+    val example: String = "",
     private val fits: (String) -> Boolean = { true },
 ) : Kind<String>() {
     /** [second] is empty when a row has none. One that is not [isRead] does nothing, and stays. */

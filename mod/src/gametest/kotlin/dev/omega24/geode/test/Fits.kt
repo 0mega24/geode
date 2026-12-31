@@ -142,6 +142,15 @@ object Fits {
 
     /** The same for the open screen: no text may lie on another one or run out of the window. */
     fun screen(context: ClientGameTestContext, name: String) {
+        val first = onScreen(context)
+        // A menu whose title just changed has both of them once.
+        val wrong = if (first.isEmpty()) first else first intersect onScreen(context)
+        // All of them at once, so one run tells everything.
+        if (wrong.isNotEmpty()) println("$name: these texts do not fit: ${wrong.take(8)}")
+        bad += wrong.map { "$name: $it" }
+    }
+
+    private fun onScreen(context: ClientGameTestContext): Set<String> {
         val shown = LinkedHashMap<Pair<String, ScreenRectangle>, Text>()
         val (oldText, oldHud) = Texts.seen to Hud.seen
         Texts.seen = { text, state ->
@@ -155,7 +164,7 @@ object Fits {
         Hud.seen = oldHud
         val width = context.computeOnClient<Int, RuntimeException> { it.window.guiScaledWidth }
         val all = shown.values.toList()
-        val wrong =
+        return (
             all.filter { it.at.left() < 0 || it.at.right() > width + 1 }.map { "'${it.words}' leaves the window" } +
                 all.flatMapIndexed { i, text ->
                     all.drop(i + 1).mapNotNull { other ->
@@ -163,9 +172,7 @@ object Fits {
                         "'${other.words}' lies on '${text.words}'".takeIf { both.width() > 2 && both.height() > 2 }
                     }
                 }
-        // All of them at once, so one run tells everything.
-        if (wrong.isNotEmpty()) println("$name: these texts do not fit: ${wrong.distinct().take(8)}")
-        bad += wrong.map { "$name: $it" }
+        ).toSet()
     }
 
     /** Where [words] stand on the open screen, in the pixels of the window; the last one when there are more. */

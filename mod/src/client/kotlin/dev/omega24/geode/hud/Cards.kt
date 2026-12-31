@@ -83,6 +83,12 @@ object Cards {
         )
     }
 
+    /** The head of the pet that is out, or null when the tab list does not say. */
+    fun petHead(tab: TabList): ItemStack? {
+        val lines = tab.section("Pet")?.lines ?: return null
+        return lines.firstNotNullOfOrNull { PET.find(keepName(it)) }?.let { petIcon(it.groupValues[2]) }
+    }
+
     /** The head of a pet such as `§6Bal`; its colour says how rare it is. Null while the items are not loaded. */
     private fun petIcon(name: String): ItemStack? {
         val tier = TIERS.indexOf(name.getOrNull(name.indexOf('§') + 1) ?: ' ').takeIf { it >= 0 } ?: return null

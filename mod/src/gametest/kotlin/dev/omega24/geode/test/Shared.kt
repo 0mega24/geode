@@ -219,7 +219,7 @@ class Shared : FabricClientGameTest {
 
         /** As the sheets and [Fits] call them. */
         val SETUPS = mapOf("own" to "mine", "strip" to "strip")
-        const val STRIP = """{"strip": true, "grid": true, "defaults.0.2": true}"""
+        const val STRIP = """{"strip": true, "grid": true, "defaults.0.2": true, "defaults.recorder": true}"""
         const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056

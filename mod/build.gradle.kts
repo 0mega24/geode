@@ -43,6 +43,9 @@ loom {
                 (findProperty(name) as String?)?.let { vmArgs("-Dgeode.$name=$it") }
             }
         }
+        // Hooks that come while the game runs. Never in the pack of players.
+        vmArgs("-Dgeode.dev=true", "-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
+        vmArgs("-Dgeode.agent=${layout.buildDirectory.file("kit/agent.jar").get().asFile}")
         vmArgs("-Dgeode.kit=${layout.buildDirectory.file("kit/kit.jar").get().asFile}")
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }
@@ -194,7 +197,7 @@ val gametestJar by tasks.registering(Jar::class) {
 // Left out is the file behind the @: it holds only the classpath, and is made when the game task itself runs.
 tasks.register("gameCommand") {
     val run = tasks.named<JavaExec>("runClientGameTest").get()
-    dependsOn(run.taskDependencies, gametestJar, kitJar, "generateDLIConfig")
+    dependsOn(run.taskDependencies, gametestJar, kitJar, agentJar, "generateDLIConfig")
     notCompatibleWithConfigurationCache("it asks another task for its command")
     doLast {
         val java = run.javaLauncher.get().executablePath
@@ -248,3 +251,12 @@ val kitJar by tasks.registering(Jar::class) {
     from(bundleModules) { into("geode-modules") }
 }
 tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(kitJar) }
+
+val agent = sourceSets.create("agent")
+val agentJar by tasks.registering(Jar::class) {
+    archiveFileName = "agent.jar"
+    destinationDirectory = layout.buildDirectory.dir("kit")
+    from(agent.output)
+    manifest.attributes("Agent-Class" to "geodeagent.Agent", "Can-Retransform-Classes" to true)
+}
+tasks.matching { it.name == "runClient" || it.name == "runClientGameTest" }.configureEach { dependsOn(agentJar) }

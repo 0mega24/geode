@@ -23,6 +23,7 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
+import java.util.EnumSet
 import java.util.Optional
 
 /** Where you are: the island from the tab list and the area from the sidebar. Both are empty outside SkyBlock. */
@@ -76,6 +77,9 @@ object Boards {
 
     private const val SILENT = 20_000L
 
+    /** Comes for every player again and again, and the tab list shows nothing of it. */
+    private val PING = EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY)
+
     private var sidebarDirty = false
     private var tabDirty = false
 
@@ -89,15 +93,16 @@ object Boards {
 
     fun start(scope: Scope) =
         with(scope) {
-            Incoming.packet.listen {
-                when (it) {
-                    is ClientboundSetScorePacket, is ClientboundResetScorePacket, is ClientboundSetObjectivePacket,
-                    is ClientboundSetDisplayObjectivePacket, is ClientboundSetPlayerTeamPacket,
-                    -> sidebarDirty = true
-
-                    is ClientboundPlayerInfoUpdatePacket, is ClientboundPlayerInfoRemovePacket -> tabDirty = true
-                }
+            packet<ClientboundSetScorePacket> { sidebarDirty = true }
+            packet<ClientboundResetScorePacket> { sidebarDirty = true }
+            packet<ClientboundSetObjectivePacket> { sidebarDirty = true }
+            packet<ClientboundSetDisplayObjectivePacket> { sidebarDirty = true }
+            packet<ClientboundSetPlayerTeamPacket> {
+                sidebarDirty = true
+                if (!tabDirty && isOfPlayers(it)) tabDirty = true
             }
+            packet<ClientboundPlayerInfoRemovePacket> { tabDirty = true }
+            packet<ClientboundPlayerInfoUpdatePacket> { if (it.actions() != PING) tabDirty = true }
             Incoming.world.listen {
                 since = Dates.now()
                 sidebarDirty = true
@@ -105,6 +110,16 @@ object Boards {
             }
             Incoming.tick.listen(::update)
         }
+
+    /** The team of a player gives the name in the tab list its rank and place; most teams are lines of the sidebar. */
+    private fun isOfPlayers(packet: ClientboundSetPlayerTeamPacket): Boolean {
+        val connection = Minecraft.getInstance().connection ?: return false
+        val names = packet.players.ifEmpty {
+            // A team that is gone does not say whose it was.
+            connection.scoreboard().getPlayerTeam(packet.name)?.players ?: return true
+        }
+        return names.any { connection.getPlayerInfo(it) != null }
+    }
 
     private fun update(game: Minecraft) {
         if (!sidebarDirty && !tabDirty) return

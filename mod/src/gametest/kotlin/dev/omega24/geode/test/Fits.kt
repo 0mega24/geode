@@ -3,12 +3,16 @@ package dev.omega24.geode.test
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
+import me.shedaniel.rei.api.client.REIRuntime
+import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
+import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.world.InteractionResult
 
 /**
  * No text of the HUD may run out of its part, and none may lie on another one. It tells of the last frame, because
@@ -112,7 +116,23 @@ object Fits {
         )
         return Hud.drawn.filterValues { it.width() > 0 }.mapKeys { it.key.name } +
             ("chat" to chat) +
+            listOfNotNull(itemList(game)?.let { "the item list" to it }) +
             own.filterKeys { !Hud.covers(it) }.mapKeys { "the game's ${it.key.path}" }
+    }
+
+    /** Where REI draws its list beside the open menu; it asks the same ones whether it may. */
+    private fun itemList(game: Minecraft): ScreenRectangle? {
+        val screen = game.gui.screen() ?: return null
+        val answer = ScreenRegistry
+            .getInstance()
+            .getDeciders(screen)
+            .map { it.shouldScreenBeOverlaid(screen) }
+            .firstOrNull { it != InteractionResult.PASS }
+        val rei = REIRuntime.getInstance()
+        if (answer == null || answer == InteractionResult.FAIL || !rei.isOverlayVisible) return null
+        return (rei.overlay.orElse(null) as? ScreenOverlayImpl)?.bounds?.let {
+            ScreenRectangle(it.x, it.y, it.width, it.height)
+        }
     }
 
     /** The parts of the HUD that leave the screen or lie on another one now. */

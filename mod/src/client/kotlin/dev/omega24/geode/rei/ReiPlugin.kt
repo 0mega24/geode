@@ -10,6 +10,7 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.loader.ReiEntry
 import dev.omega24.geode.loader.SwappableListener
 import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
@@ -24,7 +25,6 @@ import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator
 import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.registry.screen.ExclusionZones
-import me.shedaniel.rei.api.client.registry.screen.OverlayDecider
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
@@ -39,7 +39,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.ItemStack
 import java.util.Optional
 
@@ -47,7 +46,9 @@ import java.util.Optional
  * Puts the SkyBlock items and recipes in REI. REI itself finds this class, so the game also runs without REI.
  * While there is no item data, REI stays as it is.
  */
-class ReiPlugin(scope: Scope) : REIClientPlugin {
+class ReiPlugin(scope: Scope) :
+    REIClientPlugin,
+    ReiEntry.ListPlace {
     private val catalog get() = SkyItems.catalog
     private val categories = Recipe.RecipeKind.entries.map(::RecipeCategory)
 
@@ -99,10 +100,10 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
         return search.open()
     }
 
-    private fun hasList(screen: Screen) =
+    override fun hasList(screen: Screen) =
         screen !is CoversHud && screen is AbstractContainerScreen<*> && Menus.hasList(screen)
 
-    // After REI's own plugin, whose vanilla items we take out.
+    /** After REI's own plugin, whose vanilla items we take out. */
     override fun getPriority() = 100.0
 
     override fun registerEntries(registry: EntryRegistry) {
@@ -160,20 +161,8 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
         }
 
     /** Our own screens over the whole window have no room for the list, and most menus have no use for it. */
-    override fun registerScreens(registry: ScreenRegistry) = registry.registerDecider(object : OverlayDecider {
-        override fun <R : Screen> isHandingScreen(screen: Class<R>) =
-            CoversHud::class.java.isAssignableFrom(screen) ||
-                AbstractContainerScreen::class.java.isAssignableFrom(screen)
-
-        override fun <R : Screen> shouldScreenBeOverlaid(screen: R): InteractionResult =
-            if (hasList(screen)) {
-                InteractionResult.PASS
-            } else {
-                InteractionResult.FAIL
-            }
-
-        override fun getPriority() = 100.0
-    })
+    override fun decides(screen: Class<out Screen>) = CoversHud::class.java.isAssignableFrom(screen) ||
+        AbstractContainerScreen::class.java.isAssignableFrom(screen)
 
     /** Looks recipes up when you ask, so opening the game does not build thousands of them. */
     private class Finder(private val kind: Recipe.RecipeKind) : DynamicDisplayGenerator<RecipeDisplay> {

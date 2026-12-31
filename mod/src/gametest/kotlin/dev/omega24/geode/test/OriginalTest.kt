@@ -79,6 +79,7 @@ class OriginalTest : FabricClientGameTest {
         waitFor(context, { "$name is not ours" }) { screen() is StandsFor }
         val size = context.on { it.window.run { "${guiScaledWidth}x$guiScaledHeight" } }
         shot("$name $size ours")
+        hints(name, "Vanilla menu")
         fake.carry(ItemStack(Items.COMPASS))
         waitFor(context, { "$name: nothing on the mouse" }) { mouse() == Items.COMPASS }
         press()
@@ -91,6 +92,7 @@ class OriginalTest : FabricClientGameTest {
         check(now == usual) { "$name: the slots are not where the game has them" }
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
+        hints(name, "Back to Geode")
         press()
         val back = context.on { screen() }
         check(back is StandsFor) { "$name: no way back from $back" }
@@ -182,6 +184,11 @@ class OriginalTest : FabricClientGameTest {
         context.settle()
     }
 
+    private fun hints(name: String, words: String) {
+        context.pointOriginal()
+        check(words in Fits.frame(context)) { "$name: the button does not say $words" }
+    }
+
     private fun press() = context.pressOriginal()
 
     private fun close() {
@@ -230,13 +237,17 @@ class OriginalTest : FabricClientGameTest {
 
 /** Presses the button of the core to the original menu, or back. It has to be inside of the window. */
 fun ClientGameTestContext.pressOriginal() {
+    pointOriginal()
+    input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+    settle()
+}
+
+private fun ClientGameTestContext.pointOriginal() {
     val (at, scale) = on { game ->
         val at = checkNotNull(OriginalButton.place(game.gui.screen()!!)) { "no button on ${game.gui.screen()}" }
         check(at.left() >= 0 && at.top() >= 0 && at.right() <= game.window.guiScaledWidth) { "the button is at $at" }
         at to game.window.guiScale
     }
     input.setCursorPos((at.left() + at.width() / 2.0) * scale, (at.top() + at.height() / 2.0) * scale)
-    settle()
-    input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
     settle()
 }

@@ -1,8 +1,18 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The scoreboard has the lines that you choose, in your order, and can go while the chat or F3 is open. */
 class BoardTest : FabricClientGameTest {
@@ -39,6 +49,7 @@ class BoardTest : FabricClientGameTest {
             extras(fake)
             // On the left it goes for our chat anyway.
             context.command("scoreboard column right")
+            clicks(fake)
             hides("chat", { context.input.pressKey { it.keyChat } }) { context.setScreen { null } }
             hides("F3", { toggle() }, ::toggle)
         }
@@ -72,6 +83,106 @@ class BoardTest : FabricClientGameTest {
         fake.sidebar(*SIDEBAR)
     }
 
+    /** With the mouse free a line says what it does, and one click is one command or one line for a report. */
+    private fun clicks(fake: FakeSkyBlock) {
+        context.command("scoreboard title {head} &6Rock & &zCoconut mines")
+        context.command("scoreboard fade pink")
+        fake.sidebar(*SIDEBAR.dropLast(1).toTypedArray(), "Strange new thing")
+        stands("Rock & Coconut mines", "Strange new thing")
+        context.input.pressKey { it.keyChat }
+        point("Mithril")
+        check("Click for /hotm" in Fits.frame(context)) { "no text at the powder" }
+        context.shot("board-hint")
+        val sent = CopyOnWriteArrayList<String>()
+        ClientSendMessageEvents.COMMAND.register { sent += it }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        waitFor(context, { "the click sent $sent" }) { sent == listOf("hotm") }
+        point("Strange new thing")
+        check("Click to copy it for a report" in Fits.frame(context)) { "no text at a line that nobody knows" }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        val copied = context.on { it.keyboardHandler.clipboard }
+        check(copied.startsWith("Sidebar, Dwarven Mines") && copied.endsWith("Strange new thing")) { "copied: $copied" }
+        context.command("clicks off")
+        point("Mithril")
+        check("Click for /hotm" !in Fits.frame(context)) { "it says what it does while it is off" }
+        context.command("clicks on")
+        context.setScreen { null }
+        under(fake, sent)
+        listOf("title", "fade").forEach { context.command("scoreboard $it reset") }
+        fake.sidebar(*SIDEBAR)
+    }
+
+    /** Where a menu lies on the scoreboard, or an item hangs on the mouse, the click is not for a line. */
+    private fun under(fake: FakeSkyBlock, sent: MutableList<String>) {
+        listOf("scoreboard column left", "scoreboard menus on").forEach(context::command)
+        context.window(960, 720, 3)
+        fake.menu("Some Shop", (0 until 54).associateWith { ItemStack(Items.DIAMOND) })
+        waitFor(context, { "no scoreboard beside the menu" }) { isThereNow() }
+        context.settle()
+        sent.clear()
+        val slot = context.on { game ->
+            val screen = game.gui.screen() as AbstractContainerScreen<*>
+            val sizes = screen as MenuSizeAccessor
+            screen.menu.slots.indexOfFirst { slot ->
+                rowAt(sizes.`geode$left`() + slot.x + 8, sizes.`geode$top`() + slot.y + 8)?.command?.isNotEmpty() ==
+                    true
+            }
+        }
+        check(slot >= 0) { "the menu lies on no line with a command" }
+        context.hover(slot)
+        check("Click for /" !in Fits.frame(context)) { "a line under the menu says what it does" }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        check(sent.isEmpty()) { "a click on slot $slot sent $sent" }
+        // That click took the item of the slot.
+        carry(fake, Items.AIR)
+
+        // Beside the menu the line has the mouse, but not with an item on it.
+        val (x, y) = context.on { game ->
+            val at = Hud.drawn.entries
+                .first { it.key.name == "scoreboard" }
+                .value
+            val row = (at.top() until at.bottom()).first { rowAt(at.left() + 4, it)?.command?.isNotEmpty() == true }
+            (at.left() + 4.0) * game.window.guiScale to (row + 2.0) * game.window.guiScale
+        }
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.shot("board-menu")
+        check("Click for /" in Fits.frame(context)) { "no text at a line beside the menu" }
+        carry(fake, Items.COMPASS)
+        check("Click for /" !in Fits.frame(context)) { "a line says what it does with an item on the mouse" }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        check(sent.isEmpty()) { "a click with an item on the mouse sent $sent" }
+        carry(fake, Items.AIR)
+        fake.closeMenu()
+        context.window(1920, 1053, 3)
+        listOf("scoreboard column right", "scoreboard menus reset").forEach(context::command)
+    }
+
+    private fun carry(fake: FakeSkyBlock, item: Item) {
+        fake.carry(ItemStack(item))
+        waitFor(context, { "the mouse does not have $item" }) {
+            Minecraft
+                .getInstance()
+                .player
+                ?.containerMenu
+                ?.carried
+                ?.item == item
+        }
+    }
+
+    private fun rowAt(x: Int, y: Int) = Hud.drawn.entries
+        .firstOrNull { (part, at) -> part.name == "scoreboard" && at.containsPoint(x, y) }
+        ?.let { (part, at) -> (part as ListPart).rowAt((y - at.top()).toFloat() / at.height()) }
+
+    private fun point(words: String) {
+        val (x, y) = Fits.find(context, words)
+        context.input.setCursorPos(x, y)
+        context.settle()
+    }
+
     /** All of [words] are drawn, one below the other. */
     private fun stands(vararg words: String) {
         var all = ""
@@ -96,7 +207,9 @@ class BoardTest : FabricClientGameTest {
 
     private fun toggle() = context.on { it.debugEntries.toggleDebugOverlay() }
 
-    private fun isThere() = context.on { _ -> Hud.drawn.any { it.key.name == "scoreboard" && it.value.width() > 0 } }
+    private fun isThere() = context.on { isThereNow() }
+
+    private fun isThereNow() = Hud.drawn.any { it.key.name == "scoreboard" && it.value.width() > 0 }
 
     private companion object {
         /** The sidebar and the tab list are read once a second. */

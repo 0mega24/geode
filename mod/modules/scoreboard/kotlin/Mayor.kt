@@ -49,6 +49,8 @@ class Mayor(private val changed: () -> Unit) {
 
         private fun name(of: JsonObject) = of["name"].asString
 
-        private fun perk(of: JsonObject) = CardRow("§f${name(of)}")
+        private fun perk(of: JsonObject) = CardRow("§f${name(of)}").apply {
+            of["description"]?.asString?.takeIf(String::isNotEmpty)?.let { hint = listOf("§7$it") }
+        }
     }
 }

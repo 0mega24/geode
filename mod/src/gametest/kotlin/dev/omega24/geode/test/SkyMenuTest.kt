@@ -42,7 +42,13 @@ class SkyMenuTest : FabricClientGameTest {
                 false
             }
             context.on { Dues.put(Due("forge.1", "Diamond Drill", Dates.now() - 1, "/warp forge", isTold = true)) }
-            val wrong = SIZES.flatMap { (width, height, scale) ->
+            PICTURES.forEach { (width, height, scale) ->
+                context.window(width, height, scale)
+                LOOKS.forEach { picture(it, "${width / scale}x${height / scale}") }
+            }
+            // Only the pictures, for who works on the look.
+            val sizes = if (System.getProperty("geode.rows") == "pictures") emptyList() else SIZES
+            val wrong = sizes.flatMap { (width, height, scale) ->
                 context.window(width, height, scale)
                 LOOKS.flatMap { look -> misses(look, "${width / scale}x${height / scale}") }
             }
@@ -53,10 +59,15 @@ class SkyMenuTest : FabricClientGameTest {
         }
     }
 
-    private fun misses(look: String, size: String): List<String> {
+    private fun picture(look: String, size: String) {
         context.command("menu skyLook $look")
         open(0)
-        context.shot("sky-$look-$size")
+        context.shot("sky-${System.getProperty("geode.setup") ?: "default"}-$look-$size")
+        fake.closeMenu()
+    }
+
+    private fun misses(look: String, size: String): List<String> {
+        context.command("menu skyLook $look")
         return ROWS.filter { look in it.looks }.mapNotNull { row ->
             open(row.back)
             val found = runCatching { reach(row) }.getOrElse { "${it.message}" }
@@ -132,6 +143,7 @@ class SkyMenuTest : FabricClientGameTest {
         const val MENU = "SkyBlock Menu"
         val LOOKS = listOf("you", "map", "list", "chest")
         val SIZES = listOf(Triple(1920, 1056, 3))
+        val PICTURES = SIZES + listOf(Triple(1920, 1056, 4), Triple(2576, 1440, 3), Triple(2576, 1440, 6))
         val ROWS = recorded("skyblock-menu.tsv").filter { !it.startsWith("#") }.map { line ->
             val (kind, what, leads, looks, back) = line.split('\t')
             Can(kind, what, leads, looks.split(' '), back.toInt())

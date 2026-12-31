@@ -45,7 +45,7 @@ command	The Rift	warp rift	map	0
 command	Jerry's Workshop	warp jerry	map	0
 text	SkyBlock		you map list	0
 text	Apple	the profile	you map list	0
-text	Level 211	your level	you map list	0
+text	Level 210	your level	you map list	0
 text	Speed	your stats	you	0
 text	Strength	your stats	you	0
 text	Defense	your stats	you	0

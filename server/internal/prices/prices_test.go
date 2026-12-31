@@ -81,7 +81,13 @@ func TestLowestIsMedianOfFivePlain(t *testing.T) {
 	for _, price := range []float64{90, 1, 110, 100, 5000, 120} {
 		page.Auctions = append(page.Auctions, auction{Bin: true, End: 2000, Price: price, Item: sword("")})
 	}
-	for _, extra := range []string{"rarity_upgrades", "upgrade_level", "hot_potato_count", "gems", "ability_scroll", "skin"} {
+	for _, extra := range []string{
+		"rarity_upgrades", "upgrade_level", "hot_potato_count", "gems", "ability_scroll", "skin",
+		"wet_book_count", "farming_for_dummies_count", "levelable_overclocks", "polarvoid", "bookworm_books",
+		"mithril_infusion", "tuned_transmission", "mana_disintegrator_count", "talisman_enrichment", "dye_item",
+		"jalapeno_count", "ethermerge", "wood_singularity_count", "divan_powder_coating", "stats_book",
+		"artOfPeaceApplied", "drill_part_upgrade_module", "drill_part_engine", "drill_part_fuel_tank",
+	} {
 		page.Auctions = append(page.Auctions, auction{Bin: true, End: 2000, Price: 2, Item: sword(extra)})
 	}
 	held := item(1, func(n *nbt) {

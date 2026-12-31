@@ -108,8 +108,8 @@ class SetsTest : FabricClientGameTest {
     private companion object {
         const val COLUMNS = 9
 
-        /** From the middle of the name of a line to its dot. */
-        const val DOT = 118.0 * 3
+        /** From the middle of the name of a line to its dot, at scale 2, which is the most that a small window gets. */
+        const val DOT = 118.0 * 2
         val NEAR =
             listOf("Divan", "Wise Yog", "Glossy Mineral", "Tarantula", "Superior", "Diver's", "Mastiff", "Frozen Blaze")
         val FAR = listOf("Young Dragon", "Fig", "Shark Scale", "Sorrow")

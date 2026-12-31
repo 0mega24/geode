@@ -38,6 +38,13 @@ CARDS = ("10de:2782", "10de:2d05")
 MEMORY = ("-Xmx1G", "-XX:-UseZGC", "-XX:+UseG1GC")
 # In the environment of a game and of all that it starts, also of what has a session of its own as gamescope does.
 MARK = "GEODE_GAME"
+# A build that starts a game may start these too, and they have its mark then. But the builds of all spaces share them, so
+# they live on. Also in scripts/headless.
+SHARED = {
+    b"org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+    b"org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+    b"worker.org.gradle.process.internal.worker.GradleWorkerMain",
+}
 # What one game takes after some use, and what must stay free for the person at the PC.
 NEEDS_MB = 3000
 FREE_MB = 8000
@@ -86,13 +93,14 @@ def processes():
 
 
 def marked():
-    """Number and mark of every process of a game."""
+    """Number and mark of every process of a game, without those that all builds share."""
     for file in Path("/proc").glob("[0-9]*/environ"):
         try:
             found = re.search(rf"(?:^|\0){MARK}=([^\0]*)".encode(), file.read_bytes())
+            is_shared = found and not SHARED.isdisjoint(file.with_name("cmdline").read_bytes().split(b"\0"))
         except OSError:
             continue
-        if found:
+        if found and not is_shared:
             yield int(file.parent.name), found[1].decode()
 
 

@@ -4,6 +4,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -119,6 +120,29 @@ class GameTest(unittest.TestCase):
         game.end(self.one)
         self.assertEqual([], [pid for pid, *_ in game.processes() if pid in members])
 
+    def begin_daemon(self, mark, name):
+        """One process with the name of its main class among its words, as Java has it."""
+        call = [sys.executable, "-c", "import time; time.sleep(60)", name.decode()]
+        child = subprocess.Popen(call, env={**os.environ, game.MARK: mark}, start_new_session=True)
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        return child
+
+    def test_the_daemons_that_all_builds_share_live_on(self):
+        mark = game.new_mark(self.one.folder)
+        daemons = [self.begin_daemon(mark, it) for it in sorted(game.SHARED)]
+        first = self.begin(mark, "exec sleep 60")
+        self.one.set(pid=first.pid, start=next(it[2] for it in game.processes() if it[0] == first.pid), mark=mark)
+        self.assertEqual([first.pid], self.one.members())
+        threading.Thread(target=first.wait).start()
+        game.end(self.one)
+        lost = self.begin(game.new_mark(game.GAMES / "g2"), "exec sleep 60")
+        self.one.set(mark="another")
+        with mock.patch("sys.stderr"):
+            game.end_replaced()
+        self.assertEqual(-signal.SIGKILL, lost.wait(5))
+        self.assertEqual([None] * 3, [it.poll() for it in daemons])
+
     def begin(self, mark, script):
         """Bash with the mark of a game in its environment."""
         env = {**os.environ, game.MARK: mark}
@@ -158,11 +182,13 @@ class GameTest(unittest.TestCase):
         first = subprocess.Popen(call, env=env, start_new_session=True)
         self.addCleanup(first.kill)
         time.sleep(1)
-        mine = [pid for pid, mark in game.marked() if mark.startswith(f"headless-{first.pid} ")]
+        mine = {pid: mark for pid, mark in game.marked() if mark.startswith(f"headless-{first.pid} ")}
         self.assertGreater(len(mine), 2)
+        daemons = [self.begin_daemon(next(iter(mine.values())), it) for it in sorted(game.SHARED)]
         first.terminate()
         self.assertEqual(143, first.wait(15))
         self.assertEqual([], [pid for pid, *_ in game.processes() if pid in mine])
+        self.assertEqual([None] * 3, [it.poll() for it in daemons])
 
     def test_down_leaves_the_games_of_others_open(self):
         rows = [

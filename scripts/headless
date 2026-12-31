@@ -45,8 +45,16 @@ export ALSOFT_CONF="${BASH_SOURCE[0]%/*}/alsoft.conf"
 status=$(mktemp)
 # All that the command starts has this mark, also what gamescope puts into a group of its own. Who gave one ends the game.
 [ -n "${GEODE_GAME:-}" ] || own="headless-$$ $(date +%s%N)"
+# Without the daemons that the builds of all spaces share, as in scripts/game.
 # shellcheck disable=SC2329 # the trap calls it
-left() { env -u GEODE_GAME grep -lzxF "GEODE_GAME=$own" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3; }
+left() {
+  local files
+  mapfile -t files < <(env -u GEODE_GAME grep -lzxF "GEODE_GAME=$own" /proc/[0-9]*/environ 2>/dev/null)
+  [ ${#files[@]} -gt 0 ] || return 0
+  env -u GEODE_GAME grep -LzxF -e org.gradle.launcher.daemon.bootstrap.GradleDaemon \
+    -e org.jetbrains.kotlin.daemon.KotlinCompileDaemon -e worker.org.gradle.process.internal.worker.GradleWorkerMain \
+    "${files[@]/%environ/cmdline}" 2>/dev/null | cut -d/ -f3
+}
 # shellcheck disable=SC2329 # the trap calls it
 finish() {
   rm -f "$status" "${quiet:-}"

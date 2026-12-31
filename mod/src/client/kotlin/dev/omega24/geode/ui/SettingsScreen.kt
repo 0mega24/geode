@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui
 
+import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
@@ -37,7 +38,7 @@ class SettingsScreen :
     private var onlyChanged = false
     private var moved = 0L
 
-    private var asked = "" to emptyMap<String, String>()
+    private var asked = "" to emptyList<Module>()
     private var best = emptyList<String>()
 
     /** How high the settings of the module are. */
@@ -144,17 +145,20 @@ class SettingsScreen :
         text(font.short(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
     }
 
-    /** The keys that fit what you typed. They stay until you type more or a module comes with new settings. */
+    /** The keys that fit what you typed. They stay until you type more, or a module comes or goes. */
     private fun best(modules: List<Modules.Info>): List<String> {
-        val titles = modules
-            .flatMap { info -> listOf(info.module.id to info.module.title) + info.settings.map { it.key to it.title } }
-            .toMap()
-        if (asked != search.value to titles) {
-            asked = search.value to titles
-            best = SettingPlaces.search(search.value, titles)
+        if (!isSearch) return emptyList()
+        val now = search.value to modules.filter { it.isOn }.map { it.module }
+        if (asked != now) {
+            asked = now
+            best = SettingPlaces.search(search.value, titles(modules))
         }
         return best
     }
+
+    private fun titles(modules: List<Modules.Info>) = modules
+        .flatMap { info -> listOf(info.module.id to info.module.title) + info.settings.map { it.key to it.title } }
+        .toMap()
 
     /** With all settings when the module itself is meant, else only with the [best] and those that have your words. */
     private fun find(info: Modules.Info, best: List<String>): Pair<Modules.Info, List<Setting<*>>>? {

@@ -130,9 +130,12 @@ object Opening {
         log.info("The menu {} showed {} ms after it was opened", screen.title.string, Util.getMillis() - openedAt)
     }
 
+    /** So long a click or a command waits for its answer, in milliseconds: longer than a slow moment of Hypixel. */
+    const val ANSWER_MS = 1500
+
     /** In ticks. */
     private const val LONGEST = 6
-    private const val SOON = 10
+    private const val SOON = ANSWER_MS / 50
     private const val CLOSE = 2
     private const val LONG = 1000
 }

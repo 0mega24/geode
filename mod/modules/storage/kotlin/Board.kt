@@ -267,7 +267,7 @@ class Board(
     /** The page that you asked for does not come any more. */
     private fun giveUp() {
         val asked = view.asked ?: return
-        if (Opening.isComing || Util.getMillis() - asked.at <= ANSWER_MS) return
+        if (Opening.isComing || Util.getMillis() - asked.at <= Opening.ANSWER_MS) return
         view.asked = null
         if (Layouts.tab(view.hasAll()) != asked.from) Layouts.open(asked.from)
         isOld = true
@@ -889,9 +889,6 @@ class Board(
         private const val IDEA = 21
         private const val TINT = 64
         private const val SAYS_MS = 2000
-
-        /** Longer than a slow moment of Hypixel, or the frame would go back and then to the page again. */
-        private const val ANSWER_MS = 1500
 
         /** Kept free in the headline for what a page is worth, such as `1.2M`. */
         private const val WORTH = 26

@@ -96,29 +96,7 @@ object ChatButtons {
             times(clock)
             if (ChatBox.hasBoxes) ChatBox.upper { times(clock) }
         }
-        if (ChatBox.hasBoxes) {
-            val width = ChatBox.width(
-                ChatComponent.getWidth(
-                    Minecraft
-                        .getInstance()
-                        .options
-                        .chatWidth()
-                        .get(),
-                ),
-            ) + 12
-            val ground = ARGB.black(
-                Minecraft
-                    .getInstance()
-                    .options
-                    .textBackgroundOpacity()
-                    .get()
-                    .toFloat(),
-            )
-            for ((title, top) in ChatBox.boxes()) {
-                fill(0, top - TITLE, width, TITLE, ground)
-                at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
-            }
-        }
+        if (ChatBox.hasBoxes) names()
         // The lines behind it must not shine through.
         if (menus.isNotEmpty()) graphics.nextStratum()
         for (menu in menus) {
@@ -126,6 +104,31 @@ object ChatButtons {
             menu.choices.forEachIndexed { i, (title, run) ->
                 button(title, menu.x, menu.y + i * ROW, menu.width, ROW, click = run)
             }
+        }
+    }
+
+    /** The name of each box above its lines. */
+    private fun Canvas.names() {
+        val width = ChatBox.width(
+            ChatComponent.getWidth(
+                Minecraft
+                    .getInstance()
+                    .options
+                    .chatWidth()
+                    .get(),
+            ),
+        ) + 12
+        val ground = ARGB.black(
+            Minecraft
+                .getInstance()
+                .options
+                .textBackgroundOpacity()
+                .get()
+                .toFloat(),
+        )
+        for ((title, top) in ChatBox.boxes()) {
+            fill(0, top - TITLE, width, TITLE, ground)
+            at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
         }
     }
 

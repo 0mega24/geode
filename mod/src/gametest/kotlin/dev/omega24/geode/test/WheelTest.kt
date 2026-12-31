@@ -80,7 +80,12 @@ class WheelTest : FabricClientGameTest {
             context.input.pressKey(key)
             context.settle()
             val stays = context.computeOnClient<Boolean, RuntimeException> { game ->
-                (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.slots?.get(UNDER)?.item?.isEmpty == false
+                (game.gui.screen() as? AbstractContainerScreen<*>)
+                    ?.menu
+                    ?.slots
+                    ?.get(UNDER)
+                    ?.item
+                    ?.isEmpty == false
             }
             check(stays) { "key $key took the pet under the mouse" }
         }

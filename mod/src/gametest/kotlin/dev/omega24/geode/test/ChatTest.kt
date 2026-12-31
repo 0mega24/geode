@@ -273,6 +273,7 @@ class ChatTest : FabricClientGameTest {
         open()
         context.on { OpenTabs.only = OpenTabs.own.first() }
         check(lines().distinct().size == 1 && "selling a boat" in lines()[0]) { "of the trades: ${lines()}" }
+        check(context.on { TabWriter.target } == "to /ac") { "you write ${context.on { TabWriter.target }}" }
         context.input.typeChars("how much")
         context.settle()
         context.takeScreenshot("chat-tabs-own")

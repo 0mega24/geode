@@ -26,7 +26,12 @@ object TabWriter {
 
     /** Who gets it; null when your words go where they go without a tab. */
     val target get() = tab?.let {
-        if (it == ChatTab.PRIVATE) person?.let { one -> "to $one" } ?: NOBODY else "to ${it.title}"
+        when {
+            isStuck -> NOBODY
+            it == ChatTab.PRIVATE -> "to $person"
+            it.isOwn -> "to /${it.writes}"
+            else -> "to ${it.title}"
+        }
     }
 
     /** Whoever writes to you while you answer somebody else does not get your words. */

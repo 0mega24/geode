@@ -1,0 +1,15 @@
+/* The colours and letters of Geode outside the game. */
+:root {
+  --ground: #2e1a47;
+  --night: #1d1628;
+  --deep: #3a1a6b;
+  --violet: #7239cf;
+  --crystal: #b181fb;
+  --pale: #e6d4ff;
+  --white: #faf5ff;
+  --stone: #a39eae;
+  --rock: #454052;
+  --head: "Geode Pixel", Inter, sans-serif;
+  --body: Inter, system-ui, sans-serif;
+  --code: "JetBrains Mono", ui-monospace, monospace;
+}

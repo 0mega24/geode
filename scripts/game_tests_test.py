@@ -2,6 +2,8 @@
 
 import contextlib
 import io
+import os
+import subprocess
 import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -33,6 +35,22 @@ CASES = [
     ("a game that ends before its first test", ["DeadTest", "BTest"], ["DeadTest"], 2),
     ("one that never ran is not green", ["ATest", "UnseenTest"], ["UnseenTest"], 1),
     ("one that stands still", ["StuckTest", "BTest"], ["StuckTest"], 2),
+]
+
+# the file, the variables, what is asked for, where they run
+WHERE = [
+    (None, {}, [], "here"),
+    (None, {}, ["--here"], "here"),
+    (None, {}, ["--there"], 75),
+    ("other", {}, [], "there"),
+    ("other", {}, ["--there"], "there"),
+    ("other", {}, ["--here"], 75),
+    ("", {}, [], 75),
+    ("other", {"GEODE_HERE": "1"}, ["--here"], "here"),
+    ("other", {"GEODE_HERE": "1"}, [], "here"),
+    ("other", {"GEODE_HERE": "0"}, ["--here"], 75),
+    (None, {"GEODE_TESTS_HOST": "other"}, [], "there"),
+    (None, {"GEODE_TESTS_HOST": "other"}, ["--here"], 75),
 ]
 
 
@@ -89,6 +107,59 @@ class GameTestsTest(unittest.TestCase):
     def test_all_names_are_tests(self):
         known = set(tests.all_tests())
         self.assertEqual(set(), {*tests.OTHERS, *tests.RED, *tests.ALONE, *tests.LONG} - known)
+
+
+class WhereTest(unittest.TestCase):
+    """Where the tests run: here, on the other machine, or not at all (75)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.file = self.home / ".config/geode/tests-host"
+        self.file.parent.mkdir(parents=True)
+
+    def env(self, name, more):
+        self.file.unlink(missing_ok=True)
+        if name is not None:
+            self.file.write_text(f"{name}\n")
+        kept = {key: it for key, it in os.environ.items() if key not in ("GEODE_TESTS_HOST", "GEODE_HERE")}
+        return {**kept, "HOME": str(self.home), **more}
+
+    def where(self, words):
+        ran = []
+
+        def ssh(call, **_):
+            self.assertEqual(["ssh", "-tt", "other"], call[:3])
+            ran.append("there")
+            return mock.Mock(returncode=0)
+
+        with (
+            mock.patch.object(tests.shared, "HOST_FILE", self.file),
+            mock.patch.object(tests.shared, "plays", lambda _: False),
+            mock.patch.object(tests, "here", lambda _: ran.append("here") or 0),
+            mock.patch.object(tests, "git", lambda *words: "" if words[0] == "status" else "a"),
+            mock.patch.object(tests.subprocess, "run", ssh),
+            mock.patch.object(tests.signal, "signal"),
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit) as end,
+        ):
+            tests.main([*words, "HudTest"])
+        return ran[0] if ran else end.exception.code
+
+    def test_no_test_game_starts_where_another_machine_has_them(self):
+        for name, more, words, expected in WHERE:
+            env = self.env(name, more)
+            with self.subTest(name=name, more=more, words=words), mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(expected, self.where(words))
+
+    def test_the_hidden_display_starts_nothing_there(self):
+        headless = Path(tests.__file__).with_name("headless")
+        for more in ({}, {"GEODE_TESTS_HOST": "other"}):
+            env = self.env(None if more else "other", more)
+            done = subprocess.run([headless, "5", "false"], check=False, env=env, capture_output=True, text=True)
+            self.assertEqual((75, 1), (done.returncode, done.stdout.count("\n")), done.stdout)
+            self.assertIn("No test game starts on this PC", done.stdout)
 
 
 if __name__ == "__main__":

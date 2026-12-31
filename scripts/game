@@ -47,6 +47,11 @@ START_S = 180
 DO_S = 300
 PLAYER = "org.prismlauncher"
 PLAYS = 75
+# Either of them names another machine for the tests. Then no test game starts on this one (also in scripts/headless).
+HOST = "GEODE_TESTS_HOST"
+HOST_FILE = Path.home() / ".config/geode/tests-host"
+# For one call, when the person at the PC said yes.
+ANYWAY = "GEODE_HERE"
 # A shared game reaches only itself. What Hypixel once sent makes the game ask for skins, and nothing of that may go out.
 ALONE = (
     *("unshare", "--map-current-user", "--keep-caps", "--net", "sh", "-c"),
@@ -81,6 +86,21 @@ def processes():
 def plays(all_processes):
     """Only the Java of the launcher counts, not a shell or a search that has its name in a line."""
     return any(PLAYER in words and Path(words.split()[0]).name == "java" for *_, words in all_processes)
+
+
+def tests_host():
+    """The other machine for the tests, as for ssh; None when nobody named one."""
+    named = os.environ.get(HOST)
+    return named or (HOST_FILE.read_text().strip() if HOST_FILE.exists() else None)
+
+
+def is_kept_free():
+    """Whether no test game may start here. A file without a name in it counts too."""
+    return tests_host() is not None and os.environ.get(ANYWAY) != "1"
+
+
+def stop_here():
+    stop("No test game starts on this PC, another machine has them: scripts/game-tests NAME", PLAYS)
 
 
 def free_mb():
@@ -387,6 +407,8 @@ def start_watch():
 
 
 def up(count):
+    if is_kept_free():
+        stop_here()
     if plays(processes()):
         stop("A game of the Prism launcher is open; wait until it is closed", PLAYS)
     (GAMES / "bases").mkdir(parents=True, exist_ok=True)

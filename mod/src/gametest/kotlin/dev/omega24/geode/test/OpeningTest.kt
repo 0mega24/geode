@@ -72,6 +72,7 @@ class OpeningTest : FabricClientGameTest {
             leaves(context, fake)
             carries(context, fake)
             otherScreen(context, fake)
+            inventory(context, fake)
 
             // The server closes the menu of who dies, and the screen of death stays.
             ask(context, fake)
@@ -229,6 +230,29 @@ class OpeningTest : FabricClientGameTest {
         answered(context)
         check(context.on { it.gui.screen() } is SettingsScreen) { "the settings became ${context.screen()}" }
         context.setScreen { null }
+    }
+
+    /** The same for the inventory, when the old one went without a word to the server: a menu, and a screen of ours. */
+    private fun inventory(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        for (before in listOf("a menu", "no menu")) {
+            ask(context, fake) {
+                if (before == "no menu") {
+                    it.player!!.closeContainer()
+                    it.gui.setScreen(SettingsScreen())
+                }
+            }
+            fake.wait = 0
+            fake.closeMenu()
+            context.waitTick()
+            check(context.on { it.gui.screen() } != null) { "$before: the old screen did not wait" }
+            context.setScreen { null }
+            context.input.pressKey { it.keyInventory }
+            answered(context)
+            check(context.on { it.gui.screen() } is InventoryScreen) {
+                "$before, then the inventory, and you see ${context.screen()}"
+            }
+            context.setScreen { null }
+        }
     }
 
     /** Opens a menu, and sends a command from there. */

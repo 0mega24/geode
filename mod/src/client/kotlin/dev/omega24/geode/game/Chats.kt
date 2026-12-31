@@ -68,7 +68,7 @@ object Chats {
         SwappableListener.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
-            if (Talk.read(message.plain) != null) ChatBox.wrote(message.shown)
+            if (PlayerChat.read(message.plain) != null) ChatBox.wrote(message.shown)
             message.shown
         }
     }
@@ -81,7 +81,7 @@ object Chats {
         words = get
         scope.onStop { words = { emptyMap() } }
         complete()
-        Incoming.packet.listen(scope) { if (it is ClientboundCommandsPacket) complete(isNew = true) }
+        GameEvents.packet.listen(scope) { if (it is ClientboundCommandsPacket) complete(isNew = true) }
     }
 
     private fun rewrite(line: String): String {
@@ -117,7 +117,7 @@ object Chats {
             hints -= word
             if (word in servers) put(word, servers.remove(word))
         }
-        Incoming.packet.listen(scope) {
+        GameEvents.packet.listen(scope) {
             if (it is ClientboundCommandsPacket) {
                 servers -= word
                 hint(word)
@@ -173,12 +173,12 @@ object Chats {
     }
 
     /**
-     * Sends [line], as a command when it starts with `/`. It needs a [Press]: one key or click is one line.
+     * Sends [line], as a command when it starts with `/`. It needs a [OneActionPerPress]: one key or click is one line.
      * Faster than a person could do it, nothing is sent. Nothing else in Geode may send.
      */
     fun send(line: String): Boolean {
         val connection = Minecraft.getInstance().player?.connection ?: return false
-        if (!Press.take()) {
+        if (!OneActionPerPress.take()) {
             check(!FabricLoader.getInstance().isDevelopmentEnvironment) { "nobody pressed a key for: $line" }
             log.error("Nobody pressed a key for it, not sent: {}", line)
             return false
@@ -189,7 +189,7 @@ object Chats {
             return false
         }
         lastSent = now
-        Opening.asked()
+        KeepMenuUntilLoaded.asked()
         if (line.startsWith("/")) connection.sendCommand(line.substring(1)) else connection.sendChat(line)
         return true
     }

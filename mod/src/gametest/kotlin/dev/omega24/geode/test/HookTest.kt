@@ -2,7 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Moments
+import dev.omega24.geode.game.MixinEvents
 import dev.omega24.geode.loader.LiveHooks
 import dev.omega24.geode.mixin.SignAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -76,18 +76,18 @@ class HookTest : FabricClientGameTest {
         fun hear(what: String) = allows.also { heard.merge(what, 1, Int::plus) }
         context.on {
             with(scope) {
-                Moments.menuBack.listen { hear("menu") }
-                Moments.blockSaid.listen { if (it.now.block == Blocks.GOLD_BLOCK && it.was.isAir) hear("block") }
-                Moments.dust.listen { hear("dust") }
-                Moments.sent.listen { if (it is ServerboundContainerClosePacket) hear("sent") }
-                Moments.blockUse.listen { hear("use") }
-                Moments.held.listen { if (it == 4) hear("held") }
-                Moments.fog.listen { fog ->
+                MixinEvents.menuBack.listen { hear("menu") }
+                MixinEvents.blockSaid.listen { if (it.now.block == Blocks.GOLD_BLOCK && it.was.isAir) hear("block") }
+                MixinEvents.dust.listen { hear("dust") }
+                MixinEvents.sent.listen { if (it is ServerboundContainerClosePacket) hear("sent") }
+                MixinEvents.blockUse.listen { hear("use") }
+                MixinEvents.held.listen { if (it == 4) hear("held") }
+                MixinEvents.fog.listen { fog ->
                     hear("fog")
                     fog.color.set(1f, 0f, 0f, 1f)
                 }
-                Moments.head.listen { hear("head") }
-                Moments.skull.listen { hear("skull") }
+                MixinEvents.head.listen { hear("head") }
+                MixinEvents.skull.listen { hear("skull") }
             }
         }
         val at = context.on { it.player!!.blockPosition().relative(it.player!!.direction, 3) }

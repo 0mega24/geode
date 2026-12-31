@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.chat
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.lore
@@ -23,9 +23,9 @@ class Phone {
 
     companion object {
         private const val QUEEN = "Queen Mismyla"
-        private val TITLE by Values.pattern("menus.phone")
-        private val COUNT by Values.pattern("menus.contacts")
-        private val CALLABLE by Values.pattern("menus.callable")
+        private val TITLE by HypixelValues.pattern("menus.phone")
+        private val COUNT by HypixelValues.pattern("menus.contacts")
+        private val CALLABLE by HypixelValues.pattern("menus.callable")
 
         /** A search, a second page or a list that is still filled does not say that someone is missing. */
         fun has(people: List<String>, all: Int?) = when {

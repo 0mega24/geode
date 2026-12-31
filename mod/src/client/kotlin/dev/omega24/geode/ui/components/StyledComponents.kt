@@ -1,10 +1,10 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.State
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
@@ -233,7 +233,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     /** A thing in its slot. The frame has the colour of its [state], else that of its [rarity]; pinned has a dot. */
     fun slot(
         stack: ItemStack,
-        state: State? = null,
+        state: MenuItemState? = null,
         rarity: Rarity? = null,
         isPinned: Boolean = false,
         tip: Tip? = tip(stack),
@@ -241,15 +241,15 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     ): Box {
         val picture = ItemPicture()
         val count = if (stack.count > 1) "${stack.count}" else ""
-        val edge = Parts.color(state.takeIf { it != State.NEW }) ?: rarity?.let { ARGB.opaque(it.color) }
+        val edge = MenuTheme.color(state.takeIf { it != MenuItemState.NEW }) ?: rarity?.let { ARGB.opaque(it.color) }
         val art: Canvas.(Int, Int, Boolean) -> Unit = { side, _, isLit ->
             cell(0, 0)
-            if (edge != null) graphics.frame(0, 0, side, edge, Parts.BREATH)
+            if (edge != null) graphics.frame(0, 0, side, edge, MenuTheme.BREATH)
             if (isLit) light(0, 0)
             picture.draw(graphics, stack, 0, 0)
             if (count.isNotEmpty()) textRight(count, side + 1, side - LayoutBuilder.LOW)
-            if (state == State.LOCKED) spot(0, 0, side, side, Theme.hide)
-            if (state == State.NEW) fill(side - DOT, 0, DOT, DOT, Theme.aqua)
+            if (state == MenuItemState.LOCKED) spot(0, 0, side, side, Theme.hide)
+            if (state == MenuItemState.NEW) fill(side - DOT, 0, DOT, DOT, Theme.aqua)
             if (isPinned) fill(0, 0, DOT, DOT, Theme.title)
         }
         val side = Picture.SIDE * unit
@@ -291,7 +291,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     /** A card with anything on it, [around] which it is so high. All of it is one button. */
     fun plate(
         inside: Box,
-        state: State? = null,
+        state: MenuItemState? = null,
         tip: Tip? = null,
         slot: Int? = null,
         around: Int = Space.APART,
@@ -303,7 +303,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
             val height = laid.low + top
             val frame = Frame(room, height, tip, click, slot) { width, high, isLit ->
                 row(width, high, isLit, state)
-                if (state == State.LOCKED) spot(0, 0, width, high, Theme.shade)
+                if (state == MenuItemState.LOCKED) spot(0, 0, width, high, Theme.shade)
             }
             FinishedLayout(listOf(frame.mark) + laid.marks, room, height)
         }
@@ -397,7 +397,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         name: String,
         value: String = "",
         share: Float? = null,
-        state: State? = null,
+        state: MenuItemState? = null,
         tip: Tip? = null,
         note: String = "",
         isBelow: Boolean = false,
@@ -410,7 +410,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
             note.isNotEmpty() -> ends(row(name), row(note, isSmall = true)).or(row(name))
             else -> row(name)
         }
-        val color = Parts.color(state) ?: Theme.accent
+        val color = MenuTheme.color(state) ?: Theme.accent
         val main = if (share == null) words else rows(words, thin(share, color))
         val high = if (isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
         return plate(pictured(picture(stack, high), main), state, tip, slot, Space.NEAR, click)
@@ -456,8 +456,8 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     }
 
     internal fun ground(width: Int, height: Int, inside: List<Mark>): FinishedLayout {
-        val tile = Drawing { it.tile(width / unit, height / unit, Parts.panel) }
-        val ground = Mark(tile, 0, 0, width, height, unit.toFloat()).takeIf { Parts.hasCard }
+        val tile = Drawing { it.tile(width / unit, height / unit, MenuTheme.panel) }
+        val ground = Mark(tile, 0, 0, width, height, unit.toFloat()).takeIf { MenuTheme.hasCard }
         return FinishedLayout(listOfNotNull(ground) + inside, width, height)
     }
 

@@ -1,21 +1,21 @@
 package dev.omega24.geode.module.highlights
 
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Commissions
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look.RAINBOW
-import dev.omega24.geode.game.Look.glow
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
-import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.TintedMobs
+import dev.omega24.geode.game.WorldDrawing.scenery
+import dev.omega24.geode.game.WorldRenderTweaks.RAINBOW
+import dev.omega24.geode.game.WorldRenderTweaks.glow
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
@@ -29,16 +29,16 @@ import net.minecraft.world.phys.Vec3
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
-    override val page = Page.WORLD
+    override val page = SettingsPage.WORLD
     override val title = "Highlights"
     override val onByDefault get() = false
 
     override fun Scope.start() {
         val line by switch("line", "Outline")
         val body by setting("body", "Fill", "own", Kind.Choice(DETAIL.keys.toList())) {
-            Bodies.detail = DETAIL.getValue(it)
+            TintedMobs.detail = DETAIL.getValue(it)
         }
-        Bodies.detail = DETAIL.getValue(body)
+        TintedMobs.detail = DETAIL.getValue(body)
         val boss by setting("boss", "Your slayer boss", "pink", COLOR)
         val mini by setting("mini", "Slayer minibosses", "aqua", COLOR)
         val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
@@ -58,11 +58,11 @@ class Main : Module() {
             Finds.What.TREASURE -> color(treasures)
             Finds.What.CARPET -> Theme.quiet.takeIf { carpets }
         }
-        Incoming.packet.listen(finds::hear)
-        Incoming.world.listen { finds.clear() }
+        GameEvents.packet.listen(finds::hear)
+        GameEvents.world.listen { finds.clear() }
         command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
         var ticks = 0
-        Incoming.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
+        GameEvents.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
         scenery {
             for ((what, area) in finds.areas) {
                 val color = color(what)?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: continue
@@ -113,7 +113,7 @@ class Main : Module() {
 
         fun now(entity: Entity) = lit.get(entity.id).let { if (it == RAINBOW) Theme.rainbow() else it }
         glow(outlined)
-        look(Bodies::color) { if (body == "own") 0 else now(it) }
+        look(TintedMobs::color) { if (body == "own") 0 else now(it) }
     }
 
     private fun Brush.cross(carpet: BlockPos, color: Int) {
@@ -151,7 +151,7 @@ class Main : Module() {
         const val CARPET = 0.07
         const val EDGE = 0.15
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
-        val MOBS = Rows("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
+        val MOBS = ListSetting("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
 
         /** How much of the light and shade of the mob stays. */
         val DETAIL = linkedMapOf("own" to 1f, "soft" to 0.55f, "flat" to 0.12f)

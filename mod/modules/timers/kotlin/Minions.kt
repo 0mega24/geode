@@ -7,13 +7,13 @@ import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
-import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.ProfileFile
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -32,12 +32,12 @@ class Minions(private val part: () -> Double) {
 
     fun start(scope: Scope) = with(scope) {
         Menus.filled.listen(::look)
-        Stock.changed.listen { isStale = true }
+        StorageContents.changed.listen { isStale = true }
         Chats.heard.listen { message -> if (message.plain == "You picked up a minion!") open?.let(::forget) }
     }
 
     private fun look(menu: FilledMenu) {
-        if (Boards.place.area != Stock.ISLAND) return
+        if (Boards.place.area != StorageContents.ISLAND) return
         val now = Dates.now()
         val seen = Minion.read(menu, now) ?: return
         // A cow of the minion may walk in between, but what you clicked is still the same.
@@ -50,9 +50,9 @@ class Minions(private val part: () -> Double) {
         val full = minion.fullAt(part())
         // You stand before it, so one that is full now is no news.
         if (full == null) {
-            Dues.remove("$FULL.$at")
+            Countdowns.remove("$FULL.$at")
         } else {
-            Dues.put(Due("$FULL.$at", minion.name, full, "/warp home").copy(isTold = full <= now))
+            Countdowns.put(Due("$FULL.$at", minion.name, full, "/warp home").copy(isTold = full <= now))
         }
     }
 
@@ -60,7 +60,7 @@ class Minions(private val part: () -> Double) {
 
     private fun forget(at: String) {
         file.change { remove(at) }
-        Dues.remove("$FULL.$at")
+        Countdowns.remove("$FULL.$at")
         open = null
         isStale = true
     }
@@ -80,7 +80,7 @@ class Minions(private val part: () -> Double) {
             .mapNotNull(::find)
             .associateBy { it.next }
             .filterKeys { next ->
-                val recipe = catalog.recipesFor(next).firstOrNull { it.kind == Recipe.Kind.CRAFTING }
+                val recipe = catalog.recipesFor(next).firstOrNull { it.kind == Recipe.RecipeKind.CRAFTING }
                 val parts = recipe
                     ?.inputs
                     ?.filterNotNull()
@@ -90,17 +90,23 @@ class Minions(private val part: () -> Double) {
                     Owned.count(id) >= same.sumOf { it.count }
                 }
             }
-        for (due in Dues.all) if (due.kind == UPGRADE && due.id.drop(UPGRADE.length + 1) !in ready) Dues.remove(due.id)
+        for (due in Countdowns.all) {
+            if (due.kind == UPGRADE &&
+                due.id.drop(UPGRADE.length + 1) !in ready
+            ) {
+                Countdowns.remove(due.id)
+            }
+        }
         for ((next, minion) in ready) {
             val id = "$UPGRADE.$next"
-            if (Dues.find(id) == null) Dues.put(Due(id, minion.name, now, "/warp home"))
+            if (Countdowns.find(id) == null) Countdowns.put(Due(id, minion.name, now, "/warp home"))
         }
     }
 
     /** One that is no longer where it was, and near enough to be seen. */
     private fun tidy(game: Minecraft) {
         val player = game.player ?: return
-        if (Boards.place.area != Stock.ISLAND) return
+        if (Boards.place.area != StorageContents.ISLAND) return
         val gone = file.json.keySet().filter { at ->
             val (x, y, z) = at.split(',').map(String::toInt)
             val block = BlockPos(x, y, z)

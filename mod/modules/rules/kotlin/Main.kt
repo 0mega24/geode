@@ -1,18 +1,18 @@
 package dev.omega24.geode.module.rules
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Theme
 
 /** Your own list of what to do with a message. The idea and the options are from Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val page = Page.CHAT
+    override val page = SettingsPage.CHAT
     override val title = "Chat rules"
     override val help = "/geode rule add slain by > hide"
 
@@ -20,7 +20,7 @@ class Main : Module() {
         val rules = Rules(configDir.resolve("chat-rules.json"))
         var ticks = 0
         // The file can be edited while the game runs.
-        Incoming.tick.listen { if (++ticks % 40 == 0) rules.refresh() }
+        GameEvents.tick.listen { if (++ticks % 40 == 0) rules.refresh() }
         command("rule", "your chat rules: add <text> > hide, remove <number>", { typed ->
             when (typed) {
                 emptyList<String>() -> listOf("add", "remove")

@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import dev.omega24.geode.loader.HotReloader;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.TabWidget;
@@ -54,6 +54,12 @@ abstract class TabMixin {
         boolean isFirst = geode$isFirst;
         geode$isFirst = false;
         return !HotReloader.mixinCalls.listDraws(
-                graphics, ListPart.TAB, x, y, isFirst ? width : 0, isFirst ? height : 0, selected);
+                graphics,
+                ItemListElement.TAB,
+                x,
+                y,
+                isFirst ? width : 0,
+                isFirst ? height : 0,
+                selected);
     }
 }

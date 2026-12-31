@@ -2,14 +2,14 @@ package dev.omega24.geode.module.sacks
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
-import dev.omega24.geode.data.Crafts
+import dev.omega24.geode.data.Calculator
+import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Sacks
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
@@ -42,7 +42,7 @@ internal class Wish(val id: String, val wanted: Long) {
             val catalog = SkyItems.catalog ?: return emptyList()
             val id = goal?.let(Goals::id) ?: return emptyList()
             val amount = goal.amount.coerceAtLeast(1)
-            val parts = Crafts(catalog, Owned::carried).plan(id, amount).parts
+            val parts = MissingIngredients(catalog, Owned::carried).plan(id, amount).parts
             // Gems are crafted out of each other, but a goal for a gem means the gem.
             val isStored = (Sacks.count(id) ?: 0) > 0
             return if (parts.isEmpty() || isStored) listOf(Wish(id, amount)) else parts.map { Wish(it.id, it.wanted) }
@@ -102,7 +102,7 @@ internal class PullScreen(private val search: String) :
         addRenderableWidget(words)
         addRenderableWidget(amount)
         scope.stop()
-        with(scope) { Stock.changed.listen { read() } }
+        with(scope) { StorageContents.changed.listen { read() } }
         choose(from)
     }
 
@@ -162,7 +162,9 @@ internal class PullScreen(private val search: String) :
         Take.TYPED -> typed()
     }.coerceAtMost(wish.stored)
 
-    private fun typed() = (Sums.of(amount.value) ?: amount.value.toDoubleOrNull() ?: 0.0).toLong().coerceAtLeast(0)
+    private fun typed() = (Calculator.of(amount.value) ?: amount.value.toDoubleOrNull() ?: 0.0)
+        .toLong()
+        .coerceAtLeast(0)
 
     private fun room(wish: Wish): Long {
         val inventory = Minecraft.getInstance().player?.inventory ?: return 0

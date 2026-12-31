@@ -2,11 +2,11 @@ package dev.omega24.geode.module.paths
 
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Graph
-import dev.omega24.geode.data.Spot
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.Happening
-import dev.omega24.geode.game.Happenings
+import dev.omega24.geode.game.IslandEvents
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3
 /** Signs where your open commissions are done. After CommissionLabels of Skyblocker (LGPL-3.0). */
 class Places {
     private var shown = emptyList<Waypoint>()
-    private var close = emptySet<Spot>()
+    private var close = emptySet<NamedSpot>()
     private val unknown = HashSet<String>()
     private var ticks = 0
 
@@ -43,7 +43,7 @@ class Places {
             if (from.isNotEmpty()) forget()
             return
         }
-        val event = game.bossBars.firstNotNullOfOrNull(Happenings::bar)
+        val event = game.bossBars.firstNotNullOfOrNull(IslandEvents::bar)
         val area = Boards.place.area
         val now = listOf(map, which, open, event?.copy(left = ""), area, game.player?.blockPosition())
         if (now == from) return
@@ -66,7 +66,7 @@ class Places {
             }
 
     /** Where you do one already, the nearest other place for it is of no use. */
-    private fun left(spots: List<Spot>, close: Set<Spot>, far: FloatArray, map: Graph, one: Boolean) = when {
+    private fun left(spots: List<NamedSpot>, close: Set<NamedSpot>, far: FloatArray, map: Graph, one: Boolean) = when {
         !one -> spots - close
         spots.any(close::contains) -> emptyList()
         else -> listOfNotNull(spots.minByOrNull { far[map.spots.indexOf(it)] })
@@ -81,14 +81,14 @@ class Places {
         private const val OFTEN = 10
 
         /** An event is where its boss bar says, and nowhere without one. */
-        fun of(commission: String, spots: List<Spot>, event: Happening?): List<Spot> {
+        fun of(commission: String, spots: List<NamedSpot>, event: Happening?): List<NamedSpot> {
             val zone = event?.takeIf { it.zone.isNotEmpty() && it.name.replace(Work.CODES, "") in commission }?.zone
                 ?: return Work.spots(commission, spots)
             return spots.filter { it.name.equals(zone, ignoreCase = true) }
         }
 
         /** You stand in that area, or at that vein. It ends later than it begins, so nothing flickers. */
-        fun isClose(was: Boolean, spot: Spot, area: String, feet: Vec3) =
+        fun isClose(was: Boolean, spot: NamedSpot, area: String, feet: Vec3) =
             spot.name.replace(Work.CODES, "") == area || spot.at.closerToCenterThan(feet, if (was) 24.0 else 20.0)
     }
 }

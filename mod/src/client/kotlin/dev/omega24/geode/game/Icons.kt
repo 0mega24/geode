@@ -46,6 +46,6 @@ object Icons {
 
     fun of(command: String): ItemStack {
         val word = command.removePrefix("/").substringBefore(' ')
-        return OwnArt.icon(word, HEADS[word]?.let(SkyItems::head) ?: ItemStack(ICONS[word] ?: Items.PAPER))
+        return GeodeTextures.icon(word, HEADS[word]?.let(SkyItems::head) ?: ItemStack(ICONS[word] ?: Items.PAPER))
     }
 }

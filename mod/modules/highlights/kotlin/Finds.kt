@@ -1,9 +1,9 @@
 package dev.omega24.geode.module.highlights
 
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.game.Area
+import dev.omega24.geode.game.BlockGroupOutline
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Sight
+import dev.omega24.geode.game.VisibleBlocks
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
@@ -23,7 +23,7 @@ class Finds {
         private set
 
     /** All of one kind, joined where they touch. */
-    var areas = emptyMap<What, Area>()
+    var areas = emptyMap<What, BlockGroupOutline>()
         private set
 
     fun clear() {
@@ -45,7 +45,7 @@ class Finds {
         val found = HashMap<BlockPos, What>()
         val island = Boards.place.island
         if (wants(What.TITANIUM) && (island == "Dwarven Mines" || island == "Mineshaft")) {
-            Sight
+            VisibleBlocks
                 .near(level, player.blockPosition(), FAR) { it.block === Blocks.POLISHED_DIORITE }
                 .forEach { found[it] = What.TITANIUM }
         }
@@ -59,8 +59,8 @@ class Finds {
         }
         // Hypixel hides them in the veins. Those in houses lie on no mithril, so nothing else tells them apart.
         if (wants(What.CARPET) && island == "Dwarven Mines") {
-            Sight
-                .near(level, player.blockPosition(), FAR) { Sight.isStuck(it) }
+            VisibleBlocks
+                .near(level, player.blockPosition(), FAR) { VisibleBlocks.isStuck(it) }
                 .filter { at -> AROUND.any { level.getBlockState(at.offset(it)).block in MITHRIL } }
                 .forEach { found[it] = What.CARPET }
         }
@@ -79,12 +79,12 @@ class Finds {
             .groupBy { it.value }
             .values
             .flatMap { it.take(MOST) }
-            .filter { Sight.isSeen(level, player, it.key) }
+            .filter { VisibleBlocks.isSeen(level, player, it.key) }
             .associate { it.key to it.value }
         if (new == seen) return
         seen = new
         areas = new.values.toSet().associateWith { what ->
-            Area.of(level, new.filterValues { it == what }.keys)
+            BlockGroupOutline.of(level, new.filterValues { it == what }.keys)
         }
     }
 

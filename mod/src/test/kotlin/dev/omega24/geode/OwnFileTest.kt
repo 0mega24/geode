@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.Kind
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Sacks
@@ -32,7 +32,7 @@ class OwnFileTest {
 
     @BeforeTest
     fun forget() {
-        OwnFile.news()
+        SafeFile.news()
     }
 
     /** Starts with this file broken, and gives back what changes something in it. */
@@ -69,7 +69,7 @@ class OwnFileTest {
         file.writeText(BROKEN)
         val change = own.start(file)
         val aside = file.parent.listDirectoryEntries("*-broken-*").single()
-        val news = OwnFile.news().single()
+        val news = SafeFile.news().single()
         change()
         when {
             aside.readText() != BROKEN -> "the broken text is lost"
@@ -112,12 +112,12 @@ class OwnFileTest {
         settings.load()
         assertFalse(bars.value)
         assertEquals("""{"bars": fal""", file.readText())
-        assertEquals(1, OwnFile.news().size)
+        assertEquals(1, SafeFile.news().size)
 
         bars.value = true
         assertEquals("""{"bars": fal""", folder.listDirectoryEntries("*-broken-*").single().readText())
         assertEquals("{}\n", file.readText())
-        assertEquals(1, OwnFile.news().size)
+        assertEquals(1, SafeFile.news().size)
     }
 
     @Test
@@ -134,8 +134,8 @@ class OwnFileTest {
     fun `the line also says what no longer works`() {
         val file = folder.resolve("kept.json")
         file.writeText("{ oops")
-        OwnFile(file, "Nothing is locked now").read { it.toInt() }
-        val line = OwnFile.news().single()
+        SafeFile(file, "Nothing is locked now").read { it.toInt() }
+        val line = SafeFile.news().single()
         assertTrue("-broken-" in line && "Nothing is locked now" in line, line)
     }
 

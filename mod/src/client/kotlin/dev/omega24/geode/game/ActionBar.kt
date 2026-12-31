@@ -1,16 +1,16 @@
 package dev.omega24.geode.game
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /** What the line above the hotbar says. A value is null when the line does not have it. */
 data class ActionBar(
-    val health: Amount? = null,
+    val health: NowAndMax? = null,
     val defense: Int? = null,
-    val mana: Amount? = null,
+    val mana: NowAndMax? = null,
     val skill: Skill? = null,
     val manaUse: ManaUse? = null,
     /** The full amount says nothing, so it is null then. */
-    val vitality: Amount? = null,
+    val vitality: NowAndMax? = null,
     /** In percent, deep under water. */
     val pressure: Int? = null,
     /** Known text that has no place of its own yet, as it came. */
@@ -18,7 +18,7 @@ data class ActionBar(
     /** The pieces that no pattern knows, as they came. */
     val rest: List<String> = emptyList(),
 ) {
-    data class Amount(val now: Int, val max: Int) {
+    data class NowAndMax(val now: Int, val max: Int) {
         val share get() = if (max <= 0) 0f else (now / max.toFloat()).coerceIn(0f, 1f)
     }
 
@@ -28,18 +28,18 @@ data class ActionBar(
     data class Skill(val gain: String, val name: String, val percent: Float?, val total: Double? = null)
 
     companion object {
-        private val HEALTH by Values.pattern("action_bar.health")
-        private val DEFENSE by Values.pattern("action_bar.defense")
-        private val MANA by Values.pattern("action_bar.mana")
-        private val MANA_USE by Values.pattern("action_bar.mana_used")
-        private val VITALITY by Values.pattern("action_bar.vitality")
+        private val HEALTH by HypixelValues.pattern("action_bar.health")
+        private val DEFENSE by HypixelValues.pattern("action_bar.defense")
+        private val MANA by HypixelValues.pattern("action_bar.mana")
+        private val MANA_USE by HypixelValues.pattern("action_bar.mana_used")
+        private val VITALITY by HypixelValues.pattern("action_bar.vitality")
 
-        private val PRESSURE by Values.pattern("action_bar.pressure")
+        private val PRESSURE by HypixelValues.pattern("action_bar.pressure")
 
         // The area is on the strip already.
-        private val AREA by Values.pattern("action_bar.area")
-        private val NOTE by Values.pattern("action_bar.note")
-        private val SKILL by Values.pattern("action_bar.skill")
+        private val AREA by HypixelValues.pattern("action_bar.area")
+        private val NOTE by HypixelValues.pattern("action_bar.note")
+        private val SKILL by HypixelValues.pattern("action_bar.skill")
         private val GAP = Regex(" {3,}")
         private val CODE = Regex("§.")
 
@@ -64,7 +64,7 @@ data class ActionBar(
             return bar
         }
 
-        private fun amount(match: MatchResult) = Amount(number(match.groupValues[1]), number(match.groupValues[2]))
+        private fun amount(match: MatchResult) = NowAndMax(number(match.groupValues[1]), number(match.groupValues[2]))
 
         private fun number(text: String) = text.replace(",", "").toIntOrNull() ?: Int.MAX_VALUE
 

@@ -4,7 +4,7 @@ import com.google.gson.JsonObject
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
-import dev.omega24.geode.game.Words
+import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.module.backup.Copies
 import dev.omega24.geode.module.backup.Shared
 import kotlin.io.path.createDirectories
@@ -62,9 +62,9 @@ class SharingTest {
     @Test
     fun `only whole words are changed`() {
         val scope = Scope("test")
-        Words.replace(scope) { mapOf("Gold" to "Player1", "m12AB" to "lobby")[it] }
-        assertEquals("§bPlayer1§f: Golden Gold_ore lobby", Words.change("§bGold§f: Golden Gold_ore m12AB"))
+        TextReplacements.replace(scope) { mapOf("Gold" to "Player1", "m12AB" to "lobby")[it] }
+        assertEquals("§bPlayer1§f: Golden Gold_ore lobby", TextReplacements.change("§bGold§f: Golden Gold_ore m12AB"))
         scope.stop()
-        assertEquals("Gold", Words.change("Gold"))
+        assertEquals("Gold", TextReplacements.change("Gold"))
     }
 }

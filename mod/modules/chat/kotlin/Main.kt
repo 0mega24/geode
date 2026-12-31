@@ -3,14 +3,14 @@ package dev.omega24.geode.module.chat
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Message
-import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
@@ -25,7 +25,7 @@ import java.util.Optional
 
 /** The chat in its own place, with spam as one small line and repeats counted. */
 class Main : Module() {
-    override val page = Page.CHAT
+    override val page = SettingsPage.CHAT
     override val title = "Chat window"
     override val help = "Right click copies a message"
 
@@ -56,7 +56,7 @@ class Main : Module() {
         val levels by switch("levels", "SkyBlock levels of players")
         val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
         val peek by setting("peek", "Show history key", "key.keyboard.z", Kind.Key)
-        ChatBox.peek = { Incoming.isHeld(peek) }
+        ChatBox.peek = { GameEvents.isHeld(peek) }
         onStop { ChatBox.peek = { false } }
 
         fun tellLate(isOver: Boolean = false) {
@@ -80,16 +80,16 @@ class Main : Module() {
                 }
             }
         }
-        Incoming.tick.listen { tellLate() }
+        GameEvents.tick.listen { tellLate() }
         Boards.placeChanged.listen { place -> reader.arrived(place.island).forEach { Chats.tell(it.component()) } }
-        Incoming.world.listen { tellLate(isOver = true) }
+        GameEvents.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
             if (ChatLines.isOurs(message.text)) return@listen
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded) { hover(message.text) }
             if (result != null) apply(message, result)
-            if (Talk.read(message.plain) != null) {
+            if (PlayerChat.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
             if (result is Compact.Sum) {
@@ -104,7 +104,7 @@ class Main : Module() {
     }
 
     private fun Scope.look() {
-        val looks = ChatLines.Look.entries
+        val looks = ChatLines.ChatLineStyle.entries
         val look = setting("look", "Our lines", looks[0].word, Kind.Choice(looks.map { it.word })) { word ->
             ChatLines.look = looks.first { it.word == word }
         }

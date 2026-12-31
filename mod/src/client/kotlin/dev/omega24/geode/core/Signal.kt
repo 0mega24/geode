@@ -28,7 +28,7 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
 }
 
 /** A question of the game. It goes on unless one listener says no. Main thread only. */
-class May<T>(cost: Cost = Cost.TICK) {
+class Veto<T>(cost: Cost = Cost.TICK) {
     private val asked = Signal<T>(cost)
     private var isRefused = false
     val isHeard get() = asked.isHeard

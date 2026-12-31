@@ -5,7 +5,7 @@ import com.google.gson.JsonArray
 /** Skill levels past the cap: "what level would I be". The same count as other SkyBlock tools use. */
 object Skills {
     /** [over] is true when Hypixel itself shows a lower level. */
-    data class Level(val level: Int, val percent: Float, val over: Boolean)
+    data class SkillLevel(val level: Int, val percent: Float, val over: Boolean)
 
     // XP from each level to the next, from 0 to 60.
     private val STEPS =
@@ -18,19 +18,19 @@ object Skills {
     // These two have their own, much shorter tables.
     private val OTHER_TABLE = setOf("Runecrafting", "Social")
 
-    private val seen = HashMap<String, Level>()
+    private val seen = HashMap<String, SkillLevel>()
 
     private val file = ProfileFile("skills.json")
     private var profile = ""
 
     /** The last level past the cap that the action bar gave away for this skill, today or before. */
-    fun over(name: String): Level? {
-        if (profile != Stock.profile) {
-            profile = Stock.profile
+    fun over(name: String): SkillLevel? {
+        if (profile != StorageContents.profile) {
+            profile = StorageContents.profile
             seen.clear()
         }
         return seen[name] ?: (file.json[name] as? JsonArray)
-            ?.let { Level(it[0].asInt, it[1].asFloat, true) }
+            ?.let { SkillLevel(it[0].asInt, it[1].asFloat, true) }
             ?.also { seen[name] = it }
     }
 
@@ -51,19 +51,19 @@ object Skills {
     }
 
     /** [shown] is the level that the tab list says, if it does. */
-    fun read(skill: ActionBar.Skill, shown: Int?): Level? {
-        if (skill.name in OTHER_TABLE) return shown?.let { Level(it, skill.percent ?: 0f, false) }
+    fun read(skill: ActionBar.Skill, shown: Int?): SkillLevel? {
+        if (skill.name in OTHER_TABLE) return shown?.let { SkillLevel(it, skill.percent ?: 0f, false) }
         val total =
             when {
                 skill.total != null -> skill.total
                 shown == null || skill.percent == null -> return null
-                skill.percent <= 100 || shown >= STEPS.size -> return Level(shown, skill.percent, false)
+                skill.percent <= 100 || shown >= STEPS.size -> return SkillLevel(shown, skill.percent, false)
                 else -> STEPS.take(shown).sumOf { it.toDouble() } + STEPS[shown] * skill.percent / 100.0
             }
         return at(total).also { seen[skill.name] = it }
     }
 
-    fun at(total: Double): Level {
+    fun at(total: Double): SkillLevel {
         var left = total
         var level = 0
         var step = STEPS[0].toDouble()
@@ -78,6 +78,6 @@ object Skills {
             }
             if (level > STEPS.size && level % 10 == 0) slope *= 2
         }
-        return Level(level, (left / step * 100).toFloat(), true)
+        return SkillLevel(level, (left / step * 100).toFloat(), true)
     }
 }

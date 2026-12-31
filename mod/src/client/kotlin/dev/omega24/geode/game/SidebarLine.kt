@@ -1,10 +1,10 @@
 package dev.omega24.geode.game
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /** One line of the sidebar, sorted by what it says. [text] keeps its `§` colours. */
-data class SidebarLine(val kind: Kind, val text: String, val value: String = "") {
-    enum class Kind {
+data class SidebarLine(val kind: SidebarLineKind, val text: String, val value: String = "") {
+    enum class SidebarLineKind {
         TITLE,
         BLANK,
         LOBBY,
@@ -24,18 +24,18 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
     companion object {
         private val patterns =
             listOf(
-                Kind.LOBBY to Values.pattern("sidebar.lobby"),
-                Kind.DATE to Values.pattern("sidebar.date"),
-                Kind.TIME to Values.pattern("sidebar.time"),
-                Kind.AREA to Values.pattern("sidebar.area_line"),
-                Kind.PURSE to Values.pattern("sidebar.purse"),
-                Kind.BITS to Values.pattern("sidebar.bits"),
-                Kind.ADDRESS to Values.pattern("sidebar.address"),
+                SidebarLineKind.LOBBY to HypixelValues.pattern("sidebar.lobby"),
+                SidebarLineKind.DATE to HypixelValues.pattern("sidebar.date"),
+                SidebarLineKind.TIME to HypixelValues.pattern("sidebar.time"),
+                SidebarLineKind.AREA to HypixelValues.pattern("sidebar.area_line"),
+                SidebarLineKind.PURSE to HypixelValues.pattern("sidebar.purse"),
+                SidebarLineKind.BITS to HypixelValues.pattern("sidebar.bits"),
+                SidebarLineKind.ADDRESS to HypixelValues.pattern("sidebar.address"),
                 // An event of the island and where it is.
-                Kind.HAPPENING to Values.pattern("sidebar.happening"),
-                Kind.PAIR to Values.pattern("sidebar.pair"),
+                SidebarLineKind.HAPPENING to HypixelValues.pattern("sidebar.happening"),
+                SidebarLineKind.PAIR to HypixelValues.pattern("sidebar.pair"),
                 // Slayer quests and contests: shown as they are.
-                Kind.EVENT to Values.pattern("sidebar.event"),
+                SidebarLineKind.EVENT to HypixelValues.pattern("sidebar.event"),
             )
 
         fun read(lines: List<String>): List<SidebarLine> {
@@ -46,17 +46,17 @@ data class SidebarLine(val kind: Kind, val text: String, val value: String = "")
                 if (plain.startsWith("Objective") || plain.startsWith("Quest")) objective = true
                 when {
                     i == 0 -> {
-                        SidebarLine(Kind.TITLE, text)
+                        SidebarLine(SidebarLineKind.TITLE, text)
                     }
 
                     plain.isEmpty() -> {
-                        SidebarLine(Kind.BLANK, "")
+                        SidebarLine(SidebarLineKind.BLANK, "")
                     }
 
                     else -> {
                         patterns.firstNotNullOfOrNull { (kind, pattern) ->
                             pattern.now.find(plain)?.let { SidebarLine(kind, text, it.groupValues.getOrElse(1) { "" }) }
-                        } ?: SidebarLine(if (objective) Kind.OBJECTIVE else Kind.UNKNOWN, text)
+                        } ?: SidebarLine(if (objective) SidebarLineKind.OBJECTIVE else SidebarLineKind.UNKNOWN, text)
                     }
                 }
             }

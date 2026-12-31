@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
 import dev.omega24.geode.loader.HotReloader;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -24,16 +24,16 @@ abstract class SlotMixin {
     @Inject(method = "drawBackground", at = @At("HEAD"), cancellable = true)
     private void geode$ground(
             GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
-        if (background && geode$draw(graphics, ListPart.SLOT)) info.cancel();
+        if (background && geode$draw(graphics, ItemListElement.SLOT)) info.cancel();
     }
 
     @Inject(method = "drawHighlighted", at = @At("HEAD"), cancellable = true)
     private void geode$light(
             GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
-        if (geode$draw(graphics, ListPart.LIGHT)) info.cancel();
+        if (geode$draw(graphics, ItemListElement.LIGHT)) info.cancel();
     }
 
-    private boolean geode$draw(GuiGraphics graphics, ListPart part) {
+    private boolean geode$draw(GuiGraphics graphics, ItemListElement part) {
         Rectangle at = getInnerBounds();
         return HotReloader.mixinCalls.listDraws(
                 graphics, part, at.x, at.y, at.width, at.height, false);

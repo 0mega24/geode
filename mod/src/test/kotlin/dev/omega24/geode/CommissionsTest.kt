@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.data.Spot
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.Happening
 import dev.omega24.geode.game.Routes
@@ -64,7 +64,7 @@ class CommissionsTest {
         Triple(true, "Upper Mines", 22.0) gives true,
         Triple(true, "Upper Mines", 25.0) gives false,
     ) { (was, area, away) ->
-        Places.isClose(was, Spot("Royal Mines", setOf("area"), BlockPos.ZERO), area, Vec3(.5 + away, .5, .5))
+        Places.isClose(was, NamedSpot("Royal Mines", setOf("area"), BlockPos.ZERO), area, Vec3(.5 + away, .5, .5))
     }
 
     /** All mobs with a level that were recorded in the mines, as they are written over their heads. */
@@ -86,7 +86,7 @@ class CommissionsTest {
         "Mithril Miner" gives "",
         "Goblin Raid" gives "",
     ) { task ->
-        val around by Values.pattern("mobs.around_name")
+        val around by HypixelValues.pattern("mobs.around_name")
         MOBS.map { around.replace(it, "").trim() }.filter { Wanted.isFor(task, it) }.joinToString()
     }
 

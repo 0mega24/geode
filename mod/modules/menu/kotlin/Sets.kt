@@ -1,10 +1,10 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
@@ -28,7 +28,13 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             val number = (page - 1) * COLUMNS + column + 1
             val isPinned = pins.isPinned(kind, number)
             val name = pins.name(kind, number) ?: Pins.name(items)
-            val state = if (isHere) State.of(screen.stack(STATUS + column)).takeIf { it == State.CHOSEN } else null
+            val state = if (isHere) {
+                MenuItemState.of(screen.stack(STATUS + column)).takeIf {
+                    it == MenuItemState.CHOSEN
+                }
+            } else {
+                null
+            }
 
             /** The click that wears it, or the one that comes before that. */
             val slot get() = if (isHere) {
@@ -240,7 +246,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             private const val LINE = 146
             private const val ITEMS = LINE - 4 * 17 - 3
             private const val PITCH = 22
-            private val PAGES by Values.pattern("menus.pages")
+            private val PAGES by HypixelValues.pattern("menus.pages")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",
                 Outfits.EQUIPMENT to "Equipment",

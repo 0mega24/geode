@@ -2,8 +2,8 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
-import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -47,7 +47,9 @@ class SkyMenuTest : FabricClientGameTest {
                 sentAt = Dates.now()
                 false
             }
-            context.on { Dues.put(Due("forge.1", "Diamond Drill", Dates.now() - 1, "/warp forge", isTold = true)) }
+            context.on {
+                Countdowns.put(Due("forge.1", "Diamond Drill", Dates.now() - 1, "/warp forge", isTold = true))
+            }
             PICTURES.forEach { (width, height, scale) ->
                 context.window(width, height, scale)
                 LOOKS.forEach { picture(it, "${width / scale}x${height / scale}") }
@@ -64,7 +66,7 @@ class SkyMenuTest : FabricClientGameTest {
             } + list()
             context.command("menu skyLook reset")
             context.command("menu shadow reset")
-            context.on { Dues.remove("forge.1") }
+            context.on { Countdowns.remove("forge.1") }
             check(wrong.isEmpty()) { wrong.joinToString("\n", "The SkyBlock menu cannot do this:\n") }
             check(uneven.isEmpty()) { uneven.joinToString("\n", "The gaps of the SkyBlock menu are not even:\n") }
             Fits.checkScreens()

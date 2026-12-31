@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.timers
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Due
 
 /** What the text below the tab list says about the God Potion and the Booster Cookie. */
@@ -8,8 +8,8 @@ object Buffs {
     const val POTION = "potion"
     const val COOKIE = "cookie"
     private val LINES = mapOf(
-        POTION to ("God Potion" to Values.pattern("tab_list.god_potion")),
-        COOKIE to ("Booster Cookie" to Values.pattern("tab_list.booster_cookie")),
+        POTION to ("God Potion" to HypixelValues.pattern("tab_list.god_potion")),
+        COOKIE to ("Booster Cookie" to HypixelValues.pattern("tab_list.booster_cookie")),
     )
     private val CODE = Regex("§.")
     private val WORD = Regex("""(\d+) ?([dhms])[a-z]*,?""")

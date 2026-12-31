@@ -7,9 +7,9 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Press
+import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.Sacks
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
@@ -49,7 +49,9 @@ class StorageTest : FabricClientGameTest {
             fake.menu("Storage", overview())
             context.waitTicks(3)
             context.shot("storage-new")
-            check(context.on { Stock.shelves.size } == PAGES) { "not all pages of the storage menu are known" }
+            check(context.on { StorageContents.shelves.size } == PAGES) {
+                "not all pages of the storage menu are known"
+            }
             check(context.words().count { it.first == "not opened" } == 9) { "a new page looks like an empty one" }
             check(context.words().none { it.first == "All" }) {
                 "the tab with everything is there without being asked for"
@@ -198,9 +200,9 @@ class StorageTest : FabricClientGameTest {
 
         // A key of yours for a page of another tab.
         context.on {
-            Press.begin()
+            OneActionPerPress.begin()
             Chats.send("/backpack 1")
-            Press.end()
+            OneActionPerPress.end()
         }
         isFramed(PACK_1, "you sent its command")
         context.waitTicks(UNANSWERED)
@@ -310,7 +312,9 @@ class StorageTest : FabricClientGameTest {
         val found = context.words().map { it.first }
         check(found.any { it.endsWith("places") } && found.any { it.startsWith("Sacks") }) { "$found" }
         val finds = listOf("ender", "backpack").map { kind ->
-            context.on { Stock.shelves.filter { it.key.startsWith(kind) }.sumOf { page -> page.items.count(::isRuby) } }
+            context.on {
+                StorageContents.shelves.filter { it.key.startsWith(kind) }.sumOf { page -> page.items.count(::isRuby) }
+            }
         }
         check(finds.all { it > 0 && "$it" in found }) { "the tabs should tell of $finds finds: $found" }
         context.press(PACKS)
@@ -495,7 +499,7 @@ class StorageTest : FabricClientGameTest {
         fake.fillChest(gem("ruby", "§9", 33))
         context.waitTicks(5)
         context.input.pressKey { it.keyUse }
-        waitFor(context) { Stock.shelves.any { it.at != null } }
+        waitFor(context) { StorageContents.shelves.any { it.at != null } }
         context.setScreen { null }
         context.waitTicks(3)
         context.runOnClient<RuntimeException> { Commands.run("find ruby") }
@@ -511,23 +515,23 @@ class StorageTest : FabricClientGameTest {
 
     /** The pages of one profile are gone on the other one, and come back from the disk. */
     private fun otherProfile(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        val before = context.on { Stock.shelves }
+        val before = context.on { StorageContents.shelves }
         fake.chat("§aYou are playing on profile: §eApple")
         context.waitTicks(3)
-        check(context.on { Stock.profile == "Apple" && Stock.shelves.isEmpty() }) {
+        check(context.on { StorageContents.profile == "Apple" && StorageContents.shelves.isEmpty() }) {
             "the pages are those of another profile"
         }
         fake.chat("§aYou are playing on profile: §eCoconut")
-        waitFor(context) { Stock.shelves.isNotEmpty() }
+        waitFor(context) { StorageContents.shelves.isNotEmpty() }
         check(dataDir.resolve("stock/Coconut/ender_2.nbt").exists())
-        val after = context.on { Stock.shelves }
+        val after = context.on { StorageContents.shelves }
         check(before.map { it.key } == after.map { it.key }) { "${after.map { it.key }}" }
         before.zip(after).forEach { (a, b) ->
             check(a.items.indices.all { ItemStack.matches(a.items[it], b.items[it]) }) { "${a.key} came back changed" }
         }
     }
 
-    private fun shelf(key: String) = Stock.shelves.first { it.key == key }
+    private fun shelf(key: String) = StorageContents.shelves.first { it.key == key }
 
     private fun slot(index: Int) =
         (

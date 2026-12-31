@@ -2,9 +2,9 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.Cell
 import dev.omega24.geode.data.Graph
-import dev.omega24.geode.data.Steps
+import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.data.Walk
-import dev.omega24.geode.game.Place
+import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
@@ -34,7 +34,7 @@ class RoutesTest {
             else -> Cell.AIR
         }
 
-        fun find(from: BlockPos, to: BlockPos): Walk = Steps(::cell).find(from, to)!!
+        fun find(from: BlockPos, to: BlockPos): Walk = Pathfinder(::cell).find(from, to)!!
 
         /** Whether this point is inside of something. */
         fun isSolid(at: Vec3): Boolean {
@@ -133,7 +133,7 @@ class RoutesTest {
      * The snow in front of the amber vein in the Glacite Tunnels, geode-play.23. Start, goal, veins and the height of
      * the floor are those of the map and of a recording; the snow is made so that it has each height that snow has.
      */
-    private val snow = Steps { x, y, z ->
+    private val snow = Pathfinder { x, y, z ->
         val rise = 116 + (x - 38) / 18.0 + 0.2 * sin(x * 0.9) * cos(z * 0.7)
         val floor = (rise * 8).roundToInt() / 8.0
         val rock = when {
@@ -165,7 +165,7 @@ class RoutesTest {
 
     @Test
     fun `a climb costs more than a few steps around it, and stairs are no climb`() {
-        val flat = Steps { x, y, z ->
+        val flat = Pathfinder { x, y, z ->
             when {
                 y < 0 -> Cell.FULL
 
@@ -179,7 +179,7 @@ class RoutesTest {
         assertTrue(around.reached && around.points.all { it.y < 0.1 }, around.points.toString())
         assertTrue(around.length < 23, "${around.length}: ${around.points}")
         // Up to the same place by blocks at once, or by stairs a bit further away.
-        val house = Steps { x, y, z ->
+        val house = Pathfinder { x, y, z ->
             val high = (x - 4).coerceIn(0, 4)
             when {
                 y < 0 || y < high - 1 || (x > 8 && y < 4) -> Cell.FULL
@@ -198,7 +198,7 @@ class RoutesTest {
             val next = if (i < 8) """"${i + 1}": 8.5""" else ""
             """"$i": {"Position": "${i * 8}.0:2.0:${if (i % 2 == 0) 0 else 3}.0", "Neighbours": {$next}}"""
         }
-        val floor = Steps { _, y, _ -> if (y == 0) Cell.FULL else Cell.AIR }
+        val floor = Pathfinder { _, y, _ -> if (y == 0) Cell.FULL else Cell.AIR }
         val route = Routes.find(floor, Graph.read("{$spots}".reader()), Vec3(0.5, 1.0, 0.5), BlockPos(64, 1, 0), 128)!!
         assertTrue(route.isWhole)
         val told = "${turns(route.points)} degrees, ${route.left} blocks: ${route.points}"
@@ -235,7 +235,7 @@ class RoutesTest {
         assertEquals(277, souls.values.sum())
         // The tab list of the Dwarven Mines says 15, with the tunnels.
         assertEquals(15, souls.getValue("dwarven_mines") + souls.getValue("glacite_tunnels"))
-        assertEquals("glacite_tunnels", Routes.fileOf(Place("Dwarven Mines", "Dwarven Base Camp")))
+        assertEquals("glacite_tunnels", Routes.fileOf(Location("Dwarven Mines", "Dwarven Base Camp")))
     }
 
     @Test
@@ -248,7 +248,7 @@ class RoutesTest {
             }""".reader(),
         )
         // A wall across the way, open only far to the side.
-        val steps = Steps { x, y, z -> if (y == 0 || (x == 20 && y < 4 && z < 6)) Cell.FULL else Cell.AIR }
+        val steps = Pathfinder { x, y, z -> if (y == 0 || (x == 20 && y < 4 && z < 6)) Cell.FULL else Cell.AIR }
         val route = Routes.find(steps, graph, Vec3(0.5, 1.0, 0.5), BlockPos(82, 2, 0), 60)!!
         assertFalse(route.points.any { it.x in 20.0..21.0 && it.z < 6 }, route.points.toString())
         assertTrue(route.points.any { it.z > 6 })

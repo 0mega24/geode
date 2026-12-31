@@ -1,6 +1,6 @@
 package dev.omega24.geode.game
 
-import dev.omega24.geode.game.ActionBar.Amount
+import dev.omega24.geode.game.ActionBar.NowAndMax
 
 /**
  * Hypixel leaves mana out of the action bar while other text needs the room, such as drill fuel all the time that
@@ -8,7 +8,7 @@ import dev.omega24.geode.game.ActionBar.Amount
  */
 class ManaGuess {
     /** Null until Hypixel said it once. */
-    var amount: Amount? = null
+    var amount: NowAndMax? = null
         private set
     var isGuess = false
         private set
@@ -62,7 +62,7 @@ class ManaGuess {
             exact = (exact + refill * last.max * (now - lastTick) / 1000).coerceAtMost(last.max.toFloat())
         }
         lastTick = now
-        amount = Amount(exact.toInt(), last.max)
+        amount = NowAndMax(exact.toInt(), last.max)
     }
 
     private companion object {

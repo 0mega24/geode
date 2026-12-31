@@ -12,13 +12,13 @@ import kotlin.io.path.readBytes
  * and is picked up when it appears, changes or goes away.
  */
 object Modules {
-    private class Entry(val module: Module, val hash: Int) {
+    private class LoadedModule(val module: Module, val hash: Int) {
         lateinit var switch: Setting<Boolean>
         var scope: Scope? = null
         var error: Throwable? = null
     }
 
-    private val entries = sortedMapOf<String, Entry>()
+    private val entries = sortedMapOf<String, LoadedModule>()
     private lateinit var settings: Settings
     private lateinit var folders: List<Path>
 
@@ -107,13 +107,13 @@ object Modules {
         }
     }
 
-    private fun startIfOn(entry: Entry) {
+    private fun startIfOn(entry: LoadedModule) {
         if (entry.switch.value) start(entry)
     }
 
     private fun add(module: Module, hash: Int) {
         module.settings = settings
-        val entry = Entry(module, hash)
+        val entry = LoadedModule(module, hash)
         entry.switch =
             settings.add(module.id, module.title, module.onByDefault, Kind.Switch) {
                 if (it) start(entry) else stop(entry)
@@ -130,7 +130,7 @@ object Modules {
         Commands.remove(id)
     }
 
-    private fun start(entry: Entry) {
+    private fun start(entry: LoadedModule) {
         if (entry.scope != null || (alone != null && alone != entry.module.id)) return
         blocked[entry.module.id]?.let {
             entry.error = IllegalStateException("switched off for everyone, $it")
@@ -151,19 +151,19 @@ object Modules {
         }
     }
 
-    private fun stop(entry: Entry) {
+    private fun stop(entry: LoadedModule) {
         entry.scope?.stop()
         entry.scope = null
     }
 
-    private fun switch(entry: Entry, on: Boolean) {
+    private fun switch(entry: LoadedModule, on: Boolean) {
         entry.switch.value = on
         // The switch may be on already while the module stopped because of an error.
         if (on) start(entry)
     }
 
     /** `recipes`, `recipes off`, `scoreboard card` or `scoreboard card off`. */
-    private fun command(entry: Entry, line: String): String {
+    private fun command(entry: LoadedModule, line: String): String {
         val id = entry.module.id
         val name = line.substringBefore(' ')
         val value = line.substringAfter(' ', "").trim()
@@ -192,7 +192,7 @@ object Modules {
 
     private fun colored(value: String) = if (value == "off") "§7off" else "§a$value"
 
-    private fun complete(entry: Entry, typed: List<String>): List<String> {
+    private fun complete(entry: LoadedModule, typed: List<String>): List<String> {
         val own = settings.of(entry.module.id)
         return when (typed.size) {
             0 -> listOf("on", "off") + own.map { it.name }

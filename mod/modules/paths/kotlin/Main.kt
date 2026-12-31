@@ -2,24 +2,24 @@ package dev.omega24.geode.module.paths
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Follow
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.PathLook
+import dev.omega24.geode.game.RouteUpdater
 import dev.omega24.geode.game.Routes
-import dev.omega24.geode.game.Scenery.scenery
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
+import dev.omega24.geode.game.WorldDrawing.scenery
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 
 /** The way to the place that you marked, as a line in front of you. */
 class Main : Module() {
-    override val page = Page.WAYPOINTS
+    override val page = SettingsPage.WAYPOINTS
     override val title = "Paths"
     override val help = "/geode go <place> or <x y z>"
 
@@ -34,18 +34,18 @@ class Main : Module() {
         val signs by setting("signs", "Signs for open commissions", "nearest", Kind.Choice(Places.WHICH))
         val emissary by setting("emissary", "Emissaries while one waits", "outline", Kind.Choice(Claims.LOOKS))
         val leads by switch("leads", "Path to the nearest emissary", false)
-        val follow = Follow()
+        val follow = RouteUpdater()
         val claims = Claims(part())
-        claims.read(Stats.tab)
-        Stats.tabRead.listen(claims::read)
+        claims.read(ScreenTextReader.tab)
+        ScreenTextReader.tabRead.listen(claims::read)
 
         command(
             "commission",
             "the way to a vein in sight or the nearest place for a commission; again shows the next one",
-            { if (it.isEmpty()) Stats.tab.commissions.map { work -> work.name } else emptyList() },
+            { if (it.isEmpty()) ScreenTextReader.tab.commissions.map { work -> work.name } else emptyList() },
             Work::next,
         )
-        Incoming.key.listen { if (it == next && Boards.place.inSkyBlock) Chats.tell(Work.next("")) }
+        GameEvents.key.listen { if (it == next && Boards.place.inSkyBlock) Chats.tell(Work.next("")) }
         var waits = -1
         Chats.heard.listen {
             if ("Commission Complete!" !in it.plain) return@listen
@@ -56,13 +56,13 @@ class Main : Module() {
         waypoints { places.marks }
         command("emissary", "the way to the nearest emissary, when a commission is done") { Work.toEmissary() }
         command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             follow.forget()
             Work.forget()
             claims.forget()
             places.forget()
         }
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             claims.tick(game, emissary, leads)
             places.tick(game, signs)
             // The tab list tells it a little later than the chat. With a way to the emissary you claim first.

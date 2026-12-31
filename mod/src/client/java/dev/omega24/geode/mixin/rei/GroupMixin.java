@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import dev.omega24.geode.loader.HotReloader;
 import dev.omega24.geode.loader.Joined;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
@@ -51,7 +51,8 @@ abstract class GroupMixin implements Joined {
         } else if (collapsedStack.isExpanded()) {
             HotReloader.mixinCalls.listGroup(graphics, x, y, right - x, geode$joins);
         } else {
-            HotReloader.mixinCalls.listDraws(graphics, ListPart.SLOT, x + 1, y + 1, 16, 16, false);
+            HotReloader.mixinCalls.listDraws(
+                    graphics, ItemListElement.SLOT, x + 1, y + 1, 16, 16, false);
         }
     }
 }

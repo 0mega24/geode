@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.SlotUse
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
@@ -118,7 +118,7 @@ private class Plain(screen: GeodeMenu) : Plan(screen) {
     }
 
     private companion object {
-        val NAVIGATION by Values.pattern("menus.navigation")
+        val NAVIGATION by HypixelValues.pattern("menus.navigation")
     }
 }
 
@@ -344,7 +344,7 @@ class GeodeMenu(
         val slot = use.slot?.index?.takeIf { it < size } ?: return
         if (use.input != ContainerInput.PICKUP || !use.held.isEmpty || use.stack.isEmpty) return
         pressed = Pressed(slot, use.stack.copy(), Util.getMillis())
-        if (State.of(use.stack) == State.CLAIM) rest()
+        if (MenuItemState.of(use.stack) == MenuItemState.CLAIM) rest()
     }
 
     /** What you pressed stands where it was, so that it does not jump to the mouse and back. */
@@ -443,7 +443,7 @@ class GeodeMenu(
 
         /** The server has this many milliseconds to take a click back; then you see what the game knows. */
         private const val ANSWER = 600
-        private val OUTFITS by Values.pattern("menus.outfits")
+        private val OUTFITS by HypixelValues.pattern("menus.outfits")
 
         /** Stays while you turn the pages. */
         private var isEdited = false

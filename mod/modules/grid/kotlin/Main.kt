@@ -2,11 +2,11 @@ package dev.omega24.geode.module.grid
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Ability
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.fuel
@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Hotbar and inventory as one floating 9x4 grid. Slots never move; items grow, swing and hop. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Hotbar and inventory"
     override val onByDefault = false
 
@@ -45,7 +45,7 @@ class Main : Module() {
         }
         UseMotion.style = use.value
         onStop { UseMotion.style = "off" }
-        Incoming.used.listen(grid.motion::start)
+        GameEvents.used.listen(grid.motion::start)
         Theme.changed.listen { grid.backs = null }
         show(grid)
     }
@@ -157,10 +157,10 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
             // The same place on the item as in every other menu, so it grows with it.
             if (stack.count > 1) text(slot.text, 17 - slot.textWidth, 9)
         }
-        val mark = if (Kept.hasSlot(index)) {
-            Kept.LOCKED
-        } else if (Kept.has(stack)) {
-            Kept.STAR
+        val mark = if (LockedItems.hasSlot(index)) {
+            LockedItems.LOCKED
+        } else if (LockedItems.has(stack)) {
+            LockedItems.STAR
         } else {
             null
         }

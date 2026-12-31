@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Channel
-import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.without
 import dev.omega24.geode.module.chat.Names
 import dev.omega24.geode.module.links.Main
@@ -30,7 +30,7 @@ class TalkTest {
         "[Sacks] +3 items: x" gives null,
         "Event: Raffle" gives null,
     ) { line ->
-        val talk = Talk.read(line)
+        val talk = PlayerChat.read(line)
         if (talk != null) assertEquals("Stranger" to "hello: you", talk.name to talk.text)
         talk?.channel
     }
@@ -74,7 +74,7 @@ class TalkTest {
         "!inv a;b" gives null,
         "warp" gives null,
         "!op Stranger" gives null,
-    ) { Asked.read(Talk(Channel.PARTY, "Stranger", it))?.command }
+    ) { Asked.read(PlayerChat(Channel.PARTY, "Stranger", it))?.command }
 
     @Test
     fun `a rule is read as you type it`() {

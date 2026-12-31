@@ -1,14 +1,14 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
-import dev.omega24.geode.game.State
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.row
@@ -24,29 +24,29 @@ class Entry(
     val title: String,
     val details: List<String>,
     val share: Float?,
-    val state: State?,
+    val state: MenuItemState?,
     val rewards: List<String> = emptyList(),
 ) {
     val note get() = when {
-        state == State.CLAIM -> "§6claim"
-        state == State.DONE -> "§adone"
-        state == State.NEW && (share ?: 0f) == 0f -> "§b§lNEW"
+        state == MenuItemState.CLAIM -> "§6claim"
+        state == MenuItemState.DONE -> "§adone"
+        state == MenuItemState.NEW && (share ?: 0f) == 0f -> "§b§lNEW"
         share != null -> "§f${(share * 100).roundToInt()}%"
-        state == State.CHOSEN -> "§bchosen"
-        state == State.LOCKED -> "§8locked"
+        state == MenuItemState.CHOSEN -> "§bchosen"
+        state == MenuItemState.LOCKED -> "§8locked"
         else -> ""
     }
 
     companion object {
         private val CODES = Regex("§.")
-        private val COMMISSION by Values.pattern("menus.commission")
-        private val PERCENT by Values.pattern("items.percent")
+        private val COMMISSION by HypixelValues.pattern("menus.commission")
+        private val PERCENT by HypixelValues.pattern("items.percent")
 
         fun of(name: String, lore: List<String>): Entry {
             val plain = lore.map { it.replace(CODES, "").trim() }
-            val state = State.of(name.replace(CODES, ""), plain)
+            val state = MenuItemState.of(name.replace(CODES, ""), plain)
             val percent = plain.firstNotNullOfOrNull { PERCENT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }
-            val share = if (state == State.CLAIM) 1f else percent
+            val share = if (state == MenuItemState.CLAIM) 1f else percent
             // The name says nothing, and its first lines are the same on each one.
             val first = plain.indexOf("") + 1
             val bar = plain.indexOf("Progress").takeIf { it >= 0 } ?: lore.size
@@ -95,13 +95,13 @@ class Lines private constructor(
         private val tip = if (hasTips) Tasks.tip(stack)?.let { listOf("", "§b$it") } else null
         val text = (entry.details + rewards.orEmpty() + tip.orEmpty()).map(Theme::paint)
         lateinit var tile: Tile
-        var row: Rows? = null
+        var row: CardRows? = null
 
         fun wish() = text.maxOfOrNull(Minecraft.getInstance().font::width) ?: 0
     }
 
     private val font = Minecraft.getInstance().font
-    private val small = Parts.small(Minecraft.getInstance().window.guiScale)
+    private val small = MenuTheme.small(Minecraft.getInstance().window.guiScale)
     private val head = screen
         .stack(TITLE_SLOT)
         .takeIf { stack -> !stack.isEmpty && !GeodeMenu.isFiller(stack) && rows.none { it.slot == TITLE_SLOT } }
@@ -131,7 +131,7 @@ class Lines private constructor(
     override val isWhole get() = true
 
     /** What waits for you stands at the top, so the next one comes to where you claimed the last. */
-    override val aim = rows.firstOrNull { it.entry.state == State.CLAIM }?.slot
+    override val aim = rows.firstOrNull { it.entry.state == MenuItemState.CLAIM }?.slot
     override val tip get() = if (hasDetails) ItemStack.EMPTY else null
     override val width = if (hasDetails) textX + textWidth + PAD else listWidth + 2 * PAD
     override val height = TOP + bodyHeight + PAD
@@ -142,8 +142,8 @@ class Lines private constructor(
             line.put(Tile(x + 3, 0, x, TOP + i % perColumn * PITCH, rowWidth, PITCH - GAP), move)
             val icon = if (hasIcons) ICON else 5
             // Two columns have no room for a number; the bar says it too.
-            val note = if (columns == 2 && line.entry.state != State.CLAIM) "" else line.entry.note
-            line.row = Rows(listOf(Row(line.entry.title, note)), rowWidth - keyWidth - icon - 5)
+            val note = if (columns == 2 && line.entry.state != MenuItemState.CLAIM) "" else line.entry.note
+            line.row = CardRows(listOf(CardRow(line.entry.title, note)), rowWidth - keyWidth - icon - 5)
         }
         // It tells about the menu, so the title stands for it.
         head?.put(Tile(PAD, 0, PAD - 3, 3, font.width(screen.name) + 6, 14), move)
@@ -160,7 +160,7 @@ class Lines private constructor(
         back(width, height)
         head?.tile?.takeIf(screen::isOver)?.let { spot(it.x, it.y, it.width, it.height, Theme.cardEdge) }
         text(screen.name, PAD, PAD)
-        val waiting = rows.count { it.entry.state == State.CLAIM }
+        val waiting = rows.count { it.entry.state == MenuItemState.CLAIM }
         val end = if (hasDetails) PAD + listWidth else width - PAD - SWITCH - 5
         if (waiting > 0) textRight(Theme.paint("§6$waiting to claim"), end, PAD)
         switch()
@@ -256,7 +256,7 @@ class Lines private constructor(
             // The thing at the top in the middle tells about the menu itself.
             val rows = above.filter { it.slot != TITLE_SLOT }.ifEmpty { above }
             if (rows.isEmpty() || rows.size > 2 * LONG) return null
-            return Lines(screen, kind, rows.sortedByDescending { it.entry.state == State.CLAIM }, buttons)
+            return Lines(screen, kind, rows.sortedByDescending { it.entry.state == MenuItemState.CLAIM }, buttons)
         }
     }
 }

@@ -6,13 +6,13 @@ import com.mojang.serialization.JsonOps
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Privacy
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.bossBars
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.skyId
@@ -54,7 +54,7 @@ import kotlin.math.sin
  * Chat of other players is left out, and [Privacy] hides who they are.
  */
 class Main : Module() {
-    override val page = Page.SYSTEM
+    override val page = SettingsPage.SYSTEM
     override val title = "Recorder"
     override val help = "Saves what the server sends, without names"
 
@@ -76,22 +76,22 @@ class Main : Module() {
                 Dates.local().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")),
             )
         onStop(tape::close)
-        tape.write("start") { addProperty("version", Stats.version) }
+        tape.write("start") { addProperty("version", ScreenTextReader.version) }
 
         val pauseKey by setting("pauseKey", "Pause key", "key.keyboard.f9", Kind.Key)
-        Incoming.key.listen { if (it == pauseKey) paused = !paused }
+        GameEvents.key.listen { if (it == pauseKey) paused = !paused }
         command("note", "write a note into the recording, and save all that comes in the next minute") { words ->
             tape.write("note") { addProperty("text", words) }
             tape.liftLimits()
             "Noted. For a minute all is saved"
         }
 
-        Incoming.packet.listen { if (!paused) packet(it) }
+        GameEvents.packet.listen { if (!paused) packet(it) }
         val wantsPackets by switch("packets", "Count and sample packets")
         val packets = Packets(tape, privacy)
-        Incoming.packet.listen { if (!paused && wantsPackets) packets.read(it) }
+        GameEvents.packet.listen { if (!paused && wantsPackets) packets.read(it) }
         var all = 0
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             if (++all % MINUTE != 0) return@listen
             packets.flush()
             tape.counts()
@@ -111,8 +111,8 @@ class Main : Module() {
                 ?.forEach { p -> privacy.online(p.profile.name()) }
             if (!paused) lines("tab", it, 6)
         }
-        Incoming.tick.listen { if (!paused) tick(it) }
-        Incoming.hud.listen { mark(it, game) }
+        GameEvents.tick.listen { if (!paused) tick(it) }
+        GameEvents.hud.listen { mark(it, game) }
     }
 
     private fun packet(packet: Packet<*>) {

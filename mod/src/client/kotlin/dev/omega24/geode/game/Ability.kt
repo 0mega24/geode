@@ -2,7 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
 
@@ -22,12 +22,12 @@ object Ability {
     private val waits = HashMap<String, Wait>()
     private var lastUse = ""
 
-    private val ON_TOOL by Values.pattern("abilities.on_tool")
-    private val WAIT by Values.pattern("abilities.cooldown")
-    private val MANA by Values.pattern("abilities.mana")
-    private val USED by Values.pattern("abilities.used")
-    private val READY by Values.pattern("abilities.ready")
-    private val TAB by Values.pattern("abilities.in_tab_list")
+    private val ON_TOOL by HypixelValues.pattern("abilities.on_tool")
+    private val WAIT by HypixelValues.pattern("abilities.cooldown")
+    private val MANA by HypixelValues.pattern("abilities.mana")
+    private val USED by HypixelValues.pattern("abilities.used")
+    private val READY by HypixelValues.pattern("abilities.ready")
+    private val TAB by HypixelValues.pattern("abilities.in_tab_list")
 
     /** What the tab list may be behind or ahead, in seconds. */
     private const val SLACK = 4
@@ -55,11 +55,11 @@ object Ability {
                 val tool = Minecraft.getInstance().player?.mainHandItem
                 heard(message.plain.trim(), tool?.lore.orEmpty(), Dates.now())
             }
-            Stats.actionBarChanged.listen { bar ->
+            ScreenTextReader.actionBarChanged.listen { bar ->
                 val tool = Minecraft.getInstance().player?.mainHandItem
                 used(bar.manaUse?.text.orEmpty(), tool?.lore.orEmpty(), Dates.now())
             }
-            Stats.tabRead.listen { tab ->
+            ScreenTextReader.tabRead.listen { tab ->
                 val line = tab.section("Pickaxe Ability")?.lines?.firstOrNull() ?: return@listen
                 tab(line.replace(CODE, ""), Dates.now())
             }

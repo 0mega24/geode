@@ -4,8 +4,8 @@ import com.sun.management.ThreadMXBean
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Feed
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.PacketListeners
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
@@ -26,7 +26,7 @@ import java.lang.management.ManagementFactory
 
 /**
  * `test FeedTest shops`: plays a segment of real play. In each tick [Boards] must have what the game itself holds, read
- * anew without [Feed]. Then a table and a signal for all take the packets once more, for the time.
+ * anew without [PacketListeners]. Then a table and a signal for all take the packets once more, for the time.
  */
 class FeedTest : FabricClientGameTest {
     private val packets = ArrayList<Packet<*>>()
@@ -38,9 +38,9 @@ class FeedTest : FabricClientGameTest {
         val scope = Scope("feed test")
         context.on {
             with(scope) {
-                Incoming.packet.listen { packets += it }
+                GameEvents.packet.listen { packets += it }
                 // Boards listens since the start, so it has read this tick already.
-                Incoming.tick.listen(::compare)
+                GameEvents.tick.listen(::compare)
             }
         }
         try {
@@ -108,9 +108,9 @@ class FeedTest : FabricClientGameTest {
             System.nanoTime() - from
         }.sorted()[ROUNDS / 2] / 1e6
         val was = nanos(before::send)
-        val now = nanos(Feed::send)
+        val now = nanos(PacketListeners::send)
         val unread = packets.filterNot(::isOld)
-        val garbage = bytes { unread.forEach(Feed::send) } - bytes { unread.forEach(::nothing) }
+        val garbage = bytes { unread.forEach(PacketListeners::send) } - bytes { unread.forEach(::nothing) }
         scope.stop()
         check(unread.isNotEmpty() && garbage < unread.size) {
             "$garbage bytes for ${unread.size} packets that nobody reads"

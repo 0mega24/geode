@@ -3,7 +3,7 @@ package dev.omega24.geode.test
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -82,7 +82,7 @@ class HudTest : FabricClientGameTest {
                 "§c1,992/2,400\uE010     §b+274.4 Mining (62.1%)     §a318\uE008     §b844/1,170\uE003     §6Odd new thing",
             )
         }
-        check(Stats.sidebar.none { "Odd" in it.text }) { "the action bar is in the sidebar" }
+        check(ScreenTextReader.sidebar.none { "Odd" in it.text }) { "the action bar is in the sidebar" }
     }
 
     /** Real tab lists of Hypixel with other names, in the places that the first versions got wrong. */
@@ -172,7 +172,7 @@ class HudTest : FabricClientGameTest {
 
     /** What nobody reads is kept for us, without the name of the lobby. */
     private fun unknown() {
-        context.on { Stats.save() }
+        context.on { ScreenTextReader.save() }
         val file = dataDir.resolve("unknown.json")
 
         fun text() = runCatching { file.readText() }.getOrDefault("")

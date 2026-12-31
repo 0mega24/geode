@@ -2,7 +2,7 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.WorldRenderTweaks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 
@@ -13,10 +13,10 @@ class GroundTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bDwarven Village", PURSE, BITS)
             context.command("dim off")
-            val own = Look.menuDim
+            val own = WorldRenderTweaks.menuDim
             var darkened = 0
             context.on {
-                Look.menuDim = {
+                WorldRenderTweaks.menuDim = {
                     darkened++
                     0.5f
                 }
@@ -32,7 +32,7 @@ class GroundTest : FabricClientGameTest {
                 }
                 context.setScreen { null }
             }
-            context.on { Look.menuDim = own }
+            context.on { WorldRenderTweaks.menuDim = own }
         }
     }
 

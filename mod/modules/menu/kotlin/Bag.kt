@@ -4,23 +4,23 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Icons
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
-import dev.omega24.geode.game.State
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.Times
-import dev.omega24.geode.game.Worn
+import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
@@ -178,7 +178,7 @@ class Extras(style: Style) {
 
 /** Your stats as you saw them last, in the tab list of another island or in the menu of slot 9. */
 object SeenStats {
-    var rows = emptyList<Row>()
+    var rows = emptyList<CardRow>()
         private set
     var at = 0L
         private set
@@ -187,15 +187,15 @@ object SeenStats {
         .section("Stats")
         ?.lines
         .orEmpty()
-        .map(Row::of)
+        .map(CardRow::of)
         .let(::keep)
 
     fun read(menu: List<ItemStack>) {
         val lore = menu.firstOrNull { it.plainName == "Stats & Equipment" }?.lore ?: return
-        keep(Notes.stats(lore).map { (name, value) -> Row("§f$name", "§b$value") })
+        keep(Notes.stats(lore).map { (name, value) -> CardRow("§f$name", "§b$value") })
     }
 
-    private fun keep(new: List<Row>) {
+    private fun keep(new: List<CardRow>) {
         if (new.isEmpty()) return
         rows = new
         at = Dates.now()
@@ -203,12 +203,12 @@ object SeenStats {
 }
 
 /** Your stats and your pet beside the slots. It is as wide as its longest line, so no text can lie on another one. */
-class Column private constructor(rows: List<Row>, private val petRows: List<Row>, val command: String) {
-    val width = Rows.wish(rows + petRows).coerceIn(LEAST, MOST)
-    val pet = petRows.takeIf { it.isNotEmpty() }?.let { Rows(it, width) }
+class Column private constructor(rows: List<CardRow>, private val petRows: List<CardRow>, val command: String) {
+    val width = CardRows.wish(rows + petRows).coerceIn(LEAST, MOST)
+    val pet = petRows.takeIf { it.isNotEmpty() }?.let { CardRows(it, width) }
 
     /** As many as there is room for. */
-    val stats = Rows(rows.take((ROOM - (pet?.let { it.height + 8 } ?: 0)) / Row.LINE), width)
+    val stats = CardRows(rows.take((ROOM - (pet?.let { it.height + 8 } ?: 0)) / CardRow.LINE), width)
 
     companion object {
         private const val LEAST = 84
@@ -217,22 +217,22 @@ class Column private constructor(rows: List<Row>, private val petRows: List<Row>
 
         /** The menu of slot 9 has them too, so nobody has to change the tab list. */
         private val HINT =
-            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they stand here").map { Row(it) }
+            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they stand here").map { CardRow(it) }
 
         /** The block "Stats" of the tab list, which you choose in Hypixel's `/widget`. */
         fun read(): Column {
-            val stats = Stats.tab
+            val stats = ScreenTextReader.tab
                 .section("Stats")
                 ?.lines
                 .orEmpty()
-                .map(Row::of)
-            val pet = Cards.shortPet(Stats.tab)
+                .map(CardRow::of)
+            val pet = Cards.shortPet(ScreenTextReader.tab)
             if (stats.isNotEmpty()) return Column(stats, pet, "/stats")
             // Hypixel has one tab list for each island, and a full one leaves the stats out even when they are on.
             val seen = SeenStats.rows
             if (seen.isEmpty()) return Column(HINT, pet, "/sbmenu")
             val age = Times.write((Dates.now() - SeenStats.at) / 60_000 * 60_000)
-            return Column(seen + Row("§8seen", if (age == "0s") "§8just now" else "§8$age ago"), pet, "/stats")
+            return Column(seen + CardRow("§8seen", if (age == "0s") "§8just now" else "§8$age ago"), pet, "/stats")
         }
     }
 }
@@ -268,12 +268,12 @@ class Bag(
     private val head = if (isLight) 0 else HEAD
     private val top get() = topPos + head
     private val hasGrid = style.hasCraft()
-    private val purse = Stats.sidebar
-        .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
+    private val purse = ScreenTextReader.sidebar
+        .firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE }
         ?.let { "§6${it.value} coins" }
         .orEmpty()
     private val headline =
-        Rows(listOf(Row("§fInventory", purse)), imageWidth - 19 - FOLD * if (extras.hasStrip) 2 else 1)
+        CardRows(listOf(CardRow("§fInventory", purse)), imageWidth - 19 - FOLD * if (extras.hasStrip) 2 else 1)
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
 
     override fun init() {
@@ -338,7 +338,7 @@ class Bag(
 
     private fun Canvas.vanilla() {
         graphics.around(HOLE) { picture(0, 0, 0, 0, 176, SLOTS) }
-        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, Parts.panel) } }
+        column?.let { at(SIDE - 5f, 0f) { tile(it.width + 12, SLOTS, MenuTheme.panel) } }
         for (i in 0 until 4) picture(EQUIPMENT - 1, 7 + i * 18, 7, 83, 18, 18)
         if (hasGrid) return
         // An empty part of the same picture covers the grid, so it fits any resource pack.
@@ -363,7 +363,7 @@ class Bag(
         for (i in 0 until 4) {
             val y = 8 + i * 18
             val isOver = over(leftPos + EQUIPMENT, top + y, 16, 16)
-            Worn.items.getOrNull(i)?.takeIf { !it.isEmpty }?.let { stack ->
+            WornEquipment.items.getOrNull(i)?.takeIf { !it.isEmpty }?.let { stack ->
                 worn[i].draw(graphics, stack, EQUIPMENT, y)
                 if (isOver) graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
             }
@@ -383,7 +383,7 @@ class Bag(
         block(pet, y, column.width, "/pets")
     }
 
-    private fun Canvas.block(rows: Rows, y: Int, width: Int, command: String) {
+    private fun Canvas.block(rows: CardRows, y: Int, width: Int, command: String) {
         if (rows.height == 0) return
         if (over(leftPos + SIDE, top + y, width, rows.height)) {
             spot(SIDE - 3, y - 3, width + 6, rows.height + 3, Theme.selected)
@@ -435,7 +435,7 @@ class Bag(
     private fun Canvas.line(link: Extras.Link, isOver: Boolean) {
         // The letters are light, so they need something dark behind them.
         if (isLight) fill(1, 1, FREE_WIDTH - 2, 15, Theme.panel or BLACK)
-        row(FREE_WIDTH, link.high, isOver, State.CHOSEN.takeIf { link.isWorn })
+        row(FREE_WIDTH, link.high, isOver, MenuItemState.CHOSEN.takeIf { link.isWorn })
         at(2f, 2.5f, 0.75f) { link.picture.draw(graphics, link.stack, 0, 0) }
         fitted(link.name, 17, 5, FREE_WIDTH - 19, if (isOver || link.isWorn) Theme.text else Theme.quiet)
     }
@@ -448,7 +448,7 @@ class Bag(
 
     private fun Canvas.strip() {
         if (extras.strip == 0) return
-        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, Parts.panel) }
+        at(0f, Extras.TOP.toFloat()) { tile(176, extras.strip, MenuTheme.panel) }
         for (link in extras.links) {
             val isOver = over(leftPos + link.x, top + link.y, extras.wide, 16)
             if (isOver) light(link.x, link.y, extras.wide)

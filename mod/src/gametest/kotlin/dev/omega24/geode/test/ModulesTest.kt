@@ -5,7 +5,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Place
+import dev.omega24.geode.game.Location
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -30,7 +30,7 @@ class ModulesTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", PURSE)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
-            check(Boards.place == Place("Crystal Hollows", "Jungle Temple")) { "read ${Boards.place}" }
+            check(Boards.place == Location("Crystal Hollows", "Jungle Temple")) { "read ${Boards.place}" }
 
             context.runOnClient<RuntimeException> { Commands.run("recorder on") }
             context.waitTick()

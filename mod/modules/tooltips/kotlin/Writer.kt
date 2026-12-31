@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.data.Catalog
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.PetLevels
-import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
 
@@ -165,9 +165,9 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         block.copy(lines = listOf(Chroma.CODE + plain(block.lines[0])))
 
     companion object {
-        private val PET_LEVEL by Values.pattern("tooltips.pet_level")
-        private val MAX_LEVEL by Values.pattern("tooltips.max_level")
-        private val GEM by Values.pattern("tooltips.gem")
+        private val PET_LEVEL by HypixelValues.pattern("tooltips.pet_level")
+        private val MAX_LEVEL by HypixelValues.pattern("tooltips.max_level")
+        private val GEM by HypixelValues.pattern("tooltips.gem")
         private val CODE = Regex("§[0-9a-f]")
         private const val BAR = 100
         private val BOTTOM = setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY)

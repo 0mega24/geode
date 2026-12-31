@@ -33,7 +33,7 @@ class SkyItem(
 data class Amount(val id: String, val count: Long = 1, val note: String = "")
 
 class Recipe(
-    val kind: Kind,
+    val kind: RecipeKind,
     /** For crafting always nine, row by row. */
     val inputs: List<Amount?>,
     val outputs: List<Amount>,
@@ -42,7 +42,7 @@ class Recipe(
     /** Who sells or changes it. Looking at this one's uses also finds the recipe. */
     val by: String? = null,
 ) {
-    enum class Kind { CRAFTING, FORGE, SHOP, KAT, DROPS }
+    enum class RecipeKind { CRAFTING, FORGE, SHOP, KAT, DROPS }
 }
 
 /** What a gem gives: by its quality, such as `FINE`, a number for each rarity of the item that it is in. */
@@ -101,7 +101,7 @@ class Catalog(
     fun compacted(name: String): List<String> {
         val id = idOf(name) ?: return emptyList()
         return usesOf(id)
-            .filter { it.kind == Recipe.Kind.CRAFTING && it.inputs.all { part -> part == null || part.id == id } }
+            .filter { it.kind == Recipe.RecipeKind.CRAFTING && it.inputs.all { part -> part == null || part.id == id } }
             .flatMap { it.outputs }
             .mapNotNull { items[it.id]?.name?.replace(CODES, "") }
     }
@@ -110,7 +110,8 @@ class Catalog(
     private fun part(id: String): Amount? = recipesFor(id).firstNotNullOfOrNull { recipe ->
         val parts = recipe.inputs.filterNotNull().filter { it.id != COINS }
         val each = parts.sumOf { it.count } / (recipe.outputs.firstOrNull()?.count ?: 1)
-        val isPressed = recipe.kind == Recipe.Kind.CRAFTING && each >= MANY && parts.distinctBy { it.id }.size == 1
+        val isPressed =
+            recipe.kind == Recipe.RecipeKind.CRAFTING && each >= MANY && parts.distinctBy { it.id }.size == 1
         if (isPressed && isStuff(id)) Amount(parts[0].id, each) else null
     }
 
@@ -302,7 +303,7 @@ class Catalog(
                         null
                     } else {
                         Recipe(
-                            Recipe.Kind.CRAFTING,
+                            Recipe.RecipeKind.CRAFTING,
                             grid,
                             listOf(made),
                             note = needs,
@@ -314,19 +315,19 @@ class Catalog(
                     val inputs = json.list("inputs").map { amount(it.asString) }
                     val note =
                         listOf(time(json.number("duration")), needs).filter(String::isNotEmpty).joinToString("  ")
-                    Recipe(Recipe.Kind.FORGE, inputs, listOf(made), note = note)
+                    Recipe(Recipe.RecipeKind.FORGE, inputs, listOf(made), note = note)
                 }
 
                 "npc_shop" -> {
                     val result = amount(json.text("result")) ?: return null
                     val cost = json.list("cost").map { amount(it.asString) }
-                    Recipe(Recipe.Kind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
+                    Recipe(Recipe.RecipeKind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
                 }
 
                 "trade" -> {
                     val result = amount(json.text("result")) ?: return null
                     val cost = listOf(amount(json.text("cost")))
-                    Recipe(Recipe.Kind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
+                    Recipe(Recipe.RecipeKind.SHOP, cost, listOf(result), item.name, coins(cost), item.id)
                 }
 
                 "katgrade" -> {
@@ -334,7 +335,7 @@ class Catalog(
                     val coins = Amount(COINS, json.number("coins"))
                     val inputs = listOf(amount(json.text("input"))) + json.list("items").map { amount(it.asString) }
                     val note = listOf(time(json.number("time")), coins(listOf(coins))).filter(String::isNotEmpty)
-                    Recipe(Recipe.Kind.KAT, inputs + coins, listOf(output), note = note.joinToString("  "))
+                    Recipe(Recipe.RecipeKind.KAT, inputs + coins, listOf(output), note = note.joinToString("  "))
                 }
 
                 "drops" -> {
@@ -345,7 +346,7 @@ class Catalog(
                         val notes = listOf(chance) + it.list("extra").map(JsonElement::getAsString)
                         amount(it.text("id"))?.copy(note = notes.filter(String::isNotEmpty).joinToString("\n"))
                     }
-                    Recipe(Recipe.Kind.DROPS, listOf(Amount(item.id)), drops, json.text("name"), gains(json))
+                    Recipe(Recipe.RecipeKind.DROPS, listOf(Amount(item.id)), drops, json.text("name"), gains(json))
                 }
 
                 else -> {

@@ -4,7 +4,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.game.Weight
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
@@ -64,7 +64,7 @@ class Rule(val find: String, val action: Action, val text: String = "", val wher
 
 /** The rules and their file. The first one that fits a message counts. */
 class Rules(private val path: Path) {
-    private val file = OwnFile(path)
+    private val file = SafeFile(path)
     var all = emptyList<Rule>()
         private set
     private var read: FileTime? = null

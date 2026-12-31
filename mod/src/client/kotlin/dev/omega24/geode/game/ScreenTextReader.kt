@@ -1,0 +1,110 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.loader.SwappableListener
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+
+/** Reads the sidebar lines and the action bar into values, and logs what it does not know. */
+object ScreenTextReader {
+    val actionBarChanged = Signal<ActionBar>()
+    val sidebarRead = Signal<List<SidebarLine>>()
+
+    var sidebar = emptyList<SidebarLine>()
+        private set
+
+    /** The tab list in its parts, read again each time it changes. */
+    var tab = TabList.EMPTY
+        private set
+    val tabRead = Signal<TabList>()
+
+    /** How many modules show health, defense, mana and skill XP themselves. */
+    private var barOwners = 0
+    private lateinit var unknown: UnknownLines
+
+    fun ownBars(scope: Scope) {
+        barOwners++
+        scope.onStop { barOwners-- }
+    }
+
+    /** Of the code that runs, with its commit. New code can come after the game knew the version of the mod. */
+    val version: String by lazy {
+        ScreenTextReader::class.java.getResourceAsStream("/geode-build")!!.use {
+            it
+                .readBytes()
+                .decodeToString()
+                .lines()
+                .first()
+        }
+    }
+
+    fun start(scope: Scope) {
+        val privacy = Privacy(Minecraft.getInstance().user.name)
+        unknown = UnknownLines(dataDir.resolve("unknown.json"), version, privacy)
+        Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
+        with(scope) {
+            Boards.tabChanged.listen { lines ->
+                tab = TabList.read(lines.map { it.coded })
+                tabRead.send(tab)
+                Minecraft
+                    .getInstance()
+                    .player
+                    ?.connection
+                    ?.onlinePlayers
+                    ?.forEach { privacy.online(it.profile.name()) }
+            }
+            Boards.sidebarChanged.listen { lines ->
+                lines.forEach { privacy.learn(it.plain) }
+                sidebar = SidebarLine.read(lines.map { it.coded })
+                sidebarRead.send(sidebar)
+            }
+            // The place is known only after the sidebar was read, and outside SkyBlock all lines are strange.
+            Boards.settled.listen { place ->
+                if (place.inSkyBlock) {
+                    sidebar
+                        .filter {
+                            it.kind == SidebarLine.SidebarLineKind.UNKNOWN
+                        }.forEach { unknown.add("sidebar", it.text.replace(CODE, ""), place.area) }
+                }
+            }
+            var ticks = 0
+            GameEvents.tick.listen { if (++ticks % SAVE_TICKS == 0) save() }
+            GameEvents.world.listen { save() }
+        }
+        SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
+            if (overlay) actionBar(message) else message
+        }
+    }
+
+    /** The server sends it again only when it changes. */
+    var last: Component? = null
+
+    /** What the vanilla line shows of it. */
+    var left: Component? = null
+        private set
+
+    internal fun again(message: Component) {
+        actionBar(message)
+    }
+
+    fun save() = unknown.save()
+
+    /** Returns what is left for the vanilla line. */
+    private fun actionBar(message: Component): Component {
+        if (!Boards.place.inSkyBlock) return message.also { left = it }
+        last = message
+        val bar = ActionBar.read(message.coded)
+        bar.rest.forEach { unknown.add("action bar", it.replace(CODE, ""), Boards.place.area) }
+        actionBarChanged.send(bar)
+        val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null
+        if (barOwners == 0 || !known) return message.also { left = it }
+        return Component.literal((bar.notes + bar.rest).joinToString("     ")).also { left = it }
+    }
+
+    private const val SAVE_TICKS = 20 * 60
+    private val CODE = Regex("§.")
+}

@@ -3,7 +3,7 @@ package dev.omega24.geode.test
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
-import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -53,7 +53,7 @@ class SettingsListTest : FabricClientGameTest {
             context.settle()
         }
 
-        fun show(line: String, page: Page) {
+        fun show(line: String, page: SettingsPage) {
             context.runOnClient<RuntimeException> {
                 Commands.run(line)
                 SettingsScreen.page = page
@@ -76,7 +76,7 @@ class SettingsListTest : FabricClientGameTest {
         }
         context.window(1920, 1056, 3)
 
-        show("highlights names What?! is this, ghost #FF88CC", Page.WORLD)
+        show("highlights names What?! is this, ghost #FF88CC", SettingsPage.WORLD)
         end()
         click("Add a mob")
         Fits.screen(context, "list-writing")
@@ -110,7 +110,7 @@ class SettingsListTest : FabricClientGameTest {
         click("x")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
 
-        show("wheel entries Sacks = /sacks, no command", Page.KEYS)
+        show("wheel entries Sacks = /sacks, no command", SettingsPage.KEYS)
         click("Add an entry")
         type("Hub")
         type("/hub")
@@ -120,20 +120,20 @@ class SettingsListTest : FabricClientGameTest {
         click("Sure?")
         check("\"wheel.entries\"" !in configDir.resolve("settings.json").readText()) { "it is not as it came" }
 
-        show("keys picks 1 2", Page.KEYS)
+        show("keys picks 1 2", SettingsPage.KEYS)
         click("2")
         context.input.pressKey(InputConstants.KEY_B)
         context.settle()
         saved("keys.picks", "1 b")
 
-        show("menu jumps Pets, Nothing", Page.ITEMS)
+        show("menu jumps Pets, Nothing", SettingsPage.ITEMS)
         end()
         click("Storage")
         saved("menu.jumps", "Pets, Nothing, Storage")
         context.runOnClient<RuntimeException> { Commands.run("menu jumps reset") }
     }
 
-    private fun open(context: ClientGameTestContext, module: String, page: Page, size: String) {
+    private fun open(context: ClientGameTestContext, module: String, page: SettingsPage, size: String) {
         context.runOnClient<RuntimeException> {
             SettingsScreen.page = page
             SettingsScreen.module = module
@@ -154,12 +154,13 @@ class SettingsListTest : FabricClientGameTest {
         /** What a player can have written, also what no reader takes. */
         val LISTS = listOf(
             "highlights names zealot aqua, ghost #FF88CC, Automaton, lurker rainbow, bruiser red, " +
-                "a very long mob name of 40 letters gold" to Page.WORLD,
-            "particles others flame, minecraft:smoke, happy_villager" to Page.LOOK,
-            "sounds muted entity.phantom, block.anvil.land 30%, What is this?" to Page.ALERTS,
-            "menu buttons Craft = /craft, no command, Pets = /pets" to Page.ITEMS,
-            "keys picks 1 2 3 4 5 6 minus alt+q" to Page.KEYS,
-            "wheel entries Sacks = /sacks, Loadouts = loadouts, Bazaar = /bz, Wiki = /geode wiki-page" to Page.KEYS,
+                "a very long mob name of 40 letters gold" to SettingsPage.WORLD,
+            "particles others flame, minecraft:smoke, happy_villager" to SettingsPage.LOOK,
+            "sounds muted entity.phantom, block.anvil.land 30%, What is this?" to SettingsPage.ALERTS,
+            "menu buttons Craft = /craft, no command, Pets = /pets" to SettingsPage.ITEMS,
+            "keys picks 1 2 3 4 5 6 minus alt+q" to SettingsPage.KEYS,
+            "wheel entries Sacks = /sacks, Loadouts = loadouts, Bazaar = /bz, Wiki = /geode wiki-page" to
+                SettingsPage.KEYS,
         )
     }
 }

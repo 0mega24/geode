@@ -2,12 +2,12 @@ package dev.omega24.geode.module.tooltips
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.TallTooltip
@@ -29,7 +29,7 @@ object Keys {
     fun isDown(key: String) = when {
         key.endsWith(".shift") -> Minecraft.getInstance().hasShiftDown()
         key.endsWith(".alt") -> Minecraft.getInstance().hasAltDown()
-        else -> Incoming.isDown(key)
+        else -> GameEvents.isDown(key)
     }
 
     fun name(key: String) = when {
@@ -41,7 +41,7 @@ object Keys {
 
 /** The tooltips of items as cards of ours. */
 class Main : Module() {
-    override val page = Page.ITEMS
+    override val page = SettingsPage.ITEMS
     override val title = "Item tooltips"
 
     private val enchants = Enchants.load()
@@ -109,7 +109,7 @@ class Main : Module() {
     /** The first card of all takes 30 ms. One of a sample while the world loads takes the most of it. */
     private fun Scope.warm(options: Options, writer: Writer, extras: Extras) {
         var isWarm = false
-        Incoming.world.listen {
+        GameEvents.world.listen {
             if (it == null || isWarm) return@listen
             isWarm = true
             Perf.meant { sample().let { tip -> read(tip, options, writer, extras).lay(tip.lines, sight()) } }

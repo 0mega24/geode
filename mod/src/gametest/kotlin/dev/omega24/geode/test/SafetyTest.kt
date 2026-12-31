@@ -6,7 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -65,8 +65,8 @@ class SafetyTest : FabricClientGameTest {
         fake.select(0)
         context.runOnClient<RuntimeException> { game ->
             check(!Boards.place.inSkyBlock) { "the test needs a place that is not known yet" }
-            check(Kept.toggle(game.player!!.inventory.getItem(0)) == true)
-            check(Kept.toggleSlot(1))
+            check(LockedItems.toggle(game.player!!.inventory.getItem(0)) == true)
+            check(LockedItems.toggleSlot(1))
         }
         drop()
         check(held() == 1) { "a kept item fell before the place was known" }
@@ -94,11 +94,11 @@ class SafetyTest : FabricClientGameTest {
         drop()
         check(held() == 0) { "a kept item stays outside of SkyBlock too" }
         context.runOnClient<RuntimeException> {
-            Kept
+            LockedItems
                 .toggle(
                     FakeSkyBlock.item(Items.DIAMOND_PICKAXE, "PICKAXE", "Pickaxe") { putString("uuid", "kept-one") },
                 )
-            Kept.toggleSlot(1)
+            LockedItems.toggleSlot(1)
         }
         fake.give(1, ItemStack.EMPTY)
         world.server.runCommand("scoreboard objectives remove lobby")
@@ -231,9 +231,9 @@ class SafetyTest : FabricClientGameTest {
         val sell = FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory to sell")
         world.server.runCommand("clear @p")
         fake.give(0, sword())
-        context.on { Kept.toggle(sword()) }
+        context.on { LockedItems.toggle(sword()) }
         for (isKept in listOf(true, false)) {
-            if (!isKept) context.on { Kept.toggle(sword()) }
+            if (!isKept) context.on { LockedItems.toggle(sword()) }
             fake.menu("Gemstone Trader", mapOf(49 to sell))
             context.hover(HOTBAR)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)

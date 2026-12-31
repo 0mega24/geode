@@ -2,7 +2,7 @@ package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
-import dev.omega24.geode.core.Rows
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Keys
@@ -54,7 +54,7 @@ class OptionList(private val clicks: Clickable) {
     }
 
     /** The cell of a list that you write in. A row behind the last one is a new one. */
-    private class Edit(val setting: Setting<*>, val kind: Rows, val at: Int, val isSecond: Boolean)
+    private class Edit(val setting: Setting<*>, val kind: ListSetting, val at: Int, val isSecond: Boolean)
 
     private var edit: Edit? = null
 
@@ -133,7 +133,7 @@ class OptionList(private val clicks: Clickable) {
             LINE + kind.items.size * ROW + 3
         }
 
-        is Rows -> {
+        is ListSetting -> {
             LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3
         }
 
@@ -246,7 +246,7 @@ class OptionList(private val clicks: Clickable) {
                 }
             }
 
-            is Rows -> {
+            is ListSetting -> {
                 if (canReset(setting)) {
                     val isSure = asks === setting
                     with(clicks) {
@@ -340,7 +340,7 @@ class OptionList(private val clicks: Clickable) {
     }
 
     private fun canReset(setting: Setting<*>) = setting.isChanged &&
-        (setting.kind is Kind.Order || (setting.kind is Rows && setting.default != ""))
+        (setting.kind is Kind.Order || (setting.kind is ListSetting && setting.default != ""))
 
     private fun reset(setting: Setting<*>) {
         setting.set("reset")
@@ -350,11 +350,11 @@ class OptionList(private val clicks: Clickable) {
     }
 
     private fun items(setting: Setting<*>) =
-        (setting.kind as? Rows)?.split(setting.shown) ?: setting.shown.split(',')
+        (setting.kind as? ListSetting)?.split(setting.shown) ?: setting.shown.split(',')
 
     private fun set(setting: Setting<*>, items: List<String>) {
         asks = null
-        setting.set((setting.kind as? Rows)?.join(items) ?: items.joinToString(","))
+        setting.set((setting.kind as? ListSetting)?.join(items) ?: items.joinToString(","))
     }
 
     /** Rows that you can take to another place. [row] draws what stands in one. */
@@ -384,14 +384,14 @@ class OptionList(private val clicks: Clickable) {
     }
 
     /** What stands below the rows of a list: what is known and not in it, or a + for a new one. */
-    private fun ends(kind: Rows, text: String) = when {
+    private fun ends(kind: ListSetting, text: String) = when {
         kind.known.isNotEmpty() -> kind.missing(text)
         kind.split(text).size < kind.most -> listOf(kind.add)
         else -> emptyList()
     }
 
     context(clicks: Clickable)
-    private fun Canvas.list(setting: Setting<*>, kind: Rows, x: Int, top: Int, width: Int) {
+    private fun Canvas.list(setting: Setting<*>, kind: ListSetting, x: Int, top: Int, width: Int) {
         val left = x + GRIP
         val end = x + width - CROSS
         val half = when {
@@ -463,9 +463,9 @@ class OptionList(private val clicks: Clickable) {
     context(clicks: Clickable)
     private fun Canvas.first(
         setting: Setting<*>,
-        kind: Rows,
+        kind: ListSetting,
         at: Int,
-        row: Rows.Row,
+        row: ListSetting.SettingRow,
         x: Int,
         y: Int,
         width: Int,
@@ -498,7 +498,7 @@ class OptionList(private val clicks: Clickable) {
     context(clicks: Clickable)
     private fun Canvas.cell(
         setting: Setting<*>,
-        kind: Rows,
+        kind: ListSetting,
         at: Int,
         isSecond: Boolean,
         value: String,
@@ -524,7 +524,15 @@ class OptionList(private val clicks: Clickable) {
 
     /** What belongs to the name, such as a colour, and a step to both sides of it. */
     context(clicks: Clickable)
-    private fun Canvas.second(setting: Setting<*>, kind: Rows, at: Int, row: Rows.Row, x: Int, y: Int, width: Int) {
+    private fun Canvas.second(
+        setting: Setting<*>,
+        kind: ListSetting,
+        at: Int,
+        row: ListSetting.SettingRow,
+        x: Int,
+        y: Int,
+        width: Int,
+    ) {
         val of = kind.second
         val name = if (of is Kind.Choice && isColors(of)) color(row.second) else Component.literal(row.second)
         text(name, x + (width - font.width(name)) / 2, y + 2)
@@ -637,7 +645,7 @@ class OptionList(private val clicks: Clickable) {
     }
 
     private fun take(setting: Setting<*>, key: String) {
-        if (setting.kind !is Rows) {
+        if (setting.kind !is ListSetting) {
             refused = Keys.refusal(setting.kind, key)?.let { setting to it }
             if (refused == null) setting.set(key)
         } else if (key.isNotEmpty()) {

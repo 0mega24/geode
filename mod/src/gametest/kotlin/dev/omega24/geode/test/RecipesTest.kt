@@ -12,7 +12,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Zone
@@ -387,7 +387,7 @@ class RecipesTest : FabricClientGameTest {
         check("3h 1m §fCow Minion X §8full" in before && "upgrade" !in before) { before }
         val leather = FakeSkyBlock.item(Items.LEATHER, "ENCHANTED_LEATHER", "§aEnchanted Leather")
         for (slot in 9..16) fake.give(slot, leather.copyWithCount(64))
-        context.runOnClient<RuntimeException> { Stock.changed.send(Unit) }
+        context.runOnClient<RuntimeException> { StorageContents.changed.send(Unit) }
         context.waitTicks(25)
         check("ready §fCow Minion X §8upgrade" in run("timer")) { run("timer") }
         context.shot("minion-upgrade")

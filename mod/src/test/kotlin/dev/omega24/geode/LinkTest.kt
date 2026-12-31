@@ -4,11 +4,11 @@ import com.google.gson.JsonObject
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import dev.omega24.geode.together.Fact
-import dev.omega24.geode.together.Facts
-import dev.omega24.geode.together.Link
+import dev.omega24.geode.together.PartyFacts
+import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.Player
-import dev.omega24.geode.together.Run
 import dev.omega24.geode.together.Say
+import dev.omega24.geode.together.ServerConnection
 import dev.omega24.geode.together.Told
 import dev.omega24.geode.together.Waits
 import org.junit.jupiter.api.AfterEach
@@ -47,15 +47,19 @@ private fun eventually(what: String, isSo: () -> Boolean) {
 
 /** The two lists, without a server. */
 class FactsTest {
-    private val here = Run("m1", setOf(account(1), account(2)))
+    private val here = PartyRun("m1", setOf(account(1), account(2)))
     private val told = Told("m1", account(2), listOf(secret(1), found(3)))
 
-    private fun after(steps: List<Facts.() -> Unit>) = Facts(account(1))
+    private fun after(steps: List<PartyFacts.() -> Unit>) = PartyFacts(account(1))
         .apply {
             enter(here)
         }.apply { steps.forEach { it() } }
 
-    private fun <R> after(name: String, vararg steps: Facts.() -> Unit, result: R) = Case(name, steps.toList(), result)
+    private fun <R> after(name: String, vararg steps: PartyFacts.() -> Unit, result: R) = Case(
+        name,
+        steps.toList(),
+        result,
+    )
 
     @TestFactory
     fun `what counts`() = table(
@@ -129,7 +133,7 @@ class LinkTest {
         "http://127.0.0.1.example" gives false,
         "https://me:word@geode.example" gives false,
         "file:///etc/passwd" gives false,
-    ) { address -> runCatching { Link(URI(address), Player("P1", account(1)) {}).close() }.isSuccess }
+    ) { address -> runCatching { ServerConnection(URI(address), Player("P1", account(1)) {}).close() }.isSuccess }
 
     @Test
     fun `nonsense is left out and the line goes on`() {
@@ -147,7 +151,7 @@ class LinkTest {
             }
         }
         val link = link(address, 1, Player("P1", account(1)) {}, "w".repeat(43))
-        link.enter(Run("m1", setOf(account(2))))
+        link.enter(PartyRun("m1", setOf(account(2))))
         eventually("the good one is taken") { link.facts.value(found(1)) == 4 }
         assertEquals(4, logs.count { "left out" in it })
     }
@@ -166,7 +170,7 @@ class LinkTest {
             exchange.responseBody.flush()
         }
         val quick = Waits(waits.between, waits.longest, Duration.ofMillis(200))
-        link(address, 1, Player("P1", account(1)) {}, "w".repeat(43), quick).enter(Run("m1", setOf()))
+        link(address, 1, Player("P1", account(1)) {}, "w".repeat(43), quick).enter(PartyRun("m1", setOf()))
         eventually("a third line") { asked.count { it == "GET" } == 3 }
     }
 
@@ -176,7 +180,7 @@ class LinkTest {
     fun `all know the same after each break`() {
         val mojang = Mojang().also(open::add)
         val server = Server(mojang.address, (1..4).map(::account)).also(open::add)
-        val party = Run("m1", (1..3).map(::account).toSet())
+        val party = PartyRun("m1", (1..3).map(::account).toSet())
         val games = (1..3).map { link(server.address, it, mojang.player(it)) }.toMutableList()
         val stranger = link(server.address, 4, mojang.player(4))
         stranger.enter(party.copy(party = party.party + account(4)))
@@ -193,7 +197,7 @@ class LinkTest {
         allKnow(all.take(4), "at first")
 
         server.kill()
-        eventually("all notice") { games.all { it.state == Link.State.APART } }
+        eventually("all notice") { games.all { it.state == ServerConnection.ConnectionState.APART } }
         see(all.subList(4, 8))
         assertTrue(all.take(4).all { games[0].facts.value(it) == 1 }, "without the server the marks go on")
         server.start()
@@ -209,7 +213,7 @@ class LinkTest {
         see(all.drop(8))
         allKnow(all, "at the end")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
-        assertEquals(Link.State.TOGETHER, stranger.state)
+        assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
         assertEquals(listOf(), logs.filter { "left out" in it || "understand" in it })
     }
 
@@ -219,16 +223,16 @@ class LinkTest {
         val mojang = Mojang().also(open::add)
         val server = Server(mojang.address, listOf(account(1))).also(open::add)
         val stranger = link(server.address, 4, mojang.player(4))
-        stranger.enter(Run("m1", setOf()))
-        eventually("refused") { stranger.state == Link.State.REFUSED }
+        stranger.enter(PartyRun("m1", setOf()))
+        eventually("refused") { stranger.state == ServerConnection.ConnectionState.REFUSED }
         LockSupport.parkNanos(waits.longest.toNanos() * 2)
         assertEquals(1, mojang.joined.size)
-        stranger.enter(Run("m2", setOf()))
+        stranger.enter(PartyRun("m2", setOf()))
         eventually("a new place is a new try") { mojang.joined.size == 2 }
     }
 
     private fun link(address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits) =
-        Link(address, player, token, log = { logs += "P$n: $it" }, waits = waits).also(open::add)
+        ServerConnection(address, player, token, log = { logs += "P$n: $it" }, waits = waits).also(open::add)
 
     private fun serve(answer: (HttpExchange) -> Unit): URI {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

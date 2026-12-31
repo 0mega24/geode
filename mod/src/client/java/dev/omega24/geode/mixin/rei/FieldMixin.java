@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
 import dev.omega24.geode.loader.HotReloader;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -29,7 +29,13 @@ abstract class FieldMixin {
         Rectangle at = getBounds();
         if (hasBorder()
                 && HotReloader.mixinCalls.listDraws(
-                        graphics, ListPart.FIELD, at.x, at.y, at.width, at.height, focused)) {
+                        graphics,
+                        ItemListElement.FIELD,
+                        at.x,
+                        at.y,
+                        at.width,
+                        at.height,
+                        focused)) {
             info.cancel();
         }
     }

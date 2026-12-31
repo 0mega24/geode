@@ -1,9 +1,9 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Press
-import dev.omega24.geode.game.State
+import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
@@ -161,9 +161,9 @@ class Tree private constructor(
         if (isOver) pointed = cell
         val hasToken = coins.any { it.key.startsWith("Token") && it.value > 0 }
         val state = when {
-            perk.isReady && hasToken -> State.CLAIM
+            perk.isReady && hasToken -> MenuItemState.CLAIM
             perk.isTier || perk.isLocked || perk.isOff -> null
-            else -> State.DONE
+            else -> MenuItemState.DONE
         }
         val ink = when {
             perk.isOff -> Theme.red
@@ -207,11 +207,11 @@ class Tree private constructor(
         val now = Util.getMillis()
         if (by == 0 || now - scrolledAt < FASTEST || !screen.stack(arrow).plainName.startsWith("Scroll")) return false
         scrolledAt = now
-        Press.begin()
+        OneActionPerPress.begin()
         try {
             Menus.click(arrow)
         } finally {
-            Press.end()
+            OneActionPerPress.end()
         }
         return false
     }
@@ -242,7 +242,7 @@ class Tree private constructor(
         private const val BACK = 48
         private const val HEAD = 49
         private const val DOWN = 53
-        private val COIN by Values.pattern("items.tree_currency")
+        private val COIN by HypixelValues.pattern("items.tree_currency")
         private val COLORS = mapOf(
             "Token" to { Theme.purple },
             "Mithril" to { Theme.green },

@@ -5,7 +5,7 @@ import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
@@ -48,7 +48,7 @@ class KeyClashTest : FabricClientGameTest {
     private fun show() {
         context.setScreen { null }
         context.on {
-            SettingsScreen.page = Page.ITEMS
+            SettingsScreen.page = SettingsPage.ITEMS
             SettingsScreen.module = "storage"
         }
         context.setScreen(::SettingsScreen)

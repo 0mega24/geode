@@ -2,9 +2,9 @@ package dev.omega24.geode.rei
 
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Recipe
-import dev.omega24.geode.data.Recipe.Kind
+import dev.omega24.geode.data.Recipe.RecipeKind
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.Table
+import dev.omega24.geode.game.RecipePageOpener
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.api.client.gui.Renderer
@@ -40,35 +40,35 @@ class RecipeDisplay(val recipe: Recipe) : Display {
 }
 
 /** One look for all kinds: what goes in at the left, an arrow, what comes out at the right, words around it. */
-class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
-    private val rows = if (kind == Kind.DROPS) 4 else 3
-    private val inColumns = if (kind == Kind.DROPS) 1 else 3
-    private val outColumns = if (kind == Kind.DROPS) 7 else 1
+class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
+    private val rows = if (kind == RecipeKind.DROPS) 4 else 3
+    private val inColumns = if (kind == RecipeKind.DROPS) 1 else 3
+    private val outColumns = if (kind == RecipeKind.DROPS) 7 else 1
 
     // Who sells or drops it stands above; crafting has nobody to name.
-    private val head = if (kind == Kind.SHOP || kind == Kind.DROPS) TEXT else 0
+    private val head = if (kind == RecipeKind.SHOP || kind == RecipeKind.DROPS) TEXT else 0
 
     override fun getCategoryIdentifier() = id(kind)
 
     override fun getTitle(): Component =
         Component.literal(
             when (kind) {
-                Kind.CRAFTING -> "Crafting"
-                Kind.FORGE -> "Forge"
-                Kind.SHOP -> "Shop"
-                Kind.KAT -> "Kat"
-                Kind.DROPS -> "Drops"
+                RecipeKind.CRAFTING -> "Crafting"
+                RecipeKind.FORGE -> "Forge"
+                RecipeKind.SHOP -> "Shop"
+                RecipeKind.KAT -> "Kat"
+                RecipeKind.DROPS -> "Drops"
             },
         )
 
     override fun getIcon(): Renderer =
         EntryStacks.of(
             when (kind) {
-                Kind.CRAFTING -> Items.CRAFTING_TABLE
-                Kind.FORGE -> Items.ANVIL
-                Kind.SHOP -> Items.EMERALD
-                Kind.KAT -> Items.BONE
-                Kind.DROPS -> Items.IRON_SWORD
+                RecipeKind.CRAFTING -> Items.CRAFTING_TABLE
+                RecipeKind.FORGE -> Items.ANVIL
+                RecipeKind.SHOP -> Items.EMERALD
+                RecipeKind.KAT -> Items.BONE
+                RecipeKind.DROPS -> Items.IRON_SWORD
             },
         )
 
@@ -80,7 +80,8 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
             2 * EDGE + (inColumns + outColumns) * SLOT + ARROW + 2 * GAP + if (hasButton(display)) GAP + BUTTON else 0,
         )
 
-    private fun hasButton(display: RecipeDisplay) = display.recipe.outputs.isNotEmpty() && Table.makes(display.recipe)
+    private fun hasButton(display: RecipeDisplay) =
+        display.recipe.outputs.isNotEmpty() && RecipePageOpener.makes(display.recipe)
 
     override fun setupDisplay(display: RecipeDisplay, bounds: Rectangle): List<Widget> {
         val recipe = display.recipe
@@ -107,7 +108,7 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
             val place = Rectangle(bounds.maxX - EDGE - BUTTON, top + rows * SLOT / 2 - 8, BUTTON, 16)
             out += Widgets
                 .createButton(place, Component.literal("Craft"))
-                .onClick { Table.open(recipe.outputs[0].id) }
+                .onClick { RecipePageOpener.open(recipe.outputs[0].id) }
                 .tooltipLine(Component.literal("Opens it at Hypixel's crafting table"))
         }
         return out
@@ -128,6 +129,7 @@ class RecipeCategory(val kind: Kind) : DisplayCategory<RecipeDisplay> {
         private const val TEXT = 11
         private const val BUTTON = 36
 
-        fun id(kind: Kind): CategoryIdentifier<RecipeDisplay> = CategoryIdentifier.of("geode", kind.name.lowercase())
+        fun id(kind: RecipeKind): CategoryIdentifier<RecipeDisplay> = CategoryIdentifier
+            .of("geode", kind.name.lowercase())
     }
 }

@@ -1,13 +1,13 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
-private val COUNTER by Values.pattern("tooltips.counter")
-private val CURRENT by Values.pattern("tooltips.current_bonus")
-private val LEVEL by Values.pattern("tooltips.level")
-private val PROGRESS by Values.pattern("tooltips.progress")
-private val GOES_ON by Values.pattern("tooltips.goes_on")
-private val APPLY_COST by Values.pattern("tooltips.apply_cost")
+private val COUNTER by HypixelValues.pattern("tooltips.counter")
+private val CURRENT by HypixelValues.pattern("tooltips.current_bonus")
+private val LEVEL by HypixelValues.pattern("tooltips.level")
+private val PROGRESS by HypixelValues.pattern("tooltips.progress")
+private val GOES_ON by HypixelValues.pattern("tooltips.goes_on")
+private val APPLY_COST by HypixelValues.pattern("tooltips.apply_cost")
 
 /** What a counter has brought so far, which an ability elsewhere on the item can tell. Null without a counter. */
 fun current(blocks: List<Block>): String? {

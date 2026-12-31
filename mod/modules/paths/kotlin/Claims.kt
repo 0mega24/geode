@@ -2,18 +2,18 @@ package dev.omega24.geode.module.paths
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Graph
-import dev.omega24.geode.data.Spot
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Beam
 import dev.omega24.geode.game.Beams.beams
-import dev.omega24.geode.game.Look.glow
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Routes
-import dev.omega24.geode.game.Scenery.scenery
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
+import dev.omega24.geode.game.WorldDrawing.scenery
+import dev.omega24.geode.game.WorldRenderTweaks.glow
 import dev.omega24.geode.hud.Theme
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import net.minecraft.client.Minecraft
@@ -26,15 +26,15 @@ class Claims(private val part: Scope) {
 
     /** The map that [places] is from. All of its places are looked through only when it is another one. */
     private var from: Graph? = null
-    private var places = emptyList<Spot>()
+    private var places = emptyList<NamedSpot>()
     private var marks = emptyList<Waypoint>()
 
     /**
      * Where you stand before him and claim, so his look is enough: marks of others far behind would lie on him. And the
      * tick at which you saw each last.
      */
-    private var close = emptySet<Spot>()
-    private val lastSeen = HashMap<Spot, Int>()
+    private var close = emptySet<NamedSpot>()
+    private val lastSeen = HashMap<NamedSpot, Int>()
 
     /** The way that we showed. It is offered once: when you end it, it stays away until the next claim. */
     private var way: Waypoint? = null
@@ -68,7 +68,7 @@ class Claims(private val part: Scope) {
         val map = if (isDone && (look != "off" || leads)) Routes.graph else null
         if (map !== from) {
             from = map
-            show(Work.emissaries(Stats.tab.commissions, map?.spots.orEmpty()))
+            show(Work.emissaries(ScreenTextReader.tab.commissions, map?.spots.orEmpty()))
         }
         if (!isWaiting) return
         look(game, if (look == "off") emptyList() else places)
@@ -80,7 +80,7 @@ class Claims(private val part: Scope) {
         }
     }
 
-    private fun show(now: List<Spot>) {
+    private fun show(now: List<NamedSpot>) {
         Waypoints.clear(way)
         way = null
         wasOffered = false
@@ -118,7 +118,7 @@ class Claims(private val part: Scope) {
      * By their place and not by a name: the King is one too. Other players stand there as well. The map has the block
      * beside them, so the mark moves onto the one that is loaded.
      */
-    private fun look(game: Minecraft, shown: List<Spot>) {
+    private fun look(game: Minecraft, shown: List<NamedSpot>) {
         val all = game.level
             ?.players()
             ?.filter(Mobs::isNpc)
@@ -143,7 +143,7 @@ class Claims(private val part: Scope) {
         hush()
     }
 
-    private fun isClose(game: Minecraft, spot: Spot, npc: Player): Boolean {
+    private fun isClose(game: Minecraft, spot: NamedSpot, npc: Player): Boolean {
         if (npc in people) lastSeen[spot] = ticks
         val unseen = ticks - (lastSeen[spot] ?: return false)
         return isClose(spot in close, game.player!!.distanceTo(npc), unseen)

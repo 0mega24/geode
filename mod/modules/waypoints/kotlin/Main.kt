@@ -2,12 +2,12 @@ package dev.omega24.geode.module.waypoints
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.HitResult
 
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
-    override val page = Page.WAYPOINTS
+    override val page = SettingsPage.WAYPOINTS
     override val title = "Saved waypoints"
     override val help = "/geode waypoint. Reads Skyblocker, Skytils and Coleweight"
 
@@ -43,11 +43,11 @@ class Main : Module() {
         var ticks = 0
 
         command("waypoint", "your own places on this island", ::next) { run(it) }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             turns.clear()
             shown = emptyList()
         }
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             if (++ticks % 4 != 0) return@listen
             if (!Boards.place.inSkyBlock || groups.all.isEmpty()) {
                 shown = emptyList()

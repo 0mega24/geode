@@ -4,15 +4,15 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.SavedItems
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.bossBars
 import dev.omega24.geode.game.coded
 import net.minecraft.client.Minecraft
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.EntityHitResult
 
 /** What the server really sent, for the clipboard. The parts are those of Firmament (GPL-3.0) and SkyHanni (LGPL-2.1). */
 class Main : Module() {
-    override val page = Page.SYSTEM
+    override val page = SettingsPage.SYSTEM
     override val title = "Copy game data"
     override val help = "/geode copy item, menu, tab list, sidebar, sounds, mob"
     override val onByDefault get() = false
@@ -35,7 +35,7 @@ class Main : Module() {
         "tab" to { Boards.tab.joinToString("\n") { it.coded } },
         "sidebar" to { Boards.sidebar.joinToString("\n") { it.coded } },
         "boss" to { game.bossBars.joinToString("\n") { it.coded } },
-        "sounds" to { Look.lastSounds.joinToString("\n") },
+        "sounds" to { WorldRenderTweaks.lastSounds.joinToString("\n") },
         "mob" to {
             (game.hitResult as? EntityHitResult)
                 ?.entity
@@ -51,7 +51,7 @@ class Main : Module() {
     override fun Scope.start() {
         val key by setting("key", "Copy item key", "", Kind.Key)
         command("copy", "to the clipboard: ${sources.keys.joinToString()}", { sources.keys.toList() }, ::copy)
-        Incoming.key.listen { if (it == key) Alerts.raise(copy("item"), Weight.SMALL) }
+        GameEvents.key.listen { if (it == key) Alerts.raise(copy("item"), Weight.SMALL) }
         Menus.key.listen {
             if (it.key != key) return@listen
             it.isUsed = true

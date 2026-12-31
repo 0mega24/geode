@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.boss
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Theme
@@ -55,8 +55,8 @@ class Slayer {
     companion object {
         private val CODE = Regex("§.")
         private val TIMER = Regex("""\d+:\d\d""")
-        private val HEALTH by Values.pattern("mobs.health")
-        private val HITS by Values.pattern("mobs.hits")
+        private val HEALTH by HypixelValues.pattern("mobs.health")
+        private val HITS by HypixelValues.pattern("mobs.hits")
 
         /** What is left and the whole; 0 for the whole when the text does not say it. */
         fun health(text: String): Pair<Double, Double>? {

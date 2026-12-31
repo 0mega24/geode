@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Feed
+import dev.omega24.geode.game.PacketListeners
 import dev.omega24.geode.game.packet
 import net.minecraft.network.PacketListener
 import net.minecraft.network.protocol.Packet
@@ -30,13 +30,13 @@ class FeedTableTest {
         val good = Scope("good")
         with(bad) { packet<Move> { error("on purpose") } }
         with(good) { packet<Move> { heard += "move" } }
-        Feed.send(Turn())
-        Feed.send(New())
+        PacketListeners.send(Turn())
+        PacketListeners.send(New())
         with(good) { packet<Turn> { heard += "turn" } }
-        Feed.send(Turn())
-        Feed.send(Move())
+        PacketListeners.send(Turn())
+        PacketListeners.send(Move())
         good.stop()
-        Feed.send(Move())
+        PacketListeners.send(Move())
         assertEquals(listOf("move", "move", "turn", "move"), heard)
         assertEquals(4, errors.size)
     }

@@ -3,8 +3,8 @@ package dev.omega24.geode.test
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.game.Kept
-import dev.omega24.geode.game.Press
+import dev.omega24.geode.game.LockedItems
+import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.ChatBox
@@ -411,7 +411,7 @@ class StyleTest : FabricClientGameTest {
         }
         context.input.pressKey(InputConstants.KEY_B)
         context.settle()
-        check(context.on { Kept.partner(10) } == null) { "the key did not end the pair" }
+        check(context.on { LockedItems.partner(10) } == null) { "the key did not end the pair" }
     }
 
     /** A click of the test input never has Shift in it. */
@@ -420,10 +420,10 @@ class StyleTest : FabricClientGameTest {
             val mouse = game.mouseHandler
             val scale = game.window.guiScale.toDouble()
             val click = MouseButtonEvent(mouse.xpos() / scale, mouse.ypos() / scale, MouseButtonInfo(1, 1))
-            Press.begin()
+            OneActionPerPress.begin()
             game.gui.screen()!!.mouseClicked(click, false)
             game.gui.screen()!!.mouseReleased(click)
-            Press.end()
+            OneActionPerPress.end()
         }
         context.settle()
     }

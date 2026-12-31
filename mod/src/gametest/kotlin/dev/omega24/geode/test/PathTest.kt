@@ -2,7 +2,7 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.data.Graph
-import dev.omega24.geode.data.Steps
+import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.game.Blocks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Route
@@ -254,7 +254,7 @@ class PathTest : FabricClientGameTest {
             var route: Route? = null
             val times = List(8) {
                 val start = System.nanoTime()
-                route = Routes.find(Steps(Blocks(game.level!!)), graph, from, to, 64)
+                route = Routes.find(Pathfinder(Blocks(game.level!!)), graph, from, to, 64)
                 (System.nanoTime() - start) / 1e6
             }
             check(times.min() < MOST_MS) { "a search takes ${times.min()} ms" }

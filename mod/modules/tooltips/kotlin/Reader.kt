@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.Stat
 
@@ -171,7 +171,7 @@ class Reader(private val enchants: Enchants) {
 
     /** One that has any of these patterns, by their names in the values. */
     private fun kind(section: Section, takes: (Left) -> Int, vararg names: String): Kind {
-        val patterns = names.map { Values.pattern("tooltips.$it") }
+        val patterns = names.map { HypixelValues.pattern("tooltips.$it") }
         return Kind(section, takes) { left -> patterns.any { it.now.containsMatchIn(left.text) } }
     }
 
@@ -196,8 +196,8 @@ class Reader(private val enchants: Enchants) {
         Rarity.read(text) != null && text.removeSurrounding("a ", " a").none(Char::isLowerCase)
 
     private companion object {
-        val SKIN by Values.pattern("tooltips.skin")
-        val METER by Values.pattern("tooltips.meter")
+        val SKIN by HypixelValues.pattern("tooltips.skin")
+        val METER by HypixelValues.pattern("tooltips.meter")
 
         /** Lines that stand alone, wherever they are. */
         val BOTTOM = setOf(Section.SOULBOUND, Section.REFORGE, Section.RARITY)

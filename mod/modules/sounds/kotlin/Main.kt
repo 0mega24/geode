@@ -1,14 +1,14 @@
 package dev.omega24.geode.module.sounds
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 
 class Main : Module() {
-    override val page = Page.ALERTS
+    override val page = SettingsPage.ALERTS
     override val title = "Sounds"
     override val help = "/geode last-sounds"
 
@@ -24,11 +24,11 @@ class Main : Module() {
             list = Loudness(it)
         }
         list = Loudness(text)
-        look(Look::loudness) { name: String ->
+        look(WorldRenderTweaks::loudness) { name: String ->
             if (foraging && Boards.place.island in FORESTS && NOISE.any(name::startsWith)) 0f else list.of(name)
         }
         command("last-sounds", "names of the sounds you just heard") {
-            Look.lastSounds
+            WorldRenderTweaks.lastSounds
                 .toList()
                 .asReversed()
                 .joinToString("\n") { "§f$it" }

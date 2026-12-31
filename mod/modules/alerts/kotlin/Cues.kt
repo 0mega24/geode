@@ -2,9 +2,9 @@ package dev.omega24.geode.module.alerts
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Alerts
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.sounds.SoundEvents
@@ -34,7 +34,7 @@ fun Scope.bites(isOn: () -> Boolean) {
         Minecraft.getInstance().soundManager.play(sound)
         plays = false
     }
-    look(Look::keepsSound) { sound: SoundInstance ->
+    look(WorldRenderTweaks::keepsSound) { sound: SoundInstance ->
         if (plays || !isOn() || Minecraft.getInstance().player?.fishing == null || !isPling(sound)) return@look false
         if (ticks < dueUntil) {
             dueUntil = 0
@@ -45,7 +45,7 @@ fun Scope.bites(isOn: () -> Boolean) {
         }
         true
     }
-    Incoming.tick.listen { game ->
+    GameEvents.tick.listen { game ->
         ticks++
         val now = isOn() && isBiting(game)
         if (now && !bites) {

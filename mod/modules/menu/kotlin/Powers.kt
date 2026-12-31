@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.game.State
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
@@ -16,7 +16,7 @@ class Powers private constructor(
 ) : Plan(screen) {
     private inner class Power(val slot: Int, i: Int) {
         val stack = screen.stack(slot)
-        val state = State.of(stack)
+        val state = MenuItemState.of(stack)
         val picture = ItemPicture()
         val tile = (PAD + i % COLUMNS * (WIDE + GAP) to TOP + i / COLUMNS * PITCH).let { (x, y) ->
             Tile(x, y, x, y, WIDE, PITCH - GAP)
@@ -27,7 +27,7 @@ class Powers private constructor(
     private val listHeight = ((slots.size + COLUMNS - 1) / COLUMNS * PITCH - GAP).coerceAtLeast(LEAST)
     private val listWidth = COLUMNS * (WIDE + GAP) - GAP
     private val detail = Detail(TEXT, listHeight)
-    private var shown = powers.firstOrNull { it.state == State.CHOSEN } ?: powers.first()
+    private var shown = powers.firstOrNull { it.state == MenuItemState.CHOSEN } ?: powers.first()
 
     override val isWhole get() = true
     override val tip: ItemStack get() = ItemStack.EMPTY

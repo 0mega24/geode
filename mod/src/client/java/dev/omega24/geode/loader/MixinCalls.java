@@ -49,7 +49,7 @@ public interface MixinCalls {
     record Outline(int color, float width) {}
 
     /** What the item list and its recipe pages are made of. */
-    enum ListPart {
+    enum ItemListElement {
         CARD,
         PANEL,
         FIELD,
@@ -79,7 +79,7 @@ public interface MixinCalls {
     /** Draws a part of REI our way; false leaves it to REI. */
     default boolean listDraws(
             GuiGraphicsExtractor graphics,
-            ListPart part,
+            ItemListElement part,
             int x,
             int y,
             int width,

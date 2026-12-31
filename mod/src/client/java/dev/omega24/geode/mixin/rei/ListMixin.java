@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin.rei;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 import dev.omega24.geode.loader.HotReloader;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.REIRuntime;
@@ -37,7 +37,7 @@ abstract class ListMixin {
         Rectangle at = getBounds();
         if (REIRuntime.getInstance().isOverlayVisible()) {
             HotReloader.mixinCalls.listDraws(
-                    graphics, ListPart.CARD, at.x, at.y, at.width, at.height, false);
+                    graphics, ItemListElement.CARD, at.x, at.y, at.width, at.height, false);
         }
     }
 }

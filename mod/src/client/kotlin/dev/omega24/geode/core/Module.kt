@@ -3,7 +3,7 @@ package dev.omega24.geode.core
 import net.minecraft.client.gui.screens.Screen
 
 /** Where a module stands in the settings. */
-enum class Page(val title: String) {
+enum class SettingsPage(val title: String) {
     HUD("HUD"),
     LOOK("Video"),
     WORLD("World"),
@@ -35,7 +35,7 @@ abstract class Module {
     lateinit var settings: Settings
         internal set
 
-    abstract val page: Page
+    abstract val page: SettingsPage
 
     /** The name in the settings. */
     abstract val title: String

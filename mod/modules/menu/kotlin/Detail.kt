@@ -2,7 +2,7 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import net.minecraft.core.component.DataComponents
 import net.minecraft.util.FormattedCharSequence
@@ -16,7 +16,7 @@ class Detail(private val width: Int, private val height: Int) {
 
     /** The same item must be the same object, or its text is laid out again. */
     fun Canvas.draw(new: ItemStack, x: Int, y: Int) {
-        val small = Parts.small(guiScale)
+        val small = MenuTheme.small(guiScale)
         if (new !== stack) {
             stack = new
             val text = new.get(DataComponents.LORE)?.lines().orEmpty()

@@ -4,11 +4,11 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Spot
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoint
@@ -24,14 +24,14 @@ private class Souls(val name: String, val new: String, val old: String, val reac
 
 /** The souls that you do not have yet, one after the other. Places from SkyHanni-REPO (MIT). */
 class Main : Module() {
-    override val page = Page.WAYPOINTS
+    override val page = SettingsPage.WAYPOINTS
     override val title = "Fairy and Enigma Souls"
     override val help = "/geode soul"
     override val onByDefault get() = false
 
     private val file = ProfileFile("souls.json")
     private val skipped = mutableSetOf<String>()
-    private var missing = emptyList<Spot>()
+    private var missing = emptyList<NamedSpot>()
     private var goal: Waypoint? = null
     private var isPaused = false
 
@@ -45,16 +45,16 @@ class Main : Module() {
             .asJsonObject
         areas.entrySet().flatMap { it.value.asJsonArray }.map { it.asJsonObject }.map { soul ->
             val (x, y, z) = soul["position"].asString.split(':').map(String::toInt)
-            Spot(soul["name"].asString, emptySet(), BlockPos(x, y, z))
+            NamedSpot(soul["name"].asString, emptySet(), BlockPos(x, y, z))
         }
     }
     private val souls get() = if (Routes.map == RIFT) ENIGMA else FAIRY
 
     private fun all() = if (Routes.map == RIFT) enigmas else Routes.spots(TAG)
 
-    private fun name(soul: Spot) = soul.name.takeIf { Routes.map == RIFT } ?: souls.name
+    private fun name(soul: NamedSpot) = soul.name.takeIf { Routes.map == RIFT } ?: souls.name
 
-    private val Spot.key get() = "${at.x} ${at.y} ${at.z}"
+    private val NamedSpot.key get() = "${at.x} ${at.y} ${at.z}"
 
     private fun found(): Set<String> = file.json[Routes.map ?: return emptySet()]?.asJsonArray.orEmpty()
 
@@ -73,12 +73,12 @@ class Main : Module() {
                 else -> tell()
             }
         }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             missing = emptyList()
             goal = null
             isPaused = false
         }
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             if (++ticks % 10 != 0) return@listen
             val done = found()
             missing = all().filter { it.key !in done }
@@ -111,7 +111,7 @@ class Main : Module() {
         val graph = Routes.graph!!
 
         // A soul that is not on the map is as far as the place beside it.
-        fun walk(soul: Spot): Double {
+        fun walk(soul: NamedSpot): Double {
             val at = Vec3.atCenterOf(soul.at)
             val beside = graph.nearest(at, 1).first()
             return far[beside] + Vec3.atCenterOf(graph.spots[beside].at).distanceTo(at)

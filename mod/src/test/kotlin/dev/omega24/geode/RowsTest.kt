@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.Kind
-import dev.omega24.geode.core.Rows
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.keys.Binds
@@ -14,12 +14,12 @@ import kotlin.test.assertEquals
 
 class RowsTest {
     private val color = Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }
-    private val mobs = Rows("Add a mob", color, "pink")
-    private val sounds = Rows("Add a sound", Kind.Number(0..200, 10, "%"), "0%") { Regex("[a-z.]+").matches(it) }
-    private val buttons = Rows("Add a button", isPair = true)
-    private val keys = Rows("Add a key", key = { Binds.keys(it).first })
+    private val mobs = ListSetting("Add a mob", color, "pink")
+    private val sounds = ListSetting("Add a sound", Kind.Number(0..200, 10, "%"), "0%") { Regex("[a-z.]+").matches(it) }
+    private val buttons = ListSetting("Add a button", isPair = true)
+    private val keys = ListSetting("Add a key", key = { Binds.keys(it).first })
 
-    private fun Rows.seen(text: String) =
+    private fun ListSetting.seen(text: String) =
         split(text).map(::read).joinToString("; ") { "${it.first}|${it.second}${if (it.isRead) "" else "?"}" }
 
     @TestFactory
@@ -59,7 +59,7 @@ class RowsTest {
 
     @Test
     fun `what is known and not there can be added`() {
-        val jumps = Rows("", known = listOf("Stats", "Pets", "Storage"))
+        val jumps = ListSetting("", known = listOf("Stats", "Pets", "Storage"))
         assertEquals(listOf("Stats"), jumps.missing("storage, Nothing, Pets"))
         assertEquals("storage|; Nothing|?; Pets|", jumps.seen("storage, Nothing, Pets"))
     }

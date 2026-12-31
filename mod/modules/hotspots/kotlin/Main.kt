@@ -3,17 +3,17 @@ package dev.omega24.geode.module.hotspots
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
-import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -62,7 +62,7 @@ private class Hotspot(val id: Int, val at: Vec3) {
 
 /** The edge of a hotspot, the place that a radar points to, and a line to share one. */
 class Main : Module() {
-    override val page = Page.FISHING
+    override val page = SettingsPage.FISHING
     override val title = "Fishing hotspots"
     override val help = "The ring is green while your bobber is inside"
 
@@ -77,9 +77,9 @@ class Main : Module() {
         val radar by switch("radar", "Waypoint from the Hotspot Radar")
         val key by setting("share", "Share nearest hotspot key", "", Kind.Key)
         mobs(::look)
-        Incoming.world.listen { clear() }
+        GameEvents.world.listen { clear() }
         onStop(::clear)
-        Incoming.used.listen { slot ->
+        GameEvents.used.listen { slot ->
             val stack = Minecraft
                 .getInstance()
                 .player
@@ -92,7 +92,7 @@ class Main : Module() {
             curve.clear()
             used = now
         }
-        Incoming.packet.listen { packet ->
+        GameEvents.packet.listen { packet ->
             if (packet !is ClientboundLevelParticlesPacket || !Boards.place.inSkyBlock) return@listen
             if (spots.isNotEmpty()) widen(packet)
             if (radar && Dates.now() - used < FLIGHT) follow(packet)
@@ -105,9 +105,9 @@ class Main : Module() {
                 draw(spot, if (isIn) Theme.green else color, width.toFloat())
             }
         }
-        Incoming.key.listen {
+        GameEvents.key.listen {
             if (key.isEmpty() || it != key || !Boards.place.inSkyBlock) return@listen
-            Incoming.takeKey()
+            GameEvents.takeKey()
             Chats.tell(share())
         }
         command("hotspot", "writes the nearest fishing hotspot in the chat; you send it") { share() }
@@ -180,8 +180,8 @@ class Main : Module() {
     private companion object {
         const val RADAR = "HOTSPOT_RADAR"
         val COLOR = Kind.Choice(Theme.names + "off")
-        val NAME by Values.pattern("fishing.hotspot")
-        val BONUS by Values.pattern("fishing.hotspot_bonus")
+        val NAME by HypixelValues.pattern("fishing.hotspot")
+        val BONUS by HypixelValues.pattern("fishing.hotspot_bonus")
         val CODE = Regex("§.")
 
         /** Milliseconds in which the sparks of one use fly, and without a spark until the next use counts. */

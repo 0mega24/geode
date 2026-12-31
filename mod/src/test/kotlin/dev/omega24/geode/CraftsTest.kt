@@ -2,7 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
-import dev.omega24.geode.data.Crafts
+import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.Need
 import dev.omega24.geode.data.Recipe
 import org.junit.jupiter.api.TestFactory
@@ -12,7 +12,7 @@ class CraftsTest {
     private class Wish(val id: String, val count: Long = 1, vararg val own: Pair<String, Long>)
 
     private fun craft(out: String, count: Long, vararg parts: Pair<String, Long>) = Recipe(
-        Recipe.Kind.CRAFTING,
+        Recipe.RecipeKind.CRAFTING,
         parts.map { Amount(it.first, it.second) },
         listOf(Amount(out, count)),
     )
@@ -31,7 +31,7 @@ class CraftsTest {
         ),
     )
 
-    private fun crafts(wish: Wish) = Crafts(catalog) { wish.own.toMap()[it] ?: 0 }
+    private fun crafts(wish: Wish) = MissingIngredients(catalog) { wish.own.toMap()[it] ?: 0 }
 
     private fun Need.show(): String = "$id $have/$wanted" + if (parts.isEmpty()) "" else parts.map { it.show() }
 

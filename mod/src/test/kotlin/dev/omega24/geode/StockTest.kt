@@ -1,9 +1,9 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.data.Sums
+import dev.omega24.geode.data.Calculator
 import dev.omega24.geode.game.Sacks
-import dev.omega24.geode.game.Shelf.Kind
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.Shelf.StorageKind
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.module.storage.Tab
 import org.junit.jupiter.api.TestFactory
 
@@ -11,13 +11,13 @@ import org.junit.jupiter.api.TestFactory
 class StockTest {
     @TestFactory
     fun `the title tells the page`() = table(
-        "Ender Chest (2/9)" gives (Kind.ENDER to 2),
-        "Jumbo Backpack (Slot #1)" gives (Kind.BACKPACK to 1),
-        "Greater Backpack ✦ (Slot #13)" gives (Kind.BACKPACK to 13),
+        "Ender Chest (2/9)" gives (StorageKind.ENDER to 2),
+        "Jumbo Backpack (Slot #1)" gives (StorageKind.BACKPACK to 1),
+        "Greater Backpack ✦ (Slot #13)" gives (StorageKind.BACKPACK to 13),
         "Medium Backpack" gives null,
         "Ender Chest" gives null,
         "(1/3) Accessory Bag" gives null,
-        rule = Stock::page,
+        rule = StorageContents::page,
     )
 
     @TestFactory
@@ -42,15 +42,19 @@ class StockTest {
         "3*" gives null,
         "1/0" gives null,
         "" gives null,
-        rule = Sums::of,
+        rule = Calculator::of,
     )
 
     @TestFactory
     fun `the page that you open is on the tab that shows`() = table(
-        Case("the ender chest", Triple(Tab(Kind.ENDER), Kind.ENDER, false), Tab(Kind.ENDER)),
-        Case("a backpack", Triple(Tab(Kind.ENDER), Kind.BACKPACK, false), Tab(Kind.BACKPACK)),
-        Case("in your layout", Triple(Tab(layout = "Mining"), Kind.BACKPACK, true), Tab(layout = "Mining")),
-        Case("not in your layout", Triple(Tab(layout = "Mining"), Kind.BACKPACK, false), Tab(Kind.BACKPACK)),
-        Case("all pages", Triple(Tab(), Kind.ENDER, false), Tab()),
+        Case("the ender chest", Triple(Tab(StorageKind.ENDER), StorageKind.ENDER, false), Tab(StorageKind.ENDER)),
+        Case("a backpack", Triple(Tab(StorageKind.ENDER), StorageKind.BACKPACK, false), Tab(StorageKind.BACKPACK)),
+        Case("in your layout", Triple(Tab(layout = "Mining"), StorageKind.BACKPACK, true), Tab(layout = "Mining")),
+        Case(
+            "not in your layout",
+            Triple(Tab(layout = "Mining"), StorageKind.BACKPACK, false),
+            Tab(StorageKind.BACKPACK),
+        ),
+        Case("all pages", Triple(Tab(), StorageKind.ENDER, false), Tab()),
     ) { (tab, kind, isInLayout) -> tab.after(kind, isInLayout) }
 }

@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.paths
 
-import dev.omega24.geode.data.Spot
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Routes
-import dev.omega24.geode.game.Sight
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.VisibleBlocks
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import net.minecraft.client.Minecraft
@@ -97,12 +97,12 @@ object Work {
         val here = player.blockPosition()
 
         fun color(state: BlockState) = (state.block as? BeaconBeamBlock)?.color
-        return Sight
+        return VisibleBlocks
             .near(level, here, FAR) { color(it) in wanted }
             .filter { isNew(it, been) }
             .sortedBy(here::distSqr)
             .take(MOST)
-            .firstOrNull { Sight.isSeen(level, player, it) }
+            .firstOrNull { VisibleBlocks.isSeen(level, player, it) }
             ?.let { it to wanted.getValue(color(level.getBlockState(it))!!) }
     }
 
@@ -110,7 +110,7 @@ object Work {
      * The longest name says the most: `Goblin Raid` and not `Goblin`. It has to be the first word too, because a
      * `Golden Goblin` is not where the goblins are. People are no place to mine, and a raid is each time elsewhere.
      */
-    fun spots(commission: String, all: List<Spot>): List<Spot> {
+    fun spots(commission: String, all: List<NamedSpot>): List<NamedSpot> {
         val fitting = all.filter { spot ->
             val name = spot.name.replace(CODES, "")
             name.length > 3 && "npc" !in spot.tags && " $name " in " $commission "
@@ -129,7 +129,7 @@ object Work {
     fun next(typed: String): String {
         if (Routes.map !in MAPS) return "§cOnly in the Dwarven Mines and the Glacite Tunnels"
         val feet = Minecraft.getInstance().player?.position() ?: return "§cYou are nowhere"
-        val all = Stats.tab.commissions.filter { it.name.contains(typed, ignoreCase = true) }
+        val all = ScreenTextReader.tab.commissions.filter { it.name.contains(typed, ignoreCase = true) }
         if (all.isEmpty()) return "§cNo such commission in the tab list"
         val (done, open) = all.partition { it.percent >= 100 }
         val spots = Routes.spots()
@@ -153,7 +153,7 @@ object Work {
     }
 
     fun toEmissary(): String {
-        val work = Stats.tab.commissions
+        val work = ScreenTextReader.tab.commissions
         if (work.none { it.percent >= 100 }) return "§7No commission is done"
         val far = Minecraft.getInstance().player?.let { Routes.distances(it.position()) }
         return toNearest(emissaries(work, Routes.spots()), far ?: return "§7The map is not ready yet")
@@ -161,11 +161,11 @@ object Work {
     }
 
     /** Where you can claim what is done: nowhere while nothing is. */
-    fun emissaries(work: List<TabList.Commission>, spots: List<Spot>) =
+    fun emissaries(work: List<TabList.Commission>, spots: List<NamedSpot>) =
         if (work.none { it.percent >= 100 }) emptyList() else spots.filter { "mines_emissary" in it.tags }
 
     /** Marks the emissary with the shortest way on foot; null without one. */
-    fun toNearest(emissaries: List<Spot>, far: FloatArray): String? {
+    fun toNearest(emissaries: List<NamedSpot>, far: FloatArray): String? {
         val spots = Routes.spots()
         return emissaries.minByOrNull { far[spots.indexOf(it)] }?.let { mark(it, null) }
     }
@@ -178,7 +178,7 @@ object Work {
         return "§7To §f$name§7 in sight for §f${work.name}"
     }
 
-    private fun mark(spot: Spot, work: TabList.Commission?): String {
+    private fun mark(spot: NamedSpot, work: TabList.Commission?): String {
         val name = spot.name.replace(CODES, "")
         Waypoints.mark(name, spot.at.below(), where = Boards.place.island, untilThere = true)
         return if (work == null) "§7To §f$name§7 to claim" else "§7To §f$name §7for §f${work.name}"

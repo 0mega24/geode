@@ -3,7 +3,7 @@ package dev.omega24.geode.module.recipes
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Catalog
-import dev.omega24.geode.data.Crafts
+import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.Need
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItems
@@ -12,8 +12,8 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
-import dev.omega24.geode.game.Stock
-import dev.omega24.geode.game.Table
+import dev.omega24.geode.game.RecipePageOpener
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -35,7 +35,7 @@ class CraftScreen(
     private val parent: Screen?,
 ) : CanvasScreen("Craft helper"),
     CoversHud {
-    private class Line(val need: Need, val depth: Int, val name: String, val places: List<Owned.Place>) {
+    private class Line(val need: Need, val depth: Int, val name: String, val places: List<Owned.HeldAt>) {
         val picture = ItemPicture()
         val stack = SkyItems.stack(need.id)
         val chest = places.firstOrNull { it.isChest }
@@ -47,9 +47,9 @@ class CraftScreen(
             .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${"%,d".format(it.count)}" }
     }
 
-    private val crafts = Crafts(catalog, Owned::count)
-    private val near = Crafts(catalog) { id -> Owned.places(id).filter { !it.isChest }.sumOf { it.count } }
-    private val isForge = crafts.recipe(id)?.kind == Recipe.Kind.FORGE
+    private val crafts = MissingIngredients(catalog, Owned::count)
+    private val near = MissingIngredients(catalog) { id -> Owned.places(id).filter { !it.isChest }.sumOf { it.count } }
+    private val isForge = crafts.recipe(id)?.kind == Recipe.RecipeKind.FORGE
     private val shown = Theme.paint(catalog.items[id]?.name ?: id)
     private val head = ItemPicture()
     private val scope = Scope("craft") { log.error("The craft helper did not hear about new items", it) }
@@ -66,7 +66,7 @@ class CraftScreen(
         super.init()
         Goals.looked = Goal(SkyItems.name(id), amount)
         scope.stop()
-        with(scope) { Stock.changed.listen { read() } }
+        with(scope) { StorageContents.changed.listen { read() } }
         read()
     }
 
@@ -86,7 +86,7 @@ class CraftScreen(
         most = near.most(id)
         val all = crafts.most(id)
         val fetch = rows.filterIsInstance<Line>().filter { it.needsChest }
-        needsHome = fetch.isNotEmpty() && Boards.place.area != Stock.ISLAND
+        needsHome = fetch.isNotEmpty() && Boards.place.area != StorageContents.ISLAND
         val taken = Goals.all.filter { goal ->
             val used = plan.parts.firstOrNull { it.id == Goals.id(goal) } ?: return@filter false
             used.have - used.wanted < goal.amount
@@ -210,7 +210,7 @@ class CraftScreen(
 
             line.needsChest && chest != null && isWhole -> {
                 button("Mark the chest", at, y + 2, ACTION, ROW - 4) {
-                    Waypoints.mark("Chest", chest, Stock.ISLAND)
+                    Waypoints.mark("Chest", chest, StorageContents.ISLAND)
                     minecraft.gui.setScreen(null)
                 }
             }
@@ -228,7 +228,7 @@ class CraftScreen(
     private fun Canvas.buttons(y: Int) {
         val all = buildList<Triple<String, Boolean, () -> Unit>> {
             if (!isForge) {
-                add(Triple("Open the recipe", most > 0) { Table.open(id) })
+                add(Triple("Open the recipe", most > 0) { RecipePageOpener.open(id) })
             }
             if (needsHome) add(Triple("Warp home for the chest", false) { Chats.send("/is") })
             val isGoal = Goals.all.any { it.item == SkyItems.name(id) }

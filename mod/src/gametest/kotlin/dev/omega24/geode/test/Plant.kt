@@ -1,7 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.FinishedLayout
 import dev.omega24.geode.ui.components.Picture
@@ -50,8 +50,8 @@ enum class Plant(
         /** A ground in two pieces, with [gap] pixels of the window between them: the page may be drawn small. */
         fun Canvas.pieces(gap: Int) = at(0f, 0f, 1f / guiScale) {
             val side = SIDE * guiScale
-            fill(0, 0, side, side, Parts.panel)
-            fill(side + gap, 0, side, side, Parts.panel)
+            fill(0, 0, side, side, MenuTheme.panel)
+            fill(side + gap, 0, side, side, MenuTheme.panel)
         }
     }
 }

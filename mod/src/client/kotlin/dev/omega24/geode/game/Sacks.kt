@@ -2,10 +2,10 @@ package dev.omega24.geode.game
 
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Values
 import net.minecraft.world.item.ItemStack
 import java.nio.file.Path
 
@@ -18,7 +18,7 @@ object Sacks {
 
     /** When a menu showed the item, so that a later line does not count it twice. */
     private val seen = HashMap<String, Long>()
-    private var file: OwnFile? = null
+    private var file: SafeFile? = null
 
     val all: Map<String, Long> get() = counts
 
@@ -33,7 +33,7 @@ object Sacks {
                 counts.computeIfPresent(id) { _, old -> (old - count.replace(",", "").toLong()).coerceAtLeast(0) }
                 return@listen changed()
             }
-            val gains = Gains.sacks(message.text)
+            val gains = InventoryChanges.sacks(message.text)
             if (gains.isEmpty()) return@listen
             // The line sums up some seconds. What a menu showed in that time has most of it already.
             val span = LAST
@@ -80,7 +80,7 @@ object Sacks {
 
     fun load(folder: Path) {
         if (file != null) counts.clear()
-        val new = OwnFile(folder.resolve("sacks.json"))
+        val new = SafeFile(folder.resolve("sacks.json"))
         file = new
         val saved = new.read { text ->
             JsonParser
@@ -94,17 +94,17 @@ object Sacks {
 
     private fun changed() {
         save()
-        Stock.changed.send(Unit)
+        StorageContents.changed.send(Unit)
     }
 
     fun save() {
         file?.write(counts.entries.joinToString(",\n", "{\n", "\n}\n") { (id, count) -> "  \"$id\": $count" })
     }
 
-    private val MOVED by Values.pattern("sacks.moved")
+    private val MOVED by HypixelValues.pattern("sacks.moved")
     private const val LONGEST = 60L
-    private val LAST by Values.pattern("sacks.last_seconds")
-    private val STORED by Values.pattern("sacks.stored")
+    private val LAST by HypixelValues.pattern("sacks.last_seconds")
+    private val STORED by HypixelValues.pattern("sacks.stored")
     private val GEM = Regex("""[A-Z]+_([A-Z]+)_GEM""")
-    private val QUALITY by Values.pattern("sacks.gem_quality")
+    private val QUALITY by HypixelValues.pattern("sacks.gem_quality")
 }

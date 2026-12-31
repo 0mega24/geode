@@ -6,10 +6,10 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.HudPosition
+import dev.omega24.geode.hud.HudPositions
 import dev.omega24.geode.hud.Layout
-import dev.omega24.geode.hud.Parts
-import dev.omega24.geode.hud.Place
-import dev.omega24.geode.hud.Places
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -377,7 +377,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             .map { ScreenRectangle(rect.left() + x * it, rect.top() + y * it, rect.width(), rect.height()) }
             // A part in the strip has to come out of it first.
             .firstOrNull { (limit.encompasses(it) && others.none(it::overlaps)) }
-            ?: Places.beside(rect, others, limit)?.takeIf { !limit.encompasses(rect) }
+            ?: HudPositions.beside(rect, others, limit)?.takeIf { !limit.encompasses(rect) }
         if (to != null) {
             val before = steps.size
             put(part, to)
@@ -458,7 +458,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     /** Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room. */
-    private class Target(val snap: Places.Snap, val land: ScreenRectangle?)
+    private class Target(val snap: HudPositions.Snap, val land: ScreenRectangle?)
 
     private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
         val rect = rect(part) ?: return null
@@ -466,12 +466,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val y = rect.top() + drag.second.toInt()
         val others = others(part)
         val snap = if (snaps && !minecraft.hasAltDown()) {
-            Places.snap(ScreenRectangle(x, y, rect.width(), rect.height()), others, Hud.area(width, height))
+            HudPositions.snap(ScreenRectangle(x, y, rect.width(), rect.height()), others, Hud.area(width, height))
         } else {
-            Places.Snap(x, y, null, null)
+            HudPositions.Snap(x, y, null, null)
         }
         val at = ScreenRectangle(snap.x, snap.y, rect.width(), rect.height())
-        return Target(snap, Places.beside(at, others, Hud.limit(width, height)))
+        return Target(snap, HudPositions.beside(at, others, Hud.limit(width, height)))
     }
 
     private fun others(part: HudPart) = Hud.taken
@@ -484,12 +484,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
         val land = target.land ?: return
         at(land.left() - 1f, land.top() - 1f) {
-            tile(land.width() + 2, land.height() + 2, ARGB.color(Parts.BREATH, Theme.title), Theme.title, cut = 1)
+            tile(land.width() + 2, land.height() + 2, ARGB.color(MenuTheme.BREATH, Theme.title), Theme.title, cut = 1)
         }
     }
 
     private fun put(part: HudPart, at: ScreenRectangle) =
-        change { part.layout.place.set("${Place.of(at, Hud.area(width, height))}") }
+        change { part.layout.place.set("${HudPosition.of(at, Hud.area(width, height))}") }
 
     /** Changes places with the next part of its column that you see. */
     private fun step(part: HudPart, by: Int) = change {

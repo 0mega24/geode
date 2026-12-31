@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.timers
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Due
 
 /** The list `Daily Quests` of the tab list: ` Fetchur: Available`, or ` Commission Bonus: 21h` when it is done. */
@@ -8,7 +8,7 @@ class Daily(val open: List<String>, val waiting: List<Due>) {
     companion object {
         const val KIND = "daily"
         private val CODE = Regex("§.")
-        private val LINE by Values.pattern("tab_list.daily")
+        private val LINE by HypixelValues.pattern("tab_list.daily")
 
         fun read(lines: List<String>, now: Long, old: (String) -> Due?): Daily {
             val open = mutableListOf<String>()

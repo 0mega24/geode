@@ -2,9 +2,9 @@ package dev.omega24.geode.module.info
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 
 /** FPS, TPS, ping and the clock in one line. TPS is measured as in Odin (BSD-3): by the time between time packets. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "FPS, TPS, ping and clock"
     override val onByDefault get() = false
 
@@ -33,9 +33,9 @@ class Main : Module() {
         val line = Line()
         val server = Server()
         var ticks = 0
-        Incoming.packet.listen { if (it is ClientboundSetTimePacket) server.time() }
-        Incoming.world.listen { server.reset() }
-        Incoming.tick.listen { game ->
+        GameEvents.packet.listen { if (it is ClientboundSetTimePacket) server.time() }
+        GameEvents.world.listen { server.reset() }
+        GameEvents.tick.listen { game ->
             if (++ticks % 10 != 0) return@listen
             val player = game.player ?: return@listen
             line.text = Theme.paint(

@@ -3,8 +3,8 @@ package dev.omega24.geode.module.outline
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Sight
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.VisibleBlocks
 import dev.omega24.geode.game.skyId
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -50,7 +50,7 @@ object Reach {
         if (Sweep.isAxe(stack)) {
             val log = level.getBlockState(hit.blockPos)
             if (!log.`is`(BlockTags.LOGS)) return emptyList()
-            val now = sweep.now(Stats.tab, stack, player.armor)
+            val now = sweep.now(ScreenTextReader.tab, stack, player.armor)
             if (now == null) sweep.missing()
             return if (now == null) emptyList() else tree(level, hit.blockPos, logs(log.block, now))
         }
@@ -109,7 +109,7 @@ object Reach {
         }
 
     private fun breaks(state: BlockState) = !state.isAir && state.block !== Blocks.BEDROCK &&
-        state.fluidState.isEmpty && !Sight.isStuck(state)
+        state.fluidState.isEmpty && !VisibleBlocks.isStuck(state)
 
     private fun flood(
         start: BlockPos,

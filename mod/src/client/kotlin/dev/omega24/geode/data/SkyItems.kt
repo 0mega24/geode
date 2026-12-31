@@ -10,7 +10,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.component.DataComponents
@@ -69,7 +69,7 @@ object SkyItems {
         // Hypixel's own pack brings the looks of its items, and it may come after us.
         scope.run {
             var ticks = 0
-            Incoming.tick.listen {
+            GameEvents.tick.listen {
                 if (++ticks % 20 == 0 && catalog != null && hasModel(PROBE) != hadPack) renew()
             }
         }

@@ -4,7 +4,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import java.nio.file.Path
 
 /**
@@ -37,7 +37,7 @@ data class Bind(
 
 /** Your keys and short words, in `keys.json` beside the other settings. */
 class Binds(path: Path) {
-    private val file = OwnFile(path)
+    private val file = SafeFile(path)
     var keys = emptyList<Bind>()
         private set
     var words = emptyMap<String, String>()

@@ -15,7 +15,7 @@ object NameTags {
 
     /** [at] is where the tag of [entity] hangs, from its feet; the lowest line of a tag stays there. */
     fun place(entity: Entity, at: Vec3): Vec3 {
-        val size = Look.nameSize()
+        val size = WorldRenderTweaks.nameSize()
         if (size == 1f || entity !is ArmorStand) return at
         val own = entity.y + at.y
         val column = AABB(entity.x, own - TALLEST, entity.z, entity.x, own, entity.z).inflate(COLUMN, 0.0, COLUMN)

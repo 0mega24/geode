@@ -2,12 +2,12 @@ package dev.omega24.geode.module.strip
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
-import dev.omega24.geode.game.SidebarLine.Kind
+import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Sidebars
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -26,27 +26,35 @@ import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Status bar"
     override val onByDefault = false
 
     override fun Scope.start() {
-        Sidebars.own(this, Kind.PURSE, Kind.BITS, Kind.AREA, Kind.DATE, Kind.TIME)
+        Sidebars
+            .own(
+                this,
+                SidebarLineKind.PURSE,
+                SidebarLineKind.BITS,
+                SidebarLineKind.AREA,
+                SidebarLineKind.DATE,
+                SidebarLineKind.TIME,
+            )
         hide(
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
         val strip = Strip()
-        strip.read(Stats.sidebar)
-        Stats.sidebarRead.listen(strip::read)
+        strip.read(ScreenTextReader.sidebar)
+        ScreenTextReader.sidebarRead.listen(strip::read)
         Theme.changed.listen {
-            strip.read(Stats.sidebar)
-            strip.gems = Stats.tab.info("Gems")
+            strip.read(ScreenTextReader.sidebar)
+            strip.gems = ScreenTextReader.tab.info("Gems")
         }
         // Searching the tab list takes too long for every frame.
-        strip.gems = Stats.tab.info("Gems")
-        Stats.tabRead.listen { strip.gems = Stats.tab.info("Gems") }
+        strip.gems = ScreenTextReader.tab.info("Gems")
+        ScreenTextReader.tabRead.listen { strip.gems = ScreenTextReader.tab.info("Gems") }
         show(strip)
         show(Experience())
     }
@@ -79,21 +87,21 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     private var experience = 0f
 
     fun read(lines: List<SidebarLine>) {
-        fun value(kind: Kind) = lines.firstOrNull { it.kind == kind }?.value.orEmpty()
+        fun value(kind: SidebarLineKind) = lines.firstOrNull { it.kind == kind }?.value.orEmpty()
         // While you gather, Hypixel puts powder or whispers in the place of the purse.
-        purse = look.numbers(value(Kind.PURSE).ifEmpty { purse })
-        bits = look.numbers(value(Kind.BITS).ifEmpty { bits })
+        purse = look.numbers(value(SidebarLineKind.PURSE).ifEmpty { purse })
+        bits = look.numbers(value(SidebarLineKind.BITS).ifEmpty { bits })
         // The area keeps the colour that Hypixel gives it.
         area = Theme.paint(
             lines
-                .firstOrNull { it.kind == Kind.AREA }
+                .firstOrNull { it.kind == SidebarLineKind.AREA }
                 ?.text
                 ?.trim()
                 ?.replace(SIGN, "")
                 .orEmpty(),
         )
-        date = value(Kind.DATE)
-        time = value(Kind.TIME)
+        date = value(SidebarLineKind.DATE)
+        time = value(SidebarLineKind.TIME)
         clock = look.clock(time)
     }
 

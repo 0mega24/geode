@@ -1,13 +1,13 @@
 package dev.omega24.geode.module.nucleus
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3
 
 /** Works out where to go from what the tools of the Crystal Hollows tell you. */
 class Main : Module() {
-    override val page = Page.MINING
+    override val page = SettingsPage.MINING
     override val title = "Crystal Nucleus"
     override val onByDefault get() = false
 
@@ -37,12 +37,12 @@ class Main : Module() {
         val wish by switch("compass", "Wishing Compass target")
         var before = Vec3.ZERO
         var still = 0
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             val at = game.player?.position() ?: return@listen
             still = if (at == before) still + 1 else 0
             before = at
         }
-        Stats.actionBarChanged.listen { bar ->
+        ScreenTextReader.actionBarChanged.listen { bar ->
             if (!metal || still < STILL || Boards.place.area != "Mines of Divan") return@listen
             val metres = (bar.notes + bar.rest).firstNotNullOfOrNull { TREASURE.find(it) } ?: return@listen
             detector.measure(before, metres.groupValues[1].toDouble(), middle ?: middle() ?: return@listen)
@@ -52,17 +52,17 @@ class Main : Module() {
             if (message.plain.startsWith("You found ")) forget()
             if (message.plain == "The Wishing Compass can't seem to locate anything!") compass.clear()
         }
-        Incoming.used.listen { slot ->
+        GameEvents.used.listen { slot ->
             val player = Minecraft.getInstance().player ?: return@listen
             val isCompass = player.inventory.getItem(slot).skyId == "WISHING_COMPASS"
             if (wish && isCompass && Boards.place.island == "Crystal Hollows") compass.use(player.eyePosition)
         }
-        Incoming.packet.listen { packet ->
+        GameEvents.packet.listen { packet ->
             if (packet is ClientboundLevelParticlesPacket && packet.particle().type == ParticleTypes.HAPPY_VILLAGER) {
                 tell(compass.particle(Vec3(packet.x(), packet.y(), packet.z())))
             }
         }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             middle = null
             compass.clear()
             forget()
@@ -129,7 +129,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val TREASURE by Values.pattern("action_bar.treasure")
+        val TREASURE by HypixelValues.pattern("action_bar.treasure")
         const val STILL = 10
         const val MOST = 8
         const val MAGMA = 64

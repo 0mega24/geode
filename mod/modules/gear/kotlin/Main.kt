@@ -1,21 +1,21 @@
 package dev.omega24.geode.module.gear
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Stats
-import dev.omega24.geode.game.Worn
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Look
 import dev.omega24.geode.hud.PartKind
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.PartStyle
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -28,7 +28,7 @@ import net.minecraft.world.item.Items
 
 /** Armor, equipment, pet and arrows above the item grid. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Armor, equipment and pet"
     override val onByDefault get() = false
 
@@ -39,11 +39,11 @@ class Main : Module() {
         val arrows by switch("arrows", "Arrows left, red when few")
         val quiver = Quiver()
         val petLine = Pet()
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             val slot = game.player?.inventory?.getItem(8) ?: return@listen
             quiver.read(slot)
         }
-        Stats.tabRead.listen { petLine.read() }
+        ScreenTextReader.tabRead.listen { petLine.read() }
         Theme.changed.listen { petLine.read() }
         petLine.read()
         show(Armor { armor })
@@ -82,18 +82,18 @@ private class Equipment(private val isWanted: () -> Boolean) : HudPart("equipmen
 
     override val width get() = 4 * 18
     override val height get() = 16
-    override val visible get() = isWanted() && Worn.items.any { !it.isEmpty }
+    override val visible get() = isWanted() && WornEquipment.items.any { !it.isEmpty }
     override val inMenus get() = false
 
     override fun Canvas.draw() =
-        Worn.items.forEachIndexed { i, stack -> pictures[i].draw(graphics, stack, i * 18 + 1, 0) }
+        WornEquipment.items.forEachIndexed { i, stack -> pictures[i].draw(graphics, stack, i * 18 + 1, 0) }
 }
 
 /** From the pet block of the tab list, which you can turn on in Hypixel's tab settings. */
 private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     override val kind get() = PartKind.VALUE
     var isWanted = { true }
-    private var rows: Rows? = null
+    private var rows: CardRows? = null
 
     override val width get() = 120
     override val comes get() = TEXT + (Style.NUMBERS to "full")
@@ -102,7 +102,10 @@ private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     override val inMenus get() = false
 
     fun read() {
-        rows = Stats.tab.section("Pet")?.let { Rows(Cards.of(Stats.tab, it).drop(1).take(2), width, look) }
+        rows =
+            ScreenTextReader.tab.section("Pet")?.let {
+                CardRows(Cards.of(ScreenTextReader.tab, it).drop(1).take(2), width, look)
+            }
     }
 
     override fun Canvas.draw() {
@@ -115,7 +118,7 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
     override val kind get() = PartKind.VALUE
     var isWanted = { true }
     private var stack: ItemStack = ItemStack.EMPTY
-    private var shown: Look? = null
+    private var shown: PartStyle? = null
     private var text: Component = Component.empty()
 
     override val width get() = Minecraft.getInstance().font.width(text)
@@ -143,6 +146,6 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
     private companion object {
         const val FEW = 200
         val ARROWS = setOf(Items.ARROW, Items.SPECTRAL_ARROW, Items.TIPPED_ARROW)
-        val LEFT by Values.pattern("items.left")
+        val LEFT by HypixelValues.pattern("items.left")
     }
 }

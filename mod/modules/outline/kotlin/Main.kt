@@ -2,15 +2,15 @@ package dev.omega24.geode.module.outline
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Area
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.BlockGroupOutline
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.WorldDrawing.scenery
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.MixinCalls
 import net.minecraft.client.Minecraft
@@ -23,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = SettingsPage.LOOK
     override val title = "Block outline"
     override val onByDefault get() = false
 
@@ -33,7 +33,7 @@ class Main : Module() {
         fun set(color: String, width: Int) {
             // The area of a tool has its own line; one around a single block would cut it up again.
             val line = if (reached.isEmpty()) Theme.named(color) ?: Theme.pink else 0
-            Look.outline = MixinCalls.Outline(line, width.toFloat())
+            WorldRenderTweaks.outline = MixinCalls.Outline(line, width.toFloat())
         }
         lateinit var refresh: () -> Unit
         val color by setting("color", "Colour", "pink", Kind.Choice(Theme.names)) { refresh() }
@@ -43,11 +43,11 @@ class Main : Module() {
         val tools by switch("tools", "Blocks a tool takes")
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
         val precision by switch("precision", "Precision Mining")
-        var area = Area.NONE
+        var area = BlockGroupOutline.NONE
         val spot = Precise()
-        Incoming.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }
+        GameEvents.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }
         val sweep = Sweep()
-        Incoming.world.listen { sweep.forget() }
+        GameEvents.world.listen { sweep.forget() }
         Menus.filled.listen { menu ->
             val player = Minecraft.getInstance().player ?: return@listen
             sweep.menu(menu, player.mainHandItem, player.armor)
@@ -56,7 +56,7 @@ class Main : Module() {
             val player = Minecraft.getInstance().player ?: return@listen
             sweep.chat(message.plain, player.mainHandItem, player.armor)
         }
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             val player = game.player
             val level = game.level
             spot.tick(level)
@@ -68,13 +68,13 @@ class Main : Module() {
             if (new == reached || level == null) return@listen
             reached = new
             refresh()
-            area = Area.of(level, new, onlyRim = true)
+            area = BlockGroupOutline.of(level, new, onlyRim = true)
         }
         command("reach", "how many blocks the tool takes now") { "${reached.size}" }
         refresh = { set(color, width) }
         refresh()
         Theme.changed.listen { refresh() }
-        onStop { Look.outline = null }
+        onStop { WorldRenderTweaks.outline = null }
         val pointed = OneBlock()
 
         scenery {
@@ -106,14 +106,14 @@ internal val Player.armor
 private class OneBlock {
     private var at: BlockPos? = null
     private var state: BlockState? = null
-    private var area = Area.NONE
+    private var area = BlockGroupOutline.NONE
 
-    fun area(level: BlockGetter, pos: BlockPos): Area {
+    fun area(level: BlockGetter, pos: BlockPos): BlockGroupOutline {
         val now = level.getBlockState(pos)
         if (pos != at || now !== state) {
             at = pos
             state = now
-            area = Area.of(listOf(pos), shape = { now.getShape(level, it) })
+            area = BlockGroupOutline.of(listOf(pos), shape = { now.getShape(level, it) })
         }
         return area
     }

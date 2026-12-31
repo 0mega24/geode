@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.chat
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.Thing
@@ -15,8 +15,8 @@ class Buffs {
         FORAGING("chat.foraging_buff", "islands.foraging"),
         ;
 
-        val perk by Values.pattern(perk)
-        val island by Values.pattern(island)
+        val perk by HypixelValues.pattern(perk)
+        val island by HypixelValues.pattern(island)
     }
 
     /** What waits for you to come to an island where it counts, by its perk. */

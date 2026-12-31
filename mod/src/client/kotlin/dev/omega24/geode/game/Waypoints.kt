@@ -61,13 +61,13 @@ object Waypoints {
     }
 
     internal fun start(scope: Scope) = with(scope) {
-        Incoming.usedBlock.listen { at -> if (goal?.at?.closerThan(at, 2.0) == true) clear() }
+        GameEvents.usedBlock.listen { at -> if (goal?.at?.closerThan(at, 2.0) == true) clear() }
         waypoints { listOfNotNull(goal) }
     }
 
-    private class Entry(val scope: Scope, val list: () -> List<Waypoint>)
+    private class WaypointSource(val scope: Scope, val list: () -> List<Waypoint>)
 
-    private var entries = emptyList<Entry>()
+    private var entries = emptyList<WaypointSource>()
     private val signs = ArrayList<Sign>()
 
     /** What all of them are called, whether you look there or not. */
@@ -78,7 +78,7 @@ object Waypoints {
 
     /** [list] is asked in every frame, so it should only hand out what is known. */
     fun Scope.waypoints(list: () -> List<Waypoint>) {
-        val entry = Entry(this, list)
+        val entry = WaypointSource(this, list)
         entries += entry
         onStop { entries -= entry }
     }
@@ -110,7 +110,7 @@ object Waypoints {
         Sign
             .arrange(
                 signs,
-                Hud.drawn.values.map { Sign.Box(it.left(), it.top(), it.right(), it.bottom()).times(scale) },
+                Hud.drawn.values.map { Sign.ScreenBounds(it.left(), it.top(), it.right(), it.bottom()).times(scale) },
             )
         graphics.pose().pushMatrix()
         graphics.pose().scale(1f / scale, 1f / scale)
@@ -183,10 +183,10 @@ class Sign(
 ) {
     enum class Shows { ALL, DISTANCE, NOTHING }
 
-    class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-        fun times(scale: Int) = Box(left * scale, top * scale, right * scale, bottom * scale)
+    class ScreenBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun times(scale: Int) = ScreenBounds(left * scale, top * scale, right * scale, bottom * scale)
 
-        fun touches(other: Box) =
+        fun touches(other: ScreenBounds) =
             left < other.right && other.left < right && top < other.bottom && other.top < bottom
     }
 
@@ -201,7 +201,7 @@ class Sign(
     val distanceTop = y - size / 2 - GAP - ROW
     val nameTop = distanceTop - ROW
 
-    private fun box(width: Int, top: Int) = Box(x - width / 2 - GAP, top, x + width / 2 + GAP, y - size / 2)
+    private fun box(width: Int, top: Int) = ScreenBounds(x - width / 2 - GAP, top, x + width / 2 + GAP, y - size / 2)
 
     companion object {
         private const val NEAR = 420
@@ -215,7 +215,7 @@ class Sign(
          * it is, or nothing. There is no text under a part of the HUD. When one of many has no room for its name, only
          * the nearest of them keeps its text.
          */
-        fun arrange(signs: MutableList<Sign>, hud: List<Box>) {
+        fun arrange(signs: MutableList<Sign>, hud: List<ScreenBounds>) {
             signs.sortBy { it.metres }
             write(signs, hud)
             val many = signs.filter { it.isOneOfMany }
@@ -225,8 +225,8 @@ class Sign(
             silent.forEach { it.shows = Shows.NOTHING }
         }
 
-        private fun write(signs: List<Sign>, hud: List<Box>) {
-            val taken = ArrayList<Box>()
+        private fun write(signs: List<Sign>, hud: List<ScreenBounds>) {
+            val taken = ArrayList<ScreenBounds>()
             for (sign in signs) {
                 val all = sign.box(maxOf(sign.nameWidth, sign.distanceWidth), sign.nameTop)
                 val short = sign.box(sign.distanceWidth, sign.distanceTop)

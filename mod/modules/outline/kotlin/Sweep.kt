@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.outline
 
 import dev.omega24.geode.core.log
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.FilledMenu
@@ -72,12 +72,12 @@ class Sweep {
     }
 
     companion object {
-        private val TAB by Values.pattern("tab_list.sweep")
-        private val STATS by Values.pattern("menus.stats")
-        private val MENU by Values.pattern("menus.sweep")
-        private val CHAT by Values.pattern("chat.sweep")
-        private val ITEM by Values.pattern("items.sweep")
-        private val AXE by Values.pattern("items.axe")
+        private val TAB by HypixelValues.pattern("tab_list.sweep")
+        private val STATS by HypixelValues.pattern("menus.stats")
+        private val MENU by HypixelValues.pattern("menus.sweep")
+        private val CHAT by HypixelValues.pattern("chat.sweep")
+        private val ITEM by HypixelValues.pattern("items.sweep")
+        private val AXE by HypixelValues.pattern("items.axe")
         private val CODES = Regex("§.")
 
         /** Ticks with a log in front of you. */

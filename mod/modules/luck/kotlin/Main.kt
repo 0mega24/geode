@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.luck
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.ProfileFile
 import java.util.Locale
 import kotlin.math.ceil
@@ -12,7 +12,7 @@ import kotlin.math.pow
 
 /** Sums about a drop, so you know what bad luck is. */
 class Main : Module() {
-    override val page = Page.TRACKERS
+    override val page = SettingsPage.TRACKERS
     override val title = "Drop chances"
     override val help = "/geode chance 1/500 300 mf 150 got 2"
 

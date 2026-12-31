@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.Thing
@@ -205,17 +205,17 @@ class Loot(private val now: () -> Long = Dates::now) {
 
         /** Nothing in a line says how its thing looks; all others have the same picture. */
         private val PICTURES = mapOf("Pristine" to "amethyst_shard", "Compact" to "flint")
-        private val FOUND by Values.pattern("chat.chest_found")
-        private val CHEST by Values.pattern("chat.chest_head")
-        private val REWARDS by Values.pattern("chat.chest_rewards")
-        private val THING by Values.pattern("chat.chest_thing")
-        private val DOUBLED by Values.pattern("chat.chest_doubled")
-        private val GIFT by Values.pattern("chat.gift_head")
-        private val GIFT_TEXT by Values.pattern("chat.gift_text")
-        private val GAINED by Values.pattern("chat.gift_gained")
-        private val BONUS by Values.pattern("chat.gift_bonus")
-        private val REWARD by Values.pattern("chat.reward")
-        private val DROP by Values.pattern("chat.rare_drop")
+        private val FOUND by HypixelValues.pattern("chat.chest_found")
+        private val CHEST by HypixelValues.pattern("chat.chest_head")
+        private val REWARDS by HypixelValues.pattern("chat.chest_rewards")
+        private val THING by HypixelValues.pattern("chat.chest_thing")
+        private val DOUBLED by HypixelValues.pattern("chat.chest_doubled")
+        private val GIFT by HypixelValues.pattern("chat.gift_head")
+        private val GIFT_TEXT by HypixelValues.pattern("chat.gift_text")
+        private val GAINED by HypixelValues.pattern("chat.gift_gained")
+        private val BONUS by HypixelValues.pattern("chat.gift_bonus")
+        private val REWARD by HypixelValues.pattern("chat.reward")
+        private val DROP by HypixelValues.pattern("chat.rare_drop")
         private val AND = Regex(",? (?:and )?(?=\\d+x )")
         private val DIVIDER = Regex("^▬{20,}$")
     }

@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.slots
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -21,12 +21,12 @@ object Notes {
     fun of(menu: String, stack: ItemStack): Note? =
         RULES.firstNotNullOfOrNull { if (it.menu?.containsMatchIn(menu) == false) null else it.read(stack) }
 
-    private val PET by Values.pattern("items.pet_or_equip")
+    private val PET by HypixelValues.pattern("items.pet_or_equip")
     private val TIER = Regex("""^[\w '-]+ ([IVXLCDM]+|\d+)(?: ✯)?$""")
-    private val PERK by Values.pattern("items.perk_note")
-    private val ESSENCE by Values.pattern("items.essence")
-    private val SPEED by Values.pattern("items.speed_cap")
-    private val BONUS by Values.pattern("items.bonus")
+    private val PERK by HypixelValues.pattern("items.perk_note")
+    private val ESSENCE by HypixelValues.pattern("items.essence")
+    private val SPEED by HypixelValues.pattern("items.speed_cap")
+    private val BONUS by HypixelValues.pattern("items.bonus")
 
     /** `3,776` would lie over the next slot. */
     private fun brief(number: String) =

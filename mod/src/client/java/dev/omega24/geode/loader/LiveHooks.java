@@ -46,7 +46,7 @@ public final class LiveHooks {
         Object ask(Object self, Object[] args);
     }
 
-    private record Place(
+    private record InstalledHook(
             int id, Class<?> owner, String method, String type, Class<?> answer, Hook hook) {
         boolean isIn(MethodModel model) {
             return model.methodName().equalsString(method) && model.methodType().equalsString(type);
@@ -59,7 +59,7 @@ public final class LiveHooks {
      * All hooks. The code of a class is always made from the plain one and all that stand here for
      * it.
      */
-    private static final List<Place> PLACES = new CopyOnWriteArrayList<>();
+    private static final List<InstalledHook> HOOKS = new CopyOnWriteArrayList<>();
 
     private static final ClassDesc ME = ClassDesc.of(LiveHooks.class.getName());
     private static Instrumentation tool;
@@ -81,7 +81,7 @@ public final class LiveHooks {
             self.detach();
             var agent = Class.forName("geodeagent.Agent", true, ClassLoader.getSystemClassLoader());
             tool = (Instrumentation) agent.getField("tool").get(null);
-            tool.addTransformer(new Weaver(), true);
+            tool.addTransformer(new HookRewriter(), true);
         } catch (Exception | LinkageError e) {
             LOG.error("Geode loader: The agent did not load", e);
         }
@@ -119,16 +119,17 @@ public final class LiveHooks {
         }
         Class<?> answer =
                 MethodType.methodType(found.getFirst().getReturnType()).wrap().returnType();
-        Place place = new Place(++last, owner, method, typeOf(found.getFirst()), answer, hook);
-        PLACES.add(place);
+        InstalledHook installed =
+                new InstalledHook(++last, owner, method, typeOf(found.getFirst()), answer, hook);
+        HOOKS.add(installed);
         if (!redo(owner)) {
-            PLACES.remove(place);
+            HOOKS.remove(installed);
             redo(owner);
             return () -> {};
         }
         LOG.info("Geode loader: Hook at {}, {} in this class", where, count(owner));
         return () -> {
-            if (!PLACES.remove(place)) return;
+            if (!HOOKS.remove(installed)) return;
             redo(owner);
             LOG.info("Geode loader: No more hook at {}, {} in this class", where, count(owner));
         };
@@ -140,16 +141,17 @@ public final class LiveHooks {
     }
 
     public static long count(Class<?> owner) {
-        return PLACES.stream().filter(it -> it.owner == owner).count();
+        return HOOKS.stream().filter(it -> it.owner == owner).count();
     }
 
     /** Code that is gone may have left some behind. */
     static void clear() {
-        if (PLACES.isEmpty()) return;
-        LOG.error("Geode loader: {} hooks were left behind", PLACES.size());
+        if (HOOKS.isEmpty()) return;
+        LOG.error("Geode loader: {} hooks were left behind", HOOKS.size());
         List<Class<?>> owners =
-                new ArrayList<>(PLACES.stream().<Class<?>>map(Place::owner).distinct().toList());
-        PLACES.clear();
+                new ArrayList<>(
+                        HOOKS.stream().<Class<?>>map(InstalledHook::owner).distinct().toList());
+        HOOKS.clear();
         owners.forEach(LiveHooks::redo);
     }
 
@@ -167,24 +169,25 @@ public final class LiveHooks {
 
     /** The changed methods call this. An answer that does not fit would end the game. */
     public static Object ask(int id, Object self, Object[] args) {
-        for (Place place : PLACES) {
-            if (place.id != id) continue;
-            Object answer = place.hook.ask(self, args);
-            if (answer == null || place.answer == Void.class || place.answer.isInstance(answer))
-                return answer;
-            PLACES.remove(place);
+        for (InstalledHook installed : HOOKS) {
+            if (installed.id != id) continue;
+            Object answer = installed.hook.ask(self, args);
+            if (answer == null
+                    || installed.answer == Void.class
+                    || installed.answer.isInstance(answer)) return answer;
+            HOOKS.remove(installed);
             LOG.error(
                     "Geode loader: The hook at {}.{} is taken out: it answers {} and not {}",
-                    place.owner.getName(),
-                    place.method,
+                    installed.owner.getName(),
+                    installed.method,
                     answer.getClass().getName(),
-                    place.answer.getName());
-            redo(place.owner);
+                    installed.answer.getName());
+            redo(installed.owner);
         }
         return null;
     }
 
-    private static final class Weaver implements ClassFileTransformer {
+    private static final class HookRewriter implements ClassFileTransformer {
         @Override
         public byte[] transform(
                 ClassLoader loader,
@@ -192,10 +195,10 @@ public final class LiveHooks {
                 Class<?> type,
                 ProtectionDomain domain,
                 byte[] code) {
-            List<Place> places = PLACES.stream().filter(it -> it.owner == type).toList();
-            if (type == null || places.isEmpty()) return null;
+            List<InstalledHook> hooks = HOOKS.stream().filter(it -> it.owner == type).toList();
+            if (type == null || hooks.isEmpty()) return null;
             try {
-                return weave(code, places, loader);
+                return rewrite(code, hooks, loader);
             } catch (Exception | LinkageError e) {
                 failed = e;
                 return null;
@@ -203,16 +206,16 @@ public final class LiveHooks {
         }
     }
 
-    private static byte[] weave(byte[] code, List<Place> places, ClassLoader loader) {
+    private static byte[] rewrite(byte[] code, List<InstalledHook> hooks, ClassLoader loader) {
         var classes =
                 ClassHierarchyResolver.ofResourceParsing(loader)
                         .orElse(ClassHierarchyResolver.ofClassLoading(loader));
         ClassFile file = ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(classes));
         ClassTransform change =
                 (builder, element) -> {
-                    List<Place> here =
+                    List<InstalledHook> here =
                             element instanceof MethodModel method
-                                    ? places.stream().filter(it -> it.isIn(method)).toList()
+                                    ? hooks.stream().filter(it -> it.isIn(method)).toList()
                                     : List.of();
                     if (here.isEmpty()) builder.with(element);
                     else
@@ -222,7 +225,7 @@ public final class LiveHooks {
         return file.transformClass(file.parse(code), change);
     }
 
-    private static MethodTransform questions(MethodModel method, List<Place> here) {
+    private static MethodTransform questions(MethodModel method, List<InstalledHook> here) {
         return MethodTransform.transformingCode(
                 new CodeTransform() {
                     @Override

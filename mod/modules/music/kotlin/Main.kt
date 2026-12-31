@@ -1,10 +1,10 @@
 package dev.omega24.geode.module.music
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.log
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 
 /** What Spotify plays, as the desktop tells it. No account and no web address is asked. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Spotify"
     override val help = "Linux with playerctl"
     override val onByDefault get() = false
@@ -25,7 +25,7 @@ class Main : Module() {
     override fun Scope.start() {
         val part = Playing()
         val player = Player()
-        Incoming.tick.listen { part.read(player.song) }
+        GameEvents.tick.listen { part.read(player.song) }
         show(part)
         onStop(player::stop)
     }

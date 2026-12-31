@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.chat
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.ChatLines
@@ -160,12 +160,12 @@ class Compact(
 
     companion object {
         private val CODE = Regex("§.")
-        private val BUFF_CHANGED by Values.pattern("chat.buff_changed")
-        private val BUFF by Values.pattern("chat.buff")
-        private val BUFF_OFF by Values.pattern("chat.buff_off")
-        private val DONE by Values.pattern("mining.commission_done")
-        private val SALE_ITEM by Values.pattern("chat.fire_sale_item")
-        private val SALE_TIME by Values.pattern("chat.fire_sale_time")
+        private val BUFF_CHANGED by HypixelValues.pattern("chat.buff_changed")
+        private val BUFF by HypixelValues.pattern("chat.buff")
+        private val BUFF_OFF by HypixelValues.pattern("chat.buff_off")
+        private val DONE by HypixelValues.pattern("mining.commission_done")
+        private val SALE_ITEM by HypixelValues.pattern("chat.fire_sale_item")
+        private val SALE_TIME by HypixelValues.pattern("chat.fire_sale_time")
 
         /** The message itself, only smaller. */
         private val SAME = { _: MatchResult, coded: String -> Short(coded.trim().replace("§l", "")) }

@@ -1,6 +1,6 @@
 package dev.omega24.geode.hud
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -45,10 +45,10 @@ data class Thing(
         private const val RARITIES = "fa956dbc4"
         private val CODE = Regex("§.")
         private val COLOR = Regex("§([0-9a-f])")
-        private val FORM by Values.pattern("chat.thing")
-        private val BOOK by Values.pattern("chat.book")
-        private val PLENTY by Values.pattern("chat.plenty")
-        private val EXPERIENCE by Values.pattern("chat.experience")
+        private val FORM by HypixelValues.pattern("chat.thing")
+        private val BOOK by HypixelValues.pattern("chat.book")
+        private val PLENTY by HypixelValues.pattern("chat.plenty")
+        private val EXPERIENCE by HypixelValues.pattern("chat.experience")
         val ORDER = compareByDescending<Thing> { it.rank }.thenByDescending { it.count }
 
         /** From all the ways in which Hypixel writes it: `+25,000 Mining Experience`, `an Oil Barrel`, `Ice Bait x3`. */
@@ -130,7 +130,7 @@ data class ChatLine(
         val line = Component.empty().withStyle { it.withFont(ChatBox.SMALL) }
         rows().forEachIndexed { i, row ->
             if (i > 0) line.append("\n")
-            if (ChatLines.look == ChatLines.Look.PICTURE) line.append(picture()).append(" ")
+            if (ChatLines.look == ChatLines.ChatLineStyle.PICTURE) line.append(picture()).append(" ")
             val button = notes.lastOrNull()?.takeIf { click != null }.orEmpty()
             line.append(Theme.paint(row.removeSuffix(button)))
             if (click != null) line.append(button(button, click))
@@ -158,12 +158,12 @@ data class ChatLine(
 
 /** The lines of Geode in the chat. A new one about the same thing takes the place of the one before. */
 object ChatLines {
-    enum class Look(val word: String) { PLAIN("plain"), PICTURE("small picture") }
+    enum class ChatLineStyle(val word: String) { PLAIN("plain"), PICTURE("small picture") }
 
     /** Whether things stand in one line. [FITS] is one line, but a line each for what you visit one by one. */
     enum class Together(val word: String) { FITS("as it fits"), ONE("one line"), EACH("a line each") }
 
-    var look = Look.PLAIN
+    var look = ChatLineStyle.PLAIN
     var together = Together.FITS
     private val said = HashMap<String, Component>()
 

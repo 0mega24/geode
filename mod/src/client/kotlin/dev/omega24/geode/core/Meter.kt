@@ -16,14 +16,14 @@ import kotlin.io.path.writeText
 
 /** What one module used. [Perf] turns it into averages for each frame and tick. */
 class Meter {
-    private class Window {
+    private class TimeWindow {
         val nanos = LongArray(Cost.entries.size)
         var worst = 0L
         var bytes = 0L
     }
 
-    private var current = Window()
-    private var last = Window()
+    private var current = TimeWindow()
+    private var last = TimeWindow()
     internal var hasWarned = false
 
     fun add(cost: Cost, nanos: Long, bytes: Long = 0) {
@@ -43,13 +43,13 @@ class Meter {
 
     fun roll() {
         last = current
-        current = Window()
+        current = TimeWindow()
         hasWarned = false
     }
 }
 
 /** Counts times in steps of an eighth, so half an hour of frames needs no more room than one. */
-class Spread {
+class TimeHistogram {
     private val counts = IntArray(64 * STEPS)
     private var total = 0
     private var sum = 0L
@@ -127,8 +127,8 @@ object Perf {
     var countsMemory = false
 
     /** Whole frames, and the part of Geode in them. */
-    val frames = Spread()
-    val geode = Spread()
+    val frames = TimeHistogram()
+    val geode = TimeHistogram()
 
     // A flight recording gets every frame. Not every Java can make one, so nothing of it loads while you play.
     private val isRecorded = System.getProperty("geode.jfr") != null

@@ -2,7 +2,7 @@ package dev.omega24.geode.module.protect
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
@@ -26,18 +26,24 @@ internal fun Scope.pairs(key: () -> String) {
         first = null
         if (other == slot) return@listen
         if (other == null) {
-            if (Kept.partner(slot) == null) first = slot else Chats.tell("§7No longer a pair").also { Kept.part(slot) }
+            if (LockedItems.partner(slot) ==
+                null
+            ) {
+                first = slot
+            } else {
+                Chats.tell("§7No longer a pair").also { LockedItems.part(slot) }
+            }
         } else if (slot >= HOTBAR && other >= HOTBAR) {
             Chats.tell("§cOne of the two has to be in the hotbar")
         } else {
-            if (slot < HOTBAR) Kept.pair(other, slot) else Kept.pair(slot, other)
+            if (slot < HOTBAR) LockedItems.pair(other, slot) else LockedItems.pair(slot, other)
             Chats.tell("§aA pair: §7a shift click on one of them swaps them")
         }
     }
     Menus.slotUsed.listen { use ->
         if (use.input != ContainerInput.QUICK_MOVE || !use.held.isEmpty) return@listen
         val slot = own(use.slot) ?: return@listen
-        val other = Kept.partner(slot) ?: return@listen
+        val other = LockedItems.partner(slot) ?: return@listen
         use.isStopped = true
         val (far, hotbar) = if (other < HOTBAR) slot to other else other to slot
         val menu = Minecraft.getInstance().player?.inventoryMenu ?: return@listen
@@ -47,8 +53,8 @@ internal fun Scope.pairs(key: () -> String) {
     Menus.overItem.listen { view ->
         val slot = own(view.slot) ?: return@listen
         val pointed = own(Menus.pointed)
-        val isPair = pointed != null && Kept.partner(slot) != null &&
-            (slot == pointed || Kept.partner(slot) == pointed)
+        val isPair = pointed != null && LockedItems.partner(slot) != null &&
+            (slot == pointed || LockedItems.partner(slot) == pointed)
         if (slot == first || isPair) view.graphics.frame(view.slot.x, view.slot.y, 16, Theme.green, 0x28)
     }
 }

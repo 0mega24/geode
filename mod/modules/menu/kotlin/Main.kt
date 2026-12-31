@@ -1,19 +1,19 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.OwnArt
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
 class Main : Module() {
-    override val page = Page.ITEMS
+    override val page = SettingsPage.ITEMS
     override val title = "Menus"
 
     override fun Scope.start() {
@@ -34,7 +34,7 @@ class Main : Module() {
         ) {
             Minecraft.getInstance().resizeGui()
         }
-        look(Look::menuScale) { size.toIntOrNull() }
+        look(WorldRenderTweaks::menuScale) { size.toIntOrNull() }
 
         val look by switch("look", "Menus as cards")
         Style.menus(this, settings)
@@ -86,7 +86,7 @@ class Main : Module() {
         val anvil by switch("anvil", "Anvil")
         val stash by switch("stash", "Stash")
         val seen = Outfits()
-        val details = setting("details", "Side text in menus", "", Rows("", known = Lines.NAMES))
+        val details = setting("details", "Side text in menus", "", ListSetting("", known = Lines.NAMES))
         val rewards by setting(
             "rewards",
             "Claimed rewards",
@@ -105,14 +105,19 @@ class Main : Module() {
             "jumps",
             Kind.Choice(listOf("jumps", "loadouts", "off")),
         )
-        val jumps by setting("jumps", "Jumps at the right, in this order", Extras.ALL, Rows("", known = Extras.NAMES))
-        val links by setting("buttons", "Buttons in the inventory", BUTTONS, Rows("Add a button", isPair = true))
+        val jumps by setting(
+            "jumps",
+            "Jumps at the right, in this order",
+            Extras.ALL,
+            ListSetting("", known = Extras.NAMES),
+        )
+        val links by setting("buttons", "Buttons in the inventory", BUTTONS, ListSetting("Add a button", isPair = true))
         val names by switch("buttonNames", "Names on the buttons", false)
         val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
         val drawn = setting("pictures", "Pictures of buttons", "items", Kind.Choice(listOf("items", "drawn"))) {
-            OwnArt.isDrawn = it == "drawn"
+            GeodeTextures.isDrawn = it == "drawn"
         }
-        OwnArt.isDrawn = drawn.value == "drawn"
+        GeodeTextures.isDrawn = drawn.value == "drawn"
         val fights by switch("fightButtons", "Jumps, loadouts and buttons in dungeons and Kuudra", false)
         val cursor by switch("cursor", "Keep mouse position")
         val style = Style(
@@ -156,7 +161,7 @@ class Main : Module() {
         // Before the menu is laid out, which needs what is read here.
         Menus.filled.listen(seen::read)
         Menus.filled.listen { menu -> if (menu.title == "SkyBlock Menu") SeenStats.read(menu.slots) }
-        Stats.tabRead.listen(SeenStats::read)
+        ScreenTextReader.tabRead.listen(SeenStats::read)
         Menus.key.listen { if (claimKeys) Tasks.press(it) }
         Menus.tooltip.listen { tip ->
             if (tips && Menus.title == Tasks.MENU) Tasks.tip(tip.stack)?.let { tip.lines += Theme.paint("§b$it") }
@@ -180,10 +185,10 @@ class Main : Module() {
             "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
 
         /** Where a click on a button would cost you the fight. */
-        val FIGHTS by Values.pattern("menus.no_buttons")
+        val FIGHTS by HypixelValues.pattern("menus.no_buttons")
 
         /** Your inventory, what holds items, and what makes new ones of them. */
-        val WITH_ITEMS by Values.pattern("menus.with_items")
+        val WITH_ITEMS by HypixelValues.pattern("menus.with_items")
     }
 }
 

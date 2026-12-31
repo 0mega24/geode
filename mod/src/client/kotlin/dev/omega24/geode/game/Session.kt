@@ -3,7 +3,7 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /**
  * Counts what you get and how long you were busy. All rates come from here, so no two parts of the screen can
@@ -84,23 +84,25 @@ object Session {
 
     internal fun start(scope: Scope) =
         with(scope) {
-            Gains.changed.listen {
+            InventoryChanges.changed.listen {
                 // What a compactor or you take out of the sacks comes back as something else, or in the inventory.
                 if (it.count > 0 || it.isTurned ||
-                    it.source == Gain.Source.SACKS
+                    it.source == Gain.ChangeSource.SACKS
                 ) {
                     add(items, it.name, it.count.toDouble())
                 }
             }
-            Stats.sidebarRead.listen { lines ->
-                lines.firstOrNull { it.kind == SidebarLine.Kind.PURSE }?.let { rise(coins, "Coins", it.value) }
+            ScreenTextReader.sidebarRead.listen { lines ->
+                lines.firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE }?.let {
+                    rise(coins, "Coins", it.value)
+                }
                 lines.forEach { line ->
                     POWDER.find(line.text.replace(CODE, ""))?.let {
                         rise(points, "${it.groupValues[1]} powder", it.groupValues[2])
                     }
                 }
             }
-            Stats.actionBarChanged.listen { bar ->
+            ScreenTextReader.actionBarChanged.listen { bar ->
                 val skill = bar.skill ?: return@listen
                 if (skill.total != null) {
                     rise(points, "${skill.name} XP", "%.0f".format(skill.total))
@@ -114,7 +116,7 @@ object Session {
             }
             Kills.killed.listen { add(kills, "$it kills", 1.0) }
             // Another profile or island may show other numbers.
-            Incoming.world.listen { last.clear() }
+            GameEvents.world.listen { last.clear() }
         }
 
     /** Counts how much a number went up. What you spend does not count against you. */
@@ -133,5 +135,5 @@ object Session {
 
     private val KINDS = mapOf(items to "item", coins to "coins", points to "points", kills to "kill")
     private val CODE = Regex("§.")
-    private val POWDER by Values.pattern("tab_list.powder")
+    private val POWDER by HypixelValues.pattern("tab_list.powder")
 }

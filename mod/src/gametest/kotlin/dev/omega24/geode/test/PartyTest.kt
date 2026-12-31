@@ -4,10 +4,10 @@ import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
-import dev.omega24.geode.game.Dues
-import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -187,7 +187,7 @@ class PartyTest : FabricClientGameTest {
         for (word in words) {
             check(word in list) { "$word is not in $list" }
         }
-        check(context.computeOnClient<Boolean, RuntimeException> { Dues.find("potion")!!.isTold }) { "no alert" }
+        check(context.computeOnClient<Boolean, RuntimeException> { Countdowns.find("potion")!!.isTold }) { "no alert" }
         check("Tea" !in list) { "Tea is over, but still in $list" }
         fake.tab(
             "§b§lInfo",
@@ -215,7 +215,7 @@ class PartyTest : FabricClientGameTest {
     /** Two that fill up, one after the other: one message with both, and the first one is gone. */
     private fun minions(context: ClientGameTestContext) {
         fun fill(at: String, name: String) = context.runOnClient<RuntimeException> {
-            Dues.put(Due("full.$at", name, Dates.now(), "/warp home"))
+            Countdowns.put(Due("full.$at", name, Dates.now(), "/warp home"))
         }
         fill("1,2,3", "Cow Minion X")
         context.waitTicks(25)
@@ -228,7 +228,7 @@ class PartyTest : FabricClientGameTest {
             .map { it.string }
             .filter { "inion" in it }
         check(told == listOf("Minion: Cow X x2\nMinion: Cod IX")) { "the chat says $told" }
-        context.runOnClient<RuntimeException> { listOf("3", "4", "5").forEach { Dues.remove("full.1,2,$it") } }
+        context.runOnClient<RuntimeException> { listOf("3", "4", "5").forEach { Countdowns.remove("full.1,2,$it") } }
     }
 
     /** At an NPC, right in front of you and with a rod: strangers go, and your people stay when you want that. */
@@ -241,8 +241,10 @@ class PartyTest : FabricClientGameTest {
                 player.setPos(me.x + 1, me.y, me.z)
                 val hook = FishingHook(player, game.level!!, 0, 0)
                 hook.setId(-101)
-                check(Look.hides(player) == Look.hides(hook)) { "the bobber of $name is not as its owner" }
-                !Look.hides(player)
+                check(WorldRenderTweaks.hides(player) == WorldRenderTweaks.hides(hook)) {
+                    "the bobber of $name is not as its owner"
+                }
+                !WorldRenderTweaks.hides(player)
             }
         }
         listOf("mobs on", "mobs near 2").forEach(context::command)

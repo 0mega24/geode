@@ -2,13 +2,13 @@ package dev.omega24.geode.module.slots
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SlotView
-import dev.omega24.geode.game.State
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.spot
@@ -20,10 +20,10 @@ import java.util.WeakHashMap
 
 /** What stands behind and on the items in menus. */
 class Main : Module() {
-    override val page = Page.ITEMS
+    override val page = SettingsPage.ITEMS
     override val title = "Item labels and rarity colours"
 
-    private class Look(val rarity: Rarity?, val note: Note?, val text: Component?, val state: State?)
+    private class Look(val rarity: Rarity?, val note: Note?, val text: Component?, val state: MenuItemState?)
 
     override fun Scope.start() {
         val rarity by switch("rarity", "Rarity behind the item")
@@ -43,7 +43,7 @@ class Main : Module() {
                     Rarity.of(stack),
                     note,
                     note?.let { Theme.paint((if (it.isDone) "§6" else "§e") + it.text) },
-                    State.of(stack),
+                    MenuItemState.of(stack),
                 )
             }
         }
@@ -81,13 +81,13 @@ class Main : Module() {
         const val WIDEST = 18f
     }
 
-    private fun mark(view: SlotView, state: State) {
+    private fun mark(view: SlotView, state: MenuItemState) {
         val (x, y) = view.slot.x - view.pad to view.slot.y - view.pad
         val size = 16 + 2 * view.pad
         when (state) {
-            State.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title)
-            State.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade)
-            else -> Parts.color(state)?.let { view.graphics.frame(x, y, size, it, Parts.BREATH) }
+            MenuItemState.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title)
+            MenuItemState.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade)
+            else -> MenuTheme.color(state)?.let { view.graphics.frame(x, y, size, it, MenuTheme.BREATH) }
         }
     }
 }

@@ -2,13 +2,13 @@ package dev.omega24.geode.module.chests
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3
 
 /** The treasure chests that you dig out in the Crystal Hollows, with the time until each one is gone. */
 class Main : Module() {
-    override val page = Page.MINING
+    override val page = SettingsPage.MINING
     override val title = "Powder chests"
     override val onByDefault get() = false
 
@@ -33,10 +33,10 @@ class Main : Module() {
             if (goal?.at == to) return
             if (to == null) Waypoints.clear() else mine = Waypoints.mark("Chest", to)
         }
-        Incoming.packet.listen { if (Boards.place.island == "Crystal Hollows") chests.hear(it) }
-        Incoming.world.listen { chests.clear() }
+        GameEvents.packet.listen { if (Boards.place.island == "Crystal Hollows") chests.hear(it) }
+        GameEvents.world.listen { chests.clear() }
         var ticks = 0
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             if (++ticks % EVERY != 0) return@listen
             chests.look(game)
             if (lead) lead(chests.ends.minByOrNull { it.value }?.key)

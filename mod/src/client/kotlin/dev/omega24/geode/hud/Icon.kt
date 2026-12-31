@@ -1,22 +1,22 @@
 package dev.omega24.geode.hud
 
-import dev.omega24.geode.game.OwnArt
+import dev.omega24.geode.game.GeodeTextures
 import net.minecraft.client.renderer.RenderPipelines
 
 /**
  * A small picture out of single pixels: `#` in the main colour, `+` lighter, `-` darker.
  *
- * These stand in until the texture pack has a sprite with the name, see [OwnArt].
+ * These stand in until the texture pack has a sprite with the name, see [GeodeTextures].
  */
 class Icon(vararg rows: String) {
-    private class Run(val x: Int, val y: Int, val width: Int, val kind: Char)
+    private class PixelRun(val x: Int, val y: Int, val width: Int, val kind: Char)
 
     val width = rows.maxOf { it.length }
     val height = rows.size
 
     private val runs =
         rows.flatMapIndexed { y, row ->
-            RUN.findAll(row).map { Run(it.range.first, y, it.value.length, it.value[0]) }
+            RUN.findAll(row).map { PixelRun(it.range.first, y, it.value.length, it.value[0]) }
         }
 
     private var shape: Shape? = null
@@ -24,7 +24,7 @@ class Icon(vararg rows: String) {
     private var name = ""
 
     fun draw(canvas: Canvas, x: Int, y: Int, color: Int) {
-        OwnArt.sign(name)?.let {
+        GeodeTextures.sign(name)?.let {
             return canvas.graphics.blitSprite(RenderPipelines.GUI_TEXTURED, it, x, y, width, height, color)
         }
         val ready = shape?.takeIf { color == this.color } ?: shape(color).also {

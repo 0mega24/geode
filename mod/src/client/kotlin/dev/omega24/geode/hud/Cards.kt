@@ -1,7 +1,7 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
@@ -12,10 +12,10 @@ import net.minecraft.world.item.Items
 /** What a block of the tab list looks like on a card. The scoreboard and the tab list share it. */
 object Cards {
     private val CODES = Regex("§.")
-    private val PET by Values.pattern("tab_list.pet")
-    private val XP by Values.pattern("tab_list.pet_experience")
-    private val SKILL by Values.pattern("tab_list.skill")
-    private val POWDER by Values.pattern("tab_list.powder")
+    private val PET by HypixelValues.pattern("tab_list.pet")
+    private val XP by HypixelValues.pattern("tab_list.pet_experience")
+    private val SKILL by HypixelValues.pattern("tab_list.skill")
+    private val POWDER by HypixelValues.pattern("tab_list.powder")
 
     private val IDLE = listOf("Not announced", "INACTIVE", "No rain!")
 
@@ -24,19 +24,19 @@ object Cards {
 
     private fun plain(text: String) = text.replace(CODES, "")
 
-    fun head(title: String, value: String = "") = Row("§e$title", if (value.startsWith("§")) value else "§7$value")
+    fun head(title: String, value: String = "") = CardRow("§e$title", if (value.startsWith("§")) value else "§7$value")
 
-    fun of(tab: TabList, section: Section): List<Row> =
+    fun of(tab: TabList, section: Section): List<CardRow> =
         when (section.title) {
             "Commissions" -> commissions(tab)
             "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull(::powder)
             "Pet" -> pet(section)
             "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
-            else -> listOf(head(section.title, section.value)) + section.lines.map(Row::of)
+            else -> listOf(head(section.title, section.value)) + section.lines.map(CardRow::of)
         }
 
     /** [bars] is `all`, `started` or `none`. */
-    fun commissions(tab: TabList, bars: String = "all", showDone: Boolean = true): List<Row> {
+    fun commissions(tab: TabList, bars: String = "all", showDone: Boolean = true): List<CardRow> {
         val all = tab.commissions
         if (all.isEmpty()) return emptyList()
         val (done, open) = all.partition { it.percent >= 100 }
@@ -44,42 +44,42 @@ object Cards {
             open.map {
                 val percent = "%.1f".format(it.percent).removeSuffix(".0")
                 if (bars == "none" || (bars == "started" && it.percent <= 0)) {
-                    Row("§f${it.name}", "§f$percent%")
+                    CardRow("§f${it.name}", "§f$percent%")
                 } else {
-                    Row("§f${it.name}", "§f$percent%", Row.LINE + 5, meter = it.percent / 100)
+                    CardRow("§f${it.name}", "§f$percent%", CardRow.LINE + 5, meter = it.percent / 100)
                 }
             } +
-            (if (showDone) done else emptyList()).map { Row("§f${it.name}", "§adone") }
+            (if (showDone) done else emptyList()).map { CardRow("§f${it.name}", "§adone") }
     }
 
     /** Null when the line is not about powder. */
-    fun powder(line: String): Row? {
+    fun powder(line: String): CardRow? {
         val (name, amount) = POWDER.find(plain(line))?.destructured ?: return null
         val powder = POWDERS.getValue(name)
-        return Row("§f$name", "§${powder.color}$amount", icon = powder.icon)
+        return CardRow("§f$name", "§${powder.color}$amount", icon = powder.icon)
     }
 
-    private fun pet(section: Section): List<Row> {
+    private fun pet(section: Section): List<CardRow> {
         val pet = section.lines.firstNotNullOfOrNull { PET.find(keepName(it)) }
-            ?: return listOf(head("Pet")) + section.lines.map(Row::of)
+            ?: return listOf(head("Pet")) + section.lines.map(CardRow::of)
         val (level, name) = pet.destructured
         val progress = section.lines.drop(1).map(String::trim)
         val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", "max")
-        return listOf(head("Pet", "level $level"), Row(name, first, icon = petIcon(name))) +
-            progress.drop(1).map(Row::of)
+        return listOf(head("Pet", "level $level"), CardRow(name, first, icon = petIcon(name))) +
+            progress.drop(1).map(CardRow::of)
     }
 
     /** Your pet with little room: its level, and how far the next one is. */
-    fun shortPet(tab: TabList): List<Row> {
+    fun shortPet(tab: TabList): List<CardRow> {
         val lines = tab.section("Pet")?.lines ?: return emptyList()
         val (level, name) = lines.firstNotNullOfOrNull { PET.find(keepName(it)) }?.destructured ?: return emptyList()
         val share = lines.firstNotNullOfOrNull { XP.find(plain(it)) }?.let {
             val (now, nowUnit, next, nextUnit) = it.destructured
             (number(now, nowUnit) / number(next, nextUnit)).toFloat().coerceIn(0f, 1f)
-        } ?: return listOf(Row(name, "§blevel $level", icon = petIcon(name)))
+        } ?: return listOf(CardRow(name, "§blevel $level", icon = petIcon(name)))
         return listOf(
-            Row(name, "§7level $level", Row.LINE + 4, petIcon(name), share),
-            Row("§7to level ${level.toInt() + 1}", "§f${(share * 100).toInt()}%"),
+            CardRow(name, "§7level $level", CardRow.LINE + 4, petIcon(name), share),
+            CardRow("§7to level ${level.toInt() + 1}", "§f${(share * 100).toInt()}%"),
         )
     }
 
@@ -104,10 +104,10 @@ object Cards {
         return if (end < 0) line else plain(line.take(end)) + line.drop(end)
     }
 
-    private fun skill(line: String): Row {
-        val row = Row.of(line)
+    private fun skill(line: String): CardRow {
+        val row = CardRow.of(line)
         val over = SKILL.find(plain(line))?.let { Skills.over(it.groupValues[1]) } ?: return row
-        return Row(row.left, "§d${over.level} §7%.0f%%".format(over.percent))
+        return CardRow(row.left, "§d${over.level} §7%.0f%%".format(over.percent))
     }
 
     private class Powder(val color: Char, item: Item) {

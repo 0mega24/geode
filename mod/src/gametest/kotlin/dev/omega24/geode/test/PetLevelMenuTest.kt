@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.hud.Texts
@@ -39,7 +40,29 @@ class PetLevelMenuTest : FabricClientGameTest {
                 check(tip.count { "[Lvl $shown] Bal" in it } > 1) { "$way: the tooltip has $tip" }
                 fake.closeMenu()
             }
+            button(fake)
             listOf("menu petLevel", "menu pets", "tooltips petLevel").forEach { context.command("$it reset") }
+        }
+    }
+
+    /** The button on the page takes the next way each time, and the page and the setting follow. */
+    private fun button(fake: FakeSkyBlock) {
+        context.window(1440, 792, 3)
+        context.command("menu petLevel ${PetInfo.TRUE}")
+        for (look in listOf("grid", "list")) {
+            context.command("menu pets $look")
+            fake.menu("(1/1) Pets", pets())
+            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+                val all = texts("button $look $shown")
+                check("Level $way" in all && shown in all) { "$way: the $look has $all" }
+                val (x, y) = Fits.find(context, "Level $way")
+                context.input.setCursorPos(x, y)
+                context.settle()
+                context.takeScreenshot("pets tip $look $shown")
+                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            }
+            check("147" in texts("button $look again")) { "after the last way it is not the first one again" }
+            fake.closeMenu()
         }
     }
 

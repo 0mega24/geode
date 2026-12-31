@@ -163,10 +163,15 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
     /** A picture with its words, which have the same middle. */
     fun pictured(picture: Box, words: Box) = builder.beside(listOf(picture, words), Space.APART * unit)
 
-    /** What the page or a part of it is about, with a thin line below. */
-    fun headline(title: String, value: String = ""): Box {
-        val words = if (value.isEmpty()) row(title) else ends(row(title), row(value))
-        return Box(words.need) { room -> rows(words, rule()).lay(room) }
+    /** What the page or a part of it is about, with a thin line below. A [button] stands at its right end. */
+    fun headline(title: String, value: String = "", button: Box? = null): Box {
+        val words = if (value.isEmpty() && button == null) row(title) else ends(row(title), row(value))
+        val end = if (button == null) 0 else button.need + Space.APART * unit
+        return Box(words.need + end) { room ->
+            val left = Box(room - end) { words.lay(room - end) }
+            val all = if (button == null) left else builder.beside(listOf(left, button), Space.APART * unit)
+            rows(all, rule()).lay(room)
+        }
     }
 
     /** A thin line from edge to edge. */

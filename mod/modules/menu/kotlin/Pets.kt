@@ -15,6 +15,7 @@ import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.choice
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.slot
 import net.minecraft.nbt.CompoundTag
@@ -34,7 +35,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
             (Rarity.of(stack) ?: info.rarity(stack.hoverName.coded))
                 ?.let { info.past(SkyItems.catalog?.pets, it)?.level }
         }
-        private val shown = PetInfo.level(level, real, screen.style.petLevel())
+        private val shown = PetInfo.level(level, real, screen.style.petLevel.value)
         val name = stack.hoverName.coded.substringAfter("] ")
         val title = stack.hoverName.coded.replaceFirst("[Lvl $level]", "[Lvl $shown]")
 
@@ -55,11 +56,15 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
 
     override fun StyledComponents.content() = if (isList) {
         val lines = pets.map { line(it.stack, LineText(it.name, it.number, share = it.share), it.state, it.press) }
-        groups(headline("Pets"), grid(lines, LISTS))
+        groups(heading(), grid(lines, LISTS))
     } else {
         val out = pets.firstOrNull { it.state != null }?.title
-        groups(headline("Pets", out.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
+        groups(heading(out.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
     }
+
+    /** The button is for a level past the highest one. */
+    private fun StyledComponents.heading(out: String = "") =
+        headline("Pets", out, choice("Level", screen.style.petLevel) { screen.changed() })
 
     private fun StyledComponents.small(pet: Pet) =
         centred(

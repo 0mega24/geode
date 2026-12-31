@@ -49,6 +49,7 @@ hover	20	Ammonite	grid list	0	GeodeMenu.kt:383
 see	bar	how far the next level is	-	0	Pets.kt:73
 see	frame	the pet that you have out	-	0	Pets.kt:80
 see	gold level	the highest level	-	0	Pets.kt:82
+turn	Level 134	Level 100 +34	-	0	Pets.kt:67
 rail	book	as a chest, with your inventory	-	0	Pets.kt:37
 setting	pets	grid, list or chest	-	0	Main.kt:71
 key	backspace	[Lvl 94] Ammonite	grid list	0	MenuKeys.kt:57

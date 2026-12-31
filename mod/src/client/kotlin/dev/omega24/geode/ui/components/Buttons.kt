@@ -1,5 +1,7 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
@@ -65,7 +67,13 @@ fun StyledComponents.link(words: String, click: () -> Unit): Box {
 }
 
 /** Quiet until the mouse comes. The [isMain] one of a page is higher than the others. */
-fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit): Box {
+fun StyledComponents.button(
+    words: String,
+    isChosen: Boolean = false,
+    isMain: Boolean = false,
+    tip: Tip? = null,
+    click: () -> Unit,
+): Box {
     val height = (if (isMain) MAIN else BUTTON) * unit
     val text = Theme.paint(words)
     val need = builder.width(text) * unit + 2 * Space.EDGE * unit
@@ -75,7 +83,18 @@ fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Bo
         val color = if (isBright) Theme.text else Theme.quiet
         text(text, (width - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
     }
-    return Box(need) { FinishedLayout(listOf(Frame(need, height, Press(click = click), art).mark), need, height) }
+    return Box(need) { FinishedLayout(listOf(Frame(need, height, Press(tip, click = click), art).mark), need, height) }
+}
+
+/** A setting on the page that it is about: [name] and what is on now. A click takes the next one, and then [changed]. */
+fun StyledComponents.choice(name: String, setting: Setting<String>, changed: () -> Unit): Box {
+    val all = setting.kind.choices
+    val next = all[(all.indexOf(setting.value) + 1) % all.size]
+    val tip = wordTip("${SettingPlaces.title(setting)}: ${setting.value}. Click for $next")
+    return button("$name ${setting.value}", tip = tip) {
+        setting.value = next
+        changed()
+    }
 }
 
 /**

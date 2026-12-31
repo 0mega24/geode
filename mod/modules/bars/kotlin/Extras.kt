@@ -12,6 +12,8 @@ import dev.omega24.geode.hud.Zone
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -32,6 +34,9 @@ class Extras(
         var share: Float? = null
         var ticksLeft = 0
 
+        /** So many pictures of an item in place of the sign and the text. */
+        var pictures = 0
+
         fun show(new: String, ticks: Int) {
             if (new != text) text = new
             ticksLeft = ticks
@@ -48,6 +53,8 @@ class Extras(
     private val reduction = Extra(Icon.SHIELD, { true }) { Theme.green }
     private val trueDefense = Extra(Icon.SHIELD, { true }) { Theme.text }
     private val change = Extra(Icon.HEART, { true }) { if (isLess) Theme.red else Theme.green }
+    private val bones = Extra(Icon.HEART, { true }) { Theme.text }
+    private val bone by lazy { ItemStack(Items.BONE) }
     private var isLess = false
     private val numbers = MoreNumbers()
 
@@ -60,13 +67,16 @@ class Extras(
                     EFFECTIVE -> effective
                     REDUCTION -> reduction
                     TRUE_DEFENSE -> trueDefense
+                    BONES -> bones
                     else -> change
                 }
             }
+            every = all + chosen
         }
     private var chosen = emptyList<Extra>()
     val hasTrueDefense get() = trueDefense in chosen
     private val all = listOf(riftTime, vitality, healing, air, pressure, speed)
+    private var every = all
     private var shown = emptyList<Extra>()
     private var lastSpeed = -1
 
@@ -95,9 +105,13 @@ class Extras(
     }
 
     fun tick(player: LocalPlayer?) {
-        for (extra in all + chosen) if (extra.ticksLeft > 0) extra.ticksLeft--
+        for (extra in every) if (extra.ticksLeft > 0) extra.ticksLeft--
         if (chosen.isNotEmpty()) health()?.let(::count)
         if (player == null) return
+        if (bones in chosen && player.tickCount % BONE_TICKS == 0) {
+            bones.pictures = Bones.count(player) ?: 0
+            if (bones.pictures > 0) bones.show("", BONE_TICKS + 1)
+        }
         if (player.airSupply < player.maxAirSupply) {
             air.show("${(player.airSupply / 20).coerceAtLeast(0)} s", 2)
         }
@@ -118,9 +132,14 @@ class Extras(
     }
 
     private fun measure() {
-        val font = Minecraft.getInstance().font
-        shown = (all + chosen).filter { it.ticksLeft > 0 && it.isWanted() }
-        widest = shown.sumOf { ICON + font.width(it.text) + barRoom(it) + GAP } - GAP
+        shown = every.filter { it.ticksLeft > 0 && it.isWanted() }
+        widest = shown.sumOf { room(it) + GAP } - GAP
+    }
+
+    private fun room(extra: Extra) = if (extra.pictures > 0) {
+        extra.pictures * ICON
+    } else {
+        ICON + Minecraft.getInstance().font.width(extra.text) + barRoom(extra)
     }
 
     private fun barRoom(extra: Extra) = if (extra.share == null) 0 else NEAR + BAR
@@ -128,6 +147,11 @@ class Extras(
     override fun Canvas.draw() {
         var x = 0
         for (extra in shown) {
+            repeat(extra.pictures) { at(x + it * ICON.toFloat(), 0f, HALF) { graphics.item(bone, 0, 0) } }
+            if (extra.pictures > 0) {
+                x += room(extra) + GAP
+                continue
+            }
             val color = extra.color()
             extra.icon.draw(this, x, 0, color)
             text(extra.text, x + ICON, 0, color)
@@ -141,7 +165,8 @@ class Extras(
         private const val EFFECTIVE = "effective health"
         private const val REDUCTION = "damage reduction"
         private const val TRUE_DEFENSE = "true defense"
-        val MORE = listOf(EFFECTIVE, REDUCTION, TRUE_DEFENSE, "health change")
+        private const val BONES = "skeleton helmet bones"
+        val MORE = listOf(EFFECTIVE, REDUCTION, TRUE_DEFENSE, "health change", BONES)
         private const val ICON = 9
         private const val GAP = 8
         private const val NEAR = 2
@@ -151,5 +176,7 @@ class Extras(
         private const val BAR_TICKS = 40
         private const val SPEED_TICKS = 60
         private const val CHANGE_TICKS = 60
+        private const val BONE_TICKS = 10
+        private const val HALF = 0.5f
     }
 }

@@ -18,8 +18,6 @@ import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.spread
 import dev.omega24.geode.ui.components.window
-import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
 
 /** Something that waits for you or comes next. */
@@ -29,6 +27,9 @@ class News(val title: String, val value: String, val command: String?)
 class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
     private val stats = Notes.stats(lore("Stats & Equipment"))
     private val news = news()
+    private val player = Window { graphics, at, mouseX, mouseY ->
+        screen.style.preview.draw(graphics, at, (at.height() * TALL).toInt(), mouseX, mouseY)
+    }
 
     override fun StyledComponents.content(): Box {
         val left = YOU + PROGRESS
@@ -47,7 +48,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     /** As high as the lists beside it, which have so many [lines]. */
     private fun StyledComponents.you(lines: Int): Box {
-        val inside = pictured(window(FIGURE, lines, PLAYER), spread(lines) { isSmall -> stats(isSmall) })
+        val inside = pictured(window(FIGURE, lines, player), spread(lines) { isSmall -> stats(isSmall) })
         return list("Stats", listOf(plate(inside, press = Press(slot = found[STATS.slot]))))
     }
 
@@ -81,21 +82,6 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
         /** How large you are in a window of this height. */
         const val TALL = 0.4f
-        val PLAYER = Window { graphics, at, mouseX, mouseY ->
-            val player = Minecraft.getInstance().player ?: return@Window
-            InventoryScreen.extractEntityInInventoryFollowsMouse(
-                graphics,
-                at.left(),
-                at.top(),
-                at.right(),
-                at.bottom(),
-                (at.height() * TALL).toInt(),
-                0.0625f,
-                mouseX.toFloat(),
-                mouseY.toFloat(),
-                player,
-            )
-        }
     }
 }
 

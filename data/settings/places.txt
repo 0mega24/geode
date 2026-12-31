@@ -1,6 +1,8 @@
 # HUD | screen | Bars, scoreboard and overlays
 ## Health, mana and skill XP
 bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and mana icons | bars.effects=Poison and wither color | bars.instantMana=Instant mana use | bars.extras=Vitality, healing, air and pressure | bars.riftTime=Rift time | bars.speed=Speed when it changes | bars.more=More numbers | bars.looks=Appearance + bars.height=Bar height | bars.width=Bar width | bars.hidden=Hide on islands | bars.least=Minimum size | bars.skillLooks=Appearance: skill XP | bars.skillHidden=Hide on islands: skill XP | bars.skillLeast=Minimum size: skill XP | bars.extrasLooks=Appearance: vitality and air | bars.extrasHidden=Hide on islands: vitality and air | bars.extrasLeast=Minimum size: vitality and air
+## Style of the health and mana bars
+barlook | barlook.fill=Fill direction | barlook.health=Health color | barlook.mana=Mana color | barlook.between=Separator | barlook.maximum=Maximum health | barlook.smooth=Smooth numbers | barlook.rainbow=Rainbow text above the hotbar
 ## Hotbar and inventory
 grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
@@ -55,7 +57,7 @@ menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mo
 ## Menu styles
 menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Pet level past the maximum | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
-menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid
+menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid | menu.previewPet=Pet in player preview | menu.previewOver=Held item outside preview frame
 > Inventory buttons | Item pickup log
 ## Inventory buttons
 menu.beside=Right side of the inventory | menu.jumps=Shortcuts on the right | menu.strip=Button bar below inventory | menu.buttons=Edit inventory buttons + menu.buttonNames=Show button labels | menu.pictures=Button icons | menu.fightButtons=Buttons in dungeons and Kuudra

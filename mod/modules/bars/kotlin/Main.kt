@@ -15,6 +15,7 @@ import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.lore
+import dev.omega24.geode.hud.BarText
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -135,12 +136,16 @@ private class Bars(
     override val visible get() = health.amount != null
 
     private val health = Bar(Icon.HEART, hasIcons, ::healthColor)
-    private val mana = Bar(Icon.STAR, hasIcons) { Theme.mana }
+    private val mana = Bar(Icon.STAR, hasIcons) { BarText.mana }
     private val guess = ManaGuess()
     private var defense = ""
 
     /** The look that the health was written in. */
     private var shown: PartStyle? = null
+    private var written = 0
+    private var writtenMost: Int? = null
+    private val healthCount = Counting { BarText.isSmooth }
+    private val manaCount = Counting { BarText.isSmooth }
 
     private val healthNow = HealthNow()
     val now get() = healthNow.amount
@@ -150,10 +155,10 @@ private class Bars(
     private fun healthColor(): Int {
         val player = Minecraft.getInstance().player
         return when {
-            player == null || !hasEffects() -> Theme.health
+            player == null || !hasEffects() -> BarText.health
             player.hasEffect(MobEffects.WITHER) -> Theme.dark
             player.hasEffect(MobEffects.POISON) -> Theme.defense
-            else -> Theme.health
+            else -> BarText.health
         }
     }
 
@@ -181,24 +186,32 @@ private class Bars(
     /** The action bar comes twice a second at best, and not always with everything. */
     fun tick(player: LocalPlayer?) {
         guess.tick(Dates.now())
-        if (guess.isGuess) showMana()
+        val isCounting = guess.amount?.let { manaCount.step(it.now) } == true
+        if (guess.isGuess || isCounting) showMana()
         if (player == null) return
         healthNow.tick(player.health, player.maxHealth, Boards.place.island == "The Rift")
+        now?.let { healthCount.step(it.now) }
         showHealth()
     }
 
     private fun showHealth() {
         val new = healthNow.amount
-        if (new == health.amount && shown === look) return
+        val now = new?.let { healthCount.value(it.now) } ?: 0
+        val most = new?.max?.takeIf { BarText.hasHealthMaximum }
+        if (new == health.amount && shown === look && now == written && most == writtenMost) return
         shown = look
-        health.set(new, new?.let { look.number(it.now.toLong()) }.orEmpty())
+        written = now
+        writtenMost = most
+        val text = look.number(now.toLong())
+        health.set(new, if (new == null) "" else most?.let { BarText.write(text, look.number(it.toLong())) } ?: text)
     }
 
     private fun showMana() {
         val new = guess.amount ?: return
         val sign = if (guess.isGuess && new.now < new.max) "~" else ""
         val over = if (overflow > 0) " +${look.number(overflow.toLong())}" else ""
-        mana.set(new, "$sign${look.number(new.now.toLong())}/${look.number(new.max.toLong())}$over", overflow)
+        val now = look.number(manaCount.value(new.now).toLong())
+        mana.set(new, sign + BarText.write(now, look.number(new.max.toLong())) + over, overflow)
     }
 
     override fun Canvas.draw() {

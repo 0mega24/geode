@@ -55,6 +55,8 @@ class Main : Module() {
             Kind.Choice(listOf("game", "light", "dark")),
         )
         val bagSide = setting("bagSide", "Inventory side bar", true, Kind.Switch)
+        val previewPet by switch("previewPet", "Pet in player preview")
+        val previewOver by switch("previewOver", "Held item outside preview frame")
         val craft by switch("craft", "Crafting grid in the inventory", false)
         val outfits by switch("outfits", "Wardrobe and loadouts")
         val empty = setting("emptySets", "Show empty wardrobe slots", false, Kind.Switch)
@@ -152,6 +154,7 @@ class Main : Module() {
             petLevel,
             { claimKeys },
             { tips },
+            PlayerPreview({ previewPet }, { previewOver }),
         )
 
         Menus.skin(this, any = true) { menu, inventory, title ->
@@ -226,6 +229,7 @@ class Style(
     val petLevel: Setting<String>,
     val hasClaimKeys: () -> Boolean,
     val hasTips: () -> Boolean,
+    val preview: PlayerPreview,
 ) {
     val pins = Pins()
     private val withDetails get() = details.value

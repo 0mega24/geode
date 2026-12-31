@@ -176,7 +176,7 @@ class RecipesTest : FabricClientGameTest {
 
     /** The search stands above the strip with nothing beside it, and a group is one shape with its corners cut. */
     private fun list(context: ClientGameTestContext, scale: Int) {
-        if (scale == 6) context.input.resizeWindow(2576, 1440) else context.input.resizeWindow(1920, 1056)
+        if (scale == 6) context.input.resizeWindow(3840, 2109) else context.input.resizeWindow(1920, 1056)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(scale) }
         context.setScreen { null }
         context.input.pressKey { it.keyInventory }

@@ -259,7 +259,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         fun pick(setting: Setting<*>, text: String, value: String) =
             Triple(text, setting.now() == value, { change { setting.set(value) } })
         // In the strip it has the ground of that.
-        val card = layout.card.takeIf { layout.free != null || !part.inStrip }
+        val card = layout.card?.takeIf { layout.free != null || !part.inStrip }
         card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
         layout.size.let {
             row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))

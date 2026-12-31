@@ -371,6 +371,11 @@ public interface MixinCalls {
         return false;
     }
 
+    /** Whether the line above the hotbar has a shadow. */
+    default boolean hasLineShadow() {
+        return true;
+    }
+
     default float titleSize() {
         return 1;
     }

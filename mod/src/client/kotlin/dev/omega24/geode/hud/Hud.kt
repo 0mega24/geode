@@ -6,7 +6,6 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
-import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.ui.Clickable
@@ -55,6 +54,9 @@ enum class Zone(val title: String) {
     /** One line over the full width, at the very bottom. */
     STRIP("bottom line"),
 
+    /** Where the game has it, for what the game draws itself. */
+    GAME("its place in the game"),
+
     /** The whole screen. While such a part shows, only it and the strip are drawn, unless it says otherwise. */
     OVER("whole screen"),
 }
@@ -84,6 +86,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
 
     /** How it looks as Geode comes, where that is not as everywhere. Numbers and a clock stand here when it has some. */
     open val comes: Map<Trait<*>, String> get() = if (hasCard) emptyMap() else TEXT
+
+    /** What of the look you can choose for it. */
+    internal open val traits get() = Style.of(comes)
 
     /** How it looks now. */
     val look: PartStyle get() = if (::layout.isInitialized) layout.look else first
@@ -423,7 +428,8 @@ object Hud {
     private var parts = emptyMap<Zone, List<PlacedPart>>()
 
     /** Those that you placed, and the zones without them. */
-    private var placed = emptyList<PlacedPart>()
+    internal var placed = emptyList<PlacedPart>()
+        private set
     private var columns = emptyMap<Zone, List<PlacedPart>>()
 
     /** Those of the two that count in this frame. */
@@ -481,9 +487,8 @@ object Hud {
     /** How much of the bottom is not for our parts: the strip, or the hotbar of the game in the middle. */
     private fun floor(zone: Zone): Int {
         val strip = if (hasFloor) STRIP_HEIGHT else 0
-        if (zone == Zone.MIDDLE && hasHotbar) {
-            return strip + if (covers(VanillaHudElements.INFO_BAR)) HOTBAR + 3 else HOTBAR + LEVEL
-        }
+        val high = if (zone == Zone.MIDDLE && hasHotbar) GameHud.high(!covers(VanillaHudElements.INFO_BAR)) else 0
+        if (high > 0) return strip + high
         return if (hasFloor) STRIP_HEIGHT + 3 else MARGIN
     }
 
@@ -518,6 +523,7 @@ object Hud {
                         .takeIf { row -> row >= 0 } ?: it.part.order
                 }.groupBy { it.part.zone }
         placed = parts.values.flatten().filter { it.part.layout.free != null }
+        GameHud.parts = parts[Zone.GAME].orEmpty()
         columns = if (placed.isEmpty()) parts else (parts.values.flatten() - placed.toSet()).groupBy { it.part.zone }
     }
 
@@ -602,6 +608,7 @@ object Hud {
         menu(game.gui.screen() as? MenuSizeAccessor)
         stand(canvas, inMenu, covered)
         if (!inMenu && !covered) placed(canvas)
+        game(canvas)
         isStripHidden = parts[Zone.OVER]?.any { it.part.hidesStrip && it.part.visible } == true
         // The strip comes first, because others ask it for room.
         val hasList = inMenu && hasList()
@@ -616,6 +623,21 @@ object Hud {
             lowBottom = maxOf(lowBottom, lowFloor)
         }
         chat(graphics.guiHeight())
+    }
+
+    /** What stands where the game has it. The columns go around what is ours of it, and know the rest. */
+    private fun game(canvas: Canvas) {
+        for (entry in parts[Zone.GAME].orEmpty()) {
+            if (entry.part.layout.free != null) continue
+            Perf.run(entry.scope, Cost.FRAME) {
+                entry.part.isPlaced = false
+                entry.look(entry.part.layout.isHere, canvas.guiScale)
+                if (!entry.isShown && !entry.isSample) return@run
+                val at = GameHud.home(entry, canvas.graphics)
+                if (entry.part !is GamePart) taken[entry.part] = at
+                draw(canvas, entry, at, entry.scale)
+            }
+        }
     }
 
     /** Notices go around the open menu, so they are worked out again when it has another place or size. */
@@ -643,6 +665,7 @@ object Hud {
         ground = ArrangedFor(width, height, canvas.guiScale, hasFloor, Boards.place.island)
         isStale = true
         parts.values.flatten().forEach { it.forget() }
+        for (entry in GameHud.parts) (entry.part as? GamePart)?.at = null
         gapStart = 0
         gapEnd = width
         laid.clear()
@@ -736,6 +759,7 @@ object Hud {
     private fun draw(canvas: Canvas, entry: PlacedPart, at: ScreenRectangle, scale: Float) {
         val part = entry.part
         drawn[part] = at
+        if (part is GamePart) part.at = at
         part.room = if (at.height() < entry.height) (at.height() / scale).toInt() else Int.MAX_VALUE
         if (entry.isSample) return
         val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
@@ -766,85 +790,13 @@ object Hud {
             .mapNotNull { entry ->
                 val at = taken[entry.part]?.takeIf { it.left() < right } ?: return@mapNotNull null
                 // The name of the item in your hand stands above the grid.
-                (at.top() - if (entry.part.holdsItems) GAP + TEXT_HEIGHT else 0) - 3 to at.bottom()
+                (at.top() - if (entry.part.holdsItems) GAP + GameHud.TEXT_HEIGHT else 0) - 3 to at.bottom()
             }.filter { (top, end) -> end > leftBottom && top < bottom }
         if (there.isEmpty()) return
         isChatTight = true
         val (top, end) = HudPositions.room(leftBottom, bottom, ENOUGH_CHAT, there)
         leftBottom = top
         lowBottom = screenBottom - end
-    }
-
-    /** A text of the game at the bottom, and where it was put for what it had to go around. */
-    private class GameText(val top: Int) {
-        /** What it says, and how wide that is: the item, or the rest of the action bar. */
-        var of: Any? = null
-        var width = 0
-        var want: ScreenRectangle? = null
-        var around = emptyList<ScreenRectangle>()
-        var at: ScreenRectangle? = null
-    }
-
-    private val texts = mapOf(
-        VanillaHudElements.HELD_ITEM_TOOLTIP to GameText(59),
-        VanillaHudElements.OVERLAY_MESSAGE to GameText(72),
-    )
-
-    /**
-     * The game draws the name of a new item in your hand and what is left of the action bar by itself, in the middle.
-     * They go out of the way of what you placed, and the name goes along with the item grid.
-     */
-    fun drawVanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
-        val text = texts[vanilla]
-        val game = Minecraft.getInstance()
-        val player = game.player
-        if (vanilla == VanillaHudElements.HOTBAR && hasStrip) {
-            graphics.pose().pushMatrix()
-            graphics.pose().translate(0f, -STRIP_HEIGHT.toFloat())
-            draw.run()
-            graphics.pose().popMatrix()
-            return
-        }
-        if (text == null) return draw.run()
-        if (taken.isEmpty() || player == null) {
-            text.at = null
-            return draw.run()
-        }
-        val isName = vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP
-        val of = if (isName) player.mainHandItem else ScreenTextReader.left
-        if (of !== text.of) {
-            text.of = of
-            text.width = if (isName) {
-                game.font.width(player.mainHandItem.hoverName)
-            } else {
-                ScreenTextReader.left?.let(game.font::width) ?: 0
-            }
-        }
-        val width = text.width
-        val x = (graphics.guiWidth() - width) / 2
-        // Without hearts the game puts the name lower.
-        val y = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
-        val grid = placed.firstOrNull { isName && it.part.holdsItems }?.let { drawn[it.part] }
-        val want = if (grid == null) {
-            ScreenRectangle(x, y, width, TEXT_HEIGHT)
-        } else {
-            val left = (grid.left() + grid.right() - width) / 2
-            val most = maxOf(MARGIN, graphics.guiWidth() - width - MARGIN)
-            ScreenRectangle(left.coerceIn(MARGIN, most), grid.top() - GAP - TEXT_HEIGHT, width, TEXT_HEIGHT)
-        }
-        val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
-        val around = taken.values + listOfNotNull(name.takeIf { !isName })
-        if (want != text.want || around != text.around) {
-            text.want = want
-            text.around = around
-            text.at = HudPositions.beside(want, around, limit(graphics.guiWidth(), graphics.guiHeight()))
-        }
-        // Without any room it is better not there than on something else.
-        val at = text.at ?: return
-        graphics.pose().pushMatrix()
-        graphics.pose().translate((at.left() - x).toFloat(), (at.top() - y).toFloat())
-        draw.run()
-        graphics.pose().popMatrix()
     }
 
     /** From where to where a zone goes, from the top. */
@@ -873,7 +825,7 @@ object Hud {
                 MARGIN..minOf(low, bottom - lowFloor)
             }
 
-            Zone.CORNER, Zone.TOP, Zone.RIGHT, Zone.STRIP, Zone.OVER -> {
+            Zone.CORNER, Zone.TOP, Zone.RIGHT, Zone.STRIP, Zone.GAME, Zone.OVER -> {
                 MARGIN..low
             }
         }
@@ -1022,10 +974,7 @@ object Hud {
         val (width, bottom) = canvas.graphics.guiWidth() to canvas.graphics.guiHeight()
         val strip = if (hasFloor) STRIP_HEIGHT else 0
         val blocks = ArrayList<ScreenRectangle>()
-        if (hasHotbar) {
-            blocks +=
-                ScreenRectangle((width - HOTBAR_WIDTH) / 2, bottom - strip - HOTBAR, HOTBAR_WIDTH, HOTBAR)
-        }
+        if (hasHotbar) GameHud.block(width, bottom - strip, !covers(VanillaHudElements.INFO_BAR))?.let { blocks += it }
         for (entry in entries) {
             // What stands in the strip takes nothing here.
             if (entry.isNested || covered || !entry.part.layout.isHere) continue
@@ -1059,10 +1008,6 @@ object Hud {
     /** With less the chat stands above the parts of the middle and not beside them. */
     private const val ENOUGH_WIDE = 130
 
-    /** The hotbar of the game, and its XP bar with the level on it. */
-    private const val HOTBAR = 22
-    private const val HOTBAR_WIDTH = 182
-    private const val LEVEL = 14
     private const val CROSSHAIR = 8
     private val EXPERIENCE = setOf(
         VanillaHudElements.INFO_BAR,
@@ -1073,8 +1018,6 @@ object Hud {
     // Both boxes of the chat, with their names.
     private const val ENOUGH_CHAT = 62
     private const val LONGEST_FRAME = 0.1f
-
-    private const val TEXT_HEIGHT = 9
 
     /** What comes at any time or stands where a tall menu reaches, and so must not lie on an open menu. */
     private val AROUND_MENU = setOf(Zone.RIGHT, Zone.NOTES, Zone.ALERT, Zone.MIDDLE)
@@ -1097,3 +1040,9 @@ object Hud {
 fun Scope.show(part: HudPart) = Hud.show(this, part)
 
 fun Scope.hide(vararg vanilla: Identifier) = Hud.hide(this, *vanilla)
+
+/** Draws a part of the game in another way while the module runs; [own] can still ask for that of the game. */
+fun Scope.redraw(vanilla: Identifier, own: (GuiGraphicsExtractor, Runnable) -> Unit) {
+    GameHud.drawings[vanilla] = own
+    onStop { GameHud.drawings.remove(vanilla, own) }
+}

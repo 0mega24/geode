@@ -70,11 +70,35 @@ jobs:
         env:
           BODY: ${{ github.event.pull_request.body }}
 
+  # Does its work only when the server or what runs its checks changed.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths="server scripts/server-check Makefile flake.nix flake.lock .github/workflows/ci.yml"
+          # Without a base commit, as in a run by hand, the checks run.
+          # shellcheck disable=SC2086
+          if git diff --quiet "$BASE" HEAD -- $paths; then echo "server=false"; else echo "server=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.server == 'true'
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - if: steps.changed.outputs.server == 'true'
+        run: make check server
+
   ci-passed:
-    needs: [quick, code, proof]
+    needs: [quick, code, proof, server]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
     steps:
-      - run: test "${{ needs.quick.result }} ${{ needs.code.result }} ${{ needs.proof.result }}" = "success success success"
+      - run: test "${{ needs.quick.result }} ${{ needs.code.result }} ${{ needs.proof.result }} ${{ needs.server.result }}" = "success success success success"

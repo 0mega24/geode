@@ -54,13 +54,14 @@ type Goal struct {
 }
 
 type Price struct {
-	Item      string    `json:"item"`
-	Name      string    `json:"name"`
-	Buy       *float64  `json:"buy"`
-	Sell      *float64  `json:"sell"`
-	Bin       *float64  `json:"bin"`
-	Npc       *float64  `json:"npc"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Item      string     `json:"item"`
+	Name      string     `json:"name"`
+	Buy       *float64   `json:"buy"`
+	Sell      *float64   `json:"sell"`
+	Bin       *float64   `json:"bin"`
+	Npc       *float64   `json:"npc"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	GoneAt    *time.Time `json:"gone_at"`
 }
 
 type PriceHour struct {

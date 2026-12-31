@@ -42,7 +42,7 @@ CREATE TABLE area_minutes (
 );
 
 CREATE TABLE drops (
-  id         uuid PRIMARY KEY REFERENCES events (id),
+  id         uuid PRIMARY KEY,
   at         timestamptz NOT NULL,
   profile    text NOT NULL,
   area       text NOT NULL,
@@ -81,7 +81,8 @@ CREATE TABLE prices (
   sell       double precision,
   bin        double precision,
   npc        double precision,
-  updated_at timestamptz NOT NULL
+  updated_at timestamptz NOT NULL,
+  gone_at    timestamptz
 );
 CREATE TABLE price_hours (
   item text NOT NULL,
@@ -122,15 +123,18 @@ FROM gains g
 JOIN sessions s ON s.id = g.session_id
 LEFT JOIN prices p ON p.item = g.item AND g.item <> '';
 
+-- Every session of 5 minutes in an area has a rate for all that ever came there, also 0.
 CREATE VIEW v_rates AS
-SELECT g.session_id, s.started_at, s.profile, g.area, g.what, g.name, sum(g.amount) AS amount, m.minutes,
-       sum(g.amount) * 60 / m.minutes AS per_hour
-FROM gains g
-JOIN sessions s ON s.id = g.session_id
-JOIN (SELECT session_id, area, sum(minutes) AS minutes FROM area_minutes GROUP BY session_id, area) m
-  ON m.session_id = g.session_id AND m.area = g.area
-WHERE m.minutes >= 5
-GROUP BY g.session_id, s.started_at, s.profile, g.area, g.what, g.name, m.minutes;
+WITH m AS (SELECT session_id, area, sum(minutes) AS minutes FROM area_minutes GROUP BY session_id, area),
+  g AS (SELECT session_id, area, what, name, sum(amount) AS amount FROM gains GROUP BY session_id, area, what, name),
+  k AS (SELECT DISTINCT s.profile, g.area, g.what, g.name FROM g JOIN sessions s ON s.id = g.session_id)
+SELECT m.session_id, s.started_at, s.profile, m.area, k.what, k.name, coalesce(g.amount, 0) AS amount, m.minutes,
+       coalesce(g.amount, 0) * 60 / m.minutes AS per_hour
+FROM m
+JOIN sessions s ON s.id = m.session_id
+JOIN k ON k.profile = s.profile AND k.area = m.area
+LEFT JOIN g ON g.session_id = m.session_id AND g.area = m.area AND g.what = k.what AND g.name = k.name
+WHERE m.minutes >= 5;
 
 CREATE VIEW v_state AS
 SELECT at, profile, data->>'area' AS area, (data->>'purse')::double precision AS purse,

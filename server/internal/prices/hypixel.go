@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
 	"time"
 )
 
@@ -82,10 +83,8 @@ type auctionPage struct {
 	Auctions    []auction `json:"auctions"`
 }
 
-// lowest adds the page to the lowest Buy It Now price of one of each item.
-// shortcut: a much upgraded item counts as a plain one and one bait offer sets the price; take the median of the
-// lowest few when a price is used for more than showing it.
-func (p auctionPage) lowest(into map[string]float64, now time.Time) {
+// plain adds the Buy It Now prices of one of each item that is not upgraded to those of the pages before.
+func (p auctionPage) plain(into map[string][]float64, now time.Time) {
 	for _, a := range p.Auctions {
 		if !a.Bin || a.Claimed || a.End < now.UnixMilli() || a.Price <= 0 {
 			continue
@@ -95,14 +94,18 @@ func (p auctionPage) lowest(into map[string]float64, now time.Time) {
 			continue
 		}
 		id, count := auctionID(root)
-		if id == "" || count < 1 {
+		if id == "" || count < 1 || upgraded(root) {
 			continue
 		}
-		each := a.Price / float64(count)
-		if old, ok := into[id]; !ok || each < old {
-			into[id] = each
-		}
+		into[id] = append(into[id], a.Price/float64(count))
 	}
+}
+
+// lowest is the median of the five lowest prices, so one bait offer does not set it.
+func lowest(prices []float64) float64 {
+	slices.Sort(prices)
+	few := prices[:min(5, len(prices))]
+	return (few[(len(few)-1)/2] + few[len(few)/2]) / 2
 }
 
 type items struct {

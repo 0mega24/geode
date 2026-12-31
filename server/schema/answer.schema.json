@@ -6,9 +6,10 @@
     "events": {
       "title": "Answer to POST /v1/events",
       "type": "object",
-      "required": ["new", "goals"],
+      "required": ["new", "profile", "goals"],
       "properties": {
         "new": { "type": "integer", "description": "Events that the server did not have yet" },
+        "profile": { "type": "string", "description": "Whose goals these are: the profile of the last event" },
         "goals": {
           "description": "Accepted suggestions that the mod has not applied yet",
           "type": "array",
@@ -39,7 +40,8 @@
               "buy": { "type": "number", "description": "What you pay in the bazaar at once" },
               "sell": { "type": "number", "description": "What you get in the bazaar at once, before tax" },
               "bin": { "type": "number", "description": "The lowest Buy It Now for one" },
-              "npc": { "type": "number", "description": "What an NPC pays" }
+              "npc": { "type": "number", "description": "What an NPC pays" },
+              "since": { "type": "integer", "description": "The bazaar has no offer since then; buy and sell are older" }
             }
           }
         }

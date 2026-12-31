@@ -97,6 +97,7 @@ dependencies {
 tasks.named<ProcessResources>("processClientResources") {
     from("../data/values") { into("geode-values") }
     from("../data/themes") { into("geode-themes") }
+    from("../data/settings") { into("geode-settings") }
     from("../server/schema/facts.json") { into("geode-together") }
 }
 

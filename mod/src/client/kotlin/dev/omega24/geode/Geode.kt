@@ -159,10 +159,12 @@ class Geode : MixinCalls {
         with(core) { GameEvents.tick.listen { if (it.player != null) SafeFile.news().forEach(Chats::tell) } }
         watcher = Watcher(Minecraft.getInstance())
         val file = configDir.resolve("settings.json")
-        // Since 0.2.0 a new player starts with the hotbar of the game and with rewards that add up in the chat.
+        // Since 0.2.0 a new player starts with the hotbar of the game, with rewards that add up in the chat, and with
+        // places from the party only.
         val before = OldDefaults(
             "0.2",
-            mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
+            mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) } +
+                ("party.from" to JsonPrimitive("all")),
         )
         val settings = Settings(file, before)
         watcher.watch(file, settings::load)

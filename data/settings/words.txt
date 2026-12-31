@@ -286,6 +286,7 @@ particles.hits = particle effects sparkles damage indicator clutter lag fps remo
 particles.others = particles effects smoke flames hearts crit clutter lag fps visual performance disable remove
 particles.spells = particles effects bubbles splash brew buffs ambient witch clutter vision lag fps magic
 party = party coords coordinates shared ping location waypoint friends chat
+party.blocked = ignore mute blacklist spam troll person name
 party.buttons = click clickable invite command shortcut quick join lobby teleport pm friend request
 party.from = pty friends members chat coords receive accept shared incoming ignore block whose everyone
 party.key = keybind bind hotkey share position location coords xyz pos sendcoords broadcast tell chat

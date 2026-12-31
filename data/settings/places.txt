@@ -203,7 +203,7 @@ waypoints | waypoints.arrive | waypoints.through=See through blocks
 ## Fairy and Enigma Souls
 souls | souls.near | souls.leads
 ## Places from your party
-party | party.from | party.time=Keep for | party.way=Path to them | party.key | party.ping | party.to
+party | party.from | party.blocked | party.time=Keep for | party.way=Path to them | party.key | party.ping | party.to
 # Keys and commands | keys | Every key on one keyboard
 ## All keys
 @keys

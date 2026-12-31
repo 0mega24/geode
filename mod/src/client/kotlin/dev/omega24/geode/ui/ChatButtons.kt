@@ -5,6 +5,7 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
@@ -38,16 +39,11 @@ object ChatButtons {
     }
 
     private fun Canvas.draw(screen: Screen) = with(clicks) {
-        var x = LEFT
+        val input = screen.children().firstNotNullOfOrNull { (it as? EditBox)?.value }.orEmpty()
         // The list of commands of the game opens at the same place.
-        val isCommand = screen.children().any { it is EditBox && it.value.startsWith("/") }
-        if (ChatBox.split == ChatBox.Split.TABS && !isCommand) {
-            for (source in listOf(null) + ChatBox.Source.entries) {
-                val title = source?.title ?: "All"
-                val width = font.width(title) + 12
-                button(title, x, screen.height - TABS, width, ROW, source == ChatBox.only) { ChatBox.only = source }
-                x += width + 3
-            }
+        if (!input.startsWith("/")) {
+            if (ChatBox.split == ChatBox.Split.TABS && ChatBox.tabs.isNotEmpty()) tabs(screen)
+            channel(screen, font.width(input))
         }
         if (ChatBox.hasBoxes) {
             val width = ChatBox.width(
@@ -84,6 +80,36 @@ object ChatButtons {
         }
     }
 
+    /** With less around the words when there is little room; the last ones go when even that is too wide. */
+    private fun Canvas.tabs(screen: Screen) = with(clicks) {
+        val all = listOf(null) + ChatBox.tabs
+        val rows = if (ChatBox.hasTwoRows) all.chunked((all.size + 1) / 2) else listOf(all)
+        val end = if (ChatBox.hasTwoRows) ChatBox.beforeHearts else screen.width - LEFT
+        rows.asReversed().forEachIndexed { up, row ->
+            val titles = row.map { tab ->
+                val count = ChatBox.heard.unseen[tab]?.takeIf { ChatBox.counts } ?: 0
+                ChatTab.title(tab) + if (count > 0) " §b$count" else ""
+            }
+            val free = end - LEFT - titles.sumOf { font.width(it) + ChatTab.BETWEEN }
+            val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)
+            var x = LEFT
+            for ((tab, title) in row.zip(titles)) {
+                val width = font.width(title) + around
+                if (x + width > end) break
+                val y = screen.height - TABS - up * ChatTab.PITCH
+                button(title, x, y, width, ROW, tab == ChatBox.only) { ChatBox.only = tab }
+                x += width + ChatTab.BETWEEN
+            }
+        }
+    }
+
+    /** At the end of the line that you write, as long as your words leave room. */
+    private fun Canvas.channel(screen: Screen, written: Int) {
+        val word = "to ${ChatBox.channel() ?: return}"
+        val x = screen.width - font.width(word) - LEFT
+        if (written + 2 * ChatTab.AROUND < x) text(word, x, screen.height - INPUT, Theme.quiet)
+    }
+
     private fun takes(screen: Screen, click: MouseButtonEvent): Boolean {
         if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             val message = ChatBox.at(click.y())
@@ -113,6 +139,9 @@ object ChatButtons {
     private const val LEFT = 4
     private const val ROW = 13
     private const val TITLE = 10
+
+    /** From the bottom of the screen to the top of what you write. */
+    private const val INPUT = 12
 
     /** From the bottom of the screen, between the lines and the one that you write. */
     private const val TABS = 34

@@ -68,7 +68,7 @@ object Chats {
         SwappableListener.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
-            if (PlayerChat.read(message.plain) != null) ChatBox.wrote(message.shown)
+            ChatBox.wrote(message.shown, ChatSource.of(message.plain), PlayerChat.read(message.plain) != null)
             message.shown
         }
     }

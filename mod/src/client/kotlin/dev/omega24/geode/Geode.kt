@@ -190,7 +190,7 @@ class Geode : MixinCalls {
             GameEvents.world.send(game.level)
             GameEvents.tick.send(game)
             (keptAcrossReload.remove("actionBar") as? Component)?.let(ScreenTextReader::again)
-            (keptAcrossReload.remove("said") as? List<*>)?.filterIsInstance<Component>()?.let(ChatBox.said::addAll)
+            (keptAcrossReload.remove("said") as? List<*>)?.let(ChatBox.heard::again)
             when (keptAcrossReload.remove("screen")) {
                 "settings" -> game.gui.setScreen(SettingsScreen())
                 "edit" -> game.gui.setScreen(HudEditor(null))
@@ -211,7 +211,7 @@ class Geode : MixinCalls {
         StorageContents.stop()
         Routes.stop()
         ScreenTextReader.last?.let { keptAcrossReload["actionBar"] = it }
-        keptAcrossReload["said"] = ChatBox.said.toList()
+        keptAcrossReload["said"] = ChatBox.heard.keep()
         keptAcrossReload["swapped"] = true
         val screen = game.gui.screen()
         // Only the kind of the screen goes over; the menu itself belongs to the game.

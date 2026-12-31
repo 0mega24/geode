@@ -178,6 +178,34 @@ class PartyTest : FabricClientGameTest {
                     .literal("\nYou have a God Potion active! 5 minutes\n\nCookie Buff\nNot active! Obtain booster"),
             ),
         )
+        due(context, fake)
+        fake.tab(
+            "§b§lInfo",
+            "Area: §bCrystal Hollows",
+            "",
+            "§9§lForges:",
+            " 1) §9Refined Mithril§7: §aReady!",
+            " 2) §9Refined Mithril§7: §aReady!",
+            " 3) §9Refined Diamond§7: §aReady!",
+            " 4) §9Refined Titanium§7: §e2h",
+        )
+        context.waitTicks(25)
+        context.takeScreenshot("timers")
+        val line = context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) }
+        check(line != null && "Forge ready 3/4: Refined Mithril x2, Refined Diamond" in line) { "the chat says $line" }
+        run("timers off")
+        run("timers on")
+        context.waitTicks(22)
+        check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
+        check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
+        run("timer stop Bread")
+        run("timers next reset")
+        minions(context)
+    }
+
+    /** From the chat, the tab list, the calendar and yourself, all in one list. */
+    private fun due(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
         fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
         fake.chat("§r§a§lBUFF! §fYou splashed yourself with §r§bWisp's Ice-Flavored Water I§r§f!")
         fake.chat("§r§cYou may only buy up to 640 of this item each day!§r")
@@ -201,28 +229,6 @@ class PartyTest : FabricClientGameTest {
         }
         check(context.computeOnClient<Boolean, RuntimeException> { Countdowns.find("potion")!!.isTold }) { "no alert" }
         check("Tea" !in list) { "Tea is over, but still in $list" }
-        fake.tab(
-            "§b§lInfo",
-            "Area: §bCrystal Hollows",
-            "",
-            "§9§lForges:",
-            " 1) §9Refined Mithril§7: §aReady!",
-            " 2) §9Refined Mithril§7: §aReady!",
-            " 3) §9Refined Diamond§7: §aReady!",
-            " 4) §9Refined Titanium§7: §e2h",
-        )
-        context.waitTicks(25)
-        context.takeScreenshot("timers")
-        val line = context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) }
-        check(line != null && "Forge ready 3/4: Refined Mithril x2, Refined Diamond" in line) { "the chat says $line" }
-        run("timers off")
-        run("timers on")
-        context.waitTicks(22)
-        check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
-        check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
-        run("timer stop Bread")
-        run("timers next reset")
-        minions(context)
     }
 
     /** Two that fill up, one after the other: one message with both, and the first one is gone. */

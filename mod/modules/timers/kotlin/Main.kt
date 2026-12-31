@@ -100,7 +100,7 @@ class Main : Module() {
         GameEvents.tick.listen {
             if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
             val now = Dates.now()
-            Effects.clear { isFirst || it.at <= now }
+            Effects.clear { due -> isFirst || due.at <= now }
             isFirst = false
             soon.set(if (next > 0) Soon.of(Countdowns.all, now, next) else emptyList())
             placed.check(now)

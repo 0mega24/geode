@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.ExperienceOrb
 import net.minecraft.world.entity.LightningBolt
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.item.FallingBlockEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.FishingHook
@@ -26,6 +27,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val nearNpcs by switch("nearNpcs", "Hide players at NPCs")
+        val nearBobber by switch("nearBobber", "Hide players at your bobber", false)
         val near by setting("near", "Hide players closer than", 0, Kind.Number(0..32, unit = " blocks"))
         val rods by switch("rods", "Hide the bobbers of others")
         val keeps by switch("keeps", "Keep party and co-op in sight", false)
@@ -39,30 +41,35 @@ class Main : Module() {
         val lightning by switch("lightning", "Hide lightning")
         val orbs by switch("orbs", "Hide experience orbs", false)
         val blocks by switch("blocks", "Hide falling blocks", false)
-        var atNpcs = emptySet<Int>()
+        var inTheWay = emptySet<Int>()
         var ticks = 0
         GameEvents.tick.listen { game ->
             if (++ticks % 10 != 0) return@listen
-            val people = if (nearNpcs) game.level?.players().orEmpty() else emptyList()
-            val npcs = people.filter(Mobs::isNpc)
-            atNpcs = if (npcs.isEmpty()) {
+            val people = game.level?.players().orEmpty()
+            val bobber = if (nearBobber) game.player?.fishing else null
+            val npcs = if (nearNpcs) people.filter(Mobs::isNpc) else emptyList()
+            inTheWay = if (npcs.isEmpty() && bobber == null) {
                 emptySet()
             } else {
                 people
-                    .filter { isOther(it) && npcs.any { npc -> npc.distanceToSqr(it) < AT_NPC } }
+                    .filter { isOther(it) && (npcs.any { npc -> npc.distanceToSqr(it) < AT_NPC } || isAt(bobber, it)) }
                     .mapTo(HashSet()) { it.id }
             }
         }
         look(WorldRenderTweaks::hidesEntity) { entity: Entity ->
             when (entity) {
                 is Player -> {
-                    val isInTheWay = entity.id in atNpcs || isWithin(entity, near)
+                    val isInTheWay = entity.id in inTheWay || isWithin(entity, near)
                     (isInTheWay && isOther(entity) && !isKept(entity)) ||
                         (dying && entity.deathTime > 0 && isNotMe(entity))
                 }
 
                 is FishingHook -> {
                     rods && entity.playerOwner?.let { isNotMe(it) && !isKept(it) } == true
+                }
+
+                is ArmorStand -> {
+                    dying && Mobs.above(entity)?.let { it.deathTime > 0 && isNotMe(it) } == true
                 }
 
                 is LivingEntity -> {
@@ -88,7 +95,9 @@ class Main : Module() {
         }
     }
 
-    private fun isNotMe(player: Player) = player !== Minecraft.getInstance().player
+    private fun isAt(bobber: Entity?, player: Player) = bobber != null && bobber.distanceToSqr(player) < AT_BOBBER
+
+    private fun isNotMe(player: LivingEntity) = player !== Minecraft.getInstance().player
 
     /** Real players have a random id; NPCs and mobs made of players do not. */
     private fun isOther(player: Player) = isNotMe(player) && player.uuid.version() == REAL
@@ -101,5 +110,6 @@ class Main : Module() {
     private companion object {
         const val REAL = 4
         const val AT_NPC = 4.0
+        const val AT_BOBBER = 25.0
     }
 }

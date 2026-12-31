@@ -117,7 +117,7 @@ hand | hand.pace=Swing at mining speed | hand.still=Hide item update animation |
 ## Block outline
 outline | outline.color=Outline color | outline.width=Line width | outline.fill=Fill opacity | outline.tools=Highlight blocks a tool breaks | outline.toolColor=Correct tool color | outline.etherwarp=Etherwarp preview
 ## Hide players and mobs
-mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs
+mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs | mobs.nearBobber=Hide players at your bobber
 > Bites and sea creatures
 ## Name tags and player size
 names | names.size=Name tag size | names.own=Own name tag | names.self=Own player size

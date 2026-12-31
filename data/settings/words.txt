@@ -433,6 +433,7 @@ replay.looks = replaymod recording size scale background corners style appearanc
 replay.style = replaymod recording dot time duration timer paused nothing hide look
 rules = custom filter regex replace hide keyword highlight trigger pattern own chat
 rules.hide = filter mute block party guild coop private public npc server mods channel spam text
+rules.tabs = own channel filter keyword trade party finder regex reply answer command group
 sacks = sacks sack bags materials contents tracker stash items resources
 sacks.column = sacks sack column left right side position placement move
 sacks.hidden = sacks sack hide hidden island islands world disable area

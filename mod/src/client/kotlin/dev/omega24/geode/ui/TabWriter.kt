@@ -7,11 +7,11 @@ import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 
-/** What you write while a tab is open goes to its channel. */
+/** What you write while a tab is open goes to its channel, when you want that; one of your own says itself where to. */
 object TabWriter {
     var isOn = false
     private var person: String? = null
-    private val tab get() = OpenTabs.only?.takeIf { isOn && ChatBox.isOurs }
+    private val tab get() = OpenTabs.only?.takeIf { (isOn || it.isOwn) && ChatBox.isOurs }
 
     /** Who gets it; null when your words go where they go without a tab. */
     val target get() = tab?.let { if (it == ChatTab.PRIVATE) person else it.title.takeIf { _ -> it.writes != null } }

@@ -56,6 +56,7 @@ class ChatTest : FabricClientGameTest {
             hidden()
             channels()
             writing()
+            own()
             moving()
             reading()
             people()
@@ -228,6 +229,27 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "msg Stranger for the first" }
         for (switch in SWITCHES) context.command("tabs $switch reset")
         check(context.on { OpenTabs.only } == null && OpenTabs.beside.isEmpty()) { "a tab is still open" }
+    }
+
+    /** A tab of your own has the lines of its rule, counts them, and says where your words go. */
+    private fun own() {
+        context.command("rules tabs Trades = /boat|sword/ public > /ac, Waves = wave")
+        fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: selling a boat")
+        fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: a wave to you")
+        fake.chat("§2Guild §8> §b[MVP§c+§b] Stranger§f: this boat is not for sale")
+        waitFor(context, { "${lines().take(4)}" }) { lines().any { "not for sale" in it } }
+        val counts = unseen().mapKeys { it.key.title }.filterKeys { it in setOf("Trades", "Waves") }
+        check(counts == mapOf("Trades" to 1, "Waves" to 1)) { "new: $counts" }
+        open()
+        context.on { OpenTabs.only = OpenTabs.own.first() }
+        check(lines().distinct().size == 1 && "selling a boat" in lines()[0]) { "of the trades: ${lines()}" }
+        context.input.typeChars("how much")
+        context.settle()
+        context.takeScreenshot("chat-tabs-own")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "ac how much" }
+        context.command("rules tabs reset")
+        check(context.on { OpenTabs.all } == ChatTab.entries) { "a tab is left" }
     }
 
     private fun input(game: Minecraft) = game.gui

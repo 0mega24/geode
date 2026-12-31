@@ -11,6 +11,7 @@ import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.party.Flood
 import dev.omega24.geode.module.rules.Action
 import dev.omega24.geode.module.rules.Hidden
+import dev.omega24.geode.module.rules.OwnTabs
 import dev.omega24.geode.module.rules.Rule
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -146,6 +147,24 @@ class TalkTest {
         assertEquals(listOf("tick", "*", "wave"), Hidden.ofMods("tick mods, * mods, wave, * guild, *"))
     }
 
+    /** `Name = words source > /command`: which of these lines it has, and where your words go. */
+    @TestFactory
+    fun `a tab of your own has the lines of its rule`() = table(
+        "Trades = /lowball|selling/ public > /ac" gives "Trades to ac: 0",
+        "Trades = SELLING" gives "Trades to null: 0 1",
+        "Guild waves = wave guild > /gc" gives "Guild waves to gc: 2",
+        "Helpers = * npc" gives "Helpers to null: 3",
+        "A = wave, B = selling party > /msg Somebody" gives "A to null: 2; B to msg Somebody: 1",
+        "All = *" gives "",
+        "Broken = /(/" gives "",
+        "Nothing =" gives "",
+    ) { rows ->
+        OwnTabs().read(rows).joinToString("; ") { tab ->
+            val has = SAID.indices.filter { tab.has(ChatSource.of(SAID[it]), SAID[it]) }
+            "${tab.title} to ${tab.writes}: ${has.joinToString(" ")}"
+        }
+    }
+
     @TestFactory
     fun `pictures come from known hosts only`() = table(
         "https://i.imgur.com/a.png" gives true,
@@ -160,5 +179,11 @@ class TalkTest {
         const val LINE = "§9Party §8> §8[§b201§8] §b[MVP§c+§b] Stranger§f: [VIP] is what I say"
         const val ALERT = """/^(\w+) is ready/ > alert &a$1 now! in "The Park""""
         val THERE = BlockPos(-12, 70, 345)
+        val SAID = listOf(
+            "[58] Somebody: selling a boat",
+            "Party > Somebody: selling a boat",
+            "Guild > Somebody: a WAVE to you",
+            "[NPC] Somebody: hello",
+        )
     }
 }

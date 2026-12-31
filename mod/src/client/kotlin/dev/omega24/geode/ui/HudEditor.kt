@@ -14,14 +14,12 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.util.ARGB
-import kotlin.math.ceil
 
 /**
  * Moves the parts of the real HUD. A part stays where you drop it, or beside what is there already, so one part can
@@ -37,7 +35,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private var scroll = 0
 
     /** Where the mouse took hold of the chosen part; null when it did not. */
-    private var grip: Grip? = null
+    private var grip: HudGrip? = null
 
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
@@ -394,7 +392,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
         // Only a drag that starts on the part moves it.
         grip = chosen?.takeIf { !isOnPanel }?.let { part ->
-            rect(part)?.takeIf { it.containsPoint(x, y) }?.let { Grip(event.x(), event.y(), it, others(part)) }
+            rect(part)?.takeIf { it.containsPoint(x, y) }?.let { HudGrip(event.x(), event.y(), it, others(part)) }
         }
         return isDone
     }
@@ -463,40 +461,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
     }
 
-    /**
-     * Where the mouse took a part, and where that and all [others] stood then. A column can change while you drag, and
-     * makes room for what you drop.
-     */
-    private class Grip(val x: Double, val y: Double, val rect: ScreenRectangle, val others: List<ScreenRectangle>)
-
-    /**
-     * Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room.
-     * Where its own size has no room it stays as small as it is.
-     */
-    private class Target(val snap: HudPositions.Snap, val land: ScreenRectangle?)
-
-    private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
+    private fun target(part: HudPart, drag: Pair<Double, Double>): HudTarget? {
         val rect = rect(part) ?: return null
-        val from = grip ?: return null
-        val size = placedSize(part, rect)
-        val area = Hud.area(width, height)
-        val x = within(from.rect.left() + drag.first.toInt(), rect.width(), size.width(), area.right())
-        val y = within(from.rect.top() + drag.second.toInt(), rect.height(), size.height(), area.bottom())
-        val others = from.others
-        val snap = if (snaps && !minecraft.hasAltDown()) {
-            HudPositions.snap(ScreenRectangle(x, y, size.width(), size.height()), others, area)
-        } else {
-            HudPositions.Snap(x, y, null, null)
-        }
-        val at = ScreenRectangle(snap.x, snap.y, size.width(), size.height())
-        val limit = Hud.limit(width, height)
-        return Target(
-            snap,
-            HudPositions.beside(at, others, limit) ?: HudPositions.beside(at.sized(rect), others, limit),
-        )
+        return grip?.target(part, rect, drag, snaps && !minecraft.hasAltDown())
     }
 
-    private fun Canvas.guides(target: Target) {
+    private fun Canvas.guides(target: HudTarget) {
         target.snap.lineX?.let { fill(it, 0, 1, this@HudEditor.height, Theme.accent) }
         target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
         val land = target.land ?: return
@@ -542,29 +512,6 @@ private fun settings(part: HudPart) = Modules
 
 /** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
 private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
-
-/**
- * The size of [part] once you put it somewhere. A full column makes it smaller than that, so with the size that it has
- * there, [seen], it would grow away from where you dropped it.
- */
-fun placedSize(part: HudPart, seen: ScreenRectangle): ScreenRectangle {
-    if (!part.visible) return seen
-    val (form, isPlaced) = part.form to part.isPlaced
-    part.form = 0
-    part.isPlaced = true
-    val scale = part.layout.scale(Minecraft.getInstance().window.guiScale)
-    val width = ceil(part.fullWidth * scale).toInt()
-    val height = ceil(part.fullHeight * scale).toInt()
-    part.form = form
-    part.isPlaced = isPlaced
-    return ScreenRectangle(seen.left(), seen.top(), width, height)
-}
-
-/** Where something starts that you hold at [at]: when it ends before [end] as [seen], it does so with its own [size]. */
-private fun within(at: Int, seen: Int, size: Int, end: Int) = if (at + seen <= end) minOf(at, end - size) else at
-
-private fun ScreenRectangle.sized(other: ScreenRectangle) =
-    ScreenRectangle(left(), top(), other.width(), other.height())
 
 private fun others(part: HudPart) = Hud.taken
     .filterKeys { it !== part }

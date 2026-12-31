@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -82,6 +83,7 @@ private class Server {
 }
 
 private class Line : HudPart("info", Zone.NOTES, 0) {
+    override val kind get() = PartKind.VALUE
     var text: Component = Component.empty()
 
     override val width get() = Minecraft.getInstance().font.width(text)

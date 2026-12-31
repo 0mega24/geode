@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -51,6 +52,7 @@ class Main : Module() {
 }
 
 private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone.RIGHT, 1) {
+    override val kind get() = PartKind.PICTURE
     private val pictures = List(4) { ItemPicture() }
 
     override val width get() = 4 * 18
@@ -72,6 +74,7 @@ private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone
 
 /** Hypixel shows these only in a menu, so they are as they were when you last had one open. */
 private class Equipment(private val isWanted: () -> Boolean) : HudPart("equipment", Zone.RIGHT, 1) {
+    override val kind get() = PartKind.PICTURE
     private val pictures = List(4) { ItemPicture() }
 
     override val width get() = 4 * 18
@@ -85,6 +88,7 @@ private class Equipment(private val isWanted: () -> Boolean) : HudPart("equipmen
 
 /** From the pet block of the tab list, which you can turn on in Hypixel's tab settings. */
 private class Pet : HudPart("pet", Zone.RIGHT, 2) {
+    override val kind get() = PartKind.VALUE
     var isWanted = { true }
     private var rows: Rows? = null
 
@@ -104,11 +108,12 @@ private class Pet : HudPart("pet", Zone.RIGHT, 2) {
 
 /** Hypixel puts the arrow in the last slot while you hold a bow, with the count in its text. */
 private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
+    override val kind get() = PartKind.VALUE
     var isWanted = { true }
     private var stack: ItemStack = ItemStack.EMPTY
     private var text: Component = Component.empty()
 
-    override val width get() = 120
+    override val width get() = Minecraft.getInstance().font.width(text)
     override val height get() = 9
     override val visible get() = isWanted() && !stack.isEmpty
     override val inMenus get() = false

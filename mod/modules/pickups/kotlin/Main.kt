@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.Gains
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -35,6 +36,7 @@ class Main : Module() {
 }
 
 private class Log(private val most: () -> Int, lifetime: () -> Long) : HudPart("pickups", Zone.CORNER, 0) {
+    override val kind get() = PartKind.PASSING
     private val lines = Lines(most, lifetime)
 
     override val width = 160

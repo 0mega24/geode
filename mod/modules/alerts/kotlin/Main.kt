@@ -15,6 +15,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
@@ -97,6 +98,7 @@ private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {
+    override val kind get() = PartKind.CALL
     override val title get() = "Big alerts"
     override val weight get() = Weight.BIG
 
@@ -149,6 +151,7 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 
 /** The small ones: cards at the top right, as on the look board. They slide in and out and make no sound. */
 private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NOTES, 2) {
+    override val kind get() = PartKind.PASSING
     override val title get() = "Small alerts"
     override val slides get() = true
 

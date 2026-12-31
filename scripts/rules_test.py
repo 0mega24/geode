@@ -22,7 +22,7 @@ CASES = [
     ("has-setting", MAIN, "object Main\n", 1),
     ("short-groups", MAIN, MANY, 13),
     ("once", MAIN, TWICE, 2),
-    ("card-or-text", CORE, '\nclass A : HudPart("a")\n', 2),
+    ("card-or-text", CORE, "\noverride val hasCard get() = true\n", 2),
     ("theme-only", CORE, "val a = 0xff0000\n", 1),
     ("own-regex", CORE, 'val a = Regex("§.")\n', 1),
     ("server-text", CORE, 'val a = "Click to open"\n', 1),

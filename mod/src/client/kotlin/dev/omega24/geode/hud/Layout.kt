@@ -15,8 +15,20 @@ import dev.omega24.geode.core.Rows as RowsKind
 class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
-    val card = if (part.hasCard) add("card", "Dark card behind the text", true, Kind.Switch) else null
-    val size = add("size", "Size", "normal", SIZES)
+    private val traits = Style.of(part.comes)
+    private val looks: Looks = Looks(part.comes) { listOf(Level(::onIsland), own) + Style.below(part.kind) }
+
+    /** What the part has different on every island, and on some of them. */
+    private val rows: List<Setting<String>> =
+        traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
+    private val own: Level = Style.level(rows, prefix)
+    private val islands = HashMap<String, List<Setting<String>>>()
+    val look get() = looks.now()
+    val card = rows[traits.indexOf(Style.CARD)]
+    val size = rows[traits.indexOf(Style.SIZE)]
+    private val fold = Style
+        .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
+        .also { it.isLayout = true }
 
     /** How it gives way when there is no room. A kind with only one way has no choice. */
     val way: Setting<String>? = part.kind.ways.takeIf { it.size > 1 && part.hasForms }?.let { ways ->
@@ -54,7 +66,12 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     init {
         // What the editor cannot change has no place in the settings either.
         if (part.home != Zone.STRIP && part.home != Zone.OVER) {
-            for (setting in all - place - row) setting.group = "HUD: ${part.title}"
+            for (setting in listOfNotNull(fold, way, least, column, menus, hidden)) {
+                setting.group = "HUD: ${part.title}"
+            }
+        } else {
+            // It stands where it is, but it looks as you like.
+            fold.group = "HUD: ${part.title}"
         }
     }
 
@@ -63,7 +80,36 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
         return hidden.isEmpty() || (hidden != NOWHERE && Boards.place.island !in hiddenIn())
     }
 
-    val all: List<Setting<*>> get() = listOfNotNull(card, size, way, least, column, row, place, menus, hidden)
+    val all: List<Setting<*>> get() = rows + islands.values.flatten() +
+        listOfNotNull(way, least, column, row, place, menus, hidden)
+
+    /** The same rows for one [island]; what they say counts more than all else. */
+    fun on(island: String) = islands.getOrPut(island) {
+        rows.zip(traits) { row, trait ->
+            settings
+                .add("${row.key}@${word(island)}", row.title, "", Kind.Own(trait.kind) { row.now() }) { restyle() }
+                .also {
+                    it.isFolded = true
+                    scope.onStop(it::forget)
+                }
+        }
+    }
+
+    private fun onIsland(id: String): String? {
+        val island = Boards.place.island
+        if (island.isEmpty() || (island !in islands && !settings.isFor(word(island)))) return null
+        return on(island).firstOrNull { it.name.substringBefore('@') == Style.name(prefix, id) }?.value?.ifEmpty {
+            null
+        }
+    }
+
+    /** You type the key behind the name of the module, where a space would end it. */
+    private fun word(island: String) = island.replace(' ', '_')
+
+    private fun restyle() {
+        Hud.changed(part)
+        Style.changed()
+    }
 
     fun hiddenIn() = hidden.value
         .split(',')
@@ -80,15 +126,15 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     /** One screen pixel for each game pixel more or less, so everything stays sharp. */
     fun scale(guiScale: Int) =
-        when (size.value) {
+        when (look.size) {
             "small" -> (guiScale - 1).coerceAtLeast(1).toFloat() / guiScale
             "large" -> (guiScale + 1).toFloat() / guiScale
             else -> 1f
         }
 
     private fun <T : Any> add(name: String, title: String, default: T, kind: Kind<T>): Setting<T> {
-        val own = if (prefix.isEmpty()) name else prefix + name.replaceFirstChar(Char::uppercase)
-        val setting = settings.add("${scope.name}.$own", title, default, kind) { Hud.changed(part) }
+        val setting =
+            settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { Hud.changed(part) }
         setting.isLayout = true
         scope.onStop(setting::forget)
         return setting
@@ -121,7 +167,6 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
             "Dark Auction",
             "Jerry's Workshop",
         )
-        private val SIZES = Kind.Choice(listOf("small", "normal", "large"))
         private val HIDDEN = RowsKind("Add an island", fits = { it == NOWHERE || it in ISLANDS })
         private val COLUMNS = mapOf(Zone.LEFT to "left", Zone.CORNER to "left", Zone.NOTES to "right")
     }

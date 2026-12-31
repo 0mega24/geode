@@ -174,7 +174,7 @@ class Kit : Ports {
         Values.load(values)
         values.forEach { watcher.watch(it) { Values.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { Values.report() }
-        Hud.start(settings)
+        Hud.start(core, settings)
         ChatButtons.start()
         Modules.open(settings, watcher)
         Switches.start()

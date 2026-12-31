@@ -163,17 +163,26 @@ object Texts {
         var x: Int,
         var y: Int,
         var color: Int,
+        var hasShadow: Boolean,
         val pose: Matrix3x2f,
         var scissor: ScreenRectangle?,
     )
 
     /** Only to look with, so that finding a text makes nothing new. */
-    private val asked = Key("", 0, 0, 0, Matrix3x2f(), null)
+    private val asked = Key("", 0, 0, 0, false, Matrix3x2f(), null)
     private val ready = HashMap<Key, GuiTextRenderState>()
     private var until = 0L
 
     /** [text] is a String, a Component or the parts of one. */
-    fun draw(graphics: GuiGraphicsExtractor, font: Font, text: Any, x: Int, y: Int, color: Int) {
+    fun draw(
+        graphics: GuiGraphicsExtractor,
+        font: Font,
+        text: Any,
+        x: Int,
+        y: Int,
+        color: Int,
+        hasShadow: Boolean,
+    ) {
         if (ARGB.alpha(color) == 0) return
         val now = Kept.tick()
         // Text that moves leaves one entry behind for each place where it was.
@@ -187,13 +196,14 @@ object Texts {
         asked.x = x
         asked.y = y
         asked.color = color
+        asked.hasShadow = hasShadow
         asked.pose.set(graphics.pose())
         asked.scissor = graphics.scissorStack.peek()
         val state = ready[asked] ?: run {
             val key = asked.copy(pose = Matrix3x2f(asked.pose))
             val parts = content as? FormattedCharSequence
                 ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
-            GuiTextRenderState(font, parts, key.pose, x, y, color, 0, Theme.hasShadow, false, key.scissor).also {
+            GuiTextRenderState(font, parts, key.pose, x, y, color, 0, hasShadow, false, key.scissor).also {
                 if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
             }
         }

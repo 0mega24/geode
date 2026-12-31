@@ -10,6 +10,7 @@ import dev.omega24.geode.hud.Layout
 import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Place
 import dev.omega24.geode.hud.Places
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
@@ -264,9 +265,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
 
         fun pick(setting: Setting<*>, text: String, value: String) =
-            Triple(text, setting.shown == value, { change { setting.set(value) } })
+            Triple(text, setting.now() == value, { change { setting.set(value) } })
         // In the strip it has the ground of that.
-        val card = layout.card?.takeIf { layout.free != null || !part.inStrip }
+        val card = layout.card.takeIf { layout.free != null || !part.inStrip }
         card?.let { row("Look", pick(it, "Card", "on"), pick(it, "Text only", "off")) }
         layout.size.let {
             row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))
@@ -503,7 +504,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private companion object {
         const val WIDTH = 248
         const val HEIGHT = 154
-        const val PAD = 7
+        const val PAD = Space.EDGE
         const val GAP = 8
         const val NAMES = 56
         val WHY_FIXED = listOf(

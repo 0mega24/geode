@@ -35,6 +35,7 @@ class SettingsScreenTest : FabricClientGameTest {
             check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
             context.input.typeChars("card")
             Fits.screen(context, "settings-search")
+            look(context)
             for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
                 context.runOnClient<RuntimeException> { SettingsScreen.page = page }
                 context.setScreen(::SettingsScreen)
@@ -76,5 +77,32 @@ class SettingsScreenTest : FabricClientGameTest {
         check(run("scoreboard card 7").startsWith("§c"))
         check(Commands.complete("scoreboard ca") == listOf("card"))
         check(Commands.complete("scoreboard card o") == listOf("on", "off"))
+    }
+
+    /** One row for the look of a part: it opens, and its first button gives all of it back. */
+    private fun look(context: ClientGameTestContext) {
+        fun shown() = context.on { Commands.run("pickups card") }
+
+        fun click(words: String) {
+            val (x, y) = Fits.find(context, words)
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+        }
+        val before = shown()
+        context.command("pickups card on")
+        context.runOnClient<RuntimeException> {
+            SettingsScreen.page = Page.HUD
+            SettingsScreen.module = "pickups"
+        }
+        context.setScreen(::SettingsScreen)
+        click("1 of its own")
+        Fits.screen(context, "settings-look")
+        context.shot("settings-look")
+        click("As everywhere")
+        check(shown() == before) { "after As everywhere the card is ${shown()}, not $before" }
+        click("Only: Crystal Hollows")
+        Fits.screen(context, "settings-look-island")
+        context.shot("settings-look-island")
     }
 }

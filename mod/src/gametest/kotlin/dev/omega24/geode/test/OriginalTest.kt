@@ -88,7 +88,7 @@ class OriginalTest : FabricClientGameTest {
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
         press()
-        check(context.on { screen() } is StandsFor) { "$name: no way back" }
+        check(context.on { screen() } is StandsFor) { "$name: no way back from ${screen()}" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
         close()
@@ -98,6 +98,8 @@ class OriginalTest : FabricClientGameTest {
     private fun goesOn() {
         chest("Ender Chest (3/9)")
         press()
+        context.hover(FIRST)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         chest("Ender Chest (4/9)")
         check(context.on { screen() } !is StandsFor) { "the next menu is ours again" }
         var tips = 0

@@ -175,8 +175,8 @@ object GameHud {
             val left = room.left() + side.start(room.width(), wide)
             at = ScreenRectangle(left, at.top(), wide, at.height())
         }
-        Hud.lifted?.takeIf { it.first === part }?.let { (_, x, y) ->
-            at = ScreenRectangle(at.left() + x, at.top() + y, at.width(), at.height())
+        Hud.lifted?.takeIf { part in it.parts }?.let {
+            at = ScreenRectangle(at.left() + it.x, at.top() + it.y, at.width(), at.height())
         }
         graphics.from(native, at, entry.scale, draw)
     }

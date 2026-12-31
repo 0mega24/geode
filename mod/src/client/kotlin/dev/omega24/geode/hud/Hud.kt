@@ -386,8 +386,10 @@ object Hud {
     /** Where each part of the last frame stands. */
     val drawn = HashMap<HudPart, ScreenRectangle>()
 
-    /** The part that you drag in the Move HUD screen and how far; [drawn] still has the place it came from. */
-    var lifted: Triple<HudPart, Int, Int>? = null
+    /** What you drag in the Move HUD screen; [drawn] still has the places it came from. */
+    class Lifted(val parts: List<HudPart>, val x: Int, val y: Int)
+
+    var lifted: Lifted? = null
 
     /** Where the panel of the Move HUD screen is, and the part that it is about. No other part shows under it. */
     var panel: Pair<ScreenRectangle, HudPart?>? = null
@@ -725,8 +727,8 @@ object Hud {
             Perf.run(entry.scope, Cost.FRAME) {
                 val scale = entry.scale
                 if (!entry.part.slides) return@run draw(canvas, entry, at, scale)
-                val byX = lifted?.takeIf { it.first === entry.part }?.second ?: 0
-                val byY = lifted?.takeIf { it.first === entry.part }?.third ?: 0
+                val byX = lifted?.takeIf { entry.part in it.parts }?.x ?: 0
+                val byY = lifted?.takeIf { entry.part in it.parts }?.y ?: 0
                 val area = ScreenRectangle(
                     at.left() + byX - MARGIN,
                     at.top() + byY - MARGIN,
@@ -765,7 +767,7 @@ object Hud {
         if (part is GamePart) part.at = at
         part.room = if (at.height() < entry.height) (at.height() / scale).toInt() else Int.MAX_VALUE
         if (entry.isSample) return
-        val (byX, byY) = lifted?.takeIf { it.first === part }?.let { it.second to it.third } ?: (0 to 0)
+        val (byX, byY) = lifted?.takeIf { part in it.parts }?.let { it.x to it.y } ?: (0 to 0)
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
             // The panel stands at one side of the screen and hides that end of the part that it is about.

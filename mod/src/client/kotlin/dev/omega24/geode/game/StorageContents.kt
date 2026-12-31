@@ -76,12 +76,20 @@ object StorageContents {
     var shelves = emptyList<Shelf>()
         private set
 
-    /** Empty while it is not known; nothing is saved then. */
+    /** Its folder: the name, with more behind it when that has another owner. Empty while it is not known; nothing is saved then. */
     var profile = ""
         private set
 
     /** The chest that you clicked last, by its lower corner when it is a double one. */
     private var chest: BlockPos? = null
+
+    /** Its other half. What was stored for that when it was a chest of its own would count twice. */
+    private var other: BlockPos? = null
+
+    /** What Hypixel calls the profile, and the name that it said with it. */
+    private var said = "" to ""
+    private var name = ""
+    private val folders by lazy { ProfileFolders(dataDir.resolve("stock")) }
     private var filled = -1
     private var isDirty = false
     private val unsaved = LinkedHashSet<String>()
@@ -100,12 +108,18 @@ object StorageContents {
         }
         // The server says nothing when the game has guessed right what a click does.
         Menus.slotUsed.listen { isDirty = true }
-        GameEvents.usedBlock.listen { chest = corner(it) }
+        GameEvents.usedBlock.listen(::click)
         KeepMenuUntilLoaded.start(scope)
         GameEvents.tick.listen(::look)
         Menus.filled.listen { read(it.title, it.slots) }
         ScreenTextReader.tabRead.listen { tab -> tab.section("Profile")?.let { choose(it.value) } }
         Chats.heard.listen { message -> PLAYING.find(message.plain)?.let { choose(it.groupValues[1]) } }
+        Chats.heard.listen { message ->
+            PROFILE_ID.find(message.plain)?.let {
+                said = it.groupValues[1] to name
+                choose(name)
+            }
+        }
         Sacks.start(scope)
     }
 
@@ -135,6 +149,7 @@ object StorageContents {
 
             title == "Chest" || title == "Large Chest" -> {
                 chest?.takeIf { Boards.place.area == ISLAND }?.let {
+                    shelves.filter { old -> old.at != null && old.at == other }.forEach(::remove)
                     put(Shelf(Shelf.StorageKind.CHEST, 0, copy(slots), now(), it))
                 }
             }
@@ -211,18 +226,28 @@ object StorageContents {
 
     private fun now() = Dates.now()
 
-    private fun corner(at: BlockPos): BlockPos? {
-        val state = Minecraft.getInstance().level?.getBlockState(at) ?: return null
-        if (state.block !is ChestBlock) return null
-        if (state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return at
-        return minOf(at, ChestBlock.getConnectedBlockPos(at, state))
+    private fun click(at: BlockPos) {
+        val state = Minecraft
+            .getInstance()
+            .level
+            ?.getBlockState(at)
+            ?.takeIf { it.block is ChestBlock }
+        val isSingle = state == null || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
+        val half = if (isSingle) null else ChestBlock.getConnectedBlockPos(at, state)
+        chest = if (state == null) null else minOf(at, half ?: at)
+        other = half?.let { maxOf(at, it) }
     }
 
     private fun folder(profile: String) = dataDir.resolve("stock").resolve(profile)
 
     /** [name] may have signs behind it, such as `Coconut ♲` or `Coconut (Co-op)`. */
-    private fun choose(name: String) {
-        val new = NAME.find(name.plain)?.value ?: return
+    private fun choose(text: String) {
+        name = NAME.find(text.plain)?.value ?: return
+        val account = Minecraft
+            .getInstance()
+            .user.profileId
+            .toString()
+        val new = folders.of(name, account, said.first.takeIf { said.second == name && it.isNotEmpty() })
         if (new == profile) return
         save()
         // What was read before the name came belongs to it.
@@ -321,5 +346,6 @@ object StorageContents {
     private val BACKPACK_SLOT by HypixelValues.pattern("storage.backpack_button")
     private val SIZE by HypixelValues.pattern("storage.size")
     private val PLAYING by HypixelValues.pattern("profile.playing_on")
+    private val PROFILE_ID by HypixelValues.pattern("profile.id")
     private val NAME = Regex("""[A-Za-z]+""")
 }

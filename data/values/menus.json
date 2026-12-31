@@ -79,6 +79,22 @@
   },
   "pages": "^\\(\\d+/(\\d+)\\)",
   "page_buttons": "\\W*(Go Back|(Next|Previous|First|Last) Page)\\W*",
+  "stash_amount": {
+    "match": " x([\\d,]+)$",
+    "yes": [
+      "Fig Log x1,000,000",
+      "Tender Wood x5"
+    ],
+    "no": [
+      "Aspect of the End"
+    ]
+  },
+  "stash_no_sacks": {
+    "match": "^You have no items to transfer into$",
+    "yes": [
+      "You have no items to transfer into"
+    ]
+  },
   "selling": {
     "match": "^Salvage Items$|^You  |Auction House$|^Create (?:BIN )?Auction$",
     "yes": [

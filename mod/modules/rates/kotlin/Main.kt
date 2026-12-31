@@ -17,6 +17,7 @@ import dev.omega24.geode.game.Tally
 import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
@@ -254,7 +255,8 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         if (options.coins == "purse" || options.coins == "both") {
             add("§7Purse", Session.coins, Session.coins.total("Coins"), "§6")
         }
-        for (name in Session.points.names()) {
+        val hasPowderCard = Hud.drawn.keys.any { it.name == "powder" }
+        for (name in Session.points.names().filterNot { hasPowderCard && it.endsWith(" powder") }) {
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
         val kills = Session.kills

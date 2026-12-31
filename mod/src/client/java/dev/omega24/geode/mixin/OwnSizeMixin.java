@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -22,7 +22,7 @@ abstract class OwnSizeMixin {
     private void geode$size(AvatarRenderState state, PoseStack pose, CallbackInfo info) {
         Minecraft game = Minecraft.getInstance();
         if (game.player != null && state.id == game.player.getId()) {
-            float size = Boot.ports.ownSize();
+            float size = HotReloader.mixinCalls.ownSize();
             pose.scale(size, size, size);
         }
     }

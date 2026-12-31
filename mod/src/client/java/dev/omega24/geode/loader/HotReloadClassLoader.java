@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -8,12 +8,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.jar.JarInputStream;
 
-/** Takes our own classes from one jar, and everything else, the engine too, from the game. */
-final class KitLoader extends SecureClassLoader {
+/** Takes our own classes from one jar, and everything else, the loader too, from the game. */
+final class HotReloadClassLoader extends SecureClassLoader {
     private final Map<String, byte[]> files = new HashMap<>();
 
-    KitLoader(byte[] jar) throws IOException {
-        super(KitLoader.class.getClassLoader());
+    HotReloadClassLoader(byte[] jar) throws IOException {
+        super(HotReloadClassLoader.class.getClassLoader());
         try (JarInputStream in = new JarInputStream(new ByteArrayInputStream(jar))) {
             for (var entry = in.getNextJarEntry(); entry != null; entry = in.getNextJarEntry()) {
                 if (!entry.isDirectory()) files.put(entry.getName(), in.readAllBytes());
@@ -23,7 +23,7 @@ final class KitLoader extends SecureClassLoader {
 
     static boolean isOurs(String name) {
         return name.startsWith("dev.omega24.geode.")
-                && !name.startsWith("dev.omega24.geode.engine.")
+                && !name.startsWith("dev.omega24.geode.loader.")
                 && !name.startsWith("dev.omega24.geode.mixin.");
     }
 

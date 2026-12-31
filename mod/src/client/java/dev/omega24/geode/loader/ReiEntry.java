@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
@@ -13,7 +13,7 @@ public final class ReiEntry implements REIClientPlugin {
     private static final REIClientPlugin NOTHING = new REIClientPlugin() {};
 
     private static REIClientPlugin now() {
-        return Boot.ports.rei() instanceof REIClientPlugin plugin ? plugin : NOTHING;
+        return HotReloader.mixinCalls.rei() instanceof REIClientPlugin plugin ? plugin : NOTHING;
     }
 
     @Override

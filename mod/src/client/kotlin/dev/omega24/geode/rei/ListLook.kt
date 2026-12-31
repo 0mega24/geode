@@ -1,6 +1,5 @@
 package dev.omega24.geode.rei
 
-import dev.omega24.geode.engine.Ports.ListPart
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Parts
@@ -9,6 +8,7 @@ import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.loader.MixinCalls.ListPart
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 

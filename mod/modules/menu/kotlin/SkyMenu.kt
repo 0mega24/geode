@@ -9,12 +9,12 @@ import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.kit.Box
-import dev.omega24.geode.ui.kit.Page
-import dev.omega24.geode.ui.kit.Pieces
-import dev.omega24.geode.ui.kit.Press
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.StyledComponents
 import net.minecraft.world.item.ItemStack
-import dev.omega24.geode.ui.kit.Rail as PageRail
+import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
@@ -75,7 +75,7 @@ class Button(val title: String, val slot: String, val command: String)
 
 /** The menu of slot 9 with the line that matters on each button. How they stand is up to the look. */
 abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>) : Plan(screen) {
-    protected abstract fun Pieces.content(): Box
+    protected abstract fun StyledComponents.content(): Box
 
     /** The slots that stand on the rail, because nothing else has a place for them. */
     protected open val away = (0 until screen.size).filter { slot ->
@@ -83,8 +83,8 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         !stack.isEmpty && slot !in found.values && !GeodeMenu.isFiller(stack) && stack.plainName != CLOSE
     }
     private val page by lazy {
-        val rail = PageRail(buttons = away.map { Press(screen.stack(it), screen.stack(it).plainName, slot = it) })
-        Page(rail, WIDTHS) { content() }
+        val rail = PageRail(buttons = away.map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) })
+        MenuPage(rail, WIDTHS) { content() }
     }
     private val profile = note("Profile Management")?.let { "§7$it" }.orEmpty()
     private val level = lore("SkyBlock Leveling").firstNotNullOfOrNull { LEVEL.find(it) }?.groupValues?.get(1)
@@ -143,15 +143,15 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     private fun send(entry: Button): (() -> Unit)? =
         if (entry.slot in found) null else ({ Chats.send(entry.command) })
 
-    protected fun Pieces.head(): Box {
+    protected fun StyledComponents.head(): Box {
         val level = level ?: return headline(TITLE, profile)
         return head(TITLE, profile, share ?: 0f, "§bLevel $level", Theme.aqua)
     }
 
-    protected fun Pieces.buttons(title: String, entries: List<Button>, isBelow: Boolean = false) =
+    protected fun StyledComponents.buttons(title: String, entries: List<Button>, isBelow: Boolean = false) =
         list(title, entries.map { line(it, isBelow) })
 
-    private fun Pieces.line(entry: Button, isBelow: Boolean) = line(
+    private fun StyledComponents.line(entry: Button, isBelow: Boolean) = line(
         picture(entry),
         entry.title,
         note = note(entry)?.let { "§7$it" }.orEmpty(),
@@ -160,7 +160,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
         click = send(entry),
     )
 
-    protected fun Pieces.signs(entries: List<Button>) =
+    protected fun StyledComponents.signs(entries: List<Button>) =
         grid(entries.map { sign(picture(it), it.title, found[it.slot], send(it)) }, SIGNS)
 
     companion object {

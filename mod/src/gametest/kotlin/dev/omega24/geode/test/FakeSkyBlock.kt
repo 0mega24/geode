@@ -5,9 +5,9 @@ import com.mojang.authlib.GameProfile
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Perf
-import dev.omega24.geode.engine.Boot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.loader.HotReloader
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -76,7 +76,7 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
             board.setDisplayObjective(DisplaySlot.SIDEBAR, shown)
         }
         // LiveTest took new code before, and the classes that it was built with stopped then.
-        val isRunning = Boot.ports.javaClass.classLoader === Boards::class.java.classLoader
+        val isRunning = HotReloader.mixinCalls.javaClass.classLoader === Boards::class.java.classLoader
         if (isFirst && isRunning) begin(lines.last().plain)
         isFirst = false
     }

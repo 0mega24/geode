@@ -20,8 +20,8 @@ MODULE = """package dev.omega24.geode.module.{id}
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.engine.Boot
-import dev.omega24.geode.engine.Weave
+import dev.omega24.geode.loader.HotReloader
+import dev.omega24.geode.loader.LiveHooks
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -42,10 +42,10 @@ class Main : Module() {{
         {extra}
         command("say{id}", "") {{
             System.gc()
-            val old = Boot.old.count {{ it.get() != null }}
+            val old = HotReloader.old.count {{ it.get() != null }}
             val part = Hud.drawn.keys.count {{ it.name == "{id}" }}
             "title=$title colour=${{Theme.accent.toUInt().toString(16)}} gap=${{Places.GAP}} part=$part " +
-                "hooks=${{Weave.count(Vanilla::class.java)}} one=$one two=$two old=$old"
+                "hooks=${{LiveHooks.count(Vanilla::class.java)}} one=$one two=$two old=$old"
         }}
     }}
 }}
@@ -106,7 +106,11 @@ STEPS = (
     ("a colour", lambda: swap_text("Theme.kt", r'(color\("accent", )0x\w+', r"\g<1>0xFF12AB34"), "colour=ff12ab34"),
     ("a setting", lambda: module("New text", SETTING), "SETTING"),
     ("a part of the HUD", lambda: module("New text", *ALL), "part=1"),
-    ("a constant of the kit", lambda: swap_text("Places.kt", r"const val GAP = \d+", "const val GAP = 9"), "gap=9"),
+    (
+        "a constant of the shared code",
+        lambda: swap_text("Places.kt", r"const val GAP = [\w.]+", "const val GAP = 9"),
+        "gap=9",
+    ),
     ("a new module", lambda: module("Second", name="second"), "MODULE"),
     ("a module removed", remove_module, "NO MODULE"),
     ("a hook", lambda: module("New text", *ALL, ONE), r"hooks=1 one=[1-9]\d* two=0"),
@@ -159,7 +163,7 @@ def step(game, number, what, change, want):
         if is_right(want, said) and re.search(r"old=[01]\b", said):
             break
     else:
-        sys.exit(f"{number} {what}: wanted {want}, and at most one old kit; the game says\n{said}")
+        sys.exit(f"{number} {what}: wanted {want}, and at most one old copy of the code; the game says\n{said}")
     log = game.lines_since(start)
     swaps = [it for it in log if "Swap " in it]
     if len(swaps) != 1 or any("/ERROR]" in it for it in log):
@@ -167,7 +171,7 @@ def step(game, number, what, change, want):
     print(f"{number:2} {what}: {time.monotonic() - began:.1f} s; {said.splitlines()[0].partition(': ')[2]}")
     for line in log:
         if "Swap " in line or "ook at" in line:
-            print("     " + line.partition("Geode engine: ")[2])
+            print("     " + line.partition("Geode loader: ")[2])
 
 
 def main():
@@ -182,7 +186,7 @@ def main():
         step(game, number, what, change, want)
     if game.pid() != pid:
         sys.exit("the game is another one")
-    print("ten changes, no restart, at most one old kit in memory")
+    print("ten changes, no restart, at most one old copy of the code in memory")
 
 
 if len(sys.argv) != 2:

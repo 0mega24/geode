@@ -3,9 +3,9 @@ package dev.omega24.geode.module.tooltips
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.kit.Drawing
-import dev.omega24.geode.ui.kit.Kit
-import dev.omega24.geode.ui.kit.Picture
+import dev.omega24.geode.ui.components.Drawing
+import dev.omega24.geode.ui.components.LayoutBuilder
+import dev.omega24.geode.ui.components.Picture
 import net.minecraft.world.item.ItemStack
 
 /** An item that is drawn; it is asked for only then. */
@@ -46,7 +46,7 @@ class Slot(val coded: String, val gem: Thing?, val side: Int) : Drawing {
         }
         val icon = Signs.slot(sign)
         val size = (side - 2) / (SMALL - 2)
-        val (wide, high) = if (icon == null) font.width("$sign") - 1 to Kit.LOW else icon.width to icon.height
+        val (wide, high) = if (icon == null) font.width("$sign") - 1 to LayoutBuilder.LOW else icon.width to icon.height
         at((side - wide * size) / 2f, (side - high * size) / 2f, size.toFloat()) {
             if (icon == null) text("$sign", 0, 0, color) else icon.draw(this, 0, 0, color)
         }

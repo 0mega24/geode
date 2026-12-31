@@ -3,7 +3,7 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.engine.Relay
+import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
@@ -21,7 +21,7 @@ object Kills {
     private val waiting = ArrayList<Pair<String, Long>>()
 
     internal fun start(scope: Scope) = with(scope) {
-        Relay.of(AttackEntityCallback.EVENT).register { _, level, _, entity, _ ->
+        SwappableListener.of(AttackEntityCallback.EVENT).register { _, level, _, entity, _ ->
             if (level.isClientSide && Boards.place.inSkyBlock) hits[entity.id] = Dates.now()
             InteractionResult.PASS
         }

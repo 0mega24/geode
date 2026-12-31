@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -26,7 +26,7 @@ abstract class OpeningMixin {
                                     "Lnet/minecraft/client/gui/screens/MenuScreens;create(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)V"))
     private void geode$open(
             MenuType<?> type, Minecraft minecraft, int id, Component title, Operation<Void> open) {
-        Boot.ports.opens(() -> open.call(type, minecraft, id, title));
+        HotReloader.mixinCalls.opens(() -> open.call(type, minecraft, id, title));
     }
 
     @WrapOperation(
@@ -37,7 +37,7 @@ abstract class OpeningMixin {
                             target =
                                     "Lnet/minecraft/client/player/LocalPlayer;clientSideCloseContainer()V"))
     private void geode$close(LocalPlayer player, Operation<Void> close) {
-        if (!Boot.ports.delaysClose()) {
+        if (!HotReloader.mixinCalls.delaysClose()) {
             close.call(player);
         }
     }

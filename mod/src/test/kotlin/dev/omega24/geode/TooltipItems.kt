@@ -16,7 +16,7 @@ import dev.omega24.geode.module.tooltips.View
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.clean
 import dev.omega24.geode.module.tooltips.plain
-import dev.omega24.geode.ui.kit.Ink
+import dev.omega24.geode.ui.components.Ink
 import net.minecraft.client.StringSplitter
 import net.minecraft.nbt.CompoundTag
 import java.io.File

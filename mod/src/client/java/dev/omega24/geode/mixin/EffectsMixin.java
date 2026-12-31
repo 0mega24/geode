@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
@@ -21,7 +21,7 @@ abstract class EffectsMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void geode$hide(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo info) {
-        if (Boot.ports.hidesEffects()) {
+        if (HotReloader.mixinCalls.hidesEffects()) {
             info.cancel();
         }
     }
@@ -29,6 +29,6 @@ abstract class EffectsMixin {
     /** REI asks this and leaves the place free. */
     @ModifyReturnValue(method = "canSeeEffects", at = @At("RETURN"))
     private boolean geode$free(boolean canSee) {
-        return canSee && !Boot.ports.hidesEffects();
+        return canSee && !HotReloader.mixinCalls.hidesEffects();
     }
 }

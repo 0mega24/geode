@@ -5,11 +5,11 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.kit.Ink
-import dev.omega24.geode.ui.kit.Kit
-import dev.omega24.geode.ui.kit.draw
-import dev.omega24.geode.ui.kit.fades
-import dev.omega24.geode.ui.kit.scrollBar
+import dev.omega24.geode.ui.components.Ink
+import dev.omega24.geode.ui.components.LayoutBuilder
+import dev.omega24.geode.ui.components.draw
+import dev.omega24.geode.ui.components.fades
+import dev.omega24.geode.ui.components.scrollBar
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -62,7 +62,9 @@ class Card(private val layout: Layout, private val frame: Frame) {
     }
 
     private fun Canvas.foot(ink: Ink, x: Int) =
-        at(x.toFloat(), (height - pad - Kit.LOW * layout.small).toFloat(), layout.small.toFloat()) { ink.draw(this) }
+        at(x.toFloat(), (height - pad - LayoutBuilder.LOW * layout.small).toFloat(), layout.small.toFloat()) {
+            ink.draw(this)
+        }
 
     /** The edge of the theme is glass; what is below must not show through a tooltip. */
     private fun Canvas.ground(wide: Int, high: Int) {

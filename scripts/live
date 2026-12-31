@@ -9,31 +9,35 @@ import time
 import zipfile
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parent.parent / "mod/build/kit/kit.jar"
+CODE = Path(__file__).resolve().parent.parent / "mod/build/code/geode-code.jar"
 WAIT = 15
 
 
 def build(jar):
-    """Version and number of the engine; None for a Geode from before there was one."""
+    """Version and number of what needs a restart; None for a Geode from before there was one."""
     with zipfile.ZipFile(jar) as file:
         return file.read("geode-build").decode().split() if "geode-build" in file.namelist() else None
 
 
 def main():
     game = Path(sys.argv[1])
-    version, engine = build(KIT)
+    version, restart = build(CODE)
     installed = build(game / "mods/geode.jar")
     if installed is None:
         sys.exit("The Geode in this game cannot take new code yet: make install, then restart the game once")
-    if installed[1] != engine:
+    if installed[1] != restart:
         print("note: hooks or pictures changed too; these come only with make install and a restart")
-    target = game / "geode/live/kit.jar"
+    target = game / "geode/live/geode-code.jar"
     target.parent.mkdir(parents=True, exist_ok=True)
     new = target.with_suffix(".new")
-    shutil.copyfile(KIT, new)
-    # Loose files of the way before would win over the new code.
-    for old in [*(game / "geode/modules").glob("live-*.jar"), *(game / "geode/values").glob("*.json")]:
-        old.unlink()
+    shutil.copyfile(CODE, new)
+    # Files of the way before would win over the new code.
+    for old in [
+        game / "geode/live/kit.jar",
+        *(game / "geode/modules").glob("live-*.jar"),
+        *(game / "geode/values").glob("*.json"),
+    ]:
+        old.unlink(missing_ok=True)
     log = game / "logs/latest.log"
     start = log.stat().st_size if log.exists() else 0
     os.replace(new, target)
@@ -45,7 +49,7 @@ def main():
             continue
         with log.open("rb") as file:
             file.seek(start)
-            said = [line for line in file.read().decode(errors="replace").splitlines() if "Geode engine: " in line]
+            said = [line for line in file.read().decode(errors="replace").splitlines() if "Geode loader: " in line]
         if any("/ERROR]" in line for line in said):
             sys.exit("\n".join(["The new code does not run; the old one goes on:", *said]))
         if said:

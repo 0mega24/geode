@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.PacketListener;
@@ -22,7 +22,7 @@ abstract class PacketMixin {
     @Inject(method = "handle", at = @At("TAIL"))
     private void geode$handled(CallbackInfo info) {
         if (this.listener instanceof ClientPacketListener) {
-            Boot.ports.packet(this.packet);
+            HotReloader.mixinCalls.packet(this.packet);
         }
     }
 }

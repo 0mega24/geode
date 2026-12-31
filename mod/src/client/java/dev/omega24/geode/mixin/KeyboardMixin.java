@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.input.CharacterEvent;
@@ -23,24 +23,24 @@ abstract class KeyboardMixin {
         if (action != 1) {
             vanilla.call(handle, action, event);
             if (action == 0) {
-                Boot.ports.up(event);
+                HotReloader.mixinCalls.up(event);
             }
             return;
         }
-        Boot.ports.press(true);
+        HotReloader.mixinCalls.press(true);
         try {
-            if (!Boot.ports.down(event)) {
+            if (!HotReloader.mixinCalls.down(event)) {
                 vanilla.call(handle, action, event);
             }
         } finally {
-            Boot.ports.press(false);
+            HotReloader.mixinCalls.press(false);
         }
     }
 
     /** A key that opened the chat must not also write its letter there. */
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void geode$letter(long handle, CharacterEvent event, CallbackInfo info) {
-        if (Boot.ports.hidesLetter()) {
+        if (HotReloader.mixinCalls.hidesLetter()) {
             info.cancel();
         }
     }

@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 
@@ -30,15 +30,15 @@ import java.util.List;
 import java.util.Map;
 
 /** Starts the rest of Geode, and swaps it while the game runs. */
-public final class Boot implements ClientModInitializer {
+public final class HotReloader implements ClientModInitializer {
     // The log of a normal game has no logger names, so each line says who speaks: `scripts/live`
     // looks for it.
     private static final Logger LOG = LoggerFactory.getLogger("Geode");
-    private static final String KIT = "dev.omega24.geode.Kit";
-    public static volatile Ports ports = Ports.NONE;
+    private static final String MAIN = "dev.omega24.geode.Geode";
+    public static volatile MixinCalls mixinCalls = MixinCalls.NONE;
 
     /** Only types of Java and the game: it outlives the code that wrote it. */
-    private static final Map<String, Object> CARRY = new HashMap<>();
+    private static final Map<String, Object> KEPT_ACROSS_RELOAD = new HashMap<>();
 
     /** Swapped away; a test looks whether they are really gone. */
     public static final List<WeakReference<ClassLoader>> old = new ArrayList<>();
@@ -53,8 +53,8 @@ public final class Boot implements ClientModInitializer {
     public static final Path FILE =
             Path.of(
                     System.getProperty(
-                            "geode.kit",
-                            FABRIC.getGameDir().resolve("geode/live/kit.jar").toString()));
+                            "geode.code",
+                            FABRIC.getGameDir().resolve("geode/live/geode-code.jar").toString()));
 
     /** The code that runs now, to go back to; null when it came from loose classes. */
     public static byte[] running;
@@ -65,8 +65,8 @@ public final class Boot implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        HudElementRegistry.addLast(id("hud"), (graphics, delta) -> ports.hudLast(graphics));
-        HudElementRegistry.addFirst(id("dim"), (graphics, delta) -> ports.hudFirst(graphics));
+        HudElementRegistry.addLast(id("hud"), (graphics, delta) -> mixinCalls.hudLast(graphics));
+        HudElementRegistry.addFirst(id("dim"), (graphics, delta) -> mixinCalls.hudFirst(graphics));
         for (var field : VanillaHudElements.class.getFields()) {
             if (field.getType() != Identifier.class) continue;
             try {
@@ -75,8 +75,8 @@ public final class Boot implements ClientModInitializer {
                         id,
                         vanilla ->
                                 (graphics, delta) -> {
-                                    if (!ports.covers(id))
-                                        ports.vanilla(
+                                    if (!mixinCalls.covers(id))
+                                        mixinCalls.vanilla(
                                                 id,
                                                 graphics,
                                                 () -> vanilla.extractRenderState(graphics, delta));
@@ -89,7 +89,7 @@ public final class Boot implements ClientModInitializer {
                 dispatcher.register(
                         ClientCommands.literal("geode")
                                 .executes(context -> {
-                                    ports.open();
+                                    mixinCalls.open();
                                     return 1;
                                 })
                                 .then(
@@ -103,13 +103,14 @@ public final class Boot implements ClientModInitializer {
                                                                                     .lastIndexOf(
                                                                                             ' ')
                                                                             + 1);
-                                                    ports.complete(builder.getRemaining())
+                                                    mixinCalls
+                                                            .complete(builder.getRemaining())
                                                             .forEach(last::suggest);
                                                     return last.buildFuture();
                                                 })
                                                 .executes(context -> {
                                                     var answer =
-                                                            ports.command(
+                                                            mixinCalls.command(
                                                                     StringArgumentType.getString(
                                                                                     context,
                                                                                     "thing")
@@ -125,16 +126,16 @@ public final class Boot implements ClientModInitializer {
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
                 .registerReloadListener(
                         id("own_art"),
-                        (ResourceManagerReloadListener) manager -> ports.resources(manager));
-        ClientTickEvents.END_CLIENT_TICK.register(Boot::look);
+                        (ResourceManagerReloadListener) manager -> mixinCalls.resources(manager));
+        ClientTickEvents.END_CLIENT_TICK.register(HotReloader::look);
         // Recordings, rates and the log of the day write their end when they stop.
-        ClientLifecycleEvents.CLIENT_STOPPING.register(game -> leave(ports));
+        ClientLifecycleEvents.CLIENT_STOPPING.register(game -> leave(mixinCalls));
         loaded = seen = stamp(FILE);
         // A newer jar of the mod wins over what was tried before it came.
         Path own = ownJar();
         if (own != null) running = read(own);
         if (own != null && loaded > stamp(own)) swap();
-        if (ports == Ports.NONE) swap(null);
+        if (mixinCalls == MixinCalls.NONE) swap(null);
     }
 
     private static Path ownJar() {
@@ -147,7 +148,7 @@ public final class Boot implements ClientModInitializer {
         try {
             return Files.readAllBytes(file);
         } catch (IOException e) {
-            LOG.error("Geode engine: {} cannot be read", file, e);
+            LOG.error("Geode loader: {} cannot be read", file, e);
             return null;
         }
     }
@@ -189,47 +190,49 @@ public final class Boot implements ClientModInitializer {
         return jar != null && swap(jar);
     }
 
-    private static Ports make(byte[] jar) throws Exception {
-        ClassLoader loader = jar == null ? Boot.class.getClassLoader() : new KitLoader(jar);
-        return (Ports) Class.forName(KIT, true, loader).getDeclaredConstructor().newInstance();
+    private static MixinCalls make(byte[] jar) throws Exception {
+        ClassLoader loader =
+                jar == null ? HotReloader.class.getClassLoader() : new HotReloadClassLoader(jar);
+        return (MixinCalls)
+                Class.forName(MAIN, true, loader).getDeclaredConstructor().newInstance();
     }
 
     /** Null is the code that the game itself loaded. */
     public static boolean swap(byte[] jar) {
         long from = System.nanoTime();
-        Ports before = ports;
-        Ports next;
+        MixinCalls before = mixinCalls;
+        MixinCalls next;
         try {
             // All that can be wrong with the jar shows here, while the old code still runs.
             next = make(jar);
         } catch (Exception | LinkageError e) {
-            LOG.error("Geode engine: The new code did not load; the old one stays", e);
+            LOG.error("Geode loader: The new code did not load; the old one stays", e);
             return false;
         }
         leave(before);
         try {
-            ports = next;
-            next.start(CARRY);
+            mixinCalls = next;
+            next.start(KEPT_ACROSS_RELOAD);
         } catch (Exception | LinkageError e) {
-            LOG.error("Geode engine: The new code did not start; back to the old one", e);
+            LOG.error("Geode loader: The new code did not start; back to the old one", e);
             leave(next);
-            if (before == Ports.NONE) return false;
+            if (before == MixinCalls.NONE) return false;
             try {
-                Ports again = make(running);
-                ports = again;
-                again.start(CARRY);
+                MixinCalls again = make(running);
+                mixinCalls = again;
+                again.start(KEPT_ACROSS_RELOAD);
             } catch (Exception | LinkageError worse) {
-                LOG.error("Geode engine: The old code did not start either; Geode is off", worse);
-                leave(ports);
+                LOG.error("Geode loader: The old code did not start either; Geode is off", worse);
+                leave(mixinCalls);
             }
             return false;
         }
         if (jar != null) running = jar;
-        if (before != Ports.NONE) swaps++;
-        if (before.getClass().getClassLoader() instanceof KitLoader gone)
+        if (before != MixinCalls.NONE) swaps++;
+        if (before.getClass().getClassLoader() instanceof HotReloadClassLoader gone)
             old.add(new WeakReference<>(gone));
         lastMs = (System.nanoTime() - from) / 1e6;
-        LOG.info("Geode engine: Swap {}: {} ms", swaps, lastMs);
+        LOG.info("Geode loader: Swap {}: {} ms", swaps, lastMs);
         return true;
     }
 
@@ -238,20 +241,20 @@ public final class Boot implements ClientModInitializer {
      * first start is a cold one; REI takes its plugin only from code that was swapped in.
      */
     public static boolean fresh(Runnable between) {
-        leave(ports);
-        CARRY.clear();
+        leave(mixinCalls);
+        KEPT_ACROSS_RELOAD.clear();
         between.run();
         return swap(running) && swap(running);
     }
 
-    private static void leave(Ports ports) {
+    private static void leave(MixinCalls mixinCalls) {
         try {
-            ports.stop(CARRY);
+            mixinCalls.stop(KEPT_ACROSS_RELOAD);
         } catch (Exception | LinkageError e) {
-            LOG.error("Geode engine: Old code did not clean up", e);
+            LOG.error("Geode loader: Old code did not clean up", e);
         }
-        Relay.clear();
-        Weave.clear();
-        Boot.ports = Ports.NONE;
+        SwappableListener.clear();
+        LiveHooks.clear();
+        HotReloader.mixinCalls = MixinCalls.NONE;
     }
 }

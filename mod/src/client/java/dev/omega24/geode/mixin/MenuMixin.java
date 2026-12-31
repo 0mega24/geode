@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -35,18 +35,18 @@ abstract class MenuMixin {
             int mouseX,
             int mouseY,
             Operation<Void> draw) {
-        Boot.ports.slotBehind(graphics, slot);
-        float time = Boot.ports.motion(slot);
+        HotReloader.mixinCalls.slotBehind(graphics, slot);
+        float time = HotReloader.mixinCalls.motion(slot);
         if (time >= 0) {
-            Boot.ports.motionLight(graphics, slot, time);
+            HotReloader.mixinCalls.motionLight(graphics, slot, time);
             graphics.pose().pushMatrix();
-            Boot.ports.motionMove(graphics, slot, time);
+            HotReloader.mixinCalls.motionMove(graphics, slot, time);
         }
         draw.call(graphics, slot, mouseX, mouseY);
         if (time >= 0) {
             graphics.pose().popMatrix();
         }
-        Boot.ports.slotOver(graphics, slot);
+        HotReloader.mixinCalls.slotOver(graphics, slot);
     }
 
     @WrapOperation(
@@ -56,7 +56,7 @@ abstract class MenuMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/inventory/Slot;isHighlightable()Z"))
     private boolean geode$light(Slot slot, Operation<Boolean> original) {
-        return !(this instanceof dev.omega24.geode.engine.OwnScreen) && original.call(slot);
+        return !(this instanceof dev.omega24.geode.loader.OwnScreen) && original.call(slot);
     }
 
     @Inject(
@@ -66,14 +66,14 @@ abstract class MenuMixin {
             cancellable = true)
     private void geode$use(
             @Nullable Slot slot, int id, int button, ContainerInput input, CallbackInfo info) {
-        if (Boot.ports.slotUse(slot, this.menu.getCarried(), input, button)) {
+        if (HotReloader.mixinCalls.slotUse(slot, this.menu.getCarried(), input, button)) {
             info.cancel();
         }
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void geode$key(KeyEvent event, CallbackInfoReturnable<Boolean> info) {
-        if (Boot.ports.slotKey(event, this.hoveredSlot)) {
+        if (HotReloader.mixinCalls.slotKey(event, this.hoveredSlot)) {
             info.setReturnValue(true);
         }
     }

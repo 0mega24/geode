@@ -1,6 +1,6 @@
 package dev.omega24.geode.core
 
-import dev.omega24.geode.engine.Weave
+import dev.omega24.geode.loader.LiveHooks
 import net.minecraft.client.Minecraft
 
 /** Everything one running module holds on to. When it stops, all of it is let go, newest first. */
@@ -26,7 +26,7 @@ class Scope(
      * the name. Only while we build: in the pack of players nothing happens, so what stays becomes a mixin.
      */
     fun hook(owner: Class<*>, method: String, type: String? = null, ask: (self: Any?, args: Array<Any?>) -> Any?) =
-        onStop(Weave.hook(owner, method, type) { self, args -> answer { ask(self, args) } }::run)
+        onStop(LiveHooks.hook(owner, method, type) { self, args -> answer { ask(self, args) } }::run)
 
     private fun answer(ask: () -> Any?): Any? {
         val game = Minecraft.getInstance()

@@ -8,9 +8,9 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.CommandsAccessor
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
@@ -50,7 +50,7 @@ object Chats {
     private var lastSent = 0L
 
     internal fun start() {
-        Relay.of(ClientReceiveMessageEvents.ALLOW_GAME).register { text, isOverlay ->
+        SwappableListener.of(ClientReceiveMessageEvents.ALLOW_GAME).register { text, isOverlay ->
             if (isOverlay || !Boards.place.inSkyBlock) {
                 last = null
                 true
@@ -62,11 +62,11 @@ object Chats {
                     }.let { !it.isHidden }
             }
         }
-        Relay.of(ClientSendMessageEvents.ALLOW_COMMAND).register { line ->
+        SwappableListener.of(ClientSendMessageEvents.ALLOW_COMMAND).register { line ->
             Command(line).also(commanding::send).isStopped.not()
         }
-        Relay.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
-        Relay.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
+        SwappableListener.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
+        SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
             if (Talk.read(message.plain) != null) ChatBox.wrote(message.shown)
             message.shown

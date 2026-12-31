@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -18,7 +18,9 @@ abstract class MenuBackMixin {
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
     private void geode$back(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float part, CallbackInfo info) {
-        if (!Boot.ports.taps().drawsMenuBack((AbstractContainerScreen<?>) (Object) this)) {
+        if (!HotReloader.mixinCalls
+                .spare()
+                .drawsMenuBack((AbstractContainerScreen<?>) (Object) this)) {
             info.cancel();
         }
     }

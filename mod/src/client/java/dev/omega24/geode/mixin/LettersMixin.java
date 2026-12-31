@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.NativeImage;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.font.providers.BitmapProvider;
 import net.minecraft.resources.Identifier;
@@ -26,6 +26,6 @@ abstract class LettersMixin {
             NativeImage plain,
             @Local(argsOnly = true) ResourceManager manager,
             @Local Identifier file) {
-        return Boot.ports.letters(manager, file, plain);
+        return HotReloader.mixinCalls.letters(manager, file, plain);
     }
 }

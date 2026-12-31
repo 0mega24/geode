@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui.kit
+package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Icon
 import net.minecraft.client.StringSplitter
@@ -10,7 +10,7 @@ import java.util.Optional
 import kotlin.math.ceil
 
 /** The pieces that a card or a page is put together from. All sizes are pixels of the screen for one of a letter. */
-class Kit(private val font: StringSplitter) {
+class LayoutBuilder(private val font: StringSplitter) {
     fun width(ink: Ink) = width(ink.text)
 
     fun width(text: FormattedText) = ceil(font.stringWidth(text)).toInt()
@@ -19,7 +19,9 @@ class Kit(private val font: StringSplitter) {
     fun line(ink: Ink, size: Int, pitch: Int = LINE): Box {
         val width = width(ink) * size
         val mark = Mark(ink, 0, 0, width, LETTER * size, size.toFloat())
-        return Box(width) { Laid(listOf(mark), width, pitch * size, LOW * size, listOf(Row(0, ink.text))) }
+        return Box(width) {
+            FinishedLayout(listOf(mark), width, pitch * size, LOW * size, listOf(LayoutRow(0, ink.text)))
+        }
     }
 
     /** Breaks between words when it does not fit; then all rows but the first start [hang] pixels in. */
@@ -33,17 +35,17 @@ class Kit(private val font: StringSplitter) {
     }
 
     /** A row of letters without any, for something that stands alone at its end. */
-    fun blank(size: Int, pitch: Int = LINE) = Box { Laid(emptyList(), 0, pitch * size, LOW * size) }
+    fun blank(size: Int, pitch: Int = LINE) = Box { FinishedLayout(emptyList(), 0, pitch * size, LOW * size) }
 
     /** In the middle of the width of a letter, with room behind it: [wide] of its pixels in all. */
     fun sign(icon: Icon, size: Int, color: Int, wide: Int = SIGN): Box {
         val x = (LOW - icon.width) / 2 * size
-        val mark = Mark(Sign(icon, color), x, 0, icon.width * size, icon.height * size, size.toFloat())
-        return Box(wide * size) { Laid(listOf(mark), wide * size, mark.height) }
+        val mark = Mark(IconDrawing(icon, color), x, 0, icon.width * size, icon.height * size, size.toFloat())
+        return Box(wide * size) { FinishedLayout(listOf(mark), wide * size, mark.height) }
     }
 
     fun picture(side: Int, stack: () -> ItemStack?) = Box(side) {
-        Laid(listOf(Mark(Picture(stack), 0, 0, side, side, side / Picture.SIDE.toFloat())), side, side)
+        FinishedLayout(listOf(Mark(Picture(stack), 0, 0, side, side, side / Picture.SIDE.toFloat())), side, side)
     }
 
     /** Below each other, row after row. */
@@ -56,19 +58,19 @@ class Kit(private val font: StringSplitter) {
     fun groups(
         all: List<Box>,
         gap: Int,
-        says: Component? = Row.GAP,
+        says: Component? = LayoutRow.GAP,
     ) = Box(all.most { it.need }, all.most { it.least }) { room ->
         all.map { it.lay(room) }.reduceOrNull { above, next ->
-            val space = Laid(emptyList(), 0, above.low + gap - above.height, 0, listOf(Row(0, says)))
+            val space = FinishedLayout(emptyList(), 0, above.low + gap - above.height, 0, listOf(LayoutRow(0, says)))
             below(listOf(above, space, next), listOf(0, above.height, above.low + gap))
-        } ?: Laid.NOTHING
+        } ?: FinishedLayout.NOTHING
     }
 
     private fun List<Box>.most(width: (Box) -> Int) = maxOfOrNull(width) ?: 0
 
-    private fun below(all: List<Laid>, tops: List<Int>): Laid {
+    private fun below(all: List<FinishedLayout>, tops: List<Int>): FinishedLayout {
         val moved = all.zip(tops) { one, top -> one.moved(0, top) }
-        return Laid(
+        return FinishedLayout(
             moved.flatMap { it.marks },
             moved.maxOfOrNull { it.width } ?: 0,
             moved.lastOrNull()?.height ?: 0,
@@ -83,14 +85,20 @@ class Kit(private val font: StringSplitter) {
         val low = laid.maxOf { it.low }
         val starts = laid.runningFold(0) { x, one -> x + one.width + gap }
         val marks = laid.zip(starts).flatMap { (one, x) -> one.moved(x, low - one.low).marks }
-        Laid(marks, starts.last() - gap, laid.maxOf { it.height }, low)
+        FinishedLayout(marks, starts.last() - gap, laid.maxOf { it.height }, low)
     }
 
     /** Beside each other, each [step] after the one before and [wide]. All of them are one row. */
     fun columns(all: List<Box>, step: Int, wide: Int = step) = Box(all.size * step) { room ->
         val laid = all.mapIndexed { i, box -> box.lay(wide).moved(i * step, 0) }
         val says = laid.mapNotNull { it.rows[0].says }.reduceOrNull { one, next -> joined(one, next, "   ") }
-        Laid(laid.flatMap { it.marks }, room, laid.maxOf { it.height }, laid.maxOf { it.low }, listOf(Row(0, says)))
+        FinishedLayout(
+            laid.flatMap { it.marks },
+            room,
+            laid.maxOf { it.height },
+            laid.maxOf { it.low },
+            listOf(LayoutRow(0, says)),
+        )
     }
 
     /** As many beside each other as there is room for, with [apart] between them. */
@@ -115,9 +123,9 @@ class Kit(private val font: StringSplitter) {
         val down = maxOf(0, right.low - left.low) / 2
         val up = maxOf(0, left.low - right.low) / 2
         val moved = right.moved(left.width + gap, up)
-        val rows = listOf(Row(0, null)) + moved.rows
+        val rows = listOf(LayoutRow(0, null)) + moved.rows
         val height = maxOf(down + left.height, moved.height)
-        Laid(left.moved(0, down).marks + moved.marks, room, height, maxOf(down + left.low, moved.low), rows)
+        FinishedLayout(left.moved(0, down).marks + moved.marks, room, height, maxOf(down + left.low, moved.low), rows)
     }
 
     /**
@@ -131,7 +139,7 @@ class Kit(private val font: StringSplitter) {
             val x = room - end.width
             val dots = leader?.mark(start.width, x, room + beyond, low)
             val marks = start.moved(0, low - start.low).marks + listOfNotNull(dots) + end.moved(x, low - end.low).marks
-            Laid(marks, room, maxOf(start.height, end.height), low)
+            FinishedLayout(marks, room, maxOf(start.height, end.height), low)
         }
 
     /** From [from] to at most [most], the width at which the fewest [texts] end with one word alone. */

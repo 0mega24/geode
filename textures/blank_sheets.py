@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Make the empty sheets that you draw on.
 
-usage: kit.py all          every picture that Geode asks for, to draw on: signs and marks as they are, icons blank
-       kit.py armor NAME   a dyeable set in textures/armor/NAME: blank sheets, guide.png and set.json
-       kit.py icon NAME    a blank picture for a button, a page or a sign of the HUD
-       kit.py list         every icon that the mod asks for, and whether it is drawn
+usage: blank_sheets.py all          every picture that Geode asks for, to draw on: signs and marks as they are, icons blank
+       blank_sheets.py armor NAME   a dyeable set in textures/armor/NAME: blank sheets, guide.png and set.json
+       blank_sheets.py icon NAME    a blank picture for a button, a page or a sign of the HUD
+       blank_sheets.py list         every icon that the mod asks for, and whether it is drawn
 A file that is there already is never written over. Then: preview.py for a set, pack.py for the resource pack.
 """
 
@@ -52,7 +52,7 @@ def save(path, width, height, dot):
 
 
 def is_drawn(path, width, height):
-    """False for no file and for one that is still as kit.py made it: a blank one would make the thing invisible."""
+    """False for no file and for one that is still as blank_sheets.py made it: a blank one would make the thing invisible."""
     return path.exists() and path.read_bytes() != template(path, width, height)
 
 
@@ -145,7 +145,7 @@ def main():
     elif word == "icon" and name:
         found = {p: size for p, size in wanted().items() if name in (p, p.split("/")[1])}
         if not found:
-            sys.exit(f"the mod asks for no icon {name}; see kit.py list")
+            sys.exit(f"the mod asks for no icon {name}; see blank_sheets.py list")
         for path, (w, h) in found.items():
             save(HERE / f"{path}.png", w, h, lambda x, y: CLEAR)
     else:

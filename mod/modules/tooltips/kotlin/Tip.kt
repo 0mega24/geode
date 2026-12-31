@@ -5,7 +5,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.styled
-import dev.omega24.geode.ui.kit.pieces
+import dev.omega24.geode.ui.components.pieces
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.nbt.CompoundTag

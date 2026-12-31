@@ -4,7 +4,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
-import dev.omega24.geode.engine.Relay
+import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -75,7 +75,7 @@ object Stats {
             Incoming.tick.listen { if (++ticks % SAVE_TICKS == 0) save() }
             Incoming.world.listen { save() }
         }
-        Relay.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
+        SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
             if (overlay) actionBar(message) else message
         }
     }

@@ -9,10 +9,10 @@ import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Space
-import dev.omega24.geode.ui.kit.Box
-import dev.omega24.geode.ui.kit.Pieces
-import dev.omega24.geode.ui.kit.Spot
-import dev.omega24.geode.ui.kit.Window
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Spot
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.Window
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
@@ -25,26 +25,28 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
     private val stats = Notes.stats(lore("Stats & Equipment"))
     private val news = news()
 
-    override fun Pieces.content(): Box {
+    override fun StyledComponents.content(): Box {
         val left = YOU + PROGRESS
         val main = columns(buttons("Progress", left), you(left.size), buttons("Items and travel", ITEMS + TRAVEL))
         return groups(*listOfNotNull(head(), news(), main, signs(MORE)).toTypedArray())
     }
 
-    private fun Pieces.news() = news.takeIf { it.isNotEmpty() }?.let { all -> grid(all.map { news(it) }, NEWS) }
+    private fun StyledComponents.news() = news.takeIf { it.isNotEmpty() }?.let { all ->
+        grid(all.map { news(it) }, NEWS)
+    }
 
-    private fun Pieces.news(one: News) = plate(
+    private fun StyledComponents.news(one: News) = plate(
         rows(row("§7${one.title}", isSmall = true), row(one.value)),
         click = one.command?.let { { Chats.send(it) } },
     )
 
     /** As high as the lists beside it, which have so many [lines]. */
-    private fun Pieces.you(lines: Int): Box {
+    private fun StyledComponents.you(lines: Int): Box {
         val inside = pictured(window(FIGURE, lines, PLAYER), spread(lines) { isSmall -> stats(isSmall) })
         return list("Stats", listOf(plate(inside, slot = found[STATS.slot])))
     }
 
-    private fun Pieces.stats(isSmall: Boolean) =
+    private fun StyledComponents.stats(isSmall: Boolean) =
         stats.map { (name, value) -> ends(row("§7$name", isSmall), row(value, isSmall)) }
 
     /** What is ready comes first, then what you miss, then what is next. */
@@ -96,7 +98,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
     private class Island(val warp: Warps, val x: Int, val y: Int, val from: Warps?)
 
-    override fun Pieces.content(): Box {
+    override fun StyledComponents.content(): Box {
         val spots = LinkedHashMap<Warps, Spot>()
         for (it in ISLANDS) spots[it.warp] = spot(it, spots[it.from])
         val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
@@ -143,9 +145,9 @@ class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, foun
         "Account" to listOf(TRAVEL) + MORE.drop(3),
     )
 
-    override fun Pieces.content() = lists(all.size, isBelow = true).or(lists(all.size / 2, isBelow = false))
+    override fun StyledComponents.content() = lists(all.size, isBelow = true).or(lists(all.size / 2, isBelow = false))
 
-    private fun Pieces.lists(wide: Int, isBelow: Boolean) =
+    private fun StyledComponents.lists(wide: Int, isBelow: Boolean) =
         groups(head(), grid(all.map { (title, entries) -> buttons(title, entries, isBelow) }, wide, Space.APART))
 }
 
@@ -153,13 +155,13 @@ class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, foun
 class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
     override val away = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
 
-    override fun Pieces.content(): Box {
+    override fun StyledComponents.content(): Box {
         val (theirs, yours) = screen.menu.slots.indices
             .partition { it < screen.size }
         return groups(headline(screen.name), field(theirs), field(yours.dropLast(WIDE)), field(yours.takeLast(WIDE)))
     }
 
-    private fun Pieces.field(all: List<Int>) = slots(
+    private fun StyledComponents.field(all: List<Int>) = slots(
         all.map {
             if (it in away ||
                 screen.isHidden(it)

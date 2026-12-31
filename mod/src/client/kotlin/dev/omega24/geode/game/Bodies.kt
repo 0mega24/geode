@@ -2,7 +2,7 @@ package dev.omega24.geode.game
 
 import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.log
-import dev.omega24.geode.engine.Ports
+import dev.omega24.geode.loader.MixinCalls
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.client.renderer.texture.DynamicTexture
@@ -34,10 +34,10 @@ object Bodies {
     fun extract(entity: Entity, state: EntityRenderState) {
         val now = if (Boards.place.inSkyBlock) color(entity) else 0
         // The game uses one state for many mobs.
-        if (now != 0 || state.getData(Ports.BODY) != null) state.setData(Ports.BODY, now)
+        if (now != 0 || state.getData(MixinCalls.BODY) != null) state.setData(MixinCalls.BODY, now)
     }
 
-    private val EntityRenderState.body get() = getData(Ports.BODY) ?: 0
+    private val EntityRenderState.body get() = getData(MixinCalls.BODY) ?: 0
 
     fun color(state: EntityRenderState, tint: Int) = state.body.let { if (it == 0) tint else it }
 

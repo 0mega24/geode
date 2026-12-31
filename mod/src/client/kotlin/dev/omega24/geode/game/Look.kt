@@ -2,8 +2,8 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
-import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.loader.MixinCalls
 import dev.omega24.geode.mixin.OverlayAccessor
 import it.unimi.dsi.fastutil.ints.Int2IntMap
 import net.minecraft.client.Minecraft
@@ -58,7 +58,7 @@ object Look {
 
     /** Gets how far the mouse would turn you, in x and y. Returns true when the view must stay. */
     var turn: (Double, Double) -> Boolean = { _, _ -> false }
-    var hand: Ports.Hand? = null
+    var hand: MixinCalls.Hand? = null
 
     /** How far your swing is, from 0 to 1; null for that of the game. */
     var swing: (Float) -> Float? = OF_THE_GAME
@@ -106,7 +106,7 @@ object Look {
     var camera: (Vec3) -> Vec3 = STAY
 
     /** The line around the block that you look at; null for that of the game. */
-    var outline: Ports.Outline? = null
+    var outline: MixinCalls.Outline? = null
 
     /** How large all names over heads are. */
     var nameSize: () -> Float = ONE

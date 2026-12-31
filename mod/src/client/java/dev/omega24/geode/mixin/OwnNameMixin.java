@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -20,7 +20,7 @@ abstract class OwnNameMixin {
         Minecraft game = Minecraft.getInstance();
         return shown
                 || entity == game.player
-                        && Boot.ports.showsOwnName()
+                        && HotReloader.mixinCalls.showsOwnName()
                         && !game.options.getCameraType().isFirstPerson();
     }
 }

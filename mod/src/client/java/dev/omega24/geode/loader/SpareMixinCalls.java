@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Places of the game that parts to come need, so that those come without a restart. */
-public interface Taps {
-    Taps NONE = new Taps() {};
+public interface SpareMixinCalls {
+    SpareMixinCalls NONE = new SpareMixinCalls() {};
 
     default boolean drawsMenuBack(AbstractContainerScreen<?> screen) {
         return true;

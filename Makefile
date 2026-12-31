@@ -56,10 +56,10 @@ install: build ## Put the jar in the Geode instance; a running game keeps the ol
 	cp mod/build/libs/geode-26.3-*[0-9].jar "$(INSTANCE)/mods/geode.jar.new"
 	mv "$(INSTANCE)/mods/geode.jar.new" "$(INSTANCE)/mods/geode.jar"
 	# Code from "make live" would win over the new jar.
-	rm -f "$(INSTANCE)/geode/live/kit.jar" "$(INSTANCE)/geode/modules/"live-*.jar "$(INSTANCE)/geode/values/"*.json
+	rm -f "$(INSTANCE)/geode/live/kit.jar" "$(INSTANCE)/geode/live/geode-code.jar" "$(INSTANCE)/geode/modules/"live-*.jar "$(INSTANCE)/geode/values/"*.json
 
 live: ## Put the code into the open game without a restart
-	$(GRADLE) kitJar
+	$(GRADLE) codeJar
 	scripts/live "$(INSTANCE)"
 
 clean: ## Remove build output

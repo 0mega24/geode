@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui.kit
+package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
@@ -27,7 +27,7 @@ open class Ink(val text: Component) : Drawing {
     }
 }
 
-class Sign(val icon: Icon, val color: Int) : Drawing {
+class IconDrawing(val icon: Icon, val color: Int) : Drawing {
     override fun draw(canvas: Canvas) = icon.draw(canvas, 0, 0, color)
 }
 

@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin.rei;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import me.shedaniel.rei.impl.client.config.ConfigObjectImpl;
 
@@ -18,6 +18,6 @@ abstract class ConfigMixin {
             method = {"isCraftableFilterEnabled", "isLowerConfigButton"},
             at = @At("RETURN"))
     private boolean geode$hasButton(boolean has) {
-        return has && !Boot.ports.listIsOurs();
+        return has && !HotReloader.mixinCalls.listIsOurs();
     }
 }

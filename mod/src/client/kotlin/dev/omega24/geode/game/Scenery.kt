@@ -3,8 +3,8 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.lighter
+import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -32,7 +32,7 @@ object Scenery {
     }
 
     internal fun start() =
-        Relay.of(LevelExtractionEvents.END_EXTRACTION).register {
+        SwappableListener.of(LevelExtractionEvents.END_EXTRACTION).register {
             if (entries.isEmpty() || !Boards.place.inSkyBlock) return@register
             val game = Minecraft.getInstance()
             val brush = Brush(game, game.level ?: return@register, game.gameRenderer.mainCamera().position())

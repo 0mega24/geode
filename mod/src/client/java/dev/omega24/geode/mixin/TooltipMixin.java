@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,9 +40,9 @@ abstract class TooltipMixin {
         GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) (Object) this;
         // REI draws the tooltips of its list by itself, before the game says that it is time for
         // them.
-        Boot.ports.underTooltip(graphics);
+        HotReloader.mixinCalls.underTooltip(graphics);
         if (positioner instanceof DefaultTooltipPositioner
-                && Boot.ports.tooltipDraws(graphics, lines, x, y)) {
+                && HotReloader.mixinCalls.tooltipDraws(graphics, lines, x, y)) {
             return;
         }
         graphics.pose().pushMatrix();
@@ -70,8 +70,8 @@ abstract class TooltipMixin {
         if (!(positioner instanceof DefaultTooltipPositioner)) {
             return place.call(positioner, screenWidth, screenHeight, x, y, width, height);
         }
-        int free = Boot.ports.tooltipRoom(screenHeight);
-        float size = Boot.ports.tooltipSize(free, height);
+        int free = HotReloader.mixinCalls.tooltipRoom(screenHeight);
+        float size = HotReloader.mixinCalls.tooltipSize(free, height);
         ((GuiGraphicsExtractor) (Object) this).pose().scale(size, size);
         int room = (int) (free / size);
         Vector2ic at =
@@ -83,6 +83,6 @@ abstract class TooltipMixin {
                         (int) (y / size),
                         width,
                         height);
-        return new Vector2i(at.x(), Boot.ports.tooltipTop(room, height, at.y()));
+        return new Vector2i(at.x(), HotReloader.mixinCalls.tooltipTop(room, height, at.y()));
     }
 }

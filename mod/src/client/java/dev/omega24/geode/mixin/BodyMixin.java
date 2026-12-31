@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -23,7 +23,7 @@ abstract class BodyMixin {
                             target =
                                     "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getModelTint(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I"))
     private int geode$color(int tint, @Local(argsOnly = true) LivingEntityRenderState state) {
-        return Boot.ports.bodyColor(state, tint);
+        return HotReloader.mixinCalls.bodyColor(state, tint);
     }
 
     @ModifyExpressionValue(
@@ -35,6 +35,6 @@ abstract class BodyMixin {
                                     "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getTextureLocation(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Lnet/minecraft/resources/Identifier;"))
     private Identifier geode$plain(
             Identifier texture, @Local(argsOnly = true) LivingEntityRenderState state) {
-        return Boot.ports.bodyTexture(state, texture);
+        return HotReloader.mixinCalls.bodyTexture(state, texture);
     }
 }

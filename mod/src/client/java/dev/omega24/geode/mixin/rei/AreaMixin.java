@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin.rei;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.impl.client.REIRuntimeImpl;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class AreaMixin {
     @ModifyReturnValue(method = "calculateEntryListArea", at = @At("RETURN"))
     private Rectangle geode$area(Rectangle area) {
-        area.height -= Boot.ports.listBottom();
+        area.height -= HotReloader.mixinCalls.listBottom();
         return area;
     }
 }

@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.SubmitNodeCollection;
 
@@ -19,7 +19,7 @@ abstract class NameTagMixin {
                 @At(value = "CONSTANT", args = "floatValue=-0.025")
             })
     private float geode$size(float size) {
-        return size * Boot.ports.nameSize();
+        return size * HotReloader.mixinCalls.nameSize();
     }
 
     /**
@@ -34,6 +34,6 @@ abstract class NameTagMixin {
                             target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V"),
             index = 1)
     private double geode$lift(double y) {
-        return y + 9 * 0.025 * (Boot.ports.nameSize() - 1);
+        return y + 9 * 0.025 * (HotReloader.mixinCalls.nameSize() - 1);
     }
 }

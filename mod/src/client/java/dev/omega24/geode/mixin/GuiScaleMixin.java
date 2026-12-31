@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -25,6 +25,8 @@ abstract class GuiScaleMixin {
                             target =
                                     "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"))
     private Object geode$scale(Object normal) {
-        return this.gui == null ? normal : Boot.ports.guiScale(this.gui.screen(), (Integer) normal);
+        return this.gui == null
+                ? normal
+                : HotReloader.mixinCalls.guiScale(this.gui.screen(), (Integer) normal);
     }
 }

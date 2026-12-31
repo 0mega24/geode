@@ -17,9 +17,9 @@ import dev.omega24.geode.module.tooltips.Thing
 import dev.omega24.geode.module.tooltips.Writer
 import dev.omega24.geode.module.tooltips.button
 import dev.omega24.geode.module.tooltips.plain
-import dev.omega24.geode.ui.kit.Ink
-import dev.omega24.geode.ui.kit.Kit
-import dev.omega24.geode.ui.kit.Mark
+import dev.omega24.geode.ui.components.Ink
+import dev.omega24.geode.ui.components.LayoutBuilder
+import dev.omega24.geode.ui.components.Mark
 import net.minecraft.util.FormattedCharSequence
 
 /** A window with the widths of a card that you picked in it. */
@@ -116,7 +116,7 @@ class Seen(
         fun said(marks: List<Mark>) = marks.filter { it.what is Ink }.joinToString("") { text(it) }
 
         /** Where what you see of it ends: letters have a pixel below their line. */
-        fun low(mark: Mark) = if (mark.what is Ink) mark.y + Kit.LOW * mark.scale.toInt() else mark.bottom
+        fun low(mark: Mark) = if (mark.what is Ink) mark.y + LayoutBuilder.LOW * mark.scale.toInt() else mark.bottom
     }
 }
 

@@ -53,7 +53,7 @@ ALONE = (
     'ip link set lo up && exec setpriv --ambient-caps=-all --inh-caps=-all --bounding-set=-all "$@"',
     "alone",
 )
-CODE = ("kitJar", "gametestJar")
+CODE = ("codeJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
 # What a task is called that starts a test with these settings.
 SETUPS = {"mine": "own", "default": "test", "strip": "strip"}
@@ -187,21 +187,21 @@ def gradle(space, *tasks):
 
 
 def base_of(space):
-    """Names what a running game cannot take: engine, mixins, pictures, other mods and the host of the shared games."""
-    with zipfile.ZipFile(space / "mod/build/kit/kit.jar") as kit:
-        engine = kit.read("geode-build").decode().split()[1]
+    """Names what a running game cannot take: loader, mixins, pictures, other mods and the host of the shared games."""
+    with zipfile.ZipFile(space / "mod/build/code/geode-code.jar") as code:
+        restart = code.read("geode-build").decode().split()[1]
     host = space / "mod/src/gametest/kotlin/dev/omega24/geode/test/Shared.kt"
     if not host.exists():
         stop(f"{space} knows no shared games yet: bring main into it")
     clock, mixins = host.with_name("TestClock.kt"), space / "mod/src/gametest/java"
     files = (host, clock, space / "mod/build.gradle.kts", *sorted(mixins.rglob("*.java")))
     fixed = b"".join(it.read_bytes() for it in files if it.exists())
-    return f"{engine}-{hashlib.sha256(fixed).hexdigest()[:8]}"
+    return f"{restart}-{hashlib.sha256(fixed).hexdigest()[:8]}"
 
 
 def version_of(space):
-    with zipfile.ZipFile(space / "mod/build/kit/kit.jar") as kit:
-        return kit.read("geode-build").decode().split()[0]
+    with zipfile.ZipFile(space / "mod/build/code/geode-code.jar") as code:
+        return code.read("geode-build").decode().split()[0]
 
 
 def make_base(space, name):
@@ -217,8 +217,8 @@ def make_base(space, name):
             for source in ("client", "gametest"):
                 if (mod / "build" / kind / source).exists():
                     shutil.copytree(mod / "build" / kind / source, part / "build" / kind / source)
-        (part / "build/kit").mkdir()
-        shutil.copy(mod / "build/kit/agent.jar", part / "build/kit")
+        (part / "build/code").mkdir()
+        shutil.copy(mod / "build/code/agent.jar", part / "build/code")
         shutil.copytree(mod / ".gradle/loom-cache", part / ".gradle/loom-cache")
         shutil.copy(mod / "build/game-command", part)
         shutil.copy(mod / "build/game-libs", part)
@@ -230,7 +230,7 @@ def make_base(space, name):
 
 def put_code(game, space):
     tests = max((space / "mod/build/libs").glob("*-test.jar"), key=lambda it: it.stat().st_mtime)
-    for source, name in ((space / "mod/build/kit/kit.jar", "kit.jar"), (tests, "test.jar")):
+    for source, name in ((space / "mod/build/code/geode-code.jar", "geode-code.jar"), (tests, "test.jar")):
         shutil.copyfile(source, game.folder / "new")
         os.replace(game.folder / "new", game.folder / name)
 
@@ -253,12 +253,12 @@ def start(game, space, configs=None):
         f"-Dgeode.shared={game.folder}",
         f"-Dgeode.records={RECORDS}",
         f"-Dgeode.settings={PLAYED / 'config/geode'}",
-        f"-Dgeode.kit={game.folder / 'never.jar'}",
+        f"-Dgeode.code={game.folder / 'never.jar'}",
         *(f"-Dgeode.pack={it}" for it in list(PLAYED.glob("downloads/*/*"))[:1]),
     ]
     java, *words = (base / "game-command").read_text().splitlines()
     main = words.index("-cp")
-    words = [it for it in words[:main] if not it.startswith("-Dgeode.kit=")] + options + words[main:]
+    words = [it for it in words[:main] if not it.startswith("-Dgeode.code=")] + options + words[main:]
     card = CARDS[int(re.sub(r"\D", "", game.name)) % len(CARDS)]
     env = {
         **os.environ,
@@ -451,13 +451,13 @@ def load(name, space="."):
             said = ask(game, "load")
             game.set(space=str(space), version=version_of(space))
         else:
-            print("engine, mixins, pictures or other mods changed: the game starts again")
+            print("loader, mixins, pictures or other mods changed: the game starts again")
             restart(game, space)
             said = "started"
     print(f"{said}; build {built - began:.1f} s, all {time.monotonic() - began:.1f} s")
     if "FAILED" in said:
         log = (game.folder / "game.log").read_text(errors="replace").splitlines()
-        stop("\n".join([it for it in log if "Geode engine: " in it and "/ERROR]" in it][-3:]))
+        stop("\n".join([it for it in log if "Geode loader: " in it and "/ERROR]" in it][-3:]))
 
 
 def restart(game, space, configs=None):

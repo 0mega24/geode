@@ -13,11 +13,11 @@ import dev.omega24.geode.module.tooltips.Size
 import dev.omega24.geode.module.tooltips.Slot
 import dev.omega24.geode.module.tooltips.ink
 import dev.omega24.geode.module.tooltips.plain
-import dev.omega24.geode.ui.kit.Dots
-import dev.omega24.geode.ui.kit.Ink
-import dev.omega24.geode.ui.kit.Mark
-import dev.omega24.geode.ui.kit.Picture
-import dev.omega24.geode.ui.kit.Sign
+import dev.omega24.geode.ui.components.Dots
+import dev.omega24.geode.ui.components.IconDrawing
+import dev.omega24.geode.ui.components.Ink
+import dev.omega24.geode.ui.components.Mark
+import dev.omega24.geode.ui.components.Picture
 import net.minecraft.network.chat.Style
 import kotlin.math.abs
 
@@ -312,9 +312,10 @@ object TooltipRules {
     /** As the user picked it: without a key a known sign is enough. */
     private fun statSigns(seen: Seen): String? {
         fun isNamed(name: String) = seen.rows.any { row ->
-            row.any { (it.what as? Sign)?.icon === Signs.of(name) } && row.any { it.what is Ink && text(it) == name }
+            row.any { (it.what as? IconDrawing)?.icon === Signs.of(name) } &&
+                row.any { it.what is Ink && text(it) == name }
         }
-        val drawn = seen.marks.mapNotNull { (it.what as? Sign)?.icon }
+        val drawn = seen.marks.mapNotNull { (it.what as? IconDrawing)?.icon }
         val groups = seen.lines.mapNotNull { (it as? Line.Numbers)?.cells ?: (it as? Line.Count)?.gives }
         return groups.flatMap { cells -> cells.map { it.name to cells } }.firstNotNullOfOrNull { (name, cells) ->
             val sign = Signs.of(name)

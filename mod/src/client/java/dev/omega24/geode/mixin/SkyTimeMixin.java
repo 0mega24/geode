@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.ClientClockManager;
 import net.minecraft.world.clock.ClockManager;
@@ -27,7 +27,10 @@ abstract class SkyTimeMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/clock/ClockInstance;totalTicks()J"))
     private long geode$time(long ticks) {
-        long shown = this.clockManager instanceof ClientClockManager ? Boot.ports.skyTime() : -1;
+        long shown =
+                this.clockManager instanceof ClientClockManager
+                        ? HotReloader.mixinCalls.skyTime()
+                        : -1;
         return shown < 0 ? ticks : shown;
     }
 }

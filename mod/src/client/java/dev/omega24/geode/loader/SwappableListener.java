@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.world.InteractionResult;
@@ -15,19 +15,19 @@ import java.util.Map;
  * Fabric keeps a listener for ever. So it gets a small stand-in, once, and the code behind that can
  * go and come. The first listener of new code takes the first place of the old one, and so on.
  */
-public final class Relay<T> {
-    private static final Map<Event<?>, Relay<?>> ALL = new HashMap<>();
+public final class SwappableListener<T> {
+    private static final Map<Event<?>, SwappableListener<?>> ALL = new HashMap<>();
     private final Event<T> event;
     private final List<Object[]> places = new ArrayList<>();
     private int used;
 
-    private Relay(Event<T> event) {
+    private SwappableListener(Event<T> event) {
         this.event = event;
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> Relay<T> of(Event<T> event) {
-        return (Relay<T>) ALL.computeIfAbsent(event, Relay::new);
+    public static <T> SwappableListener<T> of(Event<T> event) {
+        return (SwappableListener<T>) ALL.computeIfAbsent(event, SwappableListener::new);
     }
 
     @SuppressWarnings("unchecked")
@@ -50,7 +50,7 @@ public final class Relay<T> {
                                         return switch (method.getName()) {
                                             case "equals" -> self == args[0];
                                             case "hashCode" -> System.identityHashCode(self);
-                                            default -> "Geode relay";
+                                            default -> "Geode listener";
                                         };
                                     }
                                     Object now = place[0];
@@ -64,9 +64,9 @@ public final class Relay<T> {
     }
 
     static void clear() {
-        for (Relay<?> relay : ALL.values()) {
-            relay.used = 0;
-            for (Object[] place : relay.places) place[0] = null;
+        for (SwappableListener<?> listener : ALL.values()) {
+            listener.used = 0;
+            for (Object[] place : listener.places) place[0] = null;
         }
     }
 

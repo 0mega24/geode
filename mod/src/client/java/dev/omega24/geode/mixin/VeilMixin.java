@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -20,7 +20,7 @@ abstract class VeilMixin {
     @Inject(method = "submitFire", at = @At("HEAD"), cancellable = true)
     private static void geode$lower(
             PoseStack pose, SubmitNodeCollector out, TextureAtlasSprite sprite, CallbackInfo info) {
-        float height = Boot.ports.fire();
+        float height = HotReloader.mixinCalls.fire();
         if (height <= 0) {
             info.cancel();
             return;
@@ -41,7 +41,7 @@ abstract class VeilMixin {
             PoseStack pose,
             SubmitNodeCollector out,
             CallbackInfo info) {
-        if (Boot.ports.clearFluids()) {
+        if (HotReloader.mixinCalls.clearFluids()) {
             info.cancel();
         }
     }

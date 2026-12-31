@@ -3,8 +3,8 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.TooltipTextAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
@@ -73,7 +73,7 @@ object TallTooltip {
     }
 
     internal fun start() =
-        Relay.of(ScreenEvents.AFTER_INIT).register { _, _, _, _ ->
+        SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, _, _, _ ->
             offset = 0f
             isTall = false
             wasTall = false

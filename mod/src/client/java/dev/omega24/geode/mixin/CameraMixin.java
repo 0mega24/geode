@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
@@ -28,11 +28,11 @@ abstract class CameraMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private void geode$place(float partialTicks, CallbackInfo info) {
-        this.setPosition(Boot.ports.camera(this.position));
+        this.setPosition(HotReloader.mixinCalls.camera(this.position));
     }
 
     @ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
     private float geode$zoom(float fov) {
-        return fov / Boot.ports.zoom();
+        return fov / HotReloader.mixinCalls.zoom();
     }
 }

@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.locale.Language;
@@ -25,7 +25,7 @@ abstract class FontMixin {
             at = @At("HEAD"),
             argsOnly = true)
     private String geode$words(String text) {
-        return Boot.ports.words(text);
+        return HotReloader.mixinCalls.words(text);
     }
 
     @ModifyVariable(
@@ -37,12 +37,12 @@ abstract class FontMixin {
             at = @At("HEAD"),
             argsOnly = true)
     private FormattedCharSequence geode$words(FormattedCharSequence text) {
-        return Boot.ports.words(text);
+        return HotReloader.mixinCalls.words(text);
     }
 
     @WrapMethod(method = "width(Lnet/minecraft/network/chat/FormattedText;)I")
     private int geode$width(FormattedText text, Operation<Integer> width) {
-        if (!Boot.ports.changesWords()) return width.call(text);
+        if (!HotReloader.mixinCalls.changesWords()) return width.call(text);
         return ((Font) (Object) this).width(Language.getInstance().getVisualOrder(text));
     }
 }

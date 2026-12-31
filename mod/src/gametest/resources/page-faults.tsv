@@ -318,7 +318,6 @@ Storage	320x240 at 3	strip	a gap of 11	1
 Storage	320x240 at 3	strip	a gap of 12	1
 Storage	320x240 at 3	strip	a gap of 3	2
 (1/3) Armor Sets	320x240 at 3	strip	a gap of 3	2
-(1/3) Armor Sets	320x240 at 3	strip	the same text 2 times	1
 (1/3) Loadouts	320x240 at 3	strip	a gap of 3	7
 (1/3) Loadouts	320x240 at 3	strip	a gap of 6	1
 (1/3) Loadouts	320x240 at 3	strip	lists of the same kind have gaps of 2 and 4	1
@@ -354,7 +353,6 @@ Storage	320x240 at 6	strip	a gap of 11	1
 Storage	320x240 at 6	strip	a gap of 12	1
 Storage	320x240 at 6	strip	a gap of 3	2
 (1/3) Armor Sets	320x240 at 6	strip	a gap of 3	2
-(1/3) Armor Sets	320x240 at 6	strip	the same text 2 times	1
 (1/3) Loadouts	320x240 at 6	strip	a gap of 3	7
 (1/3) Loadouts	320x240 at 6	strip	lists of the same kind have gaps of 2 and 4	1
 Heart of the Mountain	320x240 at 6	strip	a gap of 3	2

@@ -65,7 +65,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     }
 
     /** A pet in the menu of the pets does not say what it is. */
-    private fun petKind(rarity: Rarity) = Block(Section.RARITY, listOf("${rarity.code}$rarity PET"))
+    private fun petKind(rarity: Rarity) = Block(Section.RARITY, listOf("${rarity.code.orEmpty()}$rarity PET"))
 
     /** What a gem or a booster gives to an item that it is put in. */
     private fun gives(item: Item): List<Block> {

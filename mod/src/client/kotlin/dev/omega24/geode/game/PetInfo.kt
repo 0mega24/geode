@@ -1,5 +1,7 @@
 package dev.omega24.geode.game
 
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.log
@@ -9,9 +11,13 @@ import net.minecraft.nbt.CompoundTag
 /** What the hidden [data] of a pet says. The same number stands wherever its level does, so all read it here. */
 class PetInfo(private val data: CompoundTag) {
     fun text(key: String) = try {
-        val pet = JsonParser.parseString(data.getStringOr("petInfo", "{}")).asJsonObject
-        pet[key]?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-    } catch (e: RuntimeException) {
+        val pet = JsonParser.parseString(data.getStringOr("petInfo", "{}")) as? JsonObject
+        pet
+            ?.get(key)
+            ?.takeIf { it.isJsonPrimitive }
+            ?.asString
+            .orEmpty()
+    } catch (e: JsonParseException) {
         log.warn("The pet does not say what it is: {}", e.message)
         ""
     }

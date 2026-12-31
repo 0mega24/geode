@@ -668,7 +668,7 @@ object Hud {
         ground = ArrangedFor(width, height, canvas.guiScale, hasFloor, Boards.place.island)
         isStale = true
         parts.values.flatten().forEach { it.forget() }
-        for (entry in GameHud.parts) (entry.part as? GamePart)?.at = null
+        GameHud.forget()
         gapStart = 0
         gapEnd = width
         laid.clear()

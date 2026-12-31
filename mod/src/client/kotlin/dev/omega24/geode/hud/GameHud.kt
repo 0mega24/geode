@@ -114,10 +114,19 @@ object GameHud {
             part == null -> (height + entry.height) / 2
             part.holdsItems -> height - strip
             VanillaHudElements.INFO_BAR in part.shows -> height - strip - maxOf(hotbar, HOTBAR) - Space.NEAR
-            else -> return texts.getValue(VanillaHudElements.OVERLAY_MESSAGE).at ?: line(entry, width, height)
+            else -> return shown(entry) ?: line(entry, width, height)
         }
         val left = if (part == null) width / 2 + BESIDE else width / 2 - entry.width / 2
         return ScreenRectangle(left, bottom - entry.height, entry.width, entry.height)
+    }
+
+    /** Where the line above the hotbar went around the others; null while it says nothing. */
+    private fun shown(entry: PlacedPart) =
+        if (entry.isShown) texts.getValue(VanillaHudElements.OVERLAY_MESSAGE).at else null
+
+    /** In another window all of them start anew. */
+    internal fun forget() {
+        for (entry in parts) (entry.part as? GamePart)?.at = null
     }
 
     private fun line(entry: PlacedPart, width: Int, height: Int) = ScreenRectangle(
@@ -206,6 +215,15 @@ object GameHud {
         VanillaHudElements.OVERLAY_MESSAGE to GameText(LINE_TOP),
     )
 
+    /** Above the items that you placed elsewhere. */
+    private fun overItems(width: Int, screen: Int): ScreenRectangle? {
+        val items = Hud.placed.firstOrNull { it.part.holdsItems }?.let { Hud.drawn[it.part] } ?: return null
+        val left = (items.left() + items.right() - width) / 2
+        val most = maxOf(Hud.MARGIN, screen - width - Hud.MARGIN)
+        val top = items.top() - HudPositions.GAP - TEXT_HEIGHT
+        return ScreenRectangle(left.coerceIn(Hud.MARGIN, most), top, width, TEXT_HEIGHT)
+    }
+
     /**
      * The game draws the name of a new item in your hand and what is left of the action bar by itself, in the middle.
      * They go out of the way of what you placed, and the name goes along with the items.
@@ -228,19 +246,8 @@ object GameHud {
         // Without hearts the game puts the name lower.
         val top = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
         val native = ScreenRectangle(graphics.guiWidth() / 2 - natural / 2, top, natural, TEXT_HEIGHT)
-        val items = Hud.placed.firstOrNull { isName && it.part.holdsItems }?.let { Hud.drawn[it.part] }
-        val want = if (items == null) {
-            ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
-        } else {
-            val left = (items.left() + items.right() - width) / 2
-            val most = maxOf(Hud.MARGIN, graphics.guiWidth() - width - Hud.MARGIN)
-            ScreenRectangle(
-                left.coerceIn(Hud.MARGIN, most),
-                items.top() - HudPositions.GAP - TEXT_HEIGHT,
-                width,
-                TEXT_HEIGHT,
-            )
-        }
+        val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
+            ?: ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
         val around = Hud.taken.values + listOfNotNull(name.takeIf { !isName })
         if (want != text.want || around != text.around) {

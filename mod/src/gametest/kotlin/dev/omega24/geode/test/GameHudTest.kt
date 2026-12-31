@@ -45,8 +45,8 @@ class GameHudTest : FabricClientGameTest {
             world.server.runCommand("ride @p mount @e[type=horse,limit=1]")
             horse()
             check(Modules.isRunning("gamehud")) { "the module stopped" }
+            listOf("bars on", "strip on").forEach(context::command)
         }
-        listOf("bars reset", "strip reset", "grid reset").forEach { runCatching { context.command(it) } }
     }
 
     private fun asInTheGame() {

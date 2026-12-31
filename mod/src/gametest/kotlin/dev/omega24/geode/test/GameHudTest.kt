@@ -134,7 +134,10 @@ class GameHudTest : FabricClientGameTest {
 
     /** A hit colors the hotbar red and moves it, and it comes back; mana colors it too, and little of it does not. */
     private fun pulse() {
-        fun bar(health: Int, mana: Int) = fake.actionBar("§c$health/1,000\uE010     §a336\uE008     §b$mana/1,000\uE003")
+        fun bar(
+            health: Int,
+            mana: Int,
+        ) = fake.actionBar("§c$health/1,000\uE010     §a336\uE008     §b$mana/1,000\uE003")
 
         fun now() = context.on { GameHud.pulse }
 
@@ -145,7 +148,9 @@ class GameHudTest : FabricClientGameTest {
             return context.on { now()?.shown }
         }
 
-        fun calm() = waitFor(context, { "it does not end" }) { context.on { now()?.shown == null && now()?.right == 0f } }
+        fun calm() = waitFor(context, { "it does not end" }) {
+            context.on { now()?.shown == null && now()?.right == 0f }
+        }
         check(now() == null) { "it is there at first" }
         context.command("gamehud pulse color and shake")
         bar(900, 900)

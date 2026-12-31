@@ -14,7 +14,6 @@ import java.lang.reflect.Modifier
 class Packets(private val tape: Tape, private val privacy: Privacy) {
     private val counts = HashMap<Class<*>, Int>()
     private val fields = HashMap<Class<*>, List<java.lang.reflect.Field>>()
-    private var ticks = 0
 
     fun read(packet: Packet<*>) {
         val type = packet.javaClass
@@ -28,10 +27,6 @@ class Packets(private val tape: Tape, private val privacy: Privacy) {
             addProperty("area", Boards.place.area)
             add("values", values)
         }
-    }
-
-    fun tick() {
-        if (++ticks % MINUTE == 0) flush()
     }
 
     fun flush() {
@@ -70,7 +65,6 @@ class Packets(private val tape: Tape, private val privacy: Privacy) {
         .toList()
 
     private companion object {
-        const val MINUTE = 20 * 60
         const val LONGEST = 200
 
         /** What is about other people, or about how you got onto the server. These are only counted. */

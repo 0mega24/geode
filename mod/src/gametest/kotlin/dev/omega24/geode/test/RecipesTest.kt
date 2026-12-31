@@ -17,6 +17,7 @@ import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Zone
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
+import me.shedaniel.rei.api.client.gui.widgets.Button
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.plugins.PluginManager
@@ -27,6 +28,9 @@ import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.gui.components.events.ContainerEventHandler
+import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -49,6 +53,7 @@ class RecipesTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         writeItemData()
+        ClientSendMessageEvents.COMMAND.register { sent += it }
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> { it.options.guiScale().set(4) }
         context.worldBuilder().create().use { world ->
@@ -87,6 +92,7 @@ class RecipesTest : FabricClientGameTest {
             context.input.pressKey(InputConstants.KEY_R)
             context.waitTicks(5)
             context.shot("recipes-crafting")
+            table(context, fake)
             context.setScreen { null }
             for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
                 val opened = context.computeOnClient<Boolean, RuntimeException> {
@@ -111,6 +117,50 @@ class RecipesTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
     }
+
+    /** One click on a recipe of the crafting table opens it there; a forge has no such button, nor has a world of yours. */
+    private fun table(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun all(parent: ContainerEventHandler): List<GuiEventListener> =
+            parent.children().flatMap { listOf(it) + if (it is ContainerEventHandler) all(it) else emptyList() }
+
+        fun buttons() = context.on { game ->
+            all(game.gui.screen()!!).filterIsInstance<Button>().filter { it.text.string == "Craft" }.distinct()
+        }
+
+        // The first side bar starts the modules anew, so REI may still read the items.
+        fun recipes(id: String) = waitFor(context, { "no recipe of $id" }) {
+            SkyItems.catalog != null && !PluginManager.areAnyReloading() &&
+                ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(SkyItems.stack(id))).open()
+        }
+        check(buttons().isEmpty()) { "a button outside of SkyBlock" }
+        fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
+        context.settle()
+        recipes("BEJEWELED_HANDLE")
+        context.settle()
+        check(buttons().isEmpty()) { "a button to the table for the forge" }
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            recipes("ASPECT_OF_THE_END")
+            context.settle()
+            context.shot("recipes-table-$name")
+            val found = buttons()
+            check(found.size == 1) {
+                "${found.size} buttons in ${context.on { all(it.gui.screen()!!).map { one -> one.javaClass.name } }}"
+            }
+            val at = found.single().bounds
+            sent.clear()
+            context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
+            context.settle()
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            waitFor(context, { "the click sent nothing" }) { sent.isNotEmpty() }
+            context.settle()
+            check(sent == listOf("viewrecipe ASPECT_OF_THE_END")) { "the click sent $sent" }
+        }
+        context.window(2576, 1415, 4)
+    }
+
+    private val sent = mutableListOf<String>()
 
     /** The search stands above the strip with nothing beside it, and a group is one shape with its corners cut. */
     private fun list(context: ClientGameTestContext, scale: Int) {

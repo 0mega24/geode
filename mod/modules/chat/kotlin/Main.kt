@@ -64,7 +64,6 @@ class Main : Module() {
             if (Talk.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
-            message.shown = ChatBox.center(message.shown)
             if (result is Compact.Chest) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
                 if (result.isAgain) chest?.let(ChatBox::remove)

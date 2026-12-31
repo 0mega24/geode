@@ -1,3 +1,10 @@
 {
-  "playing_on": "^You are playing on profile: (.+)$"
+  "playing_on": "^You are playing on profile: (.+)$",
+  "partner": {
+    "match": "^- (?:\\[[A-Z+]+] )?(\\w{2,16})$",
+    "yes": [
+      "- [MVP+] Somebody",
+      "- Somebody"
+    ]
+  }
 }

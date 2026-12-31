@@ -17,7 +17,6 @@ import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
@@ -168,11 +167,6 @@ internal class PullScreen(private val search: String) :
     private fun room(wish: Wish): Long {
         val inventory = Minecraft.getInstance().player?.inventory ?: return 0
         return (0 until 36).map(inventory::getItem).count { it.isEmpty }.toLong() * wish.stack.maxStackSize
-    }
-
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
-        super.extractBackground(graphics, mouseX, mouseY, delta)
     }
 
     override fun Canvas.draw() {

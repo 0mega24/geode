@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
-/** A screen that draws as the HUD does. */
+/** A screen that draws as the HUD does, on the same dark ground as the menus of the game. */
 abstract class CanvasScreen(title: String, protected val clicks: Clicks = Clicks()) :
     Screen(Component.literal(title)),
     Clickable by clicks {
@@ -15,6 +15,7 @@ abstract class CanvasScreen(title: String, protected val clicks: Clicks = Clicks
     override fun isPauseScreen() = false
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        extractTransparentBackground(graphics)
         clicks.draw(mouseX, mouseY) { Canvas(graphics, font, minecraft.window.guiScale, 0f).draw() }
     }
 

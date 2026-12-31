@@ -26,11 +26,13 @@ import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.Kept
+import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Letters
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Owned
@@ -142,6 +144,7 @@ class Kit : Ports {
         Session.start(core)
         Party.start(core, Minecraft.getInstance().user.name)
         Ability.start(core)
+        Keys.start(core)
 
         // A broken file is found before there is a chat to say it in.
         with(core) {
@@ -405,7 +408,10 @@ class Kit : Ports {
     override fun letters(manager: ResourceManager, file: Identifier, plain: NativeImage) =
         Letters.picture(manager, file, plain)
 
-    override fun newLetters() = Texts.forget()
+    override fun newLetters() {
+        Texts.forget()
+        ChatBox.newLetters()
+    }
 
     override fun isFlat() = Layers.isFlat
 
@@ -452,6 +458,8 @@ class Kit : Ports {
     override fun outline() = Look.outline
 
     override fun nameSize() = Look.nameSize()
+
+    override fun nameTag(entity: Entity, at: Vec3) = NameTags.place(entity, at)
 
     override fun showsOwnName() = Look.hasOwnName
 

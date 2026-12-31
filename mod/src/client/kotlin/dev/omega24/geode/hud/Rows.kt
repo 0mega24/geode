@@ -62,21 +62,15 @@ class Rows(private val rows: List<Row>, val width: Int) {
             val left = Theme.paint(row.left)
             val room = width - icon(row)
             // The value matters most, but a name keeps at least its half.
-            val right = fit(Theme.paint(row.right), room - minOf(font.width(left) + APART, room / 2))
+            val right = font.short(Theme.paint(row.right), room - minOf(font.width(left) + APART, room / 2))
             val rightWidth = font.width(right)
             Line(
                 row,
-                fit(left, if (rightWidth == 0) room else room - rightWidth - APART),
+                font.short(left, if (rightWidth == 0) room else room - rightWidth - APART),
                 right,
                 width - rightWidth,
             )
         }
-
-    private fun fit(text: Component, room: Int): FormattedCharSequence {
-        if (font.width(text) <= room) return text.visualOrderText
-        val cut = font.substrByWidth(text, (room - font.width(CUT)).coerceAtLeast(0))
-        return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of(CUT)))
-    }
 
     private var short: Pair<Int, Rows>? = null
 
@@ -132,3 +126,9 @@ private const val CUT = ".."
 /** What fits in [room], with a mark when that is not all of it. */
 fun Font.short(text: String, room: Int) =
     if (width(text) <= room) text else plainSubstrByWidth(text, (room - width(CUT)).coerceAtLeast(0)) + CUT
+
+fun Font.short(text: Component, room: Int): FormattedCharSequence {
+    if (width(text) <= room) return text.visualOrderText
+    val cut = substrByWidth(text, (room - width(CUT)).coerceAtLeast(0))
+    return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of(CUT)))
+}

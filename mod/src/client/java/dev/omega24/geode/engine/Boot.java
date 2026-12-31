@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -126,6 +127,8 @@ public final class Boot implements ClientModInitializer {
                         id("own_art"),
                         (ResourceManagerReloadListener) manager -> ports.resources(manager));
         ClientTickEvents.END_CLIENT_TICK.register(Boot::look);
+        // Recordings, rates and the log of the day write their end when they stop.
+        ClientLifecycleEvents.CLIENT_STOPPING.register(game -> leave(ports));
         loaded = seen = stamp(FILE);
         // A newer jar of the mod wins over what was tried before it came.
         Path own = ownJar();

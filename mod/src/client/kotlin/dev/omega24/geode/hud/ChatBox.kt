@@ -82,8 +82,9 @@ object ChatBox {
 
     fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
 
-    /** The message as it stands in the list, with its colour in front. */
-    fun mark(message: GuiMessage): GuiMessage {
+    /** The message as it stands in the list: in the middle for the width of now, and with its colour in front. */
+    fun mark(whole: GuiMessage): GuiMessage {
+        val message = center(whole)
         if (!isOurs || split != Split.LINES) return message
         val source = source(message)
         val color = when (source) {
@@ -191,22 +192,45 @@ object ChatBox {
 
     private var wrapped = 0
 
-    /** The game keeps the lines as they are in another window, and long ones would run on to what you put there. */
+    /** The next [wrap] breaks all lines anew, for letters that are not as wide as before. */
+    fun newLetters() {
+        wrapped = 0
+    }
+
+    /**
+     * The game keeps the lines as they are when the window or the GUI scale changes, and ours have another width on
+     * SkyBlock. You stay at the message that you read.
+     */
     fun wrap() {
-        if (wrapped == right) return
-        wrapped = right
+        val vanilla = ChatComponent.getWidth(game.options.chatWidth().get())
+        val now = if (isOurs) width(vanilla) else vanilla
+        if (wrapped == now) return
+        wrapped = now
+        val scroll = lines.`geode$scroll`()
+        // The lowest line of each message is its end, so the messages can be counted before and after.
+        val below = part(lines.`geode$lines`(), false).take(scroll + 1)
         chat.rescaleChat()
+        if (scroll == 0) return
+        val again = part(lines.`geode$lines`(), false)
+        val ends = again.indices.filter { again[it].endOfEntry() }
+        val message = below.count { it.endOfEntry() } - 1
+        val start = ends.getOrNull(message) ?: return
+        val rows = (ends.getOrNull(message + 1) ?: again.size) - start
+        chat.scrollChat(start + (below.size - 1 - below.indexOfLast { it.endOfEntry() }).coerceAtMost(rows - 1))
     }
 
     /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
-    fun center(message: Component): Component {
+    private fun center(whole: GuiMessage): GuiMessage {
+        if (!isOurs || whole.source == GuiMessageSource.SYSTEM_CLIENT) return whole
+        val message = whole.content
         val spaces = message.string.indexOfFirst { it != ' ' }
-        if (!isOurs || spaces < CENTERED || '\n' in message.string) return message
+        if (spaces < CENTERED || '\n' in message.string) return whole
         val bare = message.without(listOf(0 until spaces))
         val room =
             (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt() -
                 game.font.width(bare)
-        return Component.literal(" ".repeat((room / 2 / game.font.width(" ")).coerceAtLeast(0))).append(bare)
+        val middle = Component.literal(" ".repeat((room / 2 / game.font.width(" ")).coerceAtLeast(0))).append(bare)
+        return GuiMessage(whole.addedTime, middle, whole.signature, whole.source, whole.tag)
     }
 
     /** Takes the line away that shows [content]. */

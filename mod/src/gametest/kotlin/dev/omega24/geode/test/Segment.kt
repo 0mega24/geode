@@ -58,7 +58,6 @@ class Segment(
                 5,
                 mapOf("SKILL LEVEL UP" to 1, "BESTIARY MILESTONE" to 1, CHEST to 0, "REWARDS" to 2),
                 stays = setOf("REWARDS"),
-                fault = "geode-play.43",
             ),
             Segment(
                 "chests",
@@ -68,7 +67,6 @@ class Segment(
                 6,
                 mapOf(CHEST to 22, PRISTINE to 24, COMPACT to 16, "already been looted" to 10, DROP to 1),
                 chests = 22,
-                fault = "geode-play.43",
             ),
             Segment(
                 "chests-short",
@@ -78,7 +76,6 @@ class Segment(
                 2,
                 mapOf(CHEST to 4, PRISTINE to 7, COMPACT to 3),
                 chests = 4,
-                fault = "geode-play.43",
             ),
             Segment("gift-creature", NIGHT, 436, 480, 2, mapOf(GIFT to 1, BONUS to 1), stays = setOf(GIFT, BONUS)),
             Segment("end-fight", NIGHT, 493, 553, 4),

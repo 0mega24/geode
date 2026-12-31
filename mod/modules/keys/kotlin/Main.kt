@@ -9,9 +9,8 @@ import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Keys
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.client.KeyMapping
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -31,11 +30,13 @@ class Main : Module() {
 
     override fun Scope.start() {
         binds.load()
+        Keys.more = { binds.keys.map { Keys.Used(it.key, it.line) } }
+        onStop { Keys.more = { emptyList() } }
         val turns = HashMap<Bind, Int>()
         Incoming.key.listen { key ->
             if (!Boards.place.inSkyBlock) return@listen
-            val bind = binds.find(key, Boards.place.island.contains("Catacombs"), Incoming::isHeld) ?: return@listen
-            val isShared = conflicts(key).isNotEmpty()
+            val bind = binds.find(key, Boards.place.island.contains("Catacombs"), Incoming::isDown) ?: return@listen
+            val isShared = Keys.mappings(key).isNotEmpty()
             if (isShared && bind.winner == Bind.Winner.GAME) return@listen
             if (!isShared || bind.winner == Bind.Winner.MINE || bind.isWritten) Incoming.takeKey()
             val turn = turns.merge(bind, 1, Int::plus)!! - 1
@@ -73,6 +74,10 @@ class Main : Module() {
 
             what == "add" && listOf(key, with).any { it.isNotEmpty() && Kind.Key.find(it) == null } -> {
                 "§cThe game has no key called $keys"
+            }
+
+            what == "add" && Keys.control(key) != null -> {
+                "§c${Keys.refusal(key)}"
             }
 
             what == "add" && line.isNotBlank() -> {
@@ -122,12 +127,6 @@ class Main : Module() {
         private val KEYS = Rows("Add a key", key = { Binds.keys(it).first })
         private const val PICKS = "1 2 3 4 5 6 7 8 9 0 minus equal"
 
-        /** What the game does with [key]. Keys for creative mode and debugging do nothing on a server. */
-        fun conflicts(key: String) = Minecraft.getInstance().options.keyMappings.filter {
-            it.saveString() == key && it.category != KeyMapping.Category.CREATIVE &&
-                it.category != KeyMapping.Category.DEBUG
-        }
-
         /** The newest `commandkeys.json` of this instance or of the others beside it. */
         val commandKeys: Path? by lazy {
             val game = FabricLoader
@@ -151,8 +150,10 @@ class Main : Module() {
             } catch (e: RuntimeException) {
                 return "§c$file cannot be read: ${e.message}"
             }.filter { one -> binds.keys.none { it.key == one.key && it.with == one.with } }
-            binds.set(binds.keys + new)
-            return "§aAdded ${new.size} keys of CommandKeys"
+            val (wrong, right) = new.partition { Keys.control(it.key) != null }
+            binds.set(binds.keys + right)
+            val left = if (wrong.isEmpty()) "" else "§7, not ${wrong.size} that the game needs to walk or fight"
+            return "§aAdded ${right.size} keys of CommandKeys$left"
         }
     }
 }

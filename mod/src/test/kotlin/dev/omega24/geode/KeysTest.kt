@@ -10,9 +10,13 @@ import dev.omega24.geode.module.sounds.Loudness
 import dev.omega24.geode.module.wheel.Memory
 import dev.omega24.geode.module.wheel.Wheel
 import kotlin.io.path.createTempDirectory
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** A wrong key sends a wrong command to the server. */
 class KeysTest {
@@ -68,6 +72,21 @@ class KeysTest {
             ),
             got,
         )
+    }
+
+    @Test
+    fun `the pointer of the wheel nears the ring and is gone when an entry lights up`() {
+        assertEquals(0f to 0f, Wheel.pointer(0f, 0f, 12, 32))
+        assertEquals(-16f to 0f, Wheel.pointer(-6f, 0f, 12, 32))
+        // From there on the name stands in the middle, and nothing may touch that.
+        repeat(8) {
+            val turn = PI * it / 4
+
+            fun at(far: Double) = Wheel.pointer((sin(turn) * far).toFloat(), (-cos(turn) * far).toFloat(), 12, 32)
+            assertTrue(at(11.9) != null)
+            assertNull(at(12.1))
+            assertNull(at(24.0))
+        }
     }
 
     @Test

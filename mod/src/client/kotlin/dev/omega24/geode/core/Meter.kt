@@ -52,12 +52,17 @@ class Meter {
 class Spread {
     private val counts = IntArray(64 * STEPS)
     private var total = 0
+    private var sum = 0L
     var most = 0L
         private set
+
+    /** All of them together by their number, in milliseconds; not in steps. */
+    val mean get() = sum / 1e6 / total.coerceAtLeast(1)
 
     fun add(nanos: Long) {
         counts[place(nanos)]++
         total++
+        sum += nanos
         if (nanos > most) most = nanos
     }
 
@@ -74,6 +79,7 @@ class Spread {
     fun clear() {
         counts.fill(0)
         total = 0
+        sum = 0
         most = 0
     }
 
@@ -248,7 +254,9 @@ object Perf {
     /** New memory of all of Geode in the last window. */
     fun bytesPerFrame() = scopes().sumOf { it.meter.bytes }.toDouble() / lastCounts[Cost.FRAME.ordinal].coerceAtLeast(1)
 
-    private fun busiest() = scopes().sortedByDescending { it.meter.last(Cost.FRAME) + it.meter.last(Cost.TICK) }
+    private fun nanos(scope: Scope) = scope.meter.last(Cost.FRAME) + scope.meter.last(Cost.TICK)
+
+    private fun busiest() = scopes().sortedByDescending(::nanos)
 
     fun report(): String {
         val head = "§eGeode §f%.3f ms§7 a frame, 1 of 100 is over §f%.3f§7, most §f%.2f".format(
@@ -262,10 +270,12 @@ object Perf {
             heap(),
         )
         val frame = lastCounts[Cost.FRAME.ordinal].coerceAtLeast(1)
+        val all = scopes().sumOf(::nanos).coerceAtLeast(1)
         return (
             listOf(head) + busiest().map {
-                "%-12s §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms".format(
+                "%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms".format(
                     it.name,
+                    100.0 * nanos(it) / all,
                     millis(it, Cost.FRAME),
                     millis(it, Cost.TICK),
                     it.meter.worst / 1e6,

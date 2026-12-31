@@ -16,14 +16,16 @@ class PerfTest {
     }
 
     @Test
-    fun `a spread is right to an eighth and knows the exact longest`() {
+    fun `a spread is right to an eighth and knows the exact mean and longest`() {
         val spread = Spread()
         for (i in 1L..1000L) spread.add(i * 1000)
         assertEquals(0.5, spread.millis(0.5), 0.5 / 8)
         assertEquals(0.99, spread.millis(0.99), 0.99 / 8)
         assertEquals(1_000_000, spread.most)
+        assertEquals(0.5005, spread.mean, 1e-9)
         spread.clear()
         spread.add(3)
+        assertEquals(3 / 1e6, spread.mean)
         assertEquals(3 / 1e6, spread.millis(0.5))
     }
 

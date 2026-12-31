@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ProfileFile
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Hud
@@ -49,6 +50,7 @@ class MinesTest : FabricClientGameTest {
             flowstate()
             powder()
             cold()
+            mineshaft()
             listOf("highlights off", "outline off").forEach(context::command)
         }
     }
@@ -318,6 +320,32 @@ class MinesTest : FabricClientGameTest {
         context.takeScreenshot("cold")
         fake.chat("§6The warmth of the campfire reduced your §r§b❄ Cold §r§6to §r§a0§r§6!")
         waitFor(context, { "the ice stays: ${ice()}" }) { WorldRenderTweaks.ice() == 0f }
+    }
+
+    /** Pity in the tunnels; inside the corpses, and a sign at the one in sight until you open it. */
+    private fun mineshaft() {
+        fun card() = context.on { "glacite" in Hud.drawn.keys.map { it.name } }
+
+        fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
+        waitFor(context, { "no pity" }) { "124" in Fits.all(context) }
+        fake.sidebar(" §712/31/26 §8m12AB RUBY_C", " §7⏣ §bGlacite Mineshafts", PURSE, BITS, "Cold: §b-3❄")
+        val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
+        fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
+        look(0)
+        at("summon armor_stand ~ ~ ~4 $LAPIS")
+        waitFor(context, { "no sign at the corpse: ${Waypoints.names}" }) { Waypoints.names == listOf("Lapis corpse") }
+        check(card()) { "no card in the mineshaft" }
+        fake.chat("  §b§l§9§lLAPIS §b§lCORPSE LOOT! ")
+        fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
+        fake.chat("§a§l" + "▬".repeat(64))
+        corpses[0] = " Lapis: §aLOOTED"
+        fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
+        waitFor(context, { "a sign at an open corpse" }) { Waypoints.names.isEmpty() }
+        waitFor(context, { "no open corpse: ${Fits.all(context)}" }) { "1/2" in Fits.all(context) }
+        context.takeScreenshot("mineshaft")
+        val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
+        check(context.command("mineshafts") == all) { context.command("mineshafts") }
+        at("kill @e[type=armor_stand]")
         context.command("glacite off")
     }
 
@@ -336,6 +364,7 @@ class MinesTest : FabricClientGameTest {
         const val HEAD = 39
 
         const val BREAKS = 0.7936508f
+        const val LAPIS = "{equipment:{head:{id:leather_helmet,components:{custom_data:{id:LAPIS_ARMOR_HELMET}}}}}"
         val FLOWSTATE = CompoundTag().apply { putInt("ultimate_flowstate", 3) }
     }
 }

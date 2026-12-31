@@ -186,18 +186,7 @@ class Bag(
     }
 
     private fun you(graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) =
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
-            graphics,
-            at.left(),
-            at.top(),
-            at.right(),
-            at.bottom(),
-            SIZE,
-            LOW,
-            mouseX.toFloat(),
-            mouseY.toFloat(),
-            player,
-        )
+        style.preview.draw(graphics, at, SIZE, mouseX, mouseY)
 
     private fun Canvas.vanilla() {
         picture(ScreenRectangle(0, 0, WIDE, GAME), 0, 0)
@@ -230,6 +219,11 @@ class Bag(
             page.draw(canvas, this)
             with(where) { canvas.draw(page.left, page.card.top(), hoveredSlot?.item) }
         }
+    }
+
+    override fun extractCarriedItem(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        style.preview.drawLast(graphics)
+        super.extractCarriedItem(graphics, mouseX, mouseY)
     }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
@@ -278,7 +272,6 @@ class Bag(
         const val YOU_X = 26
         const val YOU = 49
         const val SIZE = 30
-        const val LOW = 0.0625f
         const val GEAR = 4
         const val GEAR_X = 77
 

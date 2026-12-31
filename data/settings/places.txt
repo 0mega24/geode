@@ -53,7 +53,7 @@ menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mo
 ## Menu styles
 menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Pet level past the maximum | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
-menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid
+menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid | menu.previewPet=Pet in player preview | menu.previewOver=Held item outside preview frame
 > Inventory buttons | Item pickup log
 ## Inventory buttons
 menu.beside=Right side of the inventory | menu.jumps=Shortcuts on the right | menu.strip=Button bar below inventory | menu.buttons=Edit inventory buttons + menu.buttonNames=Show button labels | menu.pictures=Button icons | menu.fightButtons=Buttons in dungeons and Kuudra

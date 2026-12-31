@@ -387,6 +387,11 @@ class GeodeMenu(
         }
     }
 
+    override fun extractCarriedItem(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        style.preview.drawLast(graphics)
+        super.extractCarriedItem(graphics, mouseX, mouseY)
+    }
+
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {

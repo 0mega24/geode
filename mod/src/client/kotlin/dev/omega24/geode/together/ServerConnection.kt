@@ -22,11 +22,15 @@ import kotlin.concurrent.withLock
  */
 class Player(val name: String, val id: String, val join: (String) -> Unit)
 
-/** How long to wait: between two messages, at most after failures, and for a sign of life. A test waits less. */
+/**
+ * How long to wait: between two messages, at most after failures, for a sign of life, and between two questions to
+ * Mojang. It takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
+ */
 class Waits(
     val between: Duration = Duration.ofSeconds(1),
     val longest: Duration = Duration.ofMinutes(1),
     val silence: Duration = Duration.ofSeconds(50),
+    val signIn: Duration = Duration.ofMinutes(1),
 )
 
 /**
@@ -34,6 +38,7 @@ class Waits(
  * of its own: the game calls [enter] and [see] and reads [facts], and none of these waits for the network.
  *
  * [token] is the one from last time, and [keep] stores a new one. It belongs to this [address] only.
+ * [now] counts nanoseconds from any start.
  */
 class ServerConnection(
     private val address: URI,
@@ -42,6 +47,7 @@ class ServerConnection(
     private val keep: (String) -> Unit = {},
     private val log: (String) -> Unit = {},
     private val waits: Waits = Waits(),
+    private val now: () -> Long = System::nanoTime,
 ) : AutoCloseable {
     enum class ConnectionState { APART, TOGETHER, REFUSED }
 
@@ -59,6 +65,7 @@ class ServerConnection(
     private val closed = CountDownLatch(1)
     private var greeted: PartyRun? = null
     private var line: InputStream? = null
+    private var askedMojang: Long? = null
 
     @Volatile
     private var isAlive = false
@@ -70,7 +77,10 @@ class ServerConnection(
         for (work in listOf(::listen, ::speak, ::watch)) Thread.ofVirtual().name("geode-together").start(work)
     }
 
-    /** At each change of the place or the party; null when there is none. A crowd is no party. */
+    /**
+     * At each change of the place or the party. Null when there is none, and as soon as the game begins to join a
+     * server: then Mojang is not asked for us. A crowd is no party.
+     */
     fun enter(run: PartyRun?) = lock.withLock {
         facts.enter(run?.takeIf { it.party.size <= MOST_MEMBERS })
         if (state == ConnectionState.REFUSED) state = ConnectionState.APART
@@ -88,7 +98,9 @@ class ServerConnection(
         http.shutdownNow()
     }
 
-    private fun listen() = eachTime({ facts.run != null && state != ConnectionState.REFUSED }) {
+    private fun listen() = eachTime(
+        { facts.run != null && state != ConnectionState.REFUSED && (token != null || maySignIn()) },
+    ) {
         val pass = token ?: signIn()
         val answer = http.send(request("/v1/party", pass).build(), BodyHandlers.ofInputStream())
         answer.body().use { body ->
@@ -147,8 +159,13 @@ class ServerConnection(
         }
     }
 
+    /** However the last one ended: two games with one account take the token from each other again and again. */
+    private fun maySignIn() = askedMojang.let { it == null || now() - it >= waits.signIn.toNanos() }
+
     private fun signIn(): String {
         val word = Messages.word(ask("/v1/login", BodyPublishers.noBody()))
+        if (facts.run == null) throw IOException("no sign-in while the game is on no server")
+        askedMojang = now()
         player.join(Messages.join(address.authority.lowercase(), word))
         val new = Messages.token(ask("/v1/login/check", json(Messages.check(player.name, player.id, word))))
         token = new
@@ -184,12 +201,16 @@ class ServerConnection(
         if (answer.statusCode() !in GOOD) throw IOException("the server answers ${answer.statusCode()}")
     }
 
-    /** Does [work] whenever [isDue], not more often than [Waits.between], and waits longer after each failure. */
+    /** Does [work] whenever [isDue], which may come with time alone, not more often than [Waits.between], and waits longer after each failure. */
     private fun eachTime(isDue: () -> Boolean, work: () -> Unit) {
         var wait: Duration
         var next = waits.between
         do {
-            lock.withLock { while (!isDue() && !isClosedAfter(Duration.ZERO)) changed.await() }
+            lock.withLock {
+                while (!isDue() && !isClosedAfter(Duration.ZERO)) {
+                    changed.await(waits.between.toNanos(), TimeUnit.NANOSECONDS)
+                }
+            }
             if (isClosedAfter(Duration.ZERO)) return
             wait = next
             next = minOf(wait.multipliedBy(2), waits.longest)

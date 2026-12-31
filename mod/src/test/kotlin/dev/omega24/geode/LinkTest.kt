@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import java.io.File
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -24,6 +25,8 @@ import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.LockSupport
 import kotlin.random.Random
 import kotlin.test.Test
@@ -120,6 +123,7 @@ class LinkTest {
     private val waits = Waits(Duration.ofMillis(60), Duration.ofMillis(300), Duration.ofSeconds(30))
     private val open = CopyOnWriteArrayList<AutoCloseable>()
     private val logs = CopyOnWriteArrayList<String>()
+    private val clock = TestClock()
 
     @AfterEach
     fun close() = open.reversed().forEach(AutoCloseable::close)
@@ -172,6 +176,62 @@ class LinkTest {
         val quick = Waits(waits.between, waits.longest, Duration.ofMillis(200))
         link(address, 1, Player("P1", account(1)) {}, "w".repeat(43), quick).enter(PartyRun("m1", setOf()))
         eventually("a third line") { asked.count { it == "GET" } == 3 }
+    }
+
+    private fun askedAgainAfter(seconds: Long, joins: AtomicInteger, player: Player, token: String? = null): Boolean {
+        val address = serve { exchange ->
+            val answer = when (exchange.requestURI.path) {
+                "/v1/login" -> """{"word":"${"w".repeat(43)}"}"""
+                "/v1/login/check" -> """{"token":"${"t".repeat(43)}","until":1}"""
+                else -> null
+            }?.toByteArray()
+            exchange.sendResponseHeaders(if (answer == null) 401 else 200, answer?.size?.toLong() ?: -1)
+            answer?.let(exchange.responseBody::write)
+            exchange.close()
+        }
+        val clock = TestClock()
+        val link = link(address, 1, player, token, clock = clock)
+        link.enter(PartyRun("m1", setOf()))
+        eventually("Mojang is asked") { joins.get() == 1 }
+        clock.pass(Duration.ofSeconds(seconds))
+        link.enter(PartyRun("m2", setOf()))
+        val looked = clock.looks
+        eventually("it is asked again, or the clock says no") { joins.get() > 1 || clock.looks > looked + 3 }
+        return joins.get() > 1
+    }
+
+    @TestFactory
+    fun `Mojang is asked at most once a minute`() = table(
+        Case("it fails, 0 seconds later", Triple(0L, false, null), false),
+        Case("it fails, 59 seconds later", Triple(59L, false, null), false),
+        Case("it fails, a minute later", Triple(60L, false, null), true),
+        Case("another game took the new token, 59 seconds later", Triple(59L, true, null), false),
+        Case("another game took the old token, 59 seconds later", Triple(59L, true, "o".repeat(43)), false),
+        Case("another game took the new token, a minute later", Triple(60L, true, null), true),
+    ) { (seconds, isUp, token) ->
+        val joins = AtomicInteger()
+        val player = Player("P1", account(1)) {
+            joins.incrementAndGet()
+            if (!isUp) throw IOException("Mojang is down")
+        }
+        askedAgainAfter(seconds, joins, player, token)
+    }
+
+    @Test
+    fun `Mojang is not asked while the game joins a server`() {
+        val joins = AtomicInteger()
+        lateinit var link: ServerConnection
+        val address = serve { exchange ->
+            link.enter(null)
+            val word = """{"word":"${"w".repeat(43)}"}""".toByteArray()
+            exchange.sendResponseHeaders(200, word.size.toLong())
+            exchange.responseBody.write(word)
+            exchange.close()
+        }
+        link = link(address, 1, Player("P1", account(1)) { joins.incrementAndGet() })
+        link.enter(PartyRun("m1", setOf()))
+        eventually("it says why") { logs.any { "no sign-in" in it } }
+        assertEquals(0, joins.get())
     }
 
     /** The same three play through a server that is killed, a game that starts anew and a token that was taken back. */
@@ -227,12 +287,31 @@ class LinkTest {
         eventually("refused") { stranger.state == ServerConnection.ConnectionState.REFUSED }
         LockSupport.parkNanos(waits.longest.toNanos() * 2)
         assertEquals(1, mojang.joined.size)
+        clock.pass(Duration.ofMinutes(1))
         stranger.enter(PartyRun("m2", setOf()))
         eventually("a new place is a new try") { mojang.joined.size == 2 }
     }
 
-    private fun link(address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits) =
-        ServerConnection(address, player, token, log = { logs += "P$n: $it" }, waits = waits).also(open::add)
+    private fun link(
+        address: URI,
+        n: Int,
+        player: Player,
+        token: String? = null,
+        waits: Waits = this.waits,
+        clock: TestClock = this.clock,
+    ) = ServerConnection(address, player, token, log = { logs += "P$n: $it" }, waits = waits, now = clock::now)
+        .also(open::add)
+
+    /** Goes on only when told to, and knows how often somebody looked at it. */
+    private class TestClock {
+        private val nanos = AtomicLong()
+        private val looked = AtomicInteger()
+        val looks get() = looked.get()
+
+        fun now() = nanos.get().also { looked.incrementAndGet() }
+
+        fun pass(time: Duration) = nanos.addAndGet(time.toNanos())
+    }
 
     private fun serve(answer: (HttpExchange) -> Unit): URI {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

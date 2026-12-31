@@ -63,6 +63,11 @@ class MinesTest : FabricClientGameTest {
         look(32)
         waitFor(context, { "Pickobulus takes nothing of the mithril" }) { number("reach") > 0 }
         val before = context.on { number("reach") }
+        // The grass around it breaks only in the tunnels.
+        fake.sidebar(" §7⏣ §bGlacite Tunnels", PURSE, BITS)
+        waitFor(context, { "the grass stays in the tunnels" }) { number("reach") > before }
+        val all = context.on { number("reach") }
+        fake.sidebar(" §7⏣ §bRoyal Mines", PURSE, BITS)
         val colors = listOf("light_blue", "gray", "light_gray", "red")
         colors.forEachIndexed { i, color -> at("setblock ~${i - 2} ~ ~3 minecraft:${color}_carpet") }
         at("setblock ~2 ~1 ~8 minecraft:gray_carpet")
@@ -71,10 +76,11 @@ class MinesTest : FabricClientGameTest {
         marks("among carpets", before - colors.size, colors.size)
         // In the Glacite Tunnels the light gray one is hard stone, and only there.
         fake.sidebar(" §7⏣ §bGlacite Tunnels", PURSE, BITS)
-        marks("in the tunnels", before - colors.size + 1, colors.size - 1)
+        marks("in the tunnels", all - colors.size + 1, colors.size - 1)
         fake.sidebar(" §7⏣ §bRoyal Mines", PURSE, BITS)
         at("fill ~-6 ~-1 ~2 ~3 ~-1 ~6 minecraft:grass_block")
         at("fill ~-6 ~ ~3 ~3 ~2 ~8 minecraft:air")
+        waitFor(context, { "Pickobulus takes ${number("reach")} blocks of grass" }) { number("reach") == 0 }
     }
 
     private fun marks(name: String, blocks: Int, finds: Int) =

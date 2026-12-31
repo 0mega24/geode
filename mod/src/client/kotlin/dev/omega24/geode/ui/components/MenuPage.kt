@@ -106,7 +106,7 @@ class MenuPage(
         ?.let { whole ->
             (whole.still.map { it to null } + whole.moved(from).map { it to whole.view })
                 .mapNotNull { (mark, view) ->
-                    val slot = (mark.what as? Touch)?.slot ?: return@mapNotNull null
+                    val slot = (mark.what as? Touch)?.press?.slot ?: return@mapNotNull null
                     seen(mark, view)?.let { slot to it.inGame() }
                 }.toMap()
         }.orEmpty()
@@ -148,7 +148,7 @@ class MenuPage(
         pointed = null
         canvas.show(whole, clicks)
         canvas.live(whole, clicks)
-        pointed?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
+        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
     }
 
     /** What lives in the window. It counts in pixels of the game. */
@@ -188,7 +188,7 @@ class MenuPage(
         (mark.what as? Touch)?.let { touch ->
             touch.isLit = touch.isAlive && clicks.over(at.left(), at.top(), at.width(), at.height())
             if (touch.isLit) pointed = touch
-            touch.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
+            touch.press.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
         }
         (mark.what as? Controls)?.let { controls ->
             val unit = mark.scale / guiScale

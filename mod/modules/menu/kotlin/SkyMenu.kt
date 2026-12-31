@@ -11,9 +11,14 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.head
+import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.sign
 import net.minecraft.world.item.ItemStack
 import dev.omega24.geode.ui.components.Rail as PageRail
 
@@ -154,11 +159,8 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     private fun StyledComponents.line(entry: Button, isBelow: Boolean) = line(
         picture(entry),
-        entry.title,
-        note = note(entry)?.let { "§7$it" }.orEmpty(),
-        isBelow = isBelow,
-        slot = found[entry.slot],
-        click = send(entry),
+        LineText(entry.title, note = note(entry)?.let { "§7$it" }.orEmpty(), isBelow = isBelow),
+        press = Press(slot = found[entry.slot], click = send(entry)),
     )
 
     /** All buttons as lines in four groups. */

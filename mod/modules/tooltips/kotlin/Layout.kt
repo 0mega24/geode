@@ -177,7 +177,7 @@ class Layout(
         val runs = lines.runs { _, line -> part(line) != null }.map { run ->
             val texts = builder.stack(run.map(boxes::getValue))
             val part = part(run[0]) ?: return@map texts
-            builder.beside(slot(Slot.of(part, frame.part(part))), texts, BETWEEN * unit)
+            builder.beside(listOf(slot(Slot.of(part, frame.part(part))), texts), BETWEEN * unit)
         }
         return builder.stack(runs)
     }
@@ -216,7 +216,7 @@ class Layout(
         val notes = line.notes.map { builder.text(ink(it), small) }
         val texts = builder.stack(name.map { builder.line(it, size) } + stars + notes)
         if (item == null) return texts
-        return builder.beside(builder.picture(side, item.stack), texts, BETWEEN * unit)
+        return builder.beside(listOf(builder.picture(side, item.stack), texts), BETWEEN * unit)
     }
 
     /** What [line] looks like. It needs some width when it should not break; a text takes what there is. */

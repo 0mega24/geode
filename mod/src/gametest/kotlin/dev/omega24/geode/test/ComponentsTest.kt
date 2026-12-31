@@ -4,13 +4,28 @@ import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.Tip
 import dev.omega24.geode.ui.components.Window
+import dev.omega24.geode.ui.components.bar
+import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.chart
+import dev.omega24.geode.ui.components.details
+import dev.omega24.geode.ui.components.head
+import dev.omega24.geode.ui.components.itemTip
+import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.sign
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
+import dev.omega24.geode.ui.components.window
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Item
@@ -98,6 +113,8 @@ class ComponentsTest : FabricClientGameTest {
 
         private fun press(name: String): () -> Unit = { pressed.merge(name, 1, Int::plus) }
 
+        private fun touch(name: String, tip: Tip? = null) = Press(tip, click = press(name))
+
         /** As the mouse does it, without the sound. */
         fun presses(x: Int, y: Int) = clicks.has(x, y) && clicks.click(x, y)
 
@@ -127,33 +144,36 @@ class ComponentsTest : FabricClientGameTest {
             *listOfNotNull(planted?.piece?.invoke(this, number)).toTypedArray(),
             slots(slots(), WIDE),
             rows(
-                line(ItemStack(Items.IRON_SWORD), "A line", "§b42", click = press("line")),
-                line(ItemStack(Items.WHEAT), "With a bar below", "§f62%", 0.62f, click = press("bar line")),
+                line(ItemStack(Items.IRON_SWORD), LineText("A line", "§b42"), press = touch("line")),
+                line(
+                    ItemStack(Items.WHEAT),
+                    LineText("With a bar below", "§f62%", share = 0.62f),
+                    press = touch("bar line"),
+                ),
                 line(
                     ItemStack(Items.CHEST),
-                    "To claim",
-                    "§6$number",
-                    1f,
+                    LineText("To claim", "§6$number", share = 1f),
                     MenuItemState.CLAIM,
-                    click = press("claim line"),
+                    touch("claim line"),
                 ),
                 line(
                     ItemStack(Items.BOOK),
-                    "Chosen, with a name that is much too long for it",
-                    "§bon",
-                    null,
+                    LineText("Chosen, with a name that is much too long for it", "§bon"),
                     MenuItemState.CHOSEN,
                 ),
-                line(ItemStack(Items.IRON_BARS), "Locked", "§cSkill 40", null, MenuItemState.LOCKED),
+                line(ItemStack(Items.IRON_BARS), LineText("Locked", "§cSkill 40"), MenuItemState.LOCKED),
             ),
             rows(bar(0.35f, "§f35 of 100"), bar(1f, "§afull")),
             grid(
-                List(3) { plate(rows(text("§7Plate $it", isSmall = true), row("ready $it")), click = press("plate")) },
+                List(3) { plate(rows(text("§7Plate $it", isSmall = true), row("ready $it")), press = touch("plate")) },
                 3,
             ),
             columns(
                 list("Signs", listOf(grid(List(3) { sign(ItemStack(Items.MAP), "$it", click = press("sign")) }, 3))),
-                list("A note", listOf(line(ItemStack(Items.BONE), "Pets", note = "§7Mole", click = press("note")))),
+                list(
+                    "A note",
+                    listOf(line(ItemStack(Items.BONE), LineText("Pets", note = "§7Mole"), press = touch("note"))),
+                ),
             ),
             chart(WIDTH, HEIGHT, spots()),
             beside(
@@ -172,11 +192,16 @@ class ComponentsTest : FabricClientGameTest {
             return listOf(hub, Spot(40, 15, ItemStack(Items.WHEAT), "The Barn", hub, false, press("barn")))
         }
 
-        private fun StyledComponents.slots() =
-            listOf(slot(ItemStack.EMPTY), slot(ItemStack(Items.COAL, 64), click = press("slot"))) +
-                MenuItemState.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
+        private fun StyledComponents.slots(): List<Box> {
+            val paper = ItemStack(Items.PAPER)
+            return listOf(
+                slot(ItemStack.EMPTY),
+                ItemStack(Items.COAL, 64).let { slot(it, press = touch("slot", itemTip(it))) },
+            ) +
+                MenuItemState.entries.map { slot(paper, it, press = touch("slot $it", itemTip(paper))) } +
                 slot(ItemStack(Items.NETHER_STAR), isPinned = true) +
                 Rarity.entries.map { slot(ItemStack(Items.DIAMOND_SWORD), rarity = it) }
+        }
     }
 
     private companion object {

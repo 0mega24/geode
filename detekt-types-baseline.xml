@@ -95,7 +95,6 @@
     <ID>NoNameShadowing:SkyMenu.kt:Notes$name</ID>
     <ID>NoNameShadowing:StorageContents.kt:StorageContents${ "/enderchest" in it }</ID>
     <ID>NoNameShadowing:StorageContents.kt:StorageContents${ SIZE.find(it) }</ID>
-    <ID>NoNameShadowing:StyledComponents.kt:StyledComponents${ it.lastOrNull()?.second ?: 0 }</ID>
     <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(it, tier)}</ID>
     <ID>NullableToStringCall:Boosters.kt:Boosters$${booster.give(kind, tier + 1)}</ID>
     <ID>NullableToStringCall:Keys.kt:Keys$${refusal(it.key)}</ID>

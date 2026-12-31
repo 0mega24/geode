@@ -277,6 +277,7 @@ mobs.blocks = sand gravel entity dirt anvil lag fps clutter flying debris boss t
 mobs.dying = death animation corpse dead entity remove ghost falling clutter lag declutter killed
 mobs.keeps = show visible friends teammates members hidden players exclude whitelist except hider invisible dungeon
 mobs.lightning = thunder bolt strike flash storm weather thunderbolt blinding bright enderman dragon zap
+mobs.nearBobber = fishing rod hook crowd invisible hotspot people others clutter hide visibility
 mobs.near = nearby close distance radius blocks invisible crowd lag fps clutter people others visibility render blocking
 mobs.nearNpcs = villagers shop vendors hub crowd blocking clicking invisible nearby others lag clutter merchants visibility
 mobs.orbs = xp exp green balls bottle lag fps clutter drops enchanting pickup floating

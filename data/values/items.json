@@ -1,4 +1,14 @@
 {
+  "teleport": {
+    "match": "(?i)\\bteleports?\\b",
+    "yes": [
+      "Teleport 8 blocks ahead of you and",
+      "Allows you to teleport to any"
+    ],
+    "no": [
+      "Drink it to heal"
+    ]
+  },
   "sweep": {
     "match": "^Sweep: \\+([\\d,.]+)",
     "yes": [

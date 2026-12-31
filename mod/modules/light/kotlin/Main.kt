@@ -4,10 +4,13 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
+import dev.omega24.geode.game.lore
+import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
@@ -27,11 +30,19 @@ class Main : Module() {
         look(WorldRenderTweaks::isClear) { clear && Boards.place.inSkyBlock }
         val glide by setting("teleport", "Smooth teleports", 0, Kind.Number(0..250, 25, " ms"))
         val jump = Glide()
-        GameEvents.used.listen { jump.used() }
+        GameEvents.used.listen { slot ->
+            val stack = Minecraft
+                .getInstance()
+                .player
+                ?.inventory
+                ?.getItem(slot) ?: return@listen
+            if (glide > 0 && stack.lore.any(TELEPORT::containsMatchIn)) jump.used()
+        }
         look(WorldRenderTweaks::camera) { if (glide > 0 && Boards.place.inSkyBlock) jump.at(it, glide) else it }
     }
 
     private companion object {
+        val TELEPORT by HypixelValues.pattern("items.teleport")
         val TIMES = linkedMapOf(
             "real" to -1L,
             "sunrise" to 23_000L,
@@ -51,14 +62,19 @@ class Glide(private val now: () -> Long = Dates::now) {
     private var startedAt = 0L
     private var last: Vec3? = null
 
+    /** Where the camera was, which is behind you during a glide. */
+    private var shown: Vec3? = null
+
     fun used() {
         usedAt = now()
     }
 
-    fun at(real: Vec3, length: Int): Vec3 {
+    fun at(real: Vec3, length: Int) = place(real, length).also { shown = it }
+
+    private fun place(real: Vec3, length: Int): Vec3 {
         val distance = last?.distanceTo(real) ?: 0.0
         if (distance in NEAR..FAR && now() - usedAt < RECENT) {
-            from = last
+            from = shown
             startedAt = now()
         }
         last = real

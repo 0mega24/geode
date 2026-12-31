@@ -69,6 +69,9 @@ object Waypoints {
 
     private var entries = emptyList<Entry>()
     private val signs = ArrayList<Sign>()
+
+    /** What all of them are called, whether you look there or not. */
+    val names get() = entries.flatMap { entry -> entry.list().map { it.name } }
     private val point = Vector4f()
     private val matrix = Matrix4f()
     private val sway = PoseStack()

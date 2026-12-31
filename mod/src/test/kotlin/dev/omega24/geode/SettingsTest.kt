@@ -41,7 +41,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `only changes are saved, and an edit of the file arrives`() {
+    fun `only what you set is saved, and an edit of the file arrives`() {
         val settings = Settings(file)
         val heard = mutableListOf<Boolean>()
         val bars = settings.add("bars", "Bars", true, Kind.Switch) { heard += it }
@@ -199,7 +199,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `an order is there again after a restart, and the usual one is not saved`() {
+    fun `an order is there again after a restart, also the usual one`() {
         val items = linkedMapOf("a" to "A", "b" to "B", "c" to "C")
 
         fun start() = Settings(file).add("tips.order", "Order", items.keys.toList(), Kind.Order(items))
@@ -208,6 +208,8 @@ class SettingsTest {
         val again = start()
         assertEquals(listOf("c", "a", "b"), again.value)
         again.value = again.default
+        assertEquals("{\n  \"tips.order\": \"a,b,c\"\n}\n", file.readText())
+        again.set("reset")
         assertEquals("{}\n", file.readText())
 
         // Anything can stand in a file.

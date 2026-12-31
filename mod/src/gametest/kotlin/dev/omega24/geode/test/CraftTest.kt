@@ -46,6 +46,11 @@ class CraftTest : FabricClientGameTest {
             click("Add to my goals")
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
 
+            context.takeScreenshot("craft with its button")
+            sent.clear()
+            context.pressOriginal()
+            check(sent == listOf("craft")) { "the button to the original menu sent $sent" }
+
             open("pull")
             sent.clear()
             click("40 in sacks")

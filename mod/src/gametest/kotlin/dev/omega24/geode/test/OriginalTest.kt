@@ -65,6 +65,7 @@ class OriginalTest : FabricClientGameTest {
             goesOn()
             safe()
             listOf(true, false).forEach(::broken)
+            context.window(1920, 1053, 3)
             commands()
         }
     }

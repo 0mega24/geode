@@ -59,15 +59,16 @@ private class Armor(private val isWanted: () -> Boolean) : HudPart("armor", Zone
 
     override val width get() = 4 * 18
     override val height get() = 16
-    override val visible get() = isWanted()
+
+    /** Without a card its room stays free, so that nothing moves when you put a piece on. */
+    override val visible get() = isWanted() && (!card || SLOTS.any { !worn(it).isEmpty })
     override val inMenus get() = false
 
     override fun Canvas.draw() {
-        val player = Minecraft.getInstance().player ?: return
-        SLOTS.forEachIndexed { i, slot ->
-            pictures[i].draw(graphics, player.getItemBySlot(slot), i * 18 + 1, 0)
-        }
+        SLOTS.forEachIndexed { i, slot -> pictures[i].draw(graphics, worn(slot), i * 18 + 1, 0) }
     }
+
+    private fun worn(slot: EquipmentSlot) = Minecraft.getInstance().player?.getItemBySlot(slot) ?: ItemStack.EMPTY
 
     private companion object {
         val SLOTS = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)

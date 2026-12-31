@@ -41,14 +41,14 @@ fun StyledComponents.slot(
     return Box(side) { FinishedLayout(listOf(mark), side, side) }
 }
 
-/** The [slot] with [words] in its corner, inside of its frame. */
+/** The [slot] with [words] in its corner, inside of its frame; small where they have no room. */
 fun StyledComponents.counted(slot: Box, words: String): Box {
     val side = Picture.SIDE * unit
-    val art = Drawing { canvas ->
-        canvas.at(0f, 0f, unit.toFloat()) {
-            canvas.textRight(Theme.paint(words), Picture.SIDE, Picture.SIDE - LayoutBuilder.LOW - 1)
-        }
-    }
+    val ink = Ink(Theme.paint(words))
+    val size = if (builder.width(ink) <= Picture.SIDE) unit else small
+    val x = side - builder.width(ink) * size
+    val y = side - unit - LayoutBuilder.LOW * size
+    val art = Drawing { canvas -> canvas.at(x.toFloat(), y.toFloat(), size.toFloat()) { canvas.text(ink.text, 0, 0) } }
     return Box(side) { FinishedLayout(slot.lay(side).marks + Mark(art, 0, 0, side, side), side, side) }
 }
 

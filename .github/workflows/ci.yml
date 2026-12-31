@@ -2,6 +2,8 @@ name: ci
 
 on:
   pull_request:
+    # "edited", so that a change of the text is checked for its part "Proof".
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -52,11 +54,51 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: make check code
 
+  # On a push there is no text to check; the job passes without a step.
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - run: scripts/proof
+        if: github.event_name == 'pull_request'
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+
+  # Does its work only when the server or what runs its checks changed.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths="server scripts/server-check Makefile flake.nix flake.lock .github/workflows/ci.yml"
+          # Without a base commit, as in a run by hand, the checks run.
+          # shellcheck disable=SC2086
+          if git diff --quiet "$BASE" HEAD -- $paths; then echo "server=false"; else echo "server=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.server == 'true'
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - if: steps.changed.outputs.server == 'true'
+        run: make check server
+
   ci-passed:
-    needs: [quick, code]
+    needs: [quick, code, proof, server]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
     steps:
-      - run: test "${{ needs.quick.result }} ${{ needs.code.result }}" = "success success"
+      - run: test "${{ needs.quick.result }} ${{ needs.code.result }} ${{ needs.proof.result }} ${{ needs.server.result }}" = "success success success success"

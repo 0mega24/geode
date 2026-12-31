@@ -22,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import org.joml.Matrix3x2f
+import org.joml.Matrix3x2fc
 
 /**
  * Many flat rectangles that the game takes as one. Each by itself makes three objects in every frame and is
@@ -30,6 +31,7 @@ import org.joml.Matrix3x2f
 class Shape(val width: Int, val height: Int, private val most: Int) {
     private val numbers = IntArray(most * 5)
     private var size = 0
+    private var last: State? = null
 
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) {
         if (width <= 0 || height <= 0) return
@@ -54,9 +56,11 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
     }
 
     fun draw(graphics: GuiGraphicsExtractor) {
-        val pose = Matrix3x2f(graphics.pose())
-        val all = ScreenRectangle(0, 0, width, height).transformMaxBounds(pose)
-        graphics.guiRenderState.addGuiElement(State(pose, graphics.scissorStack.peek(), all))
+        val scissor = graphics.scissorStack.peek()
+        val state = last?.takeIf { it.isAt(graphics.pose(), scissor) } ?: Matrix3x2f(graphics.pose()).let { pose ->
+            State(pose, scissor, ScreenRectangle(0, 0, width, height).transformMaxBounds(pose)).also { last = it }
+        }
+        graphics.guiRenderState.addGuiElement(state)
     }
 
     private inner class State(
@@ -65,6 +69,9 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
         all: ScreenRectangle,
     ) : GuiElementRenderState {
         private val bounds = if (scissor == null) all else scissor.intersection(all)
+
+        fun isAt(pose: Matrix3x2fc, scissor: ScreenRectangle?) =
+            this.pose.isSame(pose) && this.scissor == scissor
 
         override fun buildVertices(vertices: VertexConsumer) {
             for (at in 0 until size * 5 step 5) {
@@ -90,6 +97,9 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
     }
 }
 
+/** Its own `equals` says no to the stack that the game draws with, whatever the numbers are. */
+private fun Matrix3x2fc.isSame(other: Matrix3x2fc) = equals(other, 0f)
+
 /** A shape that is another one in every frame. The one before may still wait to be drawn, so there are two in turn. */
 class MovingShape(width: Int, height: Int, most: Int) {
     private val both = List(2) { Shape(width, height, most) }
@@ -110,6 +120,7 @@ class ItemPicture {
     private var stack: ItemStack? = null
     private var until = 0L
     private var state = TrackingItemStackRenderState()
+    private var last: GuiItemRenderState? = null
 
     fun draw(
         graphics: GuiGraphicsExtractor,
@@ -130,9 +141,12 @@ class ItemPicture {
             stack = new
             until = now + if (state.isAnimated) 1 else Kept.TICKS
         }
-        graphics.guiRenderState.addItem(
-            GuiItemRenderState(Matrix3x2f(graphics.pose()), state, x, y, graphics.scissorStack.peek()),
-        )
+        val scissor = graphics.scissorStack.peek()
+        val ready = last?.takeIf {
+            it.itemStackRenderState() === state && it.x() == x && it.y() == y && it.scissorArea() == scissor &&
+                it.pose().isSame(graphics.pose())
+        } ?: GuiItemRenderState(Matrix3x2f(graphics.pose()), state, x, y, scissor).also { last = it }
+        graphics.guiRenderState.addItem(ready)
     }
 }
 
@@ -145,14 +159,16 @@ object Texts {
     var seen: ((Any, GuiTextRenderState) -> Unit)? = null
 
     private data class Key(
-        val text: Any,
-        val x: Int,
-        val y: Int,
-        val color: Int,
+        var text: Any,
+        var x: Int,
+        var y: Int,
+        var color: Int,
         val pose: Matrix3x2f,
-        val scissor: ScreenRectangle?,
+        var scissor: ScreenRectangle?,
     )
 
+    /** Only to look with, so that finding a text makes nothing new. */
+    private val asked = Key("", 0, 0, 0, Matrix3x2f(), null)
     private val ready = HashMap<Key, GuiTextRenderState>()
     private var until = 0L
 
@@ -165,15 +181,19 @@ object Texts {
             ready.clear()
             until = now + Kept.TICKS
         }
-        val pose = Matrix3x2f(graphics.pose())
-        val scissor = graphics.scissorStack.peek()
         // A component keeps its parts and they are quick to compare; the component itself is not.
         val content = if (text is Component) text.visualOrderText else text
-        val key = Key(content, x, y, color, pose, scissor)
-        val state = ready[key] ?: run {
+        asked.text = content
+        asked.x = x
+        asked.y = y
+        asked.color = color
+        asked.pose.set(graphics.pose())
+        asked.scissor = graphics.scissorStack.peek()
+        val state = ready[asked] ?: run {
+            val key = asked.copy(pose = Matrix3x2f(asked.pose))
             val parts = content as? FormattedCharSequence
                 ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
-            GuiTextRenderState(font, parts, pose, x, y, color, 0, Theme.hasShadow, false, scissor).also {
+            GuiTextRenderState(font, parts, key.pose, x, y, color, 0, Theme.hasShadow, false, key.scissor).also {
                 if (parts.accept { _, style, _ -> !style.isObfuscated }) ready[key] = it
             }
         }

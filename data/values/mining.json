@@ -16,7 +16,13 @@
       "Diamond Goblin"
     ]
   },
-  "elusive_goblins": "^(?:Golden|Diamond) Goblin$",
+  "elusive_goblins": {
+    "match": "^(?:Golden|Diamond) Goblin$",
+    "yes": [
+      "Golden Goblin",
+      "Diamond Goblin"
+    ]
+  },
   "treasurites": {
     "match": "^(?:Grunt|Executive \\w+)$",
     "yes": [

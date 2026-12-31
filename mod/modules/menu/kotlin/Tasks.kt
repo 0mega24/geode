@@ -77,7 +77,7 @@ object Tasks {
         "Thyst" to "They come out when you break amethyst",
         "Maniac" to "The mobs of a Glacite Mineshaft",
         "Mineshaft Explorer" to "Find and enter a Glacite Mineshaft",
-        "Corpse Looter" to "Click the corpses in a Glacite Mineshaft",
+        "Corpse Looter" to "Open the corpses in a Glacite Mineshaft",
         "Scrap" to "Ores of a Glacite Mineshaft, but not hard stone",
         "Amethyst Crystal" to "Through the traps of the Jungle Temple",
         "Jade Crystal" to "Four tools for the Mines of Divan",

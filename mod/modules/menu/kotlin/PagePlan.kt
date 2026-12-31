@@ -30,7 +30,7 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
 
     private val page by lazy {
         val theirs = away.filter(::isButton).map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
-        MenuPage(PageRail(buttons = theirs + extra), widths, side) { content() }
+        MenuPage(PageRail(buttons = theirs + extra, hasSpare = true), widths, side) { content() }
     }
 
     override val isWhole get() = true
@@ -40,6 +40,7 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     override val card get() = page.card
     override val edge get() = page.left
     override val hole get() = page.hole
+    override val spare get() = page.spare
     override val width get() = card.width()
     override val height get() = card.height()
 

@@ -180,6 +180,13 @@ public interface MixinCalls {
         return screen;
     }
 
+    /** Whether this page of ours threw something before. */
+    default boolean isBroken(Screen screen) {
+        return false;
+    }
+
+    default void broke(Screen screen, Throwable error) {}
+
     default boolean holds(@Nullable Screen screen) {
         return false;
     }

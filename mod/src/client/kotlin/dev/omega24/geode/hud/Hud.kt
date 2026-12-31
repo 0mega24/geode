@@ -1026,7 +1026,7 @@ object Hud {
     /** Where the left column can start under a part in the corner. */
     private fun below(entry: PlacedPart, canvas: Canvas): Int {
         val part = entry.part
-        if (!part.layout.isHere || part.reserved <= 0) return 0
+        if (!part.layout.isHere || part.reserved <= 0) return MARGIN
         return MARGIN + size(part, part.reserved + 2 * part.beyond, canvas) + GAP
     }
 

@@ -64,7 +64,7 @@ storage | storage.menus=Geode style | storage.key=Storage key | storage.all=Show
 ## Sacks
 sacks | sacks.key=Sacks key | sacks.low=Low sack warning below | sacks.next=Take next goal item key | sacks.looks=Appearance + sacks.hidden=Hide on islands | sacks.least=Minimum size | sacks.column=Screen side | sacks.way=When space is limited | sacks.menus=Show in menus
 ## Recipes and item list
-recipes | recipes.key=Crafting helper key | recipes.table=Crafting table button in recipes | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
+recipes | recipes.key=Crafting helper key | recipes.table=Supercraft and recipe book buttons | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
 # Items | sword | Rarity, item locks, wiki
 ## Item display
 slots | itemlook | slots.rarity=Item rarity background | slots.strength=Rarity background strength | slots.texts=Item levels and tiers | itemlook.glint=Enchantment glint
@@ -99,7 +99,7 @@ tabs | tabs.tabs=Tabs | tabs.count=New message counts | tabs.channel=Current cha
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
 ## Message filters
-chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages | chat.lobby=Lobby join messages + chat.ads=Ads | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
+chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages | chat.lobby=Lobby join messages + chat.ads=Ads | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.effects=Potion effect messages | chat.hits=Ability damage and healing messages | chat.contest=Jacob's contest messages | chat.factory=Chocolate Factory messages | chat.shown=Messages from /show | chat.legacy=Legacy item warnings | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
 ## Links and image previews
 links | links.pictures=Image preview | links.hosts=Allowed image hosts
 ## Party and co-op
@@ -119,7 +119,7 @@ hand | hand.pace=Swing at mining speed | hand.still=Hide item update animation |
 ## Block outline
 outline | outline.color=Outline color | outline.width=Line width | outline.fill=Fill opacity | outline.tools=Highlight blocks a tool breaks | outline.toolColor=Correct tool color | outline.etherwarp=Etherwarp preview
 ## Hide players and mobs
-mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs
+mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs | mobs.nearBobber=Hide players at your bobber
 > Bites and sea creatures
 ## Name tags and player size
 names | names.size=Name tag size | names.own=Own name tag | names.self=Own player size

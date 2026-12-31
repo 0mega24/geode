@@ -43,6 +43,7 @@ class ChatTest : FabricClientGameTest {
             boxes()
             hidden()
             channels()
+            fights()
             chests()
             context.command("timers on")
         }
@@ -176,6 +177,20 @@ class ChatTest : FabricClientGameTest {
         context.command("chat channels reset")
     }
 
+    /** Potions, abilities and an event level are one short line, and nobody near you has died. */
+    private fun fights() {
+        context.command("chat deaths near")
+        FIGHTS.forEach(fake::chat)
+        waitFor(context, { "${lines().take(6)}" }) { lines().any { "You were killed" in it } }
+        val seen = lines()
+        check(seen.none { "Stranger was killed" in it || "LEVEL UP" in it }) { "still there: $seen" }
+        listOf("Effect: Strength VIII - by Stranger", "Implosion x3 - 1,234,567.8", "Anita's Talisman: +25").forEach {
+            check(seen.any { line -> it in line }) { "no $it: $seen" }
+        }
+        context.takeScreenshot("chat-fights")
+        context.command("chat deaths reset")
+    }
+
     /** With two boxes, people are in the lower one. */
     private fun boxes() {
         context.command("chat split boxes")
@@ -243,6 +258,17 @@ class ChatTest : FabricClientGameTest {
     private companion object {
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
+
+        val FIGHTS = listOf(
+            "§a§lBUFF! §fYou were splashed by §b[MVP§c+§b] Stranger §fwith §r§cStrength VIII§r§f! " +
+                "Press TAB or type /effects to view your active effects!",
+            "§7Your Implosion hit §r§c3 §r§7enemies for §r§c1,234,567.8 §r§7damage.",
+            "§e[NPC] Jacob§f: §rYour §9Anita's Talisman §fis giving you §6+25☘ Carrot Fortune §fduring the contest!",
+            "§f                       §r§6§k#§r§6 LEVEL UP! §r§6§k#",
+            "§f                    §r§7You are now §r§aEvent Level 5§r§7!",
+            "§c ☠ §r§7§bStranger§r§7 was killed by Zealot§r§7.",
+            "§c ☠ §r§7You were killed by Zealot§r§7.",
+        )
 
         /** A cut chest is told after one second. */
         const val SOON_MS = 2000

@@ -3,6 +3,8 @@ package dev.omega24.geode.module.paths
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -20,6 +22,8 @@ import net.minecraft.core.BlockPos
 class Main : Module() {
     override val title = "Paths"
     override val help = "/geode go <place> or <x y z>"
+
+    private val sameName = SameName()
 
     override fun Scope.start() {
         val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
@@ -75,6 +79,7 @@ class Main : Module() {
             if (player != null && goal?.untilThere == true) {
                 if (player.position().closerThan(goal.middle, ARRIVED) || Work.isThere(player)) Waypoints.clear()
                 Work.tick(player)
+                if (player.tickCount % OFTEN == 0) sameName.tick(player.position())
             }
             follow.tick(game, Waypoints.goal?.at, ahead)
             Waypoints.walk = follow.left
@@ -102,7 +107,7 @@ class Main : Module() {
     private fun names(typed: List<String>): List<String> {
         val start = typed.joinToString("") { "$it " }
         return known()
-            .map { it.name.replace(CODES, "") }
+            .map(::name)
             .filter { it.startsWith(start, ignoreCase = true) }
             .map { it.drop(start.length).substringBefore(' ') }
             .distinct() + if (typed.isEmpty()) listOf("stop") else emptyList()
@@ -114,10 +119,9 @@ class Main : Module() {
             return "§7No way shown"
         }
         if (Boards.place.island.isEmpty()) return "§cOnly in SkyBlock"
-        val (name, at) = coordinates(text)?.let { "${it.x} ${it.y} ${it.z}" to it }
+        val name = coordinates(text)?.let { Waypoints.mark("${it.x} ${it.y} ${it.z}", it, untilThere = true).name }
             ?: search(text)
             ?: return "§cNo place like that on this island. §7Coordinates work too: /geode go 10 70 -20"
-        Waypoints.mark(name, at, untilThere = true)
         return "§7To §f$name§7. /geode go stop ends it"
     }
 
@@ -127,23 +131,25 @@ class Main : Module() {
     }
 
     /** The whole name first, then a part of it; of more than one, the one that is the least to walk. */
-    private fun search(text: String): Pair<String, BlockPos>? {
-        val named = known().map { it.name.replace(CODES, "") to it.at }
-        val found = named
-            .filter { it.first.equals(text, ignoreCase = true) }
-            .ifEmpty { named.filter { it.first.contains(text, ignoreCase = true) } }
-        val here = Minecraft.getInstance().player?.position() ?: return null
-        return found.minByOrNull { it.second.distToCenterSqr(here) }?.let { (name, at) -> name to at.below() }
+    private fun search(text: String): String? {
+        val all = known()
+        val found = all
+            .filter { name(it).equals(text, ignoreCase = true) }
+            .ifEmpty { all.filter { name(it).contains(text, ignoreCase = true) } }
+        return sameName.lead(found, Minecraft.getInstance().player?.position() ?: return null)
     }
 
-    private companion object {
-        val CODES = Regex("§.")
+    companion object {
+        fun name(spot: NamedSpot) = spot.name.plain
 
         /** Blocks above the ground. Exactly at your eyes a line is only a dot, so it is a little below them. */
-        val HEIGHTS = linkedMapOf("eyes" to 1.35, "waist" to 1.0, "ground" to 0.12)
-        const val ARRIVED = 3.0
-        const val LATER = 60
-        val TAGS =
-            setOf("npc", "area", "small_area", "poi", "warp", "slayer", "crimson_miniboss", "grind_mobs", "grind_ores")
+        private val HEIGHTS = linkedMapOf("eyes" to 1.35, "waist" to 1.0, "ground" to 0.12)
+        private const val ARRIVED = 3.0
+        private const val LATER = 60
+        private const val OFTEN = 40
+        private val TAGS = setOf(
+            *arrayOf("npc", "area", "small_area", "poi", "warp", "slayer"),
+            *arrayOf("crimson_miniboss", "grind_mobs", "grind_ores", "grind_crops"),
+        )
     }
 }

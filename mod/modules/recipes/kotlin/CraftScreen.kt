@@ -252,8 +252,9 @@ class CraftScreen(
     private fun Canvas.buttons(y: Int) {
         val all = buildList<Triple<String, Boolean, () -> Unit>> {
             if (!isForge) {
-                add(Triple("Open the recipe", most > 0) { RecipePageOpener.open(id) })
+                add(Triple("Supercraft", most > 0) { RecipePageOpener.open(id) })
             }
+            if (RecipePageOpener.hasButtons) add(Triple("Recipe book", false) { RecipePageOpener.openBook() })
             if (needsHome) add(Triple("Warp home for the chest", false) { Chats.send("/is") })
             val isGoal = Goals.all.any { it.item == SkyItems.name(id) }
             add(

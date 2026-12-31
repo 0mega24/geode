@@ -8,14 +8,11 @@ import dev.omega24.geode.core.SettingGroup
 import dev.omega24.geode.core.SettingPlace
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.core.SettingTopic
-import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
-import dev.omega24.geode.hud.Space
-import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
@@ -24,15 +21,11 @@ import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
-import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
 /**
  * The settings in the order of [SettingPlaces]. Home is your own HUD and the topics, a topic is a list of groups that
@@ -60,7 +53,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     private val isSearch get() = search.value.isNotBlank()
 
     /** Where the small HUD is on home. */
-    val picture get() = page.hole?.let(::screen)
+    val picture get() = page.hole?.let(::small)
 
     override val hasPicture get() = topic == null && !isSearch && changed == null
 
@@ -121,7 +114,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         }
     }
 
-    private fun button(to: SettingTopic) = PageButton(icon(to), to.title, to === topic, { go(to) })
+    private fun button(to: SettingTopic) = PageButton(to.picture, to.title, to === topic, { go(to) })
 
     private fun StyledComponents.head() = toolbar(
         listOfNotNull(button("Home") { go(null) }.takeUnless { hasPicture }),
@@ -145,58 +138,23 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     private fun StyledComponents.home() = view(
         text("§7Click what you want to change", isSmall = true),
-        Window(::hud),
+        Window { graphics, hole, mouseX, mouseY ->
+            hud(graphics, hole, mouseX, mouseY) { part ->
+                show(part)
+                leaveSearch()
+            }
+        },
         tiles(),
     )
 
     /** What is in each topic stands there too, unless that would leave room for only two beside each other. */
     private fun StyledComponents.tiles(): Box {
         fun all(hasNotes: Boolean) = SettingPlaces.topics.map { topic ->
-            line(icon(topic), topic.title, note = topic.about.takeIf { hasNotes }.orEmpty(), isBelow = hasNotes) {
+            line(topic.picture, topic.title, note = topic.about.takeIf { hasNotes }.orEmpty(), isBelow = hasNotes) {
                 go(topic)
             }
         }
         return Box(grid(all(true), TILES - 1).need) { grid(all(true), TILES).lay(it) }.or(grid(all(false), TILES))
-    }
-
-    /** The largest place in the middle of [hole] with the shape of the window. */
-    private fun screen(hole: ScreenRectangle): ScreenRectangle {
-        val scale = minOf(hole.width() / width.toFloat(), hole.height() / height.toFloat())
-        val (wide, high) = (width * scale).toInt() to (height * scale).toInt()
-        val (left, top) = hole.left() + (hole.width() - wide) / 2 to hole.top() + (hole.height() - high) / 2
-        return ScreenRectangle(left, top, wide, high)
-    }
-
-    /** The real HUD, only smaller. A click on a part leads to its settings. */
-    private fun hud(graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) {
-        val canvas = Canvas(graphics, font, minecraft.window.guiScale, 0f)
-        val at = screen(at)
-        val scale = at.width() / width.toFloat()
-        canvas.at(at.left().toFloat(), at.top().toFloat(), scale) { Hud.picture(graphics) }
-        val places = Hud.drawn
-            .filterValues { it.width() > 0 && it.height() > 0 }
-            .toList()
-            .sortedByDescending { (_, place) -> place.width() * place.height() }
-            .mapNotNull { (part, place) ->
-                val own = ScreenRectangle(
-                    at.left() + (place.left() * scale).toInt() - 1,
-                    at.top() + (place.top() * scale).toInt() - 1,
-                    (place.width() * scale).toInt() + 2,
-                    (place.height() * scale).toInt() + 2,
-                )
-                own.intersection(at)?.let { part to it }
-            }
-        for ((part, place) in places) {
-            spot(place.left(), place.top(), place.width(), place.height()) {
-                show(part)
-                leaveSearch()
-            }
-        }
-        val (part, place) = places.lastOrNull { (_, place) -> place.containsPoint(mouseX, mouseY) } ?: return
-        canvas.at(place.left().toFloat(), place.top().toFloat()) {
-            canvas.tile(place.width(), place.height(), Theme.selected, Theme.accent, cut = 1)
-        }
-        graphics.setTooltipForNextFrame(font, Component.literal(part.title), mouseX, mouseY)
     }
 
     private fun StyledComponents.topic(topic: SettingTopic): Box {
@@ -212,9 +170,8 @@ class SettingsScreen(private val parent: Screen? = null) :
             group.title,
             if (isOpen) emptyList() else inside(group),
             info?.isOn,
-            isWanted = group === wanted,
             turn = { info?.let { Modules.set(it.module.id, !it.isOn) } },
-        ) { if (!open.remove(group)) open += group }
+        ) { if (!open.remove(group)) open += group }.let { if (group === wanted) it.wanted() else it }
         if (!isOpen) return head
         val (more, first) = group.places.partition { it.isMore }
         val inside = listOfNotNull(picture(group)) + about(info, group) +
@@ -240,20 +197,9 @@ class SettingsScreen(private val parent: Screen? = null) :
             .map { it.key.substringBefore('.') }
             .distinct()
             .flatMap(Hud::of)
-            .firstOrNull { groupOf(it) === group && it.zone != Zone.OVER && it.zone != Zone.STRIP && isSeen(it) }
-            ?: return null
-
-        fun scale(wide: Int) = minOf(1f, (wide - 2f * Space.EDGE) / part.fullWidth, SIGHT / part.fullHeight)
-
-        fun high(wide: Int) = (part.fullHeight * scale(wide)).toInt() + 2 * Space.EDGE
-        return controls(::high) { _, wide ->
-            val scale = scale(wide)
-            tile(wide, high(wide), Theme.slot, Theme.accent, cut = 1)
-            at((wide - part.fullWidth * scale) / 2, Space.EDGE.toFloat(), scale) { part(part) }
-        }
+            .firstOrNull { it.group === group && it.zone != Zone.OVER && it.zone != Zone.STRIP && it.isSeen }
+        return part?.let { sight(it) }
     }
-
-    private fun isSeen(part: HudPart) = part.visible && part.width > 0 && part.height > 0
 
     /** What the name of a module does not say, and why it does nothing. */
     private fun StyledComponents.about(info: Modules.Info?, group: SettingGroup) = listOfNotNull(
@@ -270,7 +216,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun StyledComponents.places(group: SettingGroup, places: List<SettingPlace>): List<Box> {
         val (away, here) = places.filter { it.key != group.module }.partition { setting(it.key)?.key != it.key }
         val sleeping = away.groupBy { it.key.substringBefore('.') }.filterKeys { it != group.module }
-        return list(here.mapNotNull { setting(it.key) }) + sleeping.mapNotNull { (id, places) -> sleeping(id, places) }
+        return list(here.mapNotNull { setting(it.key) }) + sleeping.mapNotNull { (id, all) -> sleeping(id, all) }
     }
 
     /** A module that is off has told us no names, so only those that stand in the order are known. */
@@ -313,9 +259,9 @@ class SettingsScreen(private val parent: Screen? = null) :
     }
 
     private fun StyledComponents.links(group: SettingGroup): List<Box> {
-        val to = group.links.mapNotNull { title -> placeOf { it.title == title } }
+        val to = group.links.mapNotNull { title -> SettingPlaces.find { it.title == title } }
         if (to.isEmpty()) return emptyList()
-        val links = to.map { (topic, group) -> link("${topic.title}: ${group.title}") { go(topic, group) } }
+        val links = to.map { (topic, other) -> link("${topic.title}: ${other.title}") { go(topic, other) } }
         return listOf(flow(listOf(text("§8See also", isSmall = true)) + links))
     }
 
@@ -330,7 +276,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     /** The row itself, and where it stands. */
     private fun StyledComponents.result(key: String, setting: Setting<*>, isBack: Boolean): Box {
         val place = SettingPlaces.of(key)
-        val (topic, group) = placeOf { it.title == place?.group } ?: return list(listOf(setting)).first()
+        val (topic, group) = SettingPlaces.find { it.title == place?.group } ?: return list(listOf(setting)).first()
 
         fun go() = go(topic, group).also { if (place?.isMore == true) openMore += group }
         val isNamed = group.module == setting.key
@@ -365,10 +311,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun keys() = infos.flatMap { it.settings }.filter { it.kind is Kind.Key }
 
     /** The groups whose rows can be on the page now. */
-    private fun shown() = when {
-        isSearch || changed != null -> emptyList()
-        else -> topic?.groups.orEmpty().filter { it in open }
-    }
+    private fun shown() =
+        if (isSearch || changed != null) emptyList() else topic?.groups.orEmpty().filter { it in open }
 
     private fun rows(group: SettingGroup) =
         if (group.hasKeys) keys() else group.places.mapNotNull { setting(it.key) }
@@ -416,9 +360,6 @@ class SettingsScreen(private val parent: Screen? = null) :
 
         private const val TILES = 4
 
-        /** The highest that a part is on the page of its settings. */
-        private const val SIGHT = 90f
-
         /** Where a row that you hold moves the page, and how far. */
         private const val EDGE = 40
         private const val STEP = 0.3
@@ -430,10 +371,6 @@ class SettingsScreen(private val parent: Screen? = null) :
 
         /** Where the page goes when it is laid out next. */
         private var wanted: SettingGroup? = null
-
-        private fun placeOf(isIt: (SettingGroup) -> Boolean) = SettingPlaces.topics.firstNotNullOfOrNull { topic ->
-            topic.groups.firstOrNull(isIt)?.let { topic to it }
-        }
 
         private fun show(to: SettingTopic, group: SettingGroup) {
             topic = to
@@ -449,44 +386,15 @@ class SettingsScreen(private val parent: Screen? = null) :
         /** The next screen opens where the setting [key] stands. */
         fun show(key: String) {
             val place = SettingPlaces.of(key) ?: return
-            val (topic, group) = placeOf { it.title == place.group } ?: return
+            val (topic, group) = SettingPlaces.find { it.title == place.group } ?: return
             show(topic, group)
             if (place.isMore) openMore += group
         }
 
         /** The same for a part of the HUD. */
         fun show(part: HudPart) {
-            val (topic, group) = placeOf { it === groupOf(part) } ?: return
+            val (topic, group) = SettingPlaces.find { it === part.group } ?: return
             show(topic, group)
-        }
-
-        private fun groupOf(part: HudPart): SettingGroup? {
-            val place = SettingPlaces.of(part.layout.hidden.key) ?: SettingPlaces.of(Hud.owner(part).orEmpty())
-            return place?.let { placeOf { it.title == place.group } }?.second
-        }
-
-        private fun icon(topic: SettingTopic): ItemStack = icons.getValue(topic.icon)
-
-        /** Our own picture, or an item of the game until there is one. */
-        private val icons by lazy {
-            mapOf(
-                "screen" to ("hud" to Items.ITEM_FRAME),
-                "palette" to ("palette" to Items.BRUSH),
-                "chest" to ("chest" to Items.CHEST),
-                "sword" to ("items" to Items.IRON_SWORD),
-                "tag" to ("tag" to Items.NAME_TAG),
-                "book" to ("chat" to Items.WRITABLE_BOOK),
-                "spyglass" to ("look" to Items.SPYGLASS),
-                "pick" to ("mining" to Items.DIAMOND_PICKAXE),
-                "rod" to ("fishing" to Items.FISHING_ROD),
-                "axe" to ("forest" to Items.IRON_AXE),
-                "blade" to ("combat" to Items.DIAMOND_SWORD),
-                "bell" to ("alerts" to Items.BELL),
-                "clock" to ("trackers" to Items.CLOCK),
-                "compass" to ("waypoints" to Items.COMPASS),
-                "keys" to ("keys" to Items.REPEATER),
-                "geode" to ("system" to Items.AMETHYST_SHARD),
-            ).mapValues { (_, both) -> GeodeTextures.icon("page_${both.first}", ItemStack(both.second)) }
         }
     }
 }

@@ -1,0 +1,71 @@
+package dev.omega24.geode.ui.components
+
+import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.light
+import kotlin.math.abs
+
+/** How wide a name on a chart may be that is as wide as it asks for, and how high a thing with its name is. */
+private const val NAME = 66
+private const val PLACE = 27
+
+/**
+ * Things where they lie, on a chart of [width] and [height]. It gets wider when their names need that; with less
+ * than [Box.least] a name is cut or lies under the box of another.
+ */
+fun StyledComponents.chart(width: Int, height: Int, all: List<Spot>): Box {
+    val names = all.map { builder.width(Theme.paint(it.name)) * small }
+    val need = maxOf(width * unit, width * names.max() / NAME)
+    return Box(need, least(width, all, names)) { room ->
+        fun x(spot: Spot) = room * spot.x / width / unit
+        val wide = room * NAME / width / unit
+        val dots = all
+            .flatMap { spot ->
+                spot.from?.let { between(x(it), it.y, x(spot), spot.y) }.orEmpty()
+            }.filter { (x, y) -> all.none { abs(x - x(it)) <= wide / 2 && abs(y - it.y) <= PLACE / 2 } }
+        val shape =
+            Shape(room / unit, height, dots.size).apply { for ((x, y) in dots) fill(x, y, 1, 1, Theme.quiet) }
+        val lines = Mark({ shape.draw(it.graphics) }, 0, 0, room, height * unit, unit.toFloat())
+        val marks = all.map { place(it, wide).moved((x(it) - wide / 2) * unit, (it.y - PLACE / 2) * unit) }
+        FinishedLayout(listOf(lines) + marks, room, height * unit)
+    }
+}
+
+/** Without any room between two things it is more than any window has. */
+private fun least(width: Int, all: List<Spot>, names: List<Int>) = all.indices.maxOf { i ->
+    val spot = all[i]
+    val inside = names[i] * width / maxOf(1, 2 * minOf(spot.x, width - spot.x))
+    // Those in the same row, whose box or name could reach this one.
+    val beside = all.indices.filter { it != i && abs(all[it].y - spot.y) < PLACE }.maxOfOrNull {
+        val far = abs(all[it].x - spot.x)
+        maxOf(names[i] * width / maxOf(1, 2 * far - NAME), (names[i] + names[it]) * width / maxOf(1, 2 * far))
+    }
+    maxOf(inside, beside ?: 0)
+}
+
+private fun between(fromX: Int, fromY: Int, toX: Int, toY: Int): List<Pair<Int, Int>> {
+    val steps = maxOf(abs(toX - fromX), abs(toY - fromY)) / Space.APART
+    return (1 until steps).map { fromX + (toX - fromX) * it / steps to fromY + (toY - fromY) * it / steps }
+}
+
+/** Without a card, so that all of the chart is one picture. */
+private fun StyledComponents.place(spot: Spot, wide: Int): Mark {
+    val picture = ItemPicture()
+    return Frame(wide * unit, PLACE * unit, null, spot.click) { width, high, isLit ->
+        val x = (width - Picture.SIDE) / 2
+        if (isLit) light(x, 1)
+        picture.draw(graphics, spot.stack, x, 1)
+        val color = if (spot.isChosen) {
+            Theme.accent
+        } else if (isLit) {
+            Theme.text
+        } else {
+            Theme.quiet
+        }
+        val scale = small / unit.toFloat()
+        val left = (width - font.width(spot.name) * scale) / 2
+        at(left, high - LayoutBuilder.LETTER * scale, scale) { text(spot.name, 0, 0, color) }
+    }.mark
+}

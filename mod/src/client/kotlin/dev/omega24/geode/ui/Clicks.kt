@@ -25,7 +25,9 @@ interface Clickable {
     fun place(x: Int, y: Int, width: Int, height: Int) = ScreenRectangle(x, y, width, height)
 
     /** Goes to where that can be seen, when it is on a page that scrolls. */
-    fun reveal(y: Int, height: Int) = Unit
+    fun reveal(y: Int, height: Int) {
+        // What does not scroll is seen already.
+    }
 
     fun Canvas.button(
         text: String,

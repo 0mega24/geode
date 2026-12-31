@@ -12,6 +12,7 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
+import dev.omega24.geode.ui.components.chart
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack

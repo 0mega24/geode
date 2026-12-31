@@ -224,10 +224,10 @@ class MenuPage(
         val edge = Space.EDGE * unit
         val gap = Space.APART * unit
         val left = with(rail) { pieces.rail(back, pages, buttons, high, hasNames) }.takeIf { !rail.isEmpty }?.lay(room)
-        val before = left?.let { it.width + gap } ?: 0
+        val before = left.with(gap)
         val about = side?.invoke(pieces)
         val right = about?.takeIf { isBeside }?.let { pieces.card(it).run { lay(minOf(need, SIDE * unit)) } }
-        val after = right?.let { it.width + gap } ?: 0
+        val after = right.with(gap)
         val most = minOf(room - before - after, widths.last * unit) - 2 * edge
         val content = pieces.content().within(most)
         val main = if (about != null && !isBeside) pieces.groups(content, about) else content
@@ -252,6 +252,9 @@ class MenuPage(
         val fits = wide >= minOf(wish, maxOf(LEAST * unit, main.least + 2 * edge)) && all <= high
         return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall)) to fits
     }
+
+    /** The room that it takes beside the card. */
+    private fun FinishedLayout?.with(gap: Int) = if (this == null) 0 else width + gap
 
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty()
 

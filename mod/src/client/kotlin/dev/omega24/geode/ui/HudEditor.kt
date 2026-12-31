@@ -80,13 +80,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
         }
 
-    /** What its module has beside the place of its parts. */
-    private fun settings(part: HudPart) = Modules
-        .all()
-        .firstOrNull { it.module.id == Hud.owner(part) }
-        ?.let { info -> info.settings.filterNot { it.isLayout } }
-        ?.takeIf { it.isNotEmpty() }
-
     /** All parts by name, in columns. */
     private val columns get() = parts.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
 
@@ -121,9 +114,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private fun rect(part: HudPart): ScreenRectangle? = Hud.drawn[part]?.let {
         if (part.zone == Zone.STRIP) ScreenRectangle(0, it.top(), width, it.height()) else it
     }
-
-    /** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
-    private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
 
     override fun Canvas.draw() {
         checkLanding()
@@ -485,11 +475,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         return Target(snap, HudPositions.beside(at, others, Hud.limit(width, height)))
     }
 
-    private fun others(part: HudPart) = Hud.taken
-        .filterKeys { it !== part }
-        .values
-        .toList()
-
     private fun Canvas.guides(target: Target) {
         target.snap.lineX?.let { fill(it, 0, 1, this@HudEditor.height, Theme.accent) }
         target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
@@ -525,3 +510,19 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         )
     }
 }
+
+/** What its module has beside the place of its parts. */
+private fun settings(part: HudPart) = Modules
+    .all()
+    .firstOrNull { it.module.id == Hud.owner(part) }
+    ?.settings
+    ?.filterNot { it.isLayout }
+    ?.takeIf { it.isNotEmpty() }
+
+/** Also the strip, which says why it stays. It is below the parts that stand in it, or you could not take those. */
+private val parts get() = Hud.drawn.keys.filter { it.zone == Zone.STRIP } + Hud.movable
+
+private fun others(part: HudPart) = Hud.taken
+    .filterKeys { it !== part }
+    .values
+    .toList()

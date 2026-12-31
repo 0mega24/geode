@@ -61,6 +61,11 @@ object SettingPlaces {
             .associateBy { it.key }
     }
 
+    /** The first group that [isIt], with its topic. */
+    fun find(isIt: (SettingGroup) -> Boolean) = topics.firstNotNullOfOrNull { topic ->
+        topic.groups.firstOrNull(isIt)?.let { topic to it }
+    }
+
     /** What a player reads for [setting] everywhere; the switch of a module stands alone, so it says its topic too. */
     fun title(setting: Setting<*>) =
         nameOf(setting.key) ?: of(setting.key)?.name.orEmpty().ifEmpty { setting.title }

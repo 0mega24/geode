@@ -56,9 +56,8 @@ class Picture(private val stack: () -> ItemStack?) : Drawing {
  * A hole in the card, through which you see the world. [show] puts into it what lives there; it gets its place in pixels
  * of the game, and where the mouse is.
  */
-class Window(
-    val show: (graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) -> Unit,
-) : Drawing {
+class Window(val show: (graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) -> Unit) :
+    Drawing {
     override fun draw(canvas: Canvas) = Unit
 }
 

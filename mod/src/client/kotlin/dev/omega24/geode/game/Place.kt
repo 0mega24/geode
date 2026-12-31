@@ -99,7 +99,7 @@ object Boards {
             Feed.of<ClientboundSetDisplayObjectivePacket>().listen { sidebarDirty = true }
             Feed.of<ClientboundSetPlayerTeamPacket>().listen {
                 sidebarDirty = true
-                if (isOfPlayers(it)) tabDirty = true
+                if (!tabDirty && isOfPlayers(it)) tabDirty = true
             }
             Feed.of<ClientboundPlayerInfoRemovePacket>().listen { tabDirty = true }
             Feed.of<ClientboundPlayerInfoUpdatePacket>().listen { if (it.actions() != PING) tabDirty = true }

@@ -17,7 +17,7 @@ func TestSamples(t *testing.T) {
 	if err := json.Unmarshal(text, &samples); err != nil {
 		t.Fatal(err)
 	}
-	for kind, read := range map[string]func([]byte) error{"goal": reads[Goal], "report": reads[Report]} {
+	for kind, read := range map[string]func([]byte) error{"setGoal": reads[Goal], "report": reads[Report]} {
 		if len(samples.Messages[kind].Good) == 0 {
 			t.Errorf("no samples of %s", kind)
 		}

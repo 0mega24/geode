@@ -29,7 +29,7 @@ class TogetherTest {
 
     @TestFactory
     fun `what we send is what the server reads`() = table(
-        Case("goal", Messages.goal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("goal")),
+        Case("setGoal", Messages.goal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("setGoal")),
         Case(
             "report",
             Messages.report(

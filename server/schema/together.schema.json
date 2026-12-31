@@ -61,7 +61,7 @@
         "value": { "type": "integer" }
       }
     },
-    "goal": {
+    "setGoal": {
       "title": "PUT /v1/shared/{id}: makes a goal, or changes the items of an own one and invites more. The mod picks the id.",
       "description": "There is no name: players send each other no free text. What is counted cannot change later.",
       "type": "object",

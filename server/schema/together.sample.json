@@ -216,7 +216,7 @@
         }
       }
     },
-    "goal": {
+    "setGoal": {
       "good": {
         "plain": {
           "schema": 1,

@@ -3,7 +3,9 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.engine.Ports
+import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.mixin.OverlayAccessor
+import it.unimi.dsi.fastutil.ints.Int2IntMap
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -25,7 +27,6 @@ object Look {
     private val ONE = { 1f }
     private val AS_IT_IS: (String) -> Float = { 1f }
     private val NOTHING: (Any) -> Boolean = { false }
-    private val NO_COLOR: (Entity) -> Int = { 0 }
     private val STAY: (Vec3) -> Vec3 = { it }
     private val NONE = { -1f }
     private val SAME: () -> Int? = { null }
@@ -87,13 +88,18 @@ object Look {
     var keepsSound: (SoundInstance) -> Boolean = NOTHING
 
     /** More than one module draws outlines. */
-    private var glows = emptyList<(Entity) -> Int>()
+    private var glows = emptyList<Int2IntMap>()
 
-    /** An outline around the entity in the colour that [color] says; 0 for none. The first module that has one wins. */
-    fun Scope.glow(color: (Entity) -> Int) {
-        val safe = guard(color, NO_COLOR)
-        glows += safe
-        onStop { glows -= safe }
+    /** Not a colour that anyone would write: it changes with the time. */
+    const val RAINBOW = 1
+
+    /**
+     * Outlines around the entities whose numbers are in [lit], each in its colour. The module fills it when it looks
+     * around: the game asks for each entity in each frame, so nothing is worked out then. The first module wins.
+     */
+    fun Scope.glow(lit: Int2IntMap) {
+        glows += lit
+        onStop { glows = glows.filter { it !== lit } }
     }
 
     /** Where the camera stands, when that is not where the player is. */
@@ -124,7 +130,10 @@ object Look {
 
     fun glows(entity: Entity): Int {
         if (!Boards.place.inSkyBlock) return 0
-        for (glow in glows) glow(entity).let { if (it != 0) return it }
+        for (i in glows.indices) {
+            val color = glows[i].get(entity.id)
+            if (color != 0) return if (color == RAINBOW) Theme.rainbow() else color
+        }
         return 0
     }
 

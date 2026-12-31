@@ -1,17 +1,31 @@
 package dev.omega24.geode.module.paths
 
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Spot
+import dev.omega24.geode.game.Beam
+import dev.omega24.geode.game.Beams.beams
+import dev.omega24.geode.game.Look.glow
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.player.Player
 
 /** The emissaries of this map, from when a commission is done until you claimed it. */
-class Claims {
+class Claims(private val part: Scope) {
+    private var isDone = false
+    private var look = "off"
+
+    /** The map that [places] is from. All of its places are looked through only when it is another one. */
+    private var from: Graph? = null
     private var places = emptyList<Spot>()
     private var marks = emptyList<Waypoint>()
 
@@ -28,24 +42,36 @@ class Claims {
     private var ticks = 0
 
     /** The emissaries that you see. */
-    var people = emptyList<Player>()
-        private set
+    private var people = emptyList<Player>()
+    private var lights = emptyList<Beam>()
+    private val lit = Int2IntOpenHashMap()
     val isWaiting get() = places.isNotEmpty()
 
     /** The one that you are on the way to has the mark of the way. */
-    fun marks(): List<Waypoint> {
+    private fun marks(): List<Waypoint> {
         val goal = Waypoints.goal ?: return marks
         return marks.filterNot { it.at.closerThan(goal.at, BESIDE) }
     }
 
-    fun forget() = show(emptyList())
+    fun read(tab: TabList) {
+        isDone = tab.commissions.any { it.percent >= 100 }
+    }
 
-    fun tick(game: Minecraft, isShown: Boolean, leads: Boolean) {
+    fun forget() {
+        from = null
+        show(emptyList())
+    }
+
+    fun tick(game: Minecraft, look: String, leads: Boolean) {
         if (++ticks % OFTEN != 0) return
-        val now = if (isShown || leads) Work.emissaries(Stats.tab.commissions, Routes.spots()) else emptyList()
-        if (now != places) show(now)
+        this.look = look
+        val map = if (isDone && (look != "off" || leads)) Routes.graph else null
+        if (map !== from) {
+            from = map
+            show(Work.emissaries(Stats.tab.commissions, map?.spots.orEmpty()))
+        }
         if (!isWaiting) return
-        look(game, if (isShown) places else emptyList())
+        look(game, if (look == "off") emptyList() else places)
         if (leads) {
             lead(game)
         } else {
@@ -63,7 +89,21 @@ class Claims {
         people = emptyList()
         close = emptySet()
         lastSeen.clear()
+        lights = emptyList()
+        lit.clear()
         hush()
+        part.stop()
+        if (isWaiting) part.draw()
+    }
+
+    /** Only while one waits, so that else no frame asks for anything. */
+    private fun Scope.draw() {
+        waypoints { marks() }
+        glow(lit)
+        beams { lights }
+        scenery {
+            if (look == "claim") people.forEach { text("§aClaim", it.position().add(0.0, ABOVE, 0.0)) }
+        }
     }
 
     private fun lead(game: Minecraft) {
@@ -88,6 +128,9 @@ class Claims {
             all.minByOrNull(::away)?.takeIf { away(it) < BESIDE * BESIDE }
         }
         people = loaded.filterNotNull().filter(Mobs::canSee)
+        lights = if (look == "beam") people.map { Beam(it, Theme.green, HIGH) } else emptyList()
+        lit.clear()
+        if (look == "outline" || look == "claim") people.forEach { lit.put(it.id, Theme.green) }
         val pairs = shown.zip(loaded)
         close = pairs.filter { (spot, npc) -> npc != null && isClose(game, spot, npc) }.mapTo(HashSet()) { it.first }
         marks = if (close.isNotEmpty()) {
@@ -113,7 +156,10 @@ class Claims {
 
     companion object {
         val LOOKS = listOf("off", "outline", "claim", "beam")
-        val LINED = setOf("outline", "claim")
+
+        /** Blocks: how high the light on an emissary is, and where the word stands: above his name. */
+        private const val HIGH = 8
+        private const val ABOVE = 2.9
 
         /** Ticks from one look to the next, and how many blocks an emissary stands from his place on the map. */
         private const val OFTEN = 5

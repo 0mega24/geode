@@ -1,11 +1,17 @@
 package dev.omega24.geode.core
 
 /** Everything one running module holds on to. When it stops, all of it is let go, newest first. */
-class Scope(val name: String, private val onFail: (Throwable) -> Unit = { throw it }) {
-    val meter = Meter()
+class Scope(
+    val name: String,
+    val meter: Meter = Meter(),
+    private val onFail: (Throwable) -> Unit = { throw it },
+) {
     private val stops = ArrayDeque<() -> Unit>()
 
     fun onStop(run: () -> Unit) = stops.addFirst(run)
+
+    /** For what runs only at times: stop it, and fill it again. It counts for this one and ends with it. */
+    fun part() = Scope(name, meter, onFail).also { onStop(it::stop) }
 
     fun <T> Signal<T>.listen(run: (T) -> Unit) = listen(this@Scope, run)
 

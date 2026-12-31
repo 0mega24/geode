@@ -4,20 +4,15 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Beam
-import dev.omega24.geode.game.Beams.beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Follow
 import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look.glow
 import dev.omega24.geode.game.PathLook
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Scenery.scenery
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Waypoints
-import dev.omega24.geode.game.Waypoints.waypoints
-import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 
@@ -38,7 +33,9 @@ class Main : Module() {
         val emissary by setting("emissary", "Emissaries while one waits", "outline", Kind.Choice(Claims.LOOKS))
         val leads by switch("leads", "Path to the nearest emissary", false)
         val follow = Follow()
-        val claims = Claims()
+        val claims = Claims(part())
+        claims.read(Stats.tab)
+        Stats.tabRead.listen(claims::read)
 
         command(
             "commission",
@@ -60,7 +57,7 @@ class Main : Module() {
             claims.forget()
         }
         Incoming.tick.listen { game ->
-            claims.tick(game, emissary != "off", leads)
+            claims.tick(game, emissary, leads)
             // The tab list tells it a little later than the chat. With a way to the emissary you claim first.
             if (waits > 0) {
                 waits--
@@ -81,12 +78,6 @@ class Main : Module() {
             Waypoints.walk = null
             Work.forget()
             claims.forget()
-        }
-        waypoints { claims.marks() }
-        glow { if (emissary in Claims.LINED && it in claims.people) Theme.green else 0 }
-        beams { if (emissary == "beam") claims.people.map { Beam(it, Theme.green, BEAM) } else emptyList() }
-        scenery {
-            if (emissary == "claim") claims.people.forEach { text("§aClaim", it.position().add(0.0, ABOVE, 0.0)) }
         }
         scenery {
             val route = follow.route ?: return@scenery
@@ -147,10 +138,6 @@ class Main : Module() {
         val HEIGHTS = linkedMapOf("eyes" to 1.35, "waist" to 1.0, "ground" to 0.12)
         const val ARRIVED = 3.0
         const val LATER = 60
-
-        /** Blocks: how high the light on an emissary is, and where the word stands: above his name. */
-        const val BEAM = 8
-        const val ABOVE = 2.9
         val TAGS =
             setOf("npc", "area", "small_area", "poi", "warp", "slayer", "crimson_miniboss", "grind_mobs", "grind_ores")
     }

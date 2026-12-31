@@ -6,6 +6,9 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.gap
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** A menu of the server as a page of the shared parts, which fits in every window: it can scroll. */
@@ -51,6 +54,16 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     /** The server changed something while you were further down. */
     fun follow(other: PagePlan) = page.follow(other.page)
 
+    /** Slots in which the game draws, in rows of [wide]. One that [isGone] is only a place. */
+    protected fun StyledComponents.live(all: List<Int>, wide: Int = WIDE, isGone: (Int) -> Boolean = { false }) =
+        slots(all.map { if (isGone(it)) gap() else slot(it) { canvas -> screen.drawSlot(canvas, it) } }, wide)
+
+    /** Your own slots, and apart from them those in your hands. */
+    protected fun StyledComponents.yours(): Box {
+        val all = (screen.size until screen.menu.slots.size).toList()
+        return groups(live(all.dropLast(WIDE)), live(all.takeLast(WIDE)))
+    }
+
     /** The buttons of the chest that are not in [used]. */
     protected fun buttons(used: Collection<Int>) = (0 until screen.size).filter { slot ->
         val stack = screen.stack(slot)
@@ -58,6 +71,7 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     }
 
     private companion object {
+        const val WIDE = 9
         val WIDTHS = 160..500
     }
 }

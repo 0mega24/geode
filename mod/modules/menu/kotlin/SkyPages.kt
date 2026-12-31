@@ -14,10 +14,8 @@ import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
 import dev.omega24.geode.ui.components.chart
-import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
-import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.spread
 import dev.omega24.geode.ui.components.window
 import net.minecraft.client.Minecraft
@@ -159,26 +157,11 @@ class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, fou
     override val away = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
 
     override fun StyledComponents.content(): Box {
-        val (theirs, yours) = screen.menu.slots.indices
-            .partition { it < screen.size }
-        return groups(headline(screen.name), field(theirs), field(yours.dropLast(WIDE)), field(yours.takeLast(WIDE)))
+        val theirs = (0 until screen.size).toList()
+        return groups(headline(screen.name), live(theirs) { it in away || screen.isHidden(it) }, yours())
     }
 
-    private fun StyledComponents.field(all: List<Int>) = slots(
-        all.map {
-            if (it in away ||
-                screen.isHidden(it)
-            ) {
-                gap()
-            } else {
-                slot(it) { canvas -> screen.drawSlot(canvas, it) }
-            }
-        },
-        WIDE,
-    )
-
     private companion object {
-        const val WIDE = 9
         val NAVIGATION by HypixelValues.pattern("menus.navigation")
     }
 }

@@ -236,7 +236,8 @@ class GeodeMenu(
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
         val old = plan as? PagePlan
-        val page = SkyMenu.of(this, style.sky()) ?: if (isEditing) null else Pets.of(this)
+        val page = SkyMenu.of(this, style.sky()) ?: (if (isEditing) null else Pets.of(this))
+            ?: if (style.hasMinions()) Minion.of(this) else null
         if (old != null) page?.follow(old)
         val found = page ?: (
             listOfNotNull(
@@ -246,7 +247,6 @@ class GeodeMenu(
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
                 if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
-                if (style.hasMinions()) Minion.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
                 if (style.hasStash()) Stash.of(this) else null,
             )

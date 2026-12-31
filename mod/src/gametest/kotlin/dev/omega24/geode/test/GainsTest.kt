@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -138,59 +139,64 @@ class GainsTest : FabricClientGameTest {
         context.takeScreenshot("shard-and-alert")
     }
 
-    /** More items than lines: the last line says how many. With more lines the scoreboard goes down for them. */
+    /** All that came in shows, in each of the three looks. With a limit the last line says how many are left out. */
     private fun pickups(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        fun place(name: String) = Hud.drawn.entries
-            .first { it.key.name == name }
-            .value
+        fun height() = Hud.drawn.entries
+            .firstOrNull { it.key.name == "pickups" }
+            ?.value
+            ?.height() ?: 0
 
-        fun drawn() = Hud.drawn.map { it.key.name to it.value }
+        fun waitForNone() = waitFor(context, { "the pickups stay" }) { height() == 0 }
 
-        fun waitForLines(lines: Int) = waitFor(context, { "the HUD has ${drawn()}" }) {
-            Hud.drawn.entries.any { it.key.name == "pickups" && it.value.height() == lines * 11 }
+        fun waitForLines(lines: Int) = waitFor(context, { "the pickups are ${height()} high" }) {
+            height() == lines * 11 + 9
         }
 
-        fun waitForNone() = waitFor(context, { "the pickups stay" }) { Hud.drawn.keys.none { it.name == "pickups" } }
-
         fun picture(name: String) {
+            waitFor(context, { "no pickups for $name" }) { height() > 0 }
             Fits.start()
             context.settle()
             Fits.check(context)
             Fits.stop()
             context.shot(name)
         }
+        writeItemData()
+        listOf("recipes off", "recipes on", "pickups coins on", "pickups seconds 15").forEach(context::command)
+        waitFor(context, { "no items were read" }) { SkyItems.catalog != null }
         val few = arrayOf("+15 Enchanted Diamond", "-2,400 Diamond", "+10,753 Hard Stone")
         val many = arrayOf(
-            "+2,254 Coal",
-            "+440 Emerald",
+            "+15 Enchanted Diamond",
+            "+440 Diamond",
             "+123,456 Enchanted Hard Stone",
-            "+93 Iron Ingot",
-            "+33 Sludge Juice",
-            "+11 Flawed Amethyst Gemstone",
-            "+336 Rough Amethyst Gemstone",
-            "+32 Rough Ruby Gemstone",
+            "+93 Bejeweled Handle",
+            "+33 Enchanted Leather",
+            "+2 Flawless Amber Gemstone",
+            "+3 Flawless Jade Gemstone",
         )
-        for ((name, window) in SIZES) {
-            val (width, height, scale) = window
-            context.window(width, height, scale)
-            waitForNone()
-            fake.chat(sacks(*many))
-            waitForLines(3)
-            picture("pickups-3-$name")
-            val top = place("scoreboard").top()
-            check(top == 42) { "the scoreboard starts at $top" }
-            context.command("pickups lines 8")
-            waitForLines(8)
-            picture("pickups-8-$name")
-            check(place("scoreboard").top() >= place("pickups").bottom()) { "the scoreboard is under the pickups" }
-            context.command("pickups lines reset")
-            waitForLines(3)
+        for (style in listOf("card", "text", "tiles")) {
+            // Another style is another part, and it has what the one before had.
+            context.command("pickups style $style")
+            for ((name, window) in SIZES) {
+                val (width, height, scale) = window
+                context.window(width, height, scale)
+                fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §6123,456,779")
+                waitFor(context, { "the purse is ${ScreenTextReader.purse}" }) {
+                    ScreenTextReader.purse == "123,456,779"
+                }
+                fake.sidebar(" §7⏣ §bJungle Temple", "Purse: §6123,456,789")
+                fake.chat(sacks(*many))
+                picture("pickups-$style-$name")
+            }
         }
         context.window(1920, 1056, 3)
-        context.command("pickups losses on")
-        writeItemData()
-        listOf("recipes off", "recipes on").forEach(context::command)
-        waitFor(context, { "no items were read" }) { SkyItems.catalog != null }
+        listOf("pickups style reset", "pickups seconds reset", "pickups coins reset").forEach(context::command)
+        waitForNone()
+        fake.chat(sacks(*many))
+        waitForLines(many.size)
+        context.command("pickups lines 3")
+        waitForLines(4)
+        context.shot("pickups-limit")
+        listOf("pickups lines reset", "pickups losses on").forEach(context::command)
         waitForNone()
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.

@@ -1,15 +1,17 @@
-/* The colours and letters of Geode outside the game. */
+/* The colours and letters of Geode outside the game: grey first, violet as a hint. */
 :root {
-  --ground: #2e1a47;
-  --night: #1d1628;
-  --deep: #3a1a6b;
-  --violet: #7239cf;
-  --crystal: #b181fb;
-  --pale: #e6d4ff;
-  --white: #faf5ff;
-  --stone: #a39eae;
-  --rock: #454052;
-  --head: "Geode Pixel", Inter, sans-serif;
+  --night: #121115;
+  --ground: #1b1a1f;
+  --panel: #26242b;
+  --rock: #47434f;
+  --stone: #86828f;
+  --mist: #a8a4b0;
+  --quartz: #dddbe2;
+  --white: #f8f7fa;
+  --root: #5a4687;
+  --violet: #a493cc;
+  --pale: #d2c7e8;
+  --head: "Geode Pixel", monospace;
   --body: Inter, system-ui, sans-serif;
   --code: "JetBrains Mono", ui-monospace, monospace;
 }

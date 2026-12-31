@@ -86,10 +86,11 @@ BASELINE ?=
 check/kotlin: ## Fail on new tangled, long or unused Kotlin code
 	$(DEV) detekt --config detekt.yml --baseline detekt-baseline.xml $(BASELINE) --input mod --excludes '**/build/**,**/run/**'
 
-check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the workflows
+check/words: ## Fail on spelling mistakes, secrets and private addresses in new commits, and on mistakes in the workflows
 	$(DEV) scripts/tools check
 	$(DEV) typos
 	$(DEV) gitleaks git --no-banner --redact .
+	$(DEV) scripts/addresses
 	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
 
 check/rules: ## Fail when the count of a broken rule is not at its limit
@@ -102,6 +103,7 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(DEV) python3 -B scripts/game_test.py --buffer
 	$(DEV) python3 -B scripts/rules_test.py --buffer
 	$(DEV) python3 -B scripts/proof_test.py --buffer
+	$(DEV) python3 -B scripts/addresses_test.py --buffer
 
 check/server: ## The server alone: format, generated code, web page, lint, tests with a Postgres in Docker
 	nix develop .#server -c scripts/server-check

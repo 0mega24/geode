@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 /** Our own menus have another size, and the item list keeps clear of it. */
 @Mixin(AbstractContainerScreen.class)
@@ -33,4 +34,10 @@ public interface MenuSizeAccessor {
 
     @Accessor("hoveredSlot")
     @Nullable Slot geode$pointed();
+
+    /**
+     * Whether a click there is beside the menu and all of its buttons; our pages answer for theirs.
+     */
+    @Invoker("hasClickedOutside")
+    boolean geode$isOutside(double x, double y, int left, int top);
 }

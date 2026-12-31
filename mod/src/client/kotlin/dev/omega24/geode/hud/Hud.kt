@@ -369,6 +369,9 @@ object Hud {
     /** Whether the list of a recipe viewer stands at the right of the open menu, where our right column would be. */
     var hasList: () -> Boolean = { false }
 
+    /** Whether the item list or your favourites are at this point. */
+    var isOnList: (Int, Int) -> Boolean = { _, _ -> false }
+
     /** Tests hear here that a part was drawn. */
     var seen: ((HudPart) -> Unit)? = null
 

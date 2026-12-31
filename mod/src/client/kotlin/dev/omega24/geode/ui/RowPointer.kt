@@ -7,6 +7,7 @@ import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.loader.SwappableListener
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
@@ -50,4 +51,14 @@ object RowPointer {
     private fun at(x: Int, y: Int): CardRow? = Hud.drawn.entries
         .firstOrNull { (part, at) -> part is ListPart && at.containsPoint(x, y) }
         ?.let { (part, at) -> (part as ListPart).rowAt((y - at.top()).toFloat() / at.height()) }
+        ?.takeUnless { isUnder(x, y) }
+
+    /** Whether a menu, its button or the item list lies there, or the click is for the item on the mouse. */
+    private fun isUnder(x: Int, y: Int): Boolean {
+        val screen = Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*> ?: return false
+        val menu = screen as MenuSizeAccessor
+        return !screen.menu.carried.isEmpty ||
+            !menu.`geode$isOutside`(x.toDouble(), y.toDouble(), menu.`geode$left`(), menu.`geode$top`()) ||
+            OriginalButton.isAt(screen, x, y) || Hud.isOnList(x, y)
+    }
 }

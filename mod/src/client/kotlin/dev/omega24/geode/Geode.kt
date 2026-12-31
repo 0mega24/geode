@@ -265,6 +265,7 @@ class Geode : MixinCalls {
 
     override fun underTooltip(graphics: GuiGraphicsExtractor) {
         Hud.drawUnderTooltip(graphics)
+        OriginalButton.look(graphics)
         RowPointer.look(graphics)
     }
 

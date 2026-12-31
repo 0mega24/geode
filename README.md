@@ -6,7 +6,7 @@ later, its home server live here too.
 Early work. What runs now:
 
 - **HUD**: item grid, bars, a scoreboard card for each place, tab list, info strip, gear, pickups,
-  goal line and rates per hour with NPC prices.
+  goal line and rates per hour with NPC prices. The recording sign of ReplayMod is one of its parts.
 - **Alerts** in two weights: big with a sound for what you must do now, a small card for the rest.
 - **Timers**: forge, events of the calendar, cakes, God Potion, full minions and your own (`/geode timer 30m Tea`) in one list that stays
   when you leave. `/geode timer` tells what is next, and a message has a button for the way there.

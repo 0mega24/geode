@@ -125,7 +125,7 @@ class OwnFileTest {
 
         bars.value = true
         assertEquals("""{"bars": fal""", folder.listDirectoryEntries("*-broken-*").single().readText())
-        assertEquals("{}\n", file.readText())
+        assertEquals("{\n  \"bars\": true\n}\n", file.readText())
         assertEquals(1, SafeFile.news().size)
     }
 

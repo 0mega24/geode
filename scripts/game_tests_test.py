@@ -70,7 +70,7 @@ class GameTestsTest(unittest.TestCase):
         for patch in (
             mock.patch.object(tests.shared, "GAMES", self.run_folder),
             mock.patch.object(tests.shared, "plays", lambda _: self.plays),
-            mock.patch.multiple(tests, LIMIT_S=2, SHARED_GAMES=1, room=lambda: 2, idle_card=lambda: "a:b"),
+            mock.patch.multiple(tests, LIMIT_S=2, SHARED_GAMES=1, room=lambda _: 2, cards=lambda *_: {"a:b": 9000}),
             mock.patch.object(tests, "display", lambda *_: ([], [], {})),
             mock.patch.object(tests.signal, "signal"),
         ):
@@ -107,6 +107,38 @@ class GameTestsTest(unittest.TestCase):
     def test_all_names_are_tests(self):
         known = set(tests.all_tests())
         self.assertEqual(set(), {*tests.OTHERS, *tests.RED, *tests.ALONE, *tests.LONG} - known)
+
+
+class CardsTest(unittest.TestCase):
+    """Two cards with 9.6 and 5.6 GB free: the games share them, and 2 GB stay free on each."""
+
+    def setUp(self):
+        said = mock.Mock(stdout="0x278210DE, 9600\n0x2D0510DE, 5600\n")
+        for patch in (
+            mock.patch.object(tests.shutil, "which", lambda _: "there"),
+            mock.patch.object(tests.subprocess, "run", lambda *_, **__: said),
+            mock.patch.object(tests.shared, "free_mb", lambda: 100_000),
+            mock.patch.object(tests, "idle_s", mock.Mock(side_effect=[0, 100])),
+            mock.patch.object(tests.time, "sleep"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_games_that_begin_at_once_share_the_cards(self):
+        games = []
+        for _ in range(tests.MOST_GAMES):
+            free = tests.cards(games)
+            games.append(mock.Mock(card=max(free, key=free.get), started=tests.time.monotonic()))
+        self.assertGreater(min(tests.cards(games).values()), tests.CARD_FREE_MB)
+        self.assertEqual({"10de:2782", "10de:2d05"}, {it.card for it in games})
+        for game in games:
+            game.started -= tests.FILLS_S
+        self.assertEqual({"10de:2782": 9600, "10de:2d05": 5600}, tests.cards(games))
+
+    def test_a_full_card_takes_no_game(self):
+        self.assertEqual(2, tests.room({"a": tests.CARD_FREE_MB + 2 * tests.CARD_NEEDS_MB, "b": 1000}))
+        tests.idle_s.side_effect = [0, 100]
+        self.assertEqual(tests.MOST_GAMES, tests.room({}))
 
 
 class WhereTest(unittest.TestCase):

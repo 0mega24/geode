@@ -68,6 +68,7 @@ class MenuPage(
         val moving: FinishedLayout,
         val view: ScreenRectangle,
         val card: ScreenRectangle,
+        val hasSide: Boolean,
     ) {
         val most get() = maxOf(0, moving.low - view.height())
 
@@ -228,7 +229,10 @@ class MenuPage(
 
     private fun Int.ceilDiv(by: Int) = -(-this).floorDiv(by)
 
-    /** The first way in which all of it has room; the last one may still be too high, and then it scrolls. */
+    /**
+     * The first way in which all of it has room. Without one it scrolls, and what stands at the side stays in sight, if
+     * there is room for it.
+     */
     private fun lay(font: Font, now: For): Whole {
         val small = (HudSpace.small(1f, now.guiScale) * now.guiScale).roundToInt()
         val sizes = if (fit.fixed == null) listOf(true, false).map { small to it } else listOf(now.guiScale to false)
@@ -237,7 +241,8 @@ class MenuPage(
                 lay(font, now, unit, isBeside && side != null, hasNames)
             }
         }
-        return ways.firstOrNull { (whole, fits) -> fits && (fit.isFull || whole.most == 0) }?.first ?: ways.last().first
+        val good = ways.filter { it.second }.map { it.first }
+        return good.firstOrNull { fit.isFull || it.most == 0 } ?: good.lastOrNull { it.hasSide } ?: ways.last().first
     }
 
     private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean, hasNames: Boolean): Pair<Whole, Boolean> {
@@ -282,7 +287,7 @@ class MenuPage(
             right?.moved(x + wide + gap, y)?.marks.orEmpty()
         val view = ScreenRectangle(x + edge, y + edge + under, wide - 2 * edge, tall - 2 * edge - under)
         val fits = wide >= minOf(wish, maxOf(LEAST * unit, main.least + 2 * edge)) && all <= high
-        return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall)) to fits
+        return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall), right != null) to fits
     }
 
     /** The room that it takes beside the card. */

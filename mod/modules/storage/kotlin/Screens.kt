@@ -45,7 +45,7 @@ class StorageMenu(
     HasBoard,
     CoversHud {
     override val board = Board(view, clicks, this, live, hasMenu = true) { menu.carried }
-    override val spare get() = Board.SPARE
+    override val spare get() = board.spare
     private val places = Menus.places(menu, inventory)
     private val pageSize = menu.container.containerSize
 
@@ -173,7 +173,7 @@ class StorageScreen(private val view: View) :
     StandsFor {
     override val board = Board(view, clicks, this, null, hasMenu = false) { ItemStack.EMPTY }
     override val command = "/storage"
-    override val spare get() = Board.SPARE
+    override val spare get() = board.spare
     private var quiet: Scope? = null
 
     override fun added() {

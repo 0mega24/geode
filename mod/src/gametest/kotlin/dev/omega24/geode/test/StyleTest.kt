@@ -472,8 +472,8 @@ class StyleTest : FabricClientGameTest {
             Click("(1/3) Armor Sets", 40, "Slot 5: Ready", right = 30.0, down = 40.0),
             Click(TREE, 13, "Powder Buff"),
             // Tiers that are out of sight are one click away.
-            Click(TREE, 4, "Scroll Up", down = -40.0),
-            Click(TREE, 40, "Scroll Down", down = 40.0),
+            Click(TREE, 4, "Scroll Up", down = -10.0),
+            Click(TREE, 40, "Scroll Down", down = 26.0),
             Click(TREE, 53, "Scroll Down"),
         )
 

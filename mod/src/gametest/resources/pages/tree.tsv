@@ -42,7 +42,7 @@ slot	53	Scroll Down	side names mouse	0	Tree.kt:65
 slot	49	Heart of the Mountain	side names mouse	0	Tree.kt:101
 text	Heart of the Mountain	the title	side names	0	Tree.kt:146
 hover	20	Blockhead	side names mouse	0	Tree.kt:155
-text	8	the number of a tier	side names mouse	0	Tree.kt:180
+text	Tier 8	the number of a tier	side mouse	0	Tree.kt:180
 click	a tier that the chest does not show	the chest goes to its top or bottom	-	0	Tree.kt:221
 text	Tier 1: click to look at it once	a tier that was never seen	-	0	Tree.kt:151
 wheel	up and down	one click on the arrow	-	0	Tree.kt:205

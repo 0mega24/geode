@@ -2,15 +2,19 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
+import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -52,6 +56,7 @@ class ChatTest : FabricClientGameTest {
             hidden()
             channels()
             writing()
+            moving()
             reading()
             people()
             fights()
@@ -225,6 +230,50 @@ class ChatTest : FabricClientGameTest {
         check(context.on { OpenTabs.only } == null && OpenTabs.beside.isEmpty()) { "a tab is still open" }
     }
 
+    private fun input(game: Minecraft) = game.gui
+        .screen()
+        ?.children()
+        ?.firstNotNullOf { it as? EditBox }
+
+    /** A line slides in and is then in its place, dividers and centered text fit, and a click takes your profile ID. */
+    private fun moving() {
+        check(context.on { Modules.isRunning("chatlines") }) { "the chat lines are off" }
+        context.command("chatlines motion slow")
+        context.command("chatlines id on")
+        for (topic in listOf("profile", "lines")) context.command("chat $topic full")
+        listOf("§b${"▬".repeat(64)}", "§f${" ".repeat(20)}§6§lA title in the middle", "§b${"-".repeat(53)}")
+            .forEach(fake::chat)
+        fake.chat("§8Profile ID: 01234567-89ab-cdef-0123-456789abcdef")
+        waitFor(context, { "${lines().take(2)}" }) { "Profile ID" in lines().first() }
+
+        fun away() = context.on { game ->
+            (game.gui.hud.chat as ChatAccessor).`geode$lines`().take(4).map(ChatMotion::slide)
+        }
+        waitFor(context, { "still away: ${away()}" }) { away().all { it == 0f } }
+        fake.wait = 0
+        fake.chat("§eA line that comes in from the left")
+        waitFor(context, { "nothing moves: ${away()}" }) { away().first() in -HALF..-1f }
+        fake.wait = 3
+        context.takeScreenshot("chat-slide")
+        waitFor(context, { "still away: ${away()}" }) { away().all { it == 0f } }
+
+        open()
+        waitFor(context, { "the line you write is still low" }) { context.on { ChatMotion.input() } == 0f }
+        press(FIRST, 1, InputConstants.MOUSE_BUTTON_LEFT)
+        val written = context.on { game -> input(game)?.value }
+        check(written == "01234567-89ab-cdef-0123-456789abcdef") { "the click wrote $written" }
+        context.takeScreenshot("chat-fit")
+        val rows = lines().take(8)
+        check(rows.count { "▬" in it } == 1 && rows.count { "---" in it } == 1) { "a divider wraps: $rows" }
+        // What is left in the line would come back as a draft.
+        context.on { game -> input(game)?.value = "" }
+        context.setScreen { null }
+        for (name in listOf("chatlines motion", "chatlines id", "chat profile", "chat lines")) {
+            context
+                .command("$name reset")
+        }
+    }
+
     /** All words of a search count, Enter sends nothing, and a line that is counted again does not take you away. */
     private fun reading() {
         context.command("tabs times 14:05")
@@ -243,12 +292,7 @@ class ChatTest : FabricClientGameTest {
         check(context.on { ChatBox.hits } == HITS && lines().all { "Old line" in it }) { "found: ${lines()}" }
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.input.pressKey(InputConstants.KEY_ESCAPE)
-        val draft = context.on { game ->
-            game.gui
-                .screen()
-                ?.children()
-                ?.firstNotNullOf { (it as? EditBox)?.value }
-        }
+        val draft = context.on { game -> input(game)?.value }
         check(draft == "a draft" && lines().size > HITS) { "after the search: $draft, ${lines().size} lines" }
 
         context.on {
@@ -415,6 +459,9 @@ class ChatTest : FabricClientGameTest {
     private companion object {
         const val PROFILE = "/viewprofile 01234567-89ab-cdef-0123-456789abcdef"
         const val FIRST = 60.0
+
+        /** Less than half of the way that a line slides. */
+        const val HALF = 120f
         const val FAR = 200.0
 
         /** At a GUI scale of 3 the least that the game allows. */

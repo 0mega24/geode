@@ -229,11 +229,11 @@ class PartStyle(looks: Looks) {
 
     val moves get() = speed < OFF
 
-    private companion object {
-        const val OFF = 1000f
+    companion object {
+        private const val OFF = 1000f
 
         /** How many seconds go by in one; off is all of the way at once. */
         val SPEEDS = mapOf("off" to OFF, "fast" to 2f, "normal" to 1f, "slow" to 0.5f)
-        val TIME = Regex("""^(\d{1,2}):(\d\d)(am|pm|)$""")
+        private val TIME = Regex("""^(\d{1,2}):(\d\d)(am|pm|)$""")
     }
 }

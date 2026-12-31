@@ -53,6 +53,7 @@ import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
@@ -390,6 +391,10 @@ class Geode : MixinCalls {
     override fun chatScroll(lines: Int) = ChatBox.scroll(lines)
 
     override fun chatPushes(message: GuiMessage) = ChatBox.pushes(message)
+
+    override fun chatSlide(line: GuiMessage.Line) = ChatMotion.slide(line)
+
+    override fun chatInput() = ChatMotion.input()
 
     override fun chatHasMenu() = ChatButtons.hasMenu
 

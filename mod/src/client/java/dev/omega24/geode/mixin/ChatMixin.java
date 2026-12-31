@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -85,15 +86,50 @@ abstract class ChatMixin {
             int ticks,
             ChatComponent.DisplayMode mode,
             Operation<Void> original) {
+        geode$graphics = graphics;
         if (HotReloader.mixinCalls.chatHasBoxes()) {
             HotReloader.mixinCalls.chatUpper(() -> original.call(graphics, height, ticks, mode));
             geode$isPosed = true;
         }
         original.call(graphics, height, ticks, mode);
         geode$isPosed = false;
+        geode$graphics = null;
     }
 
     @Unique private boolean geode$isPosed;
+    @Unique private ChatComponent.@Nullable ChatGraphicsAccess geode$graphics;
+    @Unique private float geode$away;
+
+    @Inject(
+            method = "forEachLine",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/components/ChatComponent$LineConsumer;accept(Lnet/minecraft/client/multiplayer/chat/GuiMessage$Line;IF)V"))
+    private void geode$slide(CallbackInfoReturnable<Integer> info, @Local GuiMessage.Line line) {
+        geode$away = HotReloader.mixinCalls.chatSlide(line);
+        geode$move(geode$away);
+    }
+
+    @Inject(
+            method = "forEachLine",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/components/ChatComponent$LineConsumer;accept(Lnet/minecraft/client/multiplayer/chat/GuiMessage$Line;IF)V",
+                            shift = At.Shift.AFTER))
+    private void geode$back(CallbackInfoReturnable<Integer> info) {
+        geode$move(-geode$away);
+    }
+
+    @Unique
+    private void geode$move(float right) {
+        if (right != 0 && geode$graphics != null) {
+            geode$graphics.updatePose(pose -> pose.translate(right, 0));
+        }
+    }
 
     /** Both boxes share one pose, and it may be scaled only once. */
     @WrapWithCondition(

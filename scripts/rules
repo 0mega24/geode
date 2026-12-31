@@ -20,7 +20,7 @@ LIMITS = {
     "short-groups": 5,
     "once": 5,
     "card-or-text": 0,
-    "theme-only": 40,
+    "theme-only": 39,
     "own-regex": 19,
     "server-text": 47,
     "item-by-name": 31,

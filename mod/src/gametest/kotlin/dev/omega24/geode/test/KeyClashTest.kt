@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
@@ -10,6 +11,7 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.KeyMapping
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -37,10 +39,10 @@ class KeyClashTest : FabricClientGameTest {
 
     private fun run(line: String) = context.on { Commands.run(line) }
 
-    private fun saved() = JsonParser
-        .parseString(file.readText())
-        .asJsonObject["storage.key"]
-        ?.asString
+    /** The file comes with the first change. */
+    private fun all() = if (file.exists()) JsonParser.parseString(file.readText()).asJsonObject else JsonObject()
+
+    private fun saved() = all()["storage.key"]?.asString
 
     private fun show() {
         context.setScreen { null }
@@ -103,7 +105,7 @@ class KeyClashTest : FabricClientGameTest {
 
     /** What the settings of before say stays there. */
     private fun write(key: String) {
-        val json = JsonParser.parseString(file.readText()).asJsonObject
+        val json = all()
         json.addProperty("storage.key", key)
         file.writeText(json.toString())
         waitFor(context, { "the storage key is ${run("storage key")}" }) { "§a$key" in run("storage key") }

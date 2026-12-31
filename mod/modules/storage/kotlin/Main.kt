@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Stock
@@ -47,6 +48,9 @@ class Main : Module() {
             StorageMenu(view, menu, inventory, title, page)
         }
         Menus.slotUsed.listen { (Minecraft.getInstance().gui.screen() as? StorageMenu)?.guard(it) }
+        Chats.commanding.listen {
+            (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.asked("/${it.line}")
+        }
         Stock.changed.listen {
             (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.changed()
         }

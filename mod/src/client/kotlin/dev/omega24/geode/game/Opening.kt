@@ -88,6 +88,9 @@ object Opening {
         if (Minecraft.getInstance().gui.screen() != null) sinceUse = 0
     }
 
+    /** Whether the menu that you asked for at [since], as [Util.getMillis] says it, may still come. */
+    fun mayCome(since: Long) = Util.getMillis() - since <= SOON * TICK_MS || closing >= 0 || next != null
+
     /** Returns true when the server closed the menu that you just asked something of: mostly another one follows. */
     fun delaysClose(): Boolean {
         if (sinceUse > SOON || !Boards.place.inSkyBlock) return false
@@ -132,4 +135,5 @@ object Opening {
     private const val SOON = 10
     private const val CLOSE = 2
     private const val LONG = 1000
+    private const val TICK_MS = 50
 }

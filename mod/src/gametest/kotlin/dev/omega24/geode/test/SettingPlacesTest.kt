@@ -31,7 +31,7 @@ class SettingPlacesTest : FabricClientGameTest {
         val placed = SettingPlaces.all.map { it.key }.toSet()
         val wrong = mapOf(
             "without a line in places.txt" to made - placed,
-            "in places.txt, but no module makes it" to placed - made,
+            "in places.txt, but no module makes it" to placed - made - RARE,
         ).filterValues { it.isNotEmpty() }
         check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
     }
@@ -59,6 +59,9 @@ class SettingPlacesTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** Only there for those who had it apart from the one for menus. */
+        const val RARE = "tooltips.petLevel"
+
         /** In percent. */
         const val ENOUGH = 80
 

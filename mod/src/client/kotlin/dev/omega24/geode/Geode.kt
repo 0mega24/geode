@@ -41,6 +41,7 @@ import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
@@ -169,7 +170,7 @@ class Geode : MixinCalls {
             "0.2",
             mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
         )
-        val settings = Settings(file, before, MovedSettings.ALL)
+        val settings = Settings(file, before, MovedSettings.ALL + PetInfo.JOINED)
         watcher.watch(file, settings::load)
         val theme = configDir.resolve("theme.json")
         Theme.load(theme)

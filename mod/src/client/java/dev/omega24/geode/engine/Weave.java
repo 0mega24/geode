@@ -144,18 +144,20 @@ public final class Weave {
         return failed == null;
     }
 
-    /** The changed methods call this. A mistake of ours may never reach the game. */
+    /** The changed methods call this. An answer that does not fit would end the game. */
     public static Object ask(int id, Object self, Object[] args) {
         for (Place place : PLACES) {
             if (place.id != id) continue;
             Object answer = place.hook.ask(self, args);
             if (answer == null || place.answer == Void.class || place.answer.isInstance(answer)) return answer;
+            PLACES.remove(place);
             LOG.error(
-                    "Geode engine: The hook at {}.{} answers {} and not {}",
+                    "Geode engine: The hook at {}.{} is taken out: it answers {} and not {}",
                     place.owner.getName(),
                     place.method,
                     answer.getClass().getName(),
                     place.answer.getName());
+            redo(place.owner);
         }
         return null;
     }

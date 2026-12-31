@@ -277,6 +277,15 @@ func (q *Queries) EndSession(ctx context.Context, arg EndSessionParams) error {
 	return err
 }
 
+const endToken = `-- name: EndToken :exec
+DELETE FROM tokens WHERE account = $1::text::uuid
+`
+
+func (q *Queries) EndToken(ctx context.Context, account string) error {
+	_, err := q.db.Exec(ctx, endToken, account)
+	return err
+}
+
 const goals = `-- name: Goals :many
 SELECT profile, at, goals FROM goals ORDER BY at DESC
 `
@@ -762,6 +771,23 @@ func (q *Queries) SetStock(ctx context.Context, arg SetStockParams) error {
 	return err
 }
 
+const setToken = `-- name: SetToken :exec
+INSERT INTO tokens (account, hash, until) VALUES ($1::text::uuid, $2, $3)
+ON CONFLICT (account) DO UPDATE SET hash = excluded.hash, until = excluded.until
+`
+
+type SetTokenParams struct {
+	Account string    `json:"account"`
+	Hash    []byte    `json:"hash"`
+	Until   time.Time `json:"until"`
+}
+
+// One token for each account: a new sign-in ends the old one.
+func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) error {
+	_, err := q.db.Exec(ctx, setToken, arg.Account, arg.Hash, arg.Until)
+	return err
+}
+
 const stock = `-- name: Stock :many
 SELECT profile, at, items FROM stock ORDER BY at DESC
 `
@@ -852,4 +878,15 @@ WHERE p.hour < date_trunc('day', now() - interval '14 days') AND EXISTS (
 func (q *Queries) ThinHours(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, thinHours)
 	return err
+}
+
+const tokenAccount = `-- name: TokenAccount :one
+SELECT account::text FROM tokens WHERE hash = $1 AND until > now()
+`
+
+func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (string, error) {
+	row := q.db.QueryRow(ctx, tokenAccount, hash)
+	var account string
+	err := row.Scan(&account)
+	return account, err
 }

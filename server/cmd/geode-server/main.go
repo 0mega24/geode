@@ -22,6 +22,8 @@ import (
 
 	"github.com/0mega24/geode/server/internal/api"
 	"github.com/0mega24/geode/server/internal/ingest"
+	"github.com/0mega24/geode/server/internal/login"
+	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
@@ -81,6 +83,14 @@ func run(ctx context.Context) error {
 		wait.Go(func() { a.Profile.Run(loops) })
 	} else {
 		slog.Info("no profile pulls: GEODE_HYPIXEL_KEY_FILE and GEODE_PLAYER_UUID are not both set")
+	}
+
+	if address, players := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && players != "" {
+		a.Login = login.New(db, address, login.Mojang, strings.Fields(players))
+		a.Party = party.New()
+		a.Closing = loops
+	} else {
+		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")
 	}
 
 	listen := os.Getenv("GEODE_LISTEN")

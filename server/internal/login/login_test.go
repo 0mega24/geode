@@ -1,0 +1,192 @@
+package login
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/0mega24/geode/server/internal/pgtest"
+	"github.com/0mega24/geode/server/internal/q"
+)
+
+const (
+	anna = "00000000-0000-4000-8000-00000000000a"
+	ben  = "00000000-0000-4000-8000-00000000000b"
+	here = "geode.example"
+)
+
+// mojang knows who joined what, as the real one does. It asks for no token, because we must never have one.
+type mojang struct {
+	joined map[string]string // name and join, then the id without lines
+	asked  atomic.Int32
+	answer http.HandlerFunc // in place of a real answer
+}
+
+func (m *mojang) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	m.asked.Add(1)
+	if m.answer != nil {
+		m.answer(w, r)
+		return
+	}
+	id := m.joined[r.FormValue("username")+" "+r.FormValue("serverId")]
+	if id == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]string{"id": id, "name": r.FormValue("username")})
+}
+
+func (m *mojang) join(name, account, address, word string) {
+	m.joined[name+" "+join(address, word)] = strings.ReplaceAll(account, "-", "")
+}
+
+func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
+	m := &mojang{joined: map[string]string{}}
+	fake := httptest.NewServer(m)
+	t.Cleanup(fake.Close)
+	s := New(db, here, fake.URL, []string{anna, ben})
+	s.client.Timeout = 200 * time.Millisecond
+	return s, m
+}
+
+func TestSignIn(t *testing.T) {
+	db := q.New(pgtest.New(t))
+	s, m := start(t, db)
+	word := s.Word()
+	m.join("Anna", anna, here, word)
+	got, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, err := s.Account(t.Context(), got.Token); id != anna || err != nil {
+		t.Fatal(id, err)
+	}
+	if left := time.Until(time.UnixMilli(got.Until)); left < 29*24*time.Hour || left > 31*24*time.Hour {
+		t.Error("good for", left)
+	}
+	if _, err := s.SignIn(t.Context(), Check{"Anna", anna, word}); !errors.Is(err, ErrNo) {
+		t.Error("the same word again:", err)
+	}
+
+	word = s.Word()
+	m.join("Anna", anna, here, word)
+	next, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Account(t.Context(), got.Token); !errors.Is(err, ErrNo) {
+		t.Error("the token before the last sign-in:", err)
+	}
+	off := New(db, here, "", []string{ben})
+	if _, err := off.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
+		t.Error("taken off the list:", err)
+	}
+	if err := s.SignOut(t.Context(), anna); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
+		t.Error("signed out:", err)
+	}
+}
+
+func TestExpiredToken(t *testing.T) {
+	db := q.New(pgtest.New(t))
+	s, _ := start(t, db)
+	for text, end := range map[string]time.Duration{"old": -time.Second, "good": time.Minute} {
+		if err := db.SetToken(t.Context(), q.SetTokenParams{Account: anna, Hash: hash(text), Until: time.Now().Add(end)}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Account(t.Context(), text); (err == nil) != (text == "good") {
+			t.Error(text, err)
+		}
+	}
+}
+
+// None of these gets as far as a token, so there is no database.
+func TestRefused(t *testing.T) {
+	status := func(code int) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(code) }
+	}
+	for name, c := range map[string]struct {
+		who     Check
+		address string           // that the game dialled
+		answer  http.HandlerFunc // of Mojang
+		want    error
+		asked   int
+	}{
+		"Mojang says no":            {who: Check{Name: "Ben", ID: anna}, want: ErrNo, asked: 1},
+		"asked by a copy of us":     {address: "copy.example", want: ErrNo, asked: 1},
+		"another account":           {who: Check{Name: "Anna", ID: ben}, want: ErrNo, asked: 1},
+		"not on the list":           {who: Check{Name: "Anna", ID: "00000000-0000-4000-8000-00000000000c"}, want: ErrNo},
+		"a name that asks for more": {who: Check{Name: "Anna&x=1", ID: anna}, want: ErrNo},
+		"a word of nobody":          {who: Check{Name: "Anna", ID: anna, Word: strings.Repeat("w", 75)}, want: ErrNo},
+		"Mojang is broken":          {answer: status(500), want: ErrSilent, asked: 1},
+		"Mojang sends us elsewhere": {answer: http.RedirectHandler("/yes", http.StatusFound).ServeHTTP, want: ErrSilent, asked: 1},
+		"Mojang talks nonsense":     {answer: func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("<html>")) }, want: ErrSilent, asked: 1},
+		"Mojang is silent":          {answer: func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }, want: ErrSilent, asked: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, m := start(t, nil)
+			m.answer = c.answer
+			if c.who.Name == "" {
+				c.who = Check{Name: "Anna", ID: anna}
+			}
+			if c.who.Word == "" {
+				c.who.Word = s.Word()
+			}
+			if c.address == "" {
+				c.address = here
+			}
+			m.join("Anna", anna, c.address, c.who.Word)
+			if _, err := s.SignIn(t.Context(), c.who); !errors.Is(err, c.want) {
+				t.Errorf("%v, want %v", err, c.want)
+			}
+			if got := int(m.asked.Load()); got != c.asked {
+				t.Errorf("Mojang was asked %d times, want %d", got, c.asked)
+			}
+		})
+	}
+}
+
+func TestWordLastsHalfAMinute(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, other := New(nil, here, "", nil), New(nil, here, "", nil)
+		word := s.Word()
+		if _, good := other.end(word); good {
+			t.Error("another server takes our word")
+		}
+		time.Sleep(29 * time.Second)
+		if _, good := s.end(word); !good {
+			t.Error("too old after 29 seconds")
+		}
+		time.Sleep(2 * time.Second)
+		if _, good := s.end(word); good {
+			t.Error("still good after 31 seconds")
+		}
+	})
+}
+
+func TestJoinSamples(t *testing.T) {
+	text, err := os.ReadFile("../../schema/together.sample.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var samples struct {
+		Joins []struct{ Address, Word, Join string }
+	}
+	if err := json.Unmarshal(text, &samples); err != nil || len(samples.Joins) == 0 {
+		t.Fatal(err)
+	}
+	for _, s := range samples.Joins {
+		if got := join(s.Address, s.Word); got != s.Join {
+			t.Errorf("%s: %s, want %s", s.Address, got, s.Join)
+		}
+	}
+}

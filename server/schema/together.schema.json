@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/0mega24/geode/server/schema/together.schema.json",
+  "title": "Sign-in and facts between players of one party",
+  "description": "A new kind of fact is a line in facts.json, never a change here. A field that is not known is ignored.",
+  "$defs": {
+    "word": {
+      "title": "Answer to POST /v1/login",
+      "type": "object",
+      "required": ["word"],
+      "properties": { "word": { "$ref": "#/$defs/random" } }
+    },
+    "check": {
+      "title": "POST /v1/login/check, after the game told Mojang that it joins the hash of address and word",
+      "type": "object",
+      "required": ["name", "id", "word"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_]{1,16}$" },
+        "id": { "$ref": "#/$defs/account" },
+        "word": { "$ref": "#/$defs/random" }
+      }
+    },
+    "token": {
+      "title": "Answer to POST /v1/login/check",
+      "type": "object",
+      "required": ["token", "until"],
+      "properties": {
+        "token": { "$ref": "#/$defs/random" },
+        "until": { "type": "integer", "minimum": 1, "description": "Milliseconds since 1970" }
+      }
+    },
+    "say": {
+      "title": "POST /v1/party: where I am, whom I name, what I saw. Without facts it only says that I am here.",
+      "type": "object",
+      "required": ["schema", "server", "party", "facts"],
+      "properties": {
+        "schema": { "const": 1 },
+        "server": { "$ref": "#/$defs/server" },
+        "party": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/account" } },
+        "facts": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/fact" } }
+      }
+    },
+    "told": {
+      "title": "GET /v1/party: what a member saw. The server writes from, the member cannot.",
+      "type": "object",
+      "required": ["server", "from", "facts"],
+      "properties": {
+        "server": { "$ref": "#/$defs/server" },
+        "from": { "$ref": "#/$defs/account" },
+        "facts": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/fact" } }
+      }
+    },
+    "fact": {
+      "description": "Only becomes more true: the highest value wins, a yes is 1. Which ones exist: facts.json.",
+      "type": "object",
+      "required": ["scope", "kind", "key", "value"],
+      "properties": {
+        "scope": { "type": "string" },
+        "kind": { "type": "string" },
+        "key": { "type": "string" },
+        "value": { "type": "integer" }
+      }
+    },
+    "server": {
+      "description": "The name that Hypixel gives its server",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "account": { "type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+    "random": { "type": "string", "pattern": "^[A-Za-z0-9_-]{32,200}$" }
+  }
+}

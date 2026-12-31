@@ -110,6 +110,12 @@ type Suggestion struct {
 	State     string    `json:"state"`
 }
 
+type Token struct {
+	Account pgtype.UUID `json:"account"`
+	Hash    []byte      `json:"hash"`
+	Until   time.Time   `json:"until"`
+}
+
 type VDrop struct {
 	At        time.Time `json:"at"`
 	Profile   string    `json:"profile"`

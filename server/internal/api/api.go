@@ -22,7 +22,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/ingest"
+	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/message"
+	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
@@ -43,6 +45,10 @@ type API struct {
 	Profile *profile.Puller // nil without a key
 	Token   string
 	Web     fs.FS
+
+	Login   *login.Service // nil without a list of players
+	Party   *party.Rooms
+	Closing context.Context // ends the long answers when the server stops
 }
 
 func (a *API) Handler() http.Handler {
@@ -65,6 +71,9 @@ func (a *API) Handler() http.Handler {
 		r.Post("/v1/suggestions", a.suggest)
 		r.Post("/v1/suggestions/{id}/{answer}", a.answer)
 	})
+	if a.Login != nil {
+		a.together(r)
+	}
 	// The page itself holds no data; it asks for the token.
 	r.Handle("/*", http.FileServerFS(a.Web))
 	return r

@@ -473,7 +473,8 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
             val recipe = SkyItems.showRecipe
             if (recipe != null && !picture.isEmpty) add("Show recipe" to { recipe(picture) })
             val id = SkyItems.id(picture)
-            if (RecipePageOpener.makes(id)) add("Craft at the table" to { RecipePageOpener.open(id) })
+            if (RecipePageOpener.makes(id)) add("Supercraft" to { RecipePageOpener.open(id) })
+            if (RecipePageOpener.hasButtons) add("Recipe book" to RecipePageOpener::openBook)
             page?.takeIf { !picture.isEmpty }?.let {
                 val goal = Goal(it.title, 1)
                 add((if (isGoal(goal)) "No longer my goal" else "Make it my goal") to { turn(goal) })

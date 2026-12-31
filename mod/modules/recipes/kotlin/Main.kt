@@ -25,7 +25,7 @@ class Main : Module() {
         val look = setting("listLook", "Item list (REI) looks like Geode", true, Kind.Switch) { ListLook.isOurs = it }
         ListLook.isOurs = look.value
         onStop { ListLook.isOurs = false }
-        val button = switch("table", "Button to the crafting table in recipes") { RecipePageOpener.hasButton = it }
+        val button = switch("table", "Buttons to Supercraft and the recipe book") { RecipePageOpener.hasButton = it }
         RecipePageOpener.hasButton = button.value
         val key by setting("key", "Crafting helper key", "key.keyboard.c", Kind.Key.MENU)
 

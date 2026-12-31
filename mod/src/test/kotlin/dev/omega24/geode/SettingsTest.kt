@@ -3,6 +3,7 @@ package dev.omega24.geode
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.MovedSettings
 import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
@@ -170,6 +171,29 @@ class SettingsTest {
         }
         val copy = folder.resolve("settings-before-0.2.json").takeIf { it.exists() }?.readText()
         Start(copy, first[0], first[1], first[2])
+    }
+
+    /** As at three starts, with a change after the first: what the recorder is does not change with it. */
+    @TestFactory
+    fun `the recorder stays on for who played before, and is off for a new player`() = table(
+        Case("no file", null, false),
+        Case("the file of the pack", PACK.readText(), false),
+        Case("nothing set in 0.1.0", "{}", true),
+        Case("settings of 0.1.0", """{"zoom": false}""", true),
+        Case("settings since the last mark", """{"defaults.0.2": true, "zoom": false}""", true),
+        Case("turned off before", """{"defaults.0.2": true, "recorder": false}""", false),
+    ) { text ->
+        val file = Files.createTempDirectory("geode").resolve("settings.json")
+        text?.let(file::writeText)
+
+        fun start() = Settings(file, OLD, MovedSettings.ALL)
+
+        fun Settings.recorder() = add("recorder", "Recorder", false, Kind.Switch).value
+        val first = start().recorder()
+        start().add("bars", "Bars", true, Kind.Switch).value = false
+        assertEquals(first, start().recorder())
+        assertEquals(first, start().apply { load() }.recorder())
+        first
     }
 
     /** The folder can be written or not; then the broken file cannot be moved aside either. */

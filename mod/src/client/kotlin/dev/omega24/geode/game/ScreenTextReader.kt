@@ -34,6 +34,7 @@ object ScreenTextReader {
     /** How many modules show health, defense, mana and skill XP themselves. */
     private var barOwners = 0
     private lateinit var unknown: UnknownLines
+    private lateinit var privacy: Privacy
 
     fun ownBars(scope: Scope) {
         barOwners++
@@ -52,7 +53,7 @@ object ScreenTextReader {
     }
 
     fun start(scope: Scope) {
-        val privacy = Privacy(Minecraft.getInstance().user.name)
+        privacy = Privacy(Minecraft.getInstance().user.name)
         unknown = UnknownLines(dataDir.resolve("unknown.json"), version, privacy)
         Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
         with(scope) {
@@ -116,6 +117,9 @@ object ScreenTextReader {
     }
 
     fun save() = unknown.save()
+
+    /** [line] of the sidebar with what a new pattern needs, and without the names of people. */
+    fun report(line: String) = Boards.place.run { "Sidebar, $island, $area, Geode $version: ${privacy.hide(line)}" }
 
     /** Another mod took the line away for bars of its own. */
     private fun hidden(message: Component) {

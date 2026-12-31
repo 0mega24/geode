@@ -88,6 +88,32 @@ object BoardLines {
     /** [text] with its colors, such as `&6`; any other `&` stays. */
     fun colored(text: String) = text.replace(COLOR, "§")
 
+    /** In a title or footer: your own head, and colors that fade for what comes behind it. */
+    const val HEAD = "{head}"
+    const val FADE = "&z"
+
+    /** What a click on a line runs. */
+    val COMMANDS = mapOf(
+        ISLAND to "/warp",
+        AREA to "/warp",
+        DATE to "/calendar",
+        PURSE to "/bank",
+        BITS to "/boostercookie",
+        BITS_LEFT to "/boostercookie",
+        POWDER to "/hotm",
+        MAYOR to "/calendar",
+        POWER to "/bags",
+        PARTY to "/party list",
+        "Election" to "/calendar",
+        "Event" to "/calendar",
+        "Jacob's Contest" to "/calendar",
+        "Collection" to "/collection",
+        "Pet" to "/pets",
+        "Profile" to "/profiles",
+        "Skills" to "/skills",
+        "Stats" to "/stats",
+    )
+
     /** The names in [words] as we write them, each once; what nobody knows is left out. */
     fun read(words: String) =
         LIST.split(words).mapNotNull { one -> LIST.known.firstOrNull { it.equals(one, ignoreCase = true) } }.distinct()

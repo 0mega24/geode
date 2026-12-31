@@ -111,7 +111,10 @@ class PathTest : FabricClientGameTest {
         claim()
     }
 
-    /** Your own goal stays; without one the way leads to an emissary, until you claimed. */
+    /**
+     * Your own goal stays; without one the way leads to an emissary, until you claimed. From here the King is 94 blocks
+     * on foot, the next one 279.
+     */
     private fun claim() {
         fun raffle(state: String) = isAt(
             "§bDwarven Mines",
@@ -129,11 +132,11 @@ class PathTest : FabricClientGameTest {
         context.waitTicks(20)
         isGoal("Royal Mines")
         context.command("go stop")
-        isGoal("Emissary Wilson")
+        isGoal("King")
         raffle("§c0%")
         isGoal(null)
         raffle("§aDONE")
-        isGoal("Emissary Wilson")
+        isGoal("King")
         context.command("go stop")
         context.waitTicks(20)
         isGoal(null)

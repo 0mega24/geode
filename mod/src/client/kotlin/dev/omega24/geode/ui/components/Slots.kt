@@ -66,6 +66,6 @@ class Placed(val x: Int, val y: Int, val wide: Int, val box: Box)
 
 /** Each in its own place, as the slots of the game have them. */
 fun StyledComponents.placed(wide: Int, all: List<Placed>) = Box(wide * unit) {
-    val laid = all.map { it.box.lay(it.wide * unit).moved(it.x * unit, it.y * unit) }
+    val laid = all.map { one -> one.box.lay(one.wide * unit).moved(one.x * unit, one.y * unit) }
     FinishedLayout(laid.flatMap { one -> one.marks }, wide * unit, laid.maxOf { one -> one.low })
 }

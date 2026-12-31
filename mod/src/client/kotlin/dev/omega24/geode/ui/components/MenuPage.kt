@@ -37,7 +37,12 @@ class PageFit(
     val fixed: Int? = null,
     /** Without it the content brings its own. */
     val hasGround: Boolean = true,
-)
+) {
+    internal fun edge(unit: Int) = if (hasGround) Space.EDGE * unit else 0
+
+    /** How high it stands in the window, with [all] of its cards. */
+    internal fun high(all: Int, unit: Int) = fixed?.times(unit) ?: all
+}
 
 /**
  * A page in the middle of the screen: [rail], a card with [content], and [side] on a card of its own. The card is as
@@ -242,7 +247,7 @@ class MenuPage(
         val margin = Space.APART * now.guiScale
         val room = area.width() * now.guiScale - 2 * margin
         val high = area.height() * now.guiScale - 2 * margin
-        val edge = if (fit.hasGround) Space.EDGE * unit else 0
+        val edge = fit.edge(unit)
         val gap = Space.APART * unit
         val left = rail.takeIf { !it.isEmpty }?.let { pieces.rail(it, high, hasNames).lay(room) }
         val before = left.with(gap)
@@ -264,8 +269,8 @@ class MenuPage(
         val all = maxOf(tall, left?.height ?: 0, right?.height ?: 0)
         // On whole pixels of the game, or the light of the mouse would lie beside its slot.
         val x = (margin + (room - before - wide - after) / 2 + before) / unit * unit
-        val y = (margin + (high - (fit.fixed?.times(unit) ?: all)) / 2) / unit * unit
-        val ground = if (fit.hasGround) pieces.ground(wide, tall, emptyList()).moved(x, y).marks else emptyList()
+        val y = (margin + (high - fit.high(all, unit)) / 2) / unit * unit
+        val ground = pieces.ground(wide, tall, emptyList()).takeIf { fit.hasGround }?.moved(x, y)?.marks.orEmpty()
         val still = ground +
             above?.moved(x + edge, y + edge)?.marks.orEmpty() +
             left?.moved(x - before, y)?.marks.orEmpty() +

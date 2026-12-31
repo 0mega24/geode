@@ -75,7 +75,6 @@
     <ID>NullableToStringCall:WorldRenderTweaks.kt:WorldRenderTweaks$BuiltInRegistries.PARTICLE_TYPE .getKey(particle.type) .toString()</ID>
     <ID>UnconditionalJumpStatementInLoop:Main.kt:Main$for (rule in rules.all) { val place = Boards.place val done = rule.read(message.plain, place.island, place.area) ?: continue when (rule.action) { Action.HIDE -> message.isHidden = true Action.TEXT -> message.shown = Theme.paint(done) else -> Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) } break }</ID>
     <ID>UnnecessaryInnerClass:Rail.kt:Rail$Button</ID>
-    <ID>UnnecessaryLet:Bag.kt:SeenStats$let(::keep)</ID>
     <ID>UnnecessaryLet:Formats.kt:Formats$let(::clean)</ID>
     <ID>UnnecessaryLet:Loot.kt:Loot$let { return listOfNotNull(Thing.read(coded.substringBeforeLast("("))).ifEmpty { null } }</ID>
     <ID>UnnecessaryLet:Main.kt:Main$let { ItemLooks.hasGlint = it.value }</ID>
@@ -112,7 +111,6 @@
     <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$vein!!</ID>
     <ID>UnusedImport:Tree.kt:import dev.omega24.geode.hud.key</ID>
-    <ID>UnusedPrivateProperty:Bag.kt:Column$val</ID>
     <ID>UnusedPrivateProperty:Main.kt:Bars$val</ID>
     <ID>UnusedPrivateProperty:Reader.kt:Reader$val</ID>
     <ID>UnusedPrivateProperty:Screens.kt:StorageScreen$val</ID>

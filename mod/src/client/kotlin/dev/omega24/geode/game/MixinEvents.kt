@@ -54,7 +54,7 @@ object MixinEvents : SpareMixinCalls {
     override fun drawsMenuBack(screen: AbstractContainerScreen<*>) = menuBack.ask(screen)
 
     override fun blockSaid(level: ClientLevel, at: BlockPos, now: BlockState) {
-        if (blockSaid.isHeard) blockSaid.send(BlockSaid(at.immutable(), level.getBlockState(at), now))
+        blockSaid.sendIfHeard { BlockSaid(at.immutable(), level.getBlockState(at), now) }
     }
 
     override fun makesDust(at: BlockPos) = dust.ask(at)

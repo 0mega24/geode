@@ -8,7 +8,6 @@ import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents

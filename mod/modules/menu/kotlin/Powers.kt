@@ -9,11 +9,7 @@ import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
 
 /** The powers of your accessories as a list, and beside it what the one under the mouse gives. */
-class Powers private constructor(
-    screen: GeodeMenu,
-    slots: List<Int>,
-    override val buttons: List<Int>,
-) : Plan(screen) {
+class Powers private constructor(screen: GeodeMenu, slots: List<Int>, override val buttons: List<Int>) : Plan(screen) {
     private inner class Power(val slot: Int, i: Int) {
         val stack = screen.stack(slot)
         val state = MenuItemState.of(stack)

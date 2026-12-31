@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.particles
 
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope

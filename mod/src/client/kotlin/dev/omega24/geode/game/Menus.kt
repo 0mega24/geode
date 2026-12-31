@@ -197,11 +197,11 @@ object Menus {
         }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive && behindItem.isHeard) behindItem.send(view(graphics, slot))
+        if (isActive) behindItem.sendIfHeard { view(graphics, slot) }
     }
 
     fun drawOver(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive && overItem.isHeard) overItem.send(view(graphics, slot))
+        if (isActive) overItem.sendIfHeard { view(graphics, slot) }
     }
 
     private fun view(graphics: GuiGraphicsExtractor, slot: Slot) =

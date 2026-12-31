@@ -3,11 +3,9 @@ package dev.omega24.geode.game
 import com.google.common.collect.MapMaker
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.log
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader
 import net.minecraft.core.component.DataComponents
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
-import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.item.ItemStack

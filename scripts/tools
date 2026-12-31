@@ -12,13 +12,14 @@ gitleaks 8.30.1 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 actionlint 1.7.12 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 $gh/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
 nixfmt 1.5.0 aa029247ab89c897e2f3948463967553f902f86e86e3402fa28cb29c4a44f745 $gh/NixOS/nixfmt/releases/download/v1.5.0/nixfmt
 detekt 1.23.8 2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1 $gh/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+pmd 7.30.0 14fbf34dbcb51e895e27c33898cd6d7e9d028b1cc22ae23a5e8b100f7538446e $gh/pmd/pmd/releases/download/pmd_releases%2F7.30.0/pmd-dist-7.30.0-bin.zip
 google-java-format 2.0.0 c351f587e6dd1f11836be7296894ea2ab3bd91847dbd14101f4f04d390380fe9 $gh/google/google-java-format/releases/download/v2.0.0/google-java-format_linux-x86-64
 shellcheck 0.11.0 b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6 $gh/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz
 ruff 0.17.6 3c8d5a4264558df8b1587ce32409b658069b6a1ef5bfe4d279431eb1db62a183 $gh/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-musl.tar.gz
 "
 
 fetch() {
-  local dir=$1 name=$2 sum=$4 url=$5 file
+  local dir=$1 name=$2 version=$3 sum=$4 url=$5 file
   file=$dir/${url##*/}
   curl -fsSL --retry 3 -o "$file" "$url"
   echo "$sum  $file" | sha256sum --check --quiet
@@ -27,6 +28,10 @@ fetch() {
     rm "$file"
   elif [[ $file == *.jar ]]; then
     printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$(realpath "$file")" >"$dir/$name"
+  elif [[ $file == *.zip ]]; then
+    unzip -q "$file" -d "$dir"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$(realpath "$dir")/$name-bin-$version/bin/$name" >"$dir/$name"
+    rm "$file"
   elif [ "$file" != "$dir/$name" ]; then
     mv "$file" "$dir/$name"
   fi
@@ -51,6 +56,7 @@ case ${1-} in
     while read -r name version _; do
       case $name in
         gitleaks) has=$(gitleaks version) ;;
+        pmd) has=$(pmd --version 2>/dev/null | sed -n 's/^PMD \([^ ]*\).*/\1/p') ;;
         shellcheck) has=$(shellcheck --version | sed -n 's/^version: //p') ;;
         *) has=$("$name" --version 2>&1 | head -1) ;;
       esac

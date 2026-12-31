@@ -215,6 +215,11 @@ class SettingsScreenTest : FabricClientGameTest {
                 Fits.screen(context, "settings-$key-$name")
                 if (key == "scoreboard.info") context.shot("settings-topic-$name")
             }
+            open(null)
+            context.input.typeChars("health bar")
+            context.settle()
+            Fits.screen(context, "settings-search-$name")
+            context.shot("settings-search-$name")
             // The group that was open last is in none of these.
             for (topic in if (setup == "default") CLOSED else emptyList()) {
                 open(null)

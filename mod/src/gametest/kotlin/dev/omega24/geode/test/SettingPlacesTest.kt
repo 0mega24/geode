@@ -72,6 +72,9 @@ class SettingPlacesTest : FabricClientGameTest {
             "streaming" to "privacy.others",
             "too much chat" to "chat.together",
             "gamma" to "light.light",
+            "keys and commands" to "keys",
+            "commands" to "wheel",
+            "recorder" to "recorder",
         )
     }
 }

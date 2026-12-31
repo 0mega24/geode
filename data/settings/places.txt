@@ -200,7 +200,7 @@ waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through w
 souls | souls.near=Soul highlight range | souls.leads=Path to the next soul
 ## Party waypoints
 party | party.from=Accept waypoints from | party.time=Waypoint duration | party.way=Path to party waypoints | party.key=Send coordinates key | party.ping=Ping block key | party.to=Send coordinates to
-# Keybinds and commands | keys | Keybinds, aliases, wheel
+# Keybinds | keys | Shortcuts, aliases, wheel
 ## All keybinds
 @keys
 ## Command wheel
@@ -209,7 +209,7 @@ wheel | wheel.key=Command wheel key | wheel.entries=Command wheel entries | whee
 keys | keys.picks=Pet, set and loadout keys | keys.pages=Page navigation keys | keys.takeOff=Unequip key
 ## Command aliases
 > Wardrobe and loadouts
-# Geode | geode | Backup, streamer mode, recorder
+# Geode | geode | Backup, streamer mode
 ## Turn off Geode
 off | off.key=Toggle Geode key
 ## Settings window size

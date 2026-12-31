@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Perf
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.InactivityFpsLimit
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.debug.DebugScreenEntries
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus
@@ -31,6 +32,7 @@ class SpeedTest : FabricClientGameTest {
             // As in real play. Without a limit there are so many frames that work done once a tick would not show.
             it.options.framerateLimit().set(FRAMES)
             it.options.enableVsync().set(false)
+            it.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED) // Else 10: you seem away.
             it.debugEntries.setStatus(DebugScreenEntries.GPU_UTILIZATION, DebugScreenEntryStatus.ALWAYS_ON)
             Perf.countsMemory = true
         }
@@ -96,7 +98,7 @@ class SpeedTest : FabricClientGameTest {
         return context.computeOnClient<Speed, RuntimeException> {
             Speed(
                 Perf.frames.millis(0.5),
-                Perf.geode.millis(0.5),
+                Perf.geode.mean,
                 Perf.geode.millis(0.99),
                 gpu / samples,
                 Perf.bytesPerFrame(),
@@ -107,9 +109,9 @@ class SpeedTest : FabricClientGameTest {
     private companion object {
         const val FRAMES = 120
         const val SECONDS = 11
-        const val MOST_MS = 0.3
+        const val MOST_MS = 0.22
         const val MOST_SLOW_MS = 1.0
         const val MOST_GPU_MS = 0.3
-        const val MOST_BYTES = 40 * 1024
+        const val MOST_BYTES = 20 * 1024
     }
 }

@@ -1,7 +1,7 @@
 # Geode
 
-One HUD, one settings screen and one theme for Hypixel SkyBlock, as a client-side Fabric mod for
-Minecraft 26.3. The modpack that it is played with and, later, its home server live here too.
+A client-side Fabric mod for Hypixel SkyBlock on Minecraft 26.3. The modpack that it is played with and,
+later, its home server live here too.
 
 Early work. What runs now:
 

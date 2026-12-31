@@ -47,6 +47,7 @@ class ChatTest : FabricClientGameTest {
     private fun lines() = context.on { (0 until 90).mapNotNull(ChatBox::line) }
 
     private fun spam() {
+        hovers()
         SPAM.forEach(fake::chat)
         repeat(3) { fake.chat("§cThere is no space for that here") }
         fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: anyone for a mineshaft?")
@@ -55,7 +56,6 @@ class ChatTest : FabricClientGameTest {
         check(seen.count { "no space" in it } == 1 && seen.any { it.endsWith("x3") }) { "not counted: $seen" }
         check(seen.none { "CLICK HERE" in it || "HOLIDAYS" in it }) { "still there: $seen" }
         check(seen.any { it.startsWith("Stash: materials x31,361") }) { "no stash: $seen" }
-        hovers()
         context.on { game ->
             val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
             check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }

@@ -7,7 +7,8 @@ unformatted=$(gofmt -l .)
 [ -z "$unformatted" ] || { echo "not formatted: $unformatted" >&2; exit 1; }
 sqlc diff
 pnpm --dir web install --frozen-lockfile
+(cd web && biome lint --error-on-warnings)
 pnpm --dir web build
-go vet ./...
+golangci-lint run
 
 ../scripts/with-postgres go test -count=1 ./...

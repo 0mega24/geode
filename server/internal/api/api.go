@@ -181,7 +181,7 @@ func (a *API) prices(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) history(w http.ResponseWriter, r *http.Request) {
-	days, err := strconv.Atoi(r.URL.Query().Get("days"))
+	days, err := strconv.ParseInt(r.URL.Query().Get("days"), 10, 32)
 	if err != nil || days < 1 || days > 180 {
 		days = 7
 	}
@@ -259,8 +259,7 @@ func read(w http.ResponseWriter, r *http.Request, out any) bool {
 		return true
 	}
 	status := http.StatusBadRequest
-	var large *http.MaxBytesError
-	if errors.As(err, &large) {
+	if _, large := errors.AsType[*http.MaxBytesError](err); large {
 		status = http.StatusRequestEntityTooLarge
 	}
 	http.Error(w, err.Error(), status)

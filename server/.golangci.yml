@@ -1,0 +1,69 @@
+# Lint of the Go code. An exception stands in the line it is for: //nolint:<name> // <reason>.
+version: "2"
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - dupl
+    - durationcheck
+    - errcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
+    - gocognit
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - loggercheck
+    - makezero
+    - mirror
+    - modernize
+    - nilerr
+    - nilnesserr
+    - nilnil
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - perfsprint
+    - predeclared
+    - reassign
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - staticcheck
+    - thelper
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - usetesting
+    - wastedassign
+  settings:
+    gosec:
+      excludes:
+        - G104 # the same as errcheck
+        - G115 # NBT and the login word are read as raw bits, so each conversion is meant
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: exported
+          disabled: true # names explain; a comment says only why
+    staticcheck:
+      checks: [all]
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      # A panic in a test is a red test, its dice need no secrets, and a request without a server needs no end.
+      - path: (_test\.go|internal/pgtest/)
+        linters: [dupl, forcetypeassert, gocognit, gosec, noctx]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

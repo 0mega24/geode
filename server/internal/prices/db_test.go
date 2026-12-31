@@ -12,6 +12,7 @@ import (
 )
 
 func service(t *testing.T) (*pgxpool.Pool, *Service) {
+	t.Helper()
 	pool := pgtest.New(t)
 	return pool, New(q.New(pool))
 }

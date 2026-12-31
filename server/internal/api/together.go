@@ -122,7 +122,7 @@ func (a *API) listen(w http.ResponseWriter, r *http.Request, id string) {
 	token := bearer(r)
 	ctx, stop := context.WithCancel(r.Context())
 	defer stop()
-	defer context.AfterFunc(a.Closing, stop)()
+	defer context.AfterFunc(a.Closing, stop)() //nolint:contextcheck // the end of the server ends each long answer
 	_ = a.Party.Listen(ctx, id, func(told party.Told) error {
 		text, err := json.Marshal(told)
 		if err != nil {

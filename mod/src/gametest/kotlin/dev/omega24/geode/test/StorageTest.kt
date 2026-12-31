@@ -485,7 +485,7 @@ class StorageTest : FabricClientGameTest {
             context.input.resizeWindow(width * 3, height * 3)
             context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
             fake.menu("Ender Chest (2/9)", page(2))
-            context.waitTicks(3)
+            context.settle()
             context.at(1, 100)
             context.shot("storage-ender-${width}x$height")
             check(context.heads().size == 9) { "not the whole ender chest at $width: ${context.heads()}" }

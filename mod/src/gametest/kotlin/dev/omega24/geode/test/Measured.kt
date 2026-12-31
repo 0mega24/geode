@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.vertex.VertexConsumer
+import dev.omega24.geode.hud.Hud
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -59,6 +60,9 @@ class Measured(game: Minecraft) {
     private val window = Area(0f, 0f, game.window.guiScaledWidth * scale, game.window.guiScaledHeight * scale)
     private val patches = mutableListOf<Patch>()
 
+    /** The window without the strip, which has its own size: a page can be drawn smaller above it. */
+    private val room = Hud.limit(game.window.guiScaledWidth, game.window.guiScaledHeight).area()
+
     /** Texts, pictures and boxes; what lies in the same place is one. */
     val things: List<Thing>
 
@@ -71,7 +75,7 @@ class Measured(game: Minecraft) {
         screen.extractRenderStateWithTooltipAndSubtitles(GuiGraphicsExtractor(game, drawn, AWAY, AWAY), AWAY, AWAY, 0f)
         val all = mutableListOf<Thing>()
         drawn.forEachText { state -> text(state)?.let { all += it } }
-        unit = minOf(scale, all.maxOfOrNull { it.letter } ?: scale)
+        unit = minOf(scale, all.filter { room.holds(it.at, 1f) }.maxOfOrNull { it.letter } ?: scale)
         drawn.forEachItem { all += picture(it) }
         drawn.forEachElement({ state -> box(state)?.let { all += it } }, GuiRenderState.TraverseRange.ALL)
         things = all.filter { it.seen.width > 0 && it.seen.height > 0 }.distinctBy { listOf(it.kind, it.at, it.words) }
@@ -193,7 +197,7 @@ class Measured(game: Minecraft) {
 
     private fun place(at: Area) = "${(at.left / scale).roundToInt()} ${(at.top / scale).roundToInt()}"
 
-    private class Run(val of: String, val gap: Float)
+    private class Run(val of: String, val gap: String)
 
     /** Rules 1.1 and 1.2. Each card is cut into rows and those into columns, as you see them, until one thing is left. */
     private fun gaps(): List<Fault> {
@@ -208,7 +212,7 @@ class Measured(game: Minecraft) {
             val outer = all.filter { one -> slots.none { it.at != one.at && it.at.holds(one.at, unit) } }
             split(outer.distinctBy { it.at }, isDown = true, isLast = false, runs)
         }
-        val uneven = runs.groupBy { it.of }.mapValues { (_, all) -> all.map { size(it.gap) }.toSortedSet() }
+        val uneven = runs.groupBy { it.of }.mapValues { (_, all) -> all.map { it.gap }.toSortedSet() }
         return wrong + uneven.filterValues { it.size > 1 }.map { (of, gaps) ->
             Fault("lists of the same kind have gaps of ${gaps.joinToString(" and ")}", of)
         }
@@ -257,7 +261,8 @@ class Measured(game: Minecraft) {
 
     private fun Thing.start(isDown: Boolean) = if (isDown) at.top else at.left
 
-    private fun Thing.end(isDown: Boolean) = if (isDown) at.bottom else at.right
+    /** Below a text it is under the deepest letter, whether the word has a g or not. */
+    private fun Thing.end(isDown: Boolean) = if (isDown) at.bottom + (DEEP - LOW) * letter else at.right
 
     private fun gap(one: List<Thing>, next: List<Thing>, isDown: Boolean) =
         next.minOf { it.start(isDown) } - one.maxOf { it.end(isDown) }
@@ -266,17 +271,18 @@ class Measured(game: Minecraft) {
         val gap = gap(one, next, isDown)
         val last = one.maxBy { it.end(isDown) }
         val first = next.minBy { it.start(isDown) }
+        val unit = unitOf(last)
         val isFine = gap < TINY || gap > FREE * unit || STEPS.any { abs(gap - it * unit) < TINY } ||
             (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
         val way = if (isDown) "below" else "beside"
-        return Fault("a gap of ${size(gap)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }
+        return Fault("a gap of ${size(gap, unit)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }
     }
 
     /** Rows of one text have the room of their letters, and an empty row between them is one too. */
     private fun isWritten(all: List<Thing>, gap: Float): Boolean {
         val letter = all.maxOf { it.letter }
         return all.all { it.kind == Kind.TEXT && abs(it.letter - letter) < TINY } &&
-            (0..1).any { abs(gap - (ROW - LOW + it * ROW) * letter) < TINY }
+            (0..1).any { abs(gap - (ROW - DEEP + it * ROW) * letter) < TINY }
     }
 
     /** Three or more of the same after each other are a list. A larger gap in it begins a new group. */
@@ -289,7 +295,8 @@ class Measured(game: Minecraft) {
         }
         return lists.mapNotNull { (sort, all) ->
             val least = all.zipWithNext { one, next -> gap(one, next, isDown) }.minOrNull() ?: 0f
-            Run("$sort", least).takeIf { sort != null && all.size >= LIST && least <= FREE * unit }
+            val unit = unitOf(all.first().first())
+            Run("$sort", size(least, unit)).takeIf { sort != null && all.size >= LIST && least <= FREE * unit }
         }
     }
 
@@ -297,7 +304,9 @@ class Measured(game: Minecraft) {
     private val Thing.sort get() =
         if (kind == Kind.TEXT) "text of ${size(letter)}" else "things ${size(at.height)} high"
 
-    private fun size(pixels: Float) = "%.1f".format(pixels / unit).removeSuffix(".0")
+    private fun unitOf(one: Thing) = if (room.holds(one.at, 1f)) unit else scale
+
+    private fun size(pixels: Float, unit: Float = this.unit) = "%.1f".format(pixels / unit).removeSuffix(".0")
 
     /** Rule 3.1. Values below each other in a list may be the same; a name or a title may not. */
     private fun twice() = texts
@@ -375,8 +384,9 @@ class Measured(game: Minecraft) {
         /** Of a pixel of the window: what adding up may cost. */
         const val TINY = 0.3f
 
-        /** What you see of a letter, and one row of them. */
+        /** What you see of a letter, of one that goes below its line, and one row of them. */
         const val LOW = 7
+        const val DEEP = 8
         const val ROW = 9
         const val SIDE = 16
         const val SLOT = 20

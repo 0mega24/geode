@@ -55,6 +55,7 @@ ALONE = (
 )
 CODE = ("codeJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
+SOURCES = ("client", "gametest")
 # What a task is called that starts a test with these settings.
 SETUPS = {"mine": "own", "default": "test", "strip": "strip"}
 
@@ -204,26 +205,32 @@ def version_of(space):
         return code.read("geode-build").decode().split()[0]
 
 
+def copy_build(space, folder, place, *more):
+    """Copies all that a game reads while it runs to `folder`, for a game that finds it at `place`. `more`: of `build`."""
+    mod = space / "mod"
+    kinds = [f"{kind}/{source}" for kind in ("classes/java", "classes/kotlin", "resources") for source in SOURCES]
+    for part in (*(f"build/{it}" for it in (*kinds, *more)), ".gradle/loom-cache"):
+        if (mod / part).is_dir():
+            shutil.copytree(mod / part, folder / part)
+        elif (mod / part).exists():
+            (folder / part).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(mod / part, folder / part)
+    shutil.copy(mod / "build/game-command", folder)
+    shutil.copy(mod / "build/game-libs", folder)
+    for file in (folder / "game-command", *(folder / ".gradle/loom-cache").glob("*.*")):
+        file.write_text(file.read_text().replace(str(mod), str(place)))
+
+
 def make_base(space, name):
-    """A copy of all that a game reads while it runs, so a build in the space cannot break it."""
+    """A copy of the build, so a new one in the space cannot break the game."""
     base = GAMES / "bases" / name
     with Lock(GAMES / "bases/lock"):
         if base.exists():
             return base
         gradle(space, *MAKES_BASE)
-        mod, part = space / "mod", base.with_suffix(".part")
+        part = base.with_suffix(".part")
         shutil.rmtree(part, ignore_errors=True)
-        for kind in ("classes/java", "classes/kotlin", "resources"):
-            for source in ("client", "gametest"):
-                if (mod / "build" / kind / source).exists():
-                    shutil.copytree(mod / "build" / kind / source, part / "build" / kind / source)
-        (part / "build/code").mkdir()
-        shutil.copy(mod / "build/code/agent.jar", part / "build/code")
-        shutil.copytree(mod / ".gradle/loom-cache", part / ".gradle/loom-cache")
-        shutil.copy(mod / "build/game-command", part)
-        shutil.copy(mod / "build/game-libs", part)
-        for file in (part / "game-command", *(part / ".gradle/loom-cache").glob("*.*")):
-            file.write_text(file.read_text().replace(str(mod), str(base)))
+        copy_build(space, part, base, "code/agent.jar")
         part.rename(base)
     return base
 

@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""The one command for the game tests: one build, and hidden games side by side.
+
+scripts/game-tests PagesTest HudTest   these, for a merge
+scripts/game-tests all                 all but those of LEFT_OUT, once at the end of a batch
+
+They run on this PC, on the graphics card with the least to do. While a person plays here they run on the machine that
+GEODE_TESTS_HOST names (as for ssh), with the pushed commit; `--there` before the names does that at any time. That one
+needs no graphics card.
+Logs and pictures are in ~/.cache/geode/game-tests/<run>/<game> of the machine that ran them, for some days.
+"""
+
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent.parent
+shared = SourceFileLoader("game", str(HERE / "scripts/game")).load_module()
+
+RUNS = Path.home() / ".cache/geode/game-tests"
+HOST = "GEODE_TESTS_HOST"
+KEPT_S = 3 * 24 * 3600
+TOOL = "is a tool and checks nothing"
+NO_ITEMS = "is known as red: it waits for item data that is not there"
+# Not in `all`, and why.
+LEFT_OUT = {
+    **dict.fromkeys(("Bench", "TestClock", "Studio", "Shared", "TooltipFilm", "RecordTest"), TOOL),
+    "SpeedTest": "needs the PC alone: make LOWPRIO=0 test game ARGS=-Ponly=SpeedTest",
+    **dict.fromkeys(("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), NO_ITEMS),
+}
+# These take the longest and want a game as new, so each has one of its own. The same names always give the same games.
+ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest")
+SHARED_GAMES = 5
+# Seconds, to share out the others. One that is not here takes a few.
+LONG = {"EditorTest": 18, "TooltipsTest": 12, "StyleTest": 12, "RecipesTest": 13, "HudTest": 10, "ModulesTest": 10}
+SHORT = 4
+MOST_GAMES = 6
+CORES = 4
+# So long may one test take, or the start of a game.
+LIMIT_S = 300
+BEGINS = "game test: "
+PLAYS = shared.PLAYS
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+
+def all_tests():
+    listed = json.loads((HERE / "mod/src/gametest/resources/fabric.mod.json").read_text())
+    return [it["value"].rpartition(".")[2] for it in listed["entrypoints"]["fabric-client-gametest"]]
+
+
+def wanted(names):
+    known = all_tests()
+    if names == ["all"]:
+        return [it for it in known if it not in LEFT_OUT]
+    for name in names:
+        if name not in known:
+            shared.stop(f"there is no test {name}: {' '.join(it for it in known if it not in LEFT_OUT)}")
+        if name in LEFT_OUT and LEFT_OUT[name] != NO_ITEMS:
+            shared.stop(f"{name} {LEFT_OUT[name]}")
+    return [it for it in known if it in names]
+
+
+def groups(tests):
+    """The tests of each game: the longest goes first, to the game with the least to do."""
+    others = sorted((it for it in tests if it not in ALONE), key=lambda it: -LONG.get(it, SHORT))
+    games = [[] for _ in others[:SHARED_GAMES]]
+    for test in others:
+        min(games, key=lambda it: sum(LONG.get(one, SHORT) for one in it)).append(test)
+    return [[it] for it in tests if it in ALONE] + [sorted(it, key=tests.index) for it in games]
+
+
+def idle_card():
+    """The graphics card with the least to do, None when there is none."""
+    if not shutil.which("nvidia-smi"):
+        return None
+    ask = ["nvidia-smi", "--query-gpu=utilization.gpu,pci.device_id", "--format=csv,noheader,nounits"]
+    lines = subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines()
+    cards = sorted((int(it.split(", ")[0]), it.split(", 0x")[1]) for it in lines if ", 0x" in it)
+    return f"{cards[0][1][4:]}:{cards[0][1][:4]}".lower() if cards else None
+
+
+def idle_s():
+    """Seconds that all cores together had nothing to do, since the start of the machine."""
+    return int(Path("/proc/stat").read_text().split()[4]) / os.sysconf("SC_CLK_TCK")
+
+
+def room():
+    """How many games this machine takes now without anybody noticing. The load average still counts the build."""
+    before = idle_s()
+    time.sleep(1)
+    cores = int((idle_s() - before) / CORES)
+    memory = (shared.free_mb() - shared.FREE_MB) // shared.NEEDS_MB
+    return max(1, min(MOST_GAMES, cores, memory))
+
+
+def nix(package):
+    call = ["nix", "build", "--no-link", "--print-out-paths", "--inputs-from", str(HERE), f"nixpkgs#{package}"]
+    return Path(subprocess.run(call, check=True, capture_output=True, text=True).stdout.split()[0])
+
+
+def display(card, libs):
+    """What comes before the command of a game, what Java gets more, and the environment."""
+    if card:
+        return [str(HERE / "scripts/headless"), "infinity"], [], {"GEODE_GPU": card, "LD_LIBRARY_PATH": libs}
+    mesa = nix("mesa")
+    # The processor draws. The largest window of a test is 3840 wide.
+    screen = [str(nix("xvfb-run") / "bin/xvfb-run"), "-d", "-w", "0", "-s", "-screen 0 3840x2160x24"]
+    return (
+        screen,
+        ["-Dgeode.slow=1"],
+        {
+            "VK_ICD_FILENAMES": str(next(mesa.glob("share/vulkan/icd.d/lvp*.json"))),
+            "LIBGL_ALWAYS_SOFTWARE": "1",
+            "LP_NUM_THREADS": str(CORES),
+            "ALSOFT_DRIVERS": "null",
+            "SDL_VIDEO_DRIVER": "x11",
+            "LD_LIBRARY_PATH": f"{libs}:{mesa}/lib",
+        },
+    )
+
+
+class TestGame(shared.Game):
+    """One game with its tests. What it prints tells which test it is at."""
+
+    def __init__(self, name, tests, base, screen):
+        super().__init__(name)
+        self.tests, self.began, self.results = tests, {}, {}
+        self.log = self.folder / "log"
+        before, more, env = screen
+        shutil.copytree(HERE / "pack/config/roughlyenoughitems", self.run / "config/roughlyenoughitems")
+        (self.run / "eula.txt").write_text("eula=true\n")
+        # A test swaps the modules of its own game only.
+        shutil.copytree(base / "build/modules", self.folder / "modules")
+        java, *words = (base / "game-command").read_text().splitlines()
+        words = [f"-Dgeode.modules={self.folder / 'modules'}" if "-Dgeode.modules=" in it else it for it in words]
+        call = ["nice", "-n", "19", *before, java, *more, f"-Dgeode.only={','.join(tests)}", *words]
+        with self.log.open("w") as log:
+            self.process = subprocess.Popen(
+                call,
+                cwd=self.run,
+                env={**os.environ, **env},
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
+        start = next((it for pid, _, it, _ in shared.processes() if pid == self.process.pid), "")
+        (self.folder / "state.json").write_text(json.dumps({"pid": self.process.pid, "start": start}))
+        self.changed = time.monotonic()
+        self.read = self.log.open(errors="replace")
+        self.part = ""
+
+    def look(self):
+        """True while it runs. Says how each test went as soon as that is known."""
+        code = self.process.poll()
+        *lines, self.part = (self.part + self.read.read()).split("\n")
+        for name in (it.partition(BEGINS)[2].strip() for it in lines if BEGINS in it):
+            self.done("passed")
+            self.began[name] = self.changed = time.monotonic()
+        if code is None and time.monotonic() - self.changed < LIMIT_S:
+            return True
+        if code == 0 and set(self.began) == set(self.tests):
+            self.done("passed")
+        else:
+            self.done("FAILED", self.fault(code))
+        return False
+
+    def done(self, how, why=()):
+        """Ends the test that runs now. A game that ends before its first test fails that one."""
+        name = next(reversed(self.began), None if how == "passed" else self.tests[0])
+        if name is None or name in self.results:
+            return
+        took = time.monotonic() - self.began.get(name, self.changed)
+        self.results[name] = (how, took)
+        print(f"{how} {took:6.1f} s  {name}", *(f"    {it[:300]}" for it in why), sep="\n")
+
+    def fault(self, code):
+        lines = self.log.read_text(errors="replace").splitlines()
+        first = next((i + 1 for i, it in enumerate(lines) if "gametests failed" in it), max(0, len(lines) - 12))
+        said = [it for it in lines[first:] if not re.match(r"\s*at |\s*\.\.\. ", it)][:12]
+        end = f"nothing new for {LIMIT_S} s" if code is None else f"the game ended with {code}"
+        return [*said, f"{end}: {self.log}"]
+
+    def left(self):
+        return [it for it in self.tests if it not in self.results]
+
+
+def build(run):
+    """Builds this space and copies it, so that the space is free for the next change."""
+    base = run / "base"
+    (HERE / "mod/build").mkdir(exist_ok=True)
+    with shared.Lock(HERE / "mod/build/game-tests.lock"):
+        shared.gradle(HERE, "gameCommand")
+        shared.copy_build(HERE, base, base, "code", "modules")
+    return base
+
+
+def play(tests, run, base):
+    """Runs the tests. A game ends with its first fault, so a new one goes on with the tests behind it."""
+    card, most = idle_card(), room()
+    screen = display(card, (base / "game-libs").read_text())
+    ahead, games, running = groups(tests), [], []
+    print(f"{len(tests)} tests in {len(ahead)} games, {most} at once, {f'card {card}' if card else 'no card'}: {run}")
+    try:
+        while ahead or running:
+            if card and shared.plays(shared.processes()):
+                return PLAYS
+            while ahead and len(running) < most:
+                games.append(TestGame(f"g{len(games) + 1}", ahead.pop(0), base, screen))
+                running.append(games[-1])
+            for game in [it for it in running if not it.look()]:
+                running.remove(game)
+                shared.end(game)
+                if game.left():
+                    ahead.insert(0, game.left())
+            time.sleep(0.2)
+    finally:
+        for number in SIGNALS:
+            signal.signal(number, signal.SIG_IGN)
+        for game in games:
+            shared.end(game)
+    results = {name: how for game in games for name, (how, _) in game.results.items()}
+    return int(any(results.get(it) != "passed" for it in tests))
+
+
+def tidy():
+    for old in RUNS.glob("20*"):
+        if time.time() - old.stat().st_mtime > KEPT_S:
+            shutil.rmtree(old)
+
+
+def here(tests):
+    began = time.monotonic()
+    run = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+    run.mkdir(parents=True)
+    tidy()
+    shared.GAMES = run
+    try:
+        base = build(run)
+        print(f"built in {time.monotonic() - began:.0f} s")
+        code = play(tests, run, base)
+    finally:
+        shutil.rmtree(run / "base", ignore_errors=True)
+    print(f"{'all passed' if code == 0 else 'NOT all passed'} in {time.monotonic() - began:.0f} s: {run}")
+    return code
+
+
+def git(*words):
+    return subprocess.run(["git", *words], check=True, cwd=HERE, capture_output=True, text=True).stdout.strip()
+
+
+# A few clones, so that several builders run at once; one clone builds only what changed since its last run.
+THERE = """
+set -eu
+mkdir -p ~/.cache/geode/game-tests; cd ~/.cache/geode/game-tests
+for n in 1 2 3 4; do exec 9>clone$n.lock; if flock -n 9; then break; fi; [ $n -lt 4 ] || flock 9; done
+[ -d clone$n ] || git clone -q "$1" clone$n
+cd clone$n; git fetch -q origin "$2"; git checkout -qf --detach "$2"; shift 2
+exec scripts/game-tests --here "$@"
+"""
+
+
+def there(names):
+    host = os.environ.get(HOST)
+    if not host:
+        shared.stop(f"A person plays on this PC, and {HOST} names no other machine for the tests", PLAYS)
+    commit = git("rev-parse", "HEAD")
+    if git("status", "--porcelain") or not git("branch", "-r", "--contains", commit):
+        shared.stop("The other machine tests the pushed commit: commit and push first", PLAYS)
+    call = shlex.join(["bash", "-c", THERE, "tests", git("remote", "get-url", "origin"), commit, *names])
+    # The terminal of -tt ends with this process, and what runs in it hears that.
+    return subprocess.run(["ssh", "-tt", host, call], check=False, stdin=subprocess.DEVNULL).returncode
+
+
+def main(names):
+    where = names.pop(0) if names[:1] and names[0] in ("--here", "--there") else ""
+    if not names or names[0] in ("-h", "--help"):
+        shared.stop(__doc__)
+    tests = wanted(names)
+    for number in SIGNALS:
+        signal.signal(number, lambda which, _: sys.exit(128 + which))
+    code = PLAYS if where == "--there" or shared.plays(shared.processes()) else here(tests)
+    if code == PLAYS and where != "--here":
+        code = there(names)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)
+    main(sys.argv[1:])

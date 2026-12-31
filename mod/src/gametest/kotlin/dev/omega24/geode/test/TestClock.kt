@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.minecraft.client.InactivityFpsLimit
+import net.minecraft.client.Minecraft
 import net.minecraft.client.Options
 import net.minecraft.util.Util
 
@@ -24,6 +25,11 @@ class TestClock : FabricClientGameTest {
     /** One for the whole game: Shared.kt takes this class only from its start, never from the code of an agent. */
     companion object {
         private const val TICK = 50_000_000L
+
+        /** Whether the processor draws, because the PC has no graphics card. */
+        @JvmField
+        val isSlow = System.getProperty("geode.slow") != null
+
         private const val MILLI = 1_000_000L
 
         /** Without a tick for so long the game waits for something, as while a world is made, and then time goes on. */
@@ -82,9 +88,15 @@ class TestClock : FabricClientGameTest {
         var paints = true
         private var pictures = 0
 
-        /** Whether to paint the next one. A few always are, for what goes on only then, as the chunks. */
+        /**
+         * Whether to paint the next one. A few always are, for what goes on only then, as the chunks. When the processor
+         * draws, only a world that is not whole yet is painted: all else is known before that, and a screenshot paints its own.
+         */
         @JvmStatic
-        fun isPainted() = paints || ++pictures % UNPAINTED == 0
+        fun isPainted(game: Minecraft): Boolean {
+            if (isSlow) return game.level == null || !game.levelRenderer.hasRenderedAllSections()
+            return paints || ++pictures % UNPAINTED == 0
+        }
 
         /** Also after [real]. */
         fun start() {

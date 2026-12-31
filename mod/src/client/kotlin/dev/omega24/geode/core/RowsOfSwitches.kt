@@ -7,9 +7,8 @@ class RowsOfSwitches(
     private val list: String,
     private val usual: List<String>,
     private val rows: Map<String, List<String>>,
-) {
-    /** Changes [settings]; false when they have none of the switches. */
-    fun move(settings: JsonObject): Boolean {
+) : MovedSettings {
+    override fun move(settings: JsonObject): Boolean {
         val old = rows.keys.filter(settings::has)
         val off = old.filter { key ->
             val value = settings.remove(key)

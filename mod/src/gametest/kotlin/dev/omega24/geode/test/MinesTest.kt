@@ -62,6 +62,7 @@ class MinesTest : FabricClientGameTest {
         fake.select(0)
         look(32)
         waitFor(context, { "Pickobulus takes nothing of the mithril" }) { number("reach") > 0 }
+        only("pickobulus") { context.on { number("reach") } > 0 }
         val before = context.on { number("reach") }
         // The grass around it breaks only in the tunnels.
         fake.sidebar(" §7⏣ §bGlacite Tunnels", PURSE, BITS)
@@ -81,6 +82,20 @@ class MinesTest : FabricClientGameTest {
         at("fill ~-6 ~-1 ~2 ~3 ~-1 ~6 minecraft:grass_block")
         at("fill ~-6 ~ ~3 ~3 ~2 ~8 minecraft:air")
         waitFor(context, { "Pickobulus takes ${number("reach")} blocks of grass" }) { number("reach") == 0 }
+    }
+
+    /** Of the switches for what a tool takes only that of [kind] lights it: alone it does, and without it nothing is lit. */
+    private fun only(kind: String, isLit: () -> Boolean) {
+        val others = listOf("pickobulus", "logs", "wands") - kind
+        others.forEach { context.command("outline $it off") }
+        context.settle()
+        check(isLit()) { "$kind alone lights nothing" }
+        context.command("outline $kind off")
+        others.forEach { context.command("outline $it on") }
+        context.settle()
+        check(!isLit()) { "without $kind it is still lit" }
+        context.command("outline $kind on")
+        context.settle()
     }
 
     private fun marks(name: String, blocks: Int, finds: Int) =
@@ -143,6 +158,7 @@ class MinesTest : FabricClientGameTest {
         // 53.55 of it are from the axe in the hand, so another axe has less.
         stats(strikethrough = false, sweep = "120.55")
         lights("with the stats menu", 14, 12, 12)
+        only("logs") { lit(0) == 14 }
         check(why() == 1) { "it says ${why()} times why nothing is lit" }
         check(lit(3) == 0) { "an axe without Sweep lights logs" }
         // Other armor gives another Sweep, and nobody told it.

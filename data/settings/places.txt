@@ -123,7 +123,7 @@ zoom | zoom.key=Zoom key | zoom.start=Zoom level | light.front=Front view with F
 ## Held item
 hand | hand.pace=Swing at mining speed | hand.still=Hide item update animation | hand.size=Item size | hand.x=Item position X | hand.y=Item position Y | hand.z=Item position Z | hand.swing=Swing duration
 ## Block outline
-outline | outline.color=Outline color | outline.width=Line width | outline.fill=Fill opacity | outline.tools=Highlight blocks a tool breaks | outline.toolColor=Correct tool color | outline.etherwarp=Etherwarp preview
+outline | outline.color=Outline color | outline.width=Line width | outline.fill=Fill opacity | outline.pickobulus=Highlight Pickobulus area | outline.logs=Highlight logs an axe breaks | outline.wands=Highlight blocks a wand places | outline.toolColor=Correct tool color | outline.etherwarp=Etherwarp preview
 ## Hide players and mobs
 mobs | mobs.keeps=Always show party and co-op | mobs.near=Hide players closer than | mobs.nearNpcs=Hide players at NPCs | mobs.nearBobber=Hide players at your bobber
 > Bites and sea creatures

@@ -77,7 +77,7 @@ class BoardLinesTest {
     ) {
         val file = folder.resolve("settings.json")
         file.writeText("""{"scoreboard.powder": false}""")
-        val settings = Settings(file, moved = RowsOfSwitches.BOARD)
+        val settings = Settings(file, moved = listOf(RowsOfSwitches.BOARD))
         val order = settings.add("scoreboard.order", "", BoardLines.USUAL.joinToString(), BoardLines.LIST)
         assertEquals(BoardLines.USUAL - BoardLines.POWDER, BoardLines.read(order.value))
         assertEquals(false, "scoreboard.powder" in file.readText())

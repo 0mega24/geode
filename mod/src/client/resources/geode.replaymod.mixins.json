@@ -1,0 +1,6 @@
+{
+  "required": false,
+  "package": "dev.omega24.geode.mixin.replaymod",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["RecordingSignMixin"]
+}

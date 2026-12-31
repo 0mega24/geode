@@ -27,6 +27,8 @@ events | events.zone=Event location | events.looks=Appearance + events.hidden=Hi
 > Calendar events
 ## FPS, TPS, ping and clock
 info | info.fps=FPS | info.tps=TPS | info.ping=Ping | info.clock=Clock | info.day=World age (days) | info.looks=Appearance + info.hidden=Hide on islands | info.least=Minimum size | info.column=Screen side
+## Recording indicator
+replay | replay.style=Indicator style | replay.looks=Appearance + replay.hidden=Hide on islands | replay.least=Minimum size | replay.column=Screen side
 ## Spotify
 music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Minimum size
 ## On-screen alerts

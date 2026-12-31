@@ -6,6 +6,7 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.loader.HotReloader
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.gui.screens.Screen
@@ -31,6 +32,7 @@ class HudTest : FabricClientGameTest {
             hollows()
             shows("in the Crystal Hollows")
             islands()
+            recording()
             extras()
             events()
             bars()
@@ -103,6 +105,47 @@ class HudTest : FabricClientGameTest {
         shows("the tab list")
         context.input.releaseKey { it.keyPlayerList }
         fake.tab(*TAB)
+        context.window(1920, 1056, 3)
+    }
+
+    /** The sign of ReplayMod as it calls us, with three pickups; the real one is in [RecordTest]. */
+    private fun recording() {
+        fun say(
+            isPaused: Boolean,
+        ) = context.on { HotReloader.mixinCalls.spare().drawsRecordingSign(isPaused, 2_282_000) }
+
+        fun sign() = context.on { _ ->
+            Hud.drawn.entries
+                .firstOrNull { it.key.name == "replay" }
+                ?.value
+                ?.width()
+        }
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            for (style in listOf("dot", "dot and time", "only when paused")) {
+                context.command("replay style $style")
+                val widths = listOf(false, true).map { isPaused ->
+                    for ((i, gem) in listOf("Ruby", "Sapphire", "Aquamarine").withIndex()) {
+                        val item =
+                            FakeSkyBlock
+                                .item(Items.EMERALD, "PERFECT_${gem.uppercase()}_GEM", "§6Perfect $gem Gemstone")
+                        fake.give(20 + i, item.copyWithCount(if (isPaused) 40 else 20))
+                    }
+                    check(!say(isPaused)) { "ReplayMod draws its own sign too" }
+                    context.settle()
+                    shows("recording, $style, paused $isPaused, $name")
+                    context.shot("recording-$name-$style-$isPaused".replace(' ', '-'))
+                    sign()
+                }
+                check((widths[0] == null) == (style == "only when paused") && widths[1] != null) { "$style: $widths" }
+            }
+        }
+        waitFor(context, { "the sign stays when nothing records" }) { sign() == null }
+        context.command("replay off")
+        check(say(false)) { "ReplayMod has no sign while ours is off" }
+        context.command("replay on")
+        context.command("replay style reset")
         context.window(1920, 1056, 3)
     }
 

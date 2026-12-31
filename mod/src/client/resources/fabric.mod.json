@@ -14,7 +14,7 @@
     "rei_common": ["dev.omega24.geode.loader.ReiItemsEntry"],
     "rei_client": ["dev.omega24.geode.loader.ReiEntry"]
   },
-  "mixins": ["geode.mixins.json", "geode.rei.mixins.json"],
+  "mixins": ["geode.mixins.json", "geode.rei.mixins.json", "geode.replaymod.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

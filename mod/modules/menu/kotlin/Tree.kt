@@ -10,6 +10,7 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
@@ -21,9 +22,11 @@ import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.counted
 import dev.omega24.geode.ui.components.details
 import dev.omega24.geode.ui.components.gap
+import dev.omega24.geode.ui.components.headed
 import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.oneOf
+import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
@@ -80,7 +83,7 @@ class Tree private constructor(
         .associate { it.groupValues[1] to (readCount(it.groupValues[2]) ?: 0) }
     private val hasToken = coins.any { it.key.startsWith("Token") && it.value > 0 }
     private val hasSide = screen.style.perks() == "side"
-    private val hasNames = screen.style.perks() == "names" && screen.width >= WIDE * NAMED
+    private val hasNames = screen.style.perks() == "names" && screen.width >= NAMED + BESIDE
     private val cells = (tiers downTo 1).associateWith { tier ->
         val items = rows[tier]?.let { row -> List(COLUMNS) { screen.stack(row * WIDE + it) } } ?: known[tier].orEmpty()
         items.take(COLUMNS).mapIndexed { column, stack ->
@@ -95,7 +98,7 @@ class Tree private constructor(
         .filter { screen.stack(it).plainName != "Close" }
     override val extra =
         listOf(PageButton(ItemStack(Items.WRITABLE_BOOK), "As a chest", click = { screen.edit(true) }))
-    override val widths get() = if (hasNames) WIDE * NAMED..WIDE * NAMED else super.widths
+    override val widths get() = if (hasNames) NAMED..NAMED else super.widths
     override val side: (StyledComponents.() -> Box)? =
         if (hasSide) ({ oneOf(seen.map { about(it) }) { seen.indexOf(last) } }) else null
 
@@ -121,9 +124,8 @@ class Tree private constructor(
             return line(null, LineText("§8Tier $tier: click to look at it once"), press = press)
         }
         val boxes = all.map { if (it == null) gap() else cell(it) }
-        if (hasNames) return grid(boxes, COLUMNS)
-        val perks = slots(boxes.drop(1), COLUMNS - 1)
-        return ends(boxes.first(), Box(perks.need) { perks.lay(perks.need) })
+        val perks = boxes.drop(1).let { if (hasNames) grid(it, COLUMNS - 1) else slots(it, COLUMNS - 1) }
+        return headed(boxes.first(), perks, TIER.takeIf { hasNames })
     }
 
     private fun StyledComponents.cell(cell: Cell): Box {
@@ -131,9 +133,13 @@ class Tree private constructor(
         if (perk.isTier) {
             // The colour of the glass tells whether you have the tier.
             val color = if ("lime" in cell.stack.item.descriptionId) "§a" else "§8"
-            return plate(centred(row(color + perk.name)), press = cell.press)
+            return plate(centred(row(color + perk.name)), null, cell.press, if (hasNames) HIGH else Space.APART)
         }
-        if (hasNames) return line(cell.stack, LineText(cell.ink + perk.name, cell.level), cell.state, cell.press)
+        if (hasNames) {
+            val picture = counted(picture(cell.stack), cell.level)
+            val name = text(cell.ink + perk.name, isSmall = true)
+            return plate(pictured(picture, name), cell.state, cell.press, Space.NEAR)
+        }
         return counted(slot(cell.stack.copyWithCount(1), cell.state, press = cell.press), cell.level)
     }
 
@@ -194,8 +200,13 @@ class Tree private constructor(
         /** The tier and its seven places. */
         private const val COLUMNS = 8
 
-        /** With its name a perk needs so much. */
-        private const val NAMED = 66
+        /** How wide the page is when each perk has its name, what is beside it, and the tier in front of them. */
+        private const val NAMED = 594
+        private const val BESIDE = 40
+        private const val TIER = 44
+
+        /** So a tier is as high as a perk with its name. */
+        private const val HIGH = Space.APART + Space.NEAR
         private const val ROWS = 5
         private const val UP = 8
         private const val FOOT = 45

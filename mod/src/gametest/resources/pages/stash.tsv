@@ -1,0 +1,18 @@
+# What the stash can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	View Stash	stash
+slot	0	Fig Log x1,000,000	on	0	Stash.kt:44
+slot	1	Oak Log x326	on	0	Stash.kt:44
+slot	2	Tender Wood x5	on	0	Stash.kt:44
+slot	3	Birch Log x252	on	0	Stash.kt:44
+slot	4	Mangrove Log x545	on	0	Stash.kt:44
+slot	12	Fill Inventory	on	0	Stash.kt:47
+slot	14	Insert Into Sacks	on	0	Stash.kt:44
+text	Stash	the title	on	0	Stash.kt:52
+text	Take what fits	slot 12	on	0	Stash.kt:58
+text	36 free slots in your inventory	how much fits	on	0	Stash.kt:61
+text	5 items	how many in all	-	0	Stash.kt:54
+text	x326	how many of a kind; the same things are one	-	0	Stash.kt:68
+see	a grid with short numbers	with many kinds	-	0	Stash.kt:73
+text	Your inventory is full	red, when nothing fits	-	0	Stash.kt:61
+rail	the pages of the stash	at the left	-	0	Stash.kt:100
+setting	stash	off: the chest of the server	-	0	Main.kt:87

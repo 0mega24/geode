@@ -1,0 +1,43 @@
+# not recorded
+# What the storage can do: the menu, the ender chest and the backpacks on one screen, also without a menu (/find or a key). kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+slot	the slots of the open page	items go in and out as in the chest, also with shift and by dragging	-	0	Screens.kt:94
+slot	your own slots	items go in and out as in the chest	-	0	Screens.kt:92
+click	a page that is not open	opens it with its command; the mouse stays where it is	-	0	Board.kt:680
+see	a page that was open before	as it was, at once	-	0	Board.kt:261
+text	not opened	a page that was never seen	-	0	Board.kt:751
+text	Open your storage once: /storage. Geode remembers each page that you open.	while nothing is known	-	0	Board.kt:448
+hover	an item of any page	its tooltip	-	0	Board.kt:692
+hover	a name that is cut	the whole name	-	0	Board.kt:685
+right	the name of a page	a field for a name of your own; an empty one gives the old name back	-	0	Board.kt:846
+right	the tab of a layout	a field for its name	-	0	Board.kt:839
+click	a tab	ender chest, backpacks, all (setting all) or a layout of your own	-	0	Board.kt:597
+click	+ beside the tabs	a new layout	-	0	Board.kt:577
+click	Arrange, Done	changes which pages a layout has, and in which order	-	0	Board.kt:610
+click	a dark page while you arrange	adds it	-	0	Board.kt:665
+drag	a page while you arrange	moves it to the place of another	-	0	Board.kt:638
+click	x on a page while you arrange	takes it out	-	0	Board.kt:668
+click	Usual view	the chest of the server	-	0	Board.kt:605
+type	a name	lights what fits on all pages, and the rest goes dark	-	0	Board.kt:759
+type	a sum such as 3*160	= 480	-	0	Board.kt:494
+text	1,234 in 3 places	how many the search found, and Nowhere	-	0	Board.kt:498
+text	a number on each tab	how many are on its pages	-	0	Board.kt:595
+text	Sacks 1,234	what the search found in sacks	-	0	Board.kt:526
+click	Chest 64	marks the chest on your island, and closes the menu	-	0	Board.kt:528
+click	+2 at the finds	the next finds	-	0	Board.kt:537
+key	Ctrl+F	the search	-	0	Board.kt:858
+key	Enter	leaves the search, or keeps the name	-	0	Board.kt:863
+key	Escape	closes the menu	-	0	Board.kt:862
+wheel	the pages	more of them, when they do not fit	-	0	Board.kt:391
+text	Put the item down first	a click on another page with an item on the mouse	-	0	Board.kt:830
+text	The open page is not on this tab	shift and click or a double click while you do not see the open page	-	0	Screens.kt:118
+click	an idea	lights its items (setting ideas)	-	0	Board.kt:810
+text	Nothing to sort	no idea (setting ideas)	-	0	Board.kt:794
+click	beside the panels	nothing: no item is thrown away	-	0	Screens.kt:141
+see	a colour behind an item	its rarity	-	0	Board.kt:164
+hide	the chat and the name of the item in your hand	while the board is open	-	0	Screens.kt:170
+command	/find <words>	the board without a menu, with this search	-	0	Main.kt:58
+command	/calc <sum>	the result in the chat	-	0	Main.kt:62
+setting	menus	off: the chests of the server	-	0	Main.kt:24
+setting	key	opens the board without a menu	-	0	Main.kt:25
+setting	lore	searches the descriptions too	-	0	Main.kt:26
+setting	pages	fit, small or full	-	0	Main.kt:28

@@ -1,0 +1,30 @@
+# What a minion can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	Cow Minion X	minions
+slot	21	Leather	on	0	Minion.kt:60
+slot	22	Raw Beef	on	0	Minion.kt:60
+slot	3	Ideal Layout	on	0	Minion.kt:54
+slot	5	Next Tier	on	0	Minion.kt:54
+slot	53	Pickup Minion	on	0	Minion.kt:54
+slot	10	Santa Minion Skin	on	0	Minion.kt:61
+slot	19	Enchanted Lava Bucket	on	0	Minion.kt:61
+slot	28	Automated Shipping	on	0	Minion.kt:61
+slot	37	Upgrade Slot	on	0	Minion.kt:61
+slot	46	Upgrade Slot	on	0	Minion.kt:61
+slot	50	Quick-Upgrade Minion	on	0	Minion.kt:61
+slot	4	Cow Minion X	on	0	Minion.kt:62
+slot	48	Collect All	on	0	Minion.kt:63
+text	Cow Minion X	the title	on	0	Minion.kt:74
+text	2 of 15 slots used	how full it is, red when full	on	0	Minion.kt:76
+text	13.6s per action	how fast it is	on	0	Minion.kt:77
+text	Take all	slot 48	on	0	Minion.kt:85
+text	Enchanted Lava Bucket	the fuel	on	0	Minion.kt:105
+text	Fuel	what the thing is	on	0	Minion.kt:106
+text	Santa Minion Skin	the skin	on	0	Minion.kt:105
+text	No shipping	an empty place	on	0	Minion.kt:103
+text	No upgrade	an empty place	on	0	Minion.kt:103
+text	Next tier	slot 50	on	0	Minion.kt:96
+text	Click to upgrade	the next tier, or what is missing for it	on	0	Minion.kt:98
+text	348 Enchanted Leather missing	what the next tier needs, red	-	0	Minion.kt:100
+slot	your own 36 slots	items go in and out as in the chest	-	0	Minion.kt:64
+see	a small dot	a slot that this minion does not have yet	-	0	Minion.kt:80
+setting	minions	off: the chest of the server	-	0	Main.kt:85

@@ -1,0 +1,59 @@
+# What the Heart of the Mountain and the Heart of the Forest can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	Heart of the Mountain	perks
+slot	0	Tier 8	side names mouse	0	Tree.kt:99
+slot	1	Miner's Blessing	side names mouse	0	Tree.kt:99
+slot	2	No Stone Unturned	side names mouse	0	Tree.kt:99
+slot	3	Strong Arm	side names mouse	0	Tree.kt:99
+slot	4	Steady Hand	side names mouse	0	Tree.kt:99
+slot	5	Warm Heart	side names mouse	0	Tree.kt:99
+slot	6	Surveyor	side names mouse	0	Tree.kt:99
+slot	7	Mineshaft Mayhem	side names mouse	0	Tree.kt:99
+slot	9	Tier 7	side names mouse	0	Tree.kt:99
+slot	11	Speedy Mineman	side names mouse	0	Tree.kt:99
+slot	13	Powder Buff	side names mouse	0	Tree.kt:99
+slot	15	Fortunate Mineman	side names mouse	0	Tree.kt:99
+slot	18	Tier 6	side names mouse	0	Tree.kt:99
+slot	19	Tunnel Vision	side names mouse	0	Tree.kt:99
+slot	20	Blockhead	side names mouse	0	Tree.kt:99
+slot	21	Subterranean Fisher	side names mouse	0	Tree.kt:99
+slot	22	Keep It Cool	side names mouse	0	Tree.kt:99
+slot	23	Lonesome Miner	side names mouse	0	Tree.kt:99
+slot	24	Great Explorer	side names mouse	0	Tree.kt:99
+slot	25	Maniac Miner	side names mouse	0	Tree.kt:99
+slot	27	Tier 5	side names mouse	0	Tree.kt:99
+slot	29	Daily Grind	side names mouse	0	Tree.kt:99
+slot	31	Core of the Mountain	side names mouse	0	Tree.kt:99
+slot	33	Daily Powder	side names mouse	0	Tree.kt:99
+slot	36	Tier 4	side names mouse	0	Tree.kt:99
+slot	37	Sky Mall	side names mouse	0	Tree.kt:99
+slot	38	Old-School	side names mouse	0	Tree.kt:99
+slot	39	Professional	side names mouse	0	Tree.kt:99
+slot	40	Mole	side names mouse	0	Tree.kt:99
+slot	41	Gem Lover	side names mouse	0	Tree.kt:99
+slot	42	Seasoned Mineman	side names mouse	0	Tree.kt:99
+slot	43	Front Loaded	side names mouse	0	Tree.kt:99
+slot	8	Scroll Up	side names mouse	0	Tree.kt:65
+slot	47	Heart of the Mountain Slot	side names mouse	0	Tree.kt:65
+slot	48	Go Back	side names mouse	0	Tree.kt:65
+slot	50	Crystal Hollows Crystals	side names mouse	0	Tree.kt:65
+slot	51	Crystal Nucleus RNG Meter	side names mouse	0	Tree.kt:65
+slot	52	Reset Heart of the Mountain	side names mouse	0	Tree.kt:65
+slot	53	Scroll Down	side names mouse	0	Tree.kt:65
+slot	49	Heart of the Mountain	side names mouse	0	Tree.kt:101
+text	Heart of the Mountain	the title	side names	0	Tree.kt:146
+hover	20	Blockhead	side names mouse	0	Tree.kt:155
+text	8	the number of a tier	side names mouse	0	Tree.kt:180
+click	a tier that the chest does not show	the chest goes to its top or bottom	-	0	Tree.kt:221
+text	Tier 1: click to look at it once	a tier that was never seen	-	0	Tree.kt:151
+wheel	up and down	one click on the arrow	-	0	Tree.kt:205
+rail	book	as a chest	-	0	Tree.kt:67
+text	the powder and the tokens	at the right of the title, each in its colour	-	0	Tree.kt:131
+text	To level 50: 1,234 Mithril Powder	below the text of a perk	-	0	Tree.kt:111
+text	You have enough for level 12	below the text of a perk	-	0	Tree.kt:114
+text	You have enough for all of it	below the text of a perk	-	0	Tree.kt:113
+text	As you saw it last. Click to go there	a perk that the chest does not show	-	0	Tree.kt:116
+text	the level of a perk	at its picture; green when it is full, red when it is off	-	0	Tree.kt:191
+see	the frame	a perk that you can unlock, and one that you have	-	0	Tree.kt:163
+see	the names of the perks	with the setting perks names, when there is room	-	0	Tree.kt:185
+menu	Heart of the Forest	the same, with 8 tiers	-	0	Tree.kt:256
+setting	trees	off: the chest of the server	-	0	Main.kt:77

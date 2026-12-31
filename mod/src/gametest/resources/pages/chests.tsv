@@ -1,0 +1,6 @@
+# not recorded
+# What the chests of loot can do. There is no page for them in the code; these are the chests in the Crystal Hollows. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+see	a box around a chest that you dug out	green, yellow below 30 seconds, red below 10	-	0	Main.kt:56
+text	the seconds	until it is gone (setting time)	-	0	Main.kt:57
+see	a path	to the next one to vanish (setting lead)	-	0	Main.kt:42
+hide	a chest that is open or gone	without a click	-	0	Chests.kt:55

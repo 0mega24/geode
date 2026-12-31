@@ -1,0 +1,27 @@
+# not recorded
+# What the settings can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+click	a page at the left	its modules	-	0	SettingsScreen.kt:124
+click	a module	its settings	-	0	SettingsScreen.kt:168
+click	the switch of a module	on or off	-	0	SettingsScreen.kt:172
+type	a word	all modules and settings that have it	-	0	SettingsScreen.kt:140
+text	Nothing found, Nothing is changed	when there is none	-	0	SettingsScreen.kt:93
+click	Changed	only what you changed	-	0	SettingsScreen.kt:78
+click	Move HUD	the HUD editor	-	0	SettingsScreen.kt:82
+click	Done	the screen before	-	0	SettingsScreen.kt:83
+click	Open	the page of a module that has one	-	0	SettingsScreen.kt:187
+text	It stopped: <why>	a module with a fault, red	-	0	SettingsScreen.kt:190
+text	Switch it on for its settings	a module that is off	-	0	SettingsScreen.kt:195
+see	the part of the HUD	as it looks at this moment	-	0	SettingsScreen.kt:214
+text	the version	below the pages	-	0	SettingsScreen.kt:136
+wheel	the modules, the settings	more of them; a bar says how far	-	0	SettingsScreen.kt:101
+click	a switch	on or off; the whole row takes the click	-	0	OptionList.kt:218
+click	a choice	takes it; with - and + when there are many	-	0	OptionList.kt:303
+click	- and + of a number	one step	-	0	OptionList.kt:233
+click	a key	waits for the new key; also says what else has it	-	0	OptionList.kt:269
+click	a text	a field	-	0	OptionList.kt:281
+click	a fold	shows its rows, such as Look	-	0	OptionList.kt:314
+click	As everywhere	the rows of a fold as the global ones	-	0	OptionList.kt:326
+click	the name of the island	only for the island you are on	-	0	OptionList.kt:331
+drag	a row of an order or a list	moves it	-	0	OptionList.kt:370
+click	x of a row	takes it out	-	0	OptionList.kt:433
+click	Reset, Sure?	the order or the list as it came	-	0	OptionList.kt:253

@@ -152,7 +152,7 @@ class Shared : FabricClientGameTest {
 
     /**
      * As in a game that just started: no data and the plain window. The [setup] `own` has a copy of the user's settings,
-     * `vanilla` keeps the hotbar of the game, and all others have no settings file.
+     * `strip` has our status bar and grid, and all others have no settings file.
      */
     @OptIn(ExperimentalPathApi::class)
     private fun clean(setup: String = "") {
@@ -167,12 +167,12 @@ class Shared : FabricClientGameTest {
                         .of(System.getProperty("geode.settings"))
                         .copyToRecursively(own.last(), followLinks = true)
                 }
-                if (setup == "vanilla") {
+                if (setup == "strip") {
                     own
                         .last()
                         .createDirectories()
                         .resolve("settings.json")
-                        .writeText(VANILLA)
+                        .writeText(STRIP)
                 }
             }
             check(runs) { "the code does not start with these settings" }
@@ -218,12 +218,12 @@ class Shared : FabricClientGameTest {
         const val TESTS = "dev.omega24.geode.test"
 
         /** As the sheets and [Fits] call them. */
-        val SETUPS = mapOf("own" to "mine", "vanilla" to "vanilla")
-        const val VANILLA = """{"strip": false, "grid": false}"""
+        val SETUPS = mapOf("own" to "mine", "strip" to "strip")
+        const val STRIP = """{"strip": true, "grid": true, "defaults.0.2": true}"""
         const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056
-        val AT_TITLE = listOf("clean", "test", "own", "vanilla", "play")
+        val AT_TITLE = listOf("clean", "test", "own", "strip", "play")
         val String.word get() = substringBefore(' ')
     }
 }

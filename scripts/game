@@ -6,9 +6,9 @@ scripts/game ls                    who has which game, with which code, and its 
 scripts/game take [NAME]           wait for a free game; it starts clean. `ls` shows NAME for you
 scripts/game load GAME [SPACE]     build SPACE (default: this one) and swap its code and tests in
 scripts/game config GAME FILE      a config file of the pack; the game starts again with it
-scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean`, `test WheelTest`, `own` or `vanilla` for `test` with those settings
+scripts/game do GAME LINE|FILE|-   what `Hands.kt` knows, and `clean`, `test WheelTest`, `own` or `strip` for `test` with those settings
 scripts/game segments GAME [NAME]  cut pieces of real play, all or these, with the settings of the user; `default` or
-                                   `vanilla` before the names takes those
+                                   `strip` before the names takes those
 scripts/game give GAME             free for the next one
 scripts/game down [all]            end your games and the free ones; `all`: also those that others have
 """
@@ -56,7 +56,7 @@ ALONE = (
 CODE = ("kitJar", "gametestJar")
 MAKES_BASE = ("gameCommand",)
 # What a task is called that starts a test with these settings.
-SETUPS = {"mine": "own", "default": "test", "vanilla": "vanilla"}
+SETUPS = {"mine": "own", "default": "test", "strip": "strip"}
 
 
 def stop(text, code=1):

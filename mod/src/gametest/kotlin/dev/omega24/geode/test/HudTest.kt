@@ -26,6 +26,7 @@ class HudTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             Fits.start()
+            atHotbar()
             context.window(1920, 1056, 3)
             hollows()
             shows("in the Crystal Hollows")
@@ -42,6 +43,28 @@ class HudTest : FabricClientGameTest {
             Fits.stop()
             check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
         }
+    }
+
+    /** What a new player has: the hotbar of the game with our bars, also while Hypixel says no mana. */
+    private fun atHotbar() {
+        fake.tab(*TAB)
+        fake.sidebar(*SIDEBAR)
+
+        fun bars() = Hud.drawn.entries
+            .single { it.key.name == "bars" }
+            .value
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
+            shows("at the hotbar, $name")
+            val whole = bars()
+            fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §223,837/25k Drill Fuel")
+            context.settle()
+            shows("without mana, $name")
+            check(bars() == whole) { "without mana the bars go from $whole to ${bars()}" }
+        }
+        listOf("strip on", "grid on").forEach(context::command)
     }
 
     private fun shows(where: String) {

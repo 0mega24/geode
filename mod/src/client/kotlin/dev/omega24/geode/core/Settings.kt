@@ -9,19 +9,53 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Keys
 import org.lwjgl.sdl.SDLScancode
 import java.nio.file.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.exists
+import kotlin.io.path.extension
+import kotlin.io.path.nameWithoutExtension
 import kotlin.reflect.KProperty
+
+/** Defaults that are others since [version], as they were. Whoever has settings without the mark keeps [values]. */
+class OldDefaults(val version: String, private val values: Map<String, JsonElement>) {
+    private val mark = "defaults.$version"
+
+    /** All of [settings] and what counted beside them; null when they are from after the change. */
+    fun keep(settings: JsonObject): JsonObject? {
+        if (settings.has(mark)) return null
+        return settings.deepCopy().also { new ->
+            for ((key, value) in values) if (!new.has(key)) new.add(key, value)
+            new.addProperty(mark, true)
+        }
+    }
+
+    /** For somebody who has none yet. */
+    fun start() = JsonObject().apply { addProperty(mark, true) }
+}
 
 /**
  * All settings, in one file. A setting has one owner and one name; making the same one twice is an error.
  * The file holds only what differs from the default, and saving it in an editor changes the running game.
  */
-class Settings(path: Path) {
+class Settings(private val path: Path, private val old: OldDefaults? = null) {
     private val file = OwnFile(path)
     private var values = JsonObject()
     private val known = LinkedHashMap<String, Setting<*>>()
 
     init {
+        val isNew = !path.exists()
         load()
+        if (old != null) {
+            if (isNew) values = old.start() else keep(old)
+        }
+    }
+
+    /** A file from before is kept beside, and then holds what counted without a word in it. */
+    private fun keep(old: OldDefaults) {
+        val new = old.keep(values) ?: return
+        val copy = path.resolveSibling("${path.nameWithoutExtension}-before-${old.version}.${path.extension}")
+        if (path.exists() && !copy.exists()) path.copyTo(copy)
+        values = new
+        save()
     }
 
     /** Reads the file again. A broken file changes nothing. */
@@ -60,7 +94,8 @@ class Settings(path: Path) {
                 (value.isJsonPrimitive && known[key].let { it == null || it.kind.parse(value.asString) != null })
         }
         if (!isRight) return false
-        values = new.deepCopy()
+        // From a friend, or a copy of a day before.
+        values = old?.keep(new) ?: new.deepCopy()
         save()
         known.values.toList().forEach { it.reload() }
         return true

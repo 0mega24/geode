@@ -94,6 +94,8 @@ class TooltipsTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", PURSE)
+            // It tells that the HUD was drawn.
+            context.command("strip on")
             val drill = context.computeOnClient<ItemStack, RuntimeException> { drill(it) }
             fake.give(0, drill)
             context.waitTicks(5)

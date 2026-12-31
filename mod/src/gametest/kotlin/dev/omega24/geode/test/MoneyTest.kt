@@ -37,6 +37,7 @@ class MoneyTest : FabricClientGameTest {
                 menus(context, fake, size)
             }
             for (name in listOf("shown", "coins", "view")) context.command("rates $name reset")
+            context.command("strip off")
             context.runOnClient<RuntimeException> { Session.clear() }
             Fits.checkScreens()
         }
@@ -45,6 +46,7 @@ class MoneyTest : FabricClientGameTest {
     private fun hud(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
         fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
         fake.sidebar(*lines(PURSE))
+        context.command("strip on")
         Fits.start()
         context.settle()
         Fits.check(context)
@@ -56,11 +58,18 @@ class MoneyTest : FabricClientGameTest {
             check(Fits.find(context, COINS) == coins && Fits.find(context, AREA) == area) { "$size: it jumps: $other" }
         }
         fake.sidebar(*lines(PURSE))
-        // Without the strip both stand on the card.
+        // Without the strip both stand on the card, and the coins stay there too.
         context.command("strip off")
         context.settle()
         Fits.check(context)
-        for (text in listOf(COINS, BITS.substringAfter("§b"))) Fits.find(context, text)
+        val onCard = listOf(COINS, BITS.substringAfter("§b")).map { Fits.find(context, it) }
+        fake.sidebar(*lines("§2᠅ §fMithril: §24,012,554"))
+        context.settle()
+        Fits.check(context)
+        check(listOf(COINS, BITS.substringAfter("§b")).map { Fits.find(context, it) } == onCard) {
+            "$size: the card"
+        }
+        fake.sidebar(*lines(PURSE))
         context.command("strip on")
         Fits.stop()
     }

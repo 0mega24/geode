@@ -41,3 +41,4 @@ __pycache__/
 /pack/config/serilum/simplemenu/
 pack/config/geode/theme-defaults.json
 /pack/config/geode/*-broken-*
+/pack/config/geode/*-before-*

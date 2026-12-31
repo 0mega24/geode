@@ -1,8 +1,13 @@
 package dev.omega24.geode
 
+import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.Settings
+import org.junit.jupiter.api.TestFactory
 import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -12,6 +17,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SettingsTest {
+    private companion object {
+        /** What a new player gets with the pack. */
+        val PACK: Path = Path.of("../pack/config/geode/settings.json")
+    }
+
     private val file = Files.createTempDirectory("geode").resolve("settings.json")
 
     @Test
@@ -49,6 +59,36 @@ class SettingsTest {
         assertEquals("{\n  \"chat.lines\": 7\n}\n", file.readText())
         assertTrue(room.set("reset"))
         assertEquals(5, room.value)
+    }
+
+    /** Whether both are on, and the copy that is kept of the file. */
+    private data class Start(val copy: String?, val strip: Boolean, val grid: Boolean)
+
+    /** A module that is on or off by the file, as the next start finds it too. */
+    @TestFactory
+    fun `who has settings keeps the bar and the grid, and only a new player starts without`() = table(
+        Case("no file", null, Start(null, strip = false, grid = false)),
+        Case("nothing set in 0.1.0", "{}", Start("{}", strip = true, grid = true)),
+        Case("something else set", """{"zoom": false}""", Start("""{"zoom": false}""", strip = true, grid = true)),
+        Case("the grid off", """{"grid": false}""", Start("""{"grid": false}""", strip = true, grid = false)),
+        Case("the file of the pack", PACK.readText(), Start(null, strip = false, grid = false)),
+    ) { text ->
+        val folder = Files.createTempDirectory("geode")
+        val file = folder.resolve("settings.json")
+        text?.let(file::writeText)
+        val old = OldDefaults("0.2", mapOf("strip" to JsonPrimitive(true), "grid" to JsonPrimitive(true)))
+
+        fun start() = Settings(file, old).let { settings ->
+            listOf("strip", "grid").map { settings.add(it, it, false, Kind.Switch) }
+        }
+        val first = start().map { it.value }
+        // Whoever switches one later has it so at the next start.
+        for (isOn in listOf(false, true)) {
+            start().first().value = isOn
+            assertEquals(isOn, start().first().value)
+        }
+        val copy = folder.resolve("settings-before-0.2.json").takeIf { it.exists() }?.readText()
+        Start(copy, first[0], first[1])
     }
 
     @Test

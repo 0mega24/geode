@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Hotbar and inventory"
+    override val onByDefault = false
 
     override fun Scope.start() {
         hide(VanillaHudElements.HOTBAR)

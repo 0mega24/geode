@@ -307,11 +307,11 @@ class EditorTest : FabricClientGameTest {
                 val layout = part.layout
                 // You drag it to its place, and Up and Down change two parts at once.
                 val shown = layout.all - layout.place - layout.row
-                val isNamed = part.title == info.module.title || info.settings.any { part.title in it.group }
+                val isNamed = part.title == info.switch.title || info.settings.any { part.title in it.group }
                 // The row "Look" has the others in it.
                 val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
                 shown.filter { it !in listed }.map { "${part.title}: ${it.title}" } +
-                    listOfNotNull("${part.title} is ${info.module.title} there".takeUnless { isNamed })
+                    listOfNotNull("${part.title} is ${info.switch.title} there".takeUnless { isNamed })
             }
         }
         check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }

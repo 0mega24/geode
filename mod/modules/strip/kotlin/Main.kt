@@ -139,7 +139,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
             now < BITS_TIME -> 1 - ease(now / ROLL * look.speed)
             else -> ease((now - BITS_TIME) / ROLL * look.speed)
         }
-        graphics.enableScissor(x, LINE_HEIGHT, x + room + 1, height)
+        // It ends in the gap: in a smaller picture of the HUD the edge is rounded down, and would cut the last digit.
+        graphics.enableScissor(x, LINE_HEIGHT, x + room + APART, height)
         val step = height - LINE_HEIGHT
         if (roll < 1) currency(Icon.BITS, bits, Theme.aqua, x, TOP - (step * roll).toInt())
         if (roll > 0) currency(Icon.GEM, gems, Theme.green, x, TOP + (step * (1 - roll)).toInt())

@@ -62,7 +62,7 @@ object Keys {
 
     /** The settings that have a key which acts while you walk, each with its name. */
     fun ours() = Modules.all().filter { it.isOn }.flatMap { info ->
-        info.settings.filter { acts(it.kind) }.map { "${it.title} (${info.module.title})" to it }
+        info.settings.filter { acts(it.kind) }.map { "${it.title} (${info.switch.title})" to it }
     }
 
     fun title(mapping: KeyMapping): String = Component.translatable(mapping.name).string

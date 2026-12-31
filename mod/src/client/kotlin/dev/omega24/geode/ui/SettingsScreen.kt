@@ -284,7 +284,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         fun turn() {
             Modules.set(id, true)
         }
-        return fold(info.module.title, named(places), isOn = false, turn = ::turn, click = ::turn)
+        return fold(info.switch.title, named(places), isOn = false, turn = ::turn, click = ::turn)
     }
 
     private fun StyledComponents.list(settings: List<Setting<*>>) = listOfNotNull(
@@ -298,7 +298,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         .filter { info -> info.isOn && info.error == null && group.places.any { it.key == info.module.id } }
         .mapNotNull { info ->
             info.module.screen?.let { open ->
-                button("Open ${info.module.title}") { minecraft.gui.setScreen(open(this@SettingsScreen)) }
+                button("Open ${info.switch.title}") { minecraft.gui.setScreen(open(this@SettingsScreen)) }
             }
         }
 

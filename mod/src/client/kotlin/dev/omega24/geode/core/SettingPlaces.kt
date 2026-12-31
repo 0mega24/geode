@@ -55,6 +55,9 @@ object SettingPlaces {
     /** What a player reads for [setting] everywhere. */
     fun title(setting: Setting<*>) = of(setting.key)?.name.orEmpty().ifEmpty { setting.title }
 
+    /** The group with the switch of [module] beside its title, which is then the name of the module too. */
+    fun groupOf(module: String) = topics.flatMap { it.groups }.firstOrNull { it.module == module }?.title
+
     /** What a player also types for a setting, by its key. */
     val words: Map<String, String> by lazy {
         file("words").filter(String::isNotBlank).associate {

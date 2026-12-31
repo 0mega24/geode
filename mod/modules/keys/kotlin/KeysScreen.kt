@@ -104,7 +104,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private fun Canvas.list(): Int {
         var y = LIST - scroll
         val all = Modules.all().filter { it.isOn }.flatMap { info ->
-            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { info.module.title to it }
+            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { info.switch.title to it }
         }
         ours = Keys.ours()
         field.isVisible = false

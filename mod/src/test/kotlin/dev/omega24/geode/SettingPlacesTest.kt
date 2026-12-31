@@ -36,6 +36,12 @@ class SettingPlacesTest {
     }
 
     @Test
+    fun `a module is called as the group that it leads`() {
+        assertEquals("Bottom bar", SettingPlaces.groupOf("strip"))
+        assertEquals(null, SettingPlaces.groupOf("itemlook"), "it stands in the group of another")
+    }
+
+    @Test
     fun `each link names a group`() {
         val lines = checkNotNull(javaClass.getResource("/geode-settings/places.txt")).readText().lines()
         val groups = lines.filter { it.startsWith("## ") }.map { it.removePrefix("## ") }.toSet()

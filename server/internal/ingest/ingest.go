@@ -38,65 +38,55 @@ func save(ctx context.Context, db *q.Queries, e message.Event) (bool, error) {
 	if err := db.SeeSession(ctx, q.SeeSessionParams{ID: e.Session, Profile: e.Profile, At: at}); err != nil {
 		return false, err
 	}
+	data, err := e.Read()
+	if err != nil {
+		return false, err
+	}
+	kept, err := json.Marshal(data)
+	if err != nil {
+		return false, err
+	}
 	rows, err := db.AddEvent(ctx, q.AddEventParams{
-		ID: e.ID, At: at, Profile: e.Profile, Session: e.Session, Kind: e.Kind, Data: e.Data,
+		ID: e.ID, At: at, Profile: e.Profile, Session: e.Session, Kind: e.Kind, Data: kept,
 	})
 	if err != nil || rows == 0 {
 		return false, err
 	}
-	return true, count(ctx, db, e)
+	return true, count(ctx, db, e, data)
 }
 
 // count adds a new event to the tables that are asked often. A kind that is not known here stays in events only.
-func count(ctx context.Context, db *q.Queries, e message.Event) error {
+func count(ctx context.Context, db *q.Queries, e message.Event, data message.Data) error {
 	at := e.Time()
-	switch e.Kind {
-	case "session_end":
-		return db.EndSession(ctx, q.EndSessionParams{ID: e.Session, At: at})
-	case "gain":
-		g, err := message.Read[message.Gain](e)
-		if err != nil {
-			return err
+	switch d := data.(type) {
+	case *message.Session:
+		if e.Kind == "session_end" {
+			return db.EndSession(ctx, q.EndSessionParams{ID: e.Session, At: at})
 		}
+	case *message.Gain:
 		return db.AddGain(ctx, q.AddGainParams{
-			Session: e.Session, At: at, Area: g.Area, What: g.What, Name: g.Name, Item: g.Item, Amount: g.Count,
+			Session: e.Session, At: at, Area: d.Area, What: d.What, Name: d.Name, Item: d.Item, Amount: d.Count,
 		})
-	case "drop":
-		d, err := message.Read[message.Drop](e)
-		if err != nil {
-			return err
-		}
+	case *message.Drop:
 		return db.AddDrop(ctx, q.AddDropParams{
 			ID: e.ID, At: at, Profile: e.Profile, Area: d.Area, Name: d.Name, Rarity: d.Rarity, MagicFind: d.MagicFind,
 		})
-	case "state":
-		s, err := message.Read[message.State](e)
+	case *message.State:
+		return db.AddMinute(ctx, q.AddMinuteParams{Session: e.Session, At: at, Area: d.Area})
+	case *message.Goals:
+		goals, err := json.Marshal(d.Goals)
 		if err != nil {
 			return err
 		}
-		return db.AddMinute(ctx, q.AddMinuteParams{Session: e.Session, At: at, Area: s.Area})
-	case "goals":
-		g, err := message.Read[message.Goals](e)
-		if err != nil {
-			return err
-		}
-		return db.SetGoals(ctx, q.SetGoalsParams{Profile: e.Profile, At: at, Goals: g.Goals})
-	case "stock":
-		s, err := message.Read[message.Stock](e)
-		if err != nil {
-			return err
-		}
-		items, err := json.Marshal(s.Items)
+		return db.SetGoals(ctx, q.SetGoalsParams{Profile: e.Profile, At: at, Goals: goals})
+	case *message.Stock:
+		items, err := json.Marshal(d.Items)
 		if err != nil {
 			return err
 		}
 		return db.SetStock(ctx, q.SetStockParams{Profile: e.Profile, At: at, Items: items})
-	case "applied":
-		a, err := message.Read[message.Applied](e)
-		if err != nil {
-			return err
-		}
-		return db.Applied(ctx, a.ID)
+	case *message.Applied:
+		return db.Applied(ctx, d.ID)
 	}
 	return nil
 }

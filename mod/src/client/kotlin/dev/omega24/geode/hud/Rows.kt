@@ -193,8 +193,8 @@ class Rows(private val rows: List<Row>, val width: Int) {
         private const val APART = 5
 
         /**
-         * The same value with less each time: the number short, then without the words behind it. `3 of 5` stays, since
-         * `3` alone would be wrong.
+         * The same value with less each time: the number short, then without the words behind it and what is in brackets there.
+         * `3 of 5` stays, since `3` alone would be wrong.
          */
         fun briefer(value: String): List<String> {
             if (!NUMBER.containsMatchIn(value) && !WORDS.containsMatchIn(value)) return listOf(value)
@@ -206,7 +206,7 @@ class Rows(private val rows: List<Row>, val width: Int) {
         }
 
         private val NUMBER = Regex("""(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,.kMB])""")
-        private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z](?:§.|[^\d§])*$""")
+        private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z](?:§.|[^\d§(])*(?:\(.*)?$""")
 
         private fun icon(row: Row) = if (row.icon == null) 0 else 11
 

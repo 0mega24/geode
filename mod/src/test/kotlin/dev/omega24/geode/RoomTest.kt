@@ -67,6 +67,7 @@ class RoomTest {
         Case("a word behind it", "§a1,234 left", "§a1.2k"),
         Case("another number behind the word", "3 of 5", "3 of 5"),
         Case("only what is behind the last number", "3 of 5 §7rooms", "3 of 5"),
+        Case("a share in brackets", "§e33,915§6/§e179.7k XP §6(18.9%)", "§e33.9k§6/§e179.7k"),
         Case("a colour is no number", "12 §7days §7left", "12"),
         Case("words alone", "AVAILABLE", "AVAILABLE"),
     ) { value -> Rows.briefer(value).last() }

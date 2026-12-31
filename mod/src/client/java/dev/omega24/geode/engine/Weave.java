@@ -43,7 +43,8 @@ public final class Weave {
         Object ask(Object self, Object[] args);
     }
 
-    private record Place(int id, Class<?> owner, String method, String type, Class<?> answer, Hook hook) {
+    private record Place(
+            int id, Class<?> owner, String method, String type, Class<?> answer, Hook hook) {
         boolean isIn(MethodModel model) {
             return model.methodName().equalsString(method) && model.methodType().equalsString(type);
         }
@@ -51,7 +52,10 @@ public final class Weave {
 
     private static final Logger LOG = LoggerFactory.getLogger("Geode");
 
-    /** All hooks. The code of a class is always made from the plain one and all that stand here for it. */
+    /**
+     * All hooks. The code of a class is always made from the plain one and all that stand here for
+     * it.
+     */
     private static final List<Place> PLACES = new CopyOnWriteArrayList<>();
 
     private static final ClassDesc ME = ClassDesc.of(Weave.class.getName());
@@ -90,7 +94,8 @@ public final class Weave {
                 Arrays.stream(owner.getDeclaredMethods())
                         .filter(it -> it.getName().equals(method) && !it.isBridge())
                         .filter(it -> type == null || type.equals(typeOf(it)))
-                        .filter(it -> (it.getModifiers() & (Modifier.ABSTRACT | Modifier.NATIVE)) == 0)
+                        .filter(it ->
+                                (it.getModifiers() & (Modifier.ABSTRACT | Modifier.NATIVE)) == 0)
                         .toList();
         if (found.size() != 1) {
             String why =
@@ -100,7 +105,8 @@ public final class Weave {
             LOG.error("Geode engine: No hook at {}: {}", where, why);
             return () -> {};
         }
-        Class<?> answer = MethodType.methodType(found.getFirst().getReturnType()).wrap().returnType();
+        Class<?> answer =
+                MethodType.methodType(found.getFirst().getReturnType()).wrap().returnType();
         Place place = new Place(++last, owner, method, typeOf(found.getFirst()), answer, hook);
         PLACES.add(place);
         if (!redo(owner)) {
@@ -117,7 +123,8 @@ public final class Weave {
     }
 
     private static String typeOf(Method method) {
-        return MethodType.methodType(method.getReturnType(), method.getParameterTypes()).descriptorString();
+        return MethodType.methodType(method.getReturnType(), method.getParameterTypes())
+                .descriptorString();
     }
 
     public static long count(Class<?> owner) {
@@ -128,7 +135,8 @@ public final class Weave {
     static void clear() {
         if (PLACES.isEmpty()) return;
         LOG.error("Geode engine: {} hooks were left behind", PLACES.size());
-        List<Class<?>> owners = new ArrayList<>(PLACES.stream().<Class<?>>map(Place::owner).distinct().toList());
+        List<Class<?>> owners =
+                new ArrayList<>(PLACES.stream().<Class<?>>map(Place::owner).distinct().toList());
         PLACES.clear();
         owners.forEach(Weave::redo);
     }
@@ -140,7 +148,8 @@ public final class Weave {
         } catch (Exception | LinkageError e) {
             failed = e;
         }
-        if (failed != null) LOG.error("Geode engine: {} did not take its hooks", owner.getName(), failed);
+        if (failed != null)
+            LOG.error("Geode engine: {} did not take its hooks", owner.getName(), failed);
         return failed == null;
     }
 
@@ -149,7 +158,8 @@ public final class Weave {
         for (Place place : PLACES) {
             if (place.id != id) continue;
             Object answer = place.hook.ask(self, args);
-            if (answer == null || place.answer == Void.class || place.answer.isInstance(answer)) return answer;
+            if (answer == null || place.answer == Void.class || place.answer.isInstance(answer))
+                return answer;
             PLACES.remove(place);
             LOG.error(
                     "Geode engine: The hook at {}.{} is taken out: it answers {} and not {}",
@@ -165,7 +175,11 @@ public final class Weave {
     private static final class Weaver implements ClassFileTransformer {
         @Override
         public byte[] transform(
-                ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] code) {
+                ClassLoader loader,
+                String name,
+                Class<?> type,
+                ProtectionDomain domain,
+                byte[] code) {
             List<Place> places = PLACES.stream().filter(it -> it.owner == type).toList();
             if (type == null || places.isEmpty()) return null;
             try {
@@ -189,7 +203,9 @@ public final class Weave {
                                     ? places.stream().filter(it -> it.isIn(method)).toList()
                                     : List.of();
                     if (here.isEmpty()) builder.with(element);
-                    else builder.transformMethod((MethodModel) element, questions((MethodModel) element, here));
+                    else
+                        builder.transformMethod(
+                                (MethodModel) element, questions((MethodModel) element, here));
                 };
         return file.transformClass(file.parse(code), change);
     }
@@ -200,7 +216,8 @@ public final class Weave {
                     @Override
                     public void atStart(CodeBuilder out) {
                         boolean isStatic = method.flags().has(AccessFlag.STATIC);
-                        here.forEach(it -> question(out, it.id, method.methodTypeSymbol(), isStatic));
+                        here.forEach(
+                                it -> question(out, it.id, method.methodTypeSymbol(), isStatic));
                     }
 
                     @Override
@@ -218,10 +235,12 @@ public final class Weave {
         for (int i = 0; i < type.parameterCount(); i++) {
             ClassDesc one = type.parameterType(i);
             out.dup().loadConstant(i).loadLocal(TypeKind.from(one), out.parameterSlot(i));
-            if (one.isPrimitive()) out.invokestatic(box(one), "valueOf", MethodTypeDesc.of(box(one), one));
+            if (one.isPrimitive())
+                out.invokestatic(box(one), "valueOf", MethodTypeDesc.of(box(one), one));
             out.aastore();
         }
-        out.invokestatic(ME, "ask", MethodTypeDesc.of(CD_Object, CD_int, CD_Object, CD_Object.arrayType()));
+        out.invokestatic(
+                ME, "ask", MethodTypeDesc.of(CD_Object, CD_int, CD_Object, CD_Object.arrayType()));
         var goOn = out.newLabel();
         out.dup().ifnull(goOn);
         ClassDesc back = type.returnType();

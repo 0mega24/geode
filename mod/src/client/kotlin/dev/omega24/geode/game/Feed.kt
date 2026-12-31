@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import net.minecraft.network.protocol.Packet
 
@@ -8,26 +9,28 @@ import net.minecraft.network.protocol.Packet
  * On the main thread, after the game used it. Only to read.
  */
 object Feed {
-    private val kinds = LinkedHashMap<Class<*>, Signal<*>>()
+    private val kinds = LinkedHashMap<Class<*>, Signal<Packet<*>>>()
     private val readers = HashMap<Class<*>, Array<Signal<Packet<*>>>>()
 
-    /** All packets of this kind, also when the game has several classes for it. */
-    inline fun <reified P : Packet<*>> of() = of(P::class.java)
-
-    @Suppress("UNCHECKED_CAST")
-    fun <P : Packet<*>> of(kind: Class<P>) = kinds.getOrPut(kind) {
-        readers.clear()
-        Signal<P>()
-    } as Signal<P>
+    fun listen(scope: Scope, kind: Class<*>, run: (Packet<*>) -> Unit) {
+        val signal = kinds.getOrPut(kind) {
+            readers.clear()
+            Signal()
+        }
+        signal.listen(scope, run)
+    }
 
     fun send(packet: Packet<*>) {
         for (reader in readers[packet.javaClass] ?: find(packet)) reader.send(packet)
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun find(packet: Packet<*>) = kinds
         .filterKeys { it.isInstance(packet) }
-        .map { it.value as Signal<Packet<*>> }
+        .values
         .toTypedArray()
         .also { readers[packet.javaClass] = it }
 }
+
+/** All packets of the kind [P], also when the game has several classes for it. */
+inline fun <reified P : Packet<*>> Scope.packet(crossinline run: (P) -> Unit) =
+    Feed.listen(this, P::class.java) { run(it as P) }

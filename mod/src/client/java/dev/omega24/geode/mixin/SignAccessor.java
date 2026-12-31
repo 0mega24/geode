@@ -6,7 +6,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** What you type for the bazaar and the auctions. Its keys and pictures come from the events of the screen. */
+/**
+ * What you type for the bazaar and the auctions. Its keys and pictures come from the events of the
+ * screen.
+ */
 @Mixin(AbstractSignEditScreen.class)
 public interface SignAccessor {
     @Accessor("messages")

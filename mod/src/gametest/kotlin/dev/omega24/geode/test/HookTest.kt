@@ -72,6 +72,7 @@ class HookTest : FabricClientGameTest {
         val scope = Scope("known")
         val heard = HashMap<String, Int>()
         var allows = true
+
         fun hear(what: String) = allows.also { heard.merge(what, 1, Int::plus) }
         context.on {
             with(scope) {
@@ -97,11 +98,11 @@ class HookTest : FabricClientGameTest {
         )
         fake.select(4)
         fake.menu("A menu", mapOf(0 to FakeSkyBlock.item(Items.STONE, "STONE", "Stone")))
-        context.waitTicks(3)
+        val shown = setOf("menu", "block", "held", "fog", "head", "skull")
+        waitFor(context, { "heard only $heard" }) { heard.keys.containsAll(shown) }
         context.takeScreenshot("hooks-yes")
         context.on { it.player!!.closeContainer() }
-        val always = setOf("menu", "block", "sent", "held", "fog", "head", "skull")
-        waitFor(context, { "heard only $heard" }) { heard.keys.containsAll(always) }
+        check("sent" in heard) { "heard only $heard" }
 
         allows = false
         val dust = context.on {
@@ -109,7 +110,7 @@ class HookTest : FabricClientGameTest {
             it.level!!.addDestroyBlockEffect(at, Blocks.GOLD_BLOCK.defaultBlockState())
             heard["dust"]
         }
-        context.waitTicks(1)
+        context.settle()
         val bits = context.on { it.particleEngine.countParticles().substringAfterLast(' ') }
         check(dust == 1 && bits == "0") { "dust was asked $dust times and has $bits bits" }
         val use = context.on { it.gameMode!!.useItemOn(it.player!!, InteractionHand.MAIN_HAND, hit(at)) }
@@ -124,11 +125,11 @@ class HookTest : FabricClientGameTest {
     /** What was typed can be read, and written. */
     private fun sign(context: ClientGameTestContext, world: TestSingleplayerContext, at: BlockPos) {
         world.server.runCommand("setblock ${at.x} ${at.y} ${at.z} oak_sign")
-        context.waitTicks(3)
+        context.settle()
         context.on { it.gameMode!!.useItemOn(it.player!!, InteractionHand.MAIN_HAND, hit(at)) }
         waitFor(context, { "the sign did not open" }) { context.on { it.gui.screen() is AbstractSignEditScreen } }
         context.input.typeChars("2*64")
-        context.waitTicks(1)
+        context.settle()
         val lines = context.on { game ->
             val sign = game.gui.screen() as SignAccessor
             check(sign.`geode$lines`()[0] == "2*64") { "typed ${sign.`geode$lines`().toList()}" }
@@ -137,7 +138,7 @@ class HookTest : FabricClientGameTest {
         }
         check(lines[0] == "128") { "the sign has $lines" }
         context.input.pressKey(InputConstants.KEY_ESCAPE)
-        context.waitTicks(3)
+        context.settle()
     }
 
     private fun hit(at: BlockPos) = BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false)

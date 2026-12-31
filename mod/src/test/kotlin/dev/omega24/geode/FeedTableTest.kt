@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Feed
+import dev.omega24.geode.game.packet
 import net.minecraft.network.PacketListener
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.PacketType
@@ -27,11 +28,11 @@ class FeedTableTest {
         val errors = ArrayList<Throwable>()
         val bad = Scope("bad", onFail = errors::add)
         val good = Scope("good")
-        with(bad) { Feed.of<Move>().listen { error("on purpose") } }
-        with(good) { Feed.of<Move>().listen { heard += "move" } }
+        with(bad) { packet<Move> { error("on purpose") } }
+        with(good) { packet<Move> { heard += "move" } }
         Feed.send(Turn())
         Feed.send(New())
-        with(good) { Feed.of<Turn>().listen { heard += "turn" } }
+        with(good) { packet<Turn> { heard += "turn" } }
         Feed.send(Turn())
         Feed.send(Move())
         good.stop()

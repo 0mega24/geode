@@ -87,7 +87,11 @@ class FeedTest : FabricClientGameTest {
                 { it.profile.name().lowercase() },
             ),
         ).take(80)
-        .map { game.gui.hud.tabList.getNameForDisplay(it).string }
+        .map {
+            game.gui.hud.tabList
+                .getNameForDisplay(it)
+                .string
+        }
 
     /** All packets through one signal with a `when`, as before, and through a table. Both have the one group of readers. */
     private fun time(name: String) {
@@ -97,6 +101,7 @@ class FeedTest : FabricClientGameTest {
         with(scope) { before.listen { if (isOld(it)) old++ } }
         val own = packets.count(::isOld)
         val read = packets.count { isOld(it) && !(it is ClientboundPlayerInfoUpdatePacket && it.actions() == PING) }
+
         fun nanos(run: (Packet<*>) -> Unit) = List(ROUNDS) {
             val from = System.nanoTime()
             packets.forEach(run)
@@ -107,7 +112,9 @@ class FeedTest : FabricClientGameTest {
         val unread = packets.filterNot(::isOld)
         val garbage = bytes { unread.forEach(Feed::send) } - bytes { unread.forEach(::nothing) }
         scope.stop()
-        check(unread.isNotEmpty() && garbage < unread.size) { "$garbage bytes for ${unread.size} packets that nobody reads" }
+        check(unread.isNotEmpty() && garbage < unread.size) {
+            "$garbage bytes for ${unread.size} packets that nobody reads"
+        }
         println(
             "FEED %s: %d ticks, %d packets, %d of the group, %d make it read; signal %.3f ms, table %.3f ms, a tick %.5f ms"
                 .format(name, ticks, packets.size, own, read, was, now, now / ticks),

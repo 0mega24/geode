@@ -176,7 +176,7 @@ def main():
     module("Old text")
     print("start:", game.load())
     # The HUD shows only on SkyBlock.
-    call(HERE / "scripts/game", "do", game.name, "tab\nsidebar")
+    call(HERE / "scripts/game", "do", game.name, "tab")
     pid = game.pid()
     for number, (what, change, want) in enumerate(STEPS, 1):
         step(game, number, what, change, want)

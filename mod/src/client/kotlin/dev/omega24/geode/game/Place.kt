@@ -93,16 +93,16 @@ object Boards {
 
     fun start(scope: Scope) =
         with(scope) {
-            Feed.of<ClientboundSetScorePacket>().listen { sidebarDirty = true }
-            Feed.of<ClientboundResetScorePacket>().listen { sidebarDirty = true }
-            Feed.of<ClientboundSetObjectivePacket>().listen { sidebarDirty = true }
-            Feed.of<ClientboundSetDisplayObjectivePacket>().listen { sidebarDirty = true }
-            Feed.of<ClientboundSetPlayerTeamPacket>().listen {
+            packet<ClientboundSetScorePacket> { sidebarDirty = true }
+            packet<ClientboundResetScorePacket> { sidebarDirty = true }
+            packet<ClientboundSetObjectivePacket> { sidebarDirty = true }
+            packet<ClientboundSetDisplayObjectivePacket> { sidebarDirty = true }
+            packet<ClientboundSetPlayerTeamPacket> {
                 sidebarDirty = true
                 if (!tabDirty && isOfPlayers(it)) tabDirty = true
             }
-            Feed.of<ClientboundPlayerInfoRemovePacket>().listen { tabDirty = true }
-            Feed.of<ClientboundPlayerInfoUpdatePacket>().listen { if (it.actions() != PING) tabDirty = true }
+            packet<ClientboundPlayerInfoRemovePacket> { tabDirty = true }
+            packet<ClientboundPlayerInfoUpdatePacket> { if (it.actions() != PING) tabDirty = true }
             Incoming.world.listen {
                 since = Dates.now()
                 sidebarDirty = true

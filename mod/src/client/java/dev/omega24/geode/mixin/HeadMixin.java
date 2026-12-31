@@ -1,8 +1,9 @@
 package dev.omega24.geode.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 import dev.omega24.geode.engine.Boot;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;

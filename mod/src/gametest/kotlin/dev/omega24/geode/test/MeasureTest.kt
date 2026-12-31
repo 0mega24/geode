@@ -91,9 +91,20 @@ class MeasureTest : FabricClientGameTest {
 
     private fun pages() = PAGES.associateWith { page ->
         open(page)
-        context.input.setCursorPos(1.0, 1.0)
-        context.settle()
+        waitFor(context, { "$page does not open" }) { Minecraft.getInstance().gui.screen() != null }
+        middle()
         Fits.measure(context).also { close() }
+    }
+
+    /**
+     * The game puts the mouse in the middle when a page opens, and a page can keep what you pointed at last. Whether it
+     * saw the mouse there before it was moved away went by the speed of the PC, so each page sees it there.
+     */
+    private fun middle() {
+        val (x, y) = context.on { it.window.width / 2.0 to it.window.height / 2.0 }
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.setCursorPos(1.0, 1.0)
     }
 
     /** The answer of the server would close the next page. */

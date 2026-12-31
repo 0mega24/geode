@@ -30,7 +30,7 @@ Commissions	640x351 at 3	default	a gap of 3	1
 Heart of the Mountain	640x351 at 3	default	a gap of 6	1
 Heart of the Mountain	640x351 at 3	default	a gap of 11	1
 Heart of the Mountain	640x351 at 3	default	a gap of 10	1
-Heart of the Mountain	640x351 at 3	default	a gap of 8.7	2
+Heart of the Mountain	640x351 at 3	default	a gap of 8.7	3
 Heart of the Mountain	640x351 at 3	default	a gap of 3	1
 View Stash	640x351 at 3	default	a gap of 6	1
 View Stash	640x351 at 3	default	a gap of 3	1
@@ -95,8 +95,8 @@ Commissions	640x351 at 6	default	a gap of 3	1
 Heart of the Mountain	640x351 at 6	default	a gap of 6	1
 Heart of the Mountain	640x351 at 6	default	a gap of 11	1
 Heart of the Mountain	640x351 at 6	default	a gap of 10	1
-Heart of the Mountain	640x351 at 6	default	a gap of 2.5	3
-Heart of the Mountain	640x351 at 6	default	a gap of 10.8	2
+Heart of the Mountain	640x351 at 6	default	a gap of 2.5	10
+Heart of the Mountain	640x351 at 6	default	a gap of 10.8	3
 Heart of the Mountain	640x351 at 6	default	a gap of 3	1
 View Stash	640x351 at 6	default	a gap of 6	1
 View Stash	640x351 at 6	default	a gap of 3	1
@@ -385,7 +385,7 @@ Commissions	640x351 at 3	strip	a box jumps when a number grows	1
 Heart of the Mountain	640x351 at 3	strip	a gap of 6	1
 Heart of the Mountain	640x351 at 3	strip	a gap of 11	1
 Heart of the Mountain	640x351 at 3	strip	a gap of 10	1
-Heart of the Mountain	640x351 at 3	strip	a gap of 8.7	2
+Heart of the Mountain	640x351 at 3	strip	a gap of 8.7	3
 Heart of the Mountain	640x351 at 3	strip	a gap of 3	1
 Heart of the Mountain	640x351 at 3	strip	a text jumps when a number grows	2
 Heart of the Mountain	640x351 at 3	strip	a box jumps when a number grows	1
@@ -476,8 +476,8 @@ Commissions	640x351 at 6	strip	a box jumps when a number grows	1
 Heart of the Mountain	640x351 at 6	strip	a gap of 6	1
 Heart of the Mountain	640x351 at 6	strip	a gap of 11	1
 Heart of the Mountain	640x351 at 6	strip	a gap of 10	1
-Heart of the Mountain	640x351 at 6	strip	a gap of 2.5	3
-Heart of the Mountain	640x351 at 6	strip	a gap of 10.8	2
+Heart of the Mountain	640x351 at 6	strip	a gap of 2.5	10
+Heart of the Mountain	640x351 at 6	strip	a gap of 10.8	3
 Heart of the Mountain	640x351 at 6	strip	a gap of 3	1
 Heart of the Mountain	640x351 at 6	strip	a text jumps when a number grows	2
 Heart of the Mountain	640x351 at 6	strip	a box jumps when a number grows	1

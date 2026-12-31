@@ -35,7 +35,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private var scroll = 0
 
     /** Where the mouse took hold of the chosen part; null when it did not. */
-    private var grip: Pair<Double, Double>? = null
+    private var grip: HudGrip? = null
 
     /** How far the part was dragged; null while the mouse is up. */
     private var dragged: Pair<Double, Double>? = null
@@ -372,7 +372,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             ?: HudPositions.beside(rect, others, limit)?.takeIf { !limit.encompasses(rect) }
         if (to != null) {
             val before = steps.size
-            put(part, to)
+            put(part, to.sized(placedSize(part, rect)))
             // All steps of one part in a row are one for Undo.
             if (nudged === part && steps.size > before && before > 0) steps.removeLast()
         }
@@ -391,7 +391,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
         val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
         // Only a drag that starts on the part moves it.
-        grip = (event.x() to event.y()).takeIf { !isOnPanel && chosen?.let(::rect)?.containsPoint(x, y) == true }
+        grip = chosen?.takeIf { !isOnPanel }?.let { part ->
+            rect(part)?.takeIf { it.containsPoint(x, y) }?.let { HudGrip(event.x(), event.y(), it, others(part)) }
+        }
         return isDone
     }
 
@@ -421,7 +423,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
             nudged = null
         }
-        dragged = event.x() - from.first to event.y() - from.second
+        dragged = event.x() - from.x to event.y() - from.y
         return true
     }
 
@@ -459,24 +461,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
     }
 
-    /** Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room. */
-    private class Target(val snap: HudPositions.Snap, val land: ScreenRectangle?)
-
-    private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
+    private fun target(part: HudPart, drag: Pair<Double, Double>): HudTarget? {
         val rect = rect(part) ?: return null
-        val x = rect.left() + drag.first.toInt()
-        val y = rect.top() + drag.second.toInt()
-        val others = others(part)
-        val snap = if (snaps && !minecraft.hasAltDown()) {
-            HudPositions.snap(ScreenRectangle(x, y, rect.width(), rect.height()), others, Hud.area(width, height))
-        } else {
-            HudPositions.Snap(x, y, null, null)
-        }
-        val at = ScreenRectangle(snap.x, snap.y, rect.width(), rect.height())
-        return Target(snap, HudPositions.beside(at, others, Hud.limit(width, height)))
+        return grip?.target(part, rect, drag, snaps && !minecraft.hasAltDown())
     }
 
-    private fun Canvas.guides(target: Target) {
+    private fun Canvas.guides(target: HudTarget) {
         target.snap.lineX?.let { fill(it, 0, 1, this@HudEditor.height, Theme.accent) }
         target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
         val land = target.land ?: return

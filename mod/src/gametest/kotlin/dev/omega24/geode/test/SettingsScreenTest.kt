@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
@@ -183,6 +184,10 @@ class SettingsScreenTest : FabricClientGameTest {
         waitFor(context, { "the settings are not read" }) { file.readText() == Path(mine).readText() }
         context.waitTicks(20)
         pictures("mine")
+        val (before, after) = listOf(Path(mine), file).map { JsonParser.parseString(it.readText()).asJsonObject }
+        val lost = before.entrySet().filter { (key, value) -> after[key] != value }.map { it.key }
+        check(lost.isEmpty()) { "looking at the settings changed $lost" }
+        println("Settings: ${before.size()} values before, ${after.size()} after, none changed")
     }
 
     private fun pictures(setup: String) {

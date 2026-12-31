@@ -15,6 +15,10 @@ class Claims {
     private var places = emptyList<Spot>()
     private var marks = emptyList<Waypoint>()
 
+    /** Where you stand before him, so that his look is enough, and the tick at which you saw each last. */
+    private var close = emptySet<Spot>()
+    private val lastSeen = HashMap<Spot, Int>()
+
     /** The way that we showed. It is offered once: when you end it, it stays away until the next claim. */
     private var way: Waypoint? = null
     private var wasOffered = false
@@ -54,6 +58,9 @@ class Claims {
         places = now
         marks = emptyList()
         people = emptyList()
+        close = emptySet()
+        lastSeen.clear()
+        hush()
     }
 
     private fun lead(game: Minecraft) {
@@ -77,10 +84,24 @@ class Claims {
             fun away(npc: Player) = spot.at.below().distToCenterSqr(npc.position())
             all.minByOrNull(::away)?.takeIf { away(it) < BESIDE * BESIDE }
         }
-        marks = shown.zip(loaded) { spot, npc ->
+        people = loaded.filterNotNull().filter(Mobs::canSee)
+        val pairs = shown.zip(loaded)
+        close = pairs.filter { (spot, npc) -> npc != null && isClose(game, spot, npc) }.mapTo(HashSet()) { it.first }
+        marks = pairs.filter { it.first !in close }.map { (spot, npc) ->
             Waypoint(spot.name, npc?.blockPosition() ?: spot.at.below(), Theme.green, isOneOfMany = true)
         }
-        people = loaded.filterNotNull().filter(Mobs::canSee)
+        hush()
+    }
+
+    private fun isClose(game: Minecraft, spot: Spot, npc: Player): Boolean {
+        if (npc in people) lastSeen[spot] = ticks
+        val unseen = ticks - (lastSeen[spot] ?: return false)
+        return isClose(spot in close, game.player!!.distanceTo(npc), unseen)
+    }
+
+    /** The mark of the way stays, but its text would lie on his face. */
+    private fun hush() {
+        Waypoints.goal?.let { goal -> goal.isSilent = close.any { it.at.below() == goal.at } }
     }
 
     companion object {
@@ -90,5 +111,9 @@ class Claims {
         /** Ticks from one look to the next, and how many blocks an emissary stands from his place on the map. */
         private const val OFTEN = 5
         private const val BESIDE = 3.0
+
+        /** Blocks to him, and ticks without a clear view. It ends later than it begins, so nothing flickers. */
+        fun isClose(was: Boolean, away: Float, unseen: Int) =
+            if (was) away <= 24 && unseen < 20 else away <= 20 && unseen == 0
     }
 }

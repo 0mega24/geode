@@ -24,6 +24,9 @@ class Waypoint(
     val isOneOfMany: Boolean = false,
 ) {
     val middle: Vec3 = Vec3.atCenterOf(at)
+
+    /** Only its square, while you see what is there. */
+    var isSilent = false
 }
 
 /** Squares with a name and the distance. Each module hands out its own. */
@@ -123,9 +126,10 @@ object Waypoints {
         if (x !in -EDGE..width + EDGE || y !in -EDGE..height + EDGE) return
         val metres = away.length()
         val way = walk?.takeIf { waypoint === marked && it > metres * DETOUR }?.let { " · $it m to walk" }.orEmpty()
-        val distance = "${metres.toInt()} m$way"
+        val name = if (waypoint.isSilent) "" else waypoint.name
+        val distance = if (waypoint.isSilent) "" else "${metres.toInt()} m$way"
         val color = waypoint.color or 0xFF000000.toInt()
-        signs += Sign(waypoint.name, distance, color, metres, x, y, waypoint.isOneOfMany).apply {
+        signs += Sign(name, distance, color, metres, x, y, waypoint.isOneOfMany).apply {
             nameWidth = font.width(name) * TEXT
             distanceWidth = font.width(distance) * TEXT
         }

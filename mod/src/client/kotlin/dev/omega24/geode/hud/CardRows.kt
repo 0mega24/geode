@@ -136,7 +136,10 @@ object Sections {
     private val GOING = Regex("""\d+[ms]\b|[1-9][\d,.k]*/\d""")
 }
 
-/** Lines that are measured once, so that nothing can run out of its [width] or over its neighbour. */
+/**
+ * Lines that are measured once, so that nothing can run out of its [width] or over its neighbour. A module may make one
+ * without rows at the start of the game, when there is no font yet.
+ */
 class CardRows(private val rows: List<CardRow>, val width: Int, private val look: PartStyle? = null) {
     private class MeasuredLine(
         val row: CardRow,
@@ -148,7 +151,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val mark = ItemPicture()
     }
 
-    private val font: Font = Minecraft.getInstance().font
+    private val font: Font get() = Minecraft.getInstance().font
     val height = rows.sumOf { it.height }
 
     private val end = width - if (rows.any { it.mark != null }) ICON else 0

@@ -80,7 +80,7 @@ class Main : Module() {
             spot.mark?.let { box(it, if (spot.isHit) Theme.green else Theme.aqua, 3f, SPOT_FILL) }
             val inTool = Theme.named(toolColor) ?: Theme.aqua
             area(area, inTool, 2.5f, TOOL_FILL)
-            val target = if (etherwarp) Etherwarp.target(player, level) else null
+            val target = if (etherwarp) Etherwarp.target(player, level, Minecraft.getInstance().hitResult) else null
             if (target != null) {
                 area(pointed.area(level, target.at), if (target.works) Theme.green else Theme.red, fill = 0.25f)
                 return@scenery

@@ -1,6 +1,5 @@
 Settings	640x351 at 3	default	a gap of 4.7	1
 HUD editor	640x351 at 3	default	a gap of 1	2
-HUD editor	640x351 at 3	default	a gap of 3	1
 Inventory	640x351 at 3	default	a gap of 6	1
 Inventory	640x351 at 3	default	a gap of 10	1
 Inventory	640x351 at 3	default	a gap of 12	1
@@ -39,7 +38,6 @@ Cow Minion XI	640x351 at 3	default	a gap of 12	1
 Cow Minion XI	640x351 at 3	default	the same text 2 times	1
 Settings	640x351 at 6	default	a gap of 4.3	1
 HUD editor	640x351 at 6	default	a gap of 1	2
-HUD editor	640x351 at 6	default	a gap of 3	1
 Inventory	640x351 at 6	default	a gap of 6	1
 Inventory	640x351 at 6	default	a gap of 10	1
 Inventory	640x351 at 6	default	a gap of 12	1
@@ -80,8 +78,8 @@ Cow Minion XI	640x351 at 6	default	a gap of 10	1
 Cow Minion XI	640x351 at 6	default	a gap of 12	1
 Cow Minion XI	640x351 at 6	default	the same text 2 times	1
 Settings	480x264 at 3	default	a gap of 2.5	2
+HUD editor	480x264 at 3	default	a gap of 6	1
 HUD editor	480x264 at 3	default	a gap of 1	2
-HUD editor	480x264 at 3	default	a gap of 3	2
 Inventory	480x264 at 3	default	a gap of 6	1
 Inventory	480x264 at 3	default	a gap of 11	1
 Inventory	480x264 at 3	default	a gap of 14	1
@@ -115,8 +113,8 @@ Cow Minion XI	480x264 at 3	default	the same text 2 times	1
 Components	480x264 at 6	default	a box lies on a picture	1
 Settings	480x264 at 6	default	a gap of 3	1
 Settings	480x264 at 6	default	a gap of 3.2	1
+HUD editor	480x264 at 6	default	a gap of 6	1
 HUD editor	480x264 at 6	default	a gap of 1	2
-HUD editor	480x264 at 6	default	a gap of 3	2
 Inventory	480x264 at 6	default	a gap of 6	1
 Inventory	480x264 at 6	default	a gap of 11	1
 Inventory	480x264 at 6	default	a gap of 14	1
@@ -149,8 +147,7 @@ SkyBlock Menu as map	480x264 at 6	default	a gap of 3	1
 Cow Minion XI	480x264 at 6	default	a gap of 11	1
 Cow Minion XI	480x264 at 6	default	the same text 2 times	1
 Settings	320x240 at 3	default	a gap of 2.5	2
-HUD editor	320x240 at 3	default	a gap of 3	2
-HUD editor	320x240 at 3	default	a gap of 1	1
+HUD editor	320x240 at 3	default	a gap of 1	2
 Inventory	320x240 at 3	default	a gap of 6	1
 Storage	320x240 at 3	default	a gap of 1	4
 Storage	320x240 at 3	default	a gap of 11	1
@@ -176,8 +173,7 @@ Components	320x240 at 6	default	a box lies on a box	1
 Settings	320x240 at 6	default	a gap of 0.8	1
 Settings	320x240 at 6	default	a gap of 3	1
 Settings	320x240 at 6	default	a gap of 3.8	1
-HUD editor	320x240 at 6	default	a gap of 3	2
-HUD editor	320x240 at 6	default	a gap of 1	1
+HUD editor	320x240 at 6	default	a gap of 1	2
 Inventory	320x240 at 6	default	a gap of 6	1
 Storage	320x240 at 6	default	a gap of 1	4
 Storage	320x240 at 6	default	a gap of 11	1

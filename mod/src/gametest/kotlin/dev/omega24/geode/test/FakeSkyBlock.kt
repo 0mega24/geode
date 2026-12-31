@@ -307,10 +307,24 @@ fun FabricClientGameTest.isWanted(context: ClientGameTestContext): Boolean {
     val isWanted = System.getProperty("geode.bench") == null &&
         System.getProperty("geode.only").let { it == null || javaClass.simpleName in it.split(",") }
     // A shared game does it between two tests, and may have the settings of the user.
-    if (isWanted && System.getProperty("geode.shared") == null) context.on { anew() }
+    if (isWanted && System.getProperty("geode.shared") == null) {
+        context.on {
+            started
+            anew()
+        }
+    }
     if (isWanted) println("game test: ${javaClass.simpleName}")
     TestClock.readsNumbers = false
     return isWanted
+}
+
+/**
+ * Read once, before [anew] starts the modules again: at the start of a game a lot is not there yet, such as the font,
+ * and a module that stops then is off for each player.
+ */
+private val started by lazy {
+    val stopped = Modules.all().filter { it.isOn && !Modules.isRunning(it.module.id) }
+    check(stopped.isEmpty()) { stopped.joinToString("\n", "off since the start:\n") { "${it.module.id}: ${it.error}" } }
 }
 
 /** The usual settings, and modules that know nothing yet: a test before this one in the same game leaves both. */

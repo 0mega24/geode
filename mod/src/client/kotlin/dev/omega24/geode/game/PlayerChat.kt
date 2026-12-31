@@ -7,6 +7,45 @@ import java.util.Optional
 
 enum class Channel { ALL, PARTY, GUILD, OFFICER, COOP, PRIVATE }
 
+/** Where a line comes from, for filters. [MODS] are on this PC, so the server never sends such a line. */
+enum class ChatSource(val word: String) {
+    PARTY("party"),
+    GUILD("guild"),
+    COOP("co-op"),
+    PRIVATE("private"),
+    PUBLIC("public"),
+    NPC("npc"),
+    SERVER("server"),
+    MODS("mods"),
+    ;
+
+    companion object {
+        private val CHANNEL by HypixelValues.pattern("chat.channel_line")
+        private val NPCS by HypixelValues.pattern("chat.npc")
+        private val CHANNELS = mapOf(
+            "Party" to PARTY,
+            "P" to PARTY,
+            "Guild" to GUILD,
+            "G" to GUILD,
+            "Officer" to GUILD,
+            "O" to GUILD,
+            "Co-op" to COOP,
+            "From" to PRIVATE,
+            "To" to PRIVATE,
+        )
+
+        fun named(word: String) = entries.firstOrNull { it.word == word }
+
+        /** `Guild > Somebody joined.` is from the guild too, although no person wrote it. */
+        fun of(plain: String) = when {
+            CHANNEL in plain -> CHANNELS[plain.substringBefore(' ')] ?: SERVER
+            PlayerChat.read(plain) != null -> PUBLIC
+            NPCS in plain -> NPC
+            else -> SERVER
+        }
+    }
+}
+
 /** A line that a person wrote. [PlayerChat.read] is null for everything that Hypixel says. */
 class PlayerChat(val channel: Channel, val name: String, val text: String) {
     companion object {

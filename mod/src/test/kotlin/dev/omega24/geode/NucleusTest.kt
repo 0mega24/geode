@@ -3,6 +3,9 @@ package dev.omega24.geode
 import dev.omega24.geode.module.nucleus.Compass
 import dev.omega24.geode.module.nucleus.Compass.Answer
 import dev.omega24.geode.module.nucleus.Detector
+import dev.omega24.geode.module.nucleus.HollowsMap
+import dev.omega24.geode.module.nucleus.Place
+import dev.omega24.geode.module.nucleus.Places
 import dev.omega24.geode.module.nucleus.Zone
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
@@ -101,6 +104,32 @@ class NucleusTest {
         "Active Effects: (2)" gives "King Yolkar",
         "Profile: Apple" gives "Goblin Queen or King Yolkar",
         rule = { Zone.GOBLIN.target(Vec3(300.0, 90.0, 700.0), listOf(it), false) },
+    )
+
+    /** The edge comes first, and what is said in the middle moves the sign once. */
+    @Test
+    fun `a place stands where you were in it`() {
+        val places = Places()
+        val (edge, middle, later) = List(3) { BlockPos(300 + it, 90, 420) }
+        places.hear("  Jade Crystal", edge)
+        places.enter("Jungle", edge)
+        assertEquals(emptyMap(), places.found)
+        places.enter("Mines of Divan", edge)
+        places.enter("Mines of Divan", later)
+        assertEquals(mapOf(Place.DIVAN to edge), places.found)
+        places.hear(" ".repeat(32) + "Jade Crystal", middle)
+        places.hear(" ".repeat(32) + "Jade Crystal", later)
+        assertEquals(mapOf(Place.DIVAN to middle), places.found)
+        assertEquals(listOf("Mines of Divan"), places.signs.map { it.name })
+    }
+
+    @TestFactory
+    fun `where it stands on the map`() = table(
+        202.0 gives 0f,
+        512.5 gives 50f,
+        823.0 gives 100f,
+        900.0 gives 100f,
+        rule = HollowsMap::place,
     )
 
     private companion object {

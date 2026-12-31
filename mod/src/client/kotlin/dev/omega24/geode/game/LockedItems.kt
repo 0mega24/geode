@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import com.google.common.collect.MapMaker
 import com.google.gson.Gson
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Signal
@@ -7,8 +8,10 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.CustomData
 
 /** Items and slots that you want to keep. The protect module acts on it; others may show it. */
 object LockedItems {
@@ -22,6 +25,7 @@ object LockedItems {
 
     // Read at once and not when the first item is asked for, so you hear of a broken file before you drop something.
     private val data = file.read { Gson().fromJson(it, LockedSlots::class.java) ?: LockedSlots() } ?: LockedSlots()
+    private val boxes = MapMaker().weakKeys().makeMap<CustomData, Boolean>()
     private var isUsed = false
 
     /** While you change worlds nothing tells where you are, so the island before counts. */
@@ -68,8 +72,8 @@ object LockedItems {
 
     /** The hunting box gets another uuid whenever it changes, so it is told by its id or by what only it has. */
     private fun isHuntingBox(stack: ItemStack): Boolean {
-        val hidden = stack.hidden ?: return false
-        return (hidden.keySet() + hidden.getStringOr("id", "")).any(HUNTING_BOX::matches)
+        val data = stack.get(DataComponents.CUSTOM_DATA) ?: return false
+        return boxes.getOrPut(data) { (stack.hidden?.keySet().orEmpty() + stack.skyId).any(HUNTING_BOX::matches) }
     }
 
     fun toggleSlot(index: Int): Boolean {

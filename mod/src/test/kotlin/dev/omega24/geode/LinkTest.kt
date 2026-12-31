@@ -132,6 +132,27 @@ class LinkTest {
     ) { address -> runCatching { Link(URI(address), Player("P1", account(1)) {}).close() }.isSuccess }
 
     @Test
+    fun `nonsense is left out and the line goes on`() {
+        val fact = """{"scope":"dungeon","kind":"found","key":"Deathmite","value":4}"""
+        val good = """{"server":"m1","from":"${account(2)}","facts":[$fact]}"""
+        val address = serve { exchange ->
+            if (exchange.requestMethod == "GET") {
+                exchange.sendResponseHeaders(200, 0)
+                listOf("{", "[]", "null", "{\"server\":1}", good).forEach {
+                    exchange.responseBody.write("data: $it\n\n".toByteArray())
+                }
+                exchange.responseBody.flush()
+            } else {
+                exchange.sendResponseHeaders(204, -1)
+            }
+        }
+        val link = link(address, 1, Player("P1", account(1)) {}, "w".repeat(43))
+        link.enter(Run("m1", setOf(account(2))))
+        eventually("the good one is taken") { link.facts.value(found(1)) == 4 }
+        assertEquals(4, logs.count { "left out" in it })
+    }
+
+    @Test
     fun `a line that says nothing more is opened anew`() {
         val asked = CopyOnWriteArrayList<String>()
         val address = serve { exchange ->

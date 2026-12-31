@@ -1,7 +1,6 @@
 package dev.omega24.geode.together
 
 import com.google.gson.JsonElement
-import com.google.gson.JsonParser
 import java.io.IOException
 import java.io.InputStream
 import java.io.Reader
@@ -119,8 +118,8 @@ class Link(
         isAlive = true
         if (!text.startsWith(DATA)) return
         try {
-            facts.take(Messages.told(JsonParser.parseString(text.removePrefix(DATA))))
-        } catch (e: RuntimeException) {
+            facts.take(Messages.told(Messages.parse(text.removePrefix(DATA))))
+        } catch (e: IllegalArgumentException) {
             log("A message of the server is left out: ${e.message}")
         }
     }
@@ -162,7 +161,7 @@ class Link(
             http.send(request(path).POST(body).build(), BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_ANSWER))
         if (answer.statusCode() == UNKNOWN) throw Refused()
         accept(answer, null)
-        return JsonParser.parseString(answer.body())
+        return Messages.parse(answer.body())
     }
 
     private fun request(path: String, pass: String? = null) = HttpRequest
@@ -210,7 +209,7 @@ class Link(
             log("No sharing: ${e.message}")
         } catch (e: IOException) {
             log("No answer from the server: ${e.message}")
-        } catch (e: RuntimeException) {
+        } catch (e: IllegalArgumentException) {
             log("The server says what we do not understand: ${e.message}")
         }
         return false

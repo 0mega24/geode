@@ -3,6 +3,7 @@ package dev.omega24.geode.together
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import java.security.MessageDigest
 
@@ -47,6 +48,12 @@ object Messages {
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
     private val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
+
+    fun parse(text: String): JsonElement = try {
+        JsonParser.parseString(text)
+    } catch (e: JsonParseException) {
+        throw IllegalArgumentException("no JSON", e)
+    }
 
     /** Facts that this version does not know are left out: a newer mod may have sent them. */
     fun told(json: JsonElement): Told {

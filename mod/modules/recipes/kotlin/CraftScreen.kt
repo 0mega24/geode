@@ -2,6 +2,7 @@ package dev.omega24.geode.module.recipes
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.Need
@@ -13,6 +14,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.RecipePageOpener
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
@@ -41,7 +43,8 @@ class CraftScreen(
         val chest = places.firstOrNull { it.isChest }
 
         /** Without the chests and bags it would not be enough. */
-        val needsFetch = need.missing == 0L && places.filter { it.isAtHand }.sumOf { it.count } < need.wanted
+        val needsFetch = need.missing == 0L && places.any { !it.isAtHand } &&
+            places.filter { it.isAtHand }.sumOf { it.count } < need.wanted
         val where = places
             .sortedByDescending { needsFetch && !it.isAtHand }
             .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${"%,d".format(it.count)}" }
@@ -58,6 +61,9 @@ class CraftScreen(
     private var rows = emptyList<Any>()
     private var notes = emptyList<Pair<String, Int>>()
     private var most = 0L
+
+    /** What the forge takes. */
+    private var coins = 0L
     private var needsHome = false
     private var scroll = 0
     private var ticks = 0
@@ -83,6 +89,7 @@ class CraftScreen(
     private fun read() {
         val plan = crafts.plan(id, amount)
         rows = buildList { add(plan.parts, 0) }
+        coins = plan.coins
         most = near.most(id)
         val all = crafts.most(id)
         val fetch = rows.filterIsInstance<Line>().filter { it.needsFetch }
@@ -155,7 +162,13 @@ class CraftScreen(
         at(left.toFloat(), top.toFloat()) { tile(WIDTH, panelHeight, Theme.panel) }
         at(left + 6f, top + 6f, 1.5f) { head.draw(graphics, SkyItems.stack(id), 0, 0) }
         text(shown, left + 35, top + 10)
-        text("${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}", left + 35, top + 21, Theme.quiet)
+        val what = "${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}" + if (coins > 0) " for " else ""
+        text(what, left + 35, top + 21, Theme.quiet)
+        if (coins > 0) {
+            val purse = ScreenTextReader.purse?.let(::readNumber)
+            val color = if (purse != null && purse < coins) Theme.red else Theme.coins
+            text("${short(coins.toDouble())} coins", left + 35 + font.width(what), top + 21, color)
+        }
         val right = left + WIDTH - 7
         val number = "%,d".format(amount)
         val numberWidth = max(20, font.width(number) + 8)

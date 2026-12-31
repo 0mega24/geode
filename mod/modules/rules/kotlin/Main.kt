@@ -7,6 +7,7 @@ import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 
 /** Your own list of what to do with a message. The idea and the options are from Skyblocker (LGPL-3.0). */
@@ -16,6 +17,10 @@ class Main : Module() {
 
     override fun Scope.start() {
         val rules = Rules(configDir.resolve("chat-rules.json"))
+        val hidden = setting("hide", "Hide messages", "", Hidden.ROWS) { text -> ChatBox.hidden = Hidden.ofMods(text) }
+        ChatBox.hidden = Hidden.ofMods(hidden.value)
+        onStop { ChatBox.hidden = emptyList() }
+        val mine = Hidden()
         var ticks = 0
         // The file can be edited while the game runs.
         GameEvents.tick.listen { if (++ticks % 40 == 0) rules.refresh() }
@@ -34,6 +39,7 @@ class Main : Module() {
             }
         }
         Chats.heard.listen { message ->
+            if (mine.has(hidden.value, message.plain)) message.isHidden = true
             for (rule in rules.all) {
                 val place = Boards.place
                 val done = rule.read(message.plain, place.island, place.area) ?: continue

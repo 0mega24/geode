@@ -5,7 +5,6 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.Gui
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.multiplayer.chat.GuiMessage
@@ -27,13 +26,14 @@ object ChatBox {
     private val chat get() = game.gui.hud.chat
     private val lines get() = chat as ChatAccessor
 
-    /** Null at the start of the game: a module that is on starts before there is a chat. */
-    private val gui: Gui? get() = game.gui
-
-    private fun redraw() = gui?.hud?.chat?.rescaleChat()
+    /** Modules that are on start before the game has a chat, and then nothing is in it. */
+    private fun redraw() {
+        if (game.isGameLoadFinished) chat.rescaleChat()
+    }
 
     /** Every message that can still be scrolled to. */
-    val all: List<Component> get() = gui?.let { lines.`geode$all`() }.orEmpty().map { it.content }
+    val all: List<Component> get() =
+        if (game.isGameLoadFinished) lines.`geode$all`().map { it.content } else emptyList()
 
     val isOpen get() = game.gui.screen() is ChatScreen
 

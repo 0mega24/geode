@@ -62,7 +62,7 @@ class PetLevelMenuTest : FabricClientGameTest {
                 val all = texts("button $look $width ${i + 1}")
                 check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
                 val at = Fits.find(context, NAMES[i])
-                check(abs(at.first - start.first) <= SCALE && at.second == start.second) {
+                check(abs(at.first - start.first) <= 2 * SCALE && at.second == start.second) {
                     "$look, $width: the button went from $start to $at"
                 }
                 context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)

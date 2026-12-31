@@ -18,6 +18,7 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.choice
 import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.steady
 import net.minecraft.nbt.CompoundTag
@@ -62,7 +63,10 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         groups(heading(row("")), grid(pets.map { long(it) }, LISTS))
     } else {
         val out = pets.firstOrNull { it.state != null }
-        groups(heading(inEachWay { row(out?.title(it).orEmpty()) }), grid(pets.map { small(it) }, WIDE, Space.APART))
+        groups(
+            heading(inEachWay { row(out?.title(it).orEmpty()) }),
+            middle(grid(pets.map { small(it) }, WIDE, Space.APART)),
+        )
     }
 
     /** The button is for a level past the highest one. */

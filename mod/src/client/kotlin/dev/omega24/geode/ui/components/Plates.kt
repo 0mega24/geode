@@ -101,6 +101,11 @@ fun StyledComponents.centred(vararg all: Box) = Box(all.maxOf { it.need }) { roo
     rows(middle).lay(room)
 }
 
+/** No wider than it asks for, in the middle: where the headline is longer, a grid would get gaps that differ. */
+fun StyledComponents.middle(box: Box) = Box(box.need, box.least) { room ->
+    box.lay(minOf(room, box.need)).run { moved((room - width) / 2 / unit * unit, 0) }
+}
+
 /** As large as the largest of them. It shows the one that is [chosen] now. */
 fun StyledComponents.oneOf(all: List<Box>, chosen: () -> Int) = Box(all.maxOf { it.need }) { room ->
     val laid = all.map { it.seen().lay(room) }

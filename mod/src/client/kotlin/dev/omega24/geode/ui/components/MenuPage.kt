@@ -7,6 +7,7 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
+import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.window
 import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.gui.Font
@@ -106,7 +107,7 @@ class MenuPage(
         ?.let { whole ->
             (whole.still.map { it to null } + whole.moved(from).map { it to whole.view })
                 .mapNotNull { (mark, view) ->
-                    val slot = (mark.what as? Touch)?.slot ?: return@mapNotNull null
+                    val slot = (mark.what as? Touch)?.press?.slot ?: return@mapNotNull null
                     seen(mark, view)?.let { slot to it.inGame() }
                 }.toMap()
         }.orEmpty()
@@ -148,7 +149,7 @@ class MenuPage(
         pointed = null
         canvas.show(whole, clicks)
         canvas.live(whole, clicks)
-        pointed?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
+        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
     }
 
     /** What lives in the window. It counts in pixels of the game. */
@@ -156,10 +157,8 @@ class MenuPage(
         val mark = whole.moved(from).firstOrNull { it.what is Window } ?: return
         val hole = hole?.takeIf { it.height() > 0 } ?: return
         window(hole)
-        graphics.enableScissor(hole.left(), hole.top(), hole.right(), hole.bottom())
         val all = ScreenRectangle(mark.x, mark.y, mark.width, mark.height).inGame()
-        (mark.what as Window).show(graphics, all, clicks.mouseX, clicks.mouseY)
-        graphics.disableScissor()
+        graphics.clip(hole) { (mark.what as Window).show(graphics, all, clicks.mouseX, clicks.mouseY) }
     }
 
     private fun Canvas.show(whole: Whole, clicks: Clickable) {
@@ -169,9 +168,10 @@ class MenuPage(
         if (whole.most == 0) return moved.forEach { touch(it, clicks, whole.view, hole) }
         val view = whole.view
         val seen = view.inGame()
-        graphics.enableScissor(seen.left() - Space.NEAR, seen.top(), seen.right() + Space.NEAR, seen.bottom())
-        for (mark in moved) if (mark.bottom > view.top() && mark.y < view.bottom()) touch(mark, clicks, view, hole)
-        graphics.disableScissor()
+        val wide = ScreenRectangle(seen.left() - Space.NEAR, seen.top(), seen.width() + 2 * Space.NEAR, seen.height())
+        graphics.clip(wide) {
+            for (mark in moved) if (mark.bottom > view.top() && mark.y < view.bottom()) touch(mark, clicks, view, hole)
+        }
         inPixels {
             fades(view, FADE * whole.unit, from > 0, from < whole.most, Theme.ground)
             val x = view.right() + Space.NEAR * whole.unit
@@ -188,7 +188,7 @@ class MenuPage(
         (mark.what as? Touch)?.let { touch ->
             touch.isLit = touch.isAlive && clicks.over(at.left(), at.top(), at.width(), at.height())
             if (touch.isLit) pointed = touch
-            touch.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
+            touch.press.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
         }
         (mark.what as? Controls)?.let { controls ->
             val unit = mark.scale / guiScale

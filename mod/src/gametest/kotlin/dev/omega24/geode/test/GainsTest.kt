@@ -193,7 +193,8 @@ class GainsTest : FabricClientGameTest {
             }
         }
         context.window(1920, 1056, 3)
-        listOf("rates shown on", "pickups style reset", "pickups seconds reset", "pickups coins reset").forEach(context::command)
+        listOf("rates shown on", "pickups style reset", "pickups seconds reset", "pickups coins reset")
+            .forEach(context::command)
         waitForNone()
         fake.chat(sacks(*many))
         waitForLines(many.size)

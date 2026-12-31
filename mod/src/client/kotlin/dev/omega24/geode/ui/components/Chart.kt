@@ -5,7 +5,19 @@ import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.light
+import net.minecraft.world.item.ItemStack
 import kotlin.math.abs
+
+/** A thing on a [chart], with its middle at [x] and [y]. Dots lead to it [from] another one. */
+class Spot(
+    val x: Int,
+    val y: Int,
+    val stack: ItemStack,
+    val name: String,
+    val from: Spot?,
+    val isChosen: Boolean,
+    val click: () -> Unit,
+)
 
 /** How wide a name on a chart may be that is as wide as it asks for, and how high a thing with its name is. */
 private const val NAME = 66
@@ -53,7 +65,7 @@ private fun between(fromX: Int, fromY: Int, toX: Int, toY: Int): List<Pair<Int, 
 /** Without a card, so that all of the chart is one picture. */
 private fun StyledComponents.place(spot: Spot, wide: Int): Mark {
     val picture = ItemPicture()
-    return Frame(wide * unit, PLACE * unit, null, spot.click) { width, high, isLit ->
+    return Frame(wide * unit, PLACE * unit, Press(click = spot.click)) { width, high, isLit ->
         val x = (width - Picture.SIDE) / 2
         if (isLit) light(x, 1)
         picture.draw(graphics, spot.stack, x, 1)

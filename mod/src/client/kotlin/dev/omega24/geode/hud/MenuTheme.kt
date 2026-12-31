@@ -32,6 +32,16 @@ fun Canvas.back(width: Int, height: Int) {
     if (MenuTheme.hasCard) tile(width, height, MenuTheme.panel)
 }
 
+/** Shows of [draw] only what is inside of [area]; all of it without one. */
+inline fun GuiGraphicsExtractor.clip(area: ScreenRectangle?, draw: () -> Unit) {
+    if (area != null) enableScissor(area.left(), area.top(), area.right(), area.bottom())
+    try {
+        draw()
+    } finally {
+        if (area != null) disableScissor()
+    }
+}
+
 /**
  * Draws [draw] all around [hole], so that you see the world there as without a menu. The hole counts from [x] and [y].
  */
@@ -40,11 +50,8 @@ fun GuiGraphicsExtractor.around(hole: ScreenRectangle?, x: Int = 0, y: Int = 0, 
     val (left, right) = x + hole.left() to x + hole.right()
     val (top, bottom) = y + hole.top() to y + hole.bottom()
 
-    fun part(fromX: Int, fromY: Int, toX: Int, toY: Int) {
-        enableScissor(fromX, fromY, toX, toY)
-        draw()
-        disableScissor()
-    }
+    fun part(fromX: Int, fromY: Int, toX: Int, toY: Int) =
+        clip(ScreenRectangle(fromX, fromY, toX - fromX, toY - fromY), draw)
     part(-FAR, -FAR, FAR, top)
     part(-FAR, top, left, bottom)
     part(right, top, FAR, bottom)

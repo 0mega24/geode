@@ -6,6 +6,9 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.FinishedLayout
 import dev.omega24.geode.ui.components.Picture
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 

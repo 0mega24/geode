@@ -80,12 +80,22 @@ class LayoutBuilder(private val font: StringSplitter) {
     }
 
     /** Beside each other on one line of writing, whatever their size. */
-    fun row(all: List<Box>, gap: Int = 0) = Box(all.sumOf { it.need + gap } - gap) { room ->
-        val laid = all.map { it.lay(room) }
-        val low = laid.maxOf { it.low }
-        val starts = laid.runningFold(0) { x, one -> x + one.width + gap }
-        val marks = laid.zip(starts).flatMap { (one, x) -> one.moved(x, low - one.low).marks }
-        FinishedLayout(marks, starts.last() - gap, laid.maxOf { it.height }, low)
+    fun row(all: List<Box>, gap: Int = 0) = along(all, gap) { spare -> spare }
+
+    /** Beside each other, all with the same middle. The last one has what is left of the width, and says what it says. */
+    fun beside(all: List<Box>, gap: Int) = along(all, gap) { spare -> spare / 2 }
+
+    /** [down] tells how far one stands below the top that is so much less high than the highest. */
+    private fun along(all: List<Box>, gap: Int, down: (spare: Int) -> Int): Box {
+        val before = all.dropLast(1).sumOf { it.need + gap }
+        return Box(before + all.last().need, before + all.last().least) { room ->
+            var x = 0
+            val laid = all.map { box -> box.lay(room - x).moved(x, 0).also { x = it.width + gap } }
+            val low = laid.maxOf { it.low }
+            val moved = laid.map { it.moved(0, down(low - it.low)) }
+            val rows = listOf(LayoutRow(0, null)) + moved.last().rows
+            FinishedLayout(moved.flatMap { it.marks }, moved.last().width, moved.maxOf { it.height }, low, rows)
+        }
     }
 
     /** Beside each other, each [step] after the one before and [wide]. All of them are one row. */
@@ -112,29 +122,14 @@ class LayoutBuilder(private val font: StringSplitter) {
         stack(rows.map { row(it, apart) }).lay(room)
     }
 
-    /** [side] at the left and [main] beside it, both with the same middle. */
-    fun beside(
-        side: Box,
-        main: Box,
-        gap: Int,
-    ) = Box(side.need + gap + main.need, side.need + gap + main.least) { room ->
-        val left = side.lay(room)
-        val right = main.lay(room - left.width - gap)
-        val down = maxOf(0, right.low - left.low) / 2
-        val up = maxOf(0, left.low - right.low) / 2
-        val moved = right.moved(left.width + gap, up)
-        val rows = listOf(LayoutRow(0, null)) + moved.rows
-        val height = maxOf(down + left.height, moved.height)
-        FinishedLayout(left.moved(0, down).marks + moved.marks, room, height, maxOf(down + left.low, moved.low), rows)
-    }
-
     /**
      * One at each edge, at least [least] apart. The dots of all rows stand below each other, so they are counted from
      * the edge of the card, which is [beyond] pixels further.
      */
     fun ends(left: Box, right: Box, least: Int = 0, leader: Leader? = null, beyond: Int = 0) =
         Box(left.need + least + right.need) { room ->
-            val (start, end) = left.lay(room) to right.lay(room)
+            val end = right.lay(room)
+            val start = left.lay(room - end.width - least)
             val low = maxOf(start.low, end.low)
             val x = room - end.width
             val dots = leader?.mark(start.width, x, room + beyond, low)

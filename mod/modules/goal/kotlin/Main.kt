@@ -6,6 +6,8 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
+import dev.omega24.geode.game.Tally
+import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -87,8 +89,7 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
         if (!hasTime() || have >= goal.amount) return ""
         val items = Session.items
         val rate = items.perHour(Goals.got(goal, items, SkyItems.catalog))?.takeIf { it > 0 } ?: return ""
-        val minutes = ((goal.amount - have) / rate * 60).toLong() + 1
-        return " §8" + if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
+        return " §8" + Times.minutes(((goal.amount - have) / rate * Tally.HOUR).toLong() + 60_000)
     }
 
     override fun Canvas.draw() = text(font.short(text, across - 3), 3, 0)

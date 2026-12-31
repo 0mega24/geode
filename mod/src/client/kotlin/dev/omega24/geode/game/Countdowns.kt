@@ -95,4 +95,10 @@ object Times {
             .joinToString(" ") { "${it.first}${it.second}" }
             .ifEmpty { "0s" }
     }
+
+    /** `5m` or `2h 5m`: a time that goes on in steps of a minute. */
+    fun minutes(ms: Long): String {
+        val minutes = ms / UNITS.getValue("m")
+        return if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
+    }
 }

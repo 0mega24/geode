@@ -1,7 +1,6 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonParser
-import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.module.tooltips.Design
 import dev.omega24.geode.module.tooltips.Installed
 import dev.omega24.geode.module.tooltips.OldSettings
@@ -126,7 +125,7 @@ class TooltipLookTest {
         """{drill_part_engine:"titanium_drill_engine",gems:{AMBER_0:{quality:"FLAWLESS"},JADE_0:"FINE",""" +
             """MINING_0:"FLAWLESS",MINING_0_gem:"TOPAZ"}}""",
     )
-    private val pet = installed("""{petInfo:'{"tier":"MYTHIC","heldItem":"BEJEWELED_COLLAR"}'}""")
+    private val pet = installed("""{petInfo:'{"heldItem":"BEJEWELED_COLLAR"}'}""")
 
     @TestFactory
     fun `the gems of the drill`() = table(
@@ -145,7 +144,4 @@ class TooltipLookTest {
         Case("a pet", pet to "Held", "BEJEWELED_COLLAR"),
         rule = { (item, part) -> item.part(part) },
     )
-
-    @Test
-    fun `the data says the tier of a pet`() = assertEquals(Rarity.MYTHIC, pet.tier)
 }

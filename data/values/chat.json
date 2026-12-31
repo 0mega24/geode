@@ -5,6 +5,12 @@
       "You uncovered a treasure chest!"
     ]
   },
+  "chest_looted": {
+    "match": "^This chest has already been looted\\.$",
+    "yes": [
+      "This chest has already been looted."
+    ]
+  },
   "chest_head": {
     "match": "^ {2}(?:CHEST LOCKPICKED|LOOT CHEST COLLECTED) *$",
     "yes": [

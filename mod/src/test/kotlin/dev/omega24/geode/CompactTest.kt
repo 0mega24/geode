@@ -531,6 +531,41 @@ class CompactTest {
         assertEquals(null, loot(lines = second.take(3)).late(isOver = true))
     }
 
+    @Test
+    fun `a chest that stops in the middle is still one chest`() {
+        var now = 0L
+        val loot = Loot { now }
+        second.take(4).forEach { loot.read(it, true) }
+        now += 3_000
+        assertEquals("§6Chest§8: §fRough Amethyst §7x48", said(loot.late()))
+        assertEquals(HIDE, said(loot.read(second[4], true)))
+        assertEquals(AGAIN + small, said(loot.read(second[5], true)))
+        // After another line, or much later, such lines belong to something else.
+        val other = "§cThere are blocks in the way!"
+        for ((line, wait) in listOf(other to 3_000L, null to 11_000L)) {
+            second.take(4).forEach { loot.read(it, true) }
+            line?.let { loot.read(it, true) }
+            now += wait
+            loot.late()
+            assertEquals(null, loot.read(second[4], true))
+        }
+    }
+
+    /** Recorded on 29 December 2026: one press reaches the chest twice, so this comes 1 ms after its rewards. */
+    @Test
+    fun `a chest that you just opened does not say that it is empty`() {
+        var now = 0L
+        val loot = Loot { now }
+        val looted = "§cThis chest has already been looted."
+        assertEquals(null, loot.read(looted, true))
+        second.dropLast(1).forEach { loot.read(it, true) }
+        assertEquals(HIDE, said(loot.read(looted, true)))
+        // It does not end the chest that it stands in.
+        assertEquals(small, said(loot.read(divider, true)))
+        now += 1_001
+        assertEquals(null, loot.read(looted, true))
+    }
+
     private val mall = listOf(
         "§bNew day! §eYour §2Sky Mall §ebuff changed!",
         "§eNew buff§r: §fGain §6+100 Mining Speed§f.",

@@ -1,0 +1,71 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Items
+
+/** A pet past its highest level, in the grid, in the list, as the one that is out, and in its tooltip. */
+class PetLevelMenuTest : FabricClientGameTest {
+    private lateinit var context: ClientGameTestContext
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted(context)) return
+        this.context = context
+        writeItemData()
+        context.worldBuilder().create().use { world ->
+            val fake = FakeSkyBlock(context, world)
+            context.window(1920, 1080, 3)
+            listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
+            waitFor(context, { "no item data" }) { SkyItems.catalog != null }
+            fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
+            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+                context.command("menu petLevel $way")
+                context.command("tooltips petLevel $way")
+                context.command("menu pets list")
+                fake.menu("(1/1) Pets", pets())
+                val list = texts("list $shown")
+                check(shown in list && "87" in list) { "$way: the list has $list" }
+                fake.closeMenu()
+                context.command("menu pets grid")
+                fake.menu("(1/1) Pets", pets())
+                val grid = texts("grid $shown")
+                check(shown in grid && "[Lvl $shown] Bal" in grid) { "$way: the grid has $grid" }
+                context.hover(BAL)
+                val tip = texts("tooltip $shown")
+                check(tip.count { "[Lvl $shown] Bal" in it } > 1) { "$way: the tooltip has $tip" }
+                fake.closeMenu()
+            }
+            listOf("menu petLevel", "menu pets", "tooltips petLevel").forEach { context.command("$it reset") }
+        }
+    }
+
+    private fun texts(picture: String): List<String> {
+        context.settle()
+        val all = mutableListOf<String>()
+        Texts.seen = { text, _ -> all += Fits.words(text) }
+        context.settle()
+        Texts.seen = null
+        context.takeScreenshot("pets $picture")
+        return all.map(String::trim)
+    }
+
+    private fun pets() = mapOf(
+        BAL to pet("BAL", "§7[Lvl 100] §6Bal", 114_039_025.7, "§b§lMAX LEVEL", "§cClick to despawn!"),
+        BAL + 1 to pet("BAL", "§7[Lvl 100] §6Bal", 25_400_000.0, "§b§lMAX LEVEL", "§eLeft-click to summon!"),
+        BAL + 2 to
+            pet("BAL", "§7[Lvl 87] §6Bal", 9_000_000.0, "§7Progress to Level 88: §e31.5%", "§eLeft-click to summon!"),
+    )
+
+    private fun pet(type: String, name: String, exp: Double, way: String, click: String) =
+        item(Items.BONE, "PET", name, "§8Mining Pet", "", way, "", click, "", "§6§lLEGENDARY") {
+            putString("petInfo", """{"type":"$type","exp":$exp,"tier":"LEGENDARY"}""")
+        }
+
+    private companion object {
+        const val BAL = 10
+    }
+}

@@ -1,0 +1,147 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.engine.Clock
+import dev.omega24.geode.ui.HudEditor
+import dev.omega24.geode.ui.SettingsScreen
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.client.gui.screens.inventory.InventoryScreen
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import java.nio.file.Path
+import kotlin.io.path.writeLines
+
+/**
+ * Each page in each size by the numbers of the rules. What was wrong before this test stands in `page-faults.tsv`: a
+ * new fault is red, and so is a line of a fault that is gone. The file of now is `page-faults.tsv` in the run folder.
+ * All pages are open once before that, because the inventory shows what other menus told.
+ */
+class MeasureTest : FabricClientGameTest {
+    private lateinit var context: ClientGameTestContext
+    private lateinit var fake: FakeSkyBlock
+    private lateinit var replay: Replay
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted(context)) return
+        this.context = context
+        val clock = Clock.date
+        // What is on the pages goes by the calendar, so the day stands still.
+        Clock.date = { DAY }
+        try {
+            measure()
+        } finally {
+            Clock.date = clock
+        }
+    }
+
+    private fun measure() {
+        context.worldBuilder().create().use { world ->
+            fake = FakeSkyBlock(context, world)
+            replay = Replay(context, world, fake, recorded("menus.jsonl"))
+            sidebar(COINS)
+            fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+            Plant.entries.forEach(::finds)
+            pages()
+            compare(SETTINGS.flatMap(::faults))
+            context.command("strip off")
+        }
+    }
+
+    private fun sidebar(purse: String) = fake.sidebar(" §7⏣ §bVillage", "Purse: §6$purse", BITS)
+
+    private fun kit(number: String, plant: Plant?): Measured {
+        context.on { it.gui.setScreen(KitTest.AllPieces(number, plant)) }
+        return Fits.measure(context)
+    }
+
+    /** The page of the kit has no such fault, and has it when it is planted. */
+    private fun finds(plant: Plant) {
+        fun faults(plant: Plant?) = kit(COINS, plant).run { faults() + jumps(kit("9", plant)) }.map { it.what }
+        check(plant.fault !in faults(null)) { "the page of the kit has already: ${plant.fault}" }
+        val found = faults(plant)
+        check(plant.fault in found) { "$plant is not found, only ${found.distinct()}" }
+    }
+
+    private fun faults(setting: String): List<String> {
+        context.command(if (setting == "strip") "strip on" else "strip off")
+        return WINDOWS.flatMap { (width, height, scale) ->
+            context.window(width, height, scale)
+            val size = "${width / scale}x${height / scale} at $scale"
+            val large = pages()
+            sidebar("9")
+            context.settle()
+            val small = pages()
+            sidebar(COINS)
+            large.flatMap { (page, seen) ->
+                val all = seen.faults() + seen.jumps(small.getValue(page))
+                all.forEach { println("$page\t$size\t$setting\t${it.what}: ${it.where}") }
+                all.groupBy { it.what }.map { (what, each) -> "$page\t$size\t$setting\t$what\t${each.size}" }
+            }
+        }
+    }
+
+    private fun pages() = PAGES.associateWith { page ->
+        open(page)
+        context.input.setCursorPos(1.0, 1.0)
+        context.settle()
+        Fits.measure(context).also { close() }
+    }
+
+    /** The answer of the server would close the next page. */
+    private fun close() {
+        if (context.on { it.gui.screen() is ContainerScreen }) fake.closeMenu() else context.setScreen { null }
+        waitFor(context, { "the page stays open" }) { Minecraft.getInstance().gui.screen() == null }
+    }
+
+    private fun open(page: String) = when (page) {
+        "Settings" -> {
+            context.setScreen(::SettingsScreen)
+        }
+
+        "HUD editor" -> {
+            context.setScreen { HudEditor(null) }
+        }
+
+        "Kit" -> {
+            context.setScreen { KitTest.AllPieces() }
+        }
+
+        "Inventory" -> {
+            context.on { it.gui.setScreen(InventoryScreen(it.player!!)) }
+        }
+
+        "Storage" -> {
+            fake.menu("Ender Chest (1/9)", (9..40).associateWith { ItemStack(Items.DIAMOND, it) })
+        }
+
+        else -> {
+            val (menu, look) = "$page as ".split(" as ")
+            if (look.isNotEmpty()) context.command("menu skyLook $look")
+            check(replay.show("menu", menu)) { "$menu is not recorded" }
+        }
+    }
+
+    private fun compare(now: List<String>) {
+        Path.of(FILE).writeLines(now)
+        val known = recorded(FILE)
+        val (new, gone) = (now - known.toSet()) to (known - now.toSet())
+        check(new.isEmpty() && gone.isEmpty()) {
+            (new.map { "new: $it" } + gone.map { "gone, take its line out: $it" }).joinToString("\n", "$FILE:\n")
+        }
+    }
+
+    private companion object {
+        /** 31 December 2026, noon. */
+        const val DAY = 1_798_718_400_000L
+        const val FILE = "page-faults.tsv"
+        val SETTINGS = listOf("default", "strip")
+        val WINDOWS = listOf(640 to 351, 480 to 264, 320 to 240).flatMap { (width, height) ->
+            listOf(3, 6).map { Triple(width * it, height * it, it) }
+        }
+        val menus = "(1/2) Pets,(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
+        val replayed = "$menus,Cow Minion X".split(",") + listOf("you", "map", "list").map { "SkyBlock Menu as $it" }
+        val PAGES = listOf("Kit", "Settings", "HUD editor", "Inventory", "Storage") + replayed
+    }
+}

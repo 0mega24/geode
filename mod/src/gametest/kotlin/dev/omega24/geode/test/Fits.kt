@@ -52,7 +52,7 @@ object Fits {
                 ) {
                     found += "${part.name}: '${text.words}' runs out by $out"
                 }
-                if (CUT.containsMatchIn(text.words)) found += "${part.name}: '${text.words}' is cut"
+                if (isCut(text.words)) found += "${part.name}: '${text.words}' is cut"
                 for (other in texts.drop(i + 1)) {
                     val both = at.intersection(other.at) ?: continue
                     if (both.width() > 4 && both.height() > 2) {
@@ -64,7 +64,7 @@ object Fits {
         }
     }
 
-    private fun words(text: Any) = when (text) {
+    internal fun words(text: Any) = when (text) {
         is Component -> {
             text.string
         }
@@ -133,10 +133,13 @@ object Fits {
     fun texts() = found.map { WORDS.replace(it) { words -> words.value.replace(NUMBER, "#") } }
 
     /** A name may end early, a number never. */
+    internal fun isCut(words: String) = CUT.containsMatchIn(words)
+
     private val CUT = Regex("""\d[^ ]*\.\.$|^\.\.$""")
     private val WORDS = Regex("""'.*?'""")
     private val NUMBER = Regex("""\d[\d,.:]*""")
     private const val LINE = 9
+    private const val MOVES = 60
     private const val CHAT_HEIGHT = 90
     private const val CHAT_WIDTH = 320
 
@@ -195,6 +198,18 @@ object Fits {
         context.waitTicks(2)
         Texts.seen = old
         return out.joinToString(" ")
+    }
+
+    /** Where all things of the open screen stand, as soon as nothing slides or grows any more. */
+    fun measure(context: ClientGameTestContext): Measured {
+        var last = context.on(::Measured)
+        repeat(MOVES) {
+            context.settle()
+            val now = context.on(::Measured)
+            if (now.isAs(last)) return now
+            last = now
+        }
+        error("the screen does not come to rest")
     }
 
     private val bad = sortedSetOf<String>()

@@ -1,0 +1,406 @@
+package dev.omega24.geode.test
+
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.render.TextureSetup
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState
+import net.minecraft.client.renderer.state.gui.GuiItemRenderState
+import net.minecraft.client.renderer.state.gui.GuiRenderState
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState
+import net.minecraft.util.ARGB
+import net.minecraft.util.FormattedCharSequence
+import org.joml.Matrix3x2fc
+import org.joml.Vector2f
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** A rectangle in pixels of the window, not rounded. */
+data class Area(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    val width get() = right - left
+    val height get() = bottom - top
+
+    fun with(other: Area) =
+        Area(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
+
+    /** What both have; without width or height when there is nothing. */
+    fun cut(other: Area?) = if (other == null) {
+        this
+    } else {
+        Area(maxOf(left, other.left), maxOf(top, other.top), minOf(right, other.right), minOf(bottom, other.bottom))
+    }
+
+    fun holds(other: Area, slack: Float) = other.left >= left - slack && other.top >= top - slack &&
+        other.right <= right + slack && other.bottom <= bottom + slack
+
+    fun isOn(other: Area, least: Float) = cut(other).let { it.width > least && it.height > least }
+
+    val turned get() = Area(top, left, bottom, right)
+}
+
+enum class Kind { TEXT, PICTURE, BOX }
+
+/** A thing of a page: all of it in [at], and what the edge of a list leaves of it in [seen]. */
+class Thing(val kind: Kind, val at: Area, val seen: Area, val words: String = "", val letter: Float = 0f) {
+    override fun toString() = if (kind == Kind.TEXT) "'$words'" else kind.name.lowercase()
+}
+
+/** A flat rectangle of one colour. */
+class Patch(val at: Area, val color: Int, val isLarge: Boolean)
+
+/** [what] is the same for each place that has it, and [where] says which. */
+data class Fault(val what: String, val where: String)
+
+/** All that the open screen draws, with the mouse away from it. */
+class Measured(game: Minecraft) {
+    private val scale = game.window.guiScale.toFloat()
+    private val window = Area(0f, 0f, game.window.guiScaledWidth * scale, game.window.guiScaledHeight * scale)
+    private val patches = mutableListOf<Patch>()
+
+    /** Texts, pictures and boxes; what lies in the same place is one. */
+    val things: List<Thing>
+
+    /** Pixels of the window for one of the game, as large as this page is drawn. */
+    val unit: Float
+
+    init {
+        val drawn = GuiRenderState()
+        val screen = checkNotNull(game.gui.screen()) { "no screen is open" }
+        screen.extractRenderStateWithTooltipAndSubtitles(GuiGraphicsExtractor(game, drawn, AWAY, AWAY), AWAY, AWAY, 0f)
+        val all = mutableListOf<Thing>()
+        drawn.forEachText { state -> text(state)?.let { all += it } }
+        unit = minOf(scale, all.maxOfOrNull { it.letter } ?: scale)
+        drawn.forEachItem { all += picture(it) }
+        drawn.forEachElement({ state -> box(state)?.let { all += it } }, GuiRenderState.TraverseRange.ALL)
+        things = all.filter { it.seen.width > 0 && it.seen.height > 0 }.distinctBy { listOf(it.kind, it.at, it.words) }
+    }
+
+    private fun Matrix3x2fc.area(left: Float, top: Float, right: Float, bottom: Float): Area {
+        val from = transformPosition(Vector2f(left, top)).mul(scale)
+        val to = transformPosition(Vector2f(right, bottom)).mul(scale)
+        return Area(from.x, from.y, to.x, to.y)
+    }
+
+    private fun ScreenRectangle.area() = Area(left() * scale, top() * scale, right() * scale, bottom() * scale)
+
+    private fun text(state: GuiTextRenderState): Thing? {
+        val text = TEXT[state] as FormattedCharSequence
+        val words = Fits.words(text)
+        if (words.isBlank() || words == CURSOR) return null
+        val (x, y) = X.getInt(state).toFloat() to Y.getInt(state).toFloat()
+        val wide = (FONT[state] as Font).width(text) - 1
+        val at = state.pose.area(x, y, x + wide, y + LOW)
+        return Thing(Kind.TEXT, at, at.cut(state.scissor?.area()), words.trim(), at.height / LOW)
+    }
+
+    private fun picture(state: GuiItemRenderState): Thing {
+        val (x, y) = state.x().toFloat() to state.y().toFloat()
+        val at = state.pose().area(x, y, x + SIDE, y + SIDE)
+        return Thing(Kind.PICTURE, at, at.cut(state.scissorArea()?.area()))
+    }
+
+    /** Null for what is no thing of the page: its ground over the whole window, and where a list fades out. */
+    private fun box(state: GuiElementRenderState): Thing? {
+        val corners = Corners().also(state::buildVertices)
+        val quads = corners.quads()
+        if (quads.isEmpty()) return null
+        val clip = state.scissorArea()?.area()
+        val at = quads.map { it.at }.reduce(Area::with)
+        val isFlat = state.textureSetup() == TextureSetup.noTexture()
+        if (at.cut(window) == window || corners.isFading || quads.all { ARGB.alpha(it.color) == 0 }) return null
+        val isLarge = isFlat && at.width > LARGE * unit && at.height > LARGE * unit
+        if (isFlat) {
+            quads.filter { ARGB.alpha(it.color) > 0 }.mapTo(patches) { Patch(it.at.cut(clip), it.color, isLarge) }
+        }
+        return Thing(Kind.BOX, at, at.cut(clip))
+    }
+
+    private inner class Corners : VertexConsumer {
+        private val at = mutableListOf<Vector2f>()
+        private val colors = mutableListOf<Int>()
+        val isFading get() = colors.distinct().size > 1 && colors.any { ARGB.alpha(it) == 0 } && at.size == CORNERS
+
+        fun quads() = at.chunked(CORNERS).mapIndexed { i, all ->
+            val (left, right) = all.minOf { it.x } * scale to all.maxOf { it.x } * scale
+            val area = Area(left, all.minOf { it.y } * scale, right, all.maxOf { it.y } * scale)
+            Patch(area, colors.getOrElse(i * CORNERS) { -1 }, false)
+        }
+
+        override fun addVertex(x: Float, y: Float, z: Float) = apply { at += Vector2f(x, y) }
+
+        override fun setColor(color: Int) = apply { colors += color }
+
+        override fun setColor(red: Int, green: Int, blue: Int, alpha: Int) =
+            setColor(ARGB.color(alpha, red, green, blue))
+
+        override fun setUv(u: Float, v: Float) = this
+
+        override fun setUv1(u: Int, v: Int) = this
+
+        override fun setUv2(u: Int, v: Int) = this
+
+        override fun setUv3(u: Float, v: Float) = this
+
+        override fun setNormal(x: Float, y: Float, z: Float) = this
+
+        override fun setLineWidth(width: Float) = this
+    }
+
+    /** Nothing moves any more. */
+    fun isAs(other: Measured) = things.map { it.at to it.words } == other.things.map { it.at to it.words }
+
+    fun faults() = (texts() + overlaps() + gaps() + twice() + seams()).distinct()
+
+    private val texts get() = things.filter { it.kind == Kind.TEXT }
+
+    /** Rule 1.3 for what you read. A list may end in the middle of a row, but no row may end in the middle of a word. */
+    private fun texts(): List<Fault> {
+        val boxes = things.filter { it.kind == Kind.BOX && minOf(it.at.width, it.at.height) > LOW * unit }
+        return texts.flatMap { text ->
+            val middle = Area(text.at.left, text.at.top + text.at.height / 2, text.at.left, text.at.top)
+            val card = boxes
+                .filter { it.at.cut(text.at).run { width > unit && height > 0 } && it.at.holds(middle, unit) }
+                .minByOrNull { it.at.width * it.at.height }
+            listOfNotNull(
+                Fault("a text runs out of its card", "$text").takeIf { card?.at?.holds(text.at, unit) == false },
+                Fault("a text is cut", "$text").takeIf {
+                    Fits.isCut(text.words) || text.seen.width < text.at.width - unit
+                },
+            )
+        }
+    }
+
+    /** Rule 1.3 for all things: what is not inside of another one lies beside it. */
+    private fun overlaps(): List<Fault> {
+        val out = things.filter { !window.holds(it.seen, 1f) }.map { Fault("a ${it.name} leaves the window", "$it") }
+        return out + things.flatMapIndexed { i, one ->
+            things.drop(i + 1).filter { one.liesOn(it) }.map { other ->
+                Fault("a ${other.name} lies on a ${one.name}", "$other on $one at ${place(one.at)}")
+            }
+        }
+    }
+
+    /** But for a switch, which is a knob on its line. */
+    private fun Thing.liesOn(other: Thing) = seen.isOn(other.seen, unit) && when {
+        kind == Kind.TEXT && other.kind == Kind.TEXT -> true
+        kind == Kind.BOX && other.kind == Kind.BOX && minOf(at.height, other.at.height) <= BAR * unit -> false
+        else -> !at.holds(other.at, unit) && !other.at.holds(at, unit)
+    }
+
+    private val Thing.name get() = kind.name.lowercase()
+
+    private fun place(at: Area) = "${(at.left / scale).roundToInt()} ${(at.top / scale).roundToInt()}"
+
+    private class Run(val of: String, val gap: Float)
+
+    /** Rules 1.1 and 1.2. Each card is cut into rows and those into columns, as you see them, until one thing is left. */
+    private fun gaps(): List<Fault> {
+        val boxes = whole().filter { !isEdge(it) }
+        val cards = boxes.filter { it.kind == Kind.BOX && it.at.height > SLOT * unit }
+        val inside = boxes.groupBy { one ->
+            cards.filter { it.at != one.at && it.at.holds(one.at, TINY) }.minByOrNull { it.at.width * it.at.height }
+        }
+        val slots = boxes.filter { it.kind == Kind.BOX && it.at.height <= SLOT * unit }
+        val runs = mutableListOf<Run>()
+        val wrong = inside.values.flatMap { all ->
+            val outer = all.filter { one -> slots.none { it.at != one.at && it.at.holds(one.at, unit) } }
+            split(outer.distinctBy { it.at }, isDown = true, isLast = false, runs)
+        }
+        val uneven = runs.groupBy { it.of }.mapValues { (_, all) -> all.map { size(it.gap) }.toSortedSet() }
+        return wrong + uneven.filterValues { it.size > 1 }.map { (of, gaps) ->
+            Fault("lists of the same kind have gaps of ${gaps.joinToString(" and ")}", of)
+        }
+    }
+
+    /** Boxes with their corners cut are drawn as three. */
+    private fun whole(): List<Thing> {
+        val (thin, thick) = things.partition { it.kind == Kind.BOX && it.at.height <= unit + TINY }
+        val left = thin.toMutableList()
+        return thick.map { one ->
+            val ends = if (one.kind != Kind.BOX) emptyList() else left.filter { it.caps(one.at) }
+            left -= ends
+            ends.fold(one) { all, end -> Thing(all.kind, all.at.with(end.at), all.seen.with(end.seen)) }
+        } + left
+    }
+
+    private fun Thing.caps(box: Area) = (abs(at.bottom - box.top) < TINY || abs(at.top - box.bottom) < TINY) &&
+        abs(at.left - box.left - (box.right - at.right)) < TINY && abs(at.left - box.left) <= unit + TINY
+
+    /** A line that is the edge of a box. */
+    private fun isEdge(line: Thing) = line.kind == Kind.BOX && minOf(line.at.width, line.at.height) <= unit + TINY &&
+        things.any { box ->
+            box !== line && box.kind == Kind.BOX && box.at.holds(line.at, TINY) &&
+                listOf(
+                    line.at.left - box.at.left,
+                    line.at.top - box.at.top,
+                    box.at.right - line.at.right,
+                    box.at.bottom - line.at.bottom,
+                ).any { abs(it) < TINY }
+        }
+
+    private fun split(all: List<Thing>, isDown: Boolean, isLast: Boolean, runs: MutableList<Run>): List<Fault> {
+        if (all.size < 2) return emptyList()
+        val groups = mutableListOf<MutableList<Thing>>()
+        var end = Float.NEGATIVE_INFINITY
+        for (one in all.sortedBy { it.start(isDown) }) {
+            if (groups.isEmpty() || one.start(isDown) >= end - TINY) groups += mutableListOf<Thing>()
+            groups.last() += one
+            end = maxOf(end, one.end(isDown))
+        }
+        if (groups.size == 1) return if (isLast) emptyList() else split(all, !isDown, isLast = true, runs)
+        runs += runs(groups, isDown)
+        return groups.zipWithNext().mapNotNull { (one, next) -> wrong(one, next, isDown) } +
+            groups.flatMap { split(it, !isDown, isLast = false, runs) }
+    }
+
+    private fun Thing.start(isDown: Boolean) = if (isDown) at.top else at.left
+
+    private fun Thing.end(isDown: Boolean) = if (isDown) at.bottom else at.right
+
+    private fun gap(one: List<Thing>, next: List<Thing>, isDown: Boolean) =
+        next.minOf { it.start(isDown) } - one.maxOf { it.end(isDown) }
+
+    private fun wrong(one: List<Thing>, next: List<Thing>, isDown: Boolean): Fault? {
+        val gap = gap(one, next, isDown)
+        val last = one.maxBy { it.end(isDown) }
+        val first = next.minBy { it.start(isDown) }
+        val isFine = gap < TINY || gap > FREE * unit || STEPS.any { abs(gap - it * unit) < TINY } ||
+            (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
+        val way = if (isDown) "below" else "beside"
+        return Fault("a gap of ${size(gap)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }
+    }
+
+    /** Rows of one text have the room of their letters, and an empty row between them is one too. */
+    private fun isWritten(all: List<Thing>, gap: Float): Boolean {
+        val letter = all.maxOf { it.letter }
+        return all.all { it.kind == Kind.TEXT && abs(it.letter - letter) < TINY } &&
+            (0..1).any { abs(gap - (ROW - LOW + it * ROW) * letter) < TINY }
+    }
+
+    /** Three or more of the same after each other are a list. A larger gap in it begins a new group. */
+    private fun runs(groups: List<List<Thing>>, isDown: Boolean): List<Run> {
+        val lists = mutableListOf<Pair<String?, MutableList<List<Thing>>>>()
+        for (group in groups) {
+            val sort = group.map { it.sort }.distinct().singleOrNull()
+            if (lists.isEmpty() || lists.last().first != sort) lists += sort to mutableListOf()
+            lists.last().second += group
+        }
+        return lists.mapNotNull { (sort, all) ->
+            val least = all.zipWithNext { one, next -> gap(one, next, isDown) }.minOrNull() ?: 0f
+            Run("$sort", least).takeIf { sort != null && all.size >= LIST && least <= FREE * unit }
+        }
+    }
+
+    /** All pictures and boxes as high as a slot are slots. */
+    private val Thing.sort get() =
+        if (kind == Kind.TEXT) "text of ${size(letter)}" else "things ${size(at.height)} high"
+
+    private fun size(pixels: Float) = "%.1f".format(pixels / unit).removeSuffix(".0")
+
+    /** Rule 3.1. Values below each other in a list may be the same; a name or a title may not. */
+    private fun twice() = texts
+        .filter { text -> text.words.count(Char::isLetter) >= LETTERS && !isValue(text) }
+        .groupBy { it.words }
+        .filterValues { it.size > 1 }
+        .map { (words, all) -> Fault("the same text ${all.size} times", "'$words'") }
+
+    private fun cardOf(one: Thing) = things
+        .filter { it.kind == Kind.BOX && it.at.height > SLOT * unit && it.at.holds(one.at, unit) }
+        .minByOrNull { it.at.width * it.at.height }
+
+    private fun isValue(text: Thing) = texts.any { name ->
+        val isBeside = name.at.top < text.at.bottom && text.at.top < name.at.bottom
+        isBeside && name.at.right < text.at.left && cardOf(name) == cardOf(text)
+    }
+
+    /** The ground of a card is one colour: none of its pieces lie on each other or leave a line between them. */
+    private fun seams(): List<Fault> {
+        val grounds = patches.filter { it.isLarge && ARGB.alpha(it.color) < OPAQUE && it.at.isOn(it.at, 0f) }
+        return grounds.flatMapIndexed { i, one ->
+            grounds.drop(i + 1).mapNotNull { other -> seam(one, other)?.let { Fault(it, "at ${place(other.at)}") } }
+        }
+    }
+
+    private fun seam(one: Patch, other: Patch): String? {
+        if (ARGB.transparent(one.color) != ARGB.transparent(other.color)) return null
+        val line = between(one.at, other.at) ?: between(one.at.turned, other.at.turned)?.turned
+        return when {
+            one.at.isOn(other.at, TINY) -> "a ground lies on itself"
+            line == null -> null
+            minOf(line.width, line.height) < TINY -> "a ground has two strengths".takeIf { one.color != other.color }
+            patches.none { it.at.holds(line, TINY) } -> "a ground has a line in it"
+            else -> null
+        }
+    }
+
+    /** The room between two that stand beside each other, when it is no wider than a line. */
+    private fun between(one: Area, other: Area): Area? {
+        val (left, right) = if (one.left <= other.left) one to other else other to one
+        val line = Area(left.right, maxOf(one.top, other.top), right.left, minOf(one.bottom, other.bottom))
+        return line.takeIf { it.width > -TINY && it.width <= unit + TINY && it.height > unit }
+    }
+
+    /**
+     * Rule 1.7: what stands elsewhere than in [other], the same page with other numbers. A number may grow to one side.
+     */
+    fun jumps(other: Measured): List<Fault> {
+        val (mine, its) = named() to other.named()
+        val moved = mine.filter { (name, one) -> its[name]?.let { one.isAt(it) } == false }
+        val lost = (mine.keys - its.keys) + (its.keys - mine.keys)
+        return moved.map { Fault("a ${it.value.name} jumps when a number grows", it.key) } +
+            lost.map { Fault("a thing comes or goes when a number grows", it) }
+    }
+
+    private fun named() = things
+        .groupBy { NUMBER.replace("$it", "#") }
+        .flatMap { (name, all) -> all.mapIndexed { i, one -> "$name $i" to one } }
+        .toMap()
+
+    private fun Thing.isAt(other: Thing): Boolean {
+        val left = abs(at.left - other.at.left) < TINY
+        val right = abs(at.right - other.at.right) < TINY
+        val isAcross = if (NUMBER.containsMatchIn(words)) left || right else left && right
+        return isAcross && abs(at.top - other.at.top) < TINY && abs(at.bottom - other.at.bottom) < TINY
+    }
+
+    private companion object {
+        /** Rule 1.1, in pixels of the game. */
+        val STEPS = listOf(2f, 4f, 7f)
+
+        /** From here on it is room that is left over. */
+        const val FREE = 14
+
+        /** Of a pixel of the window: what adding up may cost. */
+        const val TINY = 0.3f
+
+        /** What you see of a letter, and one row of them. */
+        const val LOW = 7
+        const val ROW = 9
+        const val SIDE = 16
+        const val SLOT = 20
+        const val LARGE = 40
+        const val BAR = 4
+        const val LIST = 3
+        const val LETTERS = 3
+        const val CORNERS = 4
+        const val OPAQUE = 255
+
+        /** It comes and goes in a field for text. */
+        const val CURSOR = "_"
+
+        /** Where the mouse is on nothing. */
+        const val AWAY = -1000
+        val NUMBER = Regex("""\d[\d,.:]*""")
+
+        /** The game keeps them to itself. */
+        private fun part(name: String) =
+            GuiTextRenderState::class.java.getDeclaredField(name).apply { isAccessible = true }
+
+        val TEXT = part("text")
+        val FONT = part("font")
+        val X = part("x")
+        val Y = part("y")
+    }
+}

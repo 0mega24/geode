@@ -80,12 +80,14 @@ UPDATE suggestions SET state = 'applied' WHERE id = @id AND state = 'accepted';
 -- A 0 is a side without any offer.
 INSERT INTO prices (item, buy, sell, updated_at)
 SELECT item, nullif(buy, 0), nullif(sell, 0), now()
-FROM unnest(@items::text[], @buys::double precision[], @sells::double precision[]) AS t (item, buy, sell)
+FROM (SELECT unnest(@items::text[]) AS item, unnest(@buys::double precision[]) AS buy,
+  unnest(@sells::double precision[]) AS sell) AS t
 ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now();
 
 -- name: SetBins :exec
 INSERT INTO prices (item, bin, updated_at)
-SELECT item, bin, now() FROM unnest(@items::text[], @bins::double precision[]) AS t (item, bin)
+SELECT item, bin, now()
+FROM (SELECT unnest(@items::text[]) AS item, unnest(@bins::double precision[]) AS bin) AS t
 ON CONFLICT (item) DO UPDATE SET bin = excluded.bin, updated_at = now();
 
 -- name: ClearBins :exec
@@ -94,7 +96,8 @@ UPDATE prices SET bin = NULL WHERE bin IS NOT NULL AND NOT item = ANY (@items::t
 -- name: SetItems :exec
 INSERT INTO prices (item, name, npc, updated_at)
 SELECT item, name, nullif(npc, 0), now()
-FROM unnest(@items::text[], @names::text[], @npcs::double precision[]) AS t (item, name, npc)
+FROM (SELECT unnest(@items::text[]) AS item, unnest(@names::text[]) AS name,
+  unnest(@npcs::double precision[]) AS npc) AS t
 ON CONFLICT (item) DO UPDATE SET name = excluded.name, npc = excluded.npc;
 
 -- name: KeepHour :exec
@@ -121,7 +124,7 @@ ON CONFLICT (profile) DO UPDATE SET taken_at = excluded.taken_at, member = exclu
 -- name: AddProgress :exec
 INSERT INTO progress (profile, name, taken_at, value)
 SELECT @profile, name, @taken_at, value
-FROM unnest(@names::text[], @values::double precision[]) AS t (name, value)
+FROM (SELECT unnest(@names::text[]) AS name, unnest(@values::double precision[]) AS value) AS t
 ON CONFLICT DO NOTHING;
 
 -- name: LastPull :one
@@ -136,7 +139,7 @@ SELECT DISTINCT ON (profile) profile, at, area, coalesce(purse, 0)::double preci
 FROM v_state WHERE at > now() - interval '1 day' ORDER BY profile, at DESC;
 
 -- name: LiveRates :many
-SELECT profile, data->>'what' AS what, data->>'name' AS name, data->>'area' AS area,
+SELECT profile, (data->>'what')::text AS what, (data->>'name')::text AS name, (data->>'area')::text AS area,
        (sum((data->>'count')::double precision) * 4)::double precision AS per_hour
 FROM events WHERE kind = 'gain' AND at > now() - interval '15 minutes'
 GROUP BY 1, 2, 3, 4 ORDER BY per_hour DESC LIMIT 100;

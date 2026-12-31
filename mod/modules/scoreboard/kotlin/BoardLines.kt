@@ -83,6 +83,11 @@ object BoardLines {
     val BEHIND = ListSetting("Add one", known = listOf(CHAT, DEBUG))
     val SIDES = mapOf("left" to 0f, "middle" to 0.5f, "right" to 1f)
 
+    private val COLOR = Regex("&(?=[0-9a-fk-or])")
+
+    /** [text] with its colors, such as `&6`; any other `&` stays. */
+    fun colored(text: String) = text.replace(COLOR, "§")
+
     /** The names in [words] as we write them, each once; what nobody knows is left out. */
     fun read(words: String) =
         LIST.split(words).mapNotNull { one -> LIST.known.firstOrNull { it.equals(one, ignoreCase = true) } }.distinct()

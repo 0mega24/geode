@@ -131,7 +131,7 @@ private class Board(private val sources: Sources, private val options: Options) 
         fun own(text: String) = if (text.isBlank()) {
             emptyList()
         } else {
-            listOf(CardRow(text.replace('&', '§')).apply { align = BoardLines.SIDES.getValue(options.align) })
+            listOf(CardRow(BoardLines.colored(text)).apply { align = BoardLines.SIDES.getValue(options.align) })
         }
         if (rows.isEmpty()) return rows
         val gap = if (options.gaps) listOf(CardRow.SPACE) else emptyList()

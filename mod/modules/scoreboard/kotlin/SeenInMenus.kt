@@ -30,17 +30,27 @@ class SeenInMenus(
 
     fun start(scope: Scope) = with(scope) {
         Menus.filled.listen { menu ->
-            menu.slots.forEach { slot -> if (!slot.isEmpty) read(slot.hoverName.plain, slot.lore) }
+            if (!isOurs(menu.title)) return@listen
+            menu.slots.forEach { slot -> if (!slot.isEmpty) read(menu.title, slot.hoverName.plain, slot.lore) }
         }
         Chats.heard.listen { hear(it.plain) }
         ScreenTextReader.sidebarRead.listen { ScreenTextReader.bits?.let(::readCount)?.let(::have) }
     }
 
-    fun read(name: String, lore: List<String>) {
-        if (name == "Booster Cookie" || name == "Bits") find(lore, BITS)?.let(::readCount)?.let { keep("bits", "$it") }
-        find(lore, POWER)?.let { keep("power", it) }
-        find(lore, STRENGTH)?.let { keep("strength", it) }
-        if (lore.any(SELECTED::matches)) keep("power", name)
+    /** Your own menus have these titles; that of another player or of the auction house has others. */
+    private fun isOurs(title: String) = title in BITS_IN || BAGS.matches(title) || POWERS.matches(title)
+
+    /** Each thing has one item in its menu. */
+    fun read(title: String, name: String, lore: List<String>) {
+        if (name == BITS_IN[title]) find(lore, BITS)?.let(::readCount)?.let { keep("bits", "$it") }
+        if (BAGS.matches(title) && name == "Accessory Bag") {
+            find(lore, POWER)?.let { keep("power", it) }
+            find(lore, STRENGTH)?.let { keep("strength", it) }
+        }
+        if (POWERS.matches(title)) {
+            find(lore, TOTAL)?.let { keep("strength", it) }
+            if (lore.any(SELECTED::matches)) keep("power", name)
+        }
     }
 
     fun hear(line: String) {
@@ -67,9 +77,14 @@ class SeenInMenus(
     }
 
     private companion object {
+        /** The menus with the bits that are left, and the item that says it. */
+        val BITS_IN = mapOf("SkyBlock Menu" to "Booster Cookie", "Booster Cookie" to "Bits", "Community Shop" to "Bits")
+        val BAGS by HypixelValues.pattern("menus.bags")
+        val POWERS by HypixelValues.pattern("menus.powers")
         val BITS by HypixelValues.pattern("menus.bits_left")
         val POWER by HypixelValues.pattern("menus.selected_power")
         val STRENGTH by HypixelValues.pattern("menus.accessory_power")
+        val TOTAL by HypixelValues.pattern("menus.accessory_power_total")
         val SELECTED by HypixelValues.pattern("menus.power_is_selected")
         val CHOSEN by HypixelValues.pattern("chat.power_chosen")
         val MORE by HypixelValues.pattern("chat.bits_more")

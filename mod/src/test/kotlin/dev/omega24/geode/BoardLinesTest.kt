@@ -118,13 +118,13 @@ class BoardLinesTest {
         var profile = "Coconut"
         val seen = SeenInMenus(ProfileFile("scoreboard.json", { folder }) { profile }, { profile }) {}
         seen.have(1_000)
-        seen.read("Booster Cookie", listOf("Status: Not active!", "Bits Available: 1,000,000"))
+        seen.read("SkyBlock Menu", "Booster Cookie", listOf("Status: Not active!", "Bits Available: 1,000,000"))
         seen.have(1_250)
         seen.have(50)
         assertEquals("999,750", seen.bits)
         seen.hear("You gained 17,664 Bits Available compounded from all your previously eaten cookies!")
         assertEquals("1,017,414", seen.bits)
-        seen.read("Accessory Bag", listOf("Selected Power: Sighted", "Accessory Power: 419"))
+        seen.read("Your Bags", "Accessory Bag", listOf("Selected Power: Sighted", "Accessory Power: 419"))
         assertEquals("Sighted" to "419", seen.power to seen.strength)
         seen.hear("You selected the Bloody power for your Accessory Bag!")
         assertEquals("Bloody", seen.power)
@@ -134,6 +134,26 @@ class BoardLinesTest {
         profile = "Coconut"
         seen.have(50)
         assertEquals("1,017,414", seen.bits, "the bits of another profile are no gain")
+    }
+
+    @Test
+    fun `the menu of another player or of the auction house says nothing about you`(
+        @TempDir folder: Path,
+    ) {
+        val seen = SeenInMenus(ProfileFile("scoreboard.json", { folder }) { "Coconut" }, { "Coconut" }) {}
+        val lore = listOf("Selected Power: Bloody", "Accessory Power: 1,419", "Bits Available: 5", "Power is selected!")
+        for (title in listOf("Ore_Friend's Profile", "Auctions Browser", "Community Shop of Ore_Friend")) {
+            for (name in listOf("Accessory Bag", "Booster Cookie", "Bits", "Bloody")) seen.read(title, name, lore)
+        }
+        assertEquals(listOf(null, null, null), listOf(seen.power, seen.strength, seen.bits))
+        seen.read("(1/2) Accessory Bag Thaumaturgy", "Sighted", listOf("Power is selected!"))
+        seen.read("(1/2) Accessory Bag Thaumaturgy", "Accessory Power", listOf("Total: 419 Accessory Power"))
+        assertEquals(listOf("Sighted", "419"), listOf(seen.power, seen.strength))
+    }
+
+    @Test
+    fun `only a real color code becomes a color in a text of yours`() {
+        assertEquals("§6Rock & Stone §lB&Q &", BoardLines.colored("&6Rock & Stone &lB&Q &"))
     }
 
     @Test

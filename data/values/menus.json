@@ -12,10 +12,31 @@
     ]
   },
   "accessory_power": {
-    "match": "^(?:Accessory Power: |Total: )([\\d,]+)(?: Accessory Power)?$",
+    "match": "^Accessory Power: ([\\d,]+)$",
     "yes": [
-      "Accessory Power: 419",
+      "Accessory Power: 419"
+    ]
+  },
+  "accessory_power_total": {
+    "match": "^Total: ([\\d,]+) Accessory Power$",
+    "yes": [
       "Total: 419 Accessory Power"
+    ]
+  },
+  "bags": {
+    "match": "^Your Bags$",
+    "yes": [
+      "Your Bags"
+    ]
+  },
+  "powers": {
+    "match": "^(?:\\(\\d+/\\d+\\) )?Accessory Bag Thaumaturgy$",
+    "yes": [
+      "(1/2) Accessory Bag Thaumaturgy",
+      "Accessory Bag Thaumaturgy"
+    ],
+    "no": [
+      "Ore_Friend's Profile"
     ]
   },
   "power_is_selected": {

@@ -6,7 +6,7 @@ import com.google.gson.JsonObject
 class StarCosts private constructor(private val each: List<List<Amount>>) {
     fun recipes(id: String) = each.mapIndexed { i, cost ->
         val star = "Star ${i + 1}"
-        val note = listOf("$star of ${each.size}", Catalog.coins(cost)).filter(String::isNotEmpty)
+        val note = listOf(star, Catalog.coins(cost)).filter(String::isNotEmpty)
         Recipe(
             Recipe.RecipeKind.STARS,
             listOf(Amount(id)) + cost,

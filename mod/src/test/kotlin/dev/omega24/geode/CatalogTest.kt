@@ -102,9 +102,9 @@ class CatalogTest {
         val stars = catalog.recipesFor("CRIMSON_CHESTPLATE").filter { it.kind == RecipeKind.STARS }
         assertEquals(10, stars.size)
         assertEquals(listOf(Amount("CRIMSON_CHESTPLATE"), Amount("ESSENCE_CRIMSON", 30)), stars[0].inputs)
-        assertEquals("Star 1 of 10", stars[0].note)
+        assertEquals("Star 1", stars[0].note)
         assertEquals(Amount("HEAVY_PEARL", 4), stars[9].inputs.last())
-        assertEquals("Star 10 of 10  1,000,000 coins", stars[9].note)
+        assertEquals("Star 10  1,000,000 coins", stars[9].note)
         assertEquals(3, catalog.usesOf("HEAVY_PEARL").count { it.kind == RecipeKind.STARS })
     }
 

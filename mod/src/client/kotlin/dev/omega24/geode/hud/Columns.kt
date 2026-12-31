@@ -97,8 +97,6 @@ internal class Around(
     val x: (Int) -> Int,
     /** Whether a part leaves the others the room that they need beside it. */
     val leaves: (PlacedPart) -> Boolean,
-    /** Where a call goes for which there is no room. */
-    val call: (ScreenRectangle) -> ScreenRectangle,
 )
 
 /** One column as it was worked out last. That is done again only when a size changes, or what it goes around. */
@@ -201,7 +199,7 @@ internal class Column(private val zone: Zone) {
                 HudPositions.clear(want, false, y, span.last, least, others)
                     // The middle of the screen has room on both sides.
                     ?: if (zone == Zone.ALERT) HudPositions.clear(want, true, Hud.MARGIN, y, least, others) else null
-            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(around.call)
+            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(Hud::headline)
             if (at != null) {
                 others += at
                 y = if (isUpward) at.top() - GAP else at.bottom() + GAP

@@ -56,6 +56,7 @@ import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
+import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -70,6 +71,7 @@ import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.OriginalButton
 import dev.omega24.geode.ui.RowPointer
 import dev.omega24.geode.ui.SettingsScreen
+import dev.omega24.geode.ui.TabWriter
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -179,6 +181,7 @@ class Geode : MixinCalls {
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         ChatButtons.start()
+        TabWriter.start()
         OriginalButton.start()
         RowPointer.start()
         Modules.open(settings, watcher)
@@ -194,7 +197,7 @@ class Geode : MixinCalls {
             GameEvents.world.send(game.level)
             GameEvents.tick.send(game)
             (keptAcrossReload.remove("actionBar") as? Component)?.let(ScreenTextReader::again)
-            (keptAcrossReload.remove("said") as? List<*>)?.let(ChatBox.heard::again)
+            (keptAcrossReload.remove("said") as? List<*>)?.let(OpenTabs.heard::again)
             when (keptAcrossReload.remove("screen")) {
                 "settings" -> game.gui.setScreen(SettingsScreen())
                 "edit" -> game.gui.setScreen(HudEditor(null))
@@ -215,7 +218,7 @@ class Geode : MixinCalls {
         StorageContents.stop()
         Routes.stop()
         ScreenTextReader.last?.let { keptAcrossReload["actionBar"] = it }
-        keptAcrossReload["said"] = ChatBox.heard.keep()
+        keptAcrossReload["said"] = OpenTabs.heard.keep()
         keptAcrossReload["swapped"] = true
         val screen = game.gui.screen()
         // Only the kind of the screen goes over; the menu itself belongs to the game.
@@ -392,6 +395,8 @@ class Geode : MixinCalls {
     override fun chatPart(lines: List<GuiMessage.Line>) = ChatBox.part(lines)
 
     override fun chatScroll(lines: Int) = ChatBox.scroll(lines)
+
+    override fun chatPushes(message: GuiMessage) = ChatBox.pushes(message)
 
     override fun chatHasMenu() = ChatButtons.hasMenu
 

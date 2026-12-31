@@ -300,6 +300,10 @@ public interface MixinCalls {
         return lines;
     }
 
+    default boolean chatPushes(GuiMessage message) {
+        return true;
+    }
+
     default boolean chatHasMenu() {
         return false;
     }

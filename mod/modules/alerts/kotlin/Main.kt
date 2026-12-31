@@ -16,7 +16,6 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
-import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -67,8 +66,8 @@ class Main : Module() {
         val banner = Banner { seconds * 1000L }
         val notes = Notes { seconds * 1000L }
         Alerts.raised.listen {
-            if (it.weight == Weight.BIG) banner.add(it) else notes.add(it)
-            if (sound && it.weight == Weight.BIG) Alerts.ding()
+            if (it.weight != Weight.BIG) return@listen notes.add(it)
+            if (banner.add(it) && sound) Alerts.ding()
         }
         Chats.heard.listen { message ->
             if (message.plain.startsWith("You hear the sound of something approaching")) {
@@ -100,14 +99,8 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     override val title get() = "Big alerts"
     override val weight get() = Weight.BIG
 
-    private class Line(val text: Component, var end: Long) {
-        /** `RARE DROP!` and the like: lines of one kind are one list. */
-        val kind = text.string.substringBefore(' ')
-        val size = Spring(0.6f)
-        val width = Minecraft.getInstance().font.width(text)
-    }
-
-    private val lines = mutableListOf<Line>()
+    private val up = BigLines()
+    private val lines get() = up.all
 
     override val width get() = ceil(widest * full).toInt()
     override val height get() = ceil(lines.size * LINE * full).toInt()
@@ -117,17 +110,12 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
     private val full get() = minOf(2f, Minecraft.getInstance().window.guiScaledWidth / 3f / widest)
     override val visible: Boolean get() {
         val now = Dates.now()
-        lines.removeIf { it.end < now }
+        up.expire(now)
         return lines.isNotEmpty()
     }
 
-    fun add(alert: Alert) {
-        val line = Line(Theme.paint(alert.text), Dates.now() + lifetime())
-        // The list stays whole while more of it comes.
-        for (old in lines) if (old.kind == line.kind) old.end = line.end
-        lines += line
-        if (lines.size > MOST) lines.removeFirst()
-    }
+    /** False when the same one is up already. */
+    fun add(alert: Alert) = up.add(alert.text, Dates.now() + lifetime())
 
     override fun Canvas.draw() {
         val full = full
@@ -143,7 +131,6 @@ private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.
 
     private companion object {
         const val LINE = 10
-        const val MOST = 6
     }
 }
 

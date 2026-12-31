@@ -29,7 +29,6 @@
     <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
     <ID>CognitiveComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
     <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
-    <ID>ComplexCondition:Main.kt$Main$(sacks || it.source != Gain.ChangeSource.SACKS) &amp;&amp; (losses || it.count &gt; 0 || it.isTurned)</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
@@ -48,7 +47,6 @@
     <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$private fun Canvas.outline(part: HudPart)</ID>
     <ID>CyclomaticComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
-    <ID>CyclomaticComplexMethod:Loot.kt$Loot$fun read(coded: String, adds: Boolean, hover: () -&gt; String? = { null }): Compact.Result?</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Board$private fun read(): List&lt;CardRow&gt;</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
@@ -81,7 +79,6 @@
     <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var x: Int</ID>
     <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var y: Int</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:Main.kt$Chance.Companion$val (one, percent, typed, mob, magicFind, meter, got) = LINE.matchEntire(text.trim().lowercase())?.destructured ?: return null</ID>
-    <ID>DoubleNegativeLambda:Chests.kt$Chests$none { it !== me &amp;&amp; it.closerThan(me, OTHERS) }</ID>
     <ID>DoubleNegativeLambda:Hud.kt$Hud$none { entry -&gt; taken[entry.part].let { it != null &amp;&amp; it.left() &lt; right } }</ID>
     <ID>DoubleNegativeLambda:Measured.kt$Measured$none { it.at != one.at &amp;&amp; it.at.holds(one.at, unit) }</ID>
     <ID>ExplicitGarbageCollectionCall:Bench.kt$Bench$gc()</ID>

@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.core.readNumber
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.HypixelValues
 import java.util.Locale
 
@@ -106,7 +107,7 @@ object Session {
                 if (it.count > 0 || it.isTurned ||
                     it.source == Gain.ChangeSource.SACKS
                 ) {
-                    add(items, it.name, it.count.toDouble())
+                    add(items, it.name.withoutSign, it.count.toDouble())
                 }
             }
             ScreenTextReader.sidebarRead.listen { lines ->

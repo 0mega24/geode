@@ -150,10 +150,16 @@ class KeysTest {
 
     @Test
     fun `a sound follows the longest name that fits`() {
-        val list = Loudness("entity.phantom, minecraft:entity.phantom.bite 30%, block.anvil 500")
-        assertEquals(0f, list.of("entity.phantom.ambient"))
-        assertEquals(.3f, list.of("entity.phantom.bite"))
-        assertEquals(2f, list.of("block.anvil.land"))
-        assertEquals(1f, list.of("entity.phantomer"))
+        val list = Loudness(
+            "entity.phantom, minecraft:entity.phantom.bite 30%, block.anvil 500, block.anvil in The Park 40%, note in Hub",
+        )
+
+        fun of(name: String, island: String = "Hub") = list.of(name, island)
+        assertEquals(0f, of("entity.phantom.ambient"))
+        assertEquals(.3f, of("entity.phantom.bite"))
+        assertEquals(2f, of("block.anvil.land"))
+        assertEquals(.4f, of("block.anvil.land", "The Park"))
+        assertEquals(1f, of("entity.phantomer"))
+        assertEquals(listOf(0f, 1f), listOf(of("note"), of("note", "The Park")))
     }
 }

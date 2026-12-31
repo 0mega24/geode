@@ -17,14 +17,26 @@ import java.nio.file.Path
 object Sacks {
     private val counts = LinkedHashMap<String, Long>()
 
-    /** When a menu showed the item, so that a later line does not count it twice. */
-    private val seen = HashMap<String, Long>()
+    /** What menus changed since the last line; a [change] of null is not known, because the item was new. */
+    class Look(val at: Long, val change: Long?)
+
+    private val looks = HashMap<String, Look>()
+
+    /** Those whose number is only about right: a line had `other items` that it did not name. */
+    private val about = ProfileFile("sacks-about.json")
+    private var pulled = 0L
     private var file: SafeFile? = null
 
     val all: Map<String, Long> get() = counts
 
     /** By its SkyBlock id. Null when no open sack or line has told about it. */
     fun count(id: String): Long? = counts[id]
+
+    /** Until you look into its sack again. */
+    private fun isAbout(id: String) = about.json.has(id)
+
+    /** What stands before its number. */
+    fun sign(id: String) = if (isAbout(id)) "~" else ""
 
     internal fun start(scope: Scope) = with(scope) {
         Chats.heard.listen { message ->
@@ -35,9 +47,9 @@ object Sacks {
                 counts.computeIfPresent(id) { _, old -> (old - moved).coerceAtLeast(0) }
                 return@listen changed()
             }
+            if (InventoryChanges.isCut(message.text)) about.change { counts.keys.forEach { addProperty(it, true) } }
             val gains = InventoryChanges.sacks(message.text)
             if (gains.isEmpty()) return@listen
-            // The line sums up some seconds. What a menu showed in that time has most of it already.
             val span = LAST
                 .find(message.plain)
                 ?.groupValues
@@ -46,23 +58,45 @@ object Sacks {
             val since = Dates.now() - span * 1000
             for (gain in gains) {
                 val id = SkyItems.catalog?.idOf(gain.plainName) ?: continue
-                if ((seen[id] ?: 0) < since) counts[id] = ((counts[id] ?: 0) + gain.count).coerceAtLeast(0)
+                counts[id] = ((counts[id] ?: 0) + rest(gain.count.toLong(), looks[id], since)).coerceAtLeast(0)
             }
+            looks.clear()
             changed()
         }
     }
 
+    /**
+     * What a line that sums up the time from [since] on has besides what a menu showed in that time, as in SacksAPI of
+     * SkyblockAPI (MIT).
+     */
+    fun rest(gain: Long, look: Look?, since: Long): Long {
+        if (look == null || look.at < since) return gain
+        return if (look.change == null) 0 else gain - look.change
+    }
+
+    /** Hypixel refuses a second `/gfs` that comes too soon (SkyHanni, GetFromSackApi). */
+    val isReady get() = Dates.now() - pulled >= PAUSE
+
     /** Asks Hypixel for [count] of it, as SkyHanni does (LGPL-2.1). Only while you press something. */
-    fun pull(id: String, count: Long) = count > 0 && Chats.send("/gfs ${id.replace('-', ':')} $count")
+    fun pull(id: String, count: Long): Boolean {
+        if (count <= 0 || !isReady) return false
+        pulled = Dates.now()
+        return Chats.send("/gfs ${id.replace('-', ':')} $count")
+    }
 
     internal fun read(slots: List<ItemStack>) {
         val now = Dates.now()
         val new = slots.flatMap { amounts(SkyItems.id(it), it.lore) }.toMap()
         // Menus with recipes of sacks end with the same word.
         if (new.isEmpty()) return
-        val isNew = new.any { (id, count) -> counts[id] != count }
+        val isNew = new.any { (id, count) -> counts[id] != count || isAbout(id) }
+        for ((id, count) in new) {
+            val change = counts[id]?.let { count - it }
+            val before = looks[id]?.takeIf { now - it.at < LONGEST * 1000 }
+            looks[id] = Look(now, if (before == null) change else before.change?.plus(change ?: 0))
+        }
         counts += new
-        new.keys.forEach { seen[it] = now }
+        if (new.keys.any(::isAbout)) about.change { new.keys.forEach(::remove) }
         if (isNew) changed()
     }
 
@@ -83,6 +117,7 @@ object Sacks {
 
     fun load(folder: Path) {
         if (file != null) counts.clear()
+        looks.clear()
         val new = SafeFile(folder.resolve("sacks.json"))
         file = new
         val saved = new.read { text ->
@@ -106,6 +141,7 @@ object Sacks {
 
     private val MOVED by HypixelValues.pattern("sacks.moved")
     private const val LONGEST = 60L
+    private const val PAUSE = 1_700L
     private val LAST by HypixelValues.pattern("sacks.last_seconds")
     private val STORED by HypixelValues.pattern("sacks.stored")
     private val GEM = Regex("""[A-Z]+_([A-Z]+)_GEM""")

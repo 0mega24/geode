@@ -70,10 +70,7 @@ class Card(private val layout: Layout, private val frame: Frame) {
         val edge = ARGB.srgbLerp(ARGB.alpha(Theme.cardEdge) / 255f, ground, ARGB.opaque(Theme.cardEdge))
         tile(wide, high, ground, color.takeIf { options.rarityStyle == "border" } ?: edge)
         if (color == null) return
-        when (options.rarityStyle) {
-            "gradient" -> glow?.draw(graphics)
-            "bar" -> fill(1, Layout.CUT, 2, high - 2 * Layout.CUT, color)
-        }
+        if (options.rarityStyle == "gradient") glow?.draw(graphics)
     }
 
     /** From the top down it fades out, inside of the border. */

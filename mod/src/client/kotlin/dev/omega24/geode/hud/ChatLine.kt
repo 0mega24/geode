@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier
 enum class About(val color: Char, val picture: String) {
     CHEST('6', "chest_minecart"),
     GIFT('a', "mangrove_propagule"),
+    NUCLEUS('5', "amethyst_shard"),
     REWARD('d', "bundle"),
     COMMISSION('9', "writable_book"),
     EVENT('e', "cookie"),

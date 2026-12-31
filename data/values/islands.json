@@ -21,6 +21,16 @@
       "Hub"
     ]
   },
+  "glacite": {
+    "match": "^(?:Glacite Tunnels|Great Glacite Lake|Dwarven Base Camp)$",
+    "yes": [
+      "Glacite Tunnels",
+      "Dwarven Base Camp"
+    ],
+    "no": [
+      "Royal Mines"
+    ]
+  },
   "foraging": {
     "match": "^(?:The Park|Moonglade Marsh|Torrhus Canyon)$",
     "yes": [

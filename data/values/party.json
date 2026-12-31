@@ -5,11 +5,12 @@
       "^The party was disbanded because ",
       "^You have been kicked from the party by ",
       "^You left the party\\.",
-      "^You are not currently in a party\\."
+      "^You are not (?:currently )?in a party\\."
     ],
     "yes": [
       "[MVP+] Somebody has disbanded the party!",
-      "You have been kicked from the party by [MVP+] Somebody"
+      "You have been kicked from the party by [MVP+] Somebody",
+      "You are not in a party."
     ]
   },
   "left": {
@@ -26,6 +27,19 @@
       "Kicked [MVP+] Somebody because they were offline.",
       "[MVP+] Somebody was removed from your party because they disconnected.",
       "The party was transferred to [MVP+] Somebody because [MVP+] Somebody left"
+    ]
+  },
+  "leader": {
+    "match": [
+      "^You have joined ({words.party_member})'s? party!",
+      "^Party Leader: ({words.party_member}) ●",
+      "^The party was transferred to ({words.party_member}) (?:because|by) "
+    ],
+    "yes": [
+      "You have joined [MVP+] Somebody's party!",
+      "Party Leader: [MVP+] Somebody ●",
+      "The party was transferred to [MVP+] Somebody because [MVP+] Somebody left",
+      "The party was transferred to [MVP+] Somebody by [MVP+] Somebody"
     ]
   },
   "members": {

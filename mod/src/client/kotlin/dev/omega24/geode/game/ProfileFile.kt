@@ -7,6 +7,7 @@ import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.ItemStack
@@ -37,6 +38,23 @@ class ProfileFile(
         if (playing().isEmpty()) return
         file.write(Gson().toJson(json))
     }
+
+    /** The counts in [part], such as `{"loot": {"Fine Onyx": 2}}`. */
+    fun numbers(part: String) = part(part).entrySet().map { it.key to it.value.asLong }
+
+    fun raise(part: String, name: String, by: Long) = change {
+        add(part, part(part).apply { addProperty(name, (get(name)?.asLong ?: 0) + by) })
+    }
+
+    fun part(name: String) = json[name]?.asJsonObject ?: JsonObject()
+
+    /** The counts of [part] in one line for the chat, the most first; null when there are none. */
+    fun line(title: String, part: String) = line(title, numbers(part))
+
+    fun line(title: String, all: List<Pair<String, Long>>) = all
+        .takeIf { it.isNotEmpty() }
+        ?.sortedByDescending { it.second }
+        ?.joinToString("§8, ", "§e$title: ") { (name, count) -> "§f$name §7${grouped(count)}" }
 }
 
 /** Items as they stand in our files. Both need a world, because it knows the enchantments. */

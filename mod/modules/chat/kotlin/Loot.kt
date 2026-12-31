@@ -9,7 +9,7 @@ import dev.omega24.geode.hud.Thing
 
 /**
  * All that you get, added up: one line for each kind. A reward is a line such as `PRISTINE! You found ...`, or a block:
- * a head, a line for each thing and a divider. Only the head begins one: a skill level up has the same `REWARDS`. The
+ * a head, a line for each thing and a divider, as for a chest, a tree gift and the bundle of the Nucleus. Only the head begins one: a skill level up has the same `REWARDS`. The
  * lines of a chest are after PowderMiningChatFilter of SkyHanni (LGPL-2.1) and recorded chat.
  */
 class Loot(private val now: () -> Long = Dates::now) {
@@ -65,13 +65,7 @@ class Loot(private val now: () -> Long = Dates::now) {
         if (FOUND in plain) return Compact.Hide
         val isSoon = now() - last <= SOON
         if (!isSoon) isOpen = false
-        val about = if (CHEST in plain) {
-            About.CHEST
-        } else if (GIFT in plain) {
-            About.GIFT
-        } else {
-            null
-        }
+        val about = head(plain)
         val open = block
         if (about != null) {
             begin(about, adds)
@@ -91,12 +85,19 @@ class Loot(private val now: () -> Long = Dates::now) {
         return Compact.Hide
     }
 
+    private fun head(plain: String) = when {
+        CHEST in plain -> About.CHEST
+        GIFT in plain -> About.GIFT
+        NUCLEUS in plain -> About.NUCLEUS
+        else -> null
+    }
+
     private fun begin(about: About, adds: Boolean) {
         // The next one begins, although the one before has no end.
         if (isOpen && !hasThings && block?.about == about) return
         isOpen = true
         hasThings = false
-        block = sum(about.name, about, if (about == About.CHEST) "Chest" else "Tree gift", adds)
+        block = sum(about.name, about, NAMES.getValue(about), adds)
     }
 
     /** False when the line stays as it is: a creature that fell from a tree is no thing. */
@@ -192,8 +193,11 @@ class Loot(private val now: () -> Long = Dates::now) {
     }
 
     companion object {
+        private val NAMES =
+            mapOf(About.CHEST to "Chest", About.GIFT to "Tree gift", About.NUCLEUS to "Nucleus bundle")
+
         /** What the lines of blocks go by. */
-        val BLOCKS = setOf(About.CHEST.name, About.GIFT.name)
+        val BLOCKS = NAMES.keys.map { it.name }.toSet()
 
         /** All lines of a block come at once. */
         private const val SOON = 1000L
@@ -210,6 +214,7 @@ class Loot(private val now: () -> Long = Dates::now) {
         private val REWARDS by HypixelValues.pattern("chat.chest_rewards")
         private val THING by HypixelValues.pattern("chat.chest_thing")
         private val DOUBLED by HypixelValues.pattern("chat.chest_doubled")
+        private val NUCLEUS by HypixelValues.pattern("chat.nucleus_head")
         private val GIFT by HypixelValues.pattern("chat.gift_head")
         private val GIFT_TEXT by HypixelValues.pattern("chat.gift_text")
         private val GAINED by HypixelValues.pattern("chat.gift_gained")

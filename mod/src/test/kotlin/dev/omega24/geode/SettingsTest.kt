@@ -41,7 +41,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `only changes are saved, and an edit of the file arrives`() {
+    fun `only what you set is saved, and an edit of the file arrives`() {
         val settings = Settings(file)
         val heard = mutableListOf<Boolean>()
         val bars = settings.add("bars", "Bars", true, Kind.Switch) { heard += it }
@@ -58,6 +58,42 @@ class SettingsTest {
 
         bars.value = false
         assertEquals("{\n  \"bars\": false,\n  \"of.a.module.that.is.gone\": 3\n}\n", file.readText())
+    }
+
+    /** What the player typed while the default was off, and what counts once it is on. */
+    @TestFactory
+    fun `what you picked stays when the default changes`() = table(
+        Case("never touched", emptyList<String>(), true),
+        Case("on and off again", listOf("on", "off"), false),
+        Case("typed as it was already", listOf("off"), false),
+        Case("reset", listOf("on", "off", "reset"), true),
+    ) { typed ->
+        val file = Files.createTempDirectory("geode").resolve("settings.json")
+        val before = Settings(file).add("nucleus", "Nucleus", false, Kind.Switch)
+        typed.forEach(before::set)
+        Settings(file).add("nucleus", "Nucleus", true, Kind.Switch).value
+    }
+
+    @Test
+    fun `a file from before stays as it is until you set something`() {
+        val text = """{"zoom":false,"bars":true}"""
+        file.writeText(text)
+        val settings = Settings(file)
+        val zoom = settings.add("zoom", "Zoom", true, Kind.Switch)
+        settings.add("bars", "Bars", true, Kind.Switch)
+        settings.load()
+        assertFalse(zoom.value)
+        assertEquals(text, file.readText())
+    }
+
+    @Test
+    fun `one that leaves it to others is not in the file`() {
+        val settings = Settings(file)
+        val own = settings.add("hud.look@Hub", "Look", "", Kind.Own(Kind.Switch) { "on" })
+        own.set("off")
+        assertTrue(settings.isFor("Hub"))
+        own.set("")
+        assertFalse(settings.isFor("Hub"))
     }
 
     @Test
@@ -163,7 +199,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `an order is there again after a restart, and the usual one is not saved`() {
+    fun `an order is there again after a restart, also the usual one`() {
         val items = linkedMapOf("a" to "A", "b" to "B", "c" to "C")
 
         fun start() = Settings(file).add("tips.order", "Order", items.keys.toList(), Kind.Order(items))
@@ -172,6 +208,8 @@ class SettingsTest {
         val again = start()
         assertEquals(listOf("c", "a", "b"), again.value)
         again.value = again.default
+        assertEquals("{\n  \"tips.order\": \"a,b,c\"\n}\n", file.readText())
+        again.set("reset")
         assertEquals("{}\n", file.readText())
 
         // Anything can stand in a file.

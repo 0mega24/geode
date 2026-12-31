@@ -157,7 +157,7 @@ object Modules {
     }
 
     private fun switch(entry: LoadedModule, on: Boolean) {
-        entry.switch.value = on
+        entry.switch.set(Kind.Switch.show(on))
         // The switch may be on already while the module stopped because of an error.
         if (on) start(entry)
     }

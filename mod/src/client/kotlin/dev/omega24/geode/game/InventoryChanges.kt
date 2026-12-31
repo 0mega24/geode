@@ -3,6 +3,8 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
@@ -29,11 +31,7 @@ data class Gain(
 ) {
     enum class ChangeSource { INVENTORY, SACKS, SHARDS }
 
-    val plainName get() = name.replace(CODE, "")
-
-    private companion object {
-        val CODE = Regex("§.")
-    }
+    val plainName get() = name.plain
 }
 
 /**
@@ -101,7 +99,7 @@ object InventoryChanges {
     }
 
     /** `Looting VI` out of the lore of a book. */
-    fun enchantment(lore: List<String>) = lore.firstOrNull { ENCHANTMENT.matches(it.replace(CODE, "")) }
+    fun enchantment(lore: List<String>) = lore.firstOrNull { ENCHANTMENT.matches(it.plain) }
 
     /**
      * A shard goes to the Hunting Box, so only the chat tells of it. [known] gives the name with its colours. The lines
@@ -166,12 +164,11 @@ object InventoryChanges {
             .forEach {
                 val (sign, count, name) = it.destructured
                 // Here all names are yellow; the colour of most things in a sack is white.
-                counts.merge("§f" + name.replace(CODE, ""), (sign + count.replace(",", "")).toInt(), Int::plus)
+                readCount(sign + count)?.let { moved -> counts.merge("§f" + name.plain, moved.toInt(), Int::plus) }
             }
         return counts.filterValues { it != 0 }.map { (name, count) -> Gain(name, count, Gain.ChangeSource.SACKS) }
     }
 
-    private val CODE = Regex("§.")
     private val SHARDS by HypixelValues.patterns("hunting.shards")
     private val ENCHANTMENT = Regex("""^[A-Z][A-Za-z' -]+ [IVXLC]+$""")
     private const val LOBBY_TICKS = 100

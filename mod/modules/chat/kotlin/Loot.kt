@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
@@ -60,7 +61,7 @@ class Loot(private val now: () -> Long = Dates::now) {
      * before. [hover] is what shows when you point at the line.
      */
     fun read(coded: String, adds: Boolean, hover: () -> String? = { null }): Compact.Result? {
-        val plain = coded.replace(CODE, "")
+        val plain = coded.plain
         if (FOUND in plain) return Compact.Hide
         val isSoon = now() - last <= SOON
         if (!isSoon) isOpen = false
@@ -131,7 +132,7 @@ class Loot(private val now: () -> Long = Dates::now) {
 
     /** A line of its own that says what you got. It always adds up. */
     fun single(coded: String): Compact.Sum? {
-        val plain = coded.replace(CODE, "")
+        val plain = coded.plain
         val (word, found, gained) = REWARD.find(plain)?.destructured ?: return null
         if (DROP in plain) return null
         val parts = AND.split(found + gained)
@@ -199,7 +200,6 @@ class Loot(private val now: () -> Long = Dates::now) {
 
         /** Without another one for so long you do something else. */
         private const val PAUSE = 5 * 60_000L
-        private val CODE = Regex("§.")
         private val CODED = Regex("§.|.")
         private val COLOR = Regex("§([0-9a-f])")
 

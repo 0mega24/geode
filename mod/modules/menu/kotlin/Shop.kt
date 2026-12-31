@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Owned
@@ -25,9 +27,7 @@ object Costs {
         val start = lore.indexOfFirst { it.trim() == "Cost" }
         if (start < 0) return null
         val parts = lore.drop(start + 1).map(String::trim).takeWhile { it.isNotEmpty() && !it.startsWith("Click") }
-        val coins = parts.firstNotNullOfOrNull { COINS.find(it) }?.let {
-            short(it.groupValues[1].replace(",", "").toDouble())
-        }
+        val coins = parts.firstNotNullOfOrNull { COINS.find(it) }?.let { readNumber(it.groupValues[1]) }?.let(::short)
         val first = coins ?: parts.firstOrNull() ?: return null
         return if (parts.size > 1) "$first +${parts.size - 1}" else first
     }
@@ -93,7 +93,7 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         return CardRows(
             listOfNotNull(
                 CardRow("§fPurse", "§6${ScreenTextReader.purse.orEmpty()}"),
-                if (id.isEmpty()) null else CardRow("§fYou have", "§b${Side.number(Owned.count(id))}"),
+                if (id.isEmpty()) null else CardRow("§fYou have", "§b${grouped(Owned.count(id))}"),
             ),
             OWN - 16,
         ).also { facts = it }

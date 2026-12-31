@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.lore
@@ -79,7 +80,7 @@ data class Minion(
                 ?.get(1)
             val inside = INSIDE.map(menu.slots::get).filter { it.skyId.isNotEmpty() }
             val stacks = inside.map { it.count.toDouble() / it.maxStackSize to it.skyId.startsWith("ENCHANTED_") }
-            val slots = (find(STORAGE) ?: return null).replace(",", "").toInt() / 64
+            val slots = (find(STORAGE)?.let(::readCount) ?: return null).toInt() / 64
             return Minion(
                 id = itself.skyId,
                 name = menu.title,

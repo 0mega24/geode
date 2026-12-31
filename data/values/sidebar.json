@@ -41,6 +41,16 @@
     ]
   },
   "address": "^(?:www|alpha)\\.hypixel\\.net$",
+  "cold": {
+    "match": "^\\s*Cold: -?(\\d+)",
+    "yes": [
+      "Cold: -1❄",
+      "Cold: -3❄"
+    ],
+    "no": [
+      "Cold Resistance: 20"
+    ]
+  },
   "happening": {
     "match": "^(?:Event|Zone): (.+)$",
     "yes": [

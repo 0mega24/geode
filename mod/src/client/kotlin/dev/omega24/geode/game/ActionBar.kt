@@ -1,5 +1,8 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readCount
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 
 /** What the line above the hotbar says. A value is null when the line does not have it. */
@@ -48,12 +51,11 @@ data class ActionBar(
         private val NOTE by HypixelValues.pattern("action_bar.note")
         private val SKILL by HypixelValues.pattern("action_bar.skill")
         private val GAP = Regex(" {3,}")
-        private val CODE = Regex("§.")
 
         fun read(text: String): ActionBar {
             var bar = ActionBar()
             for (piece in text.split(GAP)) {
-                val plain = piece.replace(CODE, "").trim()
+                val plain = piece.plain.trim()
                 if (plain.isEmpty()) continue
                 bar = HEALTH.find(plain)?.let { bar.copy(health = amount(it), healing = extra(it)) }
                     ?: DEFENSE.find(plain)?.let { bar.copy(defense = number(it.groupValues[1])) }
@@ -76,27 +78,14 @@ data class ActionBar(
 
         private fun extra(match: MatchResult) = match.groupValues[3].ifEmpty { null }?.let(::number)
 
-        private fun number(text: String) = text.replace(",", "").toIntOrNull() ?: Int.MAX_VALUE
+        private fun number(text: String) = readCount(text)?.takeIf { it <= Int.MAX_VALUE }?.toInt() ?: Int.MAX_VALUE
 
         private fun skill(match: MatchResult): Skill {
             val (gain, name, percent, now, goal) = match.destructured
             val share =
                 percent.toFloatOrNull()
-                    ?: long(goal)?.takeIf { it > 0 }?.let { (long(now) ?: 0.0) / it * 100 }?.toFloat()
-            return Skill(gain, name, share, long(now)?.takeIf { long(goal) == 0.0 })
-        }
-
-        private fun long(text: String): Double? {
-            val times = when (text.lastOrNull()) {
-                'k', 'K' -> 1e3;
-                'm', 'M' -> 1e6;
-                else -> 1.0
-            }
-            return text
-                .trimEnd('k', 'K', 'm', 'M')
-                .replace(",", "")
-                .toDoubleOrNull()
-                ?.times(times)
+                    ?: readNumber(goal)?.takeIf { it > 0 }?.let { (readNumber(now) ?: 0.0) / it * 100 }?.toFloat()
+            return Skill(gain, name, share, readNumber(now)?.takeIf { readNumber(goal) == 0.0 })
         }
     }
 }

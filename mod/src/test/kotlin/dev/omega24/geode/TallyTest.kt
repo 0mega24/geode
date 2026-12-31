@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.Procs
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.alerts.BigLines
@@ -50,6 +51,18 @@ class TallyTest {
         val back = Run.read("1", old.json())
         assertEquals(listOf("Old", 900.0, hour), listOf(back.name, back.totals["Coal"]?.amount, back.busy))
     }
+
+    /** Lines of the chat patterns of SkyHanni and recorded ones. */
+    @TestFactory
+    fun `what gave you more is counted by its word`() = table(
+        "COMPACT! You found an Enchanted Hard Stone!" gives "Compact procs",
+        "PRISTINE! You found \uE010 Flawed Jade Gemstone x20!" gives "Pristine procs",
+        "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!" gives "Serendipitous procs",
+        "                                TREE GIFT" gives "Tree gifts",
+        "WOW! You found a Glacite Mineshaft portal!" gives null,
+        "[MVP+] Somebody: COMPACT! You found an Enchanted Hard Stone!" gives null,
+        rule = Procs::read,
+    )
 
     @Test
     fun `a pause does not count`() {

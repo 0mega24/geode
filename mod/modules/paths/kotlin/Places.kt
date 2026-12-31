@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.paths
 
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
@@ -61,7 +62,7 @@ class Places {
                 all.flatMap { (work, spots) -> left(spots, close, far, map, one).map { it to work } }
             }.groupBy({ it.first }, { it.second })
             .map { (spot, work) ->
-                val name = work.singleOrNull() ?: spot.name.replace(Work.CODES, "")
+                val name = work.singleOrNull() ?: spot.name.plain
                 Waypoint(name, spot.at.below(), Theme.aqua, isOneOfMany = true)
             }
 
@@ -82,13 +83,13 @@ class Places {
 
         /** An event is where its boss bar says, and nowhere without one. */
         fun of(commission: String, spots: List<NamedSpot>, event: Happening?): List<NamedSpot> {
-            val zone = event?.takeIf { it.zone.isNotEmpty() && it.name.replace(Work.CODES, "") in commission }?.zone
+            val zone = event?.takeIf { it.zone.isNotEmpty() && it.name.plain in commission }?.zone
                 ?: return Work.spots(commission, spots)
             return spots.filter { it.name.equals(zone, ignoreCase = true) }
         }
 
         /** You stand in that area, or at that vein. It ends later than it begins, so nothing flickers. */
         fun isClose(was: Boolean, spot: NamedSpot, area: String, feet: Vec3) =
-            spot.name.replace(Work.CODES, "") == area || spot.at.closerToCenterThan(feet, if (was) 24.0 else 20.0)
+            spot.name.plain == area || spot.at.closerToCenterThan(feet, if (was) 24.0 else 20.0)
     }
 }

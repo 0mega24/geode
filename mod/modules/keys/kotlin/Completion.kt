@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.keys
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Hint
@@ -36,7 +37,7 @@ internal fun Scope.completion() {
         Sacks.all.entries
             .filter { it.value > 0 }
             .sortedByDescending { it.value }
-            .map { (id, count) -> Hint(id.replace('-', ':'), "%,d in the sacks".format(count)) }
+            .map { (id, count) -> Hint(id.replace('-', ':'), "${grouped(count)} in the sacks") }
             .fit(typed)
     }
     Chats.hint(this, "viewrecipe") { typed ->

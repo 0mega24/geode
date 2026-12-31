@@ -1,5 +1,8 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.ClickEvent
@@ -26,12 +29,7 @@ enum class About(val color: Char, val picture: String) {
  * One thing in a line. [color] is the `§` code of its rarity, white for all that has none. [amount] is how [count] is
  * written; it differs only where Hypixel had rounded it.
  */
-data class Thing(
-    val name: String,
-    val color: Char = 'f',
-    val count: Long = 1,
-    val amount: String = "%,d".format(count),
-) {
+data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, val amount: String = grouped(count)) {
     /** The rarest and then the most of it come first. */
     private val rank get() = RARITIES.indexOf(color)
     val text get() = "§$color$name" + if (amount == "1") "" else " §7x$amount"
@@ -43,7 +41,6 @@ data class Thing(
 
     companion object {
         private const val RARITIES = "fa956dbc4"
-        private val CODE = Regex("§.")
         private val COLOR = Regex("§([0-9a-f])")
         private val FORM by HypixelValues.pattern("chat.thing")
         private val BOOK by HypixelValues.pattern("chat.book")
@@ -53,7 +50,7 @@ data class Thing(
 
         /** From all the ways in which Hypixel writes it: `+25,000 Mining Experience`, `an Oil Barrel`, `Ice Bait x3`. */
         fun read(coded: String): Thing? {
-            val plain = coded.replace(CODE, "").trim()
+            val plain = coded.plain.trim()
             val (before, thousands, written, after) = FORM.find(plain)?.destructured ?: return null
             val name = BOOK.find(written)?.groupValues?.get(1) ?: written
             val at = coded.indexOf(name).takeIf { it >= 0 } ?: coded.indexOf(name.substringBefore(' '))
@@ -64,16 +61,14 @@ data class Thing(
                 ?.get(1)
                 ?.single()
             val number = before.ifEmpty { after.ifEmpty { "1" } }
-            val count = (number.replace(",", "").toDoubleOrNull() ?: return null) * SIZES.getValue(thousands)
+            val count = readNumber(number + thousands) ?: return null
             return Thing(
                 name.removeSuffix(" Gemstone").replace("Gemstone ", "Gem ").replace(EXPERIENCE, "XP"),
                 color?.takeIf { it in RARITIES && !PLENTY.containsMatchIn(name) } ?: 'f',
                 count.toLong(),
-                if (thousands.isEmpty()) "%,d".format(count.toLong()) else number + thousands,
+                if (thousands.isEmpty()) grouped(count) else number + thousands,
             )
         }
-
-        private val SIZES = mapOf("" to 1.0, "k" to 1e3, "M" to 1e6)
     }
 }
 

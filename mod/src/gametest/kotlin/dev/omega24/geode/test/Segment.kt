@@ -81,7 +81,7 @@ class Segment(
             Segment("end-fight", NIGHT, 493, 553, 4),
             Segment("shops", NIGHT, 667, 749, 53),
             Segment("home-menus", NIGHT, 749, 905, 81),
-            Segment("boss-jerry", NIGHT, 909, 1040, 10, fault = "geode-play.6"),
+            Segment("boss-jerry", NIGHT, 909, 1040, 10),
             Segment("minions", MORNING, 6, 30, 4),
             Segment("forge", MORNING, 67, 82, 9),
             Segment("anvil", MORNING, 82, 104, 1),

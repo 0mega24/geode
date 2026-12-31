@@ -15,9 +15,9 @@ import kotlin.math.roundToInt
 
 /** What only sometimes says something: each stands here while it does. */
 class Extras(
-    private val isWanted: () -> Boolean,
+    isWanted: () -> Boolean,
     private val hasSpeed: () -> Boolean,
-    private val hasRiftTime: () -> Boolean,
+    hasRiftTime: () -> Boolean,
 ) : HudPart("extras", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.PASSING
 

@@ -42,12 +42,19 @@ class MeasureTest : FabricClientGameTest {
             replay = Replay(context, world, fake, recorded("menus.jsonl"))
             sidebar(COINS)
             fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+            WINDOWS.first().let { (width, height, scale) -> context.window(width, height, scale) }
+            turn(isOn = false)
             Plant.entries.forEach(::finds)
             pages()
             compare(SETTINGS.flatMap(::faults))
-            context.command("strip off")
+            turn(isOn = false)
         }
     }
+
+    /** Always said: which of them are on at the start depends on how the game was opened. */
+    private fun turn(
+        isOn: Boolean,
+    ) = listOf("strip", "grid").forEach { context.command("$it ${if (isOn) "on" else "off"}") }
 
     private fun sidebar(purse: String) = fake.sidebar(" §7⏣ §bVillage", "Purse: §6$purse", BITS)
 
@@ -65,7 +72,7 @@ class MeasureTest : FabricClientGameTest {
     }
 
     private fun faults(setting: String): List<String> {
-        context.command(if (setting == "strip") "strip on" else "strip off")
+        turn(setting == "strip")
         return WINDOWS.flatMap { (width, height, scale) ->
             context.window(width, height, scale)
             val size = "${width / scale}x${height / scale} at $scale"

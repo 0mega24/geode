@@ -7,7 +7,8 @@ prism=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/PrismLauncher}
 [ -d "$prism/instances" ] || { echo "no Prism folder at $prism"; exit 1; }
 instance=$prism/instances/Geode
 game=$instance/minecraft
-mkdir -p "$game/mods"
+mkdir -p "$game/mods" "$prism/icons"
+cp "$repo/branding/logo/icon-512.png" "$prism/icons/geode.png"
 
 python3 "$repo/scripts/prism.py" parts "$repo/pack/pack.toml" >"$instance/mmc-pack.json"
 

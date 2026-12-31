@@ -140,33 +140,67 @@ private class Board(private val options: Options) : ListPart("scoreboard", Zone.
     /** One of the lines about where and when you are and what you have; null when [name] is none of them. */
     private fun top(name: String, tab: TabList, island: String): List<CardRow>? {
         val rows = when (name) {
-            BoardLines.ISLAND -> listOf(CardRow(Cards.island(island), "§a${tab.lobby(island)}"))
-            BoardLines.AREA -> listOfNotNull(
-                line(SidebarLineKind.AREA)?.let { CardRow(it.text.trim().replace(INDENT, "$1")) },
-            )
-            BoardLines.DATE -> date()
-            BoardLines.PURSE -> coins(SidebarLineKind.PURSE, ScreenTextReader.purse, "Purse", '6')
-            BoardLines.BITS -> coins(SidebarLineKind.BITS, ScreenTextReader.bits, "Bits", 'b')
-            BoardLines.INFO -> info(tab, island)
-            else -> return null
+            BoardLines.ISLAND -> {
+                listOf(CardRow(Cards.island(island), "§a${tab.lobby(island)}"))
+            }
+
+            BoardLines.AREA -> {
+                listOfNotNull(
+                    line(SidebarLineKind.AREA)?.let { CardRow(it.text.trim().replace(INDENT, "$1")) },
+                )
+            }
+
+            BoardLines.DATE -> {
+                date()
+            }
+
+            BoardLines.PURSE -> {
+                coins(SidebarLineKind.PURSE, ScreenTextReader.purse, "Purse", '6')
+            }
+
+            BoardLines.BITS -> {
+                coins(SidebarLineKind.BITS, ScreenTextReader.bits, "Bits", 'b')
+            }
+
+            BoardLines.INFO -> {
+                info(tab, island)
+            }
+
+            else -> {
+                return null
+            }
         }
         return if (island.isEmpty()) emptyList() else rows
     }
 
     private fun blocks(name: String, tab: TabList, island: String): List<List<CardRow>> = when (name) {
-        BoardLines.POWDER -> if (options.powder) listOf(powder(tab)) else emptyList()
-        BoardLines.COMMISSIONS -> if (options.commissions) {
-            listOf(Cards.commissions(tab, options.bars, options.done))
-        } else {
-            emptyList()
+        BoardLines.POWDER -> {
+            if (options.powder) listOf(powder(tab)) else emptyList()
         }
-        BoardLines.QUESTS -> if (options.quests) quests() else emptyList()
-        BoardLines.SECTIONS -> if (options.blocks) {
-            (PINNED[island].orEmpty() - BoardLines.order.toSet()).mapNotNull { pinned(tab, it) }
-        } else {
-            emptyList()
+
+        BoardLines.COMMISSIONS -> {
+            if (options.commissions) {
+                listOf(Cards.commissions(tab, options.bars, options.done))
+            } else {
+                emptyList()
+            }
         }
-        else -> listOfNotNull(pinned(tab, name))
+
+        BoardLines.QUESTS -> {
+            if (options.quests) quests() else emptyList()
+        }
+
+        BoardLines.SECTIONS -> {
+            if (options.blocks) {
+                (PINNED[island].orEmpty() - BoardLines.order.toSet()).mapNotNull { pinned(tab, it) }
+            } else {
+                emptyList()
+            }
+        }
+
+        else -> {
+            listOfNotNull(pinned(tab, name))
+        }
     }
 
     /** The rest of the sidebar. It has its own groups, with an empty line between them. */

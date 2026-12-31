@@ -7,7 +7,7 @@ barlook | barlook.fill=Fill direction | barlook.health=Health color | barlook.ma
 grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
 ## Scoreboard
-scoreboard | board.order=Scoreboard lines | scoreboard.info=Weather, events and lobby | scoreboard.quests=Quests and purse | scoreboard.blocks=Island sections | scoreboard.looks=Appearance + scoreboard.merge=Combine repeated lines | scoreboard.gaps=Section spacing | scoreboard.lines=Max lines (0 = all) | board.chat=Hide while chat is open | board.debug=Hide while F3 is open | scoreboard.hidden=Hide on islands | scoreboard.least=Minimum size | scoreboard.column=Screen side | scoreboard.way=When space is limited | scoreboard.menus=Show in menus
+scoreboard | board=Custom scoreboard | board.order=Scoreboard lines | scoreboard.info=Weather, events and lobby | scoreboard.quests=Quests and purse | scoreboard.blocks=Island sections | scoreboard.looks=Appearance + scoreboard.merge=Combine repeated lines | scoreboard.gaps=Section spacing | scoreboard.lines=Max lines (0 = all) | board.chat=Hide while chat is open | board.debug=Hide while F3 is open | scoreboard.hidden=Hide on islands | scoreboard.least=Minimum size | scoreboard.column=Screen side | scoreboard.way=When space is limited | scoreboard.menus=Show in menus
 > Commissions | Powder | Slayer
 ## Bottom bar
 strip | strip.looks=Appearance | strip.experienceLooks=Appearance: level bar + strip.experienceHidden=Hide on islands: level bar | strip.experienceLeast=Minimum size: level bar

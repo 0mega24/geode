@@ -23,18 +23,52 @@ object BoardLines {
 
     /** Blocks of the tab list that can stand there on every island, with the headings of Hypixel. */
     private val BLOCKS = listOf(
-        "Active Effects", "Bestiary", "Collection", "Composter", "Crop Milestones", "Crystals", "Daily Quests",
-        "Dragon", "Dungeons", "Election", "Essence", "Event", "Event Trackers", "Faction Quests", "Fire Sales",
-        "Forest Whispers", "Forges", "Frozen Corpses", "Jacob's Contest", "Mining Event", "Minions",
-        "Moonglade Beacon", "Party", "Pest Traps", "Pests", "Pet", "Pickaxe Ability", "Pity", "Profile", "Salts",
-        "Shard Traps", "Skills", "Slayer", "Starborn Temple", "Stats", "Timers", "Trapper", "Trophy Fish", "Visitors",
+        "Active Effects",
+        "Bestiary",
+        "Collection",
+        "Composter",
+        "Crop Milestones",
+        "Crystals",
+        "Daily Quests",
+        "Dragon",
+        "Dungeons",
+        "Election",
+        "Essence",
+        "Event",
+        "Event Trackers",
+        "Faction Quests",
+        "Fire Sales",
+        "Forest Whispers",
+        "Forges",
+        "Frozen Corpses",
+        "Jacob's Contest",
+        "Mining Event",
+        "Minions",
+        "Moonglade Beacon",
+        "Party",
+        "Pest Traps",
+        "Pests",
+        "Pet",
+        "Pickaxe Ability",
+        "Pity",
+        "Profile",
+        "Salts",
+        "Shard Traps",
+        "Skills",
+        "Slayer",
+        "Starborn Temple",
+        "Stats",
+        "Timers",
+        "Trapper",
+        "Trophy Fish",
+        "Visitors",
     )
     val KNOWN = USUAL + BLOCKS
 
-    enum class Powder(val word: String) { AVAILABLE("available"), TOTAL("total"), BOTH("available / total") }
+    enum class PowderShown(val word: String) { AVAILABLE("available"), TOTAL("total"), BOTH("available / total") }
 
     var order = USUAL
-    var powder = Powder.AVAILABLE
+    var powder = PowderShown.AVAILABLE
     var hidesInChat = false
     var hidesInDebug = false
 
@@ -53,14 +87,14 @@ object BoardLines {
 
     /** [now] is what you have of the powder [kind], such as `99,918`. */
     fun amount(kind: String, now: String): String {
-        if (powder == Powder.AVAILABLE) return now
+        if (powder == PowderShown.AVAILABLE) return now
         val total = spent(kind)?.let { grouped(it + (readNumber(now)?.toLong() ?: 0)) } ?: "?"
-        return if (powder == Powder.TOTAL) total else "$now / $total"
+        return if (powder == PowderShown.TOTAL) total else "$now / $total"
     }
 
     fun reset() {
         order = USUAL
-        powder = Powder.AVAILABLE
+        powder = PowderShown.AVAILABLE
         hidesInChat = false
         hidesInDebug = false
         spent = { null }

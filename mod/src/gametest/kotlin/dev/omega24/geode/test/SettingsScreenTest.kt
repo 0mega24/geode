@@ -104,8 +104,18 @@ class SettingsScreenTest : FabricClientGameTest {
             click(place.topic)
             click(place.group)
             if (place.isMore) click("More")
-            sees(context.on { place.name.ifEmpty { titleOf(key) } })
+            reaches(context.on { place.name.ifEmpty { titleOf(key) } })
         }
+    }
+
+    /** The wheel leads to [words], for what More opens may stand below the window. */
+    private fun reaches(words: String) {
+        repeat(TURNS) {
+            if (words in Fits.all(context)) return
+            context.input.scroll(-1.0)
+            context.settle()
+        }
+        sees(words)
     }
 
     private fun titleOf(key: String) = Modules
@@ -244,6 +254,7 @@ class SettingsScreenTest : FabricClientGameTest {
     }
 
     private companion object {
+        const val TURNS = 10
         /** The six of the sketch. */
         val TASKS = listOf(
             "grid.fuel",

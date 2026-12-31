@@ -7,6 +7,8 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 
 /** Recorded chat: it stays under a long scoreboard card, spam is small, nothing is lost and a right click copies. */
 class ChatTest : FabricClientGameTest {

@@ -78,6 +78,13 @@ class GainsTest : FabricClientGameTest {
             val compared = run("session compare 0 0")
             check("Rubies" in compared && "§a+0%" in compared) { compared }
 
+            check("Nothing" in run("session drop Coal")) { "it dropped what is not there" }
+            run("session drop flawless ruby")
+            context.runOnClient<RuntimeException> {
+                check(Session.items.names().isEmpty()) { "still there: ${Session.items.names()}" }
+                check(Session.coins.total("Coins") == 30_000.0) { "the coins went too" }
+            }
+
             fun ghost() = listOf(
                 "summon zombie ~2 ~ ~4 {NoAI:1b,Silent:1b}",
                 "summon armor_stand ~2 ~1 ~4 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b," +

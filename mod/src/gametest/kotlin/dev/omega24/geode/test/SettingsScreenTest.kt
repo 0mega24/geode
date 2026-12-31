@@ -255,6 +255,7 @@ class SettingsScreenTest : FabricClientGameTest {
 
     private companion object {
         const val TURNS = 10
+
         /** The six of the sketch. */
         val TASKS = listOf(
             "grid.fuel",

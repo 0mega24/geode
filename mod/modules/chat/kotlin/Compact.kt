@@ -24,6 +24,8 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     CHESTS("Treasure chests and tree gifts"),
     COMPACTOR("Compactor"),
     COMBO("Kill combos"),
+    COMMISSIONS("Finished commissions"),
+    EVENTS("End of an event"),
     EXP("Event and guild XP"),
     DAILY("New day"),
     PETS("Autopet"),
@@ -81,7 +83,8 @@ class Compact(
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
-        ending.read(coded)?.let { return it }
+        val events = wanted(Topic.EVENTS)
+        if (events != Show.FULL) ending.read(coded)?.let { return if (events == Show.HIDDEN) Hide else it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
             loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
@@ -109,6 +112,8 @@ class Compact(
             ?.groupValues
             ?.get(1)
             ?.takeIf { it == it.uppercase() } ?: return null
+        val show = wanted(Topic.COMMISSIONS)
+        if (show != Show.SMALL) return if (show == Show.FULL) null else Hide
         val name = title.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
         val line = ChatLine(About.COMMISSION, "Commission done", listOf(Thing(name)), notes = listOf("§bclaim"))
         return Sum(line, ChatLines.commission(title), isAgain = true)
@@ -136,7 +141,7 @@ class Compact(
 
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
-        ending.late(isOver)
+        ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }
             ?: loot.late(isOver)?.takeIf { it.key !in Loot.BLOCKS || wanted(Topic.CHESTS) != Show.HIDDEN }
 
     companion object {

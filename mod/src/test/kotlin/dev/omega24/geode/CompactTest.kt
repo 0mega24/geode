@@ -510,6 +510,40 @@ class CompactTest {
         Case("never", "Dwarven Mines" to Show.HIDDEN, emptyList()),
     ) { (island, show) -> chat(Compact(island = { island }) { show }, mall + lottery) }
 
+    private val done = "§a§lMITHRIL MINER §eCommission Complete! Visit the King to claim your rewards!"
+
+    /** The divider before the head is hidden by its own setting, and so is the one behind it when the block is whole. */
+    @TestFactory
+    fun `a commission and the end of an event show as you want it`() = table(
+        Case("full", Show.FULL, listOf(done) + gourmand.drop(1).dropLast(1)),
+        Case(
+            "small",
+            Show.SMALL,
+            listOf(
+                "§9Commission done§8: §fMithril Miner §8- §bclaim",
+                "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
+                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+            ),
+        ),
+        Case("hidden", Show.HIDDEN, emptyList()),
+    ) { show ->
+        val topics = setOf(Topic.COMMISSIONS, Topic.EVENTS)
+        val lines = listOf(done) + gourmand
+        val cut = chat(Compact { if (it in topics) show else it.default }, lines.dropLast(1))
+        chat(
+            Compact {
+                if (it in
+                    topics
+                ) {
+                    show
+                } else {
+                    it.default
+                }
+            },
+            lines,
+        ).also { assertEquals(it, cut, "without a divider") }
+    }
+
     private companion object {
         const val MALL = "§2Sky Mall§8: §fGain +100 Mining Speed"
         const val LOTTERY = "§2Lottery§8: §fGain +50 Fig Fortune"

@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.alerts
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Mobs.mobs
@@ -22,7 +23,6 @@ private val REACH = mapOf(
     "Umberella" to 30,
 )
 private val TIME = Regex("""^(.+) (\d+)s$""")
-private val CODE = Regex("§.")
 private const val SOON = 5
 
 /** Tells once for each of them. Only while one that is as good is not beside it. */
@@ -32,7 +32,7 @@ fun Scope.orbs(weight: () -> Weight) {
         if (weight() == Weight.OFF) return@mobs
         val player = Minecraft.getInstance().player ?: return@mobs
         val near = Mobs.stands.mapNotNull { (stand, text) ->
-            val (name, seconds) = TIME.find(text.replace(CODE, ""))?.destructured ?: return@mapNotNull null
+            val (name, seconds) = TIME.find(text.plain)?.destructured ?: return@mapNotNull null
             val reach = REACH[name] ?: return@mapNotNull null
             if (stand.distanceTo(player) > reach) null else Triple(stand.id, name, seconds.toInt())
         }

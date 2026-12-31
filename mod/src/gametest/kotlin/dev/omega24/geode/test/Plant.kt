@@ -1,0 +1,56 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.ui.kit.Box
+import dev.omega24.geode.ui.kit.Laid
+import dev.omega24.geode.ui.kit.Picture
+import dev.omega24.geode.ui.kit.Pieces
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/** A fault that a page can have, put on the page of the kit on purpose, and how [Measured] has to call it. */
+enum class Plant(
+    val fault: String,
+    val piece: (Pieces.(number: String) -> Box)? = null,
+    val ground: (Canvas.() -> Unit)? = null,
+) {
+    GAP("a gap of 3", { below(button("One") {}, button("Two") {}, 3) }),
+    TWO_GAPS("lists of the same kind have gaps of 2 and 4", {
+        val row = slots(List(3) { slot(ItemStack(Items.COAL)) }, 3)
+        groups(row, row, row, text("Below"))
+    }),
+    TEXT_ON_TEXT("a text lies on a text", { below(row("One text"), row("Another text"), -4) }),
+    TEXT_OUT_OF_CARD("a text runs out of its card", { wide("A text for which there is no room at all on this card") }),
+    CUT_NUMBER("a text is cut", { row("You have 123,4..") }),
+    BOX_ON_BOX("a box lies on a box", { below(button("One") {}, button("Two") {}, -5) }),
+    OUT_OF_WINDOW("a box leaves the window", { button("One") {}.let { one -> Box { one.lay(it).moved(-FAR, 0) } } }),
+    TITLE_TWICE("the same text 2 times", { headline("Details of a thing") }),
+    GROWING("a box jumps when a number grows", { button(it) {} }),
+    GROUND_TWICE("a ground lies on itself", ground = { pieces(-1) }),
+    LINE_IN_GROUND("a ground has a line in it", ground = { pieces(1) }),
+    ;
+
+    private companion object {
+        const val FAR = 10_000
+        const val SIDE = 50
+
+        /** [next] so many pixels of the game below what you see of [one]. */
+        fun Pieces.below(one: Box, next: Box, gap: Int): Box {
+            val unit = slot(ItemStack.EMPTY).need / Picture.SIDE
+            return Box(maxOf(one.need, next.need)) { room ->
+                val above = one.lay(room)
+                val under = next.lay(room).moved(0, above.low + gap * unit)
+                Laid(above.marks + under.marks, room, under.height, under.low)
+            }
+        }
+
+        fun Pieces.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }
+
+        /** A ground in two pieces, with [gap] between them. */
+        fun Canvas.pieces(gap: Int) {
+            fill(0, 0, SIDE, SIDE, Parts.panel)
+            fill(SIDE + gap, 0, SIDE, SIDE, Parts.panel)
+        }
+    }
+}

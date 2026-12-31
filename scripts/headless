@@ -6,6 +6,11 @@ set -euo pipefail
 limit=$1
 shift
 card=${GEODE_GPU:-10de:2782}
+# The same rule as `is_kept_free` in scripts/game: another machine has the tests, so this PC stays free of them.
+if [ "${GEODE_HERE:-}" != 1 ] && { [ -n "${GEODE_TESTS_HOST:-}" ] || [ -e "$HOME/.config/geode/tests-host" ]; }; then
+  echo "No test game starts on this PC, another machine has them: scripts/game-tests NAME"
+  exit 75
+fi
 # A second game beside the one that a person plays makes theirs stutter.
 # shellcheck disable=SC2009 # pgrep would also find a shell or a search that only names it
 if ps -eo args | grep -E '^[^ ]*java .*org\.prismlauncher' >/dev/null; then

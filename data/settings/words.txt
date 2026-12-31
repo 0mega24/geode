@@ -260,6 +260,7 @@ menu.panes = filler background gray black stained empty clutter blank slots plac
 menu.pen = plus icon symbol pencil pen compact small shorter text label wardrobe loadout
 menu.perks = description tooltip lore mayor hotm upgrades abilities info hover labels explanation
 menu.pets = petmenu companion animals autopet equip summon despawn collection gdrag edrag levels
+menu.petLevel = lvl exp xp overflow max golden dragon true 200 100 past beyond
 menu.pictures = icons images textures sprites art graphics symbols heads skulls logos appearance vanilla
 menu.powers = maxwell thaumaturgy magical mp talisman bag tuning stones reforge bonus
 menu.rewards = collected taken received redeemed already hide past levels milestones finished old unlocked

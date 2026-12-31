@@ -5,6 +5,7 @@ import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.PetLevels
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
 import java.util.Locale
@@ -36,8 +37,9 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     fun write(item: Item, options: Options, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
         val isPet = item.id == "PET"
         val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(it.plain) }
-        val rarity = written ?: if (isPet) petRarity(item) else null
-        val past = if (options.hasPetLevel && isPet && rarity != null) past(item, rarity) else null
+        val rarity = written ?: if (isPet) PetInfo(item.data).rarity(item.lines[0]) else null
+        val hasLevel = isPet && options.petLevel != PetInfo.WRITTEN
+        val past = rarity?.takeIf { hasLevel }?.let { PetInfo(item.data).past(catalog()?.pets, it) }
         val dye = if (options.hasDyeColors) dye(item) else null
         val gives = if (options.hasGemStats) gives(item) else emptyList()
         val blocks = place(reader.read(item.once, item.games - item.twice, item.id.isNotEmpty(), isPet), own + gives)
@@ -46,7 +48,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
             val way = Way(options, isWhole)
             val all = blocks.map { block ->
                 when {
-                    past != null -> level(block, past, isWhole)
+                    past != null -> level(block, past, options.petLevel, isWhole)
                     dye != null && block.section == Section.NAME -> dyed(block)
                     block.section == Section.BOOSTERS && way.hasNumbers && !isAdvice -> boosters(block, item)
                     else -> block
@@ -63,7 +65,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     }
 
     /** A pet in the menu of the pets does not say what it is. */
-    private fun petKind(rarity: Rarity) = Block(Section.RARITY, listOf("${LETTERS[rarity]}$rarity PET"))
+    private fun petKind(rarity: Rarity) = Block(Section.RARITY, listOf("${rarity.code.orEmpty()}$rarity PET"))
 
     /** What a gem or a booster gives to an item that it is put in. */
     private fun gives(item: Item): List<Block> {
@@ -113,23 +115,13 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         return item.take(last) + others.sortedBy { it.section } + item.drop(last) + dates
     }
 
-    /** What it can do is of the rarity that you see, which an item on the pet may have made higher. */
-    private fun petRarity(item: Item) =
-        LETTERS.entries.find { it.value == CODE.findAll(item.lines[0]).lastOrNull()?.value }?.key
-            ?: Installed(item.data).tier
-
-    private fun past(item: Item, rarity: Rarity): PetLevels.Past? {
-        val pet = Installed(item.data)
-        return catalog()?.pets?.past(pet.pet("type"), rarity, pet.pet("exp").toDoubleOrNull() ?: return null)
-    }
-
-    private fun level(block: Block, past: PetLevels.Past, isWhole: Boolean): Block {
+    private fun level(block: Block, past: PetLevels.Past, how: String, isWhole: Boolean): Block {
         val head = block.lines[0]
         val text = head.plain
         val level = PET_LEVEL.find(text)?.groupValues?.get(1)
         return when {
             block.section == Section.NAME && level != null && level != "${past.level}" -> {
-                val name = head.replaceFirst("[Lvl $level]", "[Lvl ${past.level}]")
+                val name = head.replaceFirst("[Lvl $level]", "[Lvl ${PetInfo.level(level, past.level, how)}]")
                 block.copy(lines = listOf(name) + if (isWhole) listOf("§8$text") else emptyList())
             }
 
@@ -171,21 +163,9 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         private val PET_LEVEL by HypixelValues.pattern("tooltips.pet_level")
         private val MAX_LEVEL by HypixelValues.pattern("tooltips.max_level")
         private val GEM by HypixelValues.pattern("tooltips.gem")
-        private val CODE = Regex("§[0-9a-f]")
         private const val BAR = 100
         private val BOTTOM = setOf(Section.REFORGE, Section.SOULBOUND, Section.RARITY)
 
-        /** The colour that the game has for a rarity. */
-        val LETTERS = mapOf(
-            Rarity.COMMON to "§f",
-            Rarity.UNCOMMON to "§a",
-            Rarity.RARE to "§9",
-            Rarity.EPIC to "§5",
-            Rarity.LEGENDARY to "§6",
-            Rarity.MYTHIC to "§d",
-            Rarity.DIVINE to "§b",
-            Rarity.SPECIAL to "§c",
-        )
         private val TYPE = Regex(
             """^(?:a )?(?:SHINY )?(?:VERY )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) (?:DUNGEON )?([A-Z ]+?)(?: a)?$""",
         )

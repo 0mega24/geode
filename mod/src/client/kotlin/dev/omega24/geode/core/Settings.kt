@@ -165,10 +165,13 @@ sealed class Kind<T : Any> {
         override fun json(value: Boolean) = JsonPrimitive(value)
     }
 
-    /** One of [choices], or what you can only write and [also] takes. */
-    class Choice(override val choices: List<String>, private val also: (String) -> Boolean = { false }) :
-        Kind<String>() {
-        override fun parse(text: String) = text.takeIf { it in choices || also(it) }
+    /** One of [choices], or what you can only write and [also] takes. [old] has what they were called before. */
+    class Choice(
+        override val choices: List<String>,
+        private val old: Map<String, String> = emptyMap(),
+        private val also: (String) -> Boolean = { false },
+    ) : Kind<String>() {
+        override fun parse(text: String) = (old[text] ?: text).takeIf { it in choices || also(it) }
     }
 
     class Number(val range: IntRange, val step: Int = 1, val unit: String = "") : Kind<Int>() {

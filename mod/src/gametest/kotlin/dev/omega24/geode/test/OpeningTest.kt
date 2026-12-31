@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.Press
 import dev.omega24.geode.ui.SettingsScreen
 import io.netty.channel.Channel
@@ -96,6 +97,7 @@ class OpeningTest : FabricClientGameTest {
         for (page in PAGES) {
             ask(context, fake, page.from)
             Frames(context).use {
+                context.waitTicks(page.answers / TICK)
                 if (page.opens > 0) {
                     fake.wait = 0
                     fake.closeMenu()
@@ -318,28 +320,32 @@ class OpeningTest : FabricClientGameTest {
         it.gui.screen()?.let { "${it.javaClass.simpleName} ${it.title.string}" }
     }
 
-    /** The server closes [from] and opens [to] so many milliseconds later, and [to] has its items after [fills]. */
-    private class Page(val from: String, val to: String, val opens: Int, val fills: Int)
+    /**
+     * The server [answers] after so many milliseconds. It closes [from] and [opens] [to] later, and [to] has its items
+     * after [fills].
+     */
+    private class Page(val from: String, val to: String, val opens: Int, val fills: Int, val answers: Int = 0)
 
     private companion object {
         const val HELD = 20
         const val TICK = 50
 
         /** In milliseconds. */
-        const val ANSWERED = 600L
+        const val ANSWERED = Opening.ANSWER_MS + 100L
 
         /** So many ticks at most an old menu waits for a next one, with the way of the packet. */
         const val HOLDS = 5
 
         /**
          * Recorded on 29 December 2026: each time that the server closed one page and opened the next. The player left the
-         * third before it had its items, so that one has the longest time of the others.
+         * third before it had its items, so that one has the longest time of the others. The last is made up: a slow moment.
          */
         val PAGES = listOf(
             Page("Storage", "Ender Chest (4/9)", opens = 0, fills = 231),
             Page("Storage", "Ender Chest (5/9)", opens = 0, fills = 211),
             Page("Ender Chest (5/9)", "Ender Chest (4/9)", opens = 8, fills = 231),
             Page("Storage", "Ender Chest (3/9)", opens = 0, fills = 214),
+            Page("Ender Chest (3/9)", "Ender Chest (4/9)", opens = 8, fills = 231, answers = 800),
         )
     }
 }

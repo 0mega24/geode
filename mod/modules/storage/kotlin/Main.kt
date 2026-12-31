@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Stock
@@ -22,7 +23,7 @@ class Main : Module() {
     override fun Scope.start() {
         val inMenus by switch("menus", "Replace storage menus")
         val key by setting("key", "Storage key", "", Kind.Key)
-        val lore by switch("lore", "Search item text", false)
+        val lore by switch("lore", "Search in item descriptions too", false)
         val ideas by switch("ideas", "Suggest sorting", false)
         val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
         val all by switch("all", "Tab with all pages", false)
@@ -47,6 +48,9 @@ class Main : Module() {
             StorageMenu(view, menu, inventory, title, page)
         }
         Menus.slotUsed.listen { (Minecraft.getInstance().gui.screen() as? StorageMenu)?.guard(it) }
+        Chats.commanding.listen {
+            (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.asked("/${it.line}")
+        }
         Stock.changed.listen {
             (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.changed()
         }

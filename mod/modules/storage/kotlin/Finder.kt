@@ -5,29 +5,26 @@ import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.util.WeakHashMap
 
-/** What you look for: all the words, in any order, in the name of an item. */
-class Finder(text: String, private val readsLore: Boolean) {
+/** Looks for a [Query] in all that you have. */
+class Finder(text: String, readsLore: Boolean) {
     /** Where some of it is. [shelf] is null for the inventory and the sacks. */
     class Place(val name: String, val count: Long, val icon: ItemStack, val shelf: Shelf? = null)
 
-    private val words = text.lowercase().split(' ').filter { it.isNotEmpty() }
+    private val query = Query(text, readsLore)
     private val known = WeakHashMap<ItemStack, Boolean>()
-    val isEmpty get() = words.isEmpty()
+    val isEmpty get() = query.isEmpty
 
     fun has(stack: ItemStack): Boolean = !stack.isEmpty && known.getOrPut(stack) {
-        has(stack.plainName) || (readsLore && stack.lore.any(::has))
-    }
-
-    private fun has(text: String): Boolean {
-        val low = text.lowercase()
-        return words.all { it in low }
+        query.finds(stack.plainName, stack.hidden ?: CompoundTag(), stack.lore)
     }
 
     /** The places with the most of it first. */
@@ -38,7 +35,7 @@ class Finder(text: String, private val readsLore: Boolean) {
             inventory?.getItem(slot)?.takeIf(::has)?.count ?: 0
         }
         val sacked = Sacks.all.entries
-            .filter { it.value > 0 && has(name(it.key)) }
+            .filter { it.value > 0 && query.finds(name(it.key)) }
             .sumOf { it.value }
         val shelves = Stock.shelves.map { shelf ->
             Place(Names.of(shelf), shelf.items.filter(::has).sumOf { it.count.toLong() }, icon(shelf), shelf)

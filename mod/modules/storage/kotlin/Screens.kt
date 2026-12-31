@@ -115,7 +115,7 @@ class StorageMenu(
         val isWide = use.input == ContainerInput.QUICK_MOVE || use.input == ContainerInput.PICKUP_ALL
         if (!isWide || live == null || board.hasOpen) return
         use.isStopped = true
-        board.say("The open page is not on this tab")
+        board.say(if (view.asked == null) "The open page is not on this tab" else "The page is not open yet")
     }
 
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit

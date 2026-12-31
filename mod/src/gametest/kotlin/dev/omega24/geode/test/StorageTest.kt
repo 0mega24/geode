@@ -7,16 +7,19 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.awt.Color
@@ -87,6 +90,7 @@ class StorageTest : FabricClientGameTest {
             context.setScreen { null }
 
             swap(context, fake, sent)
+            asks(context, fake, sent)
 
             otherProfile(context, fake)
 
@@ -154,6 +158,73 @@ class StorageTest : FabricClientGameTest {
         context.press(PACKS)
         go(PACK_1, "Jumbo Backpack (Slot #1)", page(10))
         context.setScreen { null }
+    }
+
+    /** The page that you ask for has the frame before the server says a word, and loses it when that says nothing. */
+    private fun asks(context: ClientGameTestContext, fake: FakeSkyBlock, sent: MutableList<String>) {
+        fun placed() = context.on { game ->
+            (game.gui.screen() as AbstractContainerScreen<*>)
+                .menu.slots
+                .subList(9, OWN)
+                .count { it.x >= 0 }
+        }
+
+        fun isFramed(names: String?, why: String) = context.framed().let {
+            check(if (names == null) it.isEmpty() else it.single() in names.split("|")) { "$why: the frame is on $it" }
+        }
+        fake.menu("Ender Chest (1/9)", page(1))
+        waitFor(context, { "the first page did not open" }) { Menus.title == "Ender Chest (1/9)" }
+        context.press(ENDERS)
+        isFramed(ENDER_1, "it is open")
+
+        context.press(ENDER_2)
+        isFramed(ENDER_2, "you clicked it")
+        check(placed() == 0) { "${placed()} slots of the old page can be used" }
+        context.waitTicks(SLOW)
+        isFramed(ENDER_2, "the server is slow")
+        context.waitTicks(UNANSWERED)
+        isFramed(ENDER_1, "no answer came")
+        check(placed() == 45) { "only ${placed()} slots are back" }
+
+        val own = context.on { slot(OWN + 27).item.copy() }
+        val before = context.owned(own)
+        sent.clear()
+        context.press(ENDER_2)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.shiftClick(OWN + 27)
+        check(sent.size == 1 && context.carried().isEmpty) { "clicks in between sent $sent" }
+        check(!own.isEmpty && context.owned(own) == before) { "$before of $own became ${context.owned(own)}" }
+        context.waitTicks(UNANSWERED)
+
+        // A key of yours for a page of another tab.
+        context.on {
+            Press.begin()
+            Chats.send("/backpack 1")
+            Press.end()
+        }
+        isFramed(PACK_1, "you sent its command")
+        context.waitTicks(UNANSWERED)
+        isFramed(ENDER_1, "no answer came for the other tab")
+
+        context.press(PACKS)
+        context.press(PACK_NEW)
+        isFramed(PACK_NEW, "nobody knows what is in it")
+        check(context.words().any { it.first == "not opened" }) { "a page that was never opened shows something" }
+        context.waitTicks(UNANSWERED)
+        isFramed(null, "the open page is on the other tab")
+        context.setScreen { null }
+    }
+
+    /** The page names in the colour of the frame. */
+    private fun ClientGameTestContext.framed(): Set<String> {
+        val found = HashSet<String>()
+        val old = Texts.seen
+        val color = GuiTextRenderState::class.java.getDeclaredField("color").apply { isAccessible = true }
+        Texts.seen =
+            { text, state -> if (HEAD.matches("$text") && color.getInt(state) == Theme.title) found += "$text" }
+        waitTick()
+        Texts.seen = old
+        return found
     }
 
     /** The same page as Hypixel shows it: all slots have a place again. */
@@ -561,6 +632,15 @@ class StorageTest : FabricClientGameTest {
         const val ENDER_1 = "Ender Chest 1|Ender 1"
         const val ENDER_2 = "Ender Chest 2|Ender 2"
         const val PACK_1 = "Backpack 1|Pack 1"
+
+        /** The last one, which no test opens. */
+        const val PACK_NEW = "Backpack 18|Pack 18"
+
+        /** More ticks than a page waits for the server. */
+        const val UNANSWERED = 34
+
+        /** As many as a slow moment of Hypixel. */
+        const val SLOW = 20
         val HEAD = Regex("""(Ender Chest |Ender |E|Backpack |Pack |P)\d+""")
     }
 

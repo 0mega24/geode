@@ -6,6 +6,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Names
+import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
@@ -51,6 +52,14 @@ class View(
 
     /** The menu that you want to see as Hypixel made it. */
     var plain = -1
+
+    /** The page that you asked for, until it is open or the server lets you wait too long. */
+    var asked: Asked? = null
+}
+
+/** [key] is that of the page, and [from] the tab that you see again when it does not come. */
+class Asked(val key: String, val from: Tab) {
+    val at = Util.getMillis()
 }
 
 /** A screen that is the board. */
@@ -75,7 +84,8 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
 /**
  * All pages of one tab at once, as large as it takes to have them all in sight. Your own items stand below them in the
  * middle, and the search is on the line at the bottom.
- * [live] is the page that the server has open; its slots are left to the menu, right where the page stands.
+ * [live] is the page that the server has open; its slots are left to the menu, right where the page stands. When you ask
+ * for another one, that one has the frame at once, and no page has slots until the server has opened it.
  * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [held] is the item on
  * the mouse.
  */
@@ -100,10 +110,11 @@ class Board(
     private inner class Panel(val shelf: Shelf) {
         val pictures = List(shelf.items.size) { ItemPicture() }
         val counts = shelf.items.map { if (it.count > 1) "${it.count}" else "" }
-        val isLive = live == shelf.kind to shelf.number
+        val isServed = live == shelf.kind to shelf.number
+        val isLive get() = isServed && view.asked == null
 
         /** What is in a page that you have not opened yet is not known. */
-        val isKnown = shelf.read > 0 || isLive
+        val isKnown = shelf.read > 0 || isServed
         val name = Names.of(shelf)
         var x = 0
         var y = 0
@@ -162,6 +173,9 @@ class Board(
 
     /** The page that the server has open, while it is on this tab. */
     private var open: Panel? = null
+
+    /** The one with the frame: the page that you asked for, else the open one. */
+    private var framed: Panel? = null
 
     /** Whether you see the slots of the open page. */
     val hasOpen get() = used != null
@@ -226,23 +240,50 @@ class Board(
             isOld = true
         }
         // A new size of the window makes it again, and then you may be on another tab.
-        if (!isOpened) follow()
+        if (!isOpened) arrive()
         renew()
-        // The page that you opened should be in sight.
-        open?.let { page ->
-            if (page.y < room.start) view.scroll += page.y - room.start
-            if (page.y + page.height > clip) view.scroll += page.y + page.height - clip
-            place()
-        }
+        show()
         return box
     }
 
-    /** To the tab of the page that you opened. */
-    private fun follow() {
+    private fun arrive() {
         isOpened = true
+        giveUp()
         val (kind, number) = live ?: return
-        val now = Layouts.tab(view.hasAll())
         val key = Shelf(kind, number, emptyList(), 0).key
+        if (view.asked?.key == key) view.asked = null
+        if (view.asked == null) follow(kind, key)
+    }
+
+    /** You sent [command]: when it opens a page, you see that page at once, as it was. */
+    fun asked(command: String) {
+        val shelf = Stock.shelves.firstOrNull { it.command == command } ?: return
+        view.asked = Asked(shelf.key, view.asked?.from ?: Layouts.tab(view.hasAll()))
+        follow(shelf.kind, shelf.key)
+        renew()
+        show()
+    }
+
+    /** The page that you asked for does not come any more. */
+    private fun giveUp() {
+        val asked = view.asked ?: return
+        if (Opening.isComing || Util.getMillis() - asked.at <= Opening.ANSWER_MS) return
+        view.asked = null
+        if (Layouts.tab(view.hasAll()) != asked.from) Layouts.open(asked.from)
+        isOld = true
+    }
+
+    /** The page with the frame should be in sight. */
+    private fun show() {
+        val page = framed ?: return
+        if (page.y < room.start) view.scroll += page.y - room.start
+        if (page.y + page.height > clip) view.scroll += page.y + page.height - clip
+        place()
+    }
+
+    /** To the tab of the page that you open. */
+    private fun follow(kind: Shelf.Kind, key: String) {
+        val now = Layouts.tab(view.hasAll())
         val next = now.after(kind, now.layout != null && key in Layouts.pages(now.layout))
         if (next == now) return
         Layouts.open(next)
@@ -275,7 +316,9 @@ class Board(
             .toSet()
         shown = pages(tab)
         if (isArranging) shown = shown + (panels - shown.toSet())
-        open = shown.firstOrNull { it.isLive }
+        open = shown.firstOrNull { it.isServed }
+        framed =
+            view.asked?.let { asked -> shown.firstOrNull { it.shelf.key == asked.key } } ?: open?.takeIf { it.isLive }
         count()
         places = finder.places()
         ideas = if (!view.showsIdeas()) {
@@ -348,7 +391,7 @@ class Board(
         place()
     }
 
-    private val used get() = open?.takeIf { !isArranging }
+    private val used get() = open?.takeIf { it.isLive && !isArranging }
 
     private fun left(page: Panel, index: Int) = page.x + PAD + index % 9 * SLOT * size.scale
 
@@ -396,6 +439,7 @@ class Board(
     }
 
     fun Canvas.draw() {
+        giveUp()
         if (isOld) renew()
         if (shown.isEmpty()) {
             text(
@@ -627,7 +671,7 @@ class Board(
 
     private fun Canvas.hover(panel: Panel) {
         if (mouseY !in room.start until clip) return
-        if (!panel.isLive) {
+        if (!panel.isLive && panel.shelf.key != view.asked?.key) {
             // Hypixel opens only one page, so a click on another one asks for that.
             spot(panel.x, panel.y, size.width, panel.height) {
                 Menus.keepCursor()
@@ -665,7 +709,7 @@ class Board(
         layer(pages) {
             val edge = when (it) {
                 in found -> Theme.aqua
-                open -> Theme.selectedTop
+                framed -> Theme.selectedTop
                 else -> Theme.cardEdge
             }
             tile(size.width, it.height, Theme.card, edge)
@@ -690,7 +734,7 @@ class Board(
     private fun Canvas.title(panel: Panel, isFound: Boolean) {
         val color = when {
             isFound -> Theme.aqua
-            panel.isLive -> Theme.title
+            panel === framed -> Theme.title
             else -> Theme.text
         }
         at(PAD + 1f, 2f, size.title) {

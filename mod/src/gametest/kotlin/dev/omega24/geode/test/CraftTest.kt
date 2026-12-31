@@ -86,7 +86,8 @@ class CraftTest : FabricClientGameTest {
         fake.menu("Personal Vault", mapOf(10 to eyes(3), 12 to eyes(2)))
         waitFor(context, { "the vault has ${places()}" }) { places() == listOf("Vault 5") }
         fake.closeMenu()
-        open("craft 3 Aspect of the End")
+        // Four take more than sacks and storage have, so the vault stands first.
+        open("craft 4 Aspect of the End")
         context.takeScreenshot("craft-vault")
         fake.menu("Personal Vault", mapOf(12 to eyes(2)))
         waitFor(context, { "the vault still has ${places()}" }) { places() == listOf("Vault 2") }

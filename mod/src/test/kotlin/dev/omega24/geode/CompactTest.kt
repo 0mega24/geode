@@ -172,6 +172,160 @@ class CompactTest {
         ),
     ) { lines -> Compact({ true }).let { lines.map { line -> said(it.read(line)) } } }
 
+    /** The words that Hypixel sends, without the names of players. Each result is what stands in the chat at the end. */
+    @TestFactory
+    fun `rewards add up in one line for each word`() = table(
+        Case(
+            "four finds of ruby, one of them four times",
+            pristine(11) + pristine(26) + "§aYou equipped §bGemstone Mining§a!" + pristine(14) + pristine(14) +
+                pristine(14) + pristine(14) + pristine(13),
+            listOf("§aYou equipped §bGemstone Mining§a!", "§dPristine §7x7§8: §aFlawed Ruby §7x106"),
+        ),
+        Case(
+            "frozen treasure",
+            List(3) { "§3§lFROZEN TREASURE! §fYou found §aIce Bait§f!" } +
+                List(2) { "§3§lFROZEN TREASURE! §fYou found §9Enchanted Ice§f!" } +
+                List(6) { "§3§lFROZEN TREASURE! §fYou found §fWhite Gift§f!" },
+            listOf("§3Frozen treasure §7x11§8: §9Enchanted Ice §7x2§8, §aIce Bait §7x3§8, §fWhite Gift §7x6"),
+        ),
+        Case(
+            "compact",
+            List(2) { "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
+                "§b§lCOMPACT! §fYou found an §9Enchanted Mithril§f!",
+            listOf("§bCompact §7x3§8: §9Enchanted Mithril§8, §aEnchanted Hard Stone §7x2"),
+        ),
+        Case(
+            "a can of worms",
+            listOf(
+                "§2§lWORMS! §fYour §aCan of Worms §fcontained §aFish Bait §8x16§f!",
+                "§2§lWORMS! §fYour §aCan of Worms §fcontained §31,000 Fishing Skill Exp§f!",
+            ),
+            listOf("§2Worms §7x2§8: §aFish Bait §7x16§8, §fFishing XP §7x1,000"),
+        ),
+        Case(
+            "loot share leaves the player out",
+            listOf(
+                "§e§lLOOT SHARE! §fYou received a §6Titanoboa Shard §ffor assisting §bSomebody§f!",
+                "§e§lLOOT SHARE! §fYou received §62 Titanoboa Shards §ffor assisting §bSomebody§f!",
+            ),
+            listOf("§eLoot share §7x2§8: §6Titanoboa Shard §7x3"),
+        ),
+        Case(
+            "one and more north stars",
+            listOf("§5§lEXTRA! §d+1 North Star", "§5§lEXTRA! §d+5 North Stars"),
+            listOf("§5Extra §7x2§8: §dNorth Star §7x6"),
+        ),
+        Case(
+            "a grubber",
+            listOf("§2§lGRUB! §aYou received §2381 ᠅ Mithril Powder §afrom killing a §2Mithril Grubber§a!"),
+            listOf("§2Grub§8: §fMithril Powder §7x381"),
+        ),
+        Case(
+            "an egg",
+            listOf("§d§lHOPPITY'S HUNT §dYou found a §9Hitman Egg§d!"),
+            listOf("§dHoppity's hunt§8: §9Hitman Egg"),
+        ),
+        Case(
+            "a box with several things",
+            listOf(
+                "§d§lWOW! §eYou found §a1x §aBusted Belt Buckle§e, §a1x §aOld Leather Boot§e, and §a3x §aRusty Coin " +
+                    "§einside the box!",
+            ),
+            listOf("§dWow§8: §aRusty Coin §7x3§8, §aBusted Belt Buckle§8, §aOld Leather Boot"),
+        ),
+        same("a portal", "§b§lWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
+        same("a drop", "§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"),
+        same("a charm", "§b§lCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
+        same("a gift of another", "§f§lCOMMON! §6+2,000 Coins §egift with §7Somebody§e!"),
+        same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
+        same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
+    ) { lines -> Compact({ true }).let { chat(it, lines) } }
+
+    private fun pristine(count: Int) =
+        listOf("§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!")
+
+    private fun same(name: String, line: String) = Case(name, listOf(line, line), listOf(line, line))
+
+    /** What stands in the chat after all [lines]. A line may have a hover behind a `|`. */
+    private fun chat(reader: Compact, lines: List<String>): List<String> {
+        val out = ArrayList<Pair<String, String>>()
+
+        fun put(result: Compact.Result?, line: String) {
+            val text = said(result) ?: line
+            if (text == HIDE) return
+            val key = (result as? Compact.Sum)?.key.orEmpty()
+            if (text.startsWith(AGAIN)) out.removeAll { it.first == key }
+            out += key to text.removePrefix(AGAIN)
+        }
+        for (line in lines) put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line)
+        generateSequence { reader.late(isOver = true) }.forEach { put(it, "") }
+        return out.map { it.second }
+    }
+
+    private val green = "§2§l" + "▬".repeat(64)
+    private val head = "§f                                 §2§lTREE GIFT"
+    private val helped = "§f                 §7You helped cut §a100% §7of the §aFig Tree§7."
+    private val bonus = listOf(
+        "§f                                §d§lBONUS GIFT",
+        "§f                          §7§aStretching Sticks §8(§a10%§8)",
+    )
+    private val creature = "§f                     §7A §dPhanpyre §7fell from the Tree!"
+
+    private fun gained(essence: Int, xp: Int) = "§f                       §e+5 rewards gained! §8(hover)|" +
+        "§2Forest Essence§8 x$essence\n§3Foraging Experience §8x$xp\n§aHOTF Experience §8x20\n" +
+        "§aTender Wood §8x3\n§3Forest Whispers §8x100"
+
+    /** Whole blocks as they are recorded; what a tree gave stands in the hover. */
+    @TestFactory
+    fun `tree gifts add up, and a creature keeps its line`() = table(
+        Case(
+            "two gifts, one with a bonus and a creature",
+            listOf(green, head, helped, gained(4, 200)) + bonus + listOf(creature, green, green, head, helped) +
+                listOf(gained(6, 300), green),
+            listOf(
+                creature,
+                "§aTree gifts §7x2§8: §aTender Wood §7x6§8, §aStretching Sticks§8, §fForaging XP §7x500§8, " +
+                    "§fForest Whispers §7x200§8, §fHOTF XP §7x40§8, §fForest Essence §7x10",
+            ),
+        ),
+        Case(
+            "no reward",
+            listOf(green, head, helped, "§f                            §e+0 rewards gained!", green),
+            emptyList(),
+        ),
+        Case(
+            "a hover that has less than the line says",
+            listOf(
+                green,
+                head,
+                helped,
+                "§f                       §e+5 rewards gained! §8(hover)|§2Forest Essence§8 x4",
+                green,
+            ),
+            listOf("§f                       §e+5 rewards gained! §8(hover)|§2Forest Essence§8 x4"),
+        ),
+        Case(
+            "a find between, and no divider",
+            listOf(green, head, helped, gained(4, 200)) + pristine(2),
+            listOf(
+                "§dPristine§8: §aFlawed Ruby §7x2",
+                "§aTree gift§8: §aTender Wood §7x3§8, §fForaging XP §7x200§8, §fForest Whispers §7x100§8, " +
+                    "§fHOTF XP §7x20§8, §fForest Essence §7x4",
+            ),
+        ),
+    ) { lines -> chat(Compact({ true }), lines) }
+
+    @Test
+    fun `a kind that you want whole or gone is not added up`() {
+        val compact = "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
+        assertEquals(null, Compact({ true }) { Show.FULL }.read(compact))
+        assertEquals(HIDE, said(Compact({ true }) { Show.HIDDEN }.read(compact)))
+        assertEquals(
+            "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!",
+            said(Compact().read(compact)),
+        )
+    }
+
     @Test
     fun `no reward vanishes when the divider does not come`() {
         var now = 0L

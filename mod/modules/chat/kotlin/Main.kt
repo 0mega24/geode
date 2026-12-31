@@ -9,12 +9,14 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 import java.util.Optional
 
@@ -35,7 +37,9 @@ class Main : Module() {
         look()
         val stack by switch("stack", "Count repeats in one line")
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
-        val adds by switch("adds", "Add up chests", false)
+        val adding = switch("adds", "One line for rewards that come again", false)
+        adding.beginWith(true)
+        val adds by adding
         val reader = Compact({ adds }) { topic -> Show.entries.first { it.word == topics.getValue(topic).value } }
         val repeats = Repeats()
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
@@ -60,7 +64,7 @@ class Main : Module() {
         Chats.heard.listen { message ->
             if (ChatLines.isOurs(message.text)) return@listen
             // It has to hear each one, because some messages belong together.
-            val result = reader.read(message.coded)
+            val result = reader.read(message.coded) { hover(message.text) }
             if (result != null) apply(message, result)
             if (Talk.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
@@ -100,6 +104,11 @@ class Main : Module() {
             is Compact.Sum -> message.shown = result.line.component()
         }
     }
+
+    private fun hover(text: Component) = text
+        .visit({ style, _ -> Optional.ofNullable((style.hoverEvent as? HoverEvent.ShowText)?.value()) }, Style.EMPTY)
+        .map { it.coded }
+        .orElse(null)
 
     private fun put(sum: Compact.Sum, text: Component) {
         if (!sum.isAgain) ChatLines.close(sum.key)

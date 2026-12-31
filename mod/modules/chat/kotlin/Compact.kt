@@ -20,7 +20,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     STASH("Stash"),
     CLAIMS("Rewards to claim"),
     SACKS("Sacks"),
-    CHESTS("Treasure chests"),
+    CHESTS("Treasure chests and tree gifts"),
     COMPACTOR("Compactor"),
     COMBO("Kill combos"),
     EXP("Event and guild XP"),
@@ -67,11 +67,11 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
     private var buff = "Buff"
     private val loot = Loot()
 
-    /** Null when the message stays as it is. [coded] has `§` colours. */
-    fun read(coded: String): Result? {
+    /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
+    fun read(coded: String, hover: () -> String? = { null }): Result? {
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
-            loot.read(coded, adds())?.let { return if (chests == Show.HIDDEN) Hide else it }
+            loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
         }
         val plain = coded.replace(CODE, "").trim()
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
@@ -81,11 +81,13 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
             return when (wanted(rule.topic)) {
                 Show.FULL -> null
                 Show.HIDDEN -> Hide
-                Show.SMALL -> small(rule, found, coded)
+                Show.SMALL -> single(coded) ?: small(rule, found, coded)
             }
         }
-        return null
+        return single(coded)
     }
+
+    private fun single(coded: String) = if (adds()) loot.single(coded) else null
 
     private fun small(rule: Rule, found: MatchResult, coded: String): Result {
         val result = rule.small(found, coded) ?: return Hide

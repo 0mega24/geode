@@ -32,6 +32,52 @@
       "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!"
     ]
   },
+  "gift_head": {
+    "match": "^ {5,}TREE GIFT$",
+    "yes": [
+      "                                 TREE GIFT"
+    ]
+  },
+  "gift_text": {
+    "match": "^ +(?:You helped cut [\\d.]+% of the .+\\.|BONUS GIFT)$",
+    "yes": [
+      "                 You helped cut 100% of the Fig Tree.",
+      "                  You helped cut 4.9% of the Fig Tree.",
+      "                                BONUS GIFT"
+    ]
+  },
+  "gift_gained": {
+    "match": "^ +\\+(\\d+) rewards? gained!(?: \\(hover\\))?$",
+    "yes": [
+      "                       +5 rewards gained! (hover)",
+      "                            +0 rewards gained!"
+    ]
+  },
+  "gift_bonus": {
+    "match": "^ {5,}\\S.* \\([\\d.]+%\\)$",
+    "yes": [
+      "                          Stretching Sticks (10%)"
+    ],
+    "no": [
+      "                     A Phanpyre fell from the Tree!"
+    ]
+  },
+  "reward": {
+    "match": "^([A-Z][A-Z' ]*[A-Z])(?:!? (?:You (?:found|received)|Your .+? contained) (.+?)(?: (?:for assisting|from killing|inside|on the) .+)?!|! (\\+[\\d,]+ [\\w' ]+))$",
+    "yes": [
+      "PRISTINE! You found \uE010 Flawed Ruby Gemstone x11!",
+      "WORMS! Your Can of Worms contained Fish Bait x16!",
+      "HOPPITY'S HUNT You found a Hitman Egg!",
+      "EXTRA! +1 North Star"
+    ],
+    "no": [
+      "CHARM! You charmed the Alligator and received 2 Alligator Shards!",
+      "COMMON! +2,000 Coins gift with Somebody!",
+      "NEW RABBIT! +4 Chocolate and +0.004x Chocolate per second!",
+      "RARE DROP! Enchanted Book",
+      "You received 512 \u1805 Mithril Powder from killing a Golden Goblin!"
+    ]
+  },
   "thing": {
     "match": "^(?:- )?\\+?(?:an? |([\\d,.]+)([kM]?)x? )?(?:[^\\w\\s(\\[] )?(\\S.*?)(?: x([\\d,]+))?!?$",
     "yes": [

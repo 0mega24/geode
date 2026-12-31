@@ -113,6 +113,7 @@ class ChatTest : FabricClientGameTest {
     /** A line for each chest with its rare things first, one sum when you want it, and none is lost. */
     private fun chests() {
         fun told() = lines().filter { "hest" in it }.distinct()
+        context.command("chat adds off")
         dig()
         waitFor(context, { "${told().size} of ${CHESTS.size} chests: ${told()}" }) { told().size == CHESTS.size }
         check(told().any { "Sludge Juice x25" in it && "Rough Amethyst x16" in it }) { "${told()}" }

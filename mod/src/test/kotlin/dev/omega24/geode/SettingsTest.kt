@@ -42,6 +42,21 @@ class SettingsTest {
     }
 
     @Test
+    fun `only a new player gets the better start, and keeps what they choose`() {
+        fun adds(settings: Settings) = settings.add("chat.adds", "Adds", false, Kind.Switch).also { it.beginWith(true) }
+        val settings = Settings(file)
+        val new = adds(settings)
+        assertTrue(new.value)
+        new.value = false
+        new.forget()
+        // The module starts again, and then the game.
+        assertFalse(adds(settings).value)
+        assertFalse(adds(Settings(file)).value)
+        file.writeText("""{"bars": true}""")
+        assertFalse(adds(Settings(file)).value)
+    }
+
+    @Test
     fun `a typed value has to fit`() {
         val room = Settings(file).add("chat.lines", "Lines", 5, Kind.Number(1..9))
         assertEquals(listOf(true, false, false), listOf("7", "12", "many").map(room::set))

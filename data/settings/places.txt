@@ -97,7 +97,7 @@ tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltip
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
 ## Open chat
-tabs | tabs.tabs=Tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times
+tabs | tabs.tabs=Tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu | tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
 ## Message filters

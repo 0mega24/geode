@@ -152,8 +152,8 @@ object ChatBox {
     val heard = HeardLines()
 
     /** Notes where [line] came from, as it shows. */
-    fun wrote(line: Component, from: ChatSource, isPerson: Boolean) {
-        heard.add(line, from, isPerson)
+    fun wrote(line: Component, from: ChatSource, name: String?) {
+        heard.add(line, from, name)
         val tab = ChatTab.entries.firstOrNull { it.from == from } ?: return
         if (!isOpen || (only != null && only != tab)) heard.unseen.merge(tab, 1, Int::plus)
     }
@@ -192,7 +192,7 @@ object ChatBox {
         hidden.any { it == "*" || message.content.string.contains(it, ignoreCase = true) }
 
     private fun source(message: GuiMessage) = when {
-        message.source == GuiMessageSource.PLAYER || heard.isPerson(message.content) -> Source.PLAYERS
+        message.source == GuiMessageSource.PLAYER || heard.name(message.content) != null -> Source.PLAYERS
         message.source == GuiMessageSource.SYSTEM_CLIENT -> Source.MODS
         else -> Source.SERVER
     }

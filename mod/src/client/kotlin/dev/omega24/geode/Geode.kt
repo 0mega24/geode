@@ -385,6 +385,8 @@ class Geode : MixinCalls {
 
     override fun chatScroll(lines: Int) = ChatBox.scroll(lines)
 
+    override fun chatHasMenu() = ChatButtons.hasMenu
+
     override fun chatKept(most: Int) = ChatBox.KEPT
 
     override fun dye(stack: ItemStack, color: Int) = ItemLooks.dye(stack, color)

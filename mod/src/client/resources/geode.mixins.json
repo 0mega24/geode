@@ -11,6 +11,7 @@
     "BrokenPageMixin",
     "CameraMixin",
     "ChatAccessor",
+    "ChatHoverMixin",
     "ChatMixin",
     "CommandsAccessor",
     "DimMixin",

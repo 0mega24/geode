@@ -1,8 +1,11 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Prompt
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.game.withoutPictures
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
@@ -13,11 +16,13 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import java.time.Instant
 import java.time.ZoneId
@@ -25,15 +30,27 @@ import java.time.format.DateTimeFormatter
 
 /** What the open chat has below its lines: who said them, and what to copy after a right click on one. */
 object ChatButtons {
-    private class Copy(val x: Int, val y: Int, val choices: List<Pair<String, String>>)
+    private class SmallMenu(val x: Int, val y: Int, val choices: List<Pair<String, () -> Unit>>) {
+        val width = Minecraft.getInstance().font.run { choices.maxOf { width(it.first) } } + 12
+        val right get() = x + width + 2 * LEFT
+    }
 
     private val clicks = Clicks()
-    private var copy: Copy? = null
+    private var menus = emptyList<SmallMenu>()
     private var search: ChatSearch? = null
+
+    /** Only one thing at a time lies over the lines. */
+    val hasMenu get() = menus.isNotEmpty() && Minecraft.getInstance().gui.screen() is ChatScreen
+
+    /** The question that a click anywhere answers; null when only a click on the answer does. */
+    var prompt: Prompt? = null
+
+    /** Whether the small menu also has what you can do with the person who wrote the line. */
+    var hasPeople = false
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
-        copy = null
+        menus = emptyList()
         ChatBox.words = emptyList()
         search = screen.children().firstNotNullOfOrNull { it as? EditBox }?.let { ChatSearch(screen, it) }
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
@@ -85,14 +102,12 @@ object ChatButtons {
                 at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
             }
         }
-        val copy = copy ?: return@with
-        val width = copy.choices.maxOf { font.width(it.first) } + 12
         // The lines behind it must not shine through.
-        graphics.nextStratum()
-        at(copy.x - 2f, copy.y - 2f) { tile(width + 4, copy.choices.size * ROW + 4, ARGB.opaque(Theme.panel)) }
-        copy.choices.forEachIndexed { i, (title, text) ->
-            button(title, copy.x, copy.y + i * ROW, width, ROW) {
-                Minecraft.getInstance().keyboardHandler.clipboard = text
+        if (menus.isNotEmpty()) graphics.nextStratum()
+        for (menu in menus) {
+            at(menu.x - 2f, menu.y - 2f) { tile(menu.width + 4, menu.choices.size * ROW + 4, ARGB.opaque(Theme.panel)) }
+            menu.choices.forEachIndexed { i, (title, run) ->
+                button(title, menu.x, menu.y + i * ROW, menu.width, ROW, click = run)
             }
         }
     }
@@ -136,7 +151,7 @@ object ChatButtons {
 
     /** At the end of the line that you write, as long as your words leave room. */
     private fun Canvas.channel(screen: Screen, written: Int) {
-        val word = "to ${ChatBox.channel() ?: return}"
+        val word = prompt?.answer?.let { "a click says ${it.words}" } ?: "to ${ChatBox.channel() ?: return}"
         val x = screen.width - font.width(word) - LEFT
         if (written + 2 * ChatTab.AROUND < x) text(word, x, screen.height - INPUT, Theme.quiet)
     }
@@ -144,27 +159,50 @@ object ChatButtons {
     private fun takes(screen: Screen, click: MouseButtonEvent): Boolean {
         if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             val message = ChatBox.at(click.y())
-            val choices = message?.let {
-                listOfNotNull(
-                    "Copy" to it.plain,
-                    "Copy with formatting" to it.coded,
-                    ChatBox.lineAt(click.y())?.let { line -> "Copy this line" to line },
-                )
-            }
-            // The first choice comes up under the mouse, so a second click is enough.
-            copy = choices?.let {
-                Copy(
-                    click.x().toInt() - 6,
-                    minOf(click.y().toInt() - ROW / 2, screen.height - it.size * ROW - 4),
-                    it,
-                )
-            }
+            menus = message?.let { menus(screen, click, it) }.orEmpty()
             return message != null
         }
-        val wasOpen = copy != null
+        val wasOpen = menus.isNotEmpty()
         val isUsed = clicks.click(click.x().toInt(), click.y().toInt())
-        copy = null
-        return isUsed || wasOpen
+        menus = emptyList()
+        return isUsed || wasOpen || answers(screen, click)
+    }
+
+    /** The first choice comes up under the mouse, so a second click is enough. What sends something is beside it. */
+    private fun menus(screen: Screen, click: MouseButtonEvent, message: Component): List<SmallMenu> {
+        fun menu(x: Int, choices: List<Pair<String, () -> Unit>>) =
+            SmallMenu(x, minOf(click.y().toInt() - ROW / 2, screen.height - choices.size * ROW - 4), choices)
+        val copy = menu(
+            click.x().toInt() - 6,
+            listOfNotNull(
+                copying("Copy", message.plain),
+                copying("Copy with formatting", message.coded),
+                ChatBox.lineAt(click.y())?.let { copying("Copy this line", it) },
+            ),
+        )
+        val name = ChatBox.heard.name(message)?.takeIf { hasPeople }
+        val choices = name?.let { PersonMenu.choices(it, message) }.orEmpty().ifEmpty { return listOf(copy) }
+        val person = menu(copy.right, choices)
+        return listOf(
+            copy,
+            if (person.right < screen.width) person else menu(copy.x - 2 * LEFT - person.width, choices),
+        )
+    }
+
+    private fun copying(title: String, text: String) = title to {
+        Minecraft.getInstance().keyboardHandler.clipboard = text.withoutPictures()
+    }
+
+    /** A click on something that has a click of its own stays with the game, and so does one where you write. */
+    private fun answers(screen: Screen, click: MouseButtonEvent): Boolean {
+        val answer = prompt?.answer ?: return false
+        if (click.button() != InputConstants.MOUSE_BUTTON_LEFT || click.y() >= screen.height - INPUT - 2) return false
+        val hud = Minecraft.getInstance().gui.hud
+        val finder = ActiveTextCollector.ClickableStyleFinder(screen.font, click.x().toInt(), click.y().toInt())
+        hud.chat.captureClickableText(finder, screen.height, hud.guiTicks, ChatComponent.DisplayMode.FOREGROUND)
+        val own = finder.result()?.clickEvent
+        if (own == null || own == answer.click) prompt?.forget()
+        return own == null && Chats.answer(answer.click)
     }
 
     private const val LEFT = 4

@@ -83,8 +83,7 @@ class Compact(
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
-        val events = wanted(Topic.EVENTS)
-        if (events != Show.FULL) ending.read(coded)?.let { return if (events == Show.HIDDEN) Hide else it }
+        event(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
             loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
@@ -103,6 +102,12 @@ class Compact(
             }
         }
         return single(coded)
+    }
+
+    private fun event(coded: String): Result? {
+        val show = wanted(Topic.EVENTS)
+        if (show == Show.FULL) return null
+        return ending.read(coded)?.let { if (show == Show.HIDDEN) Hide else it }
     }
 
     /** The line with its rewards takes the place of this one. */

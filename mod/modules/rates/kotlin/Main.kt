@@ -19,6 +19,7 @@ import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -206,6 +207,7 @@ private interface Options {
 }
 
 private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES, 1) {
+    override val comes get() = super.comes + (Style.NUMBERS to "short")
     override var lines = emptyList<Row>()
         private set
     var collections = emptyList<Collected>()
@@ -266,10 +268,10 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
     private fun show(tally: Tally, total: Double): String? {
         val hour = tally.perHour(total)
         return when (options.view) {
-            "total" -> short(total)
-            "minute" -> hour?.let { "${short(it / 60)}/m" }
-            "both" -> short(total) + hour?.let { " §8${short(it)}/h" }.orEmpty()
-            else -> hour?.let { "${short(it)}/h" }
+            "total" -> look.number(total)
+            "minute" -> hour?.let { "${look.number(it / 60)}/m" }
+            "both" -> look.number(total) + hour?.let { " §8${look.number(it)}/h" }.orEmpty()
+            else -> hour?.let { "${look.number(it)}/h" }
         }
     }
 

@@ -13,9 +13,9 @@ import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
-import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -75,6 +75,8 @@ internal object Favourites {
 }
 
 private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2) {
+    override val comes get() = super.comes + (Style.NUMBERS to "short")
+
     private class Change(val count: Long, val until: Long)
 
     override var lines = emptyList<Row>()
@@ -95,13 +97,13 @@ private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2
                 last[id] = count
             }
             val change = changes[id]?.takeIf { it.until > now }?.let {
-                if (it.count > 0) "§a+${short(it.count.toDouble())} " else "§c${short(it.count.toDouble())} "
+                "${if (it.count > 0) "§a+" else "§c"}${look.number(it.count.toDouble())} "
             }
             val color = if (count != null && count < low()) "§c" else "§f"
             val stack = SkyItems.stack(id)
             Row(
                 "§7" + SkyItems.name(id),
-                change.orEmpty() + color + (count?.let { short(it.toDouble()) } ?: "?"),
+                change.orEmpty() + color + (count?.let { look.number(it.toDouble()) } ?: "?"),
                 icon = stack,
             )
         }

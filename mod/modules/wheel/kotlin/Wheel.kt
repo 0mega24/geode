@@ -55,6 +55,7 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
 
     val isOpen get() = tiles.isNotEmpty()
     override val isAlone get() = false
+    override val hasCard get() = true
     override val width get() = Minecraft.getInstance().window.guiScaledWidth
     override val height get() = Minecraft.getInstance().window.guiScaledHeight
     override val visible get() = isOpen
@@ -98,7 +99,7 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
 
     override fun Canvas.draw() {
         tiles.getOrNull(chosen)?.entry?.more?.let { more ->
-            stayed += seconds
+            stayed += frameSeconds
             if (stayed >= wait) open(more())
         }
         val entry = tiles.getOrNull(chosen)?.entry
@@ -110,12 +111,8 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
             val top = middleY - (cos(turn) * radius).roundToInt() - TILE / 2
             val isChosen = i == chosen
             at(left.toFloat(), top.toFloat()) {
-                tile(
-                    TILE,
-                    TILE,
-                    if (isChosen) Theme.cardEdge else Theme.panel,
-                    if (isChosen) Theme.selectedTop else Theme.cardEdge,
-                )
+                if (isChosen) tile(TILE, TILE, Theme.cardEdge, Theme.selectedTop)
+                if (!isChosen && card) tile(TILE, TILE, look.fill(Theme.panel))
                 tile.picture.draw(graphics, tile.entry.icon, (TILE - 16) / 2, (TILE - 16) / 2)
                 if (tile.entry.more != null) {
                     // Three dots: there is more behind it. The one you stay on fills up.
@@ -141,7 +138,7 @@ class Wheel : HudPart("wheel", Zone.OVER, 1) {
         if (note.isNotEmpty()) {
             val noteWidth = font.width(note)
             at(middleX - noteWidth / 2f - 5, middleY + radius + TILE / 2 + 5f) {
-                tile(noteWidth + 10, 14)
+                if (card) tile(noteWidth + 10, 14)
                 text(note, 5, 3, Theme.quiet)
             }
         }

@@ -42,6 +42,14 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
 
     private val known = LinkedHashMap<String, Setting<*>>()
 
+    /** The file was read again, or another one took its place. */
+    val loaded = Signal<Unit>()
+
+    /** Whether some setting is for one island only; its key ends with `@Hub`. */
+    val hasIslands get() = isFor("")
+
+    fun isFor(island: String) = values.keySet().any { "@$island" in it }
+
     init {
         val isNew = !path.exists()
         load()
@@ -65,6 +73,7 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
     fun load() {
         values = file.read { JsonParser.parseString(it).asJsonObject } ?: return
         known.values.toList().forEach { it.reload() }
+        loaded.send(Unit)
     }
 
     /** [title] is what the settings screen calls it. */
@@ -101,6 +110,7 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
         values = old?.keep(new) ?: new.deepCopy()
         save()
         known.values.toList().forEach { it.reload() }
+        loaded.send(Unit)
         return true
     }
 
@@ -214,6 +224,25 @@ sealed class Kind<T : Any> {
     data object Text : Kind<String>() {
         override fun parse(text: String) = text
     }
+
+    /** What [of] can hold, or empty for what counts without it, which [now] says. In the file it is as [of] has it. */
+    class Own<T : Any>(val of: Kind<T>, val now: () -> String) : Kind<String>() {
+        override val choices = of.choices.map(of::show)
+
+        override fun parse(text: String) = if (text.isEmpty()) text else of.parse(text)?.let(of::show)
+
+        override fun json(value: String) = of.parse(value)?.let(of::json) ?: super.json(value)
+    }
+
+    /** One row in place of many: those of [all], or the same ones for one island. Nothing of it stands in the file. */
+    class Fold(val all: List<Setting<*>>, val on: ((island: String) -> List<Setting<*>>)? = null) : Kind<String>() {
+        override fun parse(text: String): String? = null
+
+        override fun show(value: String): String {
+            val own = all.count { it.isChanged }
+            return if (own == 0) "as everywhere" else "$own of its own"
+        }
+    }
 }
 
 class Setting<T : Any> internal constructor(
@@ -246,14 +275,23 @@ class Setting<T : Any> internal constructor(
             tell(new)
         }
 
+    /** Whether it stands in a [Kind.Fold] and not in a row of its own. */
+    var isFolded = false
+        internal set
+
     val shown get() = kind.show(current)
-    val isChanged get() = current != default
+
+    /** What counts now, when this one leaves it to others. */
+    fun now() = (kind as? Kind.Own<*>)?.now?.invoke() ?: shown
+
+    val isChanged: Boolean get() = (kind as? Kind.Fold)?.all?.any { it.isChanged } ?: (current != default)
 
     operator fun getValue(self: Any?, property: KProperty<*>) = current
 
     /** False when the text does not fit; nothing changes then. `reset` is the default again. */
     fun set(text: String): Boolean {
         if (text == "reset") {
+            (kind as? Kind.Fold)?.all?.forEach { it.set(text) }
             value = default
             return true
         }

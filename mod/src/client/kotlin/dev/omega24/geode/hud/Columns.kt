@@ -62,12 +62,12 @@ internal class Entry(val part: HudPart, val scope: Scope) {
         val large = layout.scale(guiScale)
         scale = if (step.isSmall) Room.small(large, guiScale) else large
         width = ceil(own() * scale).toInt()
-        height = ceil(part.height * scale).toInt()
+        height = ceil(part.fullHeight * scale).toInt()
     }
 
     fun own(): Int {
-        if (!isHeld) return part.width
-        longest = maxOf(longest, part.width)
+        if (!isHeld) return part.fullWidth
+        longest = maxOf(longest, part.fullWidth)
         return longest
     }
 
@@ -182,7 +182,7 @@ internal class Column(private val zone: Zone) {
             val room = (if (isUpward) y - span.first else span.last - y).coerceAtLeast(0)
             val top = if (isUpward) y - entry.height else y
             val want = ScreenRectangle(around.x(width), top, width, entry.height)
-            entry.part.across = (around.width / entry.scale).toInt()
+            entry.part.across = (around.width / entry.scale).toInt() - 2 * entry.part.beyond
             val least = if (!isLast) {
                 want.height()
             } else {

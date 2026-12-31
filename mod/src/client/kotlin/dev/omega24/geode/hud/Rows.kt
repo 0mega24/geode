@@ -132,7 +132,7 @@ object Sections {
 }
 
 /** Lines that are measured once, so that nothing can run out of its [width] or over its neighbour. */
-class Rows(private val rows: List<Row>, val width: Int) {
+class Rows(private val rows: List<Row>, val width: Int, private val look: Look? = null) {
     private class Line(
         val row: Row,
         val left: FormattedCharSequence,
@@ -150,7 +150,7 @@ class Rows(private val rows: List<Row>, val width: Int) {
             val left = Theme.paint(row.left)
             val room = width - icon(row)
             // The value matters most, but a name keeps at least its half. Only a number is never cut.
-            val values = briefer(row.right)
+            val values = briefer(look?.numbers(row.right) ?: row.right)
             val value = values.firstOrNull { font.width(left) + APART + font.width(Theme.paint(it)) <= room }
             val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
             val right = font.short(Theme.paint(value ?: values.last()), room - least)
@@ -176,7 +176,7 @@ class Rows(private val rows: List<Row>, val width: Int) {
                 left >= 0
             }.dropLastWhile { it === Row.SPACE }
         val hidden = rows.drop(shown.size).count { it !== Row.SPACE }
-        return Rows(shown + Row("§8$hidden more"), width).also { short = room to it }
+        return Rows(shown + Row("§8$hidden more"), width, look).also { short = room to it }
     }
 
     fun draw(canvas: Canvas, x: Int, top: Int) {
@@ -205,13 +205,17 @@ class Rows(private val rows: List<Row>, val width: Int) {
          */
         fun briefer(value: String): List<String> {
             if (!NUMBER.containsMatchIn(value) && !WORDS.containsMatchIn(value)) return listOf(value)
-            val brief = NUMBER.replace(value) { match ->
-                val number = match.value.replace(",", "").toDouble()
-                if (number < 10_000) "%.1fk".format(number / 1000) else short(number)
-            }
+            val brief = brief(value)
             return listOf(value, brief, value.replace(WORDS, ""), brief.replace(WORDS, ""))
         }
 
+        fun brief(value: String, numbers: Regex = NUMBER) = numbers.replace(value) { match ->
+            val number = match.value.replace(",", "").toDouble()
+            if (number < 10_000) "%.1fk".format(number / 1000) else short(number)
+        }
+
+        /** Also `1,234.5`, and one right behind a colour such as `§6`. */
+        val EVERY = Regex("""(?<!§)(?:(?<=§.)|(?<![\d,.]))\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,kMB])""")
         private val NUMBER = Regex("""(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,.kMB])""")
         private val WORDS = Regex("""(?<=[\dkMB%])(?:§.)* (?:§.)*[A-Za-z](?:§.|[^\d§(])*(?:\(.*)?$""")
 
@@ -235,6 +239,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     final override val kind get() = PartKind.LIST
     override val hasCard get() = true
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
     override val hasForms get() = true
     private val way get() = layout.way?.value
     override val forms: Int get() {
@@ -253,6 +258,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
     private var of: List<Row>? = null
     private var ofForm = 0
     private var ofWay: String? = null
+    private var ofLook: Look? = null
     private var short = emptyList<Row>()
     private var rows: Rows? = null
     private var most = 0
@@ -261,10 +267,11 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
     private fun read() {
         val lines = lines
         if (of !== lines || ofWay != way) most = Sections.forms(lines, way)
-        if (of === lines && ofForm == form && ofWay == way) return
+        if (of === lines && ofForm == form && ofWay == way && ofLook === look) return
         of = lines
         ofForm = form
         ofWay = way
+        ofLook = look
         rows = null
         short = Sections.short(lines, form, way)
         high = short.sumOf { it.height }
@@ -272,7 +279,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     override fun Canvas.draw() {
         read()
-        val rows = (rows ?: Rows(short, Rows.CARD).also { rows = it }).within(room - 2 * SIDE + 3)
+        val rows = (rows ?: Rows(short, Rows.CARD, look).also { rows = it }).within(room - 2 * SIDE + 3)
         if (card) tile(width, rows.height + 2 * SIDE - 3)
         rows.draw(this, SIDE, SIDE)
     }

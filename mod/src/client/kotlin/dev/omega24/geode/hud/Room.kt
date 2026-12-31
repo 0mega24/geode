@@ -5,22 +5,24 @@ import kotlin.math.roundToInt
 
 /** What a part of the HUD is. That says how it gives way when there is not enough room. */
 enum class PartKind(
+    /** What the settings call all of them. */
+    val title: String,
     /** What you can choose for it when there is no room; the first is the default, and one alone is no choice. */
     val ways: List<Way>,
     val shrinks: Boolean = true,
 ) {
     /** One thing that you look up, such as your coins. */
-    VALUE(listOf(Way.SHORTER, Way.SMALLER)),
+    VALUE("Values", listOf(Way.SHORTER, Way.SMALLER)),
 
     /** Lines about the place or your work. */
-    LIST(listOf(Way.SHORTER, Way.FOLDED, Way.SMALLER)),
+    LIST("Lists", listOf(Way.SHORTER, Way.FOLDED, Way.SMALLER)),
 
     /** Comes and goes. */
-    PASSING(listOf(Way.SMALLER)),
-    PICTURE(listOf(Way.SMALLER)),
+    PASSING("What comes and goes", listOf(Way.SMALLER)),
+    PICTURE("Items and pictures", listOf(Way.SMALLER)),
 
     /** Calls you now, so the others give way. */
-    CALL(listOf(Way.SMALLER), shrinks = false),
+    CALL("Alerts and boss bars", listOf(Way.SMALLER), shrinks = false),
 }
 
 enum class Way(val word: String) { SHORTER("shorter"), FOLDED("folded"), SMALLER("smaller") }

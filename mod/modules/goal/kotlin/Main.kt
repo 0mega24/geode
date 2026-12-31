@@ -10,6 +10,7 @@ import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.short
@@ -69,13 +70,14 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
     override val forms get() = 2
     override val width get() = minOf(across, Minecraft.getInstance().font.width(text) + 3)
     override val height get() = 9
+    override val comes get() = TEXT + (Style.NUMBERS to "short")
 
     fun read() {
         val goal = Goals.all.firstOrNull()
         visible = goal != null
         if (goal == null) return
         val have = Goals.have(goal)
-        val count = if (goal.amount == 0L) "" else " §f${short(have.toDouble())}/${short(goal.amount.toDouble())}"
+        val count = if (goal.amount == 0L) "" else " §f${look.number(have)}/${look.number(goal.amount)}"
         val time = if (goal.amount == 0L) "" else time(goal, have)
         // Without room first the time goes and then the name, if there is a number.
         texts = listOf("§7${goal.item}$count$time", "§7${goal.item}$count", count.ifEmpty { "§7${goal.item}" })

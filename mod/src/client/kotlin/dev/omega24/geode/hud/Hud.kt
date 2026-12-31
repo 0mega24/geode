@@ -78,9 +78,21 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     abstract val height: Int
     open val visible get() = true
 
-    /** Whether "text only" makes sense for this part. */
+    /** Whether it draws its own ground. All others have none as Geode comes, and get one from the HUD when you want. */
     open val hasCard get() = false
-    val card: Boolean get() = layout.card?.value != false && (isPlaced || !inStrip)
+
+    /** How it looks as Geode comes, where that is not as everywhere. Numbers and a clock stand here when it has some. */
+    open val comes: Map<Trait<*>, String> get() = if (hasCard) emptyMap() else TEXT
+
+    /** How it looks now. */
+    val look: Look get() = if (::layout.isInitialized) layout.look else first
+    private val first by lazy { Looks(comes) { Style.below(kind) }.now() }
+    val card: Boolean get() = look.hasCard && (isPlaced || !inStrip)
+
+    /** How far the ground that the HUD draws goes beyond what the part draws; 0 for none. */
+    internal val beyond get() = if (!hasCard && card && zone != Zone.STRIP && zone != Zone.OVER) Space.EDGE else 0
+    internal val fullWidth get() = width + 2 * beyond
+    internal val fullHeight get() = height + 2 * beyond
 
     /** Whether it stands where you put it. A part of the strip has the ground of that until then. */
     var isPlaced = false
@@ -138,7 +150,14 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** Whether it shows what you hold. The game writes the name of that above it. */
     open val holdsItems get() = false
 
+    /** Whether it stands on the status bar, so that nothing of that may show. */
+    open val hidesStrip get() = false
+
     abstract fun Canvas.draw()
+
+    protected companion object {
+        val TEXT = mapOf<Trait<*>, String>(Style.CARD to "off")
+    }
 }
 
 /** What a part draws with. */
@@ -147,16 +166,34 @@ class Canvas(
     val font: Font,
     val guiScale: Int,
     /** Time since the last frame. */
-    val seconds: Float,
+    val frameSeconds: Float,
 ) {
+    /** Whatever is drawn without a word about its look has this one. */
+    var look = Style.menu
+
+    /** The same for all that moves: more when you want it fast, and enough for all of the way when it is off. */
+    val seconds get() = frameSeconds * look.speed
+
+    /** The part as it looks now, with its ground. */
+    fun part(part: HudPart) {
+        val before = look
+        look = part.look
+        val beyond = part.beyond
+        if (beyond > 0) tile(part.fullWidth, part.fullHeight)
+        at(beyond.toFloat(), beyond.toFloat()) { with(part) { draw() } }
+        look = before
+    }
+
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
 
-    fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) = Texts.draw(graphics, font, text, x, y, color)
+    fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) =
+        Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
     fun text(text: FormattedCharSequence, x: Int, y: Int, color: Int = Theme.text) =
-        Texts.draw(graphics, font, text, x, y, color)
+        Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
-    fun text(text: String, x: Int, y: Int, color: Int = Theme.text) = Texts.draw(graphics, font, text, x, y, color)
+    fun text(text: String, x: Int, y: Int, color: Int = Theme.text) =
+        Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
     fun textRight(text: String, right: Int, y: Int, color: Int = Theme.text) = text(
         text,
@@ -187,10 +224,10 @@ class Canvas(
     fun tile(
         width: Int,
         height: Int,
-        fill: Int = Theme.card,
-        edge: Int = Theme.cardEdge,
+        fill: Int = look.fill(Theme.card),
+        edge: Int = if (look.hasEdge) Theme.cardEdge else fill,
         lowEdge: Int = edge,
-        cut: Int = 3,
+        cut: Int = look.corners,
     ) {
         val key = Tile(width, height, fill, edge, lowEdge, cut)
         tiles.getOrPut(key) { key.shape() }.draw(graphics)
@@ -216,13 +253,14 @@ class Canvas(
                 fill(x, height - 1 - y, 1, 1, lowEdge)
                 fill(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
             }
-            fill(1, cut, width - 2, height - 2 * cut, fill)
+            val top = maxOf(cut, 1)
+            fill(1, top, width - 2, height - 2 * top, fill)
             fill(cut, 0, width - 2 * cut, 1, edge)
             fill(cut, height - 1, width - 2 * cut, 1, lowEdge)
             val half = height / 2
             for (x in intArrayOf(0, width - 1)) {
-                fill(x, cut, 1, half - cut, edge)
-                fill(x, half, 1, height - half - cut, lowEdge)
+                fill(x, top, 1, half - top, edge)
+                fill(x, half, 1, height - half - top, lowEdge)
             }
         }
     }
@@ -290,7 +328,7 @@ interface CoversHud
 
 object Hud {
     const val STRIP_HEIGHT = 18
-    internal const val MARGIN = 4
+    internal const val MARGIN = Space.APART
     private const val GAP = Places.GAP
 
     // Three lines of pickups stand above the left column.
@@ -343,6 +381,8 @@ object Hud {
     private var gapEnd = 0
 
     private val laid = HashMap<Zone, Column>()
+
+    private var isStripHidden = false
 
     /** Whether something in this frame does not stand where it stood in the last one. */
     private var isMoved = true
@@ -403,8 +443,9 @@ object Hud {
 
     private var lastFrame = 0L
 
-    internal fun start(settings: Settings) {
+    internal fun start(core: Scope, settings: Settings) {
         this.settings = settings
+        Style.watch(core, settings)
     }
 
     fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
@@ -467,6 +508,12 @@ object Hud {
         put(parts.values.flatten())
     }
 
+    /** The look of all of them may be another one. */
+    internal fun changed() {
+        parts.values.flatten().forEach { it.forget() }
+        put(parts.values.flatten())
+    }
+
     /** Whether the strip, or the line that you write, takes the bottom of the screen. */
     private val hasFloor get() = hasStrip || ChatBox.isOpen
 
@@ -526,6 +573,7 @@ object Hud {
         isMoved = laid.isEmpty()
         stand(canvas, inMenu, covered)
         if (!inMenu && !covered) placed(canvas)
+        isStripHidden = parts[Zone.OVER]?.any { it.part.hidesStrip && it.part.visible } == true
         // The strip comes first, because others ask it for room.
         val hasList = inMenu && hasList()
         for (zone in DRAW_ORDER) {
@@ -667,7 +715,7 @@ object Hud {
                     at.bottom(),
                 )
             }
-            canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { with(part) { canvas.draw() } }
+            canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { canvas.part(part) }
             if (over != null) canvas.graphics.disableScissor()
         }
         seen?.invoke(part)
@@ -895,6 +943,7 @@ object Hud {
                 entry.look((!inMenu || entry.part.inMenus) && entry.part.layout.isHere, canvas.guiScale)
                 if (!entry.isShown) return@run
                 val top = if (zone == Zone.STRIP) bottom - STRIP_HEIGHT else 0
+                if (zone == Zone.STRIP && isStripHidden) return@run
                 draw(canvas, entry, ScreenRectangle(0, top, entry.width, entry.height), entry.scale)
                 if (zone != Zone.STRIP) return@run
                 gapStart = maxOf(gapStart, entry.part.gapStart)
@@ -918,7 +967,7 @@ object Hud {
         val x = ((canvas.graphics.guiWidth() - width) / 2).coerceAtMost(gapEnd - width).coerceAtLeast(gapStart)
         val y = canvas.graphics.guiHeight() - STRIP_HEIGHT + (STRIP_HEIGHT + 2 - height) / 2
         entry.height = height
-        draw(canvas, entry, ScreenRectangle(x, y, width, height), scale)
+        if (!isStripHidden) draw(canvas, entry, ScreenRectangle(x, y, width, height), scale)
         return true
     }
 
@@ -929,7 +978,7 @@ object Hud {
     private fun rightEdge(canvas: Canvas): Int {
         val width = canvas.graphics.guiWidth()
         val most = zones[Zone.RIGHT]?.maxOf {
-            if (it.isShown) it.width else size(it.part, it.part.width, canvas)
+            if (it.isShown) it.width else size(it.part, it.part.fullWidth, canvas)
         } ?: return width - MARGIN
         return width - MARGIN - most - GAP
     }
@@ -948,7 +997,7 @@ object Hud {
             if (entry.isNested || covered || !entry.part.layout.isHere) continue
             taken[entry.part]?.let { blocks += it } ?: run {
                 // One that comes and goes keeps its side free.
-                val own = size(entry.part, entry.part.width, canvas)
+                val own = size(entry.part, entry.part.fullWidth, canvas)
                 if (own > 0 && entry.part.kind == PartKind.PASSING) {
                     blocks += ScreenRectangle(across(Zone.MIDDLE, own, canvas), bottom, own, 0)
                 }
@@ -964,7 +1013,7 @@ object Hud {
     private fun below(entry: Entry, canvas: Canvas): Int {
         val part = entry.part
         if (!part.layout.isHere || part.reserved <= 0) return 0
-        return MARGIN + size(part, part.reserved, canvas) + GAP
+        return MARGIN + size(part, part.reserved + 2 * part.beyond, canvas) + GAP
     }
 
     private fun size(part: HudPart, length: Int, canvas: Canvas) =

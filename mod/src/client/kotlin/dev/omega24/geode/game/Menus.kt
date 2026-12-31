@@ -91,8 +91,18 @@ object Menus {
     val filled = Signal<FilledMenu>()
 
     /** The title of the open menu, or empty. */
-    val title: String get() =
-        (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.title?.plain.orEmpty()
+    val title: String get() {
+        val text = (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.title ?: return ""
+        if (text !== titleText) {
+            titleText = text
+            plainTitle = text.plain
+        }
+        return plainTitle
+    }
+
+    /** Each slot asks for the title in each picture, so it is read once for a screen. */
+    private var titleText: Component? = null
+    private var plainTitle = ""
 
     /** The slot under the mouse. */
     val pointed: Slot? get() = (Minecraft.getInstance().gui.screen() as? MenuSizeAccessor)?.`geode$pointed`()
@@ -187,11 +197,11 @@ object Menus {
         }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive) behindItem.send(view(graphics, slot))
+        if (isActive && behindItem.isHeard) behindItem.send(view(graphics, slot))
     }
 
     fun drawOver(graphics: GuiGraphicsExtractor, slot: Slot) {
-        if (isActive) overItem.send(view(graphics, slot))
+        if (isActive && overItem.isHeard) overItem.send(view(graphics, slot))
     }
 
     private fun view(graphics: GuiGraphicsExtractor, slot: Slot) =

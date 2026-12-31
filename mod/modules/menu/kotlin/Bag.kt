@@ -8,7 +8,6 @@ import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.ScreenTextReader
-import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.WornEquipment
@@ -268,10 +267,7 @@ class Bag(
     private val head = if (isLight) 0 else HEAD
     private val top get() = topPos + head
     private val hasGrid = style.hasCraft()
-    private val purse = ScreenTextReader.sidebar
-        .firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE }
-        ?.let { "§6${it.value} coins" }
-        .orEmpty()
+    private val purse = ScreenTextReader.purse?.let { "§6$it coins" }.orEmpty()
     private val headline =
         CardRows(listOf(CardRow("§fInventory", purse)), imageWidth - 19 - FOLD * if (extras.hasStrip) 2 else 1)
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND

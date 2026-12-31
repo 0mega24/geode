@@ -4,14 +4,9 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.omega24.geode.core.log
+import dev.omega24.geode.core.SafeFile
 import net.minecraft.core.BlockPos
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /** A place of your own. [color] is `RRGGBB`; null means the colour of its group. */
 data class Point(val name: String, val at: BlockPos, val color: Int? = null)
@@ -31,30 +26,16 @@ data class Group(
 }
 
 /** All groups, in one file for all profiles. */
-class Groups(private val file: Path) {
-    private var isBroken = false
+class Groups(path: Path) {
+    private val file = SafeFile(path)
 
-    var all = read()
+    var all = file.read(::read).orEmpty()
         private set
 
-    private fun read() = try {
-        if (file.exists()) read(file.readText()) else emptyList()
-    } catch (e: RuntimeException) {
-        // Writing now would lose what is in there.
-        isBroken = true
-        log.error("{} could not be read, so it is not changed", file, e)
-        emptyList()
-    }
-
-    /** False when the file could not be read, so it stays as it is. */
-    fun change(change: (List<Group>) -> List<Group>): Boolean {
-        if (isBroken) return false
-        all = change(all)
-        file.parent.createDirectories()
-        val part = file.resolveSibling("${file.fileName}.part")
-        part.writeText(write(all))
-        part.moveTo(file, overwrite = true)
-        return true
+    fun change(change: (List<Group>) -> List<Group>) {
+        val new = change(all)
+        file.write(write(new))
+        all = new
     }
 
     companion object {

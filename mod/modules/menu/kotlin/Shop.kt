@@ -4,7 +4,6 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.ScreenTextReader
-import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -90,14 +89,10 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
     private fun facts(pointed: ItemStack?): CardRows {
         facts?.let { if (factsFor === pointed) return it }
         factsFor = pointed
-        val purse = ScreenTextReader.sidebar
-            .firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE }
-            ?.value
-            .orEmpty()
         val id = pointed?.let(SkyItems::id).orEmpty()
         return CardRows(
             listOfNotNull(
-                CardRow("§fPurse", "§6$purse"),
+                CardRow("§fPurse", "§6${ScreenTextReader.purse.orEmpty()}"),
                 if (id.isEmpty()) null else CardRow("§fYou have", "§b${Side.number(Owned.count(id))}"),
             ),
             OWN - 16,

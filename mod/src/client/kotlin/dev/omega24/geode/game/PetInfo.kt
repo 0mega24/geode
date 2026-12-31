@@ -46,6 +46,8 @@ class PetInfo(private val data: CompoundTag) {
         val LEVEL = Kind.Choice(
             listOf(TRUE, REST, BOTH, WRITTEN),
             old = mapOf("true" to TRUE, "on" to TRUE, "false" to WRITTEN, "off" to WRITTEN),
+            names =
+                mapOf(TRUE to "True level", REST to "100 + extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )
 
         /** The level that the game has [written], with the [real] one beside it or in its place as [how] says. */

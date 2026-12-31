@@ -1,5 +1,8 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
@@ -65,17 +68,36 @@ fun StyledComponents.link(words: String, click: () -> Unit): Box {
 }
 
 /** Quiet until the mouse comes. The [isMain] one of a page is higher than the others. */
-fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit): Box {
-    val height = (if (isMain) MAIN else BUTTON) * unit
-    val text = Theme.paint(words)
-    val need = builder.width(text) * unit + 2 * Space.EDGE * unit
-    val art: Canvas.(Int, Int, Boolean) -> Unit = { width, high, isLit ->
+fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit) =
+    button(Theme.paint(words), buttonWidth(words), if (isMain) MAIN else BUTTON, isChosen, Press(click = click))
+
+private fun StyledComponents.buttonWidth(words: String) =
+    builder.width(Theme.paint(words)) * unit + 2 * Space.EDGE * unit
+
+private fun StyledComponents.button(text: Component, need: Int, high: Int, isChosen: Boolean, press: Press): Box {
+    val art: Canvas.(Int, Int, Boolean) -> Unit = { width, height, isLit ->
         val isBright = isLit || isChosen
-        key(width, high, isLit, isChosen)
+        key(width, height, isLit, isChosen)
         val color = if (isBright) Theme.text else Theme.quiet
-        text(text, (width - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
+        text(text, (width - font.width(text) + 1) / 2, (height - LayoutBuilder.LETTER) / 2, color)
     }
-    return Box(need) { FinishedLayout(listOf(Frame(need, height, Press(click = click), art).mark), need, height) }
+    return Box(need) { FinishedLayout(listOf(Frame(need, high * unit, press, art).mark), need, high * unit) }
+}
+
+/**
+ * A [setting] on the page that it is about, which says what is on now. A click takes the next one, and then [changed].
+ * It is as wide as the longest one needs, so it stays under the mouse.
+ */
+fun StyledComponents.choice(setting: Setting<String>, changed: () -> Unit): Box {
+    val kind = setting.kind as Kind.Choice
+    val next = kind.choices.run { get((indexOf(setting.value) + 1) % size) }
+    val now = kind.name(setting.value)
+    val tip = PageTip("${SettingPlaces.title(setting)}: $now. Click for ${kind.name(next)}")
+    val press = Press(tip) {
+        setting.value = next
+        changed()
+    }
+    return button(Theme.paint(now), kind.choices.maxOf { buttonWidth(kind.name(it)) }, BUTTON, false, press)
 }
 
 /**

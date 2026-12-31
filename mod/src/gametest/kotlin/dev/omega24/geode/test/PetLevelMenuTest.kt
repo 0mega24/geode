@@ -1,12 +1,15 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Items
+import kotlin.math.abs
 
 /** A pet past its highest level, in the grid, in the list, as the one that is out, and in its tooltip. */
 class PetLevelMenuTest : FabricClientGameTest {
@@ -39,7 +42,46 @@ class PetLevelMenuTest : FabricClientGameTest {
                 check(tip.count { "[Lvl $shown] Bal" in it } > 1) { "$way: the tooltip has $tip" }
                 fake.closeMenu()
             }
+            button(fake)
+            settings()
             listOf("menu petLevel", "menu pets", "tooltips petLevel").forEach { context.command("$it reset") }
+        }
+    }
+
+    /** The mouse goes to the button once: each click takes the next way, and nothing moves away from under it. */
+    private fun button(fake: FakeSkyBlock) {
+        context.command("menu petLevel ${PetInfo.TRUE}")
+        for ((width, look) in listOf(480 to "grid", 480 to "list", 320 to "grid", 320 to "list")) {
+            context.window(width * SCALE, if (width == 480) 792 else 720, SCALE)
+            context.command("menu pets $look")
+            fake.menu("(1/1) Pets", pets())
+            context.settle()
+            val start = Fits.find(context, NAMES[0])
+            context.input.setCursorPos(start.first, start.second)
+            for ((i, shown) in listOf("147", "100 +47", "100 (147)", "100").withIndex()) {
+                val all = texts("button $look $width ${i + 1}")
+                check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
+                val at = Fits.find(context, NAMES[i])
+                check(abs(at.first - start.first) <= 2 * SCALE && at.second == start.second) {
+                    "$look, $width: the button went from $start to $at"
+                }
+                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            }
+            check("147" in texts("button $look $width again")) { "after the last way it is not the first one again" }
+            fake.closeMenu()
+        }
+    }
+
+    /** The settings page has the same words, and none is cut. */
+    private fun settings() {
+        for (width in listOf(640, 480, 320)) {
+            context.window(width * SCALE, if (width == 320) 720 else width * SCALE * 11 / 20, SCALE)
+            context.command("menu petLevel ${PetInfo.WRITTEN}")
+            context.setScreen(::SettingsScreen)
+            context.input.typeChars("pet level past the maximum")
+            val all = texts("settings $width")
+            check(NAMES.last() in all) { "$width: the settings have $all" }
+            context.setScreen { null }
         }
     }
 
@@ -67,5 +109,7 @@ class PetLevelMenuTest : FabricClientGameTest {
 
     private companion object {
         const val BAL = 10
+        const val SCALE = 3
+        val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
     }
 }

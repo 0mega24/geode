@@ -155,12 +155,14 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 	if a.Profile != nil {
 		a.Profile.Saw(b.Events, now)
 	}
-	goals, err := a.DB.Accepted(r.Context(), b.Events[len(b.Events)-1].Profile)
+	// The mod takes goals only for the profile it plays now, so the answer names whose they are.
+	of := b.Events[len(b.Events)-1].Profile
+	goals, err := a.DB.Accepted(r.Context(), of)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	write(w, map[string]any{"new": fresh, "goals": goals})
+	write(w, map[string]any{"new": fresh, "profile": of, "goals": goals})
 }
 
 func (a *API) prices(w http.ResponseWriter, r *http.Request) {

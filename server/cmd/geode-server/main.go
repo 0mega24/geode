@@ -21,6 +21,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/0mega24/geode/server/internal/api"
+	"github.com/0mega24/geode/server/internal/ingest"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/prices"
@@ -76,6 +77,7 @@ func run(ctx context.Context) error {
 	defer end()
 	a := &api.API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: page}
 	wait.Go(func() { a.Prices.Run(loops) })
+	wait.Go(func() { clean(loops, db, a.Prices) })
 	if player := os.Getenv("GEODE_PLAYER_UUID"); key != "" && player != "" {
 		a.Profile = profile.New(db, key, player)
 		wait.Go(func() { a.Profile.Run(loops) })
@@ -113,6 +115,22 @@ func run(ctx context.Context) error {
 		return err
 	}
 	return nil
+}
+
+// clean drops and thins old data, at the start and then each hour.
+func clean(ctx context.Context, db *q.Queries, p *prices.Service) {
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	for {
+		if err := errors.Join(ingest.Clean(ctx, db), p.Thin(ctx)); err != nil {
+			slog.Error("old data not cleaned", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }
 
 func migrate(ctx context.Context, pool *pgxpool.Pool) error {

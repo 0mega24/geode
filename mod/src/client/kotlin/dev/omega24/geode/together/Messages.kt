@@ -26,10 +26,8 @@ private object FactTable {
     val rules: Map<Pair<String, String>, Rule>
 
     init {
-        val file = FactTable::class.java
-            .getResourceAsStream("/geode-together/facts.json")!!
-            .reader()
-            .use { JsonParser.parseReader(it).asJsonObject }
+        val source = requireNotNull(FactTable::class.java.getResourceAsStream("/geode-together/facts.json"))
+        val file = source.reader().use { JsonParser.parseReader(it).asJsonObject }
         val tables = file["tables"].asJsonObject.asMap().mapValues { (_, table) ->
             table.asJsonObject.asMap().mapValues { it.value.asInt }
         }

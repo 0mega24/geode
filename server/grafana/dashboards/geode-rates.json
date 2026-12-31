@@ -96,7 +96,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT name, area, count(*) AS sessions, percentile_cont(0.5) WITHIN GROUP (ORDER BY per_hour) AS per_hour FROM v_rates WHERE $__timeFilter(started_at) AND profile = '$profile' AND what IN ($what) GROUP BY name, area ORDER BY sessions DESC, per_hour DESC LIMIT 200"
+          "rawSql": "SELECT name, area, count(*) AS sessions, percentile_cont(0.5) WITHIN GROUP (ORDER BY per_hour) AS per_hour FROM v_rates WHERE $__timeFilter(started_at) AND profile = '$profile' AND what IN ($what) GROUP BY name, area HAVING max(per_hour) > 0 ORDER BY sessions DESC, per_hour DESC LIMIT 200"
         }
       ],
       "fieldConfig": {

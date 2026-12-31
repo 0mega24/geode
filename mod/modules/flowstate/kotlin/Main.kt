@@ -52,8 +52,7 @@ class Main : Module() {
             val blocks = streak.end()
             if (blocks <= old) return
             file.change { addProperty(BEST, blocks) }
-            // A best that never had the full speed is no news.
-            if (tells && old > Streak.FULL) {
+            if (tells && old > Streak.FULL) { // One that never had the full speed is no news.
                 Chats.tell("§dNew best Flowstate streak: §f%,d §7(%,d more)".format(Locale.ROOT, blocks, blocks - old))
             }
         }

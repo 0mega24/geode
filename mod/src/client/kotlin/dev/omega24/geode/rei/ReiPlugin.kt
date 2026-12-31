@@ -2,7 +2,6 @@ package dev.omega24.geode.rei
 
 import dev.architectury.event.EventResult
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems

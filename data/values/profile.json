@@ -1,5 +1,9 @@
 {
   "playing_on": "^You are playing on profile: (.+)$",
+  "id": {
+    "match": "^Profile ID: ([0-9a-f-]{36})$",
+    "yes": ["Profile ID: 12345678-1234-1234-1234-123456789abc"]
+  },
   "partner": {
     "match": "^- (?:\\[[A-Z+]+] )?(\\w{2,16})$",
     "yes": [

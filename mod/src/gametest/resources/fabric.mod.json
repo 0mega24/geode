@@ -18,6 +18,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecipesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.CraftTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PetLevelMenuTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.PlayerPreviewTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsScreenTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsListTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingPlacesTest" },

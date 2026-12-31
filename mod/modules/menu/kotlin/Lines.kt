@@ -110,7 +110,11 @@ class Lines private constructor(
     private val hasIcons = rows.size == 1 || rows.distinctBy { it.stack.item }.size > 1
     private val columns = if (rows.size > LONG) 2 else 1
     private val perColumn = (rows.size + columns - 1) / columns
-    private val rowWidth = if (columns == 2) NARROW else WIDE
+    private val keys = if (screen.style.hasClaimKeys()) rows.associateWith { Tasks.number(it.stack) } else emptyMap()
+
+    /** The number of the key takes no room from the name. */
+    private val keyWidth = if (keys.values.any { it != null }) KEY else 0
+    private val rowWidth = (if (columns == 2) NARROW else WIDE) + keyWidth
     private val listWidth = columns * (rowWidth + GAP) - GAP
     private val hasDetails = screen.style.hasDetails(kind)
     private val textWidth = ceil(all.maxOf { it.wish() } * small).toInt().coerceIn(LEAST, MOST)
@@ -139,8 +143,7 @@ class Lines private constructor(
             val icon = if (hasIcons) ICON else 5
             // Two columns have no room for a number; the bar says it too.
             val note = if (columns == 2 && line.entry.state != State.CLAIM) "" else line.entry.note
-            val key = if (screen.style.hasClaimKeys()) Tasks.number(line.stack)?.let { "§8$it  " } else null
-            line.row = Rows(listOf(Row(key.orEmpty() + line.entry.title, note)), rowWidth - icon - 5)
+            line.row = Rows(listOf(Row(line.entry.title, note)), rowWidth - keyWidth - icon - 5)
         }
         // It tells about the menu, so the title stands for it.
         head?.put(Tile(PAD, 0, PAD - 3, 3, font.width(screen.name) + 6, 14), move)
@@ -190,7 +193,8 @@ class Lines private constructor(
         row(width, height, screen.isOver(line.tile), line.entry.state)
         val share = line.entry.share
         if (hasIcons) line.picture.draw(graphics, line.stack, 3, (height - 16) / 2)
-        val x = if (hasIcons) ICON else 5
+        val x = keyWidth + if (hasIcons) ICON else 5
+        keys[line]?.let { text("$it", x - KEY, if (share == null) (height - 8) / 2 else 5, Theme.quiet) }
         line.row?.draw(this, x, if (share == null) (height - 8) / 2 else 5)
         if (share == null) return@at
         meter(x, height - 6, width - x - 5, minOf(share, 1f), if (share >= 1) Theme.coins else Theme.aqua)
@@ -214,6 +218,7 @@ class Lines private constructor(
         private const val WIDE = 172
         private const val NARROW = 122
         private const val ICON = 22
+        private const val KEY = 10
         private const val LEAST = 100
         private const val MOST = 190
         private const val EDGE = 80

@@ -86,7 +86,7 @@ object Opening {
         if (Minecraft.getInstance().gui.screen() != null) sinceUse = 0
     }
 
-    /** Returns true when the server closed the menu from which you just asked for something: mostly another one follows. */
+    /** Returns true when the server closed the menu that you just asked something of: mostly another one follows. */
     fun delaysClose(): Boolean {
         if (sinceUse > SOON || !Boards.place.inSkyBlock) return false
         val game = Minecraft.getInstance()
@@ -101,7 +101,10 @@ object Opening {
         return true
     }
 
-    /** You leave the menu. Returns true when the server closed it before, so it must not hear of it: it would close the next. */
+    /**
+     * You leave the menu. Returns true when the server closed it before. Then it must not hear of it: it would close the
+     * next one.
+     */
     fun wasClosed(): Boolean = (closing >= 0).also { settle() }
 
     private fun settle() {

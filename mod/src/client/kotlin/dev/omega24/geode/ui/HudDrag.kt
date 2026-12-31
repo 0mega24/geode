@@ -46,10 +46,11 @@ class HudGrip(
         rects.map { it.moved(to.left() - box.left(), to.top() - box.top()) }.none { others.any(it::overlaps) }
 
     private fun grid(snap: HudPositions.Snap, area: ScreenRectangle) = HudPositions.Snap(
-        if (snap.lineX == null) onGrid(snap.x, area.left()) else snap.x,
-        if (snap.lineY == null) onGrid(snap.y, area.top()) else snap.y,
+        if (snap.isHeldX) snap.x else onGrid(snap.x, area.left()),
+        if (snap.isHeldY) snap.y else onGrid(snap.y, area.top()),
         snap.lineX,
         snap.lineY,
+        snap.gaps,
     )
 
     private fun onGrid(at: Int, from: Int) = from + ((at - from) / GRID.toFloat()).roundToInt() * GRID

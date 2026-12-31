@@ -1,0 +1,259 @@
+{
+  "messages": {
+    "word": {
+      "good": {"plain": {"word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}},
+      "bad": {
+        "empty": {"word": ""},
+        "with a line break": {"word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\n"},
+        "none": {}
+      }
+    },
+    "check": {
+      "good": {
+        "plain": {
+          "name": "Anna_1",
+          "id": "00000000-0000-4000-8000-00000000000a",
+          "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        }
+      },
+      "bad": {
+        "name with a question mark": {
+          "name": "Anna?x=1",
+          "id": "00000000-0000-4000-8000-00000000000a",
+          "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        },
+        "long name": {
+          "name": "AAAAAAAAAAAAAAAAA",
+          "id": "00000000-0000-4000-8000-00000000000a",
+          "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        },
+        "id in capitals": {
+          "name": "Anna_1",
+          "id": "00000000-0000-4000-8000-00000000000A",
+          "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        },
+        "id without lines": {
+          "name": "Anna_1",
+          "id": "0000000000004000800000000000000a",
+          "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        },
+        "no word": {"name": "Anna_1", "id": "00000000-0000-4000-8000-00000000000a"}
+      }
+    },
+    "token": {
+      "good": {"plain": {"token": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "until": 1798700000000}},
+      "bad": {
+        "no end": {"token": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"},
+        "short": {"token": "x", "until": 1798700000000}
+      }
+    },
+    "say": {
+      "good": {
+        "plain": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "only here": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": []
+        },
+        "alone": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": [],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "a field of later": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}],
+          "later": 1
+        }
+      },
+      "bad": {
+        "other version": {
+          "schema": 2,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "no server": {
+          "schema": 1,
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "server with a space": {
+          "schema": 1,
+          "server": "m12 AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "a name for an account": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["Anna"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "no party": {
+          "schema": 1,
+          "server": "m12AB",
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "no facts": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        },
+        "33 members": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": [
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a",
+            "00000000-0000-4000-8000-00000000000a"
+          ],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "21 facts": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
+            {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}
+          ]
+        },
+        "value as text": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
+        },
+        "half a value": {
+          "schema": 1,
+          "server": "m12AB",
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "facts": [{"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 1.5}]
+        }
+      }
+    },
+    "told": {
+      "good": {
+        "plain": {
+          "server": "m12AB",
+          "from": "00000000-0000-4000-8000-00000000000a",
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "nothing new": {"server": "m12AB", "from": "00000000-0000-4000-8000-00000000000a", "facts": []}
+      },
+      "bad": {
+        "nobody": {
+          "server": "m12AB",
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "no server": {
+          "from": "00000000-0000-4000-8000-00000000000a",
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+        },
+        "value as text": {
+          "server": "m12AB",
+          "from": "00000000-0000-4000-8000-00000000000a",
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
+        }
+      }
+    }
+  },
+  "facts": {
+    "known": {
+      "first secret": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/1", "value": 1},
+      "last secret": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/6", "value": 1},
+      "found": {"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 4}
+    },
+    "unknown": {
+      "other scope": {"scope": "kuudra", "kind": "secret", "key": "Deathmite/3", "value": 1},
+      "other kind": {"scope": "dungeon", "kind": "secrets", "key": "Deathmite/3", "value": 1},
+      "unknown room": {"scope": "dungeon", "kind": "secret", "key": "My House/1", "value": 1},
+      "secret 0": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/0", "value": 1},
+      "secret 99": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/99", "value": 1},
+      "secret 03": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/03", "value": 1},
+      "no number": {"scope": "dungeon", "kind": "secret", "key": "Deathmite", "value": 1},
+      "a text behind it": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3 https://example.com", "value": 1},
+      "taken twice": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 2},
+      "not taken": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 0},
+      "found too many": {"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 99},
+      "found none": {"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 0},
+      "found with a number": {"scope": "dungeon", "kind": "found", "key": "Deathmite/3", "value": 1}
+    }
+  },
+  "joins": [
+    {
+      "address": "geode.example",
+      "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "join": "385ca7c3d97b3969f73af7b263cd5213fbd95125"
+    },
+    {
+      "address": "geode.example:8443",
+      "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "join": "b46e5fdfbaa9d7bc730a448d300ca6ff5ac75680"
+    },
+    {
+      "address": "copy.example",
+      "word": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "join": "0f8dd856b8615aff86bee13122de04c9e775c697"
+    }
+  ]
+}

@@ -247,5 +247,194 @@
       "[302] ♫ [MVP+] Somebody: problematic"
     ]
   },
-  "channel": "^(?:§.)*(?:P(arty)|G(uild)|O(fficer)|C(o-op))(?= (?:§.)*>)"
+  "channel": "^(?:§.)*(?:P(arty)|G(uild)|O(fficer)|C(o-op))(?= (?:§.)*>)",
+  "stashed": {
+    "match": "^You have ([\\d,]+ (material|item)s?) stashed away!$",
+    "yes": [
+      "You have 1,361 materials stashed away!"
+    ]
+  },
+  "to_stash": {
+    "match": "^One or more items didn't fit in your inventory and were added to your (\\w+) stash!",
+    "yes": [
+      "One or more items didn't fit in your inventory and were added to your item stash! Click here to pick them up!"
+    ]
+  },
+  "stash_rest": {
+    "match": [
+      "^\\(This totals [\\d,]+ types? of (?:material|item)s? stashed!\\)$",
+      "^>>> CLICK HERE to pick (?:them|it) up! <<<$"
+    ],
+    "yes": [
+      "(This totals 2 types of materials stashed!)",
+      ">>> CLICK HERE to pick them up! <<<"
+    ]
+  },
+  "milestones": {
+    "match": "^You have ([\\d,]+) pending Bestiary Milestones? to be claimed!$",
+    "yes": [
+      "You have 2 pending Bestiary Milestones to be claimed!"
+    ]
+  },
+  "deliveries": {
+    "match": "^You have ([\\d,]+) unclaimed deliver(?:y|ies)!",
+    "yes": [
+      "You have 1 unclaimed delivery!"
+    ]
+  },
+  "claim_click": {
+    "match": "^>>> CLICK HERE to claim (?:them|it)! <<<$",
+    "yes": [
+      ">>> CLICK HERE to claim it! <<<"
+    ]
+  },
+  "claims": {
+    "match": [
+      "^You have [\\d,]+ unclaimed ",
+      "^Click here to view (?:it|them)!$",
+      "^You have unspent Tokens of the "
+    ],
+    "yes": [
+      "Click here to view them!"
+    ]
+  },
+  "sacks": {
+    "match": "^\\[Sacks]",
+    "yes": [
+      "[Sacks] +80 items. (Last 5s.)"
+    ]
+  },
+  "compactor": {
+    "match": "^COMPACT! ",
+    "yes": [
+      "COMPACT! You found an Enchanted Hard Stone!"
+    ]
+  },
+  "combo": {
+    "match": [
+      "^\\+\\d+ Kill Combo",
+      "^Your Kill Combo has expired!"
+    ],
+    "yes": [
+      "+5 Kill Combo +3% ✯ Magic Find",
+      "Your Kill Combo has expired! You reached a 7 Kill Combo!"
+    ]
+  },
+  "event_xp": {
+    "match": "^You earned [\\d,]+ (?:Event EXP|GEXP)",
+    "yes": [
+      "You earned 27 GEXP from playing SkyBlock!"
+    ]
+  },
+  "autopet": {
+    "match": "^Autopet equipped your ",
+    "yes": [
+      "Autopet equipped your [Lvl 100] Bal! VIEW RULE"
+    ]
+  },
+  "ring": {
+    "match": "^✆ RING",
+    "yes": [
+      "✆ RING... "
+    ]
+  },
+  "npc": {
+    "match": "^\\[(?:NPC|GUARD)] ",
+    "yes": [
+      "[NPC] Professor Robot: You've brought me all of the components!",
+      "[GUARD] Ooblak: THEY'RE STEALING THE CRYSTAL! GET THEM!"
+    ]
+  },
+  "death": {
+    "match": "^☠ (?!SLAYER)",
+    "yes": [
+      "☠ You were killed by Zealot."
+    ]
+  },
+  "joined": {
+    "match": "^(?:>+ )?\\S+(?: \\S+)? (?:slid into|joined) the lobby!",
+    "yes": [
+      ">>> [MVP++] Somebody joined the lobby! <<<"
+    ]
+  },
+  "errors": {
+    "match": [
+      "^There are blocks in the way!$",
+      "^This ability is on cooldown for ",
+      "^(?:Command Failed: )?This command is on cooldown",
+      "^This menu has been throttled! Please slow down",
+      "^No \\w+ Slayer Boss found!$"
+    ],
+    "yes": [
+      "There are blocks in the way!",
+      "This ability is on cooldown for 3s."
+    ]
+  },
+  "safety": {
+    "match": "You should NEVER enter your Microsoft account",
+    "yes": [
+      "You should NEVER enter your Microsoft account"
+    ]
+  },
+  "ads": {
+    "match": [
+      "^[A-Z][A-Z' ]+! (?:Temporarily earn|Earn) .+ (?:experience|XP|coins)",
+      "^Welcome to Hypixel SkyBlock!$",
+      "^Latest update: "
+    ],
+    "yes": [
+      "Welcome to Hypixel SkyBlock!"
+    ]
+  },
+  "travel": {
+    "match": [
+      "^(?:Warping|Finding player|Sending a visit request)\\.\\.\\.$",
+      "^(?:Sending to server|Request join for (?:Dungeon )?Hub) .+",
+      "^Warping you to your SkyBlock island\\.\\.\\.$"
+    ],
+    "yes": [
+      "Warping...",
+      "Sending to server mini1A...",
+      "Warping you to your SkyBlock island..."
+    ]
+  },
+  "profile": {
+    "match": [
+      "^You are playing on profile: ",
+      "^Profile ID: "
+    ],
+    "yes": [
+      "You are playing on profile: Apple"
+    ]
+  },
+  "divider": {
+    "match": "^[▬-]{20,}$",
+    "yes": [
+      "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬"
+    ]
+  },
+  "nucleus_head": {
+    "match": "^ {2,}CRYSTAL NUCLEUS LOOT BUNDLE",
+    "yes": [
+      "  CRYSTAL NUCLEUS LOOT BUNDLE"
+    ]
+  },
+  "crystal_found": {
+    "match": "^ *✦ CRYSTAL FOUND \\((\\d)/5\\)",
+    "yes": [
+      "                       ✦ CRYSTAL FOUND (1/5)"
+    ]
+  },
+  "crystal": {
+    "match": "^ {5,}(\\w+ Crystal) *$",
+    "yes": [
+      "                              Amethyst Crystal"
+    ]
+  },
+  "crystals_left": {
+    "match": "^Keep exploring the Crystal Hollows to find the rest!$",
+    "yes": [
+      "Keep exploring the Crystal Hollows to find the rest!"
+    ]
+  }
 }

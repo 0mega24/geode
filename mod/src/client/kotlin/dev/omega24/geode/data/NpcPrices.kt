@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.withoutSign
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.createDirectories
@@ -60,7 +61,11 @@ object NpcPrices {
         return out
     }
 
-    private fun key(name: String) = name.replace(CODE, "").trim().lowercase()
+    private fun key(name: String) = name
+        .replace(CODE, "")
+        .trim()
+        .withoutSign
+        .lowercase()
 
     private val MAP = object : TypeToken<Map<String, Double>>() {}
 }

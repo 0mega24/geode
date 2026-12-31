@@ -4,12 +4,12 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.loader.MixinCalls
 import net.minecraft.util.ARGB
 
 class Main : Module() {
@@ -28,7 +28,7 @@ class Main : Module() {
         val z = number("z", "Closer to you", -100..100, 0, 5, "")
         val swing = number("swing", "Swing length (0 = normal)", 0..20, 0, 1, " ticks")
         apply = {
-            Look.hand = Ports.Hand(x.value / 100f, y.value / 100f, z.value / 100f, size.value / 100f, swing.value)
+            Look.hand = MixinCalls.Hand(x.value / 100f, y.value / 100f, z.value / 100f, size.value / 100f, swing.value)
         }
         apply()
         onStop { Look.hand = null }

@@ -1,6 +1,6 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.engine.Boot
+import dev.omega24.geode.loader.HotReloader
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
@@ -18,7 +18,7 @@ import kotlin.io.path.writeBytes
  * that the game started with, and that has stopped after this one.
  */
 class LiveTest : FabricClientGameTest {
-    private val kit by lazy { Boot.FILE.readBytes() }
+    private val code by lazy { HotReloader.FILE.readBytes() }
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
@@ -32,7 +32,7 @@ class LiveTest : FabricClientGameTest {
             val times = List(SWAPS) {
                 swap(context)
                 context.settle()
-                Boot.lastMs
+                HotReloader.lastMs
             }.sorted()
             // Nothing was sent again, so all that shows came over.
             waitFor(context, { "before it showed $before, now ${shown(context)}" }) { shown(context) == before }
@@ -45,28 +45,28 @@ class LiveTest : FabricClientGameTest {
         }
     }
 
-    private fun swap(context: ClientGameTestContext, jar: ByteArray = kit) =
-        context.runOnClient<RuntimeException> { check(Boot.swap(jar)) { "the new code did not start" } }
+    private fun swap(context: ClientGameTestContext, jar: ByteArray = code) =
+        context.runOnClient<RuntimeException> { check(HotReloader.swap(jar)) { "the new code did not start" } }
 
     private fun say(context: ClientGameTestContext, line: String) =
         context.computeOnClient<String, RuntimeException> {
-            Boot.ports
+            HotReloader.mixinCalls
                 .command(line)
                 .text.string
         }
 
     /** The parts of the HUD that are drawn now. The classes that this test was built with stopped at the first swap. */
     private fun shown(context: ClientGameTestContext) = context.on {
-        val hud = Boot.ports.javaClass.classLoader
+        val hud = HotReloader.mixinCalls.javaClass.classLoader
             .loadClass("dev.omega24.geode.hud.Hud")
         val drawn = hud.getMethod("getDrawn").invoke(hud.getField("INSTANCE").get(null)) as Map<*, *>
         drawn.keys.map { it!!.javaClass.getMethod("getName").invoke(it) as String }.toSortedSet()
     }
 
     private fun oldOnesAreGone(context: ClientGameTestContext) {
-        fun left() = Boot.old.count { it.get() != null }
+        fun left() = HotReloader.old.count { it.get() != null }
         // The last one may still be held by what the game draws now.
-        waitFor(context, { "${left()} of ${Boot.old.size} old ones are still in memory" }) {
+        waitFor(context, { "${left()} of ${HotReloader.old.size} old ones are still in memory" }) {
             System.gc()
             left() <= 1
         }
@@ -86,7 +86,7 @@ class LiveTest : FabricClientGameTest {
         }
         check(item.endsWith("Divan's Drill")) { "the menu has $item" }
         context.setScreen { null }
-        context.runOnClient<RuntimeException> { Boot.ports.open() }
+        context.runOnClient<RuntimeException> { HotReloader.mixinCalls.open() }
         context.settle()
         swap(context)
         context.settle()
@@ -97,7 +97,7 @@ class LiveTest : FabricClientGameTest {
 
     /** A module that was not there when the game started shows up on the screen. */
     private fun newModule(context: ClientGameTestContext) {
-        val before = change(kit) { name, bytes ->
+        val before = change(code) { name, bytes ->
             when (name) {
                 "geode-modules/$NEW.jar" -> {
                     null
@@ -121,9 +121,9 @@ class LiveTest : FabricClientGameTest {
         context.settle()
         check(NEW !in say(context, "modules")) { "$NEW is there already" }
         // As `make live` does it: a file, and nobody tells the game.
-        val swaps = Boot.swaps
-        Boot.FILE.writeBytes(kit)
-        waitFor(context, { "the new file was not seen" }) { Boot.swaps > swaps }
+        val swaps = HotReloader.swaps
+        HotReloader.FILE.writeBytes(code)
+        waitFor(context, { "the new file was not seen" }) { HotReloader.swaps > swaps }
         context.settle()
         check(NEW in say(context, "modules")) { "$NEW did not come" }
     }
@@ -138,15 +138,15 @@ class LiveTest : FabricClientGameTest {
 
     /** Whatever is wrong with new code, something that works goes on. */
     private fun broken(context: ClientGameTestContext) = context.runOnClient<RuntimeException> {
-        val now = Boot.ports
-        check(!Boot.swap(ByteArray(100))) { "rubbish was taken" }
-        check(Boot.ports === now) { "rubbish stopped the old code" }
-        val half = change(kit) { name, bytes -> bytes.takeIf { name != "dev/omega24/geode/game/Boards.class" } }
-        check(!Boot.swap(half)) {
+        val now = HotReloader.mixinCalls
+        check(!HotReloader.swap(ByteArray(100))) { "rubbish was taken" }
+        check(HotReloader.mixinCalls === now) { "rubbish stopped the old code" }
+        val half = change(code) { name, bytes -> bytes.takeIf { name != "dev/omega24/geode/game/Boards.class" } }
+        check(!HotReloader.swap(half)) {
             "half of the code was taken"
         }
         check(
-            "modules" in Boot.ports
+            "modules" in HotReloader.mixinCalls
                 .command("help")
                 .text.string,
         ) { "the old code did not come back" }

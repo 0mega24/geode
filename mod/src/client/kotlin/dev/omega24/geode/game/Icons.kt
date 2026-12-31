@@ -7,7 +7,7 @@ import net.minecraft.world.item.Items
 
 /** A picture for a command, such as `/craft`. */
 object Icons {
-    // The game's own items until the pack has a picture; textures/kit.py reads these names.
+    // The game's own items until the pack has a picture; textures/blank_sheets.py reads these names.
     private val ICONS: Map<String, Item> = mapOf(
         "storage" to Items.ENDER_CHEST,
         "loadouts" to Items.DIAMOND_CHESTPLATE,

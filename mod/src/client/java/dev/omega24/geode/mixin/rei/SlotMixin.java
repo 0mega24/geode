@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports.ListPart;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls.ListPart;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -35,6 +35,7 @@ abstract class SlotMixin {
 
     private boolean geode$draw(GuiGraphics graphics, ListPart part) {
         Rectangle at = getInnerBounds();
-        return Boot.ports.listDraws(graphics, part, at.x, at.y, at.width, at.height, false);
+        return HotReloader.mixinCalls.listDraws(
+                graphics, part, at.x, at.y, at.width, at.height, false);
     }
 }

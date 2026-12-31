@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -29,12 +29,12 @@ import java.util.function.Consumer;
 abstract class ChatMixin {
     @ModifyReturnValue(method = "getHeight()I", at = @At("RETURN"))
     private int geode$height(int height) {
-        return Boot.ports.chatHeight(height);
+        return HotReloader.mixinCalls.chatHeight(height);
     }
 
     @ModifyReturnValue(method = "getWidth()I", at = @At("RETURN"))
     private int geode$width(int width) {
-        return Boot.ports.chatWidth(width);
+        return HotReloader.mixinCalls.chatWidth(width);
     }
 
     @ModifyExpressionValue(
@@ -42,7 +42,7 @@ abstract class ChatMixin {
                     "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             at = @At(value = "CONSTANT", args = "intValue=40"))
     private int geode$bottom(int bottom) {
-        return Boot.ports.chatBottom(bottom);
+        return HotReloader.mixinCalls.chatBottom(bottom);
     }
 
     @ModifyVariable(
@@ -51,24 +51,24 @@ abstract class ChatMixin {
             at = @At("HEAD"),
             argsOnly = true)
     private ChatComponent.DisplayMode geode$peek(ChatComponent.DisplayMode mode) {
-        return Boot.ports.chatPeeks() ? ChatComponent.DisplayMode.FOREGROUND : mode;
+        return HotReloader.mixinCalls.chatPeeks() ? ChatComponent.DisplayMode.FOREGROUND : mode;
     }
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void geode$only(GuiMessage message, CallbackInfo info) {
-        if (!Boot.ports.chatShows(message)) {
+        if (!HotReloader.mixinCalls.chatShows(message)) {
             info.cancel();
         }
     }
 
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true)
     private @Nullable GuiMessageTag geode$tag(@Nullable GuiMessageTag tag) {
-        return Boot.ports.chatIsOurs() ? null : tag;
+        return HotReloader.mixinCalls.chatIsOurs() ? null : tag;
     }
 
     @ModifyVariable(method = "addMessageToDisplayQueue", at = @At("HEAD"), argsOnly = true)
     private GuiMessage geode$mark(GuiMessage message) {
-        return Boot.ports.chatMark(message);
+        return HotReloader.mixinCalls.chatMark(message);
     }
 
     /**
@@ -84,8 +84,8 @@ abstract class ChatMixin {
             int ticks,
             ChatComponent.DisplayMode mode,
             Operation<Void> original) {
-        if (Boot.ports.chatHasBoxes()) {
-            Boot.ports.chatUpper(() -> original.call(graphics, height, ticks, mode));
+        if (HotReloader.mixinCalls.chatHasBoxes()) {
+            HotReloader.mixinCalls.chatUpper(() -> original.call(graphics, height, ticks, mode));
             geode$isPosed = true;
         }
         original.call(graphics, height, ticks, mode);
@@ -120,7 +120,7 @@ abstract class ChatMixin {
                             target =
                                     "Lnet/minecraft/client/gui/components/ChatComponent;trimmedMessages:Ljava/util/List;"))
     private List<GuiMessage.Line> geode$part(List<GuiMessage.Line> lines) {
-        return Boot.ports.chatPart(lines);
+        return HotReloader.mixinCalls.chatPart(lines);
     }
 
     @ModifyExpressionValue(
@@ -134,13 +134,13 @@ abstract class ChatMixin {
                             target =
                                     "Lnet/minecraft/client/gui/components/ChatComponent;chatScrollbarPos:I"))
     private int geode$scroll(int lines) {
-        return Boot.ports.chatScroll(lines);
+        return HotReloader.mixinCalls.chatScroll(lines);
     }
 
     @ModifyExpressionValue(
             method = {"addMessageToDisplayQueue", "addMessageToQueue"},
             at = @At(value = "CONSTANT", args = "intValue=100"))
     private int geode$kept(int most) {
-        return Boot.ports.chatKept(most);
+        return HotReloader.mixinCalls.chatKept(most);
     }
 }

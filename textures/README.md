@@ -12,11 +12,11 @@ Every picture that Geode asks for is here, ready to draw on. Geode finds the nam
 Two or four times as many pixels work too, as long as the shape stays.
 
 ```sh
-textures/kit.py all           # brings back pictures that are missing
-textures/kit.py list          # what is drawn and what is not
-textures/kit.py armor NAME    # a new armor set with a guide
-textures/preview.py DIR       # the set on a body, in several dyes
-textures/pack.py              # textures/build/geode-textures.zip, a resource pack of what is drawn
+textures/blank_sheets.py all         # brings back pictures that are missing
+textures/blank_sheets.py list        # what is drawn and what is not
+textures/blank_sheets.py armor NAME  # a new armor set with a guide
+textures/preview.py DIR              # the set on a body, in several dyes
+textures/pack.py                     # textures/build/geode-textures.zip, a resource pack of what is drawn
 ```
 
 Colours of tiles, lines and text are not pictures. They are in `config/geode/theme.json`, and a save shows at once.

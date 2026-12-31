@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,7 +24,7 @@ abstract class LeaveMixin {
                                     "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V"))
     private void geode$leave(
             ClientPacketListener connection, Packet<?> packet, Operation<Void> send) {
-        if (!Boot.ports.wasClosed()) {
+        if (!HotReloader.mixinCalls.wasClosed()) {
             send.call(connection, packet);
         }
     }

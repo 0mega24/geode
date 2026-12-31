@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -34,16 +34,16 @@ abstract class MouseMixin {
             long handle, MouseButtonInfo button, int action, Operation<Void> vanilla) {
         if (action != 1) {
             vanilla.call(handle, button, action);
-            Boot.ports.up(button);
+            HotReloader.mixinCalls.up(button);
             return;
         }
-        Boot.ports.press(true);
+        HotReloader.mixinCalls.press(true);
         try {
-            if (!Boot.ports.down(button)) {
+            if (!HotReloader.mixinCalls.down(button)) {
                 vanilla.call(handle, button, action);
             }
         } finally {
-            Boot.ports.press(false);
+            HotReloader.mixinCalls.press(false);
         }
     }
 
@@ -52,8 +52,8 @@ abstract class MouseMixin {
         // Before the screen gets it: another mod may use it up there. With Shift some systems send
         // it sideways.
         if (this.minecraft.gui.screen() == null
-                ? Boot.ports.wheel(y)
-                : Boot.ports.tooltipWheel(y == 0 ? x : y)) {
+                ? HotReloader.mixinCalls.wheel(y)
+                : HotReloader.mixinCalls.tooltipWheel(y == 0 ? x : y)) {
             info.cancel();
         }
     }
@@ -70,7 +70,7 @@ abstract class MouseMixin {
                             target =
                                     "Lcom/mojang/blaze3d/platform/InputConstants;releaseMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
     private void geode$cursor(Window window, double x, double y, Operation<Void> release) {
-        double[] kept = Boot.ports.keptCursor();
+        double[] kept = HotReloader.mixinCalls.keptCursor();
         if (kept != null) {
             this.xpos = kept[0];
             this.ypos = kept[1];
@@ -85,10 +85,10 @@ abstract class MouseMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void geode$turn(LocalPlayer player, double x, double y, Operation<Void> turn) {
-        if (Boot.ports.turn(x, y)) {
+        if (HotReloader.mixinCalls.turn(x, y)) {
             return;
         }
-        float zoom = Boot.ports.zoom();
+        float zoom = HotReloader.mixinCalls.zoom();
         turn.call(player, x / zoom, y / zoom);
     }
 }

@@ -61,7 +61,7 @@ class Icon(vararg rows: String) {
         val MOON = Icon("...###..", "....###.", ".....###", ".....###", ".....###", "#...###.", ".#####..", "..###...")
 
         init {
-            // The names of the sprites; textures/kit.py reads them here.
+            // The names of the sprites; textures/blank_sheets.py reads them here.
             mapOf(
                 "heart" to HEART,
                 "shield" to SHIELD,

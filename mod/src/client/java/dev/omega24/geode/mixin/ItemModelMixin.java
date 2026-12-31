@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.core.component.DataComponentType;
@@ -23,6 +23,6 @@ abstract class ItemModelMixin {
                             target =
                                     "Lnet/minecraft/world/item/ItemStack;get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;"))
     private Object geode$model(ItemStack stack, DataComponentType<?> type, Operation<Object> get) {
-        return Boot.ports.itemModel(stack, (Identifier) get.call(stack, type));
+        return HotReloader.mixinCalls.itemModel(stack, (Identifier) get.call(stack, type));
     }
 }

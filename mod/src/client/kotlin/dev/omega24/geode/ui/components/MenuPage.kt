@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui.kit
+package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
@@ -15,7 +15,11 @@ import net.minecraft.util.ARGB
 import kotlin.math.roundToInt
 
 /** What stands at the left of a page. */
-class Rail(val back: Press? = null, val pages: List<Press> = emptyList(), val buttons: List<Press> = emptyList())
+class Rail(
+    val back: PageButton? = null,
+    val pages: List<PageButton> = emptyList(),
+    val buttons: List<PageButton> = emptyList(),
+)
 
 /**
  * A page in the middle of the screen: [rail], a card with [content], and [side] on a card of its own. The card is as
@@ -24,17 +28,17 @@ class Rail(val back: Press? = null, val pages: List<Press> = emptyList(), val bu
  *
  * It is laid out once, and again when the window or the look changes or after [renew].
  */
-class Page(
+class MenuPage(
     private val rail: Rail = Rail(),
     private val widths: IntRange = 120..260,
-    private val side: (Pieces.() -> Box)? = null,
-    private val content: Pieces.() -> Box,
+    private val side: (StyledComponents.() -> Box)? = null,
+    private val content: StyledComponents.() -> Box,
 ) {
     /** All in pixels of the screen. [still] does not scroll, and [moving] is seen through [view]. */
     private class Whole(
         val unit: Int,
         val still: List<Mark>,
-        val moving: Laid,
+        val moving: FinishedLayout,
         val view: ScreenRectangle,
         val card: ScreenRectangle,
     ) {
@@ -73,7 +77,7 @@ class Page(
     }
 
     /** Stays as far down as [other] was, which this one comes in place of. */
-    fun follow(other: Page) {
+    fun follow(other: MenuPage) {
         from = other.from
     }
 
@@ -187,7 +191,7 @@ class Page(
 
     private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean): Pair<Whole, Boolean> {
         val tiny = (Room.small(1f, now.guiScale) * now.guiScale).roundToInt()
-        val pieces = Pieces(font.splitter, unit, minOf(unit, tiny))
+        val pieces = StyledComponents(font.splitter, unit, minOf(unit, tiny))
         val area = Hud.limit(now.width, now.height)
         val margin = Space.APART * now.guiScale
         val room = area.width() * now.guiScale - 2 * margin

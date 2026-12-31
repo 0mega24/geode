@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
@@ -23,7 +23,7 @@ abstract class ParticlesMixin {
             double ya,
             double za,
             CallbackInfoReturnable<Particle> info) {
-        if (Boot.ports.hides(options)) {
+        if (HotReloader.mixinCalls.hides(options)) {
             info.setReturnValue(null);
         }
     }

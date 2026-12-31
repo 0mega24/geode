@@ -3,8 +3,8 @@ package dev.omega24.geode.mixin.rei;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Joined;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.Joined;
 
 import me.shedaniel.math.Point;
 import me.shedaniel.math.Rectangle;
@@ -65,18 +65,18 @@ abstract class PageMixin {
             int mouseY,
             float delta,
             Operation<Void> draw) {
-        if (Boot.ports.listIsOurs()) {
+        if (HotReloader.mixinCalls.listIsOurs()) {
             // What is neither is a picture of an arrow.
             if (!(widget instanceof Button) && !(widget instanceof Label)) return;
             if (widget instanceof Label label) {
                 label.setShadow(false);
-                label.setColor(Boot.ports.listTextColor());
+                label.setColor(HotReloader.mixinCalls.listTextColor());
             }
         }
         draw.call(widget, graphics, mouseX, mouseY, delta);
-        if (Boot.ports.listIsOurs() && widget instanceof Button button) {
+        if (HotReloader.mixinCalls.listIsOurs() && widget instanceof Button button) {
             Rectangle at = button.getBounds();
-            Boot.ports.listArrow(
+            HotReloader.mixinCalls.listArrow(
                     graphics,
                     at.x,
                     at.y,

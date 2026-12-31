@@ -3,10 +3,10 @@ package dev.omega24.geode.module.tooltips
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.kit.Ink
-import dev.omega24.geode.ui.kit.Kit
-import dev.omega24.geode.ui.kit.pieces
-import dev.omega24.geode.ui.kit.textOf
+import dev.omega24.geode.ui.components.Ink
+import dev.omega24.geode.ui.components.LayoutBuilder
+import dev.omega24.geode.ui.components.pieces
+import dev.omega24.geode.ui.components.textOf
 import net.minecraft.client.StringSplitter
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
@@ -136,7 +136,7 @@ open class SignedInk(text: Component) : Ink(text) {
     override fun draw(canvas: Canvas) {
         canvas.text(now(), 0, 0)
         val marks = marks ?: Paint.marks(text, canvas.font.splitter).also { marks = it }
-        for (mark in marks) mark.icon.draw(canvas, mark.x + (Kit.LOW - mark.icon.width) / 2, 0, mark.color)
+        for (mark in marks) mark.icon.draw(canvas, mark.x + (LayoutBuilder.LOW - mark.icon.width) / 2, 0, mark.color)
     }
 
     open fun now() = text

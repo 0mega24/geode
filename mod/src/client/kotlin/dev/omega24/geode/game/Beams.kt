@@ -2,7 +2,7 @@ package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
-import dev.omega24.geode.engine.Relay
+import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.blockentity.BeaconRenderer
@@ -22,7 +22,7 @@ object Beams {
     }
 
     internal fun start() =
-        Relay.of(LevelRenderEvents.COLLECT_SUBMITS).register { context ->
+        SwappableListener.of(LevelRenderEvents.COLLECT_SUBMITS).register { context ->
             if (sources.isEmpty() || !Boards.place.inSkyBlock) return@register
             val game = Minecraft.getInstance()
             val part = game.deltaTracker.getGameTimeDeltaPartialTick(true)

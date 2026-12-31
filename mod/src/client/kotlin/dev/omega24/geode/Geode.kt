@@ -16,8 +16,6 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Switches
 import dev.omega24.geode.data.Values
-import dev.omega24.geode.engine.Ports
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
@@ -57,6 +55,8 @@ import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
+import dev.omega24.geode.loader.MixinCalls
+import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.rei.ListLook
 import dev.omega24.geode.rei.Rei
 import dev.omega24.geode.rei.ReiPlugin
@@ -102,25 +102,25 @@ import net.minecraft.world.phys.Vec3
 import java.util.Optional
 import kotlin.io.path.createDirectories
 
-/** Everything of Geode but the engine. A new one takes its place while the game runs. */
-class Kit : Ports {
+/** Everything of Geode but the loader. A new one takes its place while the game runs. */
+class Geode : MixinCalls {
     private val core = Scope("core") { log.error("A reader failed", it) }
     private lateinit var watcher: Watcher
     private var rei: Any? = null
 
     override fun rei() = rei
 
-    override fun taps() = Moments
+    override fun spare() = Moments
 
     override fun itemKey(stack: ItemStack) = SkyItems.id(stack).hashCode().toLong()
 
-    override fun start(carry: MutableMap<String, Any>) {
-        Relay.of(ClientTickEvents.END_CLIENT_TICK).register {
+    override fun start(keptAcrossReload: MutableMap<String, Any>) {
+        SwappableListener.of(ClientTickEvents.END_CLIENT_TICK).register {
             Incoming.tick.send(it)
             Perf.tick()
         }
-        Relay.of(ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE).register { _, level -> Incoming.world.send(level) }
-        Relay.of(ClientPlayConnectionEvents.DISCONNECT).register { _, game ->
+        SwappableListener.of(ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE).register { _, it -> Incoming.world.send(it) }
+        SwappableListener.of(ClientPlayConnectionEvents.DISCONNECT).register { _, game ->
             game.execute { Incoming.world.send(null) }
         }
         // The chat closes itself after the command, and would take the screen with it.
@@ -182,15 +182,15 @@ class Kit : Ports {
         if (hasRei) rei = ReiPlugin(core)
         val game = Minecraft.getInstance()
         // Nothing of this comes again by itself, so ask for it once.
-        val isSwap = carry.remove("swapped") != null
+        val isSwap = keptAcrossReload.remove("swapped") != null
         Letters.start(core, isSwap)
         if (isSwap) {
             OwnArt.onResourceManagerReload(game.resourceManager)
             Incoming.world.send(game.level)
             Incoming.tick.send(game)
-            (carry.remove("actionBar") as? Component)?.let(Stats::again)
-            (carry.remove("said") as? List<*>)?.filterIsInstance<Component>()?.let(ChatBox.said::addAll)
-            when (carry.remove("screen")) {
+            (keptAcrossReload.remove("actionBar") as? Component)?.let(Stats::again)
+            (keptAcrossReload.remove("said") as? List<*>)?.filterIsInstance<Component>()?.let(ChatBox.said::addAll)
+            when (keptAcrossReload.remove("screen")) {
                 "settings" -> game.gui.setScreen(SettingsScreen())
                 "edit" -> game.gui.setScreen(HudEditor(null))
                 "menu" -> menuAgain(game)
@@ -223,7 +223,7 @@ class Kit : Ports {
         }
     }
 
-    override fun stop(carry: MutableMap<String, Any>) {
+    override fun stop(keptAcrossReload: MutableMap<String, Any>) {
         val game = Minecraft.getInstance()
         Incoming.world.send(null)
         Modules.close()
@@ -231,9 +231,9 @@ class Kit : Ports {
         watcher.stop()
         Stock.stop()
         Routes.stop()
-        Stats.last?.let { carry["actionBar"] = it }
-        carry["said"] = ChatBox.said.toList()
-        carry["swapped"] = true
+        Stats.last?.let { keptAcrossReload["actionBar"] = it }
+        keptAcrossReload["said"] = ChatBox.said.toList()
+        keptAcrossReload["swapped"] = true
         val screen = game.gui.screen()
         // Only the kind of the screen goes over; the menu itself belongs to the game.
         when {
@@ -242,12 +242,12 @@ class Kit : Ports {
             }
 
             screen is SettingsScreen -> {
-                carry["screen"] = "settings"
+                keptAcrossReload["screen"] = "settings"
                 game.gui.setScreen(null)
             }
 
             screen is HudEditor -> {
-                carry["screen"] = "edit"
+                keptAcrossReload["screen"] = "edit"
                 game.gui.setScreen(null)
             }
 
@@ -256,12 +256,14 @@ class Kit : Ports {
             }
 
             else -> {
-                carry["screen"] = "menu"
+                keptAcrossReload["screen"] = "menu"
             }
         }
     }
 
-    override fun command(line: String) = Commands.run(line).let { Ports.Answer(Theme.paint(it), it.startsWith("§c")) }
+    override fun command(line: String) = Commands.run(line).let {
+        MixinCalls.Answer(Theme.paint(it), it.startsWith("§c"))
+    }
 
     override fun complete(line: String) = Commands.complete(line)
 
@@ -337,7 +339,7 @@ class Kit : Ports {
 
     override fun listDraws(
         graphics: GuiGraphicsExtractor,
-        part: Ports.ListPart,
+        part: MixinCalls.ListPart,
         x: Int,
         y: Int,
         width: Int,

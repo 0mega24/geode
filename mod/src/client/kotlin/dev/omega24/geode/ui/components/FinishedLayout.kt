@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui.kit
+package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Canvas
 import net.minecraft.network.chat.Component
@@ -11,7 +11,7 @@ class Mark(val what: Drawing, val x: Int, val y: Int, val width: Int, val height
 }
 
 /** Where a row starts, and what it [says] to all that reads texts: null for nothing, [GAP] between two groups. */
-class Row(val top: Int, val says: Component?) {
+class LayoutRow(val top: Int, val says: Component?) {
     val isGap get() = says === GAP
 
     companion object {
@@ -20,25 +20,37 @@ class Row(val top: Int, val says: Component?) {
 }
 
 /** Marks in their places. The next thing below starts at [height]; what you see of this one ends at [low]. */
-class Laid(
+class FinishedLayout(
     val marks: List<Mark>,
     val width: Int,
     val height: Int,
     val low: Int = height,
-    val rows: List<Row> = listOf(Row(0, null)),
+    val rows: List<LayoutRow> = listOf(LayoutRow(0, null)),
 ) {
     /** Where all of it ends, with what letters have below their line. */
     val bottom get() = marks.maxOfOrNull { it.bottom } ?: 0
 
     fun moved(x: Int, y: Int) =
-        Laid(marks.map { it.moved(x, y) }, width + x, height + y, low + y, rows.map { Row(it.top + y, it.says) })
+        FinishedLayout(
+            marks.map { it.moved(x, y) },
+            width + x,
+            height + y,
+            low + y,
+            rows.map { LayoutRow(it.top + y, it.says) },
+        )
 
     /** The first row says all of it. */
     fun saying(text: Component?) =
-        Laid(marks, width, height, low, rows.mapIndexed { i, row -> Row(row.top, text.takeIf { i == 0 }) })
+        FinishedLayout(
+            marks,
+            width,
+            height,
+            low,
+            rows.mapIndexed { i, row -> LayoutRow(row.top, text.takeIf { i == 0 }) },
+        )
 
     companion object {
-        val NOTHING = Laid(emptyList(), 0, 0, 0, emptyList())
+        val NOTHING = FinishedLayout(emptyList(), 0, 0, 0, emptyList())
     }
 }
 
@@ -46,7 +58,7 @@ class Laid(
  * What can stand on a card. [need] is how much width it asks for, and with less than [least] it says less than it
  * should; it is laid out into the width that there is.
  */
-class Box(val need: Int = 0, val least: Int = need, private val other: Box? = null, val lay: (Int) -> Laid) {
+class Box(val need: Int = 0, val least: Int = need, private val other: Box? = null, val lay: (Int) -> FinishedLayout) {
     /** The same, which takes what width there is. */
     val modest get() = Box(0, lay = lay)
 

@@ -6,8 +6,8 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.hud.UseMotion
+import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
@@ -39,7 +39,7 @@ class SlotView(
 )
 
 /** A menu that shows by itself which slot the mouse is on. */
-interface OwnSlots : dev.omega24.geode.engine.OwnScreen {
+interface OwnSlots : dev.omega24.geode.loader.OwnScreen {
     val pad: Int get() = 0
 
     /** Whether it needs the room at its sides, so that the item list has to go. */
@@ -181,7 +181,7 @@ object Menus {
     private val isActive get() = Boards.place.inSkyBlock
 
     internal fun start() =
-        Relay.of(ItemTooltipCallback.EVENT).register { stack, _, _, lines ->
+        SwappableListener.of(ItemTooltipCallback.EVENT).register { stack, _, _, lines ->
             // REI also asks on threads of its own, to search in the text; there no text can be measured.
             if (isActive && Minecraft.getInstance().isSameThread) tooltip.send(Tooltip(stack, lines))
         }

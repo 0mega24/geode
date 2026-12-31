@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.font.FontManager;
 
@@ -19,6 +19,6 @@ abstract class FontsMixin {
             method = {"apply", "updateOptions"},
             at = @At("RETURN"))
     private void geode$newLetters(CallbackInfo info) {
-        Boot.ports.newLetters();
+        HotReloader.mixinCalls.newLetters();
     }
 }

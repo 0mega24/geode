@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin.rei;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.CollapsedEntriesBorderRenderer;
 
@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GroupEdgeMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void geode$none(CallbackInfo info) {
-        if (Boot.ports.listIsOurs()) info.cancel();
+        if (HotReloader.mixinCalls.listIsOurs()) info.cancel();
     }
 }

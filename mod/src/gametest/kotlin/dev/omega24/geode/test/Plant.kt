@@ -2,17 +2,17 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Parts
-import dev.omega24.geode.ui.kit.Box
-import dev.omega24.geode.ui.kit.Laid
-import dev.omega24.geode.ui.kit.Picture
-import dev.omega24.geode.ui.kit.Pieces
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.FinishedLayout
+import dev.omega24.geode.ui.components.Picture
+import dev.omega24.geode.ui.components.StyledComponents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-/** A fault that a page can have, put on the page of the kit on purpose, and how [Measured] has to call it. */
+/** A fault that a page can have, put on the page of all components on purpose, and how [Measured] has to call it. */
 enum class Plant(
     val fault: String,
-    val piece: (Pieces.(number: String) -> Box)? = null,
+    val piece: (StyledComponents.(number: String) -> Box)? = null,
     val ground: (Canvas.() -> Unit)? = null,
 ) {
     GAP("a gap of 3", { below(button("One") {}, button("Two") {}, 3) }),
@@ -36,16 +36,16 @@ enum class Plant(
         const val SIDE = 50
 
         /** [next] so many pixels of the game below what you see of [one]. */
-        fun Pieces.below(one: Box, next: Box, gap: Int): Box {
+        fun StyledComponents.below(one: Box, next: Box, gap: Int): Box {
             val unit = slot(ItemStack.EMPTY).need / Picture.SIDE
             return Box(maxOf(one.need, next.need)) { room ->
                 val above = one.lay(room)
                 val under = next.lay(room).moved(0, above.low + gap * unit)
-                Laid(above.marks + under.marks, room, under.height, under.low)
+                FinishedLayout(above.marks + under.marks, room, under.height, under.low)
             }
         }
 
-        fun Pieces.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }
+        fun StyledComponents.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }
 
         /** A ground in two pieces, with [gap] pixels of the window between them: the page may be drawn small. */
         fun Canvas.pieces(gap: Int) = at(0f, 0f, 1f / guiScale) {

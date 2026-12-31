@@ -3,7 +3,7 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.May
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.engine.Taps
+import dev.omega24.geode.loader.SpareMixinCalls
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.multiplayer.ClientLevel
@@ -17,10 +17,10 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
 /**
- * What the game tells and asks at the places in [Taps]. With nobody listening nothing is made and nothing is done.
+ * What the game tells and asks at the places in [SpareMixinCalls]. With nobody listening nothing is made and nothing is done.
  * A [May] that is refused leaves out only that one thing.
  */
-object Moments : Taps {
+object Moments : SpareMixinCalls {
     /** [was] is what you saw until now; the same as [now] when the server only agrees. */
     data class BlockSaid(val at: BlockPos, val was: BlockState, val now: BlockState)
 

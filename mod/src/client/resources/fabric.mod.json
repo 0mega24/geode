@@ -10,9 +10,9 @@
   "license": "GPL-3.0-or-later",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.omega24.geode.engine.Boot"],
-    "rei_common": ["dev.omega24.geode.engine.ReiItemsEntry"],
-    "rei_client": ["dev.omega24.geode.engine.ReiEntry"]
+    "client": ["dev.omega24.geode.loader.HotReloader"],
+    "rei_common": ["dev.omega24.geode.loader.ReiItemsEntry"],
+    "rei_client": ["dev.omega24.geode.loader.ReiEntry"]
   },
   "mixins": ["geode.mixins.json", "geode.rei.mixins.json"],
   "depends": {

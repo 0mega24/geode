@@ -1,6 +1,6 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.engine.Clock
+import dev.omega24.geode.loader.Clock
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -58,15 +58,17 @@ class MeasureTest : FabricClientGameTest {
 
     private fun sidebar(purse: String) = fake.sidebar(" §7⏣ §bVillage", "Purse: §6$purse", BITS)
 
-    private fun kit(number: String, plant: Plant?): Measured {
-        context.on { it.gui.setScreen(KitTest.AllPieces(number, plant)) }
+    private fun components(number: String, plant: Plant?): Measured {
+        context.on { it.gui.setScreen(ComponentsTest.AllPieces(number, plant)) }
         return Fits.measure(context)
     }
 
-    /** The page of the kit has no such fault, and has it when it is planted. */
+    /** The page of all components has no such fault, and has it when it is planted. */
     private fun finds(plant: Plant) {
-        fun faults(plant: Plant?) = kit(COINS, plant).run { faults() + jumps(kit("9", plant)) }.map { it.what }
-        check(plant.fault !in faults(null)) { "the page of the kit has already: ${plant.fault}" }
+        fun faults(
+            plant: Plant?,
+        ) = components(COINS, plant).run { faults() + jumps(components("9", plant)) }.map { it.what }
+        check(plant.fault !in faults(null)) { "the page of all components has already: ${plant.fault}" }
         val found = faults(plant)
         check(plant.fault in found) { "$plant is not found, only ${found.distinct()}" }
     }
@@ -122,8 +124,8 @@ class MeasureTest : FabricClientGameTest {
             context.setScreen { HudEditor(null) }
         }
 
-        "Kit" -> {
-            context.setScreen { KitTest.AllPieces() }
+        "Components" -> {
+            context.setScreen { ComponentsTest.AllPieces() }
         }
 
         "Inventory" -> {
@@ -160,6 +162,6 @@ class MeasureTest : FabricClientGameTest {
         }
         val menus = "(1/2) Pets,(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
         val replayed = "$menus,Cow Minion X".split(",") + listOf("you", "map", "list").map { "SkyBlock Menu as $it" }
-        val PAGES = listOf("Kit", "Settings", "HUD editor", "Inventory", "Storage") + replayed
+        val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
     }
 }

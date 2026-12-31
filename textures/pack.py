@@ -2,7 +2,7 @@
 """Build the resource pack from what is drawn: textures/build/geode-textures.zip
 
 usage: pack.py [--out FILE]
-Reads armor/<set>/, icon/<name>.png, sign/<name>.png and gui/<name>.png; kit.py makes the empty ones. The mod looks for these names in
+Reads armor/<set>/, icon/<name>.png, sign/<name>.png and gui/<name>.png; blank_sheets.py makes the empty ones. The mod looks for these names in
 OwnArt.kt. What is not drawn yet is left out, and the game shows what it had. A mistake stops the build.
 """
 
@@ -14,7 +14,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from kit import HERE, PIECES, is_drawn, wanted
+from blank_sheets import HERE, PIECES, is_drawn, wanted
 
 # The resource version of Minecraft 26.3.
 FORMAT = 97
@@ -91,7 +91,7 @@ class Pack:
         for path in sorted([*HERE.glob("icon/*.png"), *HERE.glob("sign/*.png"), *HERE.glob("gui/*.png")]):
             key = f"{path.parent.name}/{path.stem}"
             if key not in names:
-                raise ValueError(f"{key}.png: the mod asks for no such icon; see kit.py list")
+                raise ValueError(f"{key}.png: the mod asks for no such icon; see blank_sheets.py list")
             if not is_drawn(path, *names[key]):
                 continue
             if path.parent.name == "gui":

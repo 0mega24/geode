@@ -2,8 +2,8 @@ package dev.omega24.geode.mixin.rei;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports.ListPart;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls.ListPart;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.REIRuntime;
@@ -27,7 +27,7 @@ abstract class ListMixin {
     @ModifyReturnValue(method = "getSearchFieldArea", at = @At("RETURN"))
     private Rectangle geode$field(Rectangle at) {
         if (REIRuntime.getInstance().getContextualSearchFieldLocation()
-                != SearchFieldLocation.TOP_SIDE) at.y -= Boot.ports.listBottom();
+                != SearchFieldLocation.TOP_SIDE) at.y -= HotReloader.mixinCalls.listBottom();
         return at;
     }
 
@@ -36,7 +36,8 @@ abstract class ListMixin {
             GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
         Rectangle at = getBounds();
         if (REIRuntime.getInstance().isOverlayVisible()) {
-            Boot.ports.listDraws(graphics, ListPart.CARD, at.x, at.y, at.width, at.height, false);
+            HotReloader.mixinCalls.listDraws(
+                    graphics, ListPart.CARD, at.x, at.y, at.width, at.height, false);
         }
     }
 }

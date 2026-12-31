@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin.rei;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import me.shedaniel.rei.api.client.gui.widgets.Widget;
 import me.shedaniel.rei.api.client.gui.widgets.Widgets;
@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class GearMixin {
     @Inject(method = "create", at = @At("HEAD"), cancellable = true)
     private static void geode$none(ScreenOverlayImpl overlay, CallbackInfoReturnable<Widget> info) {
-        if (Boot.ports.listIsOurs()) info.setReturnValue(Widgets.noOp());
+        if (HotReloader.mixinCalls.listIsOurs()) info.setReturnValue(Widgets.noOp());
     }
 }

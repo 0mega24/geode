@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
 import net.minecraft.network.protocol.Packet;
@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SentMixin {
     @Inject(method = "send", at = @At("HEAD"))
     private void geode$sent(Packet<?> packet, CallbackInfo info) {
-        Boot.ports.taps().sent(packet);
+        HotReloader.mixinCalls.spare().sent(packet);
     }
 }

@@ -3,9 +3,9 @@ package dev.omega24.geode.mixin.rei;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Joined;
-import dev.omega24.geode.engine.Ports.ListPart;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.Joined;
+import dev.omega24.geode.loader.MixinCalls.ListPart;
 
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
@@ -46,12 +46,12 @@ abstract class GroupMixin implements Joined {
             int from,
             int to,
             Operation<Void> draw) {
-        if (!Boot.ports.listIsOurs()) {
+        if (!HotReloader.mixinCalls.listIsOurs()) {
             draw.call(graphics, x, y, right, bottom, from, to);
         } else if (collapsedStack.isExpanded()) {
-            Boot.ports.listGroup(graphics, x, y, right - x, geode$joins);
+            HotReloader.mixinCalls.listGroup(graphics, x, y, right - x, geode$joins);
         } else {
-            Boot.ports.listDraws(graphics, ListPart.SLOT, x + 1, y + 1, 16, 16, false);
+            HotReloader.mixinCalls.listDraws(graphics, ListPart.SLOT, x + 1, y + 1, 16, 16, false);
         }
     }
 }

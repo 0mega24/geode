@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import me.shedaniel.rei.api.common.entry.comparison.ItemComparatorRegistry;
 import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
@@ -9,6 +9,6 @@ import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
 public final class ReiItemsEntry implements REICommonPlugin {
     @Override
     public void registerItemComparators(ItemComparatorRegistry registry) {
-        registry.registerGlobal((context, stack) -> Boot.ports.itemKey(stack));
+        registry.registerGlobal((context, stack) -> HotReloader.mixinCalls.itemKey(stack));
     }
 }

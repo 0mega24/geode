@@ -6,11 +6,11 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.engine.Relay
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.loader.SwappableListener
 import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.api.client.REIRuntime
@@ -67,7 +67,7 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
             val screen = Minecraft.getInstance().gui.screen()
             screen != null && hasList(screen) && REIRuntime.getInstance().isOverlayVisible
         }
-        Relay.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
+        SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             if (screen is AbstractContainerScreen<*>) {
                 ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !looksUp(screen, event) }
             }

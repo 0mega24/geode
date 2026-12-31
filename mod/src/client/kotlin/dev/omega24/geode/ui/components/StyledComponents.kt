@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui.kit
+package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.State
@@ -40,7 +40,7 @@ abstract class Touch(val tip: Tip?, val click: (() -> Unit)?, val slot: Int? = n
 }
 
 /** A button that is a picture. [title] is what the mouse is told. */
-class Press(
+class PageButton(
     val stack: ItemStack,
     val title: String,
     val isChosen: Boolean = false,
@@ -48,7 +48,7 @@ class Press(
     val slot: Int? = null,
 )
 
-/** A thing on a [chart][Pieces.chart], with its middle at [x] and [y]. Dots lead to it [from] another one. */
+/** A thing on a [chart][StyledComponents.chart], with its middle at [x] and [y]. Dots lead to it [from] another one. */
 class Spot(
     val x: Int,
     val y: Int,
@@ -63,8 +63,8 @@ class Spot(
  * The pieces of a page. A page only says what stands where: how large a piece is, its colours, the gaps and what the
  * mouse does stand here. [unit] is how many pixels of the screen one of the game has, and [small] those of small text.
  */
-class Pieces(private val font: StringSplitter, private val unit: Int, private val small: Int) {
-    private val kit = Kit(font)
+class StyledComponents(private val font: StringSplitter, private val unit: Int, private val small: Int) {
+    private val builder = LayoutBuilder(font)
 
     /** One thing on the mouse. */
     private inner class Frame(
@@ -82,33 +82,33 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
 
     /** As much text as you like, in rows; [isSmall] for what you read second. */
     fun text(coded: String, isSmall: Boolean = false) =
-        kit.text(Ink(Theme.paint(coded)), if (isSmall) small else unit)
+        builder.text(Ink(Theme.paint(coded)), if (isSmall) small else unit)
 
     /** One row, which ends with two dots where there is no room for all of it. */
     fun row(coded: String, isSmall: Boolean = false): Box {
         val size = if (isSmall) small else unit
         val ink = Ink(Theme.paint(coded))
-        val need = kit.width(ink) * size
-        return Box(need) { room -> kit.line(if (need <= room) ink else cut(ink, room / size), size).lay(room) }
+        val need = builder.width(ink) * size
+        return Box(need) { room -> builder.line(if (need <= room) ink else cut(ink, room / size), size).lay(room) }
     }
 
     private fun cut(ink: Ink, room: Int): Ink {
         val dots = FormattedText.of("..")
-        val head = font.headByWidth(ink.text, (room - kit.width(dots)).coerceAtLeast(0), Style.EMPTY)
+        val head = font.headByWidth(ink.text, (room - builder.width(dots)).coerceAtLeast(0), Style.EMPTY)
         return Ink(textOf(FormattedText.composite(head, dots).pieces()))
     }
 
     /** Below each other as rows of one group. */
     fun rows(vararg all: Box) = rows(all.toList())
 
-    fun rows(all: List<Box>) = kit.groups(all.map { it.seen() }, Space.NEAR * unit)
+    fun rows(all: List<Box>) = builder.groups(all.map { it.seen() }, Space.NEAR * unit)
 
     /** Below each other as things that have nothing to do with each other. */
-    fun groups(vararg all: Box) = kit.groups(all.map { it.seen() }, Space.APART * unit)
+    fun groups(vararg all: Box) = builder.groups(all.map { it.seen() }, Space.APART * unit)
 
     /** Letters such as g go below their line, and the gap to the next thing begins there. */
     private fun Box.seen() = Box(need, least) { room ->
-        lay(room).run { Laid(marks, width, height, maxOf(low, bottom), rows) }
+        lay(room).run { FinishedLayout(marks, width, height, maxOf(low, bottom), rows) }
     }
 
     /** What belongs together, with its [title] above. */
@@ -129,7 +129,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
                 if (used > 0 && used + box.least > room) lines += mutableListOf<Box>()
                 lines.last() += box
             }
-            kit
+            builder
                 .groups(lines.map { line -> across(line, shares(line, room - gap * (line.size - 1)), gap) }, gap)
                 .lay(room)
         }
@@ -163,7 +163,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             val many = ((room + apart) / (least + apart)).coerceIn(1, most)
             val ends = (0..many).map { (room + apart) * it / many / unit * unit }
             val wide = ends.zipWithNext { from, to -> to - from - apart }
-            kit.groups(all.chunked(many).map { across(it, wide, apart) }, apart).lay(room)
+            builder.groups(all.chunked(many).map { across(it, wide, apart) }, apart).lay(room)
         }
     }
 
@@ -171,7 +171,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         val starts = wide.runningFold(0) { x, one -> x + one + gap }
         val laid = all.mapIndexed { i, box -> box.lay(wide[i]) }
         val low = laid.maxOf { it.low }
-        Laid(laid.zip(starts).flatMap { (one, x) -> one.moved(x, 0).marks }, room, low)
+        FinishedLayout(laid.zip(starts).flatMap { (one, x) -> one.moved(x, 0).marks }, room, low)
     }
 
     /** Beside each other, all with the same middle; the last one has what is left of the width. */
@@ -182,7 +182,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             val low = laid.maxOf { it.low }
             val starts = laid.runningFold(0) { x, one -> x + one.width + gap }
             val marks = laid.zip(starts).flatMap { (one, x) -> one.moved(x, (low - one.low) / 2).marks }
-            Laid(marks, starts.last() - gap, laid.maxOf { it.height }, low)
+            FinishedLayout(marks, starts.last() - gap, laid.maxOf { it.height }, low)
         }
     }
 
@@ -192,11 +192,11 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         val left = name.lay(room - right.width - Space.APART * unit)
         val low = maxOf(left.low, right.low)
         val marks = left.moved(0, low - left.low).marks + right.moved(room - right.width, low - right.low).marks
-        Laid(marks, room, maxOf(left.height, right.height), low)
+        FinishedLayout(marks, room, maxOf(left.height, right.height), low)
     }
 
     /** A picture with its words, which have the same middle. */
-    fun pictured(picture: Box, words: Box) = kit.beside(picture, words, Space.APART * unit)
+    fun pictured(picture: Box, words: Box) = builder.beside(picture, words, Space.APART * unit)
 
     /** Below each other, each in the middle. */
     private fun centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
@@ -212,7 +212,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
 
     /** A thin line from edge to edge. */
     private fun rule() = Box { room ->
-        Laid(listOf(Mark(Bar(room, unit, 0, Theme.cardEdge, 0), 0, 0, room, unit)), room, unit)
+        FinishedLayout(listOf(Mark(Bar(room, unit, 0, Theme.cardEdge, 0), 0, 0, room, unit)), room, unit)
     }
 
     /** How far something is, always with its number beside it. */
@@ -226,7 +226,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             val track = Bar(wide, high, (wide * share.coerceIn(0f, 1f)).roundToInt(), Theme.meter, color)
             val y = (right.low - high + 1) / 2
             val marks = right.moved(room - right.width, 0).marks + Mark(track, 0, y, wide, high)
-            Laid(marks, room, right.height, right.low)
+            FinishedLayout(marks, room, right.height, right.low)
         }
     }
 
@@ -247,14 +247,14 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             if (edge != null) graphics.frame(0, 0, side, edge, Parts.BREATH)
             if (isLit) light(0, 0)
             picture.draw(graphics, stack, 0, 0)
-            if (count.isNotEmpty()) textRight(count, side + 1, side - Kit.LOW)
+            if (count.isNotEmpty()) textRight(count, side + 1, side - LayoutBuilder.LOW)
             if (state == State.LOCKED) spot(0, 0, side, side, Theme.hide)
             if (state == State.NEW) fill(side - DOT, 0, DOT, DOT, Theme.aqua)
             if (isPinned) fill(0, 0, DOT, DOT, Theme.title)
         }
         val side = Picture.SIDE * unit
         val mark = Frame(side, side, tip.takeIf { !stack.isEmpty }, click, art = art).mark
-        return Box(side) { Laid(listOf(mark), side, side) }
+        return Box(side) { FinishedLayout(listOf(mark), side, side) }
     }
 
     /** A [slot] of the open menu, in which the game [draws] what is in it now. */
@@ -265,27 +265,27 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             if (isLit) light(0, 0)
             draws.draw(this)
         }
-        return Box(side) { Laid(listOf(frame.mark), side, side) }
+        return Box(side) { FinishedLayout(listOf(frame.mark), side, side) }
     }
 
     /** Where a slot could be. */
-    fun gap() = (Picture.SIDE * unit).let { side -> Box(side) { Laid(emptyList(), side, side) } }
+    fun gap() = (Picture.SIDE * unit).let { side -> Box(side) { FinishedLayout(emptyList(), side, side) } }
 
     /** Slots in rows of [wide], as in a chest. */
-    fun slots(all: List<Box>, wide: Int) = rows(all.chunked(wide).map { kit.row(it, Space.NEAR * unit) })
+    fun slots(all: List<Box>, wide: Int) = rows(all.chunked(wide).map { builder.row(it, Space.NEAR * unit) })
 
     /** Quiet until the mouse comes. The [isMain] one of a page is higher than the others. */
     fun button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit): Box {
         val height = (if (isMain) MAIN else BUTTON) * unit
         val text = Theme.paint(words)
-        val need = kit.width(text) * unit + 2 * Space.EDGE * unit
+        val need = builder.width(text) * unit + 2 * Space.EDGE * unit
         val art: Canvas.(Int, Int, Boolean) -> Unit = { width, high, isLit ->
             val isBright = isLit || isChosen
             key(width, high, isBright)
             val color = if (isBright) Theme.text else Theme.quiet
-            text(text, (width - font.width(text) + 1) / 2, (high - Kit.LETTER) / 2, color)
+            text(text, (width - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
         }
-        return Box(need) { Laid(listOf(Frame(need, height, null, click, art = art).mark), need, height) }
+        return Box(need) { FinishedLayout(listOf(Frame(need, height, null, click, art = art).mark), need, height) }
     }
 
     /** A card with anything on it, [around] which it is so high. All of it is one button. */
@@ -305,14 +305,14 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
                 row(width, high, isLit, state)
                 if (state == State.LOCKED) spot(0, 0, width, high, Theme.shade)
             }
-            Laid(listOf(frame.mark) + laid.marks, room, height)
+            FinishedLayout(listOf(frame.mark) + laid.marks, room, height)
         }
     }
 
     /** A button that is a picture with its name below. */
     fun sign(stack: ItemStack, name: String, slot: Int? = null, click: (() -> Unit)? = null) =
         plate(
-            centred(kit.picture(Picture.SIDE * unit) { stack }, row(name, isSmall = true)),
+            centred(builder.picture(Picture.SIDE * unit) { stack }, row(name, isSmall = true)),
             slot = slot,
             click = click,
         )
@@ -320,7 +320,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     /** A hole in a plate that is as high as so many [lines] of a list beside it. */
     fun window(wide: Int, lines: Int, window: Window): Box {
         val (width, height) = wide * unit to high(lines)
-        return Box(width) { Laid(listOf(Mark(window, 0, 0, width, height, unit.toFloat())), width, height) }
+        return Box(width) { FinishedLayout(listOf(Mark(window, 0, 0, width, height, unit.toFloat())), width, height) }
     }
 
     /** Inside a plate that is as high as so many [lines] of a list. */
@@ -331,21 +331,21 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     fun spread(lines: Int, rows: (isSmall: Boolean) -> List<Box>): Box {
         val normal = rows(false)
         val little = spread(rows(true), small, high(lines))
-        val isTight = normal.size * (Kit.LETTER + Space.NEAR) - Space.NEAR > high(lines) / unit
+        val isTight = normal.size * (LayoutBuilder.LETTER + Space.NEAR) - Space.NEAR > high(lines) / unit
         return if (isTight) little else spread(normal, unit, high(lines)).or(little)
     }
 
     private fun spread(all: List<Box>, size: Int, high: Int) = Box(all.maxOfOrNull { it.need } ?: 0) { room ->
-        val letter = Kit.LETTER * size
+        val letter = LayoutBuilder.LETTER * size
         val step = maxOf((high - letter) / maxOf(1, all.size - 1), letter + Space.NEAR * unit)
         val spare = maxOf(0, high - letter - step * (all.size - 1))
         val laid = all.mapIndexed { i, box -> box.lay(room).moved(0, i * step + minOf(i, spare)) }
-        Laid(laid.flatMap { it.marks }, room, maxOf(high, laid.maxOfOrNull { it.bottom } ?: 0))
+        FinishedLayout(laid.flatMap { it.marks }, room, maxOf(high, laid.maxOfOrNull { it.bottom } ?: 0))
     }
 
     /** Things where they lie, on a chart of [width] and [height]. It gets wider when their names need that. */
     fun chart(width: Int, height: Int, all: List<Spot>): Box {
-        val name = all.maxOf { kit.width(Theme.paint(it.name)) } * small
+        val name = all.maxOf { builder.width(Theme.paint(it.name)) } * small
         val need = maxOf(width * unit, width * name / NAME)
         return Box(need) { room ->
             fun x(spot: Spot) = room * spot.x / width / unit
@@ -358,7 +358,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
                 Shape(room / unit, height, dots.size).apply { for ((x, y) in dots) fill(x, y, 1, 1, Theme.quiet) }
             val lines = Mark({ shape.draw(it.graphics) }, 0, 0, room, height * unit, unit.toFloat())
             val marks = all.map { place(it, wide).moved((x(it) - wide / 2) * unit, (it.y - PLACE / 2) * unit) }
-            Laid(listOf(lines) + marks, room, height * unit)
+            FinishedLayout(listOf(lines) + marks, room, height * unit)
         }
     }
 
@@ -383,7 +383,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             }
             val scale = small / unit.toFloat()
             val left = (width - font.width(spot.name) * scale) / 2
-            at(left, high - Kit.LETTER * scale, scale) { text(spot.name, 0, 0, color) }
+            at(left, high - LayoutBuilder.LETTER * scale, scale) { text(spot.name, 0, 0, color) }
         }.mark
     }
 
@@ -412,7 +412,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         }
         val color = Parts.color(state) ?: Theme.accent
         val main = if (share == null) words else rows(words, thin(share, color))
-        val high = if (isBelow) (Kit.LETTER + Space.NEAR) * unit + Kit.LETTER * small else 0
+        val high = if (isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
         return plate(pictured(picture(stack, high), main), state, tip, slot, Space.NEAR, click)
     }
 
@@ -421,8 +421,8 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         val side = Picture.SIDE * unit
         val all = maxOf(side, high)
         return Box(side) {
-            Laid(
-                kit
+            FinishedLayout(
+                builder
                     .picture(side) { stack }
                     .lay(side)
                     .moved(0, (all - side) / 2)
@@ -437,13 +437,13 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
     private fun thin(share: Float, color: Int) = Box { room ->
         val high = THICK * unit
         val full = (room * share.coerceIn(0f, 1f)).roundToInt()
-        Laid(listOf(Mark(Bar(room, high, full, Theme.meter, color), 0, 0, room, high)), room, high)
+        FinishedLayout(listOf(Mark(Bar(room, high, full, Theme.meter, color), 0, 0, room, high)), room, high)
     }
 
     /** All about one thing, for the side of a page. */
     fun details(stack: ItemStack, title: String, lines: List<String>): Box {
-        val head = pictured(kit.picture(Picture.SIDE * unit) { stack }, text(title))
-        return groups(head, kit.stack(lines.map { text(it, isSmall = true) }))
+        val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(title))
+        return groups(head, builder.stack(lines.map { text(it, isSmall = true) }))
     }
 
     /** The ground of a page or of its side, unless you want menus without one. */
@@ -455,25 +455,25 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         }
     }
 
-    internal fun ground(width: Int, height: Int, inside: List<Mark>): Laid {
+    internal fun ground(width: Int, height: Int, inside: List<Mark>): FinishedLayout {
         val tile = Drawing { it.tile(width / unit, height / unit, Parts.panel) }
         val ground = Mark(tile, 0, 0, width, height, unit.toFloat()).takeIf { Parts.hasCard }
-        return Laid(listOfNotNull(ground) + inside, width, height)
+        return FinishedLayout(listOfNotNull(ground) + inside, width, height)
     }
 
     /**
      * What gets you away from a page, at its left and outside of the card, so that the card has only content: [back],
      * the pages, and the [buttons] of the chest. A new column begins where [height] ends; the first is next to the card.
      */
-    fun rail(back: Press?, pages: List<Press>, buttons: List<Press>, height: Int): Box {
+    fun rail(back: PageButton?, pages: List<PageButton>, buttons: List<PageButton>, height: Int): Box {
         val side = RAIL * unit
         val groups = listOf(listOfNotNull(back), pages, buttons).filter { it.isNotEmpty() }
-        val columns = mutableListOf(mutableListOf<Pair<Press, Int>>())
+        val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
         var y = 0
         for (group in groups) {
             for (press in group) {
                 if (y + side > height && columns.last().isNotEmpty()) {
-                    columns += mutableListOf<Pair<Press, Int>>()
+                    columns += mutableListOf<Pair<PageButton, Int>>()
                     y = 0
                 }
                 columns.last() += press to y
@@ -486,10 +486,10 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
             column.flatMap { (press, top) -> press(press).moved(i * step, top).marks }
         }
         val wide = columns.size * step - Space.NEAR * unit
-        return Box(wide) { Laid(marks, wide, columns.maxOf { it.lastOrNull()?.second ?: 0 } + side) }
+        return Box(wide) { FinishedLayout(marks, wide, columns.maxOf { it.lastOrNull()?.second ?: 0 } + side) }
     }
 
-    private fun press(press: Press): Laid {
+    private fun press(press: PageButton): FinishedLayout {
         val picture = ItemPicture()
         val title = Component.literal(press.title)
         val tip = Tip { graphics, x, y -> graphics.setTooltipForNextFrame(game.font, title, x, y) }
@@ -499,7 +499,7 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
                 key(width, height, isLit || press.isChosen)
                 picture.draw(graphics, press.stack, (width - Picture.SIDE) / 2, (height - Picture.SIDE) / 2)
             }
-        return Laid(listOf(frame.mark), side, side)
+        return FinishedLayout(listOf(frame.mark), side, side)
     }
 
     companion object {

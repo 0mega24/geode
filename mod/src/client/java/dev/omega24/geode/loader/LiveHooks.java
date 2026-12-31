@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import static java.lang.constant.ConstantDescs.CD_Object;
 import static java.lang.constant.ConstantDescs.CD_int;
@@ -37,7 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * for building: it needs {@code -Dgeode.dev=true}, {@code -Dgeode.agent=<jar>} and two arguments
  * that let a game load an agent by itself; mod/build.gradle.kts has them.
  */
-public final class Weave {
+public final class LiveHooks {
     /**
      * Null lets the method go on. Anything else is its answer, or for one without an answer only
      * says to leave out the rest.
@@ -61,12 +61,12 @@ public final class Weave {
      */
     private static final List<Place> PLACES = new CopyOnWriteArrayList<>();
 
-    private static final ClassDesc ME = ClassDesc.of(Weave.class.getName());
+    private static final ClassDesc ME = ClassDesc.of(LiveHooks.class.getName());
     private static Instrumentation tool;
     private static int last;
     private static Throwable failed;
 
-    private Weave() {}
+    private LiveHooks() {}
 
     /**
      * The agent comes with the first hook, so a game without hooks runs as that of a player, and a
@@ -83,7 +83,7 @@ public final class Weave {
             tool = (Instrumentation) agent.getField("tool").get(null);
             tool.addTransformer(new Weaver(), true);
         } catch (Exception | LinkageError e) {
-            LOG.error("Geode engine: The agent did not load", e);
+            LOG.error("Geode loader: The agent did not load", e);
         }
         return tool;
     }
@@ -99,7 +99,7 @@ public final class Weave {
     public static Runnable hook(Class<?> owner, String method, String type, Hook hook) {
         String where = owner.getName() + "." + method + (type == null ? "" : type);
         if (tool() == null) {
-            LOG.error("Geode engine: No hook at {}: this game runs without the agent", where);
+            LOG.error("Geode loader: No hook at {}: this game runs without the agent", where);
             return () -> {};
         }
         List<Method> found =
@@ -113,8 +113,8 @@ public final class Weave {
             String why =
                     found.isEmpty()
                             ? "there is no such method"
-                            : "which one? " + found.stream().map(Weave::typeOf).toList();
-            LOG.error("Geode engine: No hook at {}: {}", where, why);
+                            : "which one? " + found.stream().map(LiveHooks::typeOf).toList();
+            LOG.error("Geode loader: No hook at {}: {}", where, why);
             return () -> {};
         }
         Class<?> answer =
@@ -126,11 +126,11 @@ public final class Weave {
             redo(owner);
             return () -> {};
         }
-        LOG.info("Geode engine: Hook at {}, {} in this class", where, count(owner));
+        LOG.info("Geode loader: Hook at {}, {} in this class", where, count(owner));
         return () -> {
             if (!PLACES.remove(place)) return;
             redo(owner);
-            LOG.info("Geode engine: No more hook at {}, {} in this class", where, count(owner));
+            LOG.info("Geode loader: No more hook at {}, {} in this class", where, count(owner));
         };
     }
 
@@ -146,11 +146,11 @@ public final class Weave {
     /** Code that is gone may have left some behind. */
     static void clear() {
         if (PLACES.isEmpty()) return;
-        LOG.error("Geode engine: {} hooks were left behind", PLACES.size());
+        LOG.error("Geode loader: {} hooks were left behind", PLACES.size());
         List<Class<?>> owners =
                 new ArrayList<>(PLACES.stream().<Class<?>>map(Place::owner).distinct().toList());
         PLACES.clear();
-        owners.forEach(Weave::redo);
+        owners.forEach(LiveHooks::redo);
     }
 
     private static boolean redo(Class<?> owner) {
@@ -161,7 +161,7 @@ public final class Weave {
             failed = e;
         }
         if (failed != null)
-            LOG.error("Geode engine: {} did not take its hooks", owner.getName(), failed);
+            LOG.error("Geode loader: {} did not take its hooks", owner.getName(), failed);
         return failed == null;
     }
 
@@ -174,7 +174,7 @@ public final class Weave {
                 return answer;
             PLACES.remove(place);
             LOG.error(
-                    "Geode engine: The hook at {}.{} is taken out: it answers {} and not {}",
+                    "Geode loader: The hook at {}.{} is taken out: it answers {} and not {}",
                     place.owner.getName(),
                     place.method,
                     answer.getClass().getName(),

@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceKey;
@@ -30,6 +30,6 @@ abstract class ArmorMixin {
             Equippable piece,
             Operation<Optional<ResourceKey<EquipmentAsset>>> get,
             @Local(argsOnly = true) ItemStack stack) {
-        return Boot.ports.armor(stack, get.call(piece));
+        return HotReloader.mixinCalls.armor(stack, get.call(piece));
     }
 }

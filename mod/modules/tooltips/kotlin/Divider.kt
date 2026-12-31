@@ -3,7 +3,7 @@ package dev.omega24.geode.module.tooltips
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.MovingShape
 import dev.omega24.geode.hud.Shape
-import dev.omega24.geode.ui.kit.Drawing
+import dev.omega24.geode.ui.components.Drawing
 import net.minecraft.util.ARGB
 import kotlin.math.abs
 

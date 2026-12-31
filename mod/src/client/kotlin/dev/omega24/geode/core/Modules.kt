@@ -1,7 +1,7 @@
 package dev.omega24.geode.core
 
-import dev.omega24.geode.engine.Ports
 import dev.omega24.geode.game.Keys
+import dev.omega24.geode.loader.MixinCalls
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
@@ -34,7 +34,7 @@ object Modules {
         this.settings = settings
         // The dev build adds the Gradle output, so a build is enough to update a running game. New code that came
         // while the game runs has its own modules inside, and must not mix with those.
-        val isFirst = Modules::class.java.classLoader === Ports::class.java.classLoader
+        val isFirst = Modules::class.java.classLoader === MixinCalls::class.java.classLoader
         folders = System
             .getProperty("geode.modules")
             ?.takeIf { isFirst }

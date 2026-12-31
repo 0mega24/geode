@@ -45,8 +45,8 @@ loom {
         }
         // Hooks that come while the game runs. Never in the pack of players.
         vmArgs("-Dgeode.dev=true", "-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
-        vmArgs("-Dgeode.agent=${layout.buildDirectory.file("kit/agent.jar").get().asFile}")
-        vmArgs("-Dgeode.kit=${layout.buildDirectory.file("kit/kit.jar").get().asFile}")
+        vmArgs("-Dgeode.agent=${layout.buildDirectory.file("code/agent.jar").get().asFile}")
+        vmArgs("-Dgeode.code=${layout.buildDirectory.file("code/geode-code.jar").get().asFile}")
         vmArgs("-Dgeode.modules=${layout.buildDirectory.dir("modules").get().asFile}")
     }
 }
@@ -149,15 +149,15 @@ tasks.withType<ProcessResources>().configureEach {
         .standardOutput.asText
         .get()
         .trim()
-    // What a running game cannot take: two builds with the same number differ only in the kit.
+    // What a running game cannot take: two builds with the same number differ only in the code that can be swapped.
     val fixed = fileTree("src/client") { include("java/**", "resources/**") } + files("gradle.properties")
-    val engine = MessageDigest.getInstance("SHA-256").run {
+    val restart = MessageDigest.getInstance("SHA-256").run {
         fixed.files.sorted().forEach { update(it.readBytes()) }
         digest().take(6).joinToString("") { "%02x".format(it) }
     }
     val values =
         mapOf(
-            "engine" to engine,
+            "restart" to restart,
             "version" to "$version+$commit",
             "minecraft" to minecraft,
             "loader" to project.property("loader_version"),
@@ -198,7 +198,7 @@ val gametestJar by tasks.registering(Jar::class) {
 // Left out is the file behind the @: it holds only the classpath, and is made when the game task itself runs.
 tasks.register("gameCommand") {
     val run = tasks.named<JavaExec>("runClientGameTest").get()
-    dependsOn(run.taskDependencies, gametestJar, kitJar, agentJar, "generateDLIConfig")
+    dependsOn(run.taskDependencies, gametestJar, codeJar, agentJar, "generateDLIConfig")
     notCompatibleWithConfigurationCache("it asks another task for its command")
     doLast {
         val java = run.javaLauncher.get().executablePath
@@ -241,22 +241,22 @@ tasks.register<ClientProductionRunTask>("runPack") {
     }
 }
 
-// All but the engine and the mixins as one jar, which a running game can take. The modules are inside, because
+// All but the loader and the mixins as one jar, which a running game can take. The modules are inside, because
 // they copy constants of the rest when they are built: both must always come together.
-val kitJar by tasks.registering(Jar::class) {
-    archiveFileName = "kit.jar"
-    destinationDirectory = layout.buildDirectory.dir("kit")
+val codeJar by tasks.registering(Jar::class) {
+    archiveFileName = "geode-code.jar"
+    destinationDirectory = layout.buildDirectory.dir("code")
     from(sourceSets["client"].output) {
-        exclude("dev/omega24/geode/engine/**", "dev/omega24/geode/mixin/**", "assets/**")
+        exclude("dev/omega24/geode/loader/**", "dev/omega24/geode/mixin/**", "assets/**")
     }
     from(bundleModules) { into("geode-modules") }
 }
-tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(kitJar) }
+tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(codeJar) }
 
 val agent = sourceSets.create("agent")
 val agentJar by tasks.registering(Jar::class) {
     archiveFileName = "agent.jar"
-    destinationDirectory = layout.buildDirectory.dir("kit")
+    destinationDirectory = layout.buildDirectory.dir("code")
     from(agent.output)
     manifest.attributes("Agent-Class" to "geodeagent.Agent", "Can-Retransform-Classes" to true)
 }

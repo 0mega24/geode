@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +23,7 @@ abstract class HeldMixin {
         int before = this.selected;
         select.call(slot);
         if (before != slot && this.player.isLocalPlayer()) {
-            Boot.ports.taps().held(slot);
+            HotReloader.mixinCalls.spare().held(slot);
         }
     }
 }

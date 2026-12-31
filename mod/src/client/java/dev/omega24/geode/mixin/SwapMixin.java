@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.player.FirstPersonHandsAndItems;
 import net.minecraft.client.player.LocalPlayer;
@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class SwapMixin {
     @ModifyReturnValue(method = "shouldInstantlyReplaceVisibleItem", at = @At("RETURN"))
     private boolean geode$stay(boolean atOnce, ItemStack old, ItemStack now, LocalPlayer player) {
-        return atOnce || Boot.ports.isSameItem(old, now);
+        return atOnce || HotReloader.mixinCalls.isSameItem(old, now);
     }
 }

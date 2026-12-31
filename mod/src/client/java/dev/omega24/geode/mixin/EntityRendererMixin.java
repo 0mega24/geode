@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -22,11 +22,11 @@ abstract class EntityRendererMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void geode$mark(
             Entity entity, EntityRenderState state, float partialTicks, CallbackInfo info) {
-        int color = Boot.ports.glows(entity);
+        int color = HotReloader.mixinCalls.glows(entity);
         if (color != 0) {
             state.outlineColor = color;
         }
-        Boot.ports.body(entity, state);
+        HotReloader.mixinCalls.body(entity, state);
     }
 
     @ModifyExpressionValue(
@@ -38,7 +38,7 @@ abstract class EntityRendererMixin {
                             target =
                                     "Lnet/minecraft/world/entity/EntityAttachments;getNullable(Lnet/minecraft/world/entity/EntityAttachment;IF)Lnet/minecraft/world/phys/Vec3;"))
     private @Nullable Vec3 geode$tag(@Nullable Vec3 at, @Local(argsOnly = true) Entity entity) {
-        return at == null ? null : Boot.ports.nameTag(entity, at);
+        return at == null ? null : HotReloader.mixinCalls.nameTag(entity, at);
     }
 
     /** From the health below a name up to the name. */
@@ -51,6 +51,6 @@ abstract class EntityRendererMixin {
                             target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"),
             index = 1)
     private float geode$gap(float gap) {
-        return gap * Boot.ports.nameSize();
+        return gap * HotReloader.mixinCalls.nameSize();
     }
 }

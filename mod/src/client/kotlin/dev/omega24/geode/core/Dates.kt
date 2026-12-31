@@ -1,6 +1,6 @@
 package dev.omega24.geode.core
 
-import dev.omega24.geode.engine.Clock
+import dev.omega24.geode.loader.Clock
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId

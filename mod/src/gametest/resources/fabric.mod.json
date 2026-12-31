@@ -20,7 +20,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatWrapTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GroundTest" },
-      { "adapter": "kotlin", "value": "dev.omega24.geode.test.KitTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.ComponentsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MeasureTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PagesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.NameTagTest" },

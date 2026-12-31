@@ -1,6 +1,6 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.engine.Clock
+import dev.omega24.geode.loader.Clock
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext

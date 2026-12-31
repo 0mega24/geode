@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Both mistakes work until the first swap in an open game, and then the old code runs on beside the new one. */
-class EngineTest {
+class LoaderTest {
     private fun lines(
         folder: String,
     ) = File(folder).walk().filter { it.extension in listOf("kt", "java") }.flatMap { file ->
@@ -13,8 +13,8 @@ class EngineTest {
     }
 
     @Test
-    fun `the engine and the mixins name nothing that can be swapped`() {
-        val own = Regex("""dev\.omega24\.geode\.(?!engine\b|mixin\b|Kit")\w""")
+    fun `the loader and the mixins name nothing that can be swapped`() {
+        val own = Regex("""dev\.omega24\.geode\.(?!loader\b|mixin\b|Geode")\w""")
         val all = lines("src/client/java")
         assertEquals(emptyList(), all.filter { own.containsMatchIn(it) }.toList())
     }

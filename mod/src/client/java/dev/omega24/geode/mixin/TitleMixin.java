@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +19,7 @@ abstract class TitleMixin {
     @WrapMethod(method = "extractTitle")
     private void geode$title(
             GuiGraphicsExtractor graphics, DeltaTracker delta, Operation<Void> draw) {
-        if (Boot.ports.titleSize() > 0) {
+        if (HotReloader.mixinCalls.titleSize() > 0) {
             draw.call(graphics, delta);
         }
     }
@@ -31,6 +31,6 @@ abstract class TitleMixin {
                 @At(value = "CONSTANT", args = "floatValue=2.0")
             })
     private float geode$size(float size) {
-        return size * Boot.ports.titleSize();
+        return size * HotReloader.mixinCalls.titleSize();
     }
 }

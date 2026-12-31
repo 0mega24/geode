@@ -2,8 +2,8 @@ package dev.omega24.geode.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls;
 
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -41,7 +41,7 @@ abstract class HandMixin {
             SubmitNodeCollector out,
             int light,
             CallbackInfo info) {
-        Ports.Hand look = Boot.ports.hand();
+        MixinCalls.Hand look = HotReloader.mixinCalls.hand();
         if (look != null && !stack.isEmpty()) {
             pose.translate(
                     hand == InteractionHand.MAIN_HAND ? look.x() : -look.x(), look.y(), look.z());
@@ -68,7 +68,7 @@ abstract class HandMixin {
             SubmitNodeCollector out,
             int light,
             CallbackInfo info) {
-        Ports.Hand look = Boot.ports.hand();
+        MixinCalls.Hand look = HotReloader.mixinCalls.hand();
         if (look != null) {
             pose.scale(look.size(), look.size(), look.size());
         }

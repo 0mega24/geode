@@ -11,8 +11,8 @@ import dev.omega24.geode.module.tooltips.Options
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.isCost
 import dev.omega24.geode.module.tooltips.plain
-import dev.omega24.geode.ui.kit.Ink
-import dev.omega24.geode.ui.kit.pieces
+import dev.omega24.geode.ui.components.Ink
+import dev.omega24.geode.ui.components.pieces
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import org.junit.jupiter.api.DynamicTest

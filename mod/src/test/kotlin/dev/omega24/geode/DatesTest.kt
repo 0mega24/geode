@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.engine.Clock
+import dev.omega24.geode.loader.Clock
 import java.io.File
 import java.time.LocalDateTime
 import kotlin.test.Test

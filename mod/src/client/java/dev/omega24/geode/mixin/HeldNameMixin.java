@@ -3,7 +3,7 @@ package dev.omega24.geode.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
@@ -23,6 +23,6 @@ abstract class HeldNameMixin {
                             target =
                                     "Lnet/minecraft/world/item/ItemStack;getHoverName()Lnet/minecraft/network/chat/Component;"))
     private Component geode$name(ItemStack stack, Operation<Component> get) {
-        return Boot.ports.itemName(stack, get.call(stack));
+        return HotReloader.mixinCalls.itemName(stack, get.call(stack));
     }
 }

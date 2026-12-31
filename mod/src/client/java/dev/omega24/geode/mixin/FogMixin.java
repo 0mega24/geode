@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class FogMixin {
     @ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
     private FogData geode$fog(FogData fog) {
-        Boot.ports.taps().fog(fog);
+        HotReloader.mixinCalls.spare().fog(fog);
         return fog;
     }
 }

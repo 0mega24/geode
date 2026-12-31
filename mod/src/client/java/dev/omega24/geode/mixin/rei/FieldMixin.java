@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports.ListPart;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls.ListPart;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -28,7 +28,7 @@ abstract class FieldMixin {
     private void geode$draw(GuiGraphics graphics, CallbackInfo info) {
         Rectangle at = getBounds();
         if (hasBorder()
-                && Boot.ports.listDraws(
+                && HotReloader.mixinCalls.listDraws(
                         graphics, ListPart.FIELD, at.x, at.y, at.width, at.height, focused)) {
             info.cancel();
         }

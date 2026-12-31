@@ -1,6 +1,6 @@
 package dev.omega24.geode.test
 
-import dev.omega24.geode.engine.Boot
+import dev.omega24.geode.loader.HotReloader
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -24,7 +24,7 @@ import kotlin.io.path.writeText
 
 /**
  * A hidden game for many agents, one after the other; `scripts/game` starts it and writes the tasks. It names only the
- * engine: the kit and all other tests come from the space of the agent and are swapped together.
+ * loader: the live code and all other tests come from the space of the agent and are swapped together.
  */
 class Shared : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
@@ -142,12 +142,12 @@ class Shared : FabricClientGameTest {
 
     private fun load(): String {
         waitForRei()
-        val kit = folder.resolve("kit.jar").readBytes()
+        val code = folder.resolve("geode-code.jar").readBytes()
         context.runOnClient<RuntimeException> {
-            check(Boot.swap(kit)) { "the new code does not run; the old one goes on" }
+            check(HotReloader.swap(code)) { "the new code does not run; the old one goes on" }
         }
-        tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
-        return "swapped in %.0f ms".format(Boot.lastMs)
+        tests = TestCode(folder.resolve("test.jar"), HotReloader.mixinCalls.javaClass.classLoader)
+        return "swapped in %.0f ms".format(HotReloader.lastMs)
     }
 
     /**
@@ -160,7 +160,7 @@ class Shared : FabricClientGameTest {
         val loader = FabricLoader.getInstance()
         val own = listOf(loader.gameDir, loader.configDir).map { it.resolve("geode") }
         context.runOnClient<RuntimeException> { game ->
-            val runs = Boot.fresh {
+            val runs = HotReloader.fresh {
                 own.forEach { it.deleteRecursively() }
                 if (setup == "own") {
                     Path
@@ -179,7 +179,7 @@ class Shared : FabricClientGameTest {
             game.gui.toastManager().clear()
         }
         plainWindow()
-        tests = TestCode(folder.resolve("test.jar"), Boot.ports.javaClass.classLoader)
+        tests = TestCode(folder.resolve("test.jar"), HotReloader.mixinCalls.javaClass.classLoader)
     }
 
     private fun plainWindow() {
@@ -188,10 +188,10 @@ class Shared : FabricClientGameTest {
         context.input.setCursorPos(0.0, 0.0)
     }
 
-    /** The tests of one space on top of its kit. Classes of the kit come from there, never from the start of the game. */
-    private class TestCode(jar: Path, kit: ClassLoader) : URLClassLoader(arrayOf(jar.toUri().toURL()), kit) {
+    /** The tests of one space on top of its live code. Classes of that code come from there, never from the start of the game. */
+    private class TestCode(jar: Path, live: ClassLoader) : URLClassLoader(arrayOf(jar.toUri().toURL()), live) {
         override fun loadClass(name: String, resolve: Boolean): Class<*> = synchronized(getClassLoadingLock(name)) {
-            // The kit never looks into the game for a class of ours, and a second clock would move nothing.
+            // The live code never looks into the game for a class of ours, and a second clock would move nothing.
             if (name.startsWith("$TESTS.TestClock")) return Shared::class.java.classLoader.loadClass(name)
             if (!name.startsWith("$TESTS.")) return super.loadClass(name, resolve)
             findLoadedClass(name) ?: findClass(name)

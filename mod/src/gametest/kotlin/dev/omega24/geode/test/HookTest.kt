@@ -2,8 +2,8 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.engine.Weave
 import dev.omega24.geode.game.Moments
+import dev.omega24.geode.loader.LiveHooks
 import dev.omega24.geode.mixin.SignAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -32,7 +32,7 @@ class HookTest : FabricClientGameTest {
     }
 
     private fun running(context: ClientGameTestContext) {
-        check(Weave.isThere()) { "the game runs without the agent" }
+        check(LiveHooks.isThere()) { "the game runs without the agent" }
         val errors = ArrayList<Throwable>()
         lateinit var first: Scope
         lateinit var second: Scope
@@ -53,7 +53,7 @@ class HookTest : FabricClientGameTest {
         waitFor(context, { "the first hook went with the second" }) { one > from + 2 }
         check(two == before) { "the hook stayed behind after its scope" }
         context.on {
-            check(Weave.count(HUD) == 1L)
+            check(LiveHooks.count(HUD) == 1L)
             // Neither may reach the game: a method that is not there, and an answer of the wrong kind.
             first.hook(HUD, "noSuchMethod") { _, _ -> null }
             first.hook(HUD, "isHidden") { _, _ -> "a text" }
@@ -64,7 +64,7 @@ class HookTest : FabricClientGameTest {
         waitFor(context, { "the mistake of a hook was not told" }) { errors.isNotEmpty() }
         context.on {
             first.stop()
-            check(Weave.count(HUD) == 0L)
+            check(LiveHooks.count(HUD) == 0L)
         }
     }
 

@@ -4,12 +4,12 @@ import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.State
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.kit.Page
-import dev.omega24.geode.ui.kit.Pieces
-import dev.omega24.geode.ui.kit.Press
-import dev.omega24.geode.ui.kit.Rail
-import dev.omega24.geode.ui.kit.Spot
-import dev.omega24.geode.ui.kit.Window
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.Spot
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.Window
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Item
@@ -17,8 +17,8 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import javax.imageio.ImageIO
 
-/** Each piece of the kit in each state on one page: all of it can be read and pressed in a normal and in a tight window. */
-class KitTest : FabricClientGameTest {
+/** Each shared menu part in each state on one page: all of it can be read and pressed in a normal and in a tight window. */
+class ComponentsTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
@@ -27,7 +27,7 @@ class KitTest : FabricClientGameTest {
             context.command("menu solid 50")
             for ((width, height, scale) in SIZES) {
                 context.window(width, height, scale)
-                val name = "kit-${width / scale}x${height / scale}"
+                val name = "components-${width / scale}x${height / scale}"
                 val screen = context.on { game -> AllPieces().also { game.gui.setScreen(it) } }
                 Fits.screen(context, name)
                 Fits.find(context, "A line").let { (x, y) -> context.input.setCursorPos(x, y) }
@@ -41,7 +41,7 @@ class KitTest : FabricClientGameTest {
                 for (above in 0..3) around(context, name, above)
             }
             context.command("menu card off")
-            context.shot("kit-no-card")
+            context.shot("components-no-card")
             context.command("menu card reset")
             context.command("menu solid reset")
             context.setScreen { null }
@@ -67,7 +67,7 @@ class KitTest : FabricClientGameTest {
 
     /** With so many small texts [above] the window, it does not begin on a whole pixel of the game. */
     private class OneWindow(above: Int) : CanvasScreen("Window") {
-        val page = Page {
+        val page = MenuPage {
             val small = List(above) { text("§7Small text", isSmall = true) }
             rows(small + plate(window(50, 4, Window { _, _, _, _ -> })))
         }
@@ -92,7 +92,7 @@ class KitTest : FabricClientGameTest {
 
     /** With this [number] in it, and with a fault when one is [planted]. */
     internal class AllPieces(private val number: String = COINS, private val planted: Plant? = null) :
-        CanvasScreen("Kit") {
+        CanvasScreen("Components") {
         val pressed = HashMap<String, Int>()
 
         private fun press(name: String): () -> Unit = { pressed.merge(name, 1, Int::plus) }
@@ -101,9 +101,9 @@ class KitTest : FabricClientGameTest {
         fun presses(x: Int, y: Int) = clicks.has(x, y) && clicks.click(x, y)
 
         private fun press(item: Item, name: String, isChosen: Boolean = false) =
-            Press(ItemStack(item), name, isChosen, press(name))
+            PageButton(ItemStack(item), name, isChosen, press(name))
 
-        val page = Page(
+        val page = MenuPage(
             Rail(
                 press(Items.ARROW, "back"),
                 listOf(press(Items.MAP, "page 1", isChosen = true), press(Items.MAP, "page 2")),
@@ -120,7 +120,7 @@ class KitTest : FabricClientGameTest {
             planted?.ground?.invoke(this)
         }
 
-        private fun Pieces.all() = groups(
+        private fun StyledComponents.all() = groups(
             headline("§eEach piece in each state", "§6$number"),
             head("How far you are", "§7with a name", 0.6f, "§bLevel 210"),
             *listOfNotNull(planted?.piece?.invoke(this, number)).toTypedArray(),
@@ -164,7 +164,7 @@ class KitTest : FabricClientGameTest {
             return listOf(hub, Spot(40, 15, ItemStack(Items.WHEAT), "The Barn", hub, false, press("barn")))
         }
 
-        private fun Pieces.slots() =
+        private fun StyledComponents.slots() =
             listOf(slot(ItemStack.EMPTY), slot(ItemStack(Items.COAL, 64), click = press("slot"))) +
                 State.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
                 slot(ItemStack(Items.NETHER_STAR), isPinned = true) +

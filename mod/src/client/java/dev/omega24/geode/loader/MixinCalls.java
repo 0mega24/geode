@@ -1,4 +1,4 @@
-package dev.omega24.geode.engine;
+package dev.omega24.geode.loader;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -36,8 +36,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /** All that the game asks Geode. What is not answered stays as in the plain game. */
-public interface Ports {
-    Ports NONE = new Ports() {};
+public interface MixinCalls {
+    MixinCalls NONE = new MixinCalls() {};
 
     /** The game keeps these states, so the key may not come from code that goes. */
     RenderStateDataKey<Integer> BODY = RenderStateDataKey.create(() -> "geode body");
@@ -59,13 +59,13 @@ public interface Ports {
         LIGHT
     }
 
-    default void start(Map<String, Object> carry) {}
+    default void start(Map<String, Object> keptAcrossReload) {}
 
-    default Taps taps() {
-        return Taps.NONE;
+    default SpareMixinCalls spare() {
+        return SpareMixinCalls.NONE;
     }
 
-    default void stop(Map<String, Object> carry) {}
+    default void stop(Map<String, Object> keptAcrossReload) {}
 
     default @Nullable Object rei() {
         return null;

@@ -2,7 +2,7 @@ package dev.omega24.geode.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
@@ -17,7 +17,7 @@ abstract class SoundsMixin {
     @Inject(method = "play", at = @At("HEAD"), cancellable = true)
     private void geode$mute(
             SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> info) {
-        if (Boot.ports.mutes(sound)) {
+        if (HotReloader.mixinCalls.mutes(sound)) {
             info.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
         }
     }
@@ -36,6 +36,6 @@ abstract class SoundsMixin {
     private float geode$quieter(
             float volume,
             @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) SoundInstance sound) {
-        return volume * Boot.ports.loudness(sound);
+        return volume * HotReloader.mixinCalls.loudness(sound);
     }
 }

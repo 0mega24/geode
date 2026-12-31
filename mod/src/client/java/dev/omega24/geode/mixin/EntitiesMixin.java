@@ -1,6 +1,6 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
+import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -22,7 +22,7 @@ abstract class EntitiesMixin {
             double z,
             float partialTicks,
             CallbackInfoReturnable<Boolean> info) {
-        if (Boot.ports.hides(entity)) {
+        if (HotReloader.mixinCalls.hides(entity)) {
             info.setReturnValue(false);
         }
     }

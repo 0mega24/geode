@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls;
 
 import net.minecraft.client.renderer.LevelRenderer;
 
@@ -19,7 +19,7 @@ abstract class OutlineMixin {
             at = @At(value = "INVOKE", target = LINE, ordinal = 1),
             index = 4)
     private int geode$color(int color) {
-        Ports.Outline outline = Boot.ports.outline();
+        MixinCalls.Outline outline = HotReloader.mixinCalls.outline();
         return outline == null ? color : outline.color();
     }
 
@@ -28,7 +28,7 @@ abstract class OutlineMixin {
             at = @At(value = "INVOKE", target = LINE, ordinal = 1),
             index = 5)
     private float geode$width(float width) {
-        Ports.Outline outline = Boot.ports.outline();
+        MixinCalls.Outline outline = HotReloader.mixinCalls.outline();
         return outline == null ? width : outline.width();
     }
 }

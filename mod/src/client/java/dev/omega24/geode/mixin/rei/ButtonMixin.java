@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
-import dev.omega24.geode.engine.Boot;
-import dev.omega24.geode.engine.Ports.ListPart;
+import dev.omega24.geode.loader.HotReloader;
+import dev.omega24.geode.loader.MixinCalls.ListPart;
 
 import me.shedaniel.math.Color;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
@@ -31,8 +31,12 @@ abstract class ButtonMixin {
             Color color,
             CallbackInfo info) {
         // REI draws a light button and a dark one over it; ours is one.
-        if (isDark && !Boot.ports.listDraws(graphics, ListPart.BUTTON, x, y, 0, 0, isLit)) return;
-        if (isDark || Boot.ports.listDraws(graphics, ListPart.BUTTON, x, y, width, height, isLit)) {
+        if (isDark
+                && !HotReloader.mixinCalls.listDraws(graphics, ListPart.BUTTON, x, y, 0, 0, isLit))
+            return;
+        if (isDark
+                || HotReloader.mixinCalls.listDraws(
+                        graphics, ListPart.BUTTON, x, y, width, height, isLit)) {
             info.cancel();
         }
     }

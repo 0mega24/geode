@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 65,
-    "shared-components": 11,
+    "space-steps": 62,
+    "shared-components": 10,
     "kit-word": 0,
     "one-name": 0,
     "two-sizes": 3,
@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 18,
     "own-counter": 22,
-    "inside-comment": 363,
+    "inside-comment": 362,
     "unused-name": 0,
 }
 

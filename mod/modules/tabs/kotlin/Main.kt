@@ -5,8 +5,11 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.Prompt
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
+import dev.omega24.geode.ui.ChatButtons
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -30,12 +33,37 @@ class Main : Module() {
         val channel = Channel()
         Chats.heard.listen { channel.read(it.plain) }
         ChatBox.channel = { if (shows) channel.name else null }
+        extras()
         onStop {
             ChatBox.tabs = ChatTab.PLAIN
             ChatBox.counts = false
             ChatBox.canSearch = false
             ChatBox.clock = null
             ChatBox.channel = { null }
+        }
+    }
+
+    private fun Scope.extras() {
+        val hover by switch("hover", "Command of a click when you point at it")
+        val heads by switch("heads", "Head of a player before each message")
+        Chats.finish = { line, name ->
+            val told = if (hover) line.withCommands() else line
+            if (heads && name != null) told.withHead(name) else told
+        }
+        val menu = switch("menu", "Player menu with a right click") { ChatButtons.hasPeople = it }
+        ChatButtons.hasPeople = menu.value
+        val prompt = Prompt()
+        val yes = switch("yes", "Say yes with a click anywhere", false) {
+            prompt.forget()
+            ChatButtons.prompt = prompt.takeIf { _ -> it }
+        }
+        ChatButtons.prompt = prompt.takeIf { yes.value }
+        Chats.heard.listen { if (yes.value) prompt.read(it.text) }
+        GameEvents.world.listen { prompt.forget() }
+        onStop {
+            Chats.finish = { line, _ -> line }
+            ChatButtons.hasPeople = false
+            ChatButtons.prompt = null
         }
     }
 

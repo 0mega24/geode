@@ -31,6 +31,8 @@ func New(t *testing.T) *pgxpool.Pool {
 	config, err := pgxpool.ParseConfig(url)
 	must(t, err)
 	config.ConnConfig.Database = name
+	// So few that a request which holds one while it waits is found, and that many tests at once fit into one Postgres.
+	config.MaxConns = 2
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	must(t, err)
 	t.Cleanup(func() {

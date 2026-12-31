@@ -45,8 +45,14 @@ private object FactTable {
 object Messages {
     private const val VERSION = 1
     private const val MOST_FACTS = 2000
+    private const val MOST_ITEMS = 32
+    private const val MOST_MEMBERS = 8
+
+    /** 20 that I am in; the rest are invitations. */
+    private const val MOST_GOALS = 1000
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
     private val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    private val ITEM = Regex("[A-Z0-9_:;.-]{1,64}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
 
     fun parse(text: String): JsonElement = try {
@@ -87,6 +93,76 @@ object Messages {
         add("facts", say.facts.fold(JsonArray()) { list, fact -> list.apply { add(json(fact)) } })
     }
 
+    /** What a goal of several players looks like now. */
+    fun shared(json: JsonElement) = SharedGoal(
+        json.text("id", ACCOUNT),
+        json.text("maker", ACCOUNT),
+        json.oneOf(GoalCounting.entries, "counts"),
+        requireNotNull(json.field("started").whole()) { "bad started" },
+        json.oneOf(GoalMembership.entries, "state"),
+        amounts(json.field("items")),
+        amounts(json.field("have")),
+        amounts(json.field("mine")),
+        json.list("members", MOST_MEMBERS).map {
+            require(it.isJsonPrimitive && ACCOUNT.matches(it.asString)) { "a member is no account" }
+            it.asString
+        },
+    )
+
+    fun sharedGoals(json: JsonElement) = json.list("goals", MOST_GOALS).map(::shared)
+
+    fun amounts(json: JsonElement): Map<String, Long> {
+        require(json.isJsonObject && json.asJsonObject.size() <= MOST_ITEMS) { "bad items" }
+        return json.asJsonObject.asMap().mapValues { (item, value) ->
+            val amount = value.whole()
+            require(ITEM.matches(item) && amount != null && amount >= 0) { "bad item" }
+            amount
+        }
+    }
+
+    fun json(goal: SharedGoal) = JsonObject().apply {
+        addProperty("id", goal.id)
+        addProperty("maker", goal.maker)
+        addProperty("counts", goal.counts.name.lowercase())
+        addProperty("started", goal.started)
+        addProperty("state", goal.state.name.lowercase())
+        add("items", json(goal.items))
+        add("have", json(goal.have))
+        add("mine", json(goal.mine))
+        add("members", goal.members.fold(JsonArray()) { list, id -> list.apply { add(id) } })
+    }
+
+    fun json(amounts: Map<String, Long>) = amounts.entries.fold(JsonObject()) { all, (item, amount) ->
+        all.apply { addProperty(item, amount) }
+    }
+
+    fun goal(counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) = JsonObject().apply {
+        addProperty("schema", VERSION)
+        addProperty("counts", counts.name.lowercase())
+        add("items", json(items))
+        add("invite", invite.fold(JsonArray()) { list, id -> list.apply { add(id) } })
+    }
+
+    fun report(own: OwnedItems) = JsonObject().apply {
+        addProperty("schema", VERSION)
+        addProperty("at", own.at)
+        add("totals", json(own.carried))
+        add(
+            "chests",
+            own.chests.entries.fold(JsonObject()) { all, (id, chest) ->
+                all.apply {
+                    add(
+                        id,
+                        JsonObject().apply {
+                            addProperty("read", chest.read)
+                            add("items", json(chest.items))
+                        },
+                    )
+                }
+            },
+        )
+    }
+
     private fun json(fact: Fact) = JsonObject().apply {
         addProperty("scope", fact.scope)
         addProperty("kind", fact.kind)
@@ -113,6 +189,20 @@ object Messages {
             requireNotNull(it.asString.toIntOrNull()) { "a value is no whole number" }
         },
     )
+
+    private fun JsonElement.whole() =
+        takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString?.toLongOrNull()
+
+    private fun JsonElement.list(name: String, most: Int): JsonArray {
+        val list = field(name)
+        require(list.isJsonArray && list.asJsonArray.size() <= most) { "bad $name" }
+        return list.asJsonArray
+    }
+
+    private fun <E : Enum<E>> JsonElement.oneOf(all: List<E>, name: String): E {
+        val word = text(name)
+        return requireNotNull(all.find { it.name.lowercase() == word }) { "bad $name" }
+    }
 
     private fun JsonElement.field(name: String): JsonElement {
         require(isJsonObject) { "no object" }

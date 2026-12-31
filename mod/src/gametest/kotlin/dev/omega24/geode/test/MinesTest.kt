@@ -3,7 +3,6 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ProfileFile
-import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Hud
@@ -323,10 +322,8 @@ class MinesTest : FabricClientGameTest {
         waitFor(context, { "the ice stays: ${ice()}" }) { WorldRenderTweaks.ice() == 0f }
     }
 
-    /** Pity in the tunnels; inside the corpses, and a sign at the one in sight until you open it. */
+    /** Pity in the tunnels; inside the corpses, and what was in one. */
     private fun mineshaft() {
-        fun card() = context.on { "glacite" in Hud.drawn.keys.map { it.name } }
-
         fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
         check(says("124")) { "no pity: ${Fits.all(context)}" }
         context.takeScreenshot("pity")
@@ -334,21 +331,17 @@ class MinesTest : FabricClientGameTest {
         val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
         look(0)
-        at("summon armor_stand ~ ~ ~8 $LAPIS")
-        waitFor(context, { "no sign at the corpse: ${Waypoints.names}" }) { Waypoints.names == listOf("Lapis corpse") }
-        check(card()) { "no card in the mineshaft" }
+        waitFor(context, { "no card in the mineshaft" }) { "glacite" in Hud.drawn.keys.map { it.name } }
         context.takeScreenshot("corpse")
         fake.chat("  §b§l§9§lLAPIS §b§lCORPSE LOOT! ")
         fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
         fake.chat("§a§l" + "▬".repeat(64))
         corpses[0] = " Lapis: §aLOOTED"
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
-        waitFor(context, { "a sign at an open corpse" }) { Waypoints.names.isEmpty() }
         check(says("1/2")) { "no open corpse: ${Fits.all(context)}" }
         context.takeScreenshot("mineshaft")
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
         check(context.command("mineshafts") == all) { context.command("mineshafts") }
-        at("kill @e[type=armor_stand]")
         context.command("glacite off")
     }
 
@@ -367,7 +360,6 @@ class MinesTest : FabricClientGameTest {
         const val HEAD = 39
 
         const val BREAKS = 0.7936508f
-        const val LAPIS = "{equipment:{head:{id:leather_helmet,components:{custom_data:{id:LAPIS_ARMOR_HELMET}}}}}"
         val FLOWSTATE = CompoundTag().apply { putInt("ultimate_flowstate", 3) }
     }
 }

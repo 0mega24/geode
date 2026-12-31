@@ -241,6 +241,7 @@ class StyleTest : FabricClientGameTest {
         open(TASKS, back = 1)
         // The mouse rests on the second, and the game would send that slot for each number.
         waitFor(context, { "the mouse is on ${pointed()}" }) { pointed() == 12 }
+
         fun names() = context.on { slots().take(16).map { it.item.plainName } }
         val before = names()
         press(InputConstants.KEY_1)

@@ -104,6 +104,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     var isPlaced = false
         internal set
 
+    /** Whether the game draws it where it always is. */
+    open val isOfGame get() = false
+
     /** Whether the part stays while a menu with items is open, as long as you did not choose. */
     open val inMenus get() = true
 
@@ -382,9 +385,6 @@ object Hud {
 
     /** Where each part of the last frame stands. */
     val drawn = HashMap<HudPart, ScreenRectangle>()
-
-    /** The same without what the game draws and has in its place. */
-    val standing get() = drawn.filterKeys { it !is GamePart || it.isPlaced }.values
 
     /** The part that you drag in the Move HUD screen and how far; [drawn] still has the place it came from. */
     var lifted: Triple<HudPart, Int, Int>? = null

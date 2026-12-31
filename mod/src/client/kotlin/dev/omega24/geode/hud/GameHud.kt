@@ -24,6 +24,7 @@ class GamePart(
     override val kind get() = PartKind.PICTURE
     override val comes get() = TEXT + (Style.SHADOW to "on")
     override val traits get() = if (isLine) listOf(Style.SIZE, Style.SHADOW) else listOf(Style.SIZE)
+    override val isOfGame get() = !isPlaced
     override val holdsItems get() = VanillaHudElements.HOTBAR in shows
 
     /** Where it stood in the last frame; the game draws it before ours are worked out. */

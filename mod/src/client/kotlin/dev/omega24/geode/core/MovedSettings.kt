@@ -37,6 +37,25 @@ class KeptOn(private val switch: String) : MovedSettings {
     }
 }
 
+/**
+ * [main] says what [extra] said for one place, both of [kind]. Whoever wanted another way there keeps [extra]: it has
+ * a value in the file only then. [usual] is what [main] is without one.
+ */
+class JoinedSetting<T : Any>(
+    private val main: String,
+    private val extra: String,
+    private val kind: Kind<T>,
+    private val usual: T,
+) : MovedSettings {
+    override fun move(settings: JsonObject): Boolean {
+        fun value(key: String) = settings[key]?.takeIf { it.isJsonPrimitive }?.let { kind.parse(it.asString) }
+        val own = value(extra)
+        if (!settings.has(extra) || (own != null && own != (value(main) ?: usual))) return false
+        settings.remove(extra)
+        return true
+    }
+}
+
 /** What was the one setting [old] is all of [new] now: each starts with what [old] had, also for one island. */
 class SplitSetting(private val old: String, private val new: List<String>) : MovedSettings {
     override fun move(settings: JsonObject): Boolean {

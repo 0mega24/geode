@@ -41,6 +41,7 @@ import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
@@ -54,6 +55,7 @@ import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.GameHud
+import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
@@ -169,7 +171,7 @@ class Geode : MixinCalls {
             "0.2",
             mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
         )
-        val settings = Settings(file, before, MovedSettings.ALL)
+        val settings = Settings(file, before, MovedSettings.ALL + PetInfo.JOINED)
         watcher.watch(file, settings::load)
         val theme = configDir.resolve("theme.json")
         Theme.load(theme)
@@ -397,6 +399,10 @@ class Geode : MixinCalls {
     override fun chatScroll(lines: Int) = ChatBox.scroll(lines)
 
     override fun chatPushes(message: GuiMessage) = ChatBox.pushes(message)
+
+    override fun chatSlide(line: GuiMessage.Line) = ChatMotion.slide(line)
+
+    override fun chatInput() = ChatMotion.input()
 
     override fun chatHasMenu() = ChatButtons.hasMenu
 

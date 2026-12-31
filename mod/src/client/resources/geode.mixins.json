@@ -12,6 +12,7 @@
     "CameraMixin",
     "ChatAccessor",
     "ChatHoverMixin",
+    "ChatInputMixin",
     "ChatMixin",
     "CommandsAccessor",
     "DimMixin",

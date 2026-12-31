@@ -8,6 +8,7 @@ import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.withoutPictures
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.OpenTabs
@@ -64,6 +65,7 @@ object ChatButtons {
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
         menus = emptyList()
+        ChatMotion.open()
         ChatBox.words = emptyList()
         search = screen.children().firstNotNullOfOrNull { it as? EditBox }?.let { ChatSearch(screen, it) }
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
@@ -194,7 +196,8 @@ object ChatButtons {
         var end = screen.width - LEFT
         if (target != null) {
             end -= font.width(target)
-            text(target, end, screen.height - INPUT, if (TabWriter.isStuck) Theme.red else Theme.quiet)
+            val color = if (TabWriter.isStuck) Theme.red else Theme.quiet
+            at(0f, ChatMotion.input()) { text(target, end, screen.height - INPUT, color) }
             end -= 2 * LEFT
         }
         val word = prompt?.answer?.let { "a click says ${it.words}" }

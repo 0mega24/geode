@@ -98,10 +98,12 @@ tooltips.gems=Gemstone slots | tooltips.boosters=Boosters | tooltips.parts=Insta
 ## Descriptions and abilities
 tooltips.text=Descriptions | tooltips.abilities=Abilities | tooltips.costs=Ability cost and cooldown | tooltips.bonuses=Bonuses | tooltips.needs=Unmet requirements | tooltips.help=Item explanations + tooltips.abilityTexts=Always show ability descriptions | tooltips.click=Item usage text | tooltips.bonusTexts=Always show bonus descriptions | tooltips.clicks=Click hints | tooltips.limit=Item restrictions | tooltips.cost=Shop price
 ## Extra info
-tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltips.petLevel=Pet level past the maximum | tooltips.museum=Missing museum donations | tooltips.note=Reclaim notice | tooltips.reforge=Reforgeable notice | tooltips.soulbound=Soulbound | tooltips.date=Date obtained | tooltips.told=Year and source | tooltips.id=SkyBlock ID + tooltips.counters=Counters and levels | tooltips.quality=Dungeon quality | tooltips.bars=Progress bars | tooltips.gives=What it gives | tooltips.color=Dye hex color with Alt
+tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltips.petLevel=Pet level in tooltips | tooltips.museum=Missing museum donations | tooltips.note=Reclaim notice | tooltips.reforge=Reforgeable notice | tooltips.soulbound=Soulbound | tooltips.date=Date obtained | tooltips.told=Year and source | tooltips.id=SkyBlock ID + tooltips.counters=Counters and levels | tooltips.quality=Dungeon quality | tooltips.bars=Progress bars | tooltips.gives=What it gives | tooltips.color=Dye hex color with Alt
 # Chat and party | book | Chat filters, tabs and party
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
+## Chat lines
+chatlines | chatlines.motion=Chat animation | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write your profile ID
 ## Open chat
 tabs | tabs.tabs=Tabs | tabs.keep=Keep the selected tab | tabs.send=Write to the selected tab | tabs.combine=Combine tabs with right click | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat

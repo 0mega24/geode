@@ -14,8 +14,8 @@ object TabWriter {
     private val tab get() = OpenTabs.only?.takeIf { isOn && ChatBox.isOurs && it.writes != null }
 
     /** What stands before your words; null when nobody is there who could get them. */
-    private val command get() = tab?.let { tab ->
-        if (tab == ChatTab.PRIVATE) person?.let { "/${tab.writes} $it " } else "/${tab.writes} "
+    private val command get() = tab?.writes?.let { writes ->
+        if (tab == ChatTab.PRIVATE) person?.let { "/$writes $it " } else "/$writes "
     }
 
     /** Whether the open tab has a channel, but your words cannot go there. */

@@ -122,7 +122,18 @@ object ChatBox {
         if (said.size > KEPT) said.removeFirst()
     }
 
-    fun shows(message: GuiMessage) = only.let { it == null || it == source(message) }
+    /** Parts of the lines of mods that do not show; `*` is all of them. */
+    var hidden = emptyList<String>()
+        set(new) {
+            if (field == new) return
+            field = new
+            chat.rescaleChat()
+        }
+
+    fun shows(message: GuiMessage) = only.let { it == null || it == source(message) } && !hides(message)
+
+    private fun hides(message: GuiMessage) = hidden.isNotEmpty() && source(message) == Source.MODS &&
+        hidden.any { it == "*" || message.content.string.contains(it, ignoreCase = true) }
 
     private fun source(message: GuiMessage) = when {
         message.source == GuiMessageSource.PLAYER || said.any { it === message.content } -> Source.PLAYERS

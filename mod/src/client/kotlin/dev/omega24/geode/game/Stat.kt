@@ -1,18 +1,18 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.plain
 import java.math.BigDecimal
 
 /** A line such as `Health: +431 (+40) (+16)`. [parts] are the brackets, by the letter of their colour. */
 class Stat(val name: String, val value: BigDecimal, val unit: String, val parts: List<Pair<Char, BigDecimal>>) {
     companion object {
-        private val CODES = Regex("§.")
         private val LINE = Regex("""^([A-Z][A-Za-z ]+): ([+-][\d,]+(?:\.\d+)?)(%?)((?: \([+-][\d,.]+%?\))*)\s*$""")
         private val PART = Regex("""§([0-9a-f])(?:§[k-or])*\(([+-][\d,]+(?:\.\d+)?)%?\)""")
 
         fun isStat(plain: String) = LINE.matches(plain)
 
         fun read(coded: String): Stat? {
-            val (name, value, unit) = LINE.find(coded.replace(CODES, ""))?.destructured ?: return null
+            val (name, value, unit) = LINE.find(coded.plain)?.destructured ?: return null
             val parts = PART.findAll(coded).map { it.groupValues[1][0] to number(it.groupValues[2]) }
             return Stat(name, number(value), unit, parts.toList())
         }

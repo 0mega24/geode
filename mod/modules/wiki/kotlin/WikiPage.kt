@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.wiki
 
+import dev.omega24.geode.core.plain
+
 /** A piece of text in one style. [color] is a `§` code; [link] is the page that a click opens. */
 data class Span(val text: String, val color: Char = 'f', val link: String? = null)
 
@@ -303,7 +305,7 @@ private class Reader {
 
     /** `Oak Log IX` with `0/25k` and its rewards as one line of a table. */
     private fun step(cell: Cell): List<Field>? {
-        val plain = cell.lore.map { it.replace(CODES, "").replace('\u00A0', ' ').trim() }
+        val plain = cell.lore.map { it.plain.replace('\u00A0', ' ').trim() }
         val from = plain.indexOf("Rewards:").takeIf { it >= 0 } ?: return null
         val level = cell.name.substringAfterLast(' ').takeIf(LEVEL::matches) ?: return null
         val needs = plain
@@ -312,7 +314,7 @@ private class Reader {
             ?.get(1)
             .orEmpty()
         val rewards = mutableListOf<Span>()
-        for (line in cell.lore.drop(from + 1).takeWhile { it.replace(CODES, "").isNotBlank() }) {
+        for (line in cell.lore.drop(from + 1).takeWhile { it.plain.isNotBlank() }) {
             if (rewards.isNotEmpty()) rewards += Span(", ", '7')
             rewards += reward(line)
         }
@@ -323,7 +325,7 @@ private class Reader {
 
     /** What a recipe or a trade is for has a page of its own. */
     private fun reward(line: String): List<Span> {
-        val plain = line.replace(CODES, "").replace(SPACE, " ").trim()
+        val plain = line.plain.replace(SPACE, " ").trim()
         val page = GIVES.find(plain)?.groupValues?.get(1)
         val color = COLORED.findAll(line).map { it.groupValues[1][0] }.firstOrNull { it != '7' } ?: 'f'
         if (page == null) return listOf(Span(plain, color))
@@ -449,7 +451,6 @@ private class Reader {
         /** The tooltips of the wiki have `&` for `§`, a `/` between two lines, and are escaped once more. */
         val CODE_SIGN = Regex("&(?=[0-9a-fk-or])")
         val LINE_END = Regex("""(?<!\\)/""")
-        val CODES = Regex("§.")
         val COLORED = Regex("§([0-9a-f])(?=[^§\\s\u00A0])")
         val LEVEL = Regex("[IVXLC]+|\\d+")
         val NEEDS = Regex("""/([\d,.]+[kM]?)$""")

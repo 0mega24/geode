@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.Seen.Companion.text
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Enchants
@@ -10,7 +11,6 @@ import dev.omega24.geode.module.tooltips.Option
 import dev.omega24.geode.module.tooltips.Options
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.isCost
-import dev.omega24.geode.module.tooltips.plain
 import dev.omega24.geode.ui.components.Ink
 import dev.omega24.geode.ui.components.pieces
 import net.minecraft.nbt.CompoundTag
@@ -109,7 +109,15 @@ class TooltipRulesTest {
     fun `all recorded buttons say the same as without us`(): List<DynamicTest> {
         val all = TooltipItems.recorded(hasId = false) ?: return emptyList()
         assertTrue(all.size > 1000)
-        return broken(all.filter { plain(it.item.lines[0]).isNotBlank() }, TooltipRules.BUTTON, ::button)
+        return broken(
+            all.filter {
+                it.item.lines[0]
+                    .plain
+                    .isNotBlank()
+            },
+            TooltipRules.BUTTON,
+            ::button,
+        )
     }
 
     @TestFactory
@@ -229,7 +237,7 @@ class TooltipRulesTest {
             for (block in TooltipItems.read(seen.item, enchants)) {
                 val area = Area.of(block.section)
                 val counter = above.takeIf { it == Area.COUNTERS && !block.isApart }
-                val hasNoPart = area == Area.PARTS && TooltipRules.isNoPart(plain(block.lines[0]))
+                val hasNoPart = area == Area.PARTS && TooltipRules.isNoPart(block.lines[0].plain)
                 for ((i, line) in block.lines.withIndex()) {
                     val areas = listOf(area, counter, Area.ABILITIES.takeIf { isCost(line) })
                     if (areas.any(way::isAway) || (hasNoPart && i > 0 && way.isAway(Area.HELP))) continue
@@ -242,7 +250,7 @@ class TooltipRulesTest {
 
         /** What the options leave of a [line], which is number [at] of its block. */
         private fun left(line: String, at: Int, area: Area?): String {
-            val text = plain(line)
+            val text = line.plain
             return when (area) {
                 null -> if (seen.options.hasStars) text else text.replace(TooltipRules.STARS, "")
                 Area.STATS -> if (way.hasBrackets) text else text.substringBefore(" (")

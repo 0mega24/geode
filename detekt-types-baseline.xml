@@ -40,46 +40,13 @@
     <ID>ImplicitDefaultLocale:Board.kt:Board$"%,.2f".format(value)</ID>
     <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in %d places".format(places.sumOf { it.count }, places.size)</ID>
     <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in 1 place".format(places[0].count)</ID>
-    <ID>ImplicitDefaultLocale:CardRows.kt:CardRows.Companion$"%.1fk".format(number / 1000)</ID>
-    <ID>ImplicitDefaultLocale:Cards.kt:Cards$"%.1f".format(it.percent)</ID>
-    <ID>ImplicitDefaultLocale:Cards.kt:Cards$"§d${over.level} §7%.0f%%".format(over.percent)</ID>
-    <ID>ImplicitDefaultLocale:Catalog.kt:Catalog.Companion$"%,d coins".format(sum)</ID>
-    <ID>ImplicitDefaultLocale:Catalog.kt:Catalog.Companion$"%,d".format(json.number(key))</ID>
-    <ID>ImplicitDefaultLocale:ChatLine.kt:Thing$"%,d".format(count)</ID>
-    <ID>ImplicitDefaultLocale:ChatLine.kt:Thing.Companion$"%,d".format(count.toLong())</ID>
-    <ID>ImplicitDefaultLocale:Completion.kt:"%,d in the sacks".format(count)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(all)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(amount)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(most)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(need.missing)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen.Line$"%,d".format(it.count)</ID>
-    <ID>ImplicitDefaultLocale:Enchants.kt:Enchants$"%,d".format(next)</ID>
-    <ID>ImplicitDefaultLocale:Enchants.kt:Enchants$"%,d".format(now)</ID>
-    <ID>ImplicitDefaultLocale:Goals.kt:Goal$"%,d %s".format(amount, item)</ID>
-    <ID>ImplicitDefaultLocale:Items.kt:"%,.0f".format(number)</ID>
-    <ID>ImplicitDefaultLocale:Items.kt:(if (kotlin.math.abs(value) &lt; 99.95) "%.1f" else "%.0f").format(value)</ID>
-    <ID>ImplicitDefaultLocale:Lines.kt:Lines$"%,d".format(line.count)</ID>
-    <ID>ImplicitDefaultLocale:Main.kt:Main$"${server.color()}%.1f §7tps".format(server.tps)</ID>
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$" §7new memory §f%.1f KB".format(it.meter.bytes / 1024.0 / frame)</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"${it.name}=%.4f".format(millis(it, Cost.FRAME))</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms".format( it.name, 100.0 * nanos(it) / all, millis(it, Cost.FRAME), millis(it, Cost.TICK), it.meter.worst / 1e6, )</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"%.3f".format(it)</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"\n§eGame §f%.2f ms§7 a frame, 1 of 100 is over §f%.2f§7, most §f%.1f§7, memory §f%d MB".format( frames.millis(0.5), frames.millis(0.99), frames.most / 1e6, heap(), )</ID>
-    <ID>ImplicitDefaultLocale:Meter.kt:Perf$"§eGeode §f%.3f ms§7 a frame, 1 of 100 is over §f%.3f§7, most §f%.2f".format( geode.millis(0.5), geode.millis(0.99), geode.most / 1e6, )</ID>
-    <ID>ImplicitDefaultLocale:Notes.kt:Notes$"%.1fk".format(value / 1000)</ID>
-    <ID>ImplicitDefaultLocale:Packets.kt:Packets$"%.2f, %.2f, %.2f".format(value.x, value.y, value.z)</ID>
-    <ID>ImplicitDefaultLocale:Session.kt:Session$"%.0f".format(skill.total)</ID>
-    <ID>ImplicitDefaultLocale:Side.kt:Side.Companion$"%,d".format(count)</ID>
-    <ID>ImplicitDefaultLocale:SkyItems.kt:SkyItems$"§6%,d Coins".format(count)</ID>
-    <ID>ImplicitDefaultLocale:Stash.kt:Stash$"%,d items".format(count)</ID>
-    <ID>ImplicitDefaultLocale:Stash.kt:Stash$"x%,d".format(kind.count)</ID>
-    <ID>ImplicitDefaultLocale:Style.kt:PartStyle$"%,.0f".format(value)</ID>
-    <ID>ImplicitDefaultLocale:Style.kt:PartStyle$"%02d:%s".format(now, minute)</ID>
-    <ID>ImplicitDefaultLocale:Tree.kt:Tree$"%,d".format(sum)</ID>
     <ID>ImplicitDefaultLocale:WikiScreen.kt:WikiScreen$"%,d ".format(all.sumOf { it.count })</ID>
-    <ID>ImplicitDefaultLocale:Writer.kt:Writer$"§7Progress to Level ${past.level + 1}: §e%.1f%%".format(share * 100)</ID>
-    <ID>ImplicitDefaultLocale:Writer.kt:Writer$"§a§m${" ".repeat(full)}§f§m${" ".repeat(BAR - full)}§e%,d§6/§e%,d".format(past.now, past.step)</ID>
     <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>
     <ID>NoNameShadowing:Board.kt:Board$pages</ID>
     <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
@@ -120,7 +87,7 @@
     <ID>UnnecessaryLet:Theme.kt:Theme$let { null }</ID>
     <ID>UnsafeCallOnNullableType:Catalog.kt:Catalog.Companion$json(path)!!</ID>
     <ID>UnsafeCallOnNullableType:Claims.kt:Claims$game.player!!</ID>
-    <ID>UnsafeCallOnNullableType:Counters.kt:Counters$CURRENT.find(plain(current))!!</ID>
+    <ID>UnsafeCallOnNullableType:Counters.kt:Counters$CURRENT.find(current.plain)!!</ID>
     <ID>UnsafeCallOnNullableType:Cues.kt:game.level!!</ID>
     <ID>UnsafeCallOnNullableType:Digging.kt:Digging$state!!</ID>
     <ID>UnsafeCallOnNullableType:Hud.kt:Hud$entry.wish!!</ID>
@@ -143,7 +110,7 @@
     <ID>UnsafeCallOnNullableType:Routes.kt:Routes$it.second!!</ID>
     <ID>UnsafeCallOnNullableType:Tape.kt:Tape$seen.merge(name, 1, Int::plus)!!</ID>
     <ID>UnsafeCallOnNullableType:Told.kt:Told$found.groups[1]!!</ID>
-    <ID>UnsafeCallOnNullableType:View.kt:View$COST.find(plain(line))!!</ID>
+    <ID>UnsafeCallOnNullableType:View.kt:View$COST.find(line.plain)!!</ID>
     <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$items.last().text!!</ID>
     <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$name!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>

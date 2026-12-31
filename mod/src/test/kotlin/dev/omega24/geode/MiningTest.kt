@@ -4,6 +4,7 @@ import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.module.flowstate.Streak
+import dev.omega24.geode.module.glacite.Cold
 import dev.omega24.geode.module.luck.Chance
 import dev.omega24.geode.module.outline.Precise
 import dev.omega24.geode.module.paths.Claims
@@ -43,6 +44,25 @@ class MiningTest {
         .95 gives 1497L,
         rule = Chance(1 / 500.0)::tries,
     )
+
+    /** The lines are the ones that SkyHanni tests with. */
+    @Test
+    fun `one alert when you get cold, and none from the old line after a campfire`() {
+        var now = 0L
+        val cold = Cold { now }
+
+        fun read(line: String) = cold.read(listOf("⏣ Glacite Tunnels", line), 50) to cold.degrees
+        assertEquals(false to 3, read("Cold: -3❄"))
+        assertEquals(true to 50, read("Cold: -50❄"))
+        assertEquals(false to 51, read("Cold: -51❄"))
+        assertEquals(false to 0, read(""))
+        assertEquals(false to 51, read("Cold: -51❄"), "the line was gone for a moment")
+        cold.hear("The warmth of the campfire reduced your ❄ Cold to 0!")
+        assertEquals(false to 0, read("Cold: -51❄"))
+        now += 1000
+        assertEquals(false to 1, read("Cold: -1❄"))
+        assertEquals(true to 60, read("Cold: -60❄"))
+    }
 
     @Test
     fun `a chance over one is some for sure`() = assertEquals(12.0, Chance(.6, 100).expected(10), 1e-9)

@@ -1,8 +1,10 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.readNumber
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
+import java.util.Locale
 
 /** The hidden data that Hypixel puts on an item. A copy: changes do not reach the item. */
 @Suppress("DEPRECATION")
@@ -22,7 +24,7 @@ val ItemStack.plainName: String get() = hoverName.plain
 val ItemStack.fuel: Float? get() {
     val left = hidden?.getInt("drill_fuel")?.orElse(null) ?: return null
     val most = lore.firstNotNullOfOrNull { FUEL.find(it) }?.groupValues ?: return null
-    val whole = most[1].replace(",", "").toFloat() * if (most[2] == "k") 1000 else 1
+    val whole = readNumber(most[1] + most[2])?.toFloat() ?: return null
     return if (whole > 0) (left / whole).coerceIn(0f, 1f) else null
 }
 private val FUEL = Regex("""^Fuel: [\d,]+/([\d,.]+)(k?)$""")
@@ -44,8 +46,8 @@ fun short(number: Double): String {
         size >= 999.5e6 -> 1e9 to "B"
         size >= 999.5e3 -> 1e6 to "M"
         size >= 1e4 -> 1e3 to "k"
-        else -> return "%,.0f".format(number)
+        else -> return "%,.0f".format(Locale.ROOT, number)
     }
     val value = number / by
-    return (if (kotlin.math.abs(value) < 99.95) "%.1f" else "%.0f").format(value).removeSuffix(".0") + sign
+    return (if (kotlin.math.abs(value) < 99.95) "%.1f" else "%.0f").format(Locale.ROOT, value).removeSuffix(".0") + sign
 }

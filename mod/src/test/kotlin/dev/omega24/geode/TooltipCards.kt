@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Divider
@@ -16,7 +17,6 @@ import dev.omega24.geode.module.tooltips.Slot
 import dev.omega24.geode.module.tooltips.Thing
 import dev.omega24.geode.module.tooltips.Writer
 import dev.omega24.geode.module.tooltips.button
-import dev.omega24.geode.module.tooltips.plain
 import dev.omega24.geode.ui.components.Ink
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.Mark
@@ -58,7 +58,7 @@ enum class Keys {
 }
 
 /** The words without colours, spaces and our signs, to look for one text in another. */
-fun squeeze(line: String) = plain(line).filterNot { it.isWhitespace() || Signs.isOurs(it) }
+fun squeeze(line: String) = line.plain.filterNot { it.isWhitespace() || Signs.isOurs(it) }
 
 /** A card that is laid out, with [lines] on it. [advice] is what Shift adds. */
 class Seen(

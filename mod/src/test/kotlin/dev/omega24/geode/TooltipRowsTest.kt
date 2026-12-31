@@ -1,8 +1,8 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Sources
-import dev.omega24.geode.module.tooltips.plain
 import org.junit.jupiter.api.TestFactory
 
 /** Colours and sources of the lines, as Hypixel writes them. */
@@ -14,7 +14,7 @@ class TooltipRowsTest {
         "§9Triple-Strike IV, §9Vampirism V, §9Venomous V" gives "Triple-Strike IV, Vampirism V, Venomous V",
         "§9Looting VI, §9Luck of the Sea VI, §9Lure VI," gives "Looting VI, Luck of the Sea VI, Lure VI",
         "§d§lFlowstate III" gives "Flowstate III",
-        rule = { line -> enchants.names(line, isFirst = true)?.joinToString { plain(enchants.paint(it, "§z")) } },
+        rule = { line -> enchants.names(line, isFirst = true)?.joinToString { enchants.paint(it, "§z").plain } },
     )
 
     private class Given(val now: String, val base: String, val texts: List<List<String>>, val efficiency: Int = 0)

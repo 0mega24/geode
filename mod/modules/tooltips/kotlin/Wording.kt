@@ -1,12 +1,13 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
 private val METER by HypixelValues.pattern("tooltips.meter")
 private const val NUMBERS = "+-0123456789"
 
 /** Whether it starts with a number, as the stats of a part do. */
-fun isNumber(line: String) = plain(line).trim().first() in NUMBERS
+fun isNumber(line: String) = line.plain.trim().first() in NUMBERS
 
 /** In fewer lines: each goes on with the next one unless [isApart] says of both that they are two. */
 private fun joined(lines: List<String>, isApart: (String, String) -> Boolean) =
@@ -19,7 +20,7 @@ fun commas(lines: List<String>) = joined(lines) { above, _ -> !above.endsWith(',
 
 /** Hypixel breaks its texts for its own width. A new sentence that came with a line of its own keeps it. */
 fun sentences(lines: List<String>) = joined(lines) { above, line ->
-    plain(above).trimEnd().last() in ".!?)" || listOf(above, line).any { METER.matches(plain(it)) || isCost(it) }
+    above.plain.trimEnd().last() in ".!?)" || listOf(above, line).any { METER.matches(it.plain) || isCost(it) }
 }
 
 /** Texts of Hypixel as we write them, with our signs of the stats when it [hasSigns]. */
@@ -58,7 +59,7 @@ class Wording(private val hasSigns: Boolean) {
         if (!hasSigns) return text
         val named = text.replace(SIGN) { found ->
             val (sign, gap, stat) = found.destructured
-            val letter = Signs.letter(plain(stat)) ?: Signs.inline(sign.single())
+            val letter = Signs.letter(stat.plain) ?: Signs.inline(sign.single())
             if (letter == null) found.value else "$gap$letter${Signs.BESIDE}"
         }
         return named.replace(ALONE) { found -> "${Signs.inline(found.value.single()) ?: found.value}" }

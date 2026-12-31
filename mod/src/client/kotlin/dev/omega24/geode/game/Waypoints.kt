@@ -71,7 +71,8 @@ object Waypoints {
     private val signs = ArrayList<Sign>()
 
     /** What all of them are called, whether you look there or not. */
-    val names get() = entries.flatMap { entry -> entry.list().map { it.name } }
+    val names get() = all.map { it.name }
+    val all get() = entries.flatMap { it.list() }
     private val point = Vector4f()
     private val matrix = Matrix4f()
     private val sway = PoseStack()

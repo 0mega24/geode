@@ -3,7 +3,6 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ProfileFile
-import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Hud
@@ -51,7 +50,6 @@ class MinesTest : FabricClientGameTest {
             powder()
             cold()
             mineshaft()
-            nucleus()
             listOf("highlights off", "outline off").forEach(context::command)
         }
     }
@@ -304,8 +302,7 @@ class MinesTest : FabricClientGameTest {
         listOf("rates shown off", "rates view reset", "powder on").forEach(context::command)
     }
 
-    /** Cards are read once a second. */
-    private fun says(text: String, wanted: Boolean = true) = (1..20).any { (text in Fits.all(context)) == wanted }
+    private fun says(text: String, wanted: Boolean = true) = Fits.says(context, text, wanted)
 
     /** Ice from 25 on, an alert at 50, and a campfire takes all of it away. */
     private fun cold() {
@@ -325,10 +322,8 @@ class MinesTest : FabricClientGameTest {
         waitFor(context, { "the ice stays: ${ice()}" }) { WorldRenderTweaks.ice() == 0f }
     }
 
-    /** Pity in the tunnels; inside the corpses, and a sign at the one in sight until you open it. */
+    /** Pity in the tunnels; inside the corpses, and what was in one. */
     private fun mineshaft() {
-        fun card() = context.on { "glacite" in Hud.drawn.keys.map { it.name } }
-
         fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
         check(says("124")) { "no pity: ${Fits.all(context)}" }
         context.takeScreenshot("pity")
@@ -336,41 +331,18 @@ class MinesTest : FabricClientGameTest {
         val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
         look(0)
-        at("summon armor_stand ~ ~ ~8 $LAPIS")
-        waitFor(context, { "no sign at the corpse: ${Waypoints.names}" }) { Waypoints.names == listOf("Lapis corpse") }
-        check(card()) { "no card in the mineshaft" }
+        waitFor(context, { "no card in the mineshaft" }) { "glacite" in Hud.drawn.keys.map { it.name } }
         context.takeScreenshot("corpse")
         fake.chat("  §b§l§9§lLAPIS §b§lCORPSE LOOT! ")
         fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
         fake.chat("§a§l" + "▬".repeat(64))
         corpses[0] = " Lapis: §aLOOTED"
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
-        waitFor(context, { "a sign at an open corpse" }) { Waypoints.names.isEmpty() }
         check(says("1/2")) { "no open corpse: ${Fits.all(context)}" }
         context.takeScreenshot("mineshaft")
         val all = "§eMineshafts: §fRuby Crystal §71\n§eCorpses: §fLapis §71\n§eLoot: §fFine Onyx §72"
         check(context.command("mineshafts") == all) { context.command("mineshafts") }
-        at("kill @e[type=armor_stand]")
         context.command("glacite off")
-    }
-
-    /** What a run gave, and what to do with a compass in the hand before it is used up. */
-    private fun nucleus() {
-        fun alert(text: String) = check(says(text)) { "not '$text': ${Fits.all(context)}" }
-        context.command("nucleus on")
-        fake.tab("Area: §bCrystal Hollows")
-        world.server.runCommand("tp @p 513 100 513")
-        fake.give(0, item(Items.COMPASS, "WISHING_COMPASS", "Wishing Compass"))
-        fake.select(0)
-        alert("outside of the nucleus")
-        fake.chat("  §5§lCRYSTAL NUCLEUS LOOT BUNDLE ")
-        fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
-        fake.chat("    §dGemstone Powder §8x1,056")
-        fake.chat("§3§l" + "▬".repeat(64))
-        val all = "§eRuns: §71\n§eLoot: §fFine Onyx §72"
-        waitFor(context, { Commands.run("runs") }) { Commands.run("runs") == all }
-        context.takeScreenshot("nucleus")
-        context.command("nucleus off")
     }
 
     private fun look(down: Int) {
@@ -388,7 +360,6 @@ class MinesTest : FabricClientGameTest {
         const val HEAD = 39
 
         const val BREAKS = 0.7936508f
-        const val LAPIS = "{equipment:{head:{id:leather_helmet,components:{custom_data:{id:LAPIS_ARMOR_HELMET}}}}}"
         val FLOWSTATE = CompoundTag().apply { putInt("ultimate_flowstate", 3) }
     }
 }

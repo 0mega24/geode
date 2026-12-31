@@ -103,7 +103,7 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(DEV) python3 -B scripts/rules_test.py --buffer
 	$(DEV) python3 -B scripts/proof_test.py --buffer
 
-check/server: ## The server alone: format, generated code, web page, vet, tests with a Postgres in Docker
+check/server: ## The server alone: format, generated code, web page, lint, tests with a Postgres in Docker
 	nix develop .#server -c scripts/server-check
 
 lint: ## Compile everything with warnings as errors

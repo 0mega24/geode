@@ -28,7 +28,8 @@ func playerID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d"
 
 // start is the real server on localhost, with limits so short that a long answer would break under them. Its Mojang
 // says yes to everybody: player 3 is called P3.
-func start(t *testing.T, players int) (string, *login.Service) {
+func start(t *testing.T, players int) string {
+	t.Helper()
 	mojang := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var n int
 		_, _ = fmt.Sscanf(r.FormValue("username"), "P%d", &n)
@@ -50,7 +51,7 @@ func start(t *testing.T, players int) (string, *login.Service) {
 	s.Config.ReadTimeout, s.Config.WriteTimeout = 300*time.Millisecond, 300*time.Millisecond
 	s.Start()
 	t.Cleanup(func() { end(); s.Close() })
-	return s.URL, a.Login
+	return s.URL
 }
 
 // game is a player with the memory of the mod: what they saw, what they were told.
@@ -69,7 +70,7 @@ type game struct {
 }
 
 func (g *game) ask(method, path, body string) (int, string) {
-	r, err := http.NewRequest(method, g.url+path, strings.NewReader(body))
+	r, err := http.NewRequestWithContext(g.t.Context(), method, g.url+path, strings.NewReader(body))
 	if err != nil {
 		g.t.Fatal(err)
 	}
@@ -85,6 +86,7 @@ func (g *game) ask(method, path, body string) (int, string) {
 }
 
 func join(t *testing.T, url string, n int, party []string) *game {
+	t.Helper()
 	g := &game{
 		t: t, url: url, id: playerID(n), party: party, client: &http.Client{},
 		saw: map[string]int{}, told: map[string]int{}, from: map[string]bool{},
@@ -171,7 +173,7 @@ func (c *badLine) Read(b []byte) (int, error) {
 	n, err := c.Conn.Read(b)
 	time.Sleep(rand.N(3 * time.Millisecond))
 	if c.left.Add(-int64(n)) < 0 {
-		c.Conn.Close()
+		c.Close()
 		return 0, net.ErrClosed
 	}
 	return n, err
@@ -202,7 +204,7 @@ func eventually(t *testing.T, what string, is func() bool) {
 
 // Five in a party with a bad network, one of them with nonsense, and a stranger who names them all.
 func TestFakeParty(t *testing.T) {
-	url, _ := start(t, 6)
+	url := start(t, 6)
 	var five []string
 	for n := range 5 {
 		five = append(five, playerID(n))
@@ -242,8 +244,7 @@ func TestFakeParty(t *testing.T) {
 			}
 		})
 	}
-	nonsense := join(t, url, 5, five)
-	nonsense.token = games[4].token
+	nonsense := &game{t: t, url: url, token: games[4].token, client: &http.Client{}}
 	for name, c := range map[string]struct {
 		body string
 		want int
@@ -274,7 +275,7 @@ func TestFakeParty(t *testing.T) {
 
 // A player's token opens nothing of the owner, the owner's opens nothing of the players, and no token opens nothing.
 func TestTokensStayApart(t *testing.T) {
-	url, _ := start(t, 1)
+	url := start(t, 1)
 	player := join(t, url, 0, nil)
 	owner := &game{t: t, url: url, token: token, client: player.client}
 	nobody := &game{t: t, url: url, client: player.client}
@@ -306,7 +307,7 @@ func TestTokensStayApart(t *testing.T) {
 
 // The limits of the server for a whole answer are 300 ms here; the long answer must live on.
 func TestTheLongAnswerIsNotCut(t *testing.T) {
-	url, _ := start(t, 2)
+	url := start(t, 2)
 	both := []string{playerID(0), playerID(1)}
 	a, b := join(t, url, 0, both), join(t, url, 1, both)
 	ctx, stop := context.WithCancel(t.Context())

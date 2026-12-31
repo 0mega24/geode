@@ -1,0 +1,20 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": { "includes": ["src/**", "*.ts", "*.json", "*.html"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "domains": { "project": "all", "react": "all", "types": "all" },
+    "rules": {
+      "preset": "recommended",
+      "a11y": "error",
+      "complexity": "error",
+      "correctness": { "noUnresolvedImports": "off" }, // tsc finds these, and knows the exports of react
+      "nursery": { "noFloatingPromises": "error", "noMisusedPromises": "error" },
+      "performance": { "noJsxPropsBind": "off" }, // costs nothing on a page this small
+      "style": { "useComponentExportOnlyModules": "off" }, // only helps the live reload of the dev server
+      "security": "error",
+      "suspicious": "error"
+    }
+  }
+}

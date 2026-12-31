@@ -76,7 +76,7 @@ object StorageContents {
     var shelves = emptyList<Shelf>()
         private set
 
-    /** Its folder: the name, with more behind it when that has another owner. Empty while it is not known; nothing is saved then. */
+    /** Its folder, see [ProfileFolders]. Empty while it is not known; nothing is saved then. */
     var profile = ""
         private set
 
@@ -88,7 +88,7 @@ object StorageContents {
 
     /** What Hypixel calls the profile, and the name that it said with it. */
     private var said = "" to ""
-    private var name = ""
+    private var playing = ""
     private val folders by lazy { ProfileFolders(dataDir.resolve("stock")) }
     private var filled = -1
     private var isDirty = false
@@ -116,8 +116,8 @@ object StorageContents {
         Chats.heard.listen { message -> PLAYING.find(message.plain)?.let { choose(it.groupValues[1]) } }
         Chats.heard.listen { message ->
             PROFILE_ID.find(message.plain)?.let {
-                said = it.groupValues[1] to name
-                choose(name)
+                said = it.groupValues[1] to playing
+                choose(playing)
             }
         }
         Sacks.start(scope)
@@ -242,12 +242,12 @@ object StorageContents {
 
     /** [name] may have signs behind it, such as `Coconut ♲` or `Coconut (Co-op)`. */
     private fun choose(text: String) {
-        name = NAME.find(text.plain)?.value ?: return
+        playing = NAME.find(text.plain)?.value ?: return
         val account = Minecraft
             .getInstance()
             .user.profileId
             .toString()
-        val new = folders.of(name, account, said.first.takeIf { said.second == name && it.isNotEmpty() })
+        val new = folders.of(playing, account, said.first.takeIf { said.second == playing && it.isNotEmpty() })
         if (new == profile) return
         save()
         // What was read before the name came belongs to it.

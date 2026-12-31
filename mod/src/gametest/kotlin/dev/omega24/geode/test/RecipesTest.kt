@@ -94,7 +94,14 @@ class RecipesTest : FabricClientGameTest {
             context.shot("recipes-crafting")
             table(context, fake)
             context.setScreen { null }
-            for (id in listOf("ENCHANTED_DIAMOND", "TOMIOKA_NPC", "ZEALOT_BRUISER_MONSTER", "BAL;3", "GLACITE_JEWEL")) {
+            for (id in listOf(
+                "ENCHANTED_DIAMOND",
+                "TOMIOKA_NPC",
+                "ZEALOT_BRUISER_MONSTER",
+                "BAL;3",
+                "GLACITE_JEWEL",
+                "HEAVY_PEARL",
+            )) {
                 val opened = context.computeOnClient<Boolean, RuntimeException> {
                     ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(SkyItems.stack(id))).open()
                 }

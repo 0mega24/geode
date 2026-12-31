@@ -27,6 +27,16 @@ fun StyledComponents.plate(
     }
 }
 
+/** The same without a card: you see that it is a button when the mouse is on it. */
+fun StyledComponents.bare(inside: Box, press: Press) = Box(inside.need, inside.least) { room ->
+    val laid = inside.lay(room)
+    val edge = Space.NEAR
+    val frame = Frame(room, laid.low.whole(), press) { width, high, isLit ->
+        if (isLit) spot(-edge, -edge, width + 2 * edge, high + 2 * edge, Theme.selected)
+    }
+    FinishedLayout(listOf(frame.mark) + laid.marks, room, laid.low.whole())
+}
+
 /**
  * What a line of a list says: its [name], a [value] at the right, and how far it is ([share]) below that. A [note] is
  * what you read second; it goes when there is no room for all of it, or it [stands below][isBelow] the name. With that

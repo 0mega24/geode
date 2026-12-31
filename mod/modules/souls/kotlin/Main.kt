@@ -2,12 +2,16 @@ package dev.omega24.geode.module.souls
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonParser
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.Location
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoint
@@ -16,6 +20,7 @@ import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
 /** One sort of soul: its name and what the chat says when you click one, for the first time or again. */
@@ -32,6 +37,9 @@ class Main : Module() {
     private var missing = emptyList<NamedSpot>()
     private var goal: Waypoint? = null
     private var isPaused = false
+
+    /** What you pointed at in your last click, and when: its answer comes late, and in the air you are elsewhere then. */
+    private var clicked: Pair<Vec3, Long>? = null
 
     /** The Rift has Enigma Souls only, and its map does not know all of them. */
     private val enigmas by lazy {
@@ -76,10 +84,14 @@ class Main : Module() {
             goal = null
             isPaused = false
         }
-        GameEvents.tick.listen {
+        Menus.filled.listen(::read)
+        GameEvents.tick.listen { game ->
+            if (game.options.keyUse.isDown || game.options.keyAttack.isDown) {
+                game.hitResult?.takeIf { it.type != HitResult.Type.MISS }?.let { clicked = it.location to Dates.now() }
+            }
             if (++ticks % 10 != 0) return@listen
             val done = found()
-            missing = all().filter { it.key !in done }
+            missing = if (ALL in done) emptyList() else all().filter { it.key !in done }
             // You ended the way yourself, so it stays away until you ask for the next.
             if (goal != null && Waypoints.goal == null && missing.any { it.at == goal?.at }) isPaused = true
             if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null) next(false)
@@ -128,14 +140,30 @@ class Main : Module() {
         return next(false)
     }
 
+    /** A guide menu tells what you had before Geode. */
+    private fun read(menu: FilledMenu) {
+        val entries = Guide.entries(menu)
+        for (map in Guide.complete(menu.title, entries).mapNotNull { Routes.fileOf(Location(it)) }) {
+            save(map, file.json[map]?.asJsonArray.orEmpty() + ALL)
+        }
+        val known = Guide.enigmas(menu.title, entries).ifEmpty { return }
+        val (have, missing) = enigmas.filter { it.name in known }.partition { known.getValue(it.name) }
+        save(RIFT, file.json[RIFT]?.asJsonArray.orEmpty() + have.map { it.key } - missing.map { it.key }.toSet())
+    }
+
+    private fun save(map: String, keys: Set<String>) {
+        if (keys == file.json[map]?.asJsonArray.orEmpty()) return
+        file.change { add(map, JsonArray().apply { keys.forEach(::add) }) }
+    }
+
     /** Both lines come when you click one, so a soul from before Geode is known after one click too. */
     private fun take() {
-        val here = Minecraft.getInstance().player?.position() ?: return
+        val here = clicked?.takeIf { Dates.now() - it.second < ANSWER }?.first
+            ?: Minecraft.getInstance().player?.position() ?: return
         val map = Routes.map ?: return
         val soul = all().minByOrNull { it.at.distToCenterSqr(here) } ?: return
         if (!soul.at.closerToCenterThan(here, souls.reach)) return
-        val all = found() + soul.key
-        file.change { add(map, JsonArray().apply { all.forEach(::add) }) }
+        save(map, found() + soul.key)
         missing = missing.filter { it !== soul }
         if (Waypoints.goal?.at == soul.at) Waypoints.clear()
     }
@@ -149,12 +177,16 @@ class Main : Module() {
         val all = all().size
         if (all == 0) return "§cNo souls are known here"
         return "§d${souls.name}s §7on this map: §f${all - missing.size}§7/§f$all\n" +
-            "§8Geode learns of each when you click it, also of those that you had before"
+            "§8Geode learns of each when you click it, and of those that you had before from Hypixel's guide menus"
     }
 
     private companion object {
         const val TAG = "fairy_soul"
         const val RIFT = "the_rift"
+
+        /** Stands among the places of a map on which none is missing. */
+        const val ALL = "all"
+        const val ANSWER = 3_000L
         val FAIRY = Souls(
             "Fairy Soul",
             "SOUL! You found a Fairy Soul!",

@@ -60,6 +60,7 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
                 RecipeKind.SHOP -> "Shop"
                 RecipeKind.KAT -> "Kat"
                 RecipeKind.DROPS -> "Drops"
+                RecipeKind.STARS -> "Stars"
             },
         )
 
@@ -71,6 +72,7 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
                 RecipeKind.SHOP -> Items.EMERALD
                 RecipeKind.KAT -> Items.BONE
                 RecipeKind.DROPS -> Items.IRON_SWORD
+                RecipeKind.STARS -> Items.NETHER_STAR
             },
         )
 

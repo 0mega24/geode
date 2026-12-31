@@ -108,8 +108,8 @@ class Main : Module() {
         val jumps by setting(
             "jumps",
             "Jumps at the right, in this order",
-            Extras.ALL,
-            ListSetting("", known = Extras.NAMES),
+            Jump.ALL,
+            ListSetting("", known = Jump.NAMES),
         )
         val links by setting("buttons", "Buttons in the inventory", BUTTONS, ListSetting("Add a button", isPair = true))
         val names by switch("buttonNames", "Names on the buttons", false)

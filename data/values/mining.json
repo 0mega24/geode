@@ -45,6 +45,27 @@
     ]
   },
   "raffle_closes": "^RAFFLE CLOSING! in (\\d+) seconds",
+  "pickobulus_used": {
+    "match": "^You used your Pickobulus Pickaxe Ability!",
+    "yes": [
+      "You used your Pickobulus Pickaxe Ability!"
+    ]
+  },
+  "pickobulus_done": {
+    "match": "^Your Pickobulus destroyed ([\\d,]+) blocks!",
+    "yes": [
+      "Your Pickobulus destroyed 140 blocks!"
+    ],
+    "no": [
+      "Your Pickobulus didn't destroy any blocks!"
+    ]
+  },
+  "pickobulus_failed": {
+    "match": "^Your Pickobulus didn't destroy any blocks!",
+    "yes": [
+      "Your Pickobulus didn't destroy any blocks!"
+    ]
+  },
   "mineshaft": "^WOW! You found a Glacite Mineshaft portal!",
   "fetchur": "^\\[NPC] Fetchur: (?:its|theyre) (.+?)\\s*$",
   "puzzler": "^\\[NPC] Puzzler: ([▲▶◀▼]{10})$"

@@ -136,6 +136,8 @@ scoreboard.commissions=On the scoreboard | scoreboard.done=Finished ones on the 
 ## Drill and pickaxe
 grid.fuel=Fuel bar on the drill | alerts.fuel | alerts.ability | outline.precision
 > Outline of the block you look at
+## Flowstate
+flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flowstate.best=Best streak | flowstate.tell=New best streak in chat | flowstate.idle=Show while not mining | flowstate.looks + flowstate.hidden | flowstate.least | flowstate.column | flowstate.way | flowstate.menus
 ## Powder
 chests | scoreboard.powder=On the scoreboard | chests.time | chests.lead
 ## Ores and finds

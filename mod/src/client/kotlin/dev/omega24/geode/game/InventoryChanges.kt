@@ -47,6 +47,7 @@ object InventoryChanges {
     private var isDirty = false
     private var quietTicks = 0
     private val sackMoves = SackMoves()
+    private val shardsOnce = ShardsOnce()
 
     internal fun start(scope: Scope) =
         with(scope) {
@@ -63,7 +64,7 @@ object InventoryChanges {
                 if (SWAP.containsMatchIn(message.plain)) pause(MENU_TICKS)
                 sackMoves.chat(message.plain, Dates.now())
                 shard(message.plain) { name -> SkyItems.catalog?.let { it.items[it.shard(name)]?.name } }
-                    ?.let(changed::send)
+                    ?.let(::once)
                 tell(sackMoves.mark(sacks(message.text), Dates.now()) { SkyItems.catalog?.parts(it).orEmpty() })
             }
         }
@@ -119,7 +120,11 @@ object InventoryChanges {
     }
 
     private fun tell(gains: List<Gain>) =
-        turned(gains) { SkyItems.catalog?.compacted(it).orEmpty() }.forEach(changed::send)
+        turned(gains) { SkyItems.catalog?.compacted(it).orEmpty() }.forEach(::once)
+
+    private fun once(gain: Gain) {
+        shardsOnce.read(gain, Dates.now())?.let(changed::send)
+    }
 
     /** Marks what went into another gain, over several steps too. [makes] says by name what is made of one thing. */
     fun turned(gains: List<Gain>, makes: (String) -> List<String>): List<Gain> {

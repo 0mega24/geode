@@ -105,6 +105,7 @@ class GainsTest : FabricClientGameTest {
                 .readText()
             check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
             pickups(context, fake)
+            shards(context, fake)
             var picture = 0
             context.film("pickups-and-hotbar", 4.0) {
                 if (picture % 8 == 0) fake.give(9, gem(31 + picture / 8))
@@ -124,6 +125,14 @@ class GainsTest : FabricClientGameTest {
             check(Session.items.names().isEmpty()) { "still there: ${Session.items.names()}" }
             check(Session.coins.total("Coins") == 30_000.0) { "the coins went too" }
         }
+    }
+
+    /** A shard goes past the inventory, and the same big alert again is one line with a count. */
+    private fun shards(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        repeat(2) { fake.chat("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)") }
+        fake.chat("§6§lCHARM! §7You charmed the §fSlug §7and received §b2 §fKeeled Slug Shards§7!")
+        waitFor(context, { "no shard" }) { Hud.drawn.keys.any { it.name == "pickups" } }
+        context.takeScreenshot("shard-and-alert")
     }
 
     /** More items than lines: the last line says how many. With more lines the scoreboard goes down for them. */

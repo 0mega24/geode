@@ -4,6 +4,7 @@ import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.SackMoves
+import dev.omega24.geode.game.ShardsOnce
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
 import net.minecraft.network.chat.Component
@@ -218,6 +219,25 @@ class GainsReadTest {
     ) { line ->
         InventoryChanges.shard(line) { name -> "§6$name".takeIf { name == "Bal Shard" } }?.let {
             "${it.name} ${it.count}"
+        }
+    }
+
+    /** `chat 2` is a line about two of them, `bag 2` is two more in the inventory; the last number is the time. */
+    @TestFactory
+    fun `a shard that also comes through the inventory counts once`() = table(
+        listOf("chat 2 0", "bag 2 100") gives 2,
+        listOf("bag 2 0", "chat 2 100") gives 2,
+        listOf("chat 2 0", "bag 3 100") gives 3,
+        listOf("chat 1 0", "bag 1 100", "bag 1 200") gives 2,
+        listOf("chat 1 0", "chat 1 100") gives 2,
+        listOf("chat 1 0", "bag 1 5000") gives 2,
+        listOf("bag 2 0", "bag -2 100") gives 0,
+    ) { steps ->
+        val once = ShardsOnce()
+        steps.sumOf { step ->
+            val (from, count, time) = step.split(' ')
+            val source = if (from == "chat") Gain.ChangeSource.SHARDS else Gain.ChangeSource.INVENTORY
+            once.read(Gain("§fBal Shard", count.toInt(), source), time.toLong())?.count ?: 0
         }
     }
 

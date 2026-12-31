@@ -72,6 +72,13 @@ class RoomTest {
         Case("words alone", "AVAILABLE", "AVAILABLE"),
     ) { value -> Rows.briefer(value).last() }
 
+    @TestFactory
+    fun `a line of a longer section counts too, and that section stays`() = table(
+        Case("first", listOf(listOf("Whispers" to "101.4k", "Bits" to "9"), listOf("Forest Whispers" to "101.2k")), 1),
+        Case("a share", listOf(listOf("Raffle" to "0%", "Veins Mithril" to "4%"), listOf("Mithril" to "86")), 2),
+        Case("behind", listOf(listOf("Forest Whispers" to "9"), listOf("Whispers" to "9", "Bits" to "9")), 2),
+    ) { groups -> Sections.once(groups.map { group -> group.map { (left, right) -> Row(left, right) } }).size }
+
     private fun traps(vararg states: String) =
         listOf(Row("§eShard Traps")) + states.mapIndexed { i, state -> Row("§fTrap ${i + 1}", state) }
 

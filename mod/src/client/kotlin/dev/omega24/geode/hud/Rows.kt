@@ -80,9 +80,14 @@ object Sections {
     fun once(groups: List<List<Row>>): List<List<Row>> {
         val names = mutableListOf<String>()
         return groups.filter { group ->
-            val name = group[0].left.replace(CODES, "").trim()
-            if (group.size > 1 || name.isEmpty() || !COUNT.containsMatchIn(group[0].right)) return@filter true
-            names.none { " $name".endsWith(" $it") || " $it".endsWith(" $name") }.also { names += name }
+            val counts = group
+                .filter { COUNT.containsMatchIn(it.right) }
+                .map { it.left.replace(CODES, "").trim() }
+                .filter(String::isNotEmpty)
+            val isAgain = group.size == 1 &&
+                counts.any { name -> names.any { " $name".endsWith(" $it") || " $it".endsWith(" $name") } }
+            names += counts
+            !isAgain
         }
     }
 
@@ -120,7 +125,9 @@ object Sections {
         section.any { it.meter > 0 || GOING.containsMatchIn("${it.left} ${it.right}".replace(CODES, "")) }
 
     private val CODES = Regex("§.")
-    private val COUNT = Regex("""^(?:§.)*\d""")
+
+    // `Cliffside Veins Mithril 40%` is a commission and says nothing of your mithril.
+    private val COUNT = Regex("""^(?:§.)*\d[^%]*$""")
     private val GOING = Regex("""\d+[ms]\b|[1-9][\d,.k]*/\d""")
 }
 

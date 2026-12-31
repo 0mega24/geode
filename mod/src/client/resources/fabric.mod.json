@@ -3,7 +3,7 @@
   "id": "geode",
   "version": "${version}",
   "name": "Geode",
-  "description": "One HUD, one settings screen and one theme for Hypixel SkyBlock.",
+  "description": "A mod for Hypixel SkyBlock.",
   "authors": ["Sean Lidy (0mega24)"],
   "contact": { "sources": "https://github.com/0mega24/geode" },
   "license": "GPL-3.0-or-later",

@@ -35,16 +35,19 @@ def material(name, color, rough=0.8, **more):
     return m
 
 
+RAMP = [(0, "#4b3380"), (0.27, "#756992"), (0.58, "#a19eaa"), (1, "#d9d6df")]
+
+
 def crystal_material(own):
-    """The colour is strongest towards the tip, as in amethyst, with a little light of its own so that the hollow does not go black."""
-    m = material("crystal", "#8447dd", 0.34, Coat_Weight=0.15, Emission_Strength=own)
+    """Clear quartz: violet at the root, where real ones are stained brown, and white at the tip."""
+    m = material("crystal", "#c9c5d2", 0.3, Coat_Weight=0.15, Emission_Strength=own)
     t = m.node_tree
     p = t.nodes["Principled BSDF"]
     at = t.nodes.new("ShaderNodeAttribute")
     at.attribute_name = "height"
     ramp = t.nodes.new("ShaderNodeValToRGB")
     e = ramp.color_ramp.elements
-    for i, (where, color) in enumerate([(0, "#2f1260"), (0.4, "#6327c4"), (0.72, "#8f4bf2"), (1, "#d3b0ff")]):
+    for i, (where, color) in enumerate(RAMP):
         x = e[i] if i < 2 else e.new(where)
         x.position = where
         x.color = (*linear(color), 1)
@@ -470,19 +473,19 @@ def scene(shape, simple, glow, name, picture=True):
     s.view_settings.view_transform = "Standard"
     s.world = bpy.data.worlds.new("w")
     s.world.use_nodes = True
-    s.world.node_tree.nodes["Background"].inputs[0].default_value = (0.30, 0.27, 0.42, 1)
+    s.world.node_tree.nodes["Background"].inputs[0].default_value = (0.33, 0.32, 0.37, 1)
     s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.42
     mats = [
-        material("stone", "#938d9f", 0.95),
-        material("dark", "#4d475a", 0.95),
-        material("rim", "#efe4ff", 0.45),
-        material("band", "#a77be8", 0.4),
-        material("root", "#4a2391", 0.5),
+        material("stone", "#7d7a83", 0.95),
+        material("dark", "#47444d", 0.95),
+        material("rim", "#f3f1f6", 0.45),
+        material("band", "#9582bd", 0.4),
+        material("root", "#453a5e", 0.5),
         material(
-            "hollow", "#2c1356", 1, Specular_IOR_Level=0, Emission_Color=(*linear("#2f1259"), 1), Emission_Strength=0.15
+            "hollow", "#231c33", 1, Specular_IOR_Level=0, Emission_Color=(*linear("#2b1f45"), 1), Emission_Strength=0.15
         ),
     ]
-    gem = crystal_material(0.34 if glow else 0.12)
+    gem = crystal_material(0.1 if glow else 0.04)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.sensor_fit = "HORIZONTAL"
     bpy.context.collection.objects.link(cam)
@@ -505,7 +508,7 @@ def scene(shape, simple, glow, name, picture=True):
     way = Vector((0, -1, 0))
     if glow:
         lamp = bpy.data.lights.new("lamp", "POINT")
-        lamp.energy, lamp.color, lamp.shadow_soft_size = 11, (0.55, 0.25, 1), 0.10
+        lamp.energy, lamp.color, lamp.shadow_soft_size = 5, (0.62, 0.42, 1), 0.10
         o = bpy.data.objects.new("lamp", lamp)
         o.location = turn @ Vector((0, 0.05, cut + 0.12))
         bpy.context.collection.objects.link(o)
@@ -515,8 +518,8 @@ def scene(shape, simple, glow, name, picture=True):
     w = way.normalized()
     at = lambda x, up, near: tuple(right * x + Vector((0, 0, up)) + w * near)
     light(at(-4.2, 3.2, 2.2), 520, 1.0, (1, 0.97, 0.92))
-    light(at(3.4, 0.5, 2), 60, 3, (0.70, 0.62, 1))
-    light(at(2.2, 2.6, -3), 260, 1.5, (0.80, 0.72, 1))
+    light(at(3.4, 0.5, 2), 60, 3, (0.86, 0.82, 1))
+    light(at(2.2, 2.6, -3), 260, 1.5, (0.9, 0.86, 1))
     fit(s, cam)
     s.render.filepath = f"{OUT}/{name}.png"
     if picture:
@@ -544,7 +547,7 @@ def banner(name):
     cam.data.shift_y = -0.02
     for x, power in ((-2.5, 25), (0.5, 50), (2.8, 90)):
         d = bpy.data.lights.new("lamp", "POINT")
-        d.energy, d.color, d.shadow_soft_size = power, (0.55, 0.25, 1), 0.3
+        d.energy, d.color, d.shadow_soft_size = power * 0.45, (0.62, 0.42, 1), 0.3
         o = bpy.data.objects.new("lamp", d)
         o.location = (x, -1.6, 0.5)
         bpy.context.collection.objects.link(o)
@@ -568,26 +571,24 @@ def fit(s, cam):
     cam.data.shift_x, cam.data.shift_y = ((low + high) / 2 / wide).tolist()
 
 
+# grey from the stone to the tips, and violet for the roots; sorted by how light they are
 PALETTE = [
-    "#2b2637",
-    "#454052",
-    "#625c70",
-    "#827c90",
-    "#a39eae",
-    "#c6c2ce",
-    "#e4e1ea",
-    "#220d42",
-    "#3a1a6b",
-    "#5526a0",
-    "#7239cf",
-    "#9257ea",
-    "#b181fb",
-    "#cdaaff",
-    "#e6d4ff",
-    "#faf5ff",
+    "#231c31",
+    "#2f2c36",
+    "#3d2f5c",
+    "#47434f",
+    "#5a4687",
+    "#64606d",
+    "#7f6bad",
+    "#86828f",
+    "#a493cc",
+    "#a8a4b0",
+    "#c3c0ca",
+    "#d2c7e8",
+    "#dddbe2",
+    "#f8f7fa",
 ]
-GREYS = 7
-OUTLINE = "#1d1628"
+OUTLINE = "#17161a"
 
 
 def lab(rgb):
@@ -604,8 +605,6 @@ def pixels(shape, size, source):
     k = big // size
     rows = tall // k
     small = lambda x: x.reshape(rows, k, size, k, -1).mean((1, 3))
-    vivid = np.hypot(*np.moveaxis(lab(rgb)[..., 1:], -1, 0)) > 0.07
-    violet = small((vivid & (a[..., 3] > 0.5))[..., None].astype(float))[..., 0] > 0.35
     alpha = small(a[..., 3:])[..., 0]
     color = small(rgb * a[..., 3:]) / np.maximum(alpha, 1e-4)[..., None]
     full = alpha > 0.5
@@ -614,12 +613,11 @@ def pixels(shape, size, source):
     look[..., 0] = mean[0] + (look[..., 0] - mean[0]) * (1.12 if size == 64 else 1.25)
     pal = np.array([linear(c) for c in PALETTE])
     near = ((look[..., None, :] - lab(pal)) ** 2 * [1, 2.2, 2.2]).sum(-1)
-    near[..., :GREYS] += np.where(violet, 9, 0)[..., None]
     near = near.argmin(-1)
     for y in range(1, rows - 1):
         for x in range(1, size - 1):
             by = [near[y + b, x + a] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if full[y + b, x + a]]
-            if size > 16 and full[y, x] and by and min(abs(near[y, x] - i) for i in by) > 1:
+            if size > 16 and full[y, x] and by and min(abs(near[y, x] - i) for i in by) > 2:
                 near[y, x] = max(by, key=by.count)
     out = np.zeros((rows, size, 4))
     srgb = lambda c: np.array([int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)])

@@ -36,10 +36,16 @@ class Chests {
 
     fun isIdle(now: Long) = opened.isIdle(now)
 
+    /** Until the next chest nothing counts, no loot and no time. */
+    fun rest() {
+        opened.rest()
+        isOpen = false
+    }
+
     fun clear() {
         opened.clear()
         things.clear()
-        isOpen = false
+        rest()
     }
 
     private companion object {

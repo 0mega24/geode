@@ -260,20 +260,46 @@ class MinesTest : FabricClientGameTest {
         fake.tab("Area: §bCrystal Hollows")
         context.command("powder on")
         gemstone("158,790")
-        fake.chat("  §6§lCHEST LOCKPICKED ")
-        fake.chat("    §dGemstone Powder §8x1,056")
-        fake.chat("    §aSludge Juice §8x25")
-        fake.chat("    §f\uE010 Rough Ruby Gemstone §8x123,456,789")
-        fake.chat("§e§l" + "▬".repeat(64))
+        chest()
         gemstone("160,902")
         val all = "§fGemstone powder §72,112\n§fChests §71\n§aSludge Juice §7x25\n§fRough Ruby §7x123,456,789"
         waitFor(context, { Commands.run("loot") }) { Commands.run("loot") == all }
         waitFor(context, { "no card" }) { "powder" in Hud.drawn.keys.map { it.name } }
         context.takeScreenshot("powder")
+        context.command("session pause")
+        chest()
+        gemstone("170,902")
+        check(context.command("loot") == all) { "it counts in a pause: ${context.command("loot")}" }
+        context.command("session pause")
+        chest()
+        gemstone("171,902")
+        powderOnce()
         context.command("loot new")
         check(context.command("loot") == "§7No powder and no chest yet") { "the old count stays" }
         context.command("powder off")
     }
+
+    private fun chest() {
+        fake.chat("  §6§lCHEST LOCKPICKED ")
+        fake.chat("    §dGemstone Powder §8x1,056")
+        fake.chat("    §aSludge Juice §8x25")
+        fake.chat("    §f\uE010 Rough Ruby Gemstone §8x123,456,789")
+        fake.chat("§e§l" + "▬".repeat(64))
+    }
+
+    /** The rates have the powder too, but not while its own card says it. */
+    private fun powderOnce() {
+        listOf("rates view total", "rates shown on").forEach(context::command)
+        waitFor(context, { "no rates" }) { "rates" in Hud.drawn.keys.map { it.name } }
+        check(says(false)) { "powder stands on two cards" }
+        context.command("powder off")
+        waitFor(context, { "the rates lost the powder" }) { "powder" !in Hud.drawn.keys.map { it.name } }
+        check(says(true)) { "no card has the powder: ${Fits.all(context)}" }
+        listOf("rates shown off", "rates view reset", "powder on").forEach(context::command)
+    }
+
+    /** The rates are read once a second. */
+    private fun says(wanted: Boolean) = (1..20).any { ("Gemstone powd" in Fits.all(context)) == wanted }
 
     private fun look(down: Int) {
         world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 $down")

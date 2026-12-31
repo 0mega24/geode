@@ -48,8 +48,12 @@ class Main : Module() {
             powder.add(it.name, it.amount, Dates.now())
             card.read()
         }
-        Chats.heard.listen { if (chests.read(it.plain, it.coded, Dates.now())) card.read() }
+        Chats.heard.listen { if (!Session.isPaused && chests.read(it.plain, it.coded, Dates.now())) card.read() }
         GameEvents.tick.listen {
+            if (Session.isPaused) {
+                powder.rest()
+                chests.rest()
+            }
             val now = Dates.now()
             val isBusy = !powder.isIdle(now) || !chests.isIdle(now)
             card.isWanted = (keeps || isBusy) && MINES.containsMatchIn(Boards.place.island)

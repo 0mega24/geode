@@ -126,8 +126,10 @@ class RecipesTest : FabricClientGameTest {
                 .filter { it.text.string == "Craft" }
         }
 
-        fun recipes(id: String) = context.on {
-            check(ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(SkyItems.stack(id))).open()) { "none: $id" }
+        // The first side bar starts the modules anew, so REI may still read the items.
+        fun recipes(id: String) = waitFor(context, { "no recipe of $id" }) {
+            SkyItems.catalog != null && !PluginManager.areAnyReloading() &&
+                ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(SkyItems.stack(id))).open()
         }
         check(buttons().isEmpty()) { "a button outside of SkyBlock" }
         fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)

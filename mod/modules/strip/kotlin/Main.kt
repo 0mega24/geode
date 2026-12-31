@@ -12,6 +12,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -46,6 +47,7 @@ class Main : Module() {
 }
 
 private class Strip : HudPart("strip", Zone.STRIP, 0) {
+    override val kind get() = PartKind.VALUE
     override val width get() = 0
     override val height get() = Hud.STRIP_HEIGHT
 
@@ -162,6 +164,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 
 /** The level number, in the middle just above its line. */
 private class Experience : HudPart("experience", Zone.MIDDLE, 1) {
+    override val kind get() = PartKind.VALUE
     private val level get() = Minecraft.getInstance().player?.experienceLevel ?: 0
     override val visible get() = level > 0
     override val width get() = 60

@@ -7,6 +7,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -85,6 +86,7 @@ private class Player {
 }
 
 private class Playing : HudPart("music", Zone.RIGHT, 4) {
+    override val kind get() = PartKind.VALUE
     private var song: Song? = null
     private var line = ""
     private var artist = ""

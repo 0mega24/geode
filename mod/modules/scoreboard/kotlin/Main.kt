@@ -8,11 +8,10 @@ import dev.omega24.geode.game.SidebarLine.Kind
 import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.TabList
-import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
-import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
@@ -80,27 +79,21 @@ private interface Options {
     val lines: Int
 }
 
-private class Board(private val options: Options) : HudPart("scoreboard", Zone.LEFT, 0) {
-    override val hasCard get() = true
+private class Board(private val options: Options) : ListPart("scoreboard", Zone.LEFT, 0) {
     override val hasMenuChoice get() = true
     override val inMenus get() = false
-    override val width get() = refresh().width + 2 * SIDE
-    override val height get() = refresh().height + 2 * TOP - 3
-    override val least get() = Rows.LEAST
-    override val visible get() = refresh().height > 0
 
-    private var rows: Rows? = null
+    private var all: List<Row>? = null
     private var owners = -1
 
     fun changed() {
-        rows = null
+        all = null
     }
 
-    private fun refresh(): Rows {
-        rows?.takeIf { owners == Sidebars.version }?.let { return it }
+    override val lines: List<Row> get() {
+        all?.takeIf { owners == Sidebars.version }?.let { return it }
         owners = Sidebars.version
-        val all = read()
-        return Rows(all, Rows.CARD).also { rows = it }
+        return read().also { all = it }
     }
 
     private fun read(): List<Row> {
@@ -124,10 +117,9 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
         groups += short(group)
         if (options.blocks) groups += PINNED[island].orEmpty().filter(::isFree).mapNotNull { pinned(tab, it) }
         val rows =
-            groups
-                .filter {
-                    it.isNotEmpty()
-                }.flatMap { if (options.gaps) listOf(Row.SPACE) + it else it }
+            Sections
+                .once(groups.filter { it.isNotEmpty() })
+                .flatMap { if (options.gaps) listOf(Row.SPACE) + it else it }
                 .dropWhile { it === Row.SPACE }
         if (options.lines == 0) return rows
         val hidden = rows.count { it !== Row.SPACE } - options.lines
@@ -179,15 +171,7 @@ private class Board(private val options: Options) : HudPart("scoreboard", Zone.L
         return if (title == "Minions") rows.filter { !it.right.endsWith("active") } else rows
     }
 
-    override fun Canvas.draw() {
-        val rows = refresh().within(room - 2 * TOP + 3)
-        if (card) tile(width, rows.height + 2 * TOP - 3)
-        rows.draw(this, SIDE, TOP)
-    }
-
     private companion object {
-        const val SIDE = 6
-        const val TOP = 6
         val NEVER = setOf(Kind.TITLE, Kind.LOBBY, Kind.ADDRESS)
 
         // The server is on the tab list and the gems are on the strip.

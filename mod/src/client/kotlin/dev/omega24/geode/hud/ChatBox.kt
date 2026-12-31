@@ -184,8 +184,9 @@ object ChatBox {
         return if (isTall) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
     }
 
-    /** Never as far as the middle, where the bars and the crosshair are. */
-    fun width(vanilla: Int) = minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2)
+    /** Never as far as the crosshair, or what else stands in the middle. */
+    fun width(vanilla: Int) =
+        minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2, maxOf(NARROW, Hud.chatRight - 2 * APART))
 
     /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
     val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART
@@ -282,6 +283,9 @@ object ChatBox {
     private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val APART = 6
+
+    /** A window without room for this is smaller than the game allows. */
+    private const val NARROW = 60
     private const val BETWEEN = 14
     private const val OPEN_BOTTOM = 40
     private const val OPEN_TOP = 6

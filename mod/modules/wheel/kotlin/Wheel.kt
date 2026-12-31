@@ -3,6 +3,7 @@ package dev.omega24.geode.module.wheel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import net.minecraft.client.Minecraft
@@ -30,6 +31,8 @@ class Entry(
  * It is not a screen: you keep walking, only the view stands still.
  */
 class Wheel : HudPart("wheel", Zone.OVER, 1) {
+    override val kind get() = PartKind.PICTURE
+
     private class Tile(val entry: Entry, val picture: ItemPicture = ItemPicture())
 
     private var tiles = emptyList<Tile>()

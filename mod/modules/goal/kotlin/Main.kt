@@ -9,9 +9,12 @@ import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.short
 import dev.omega24.geode.hud.show
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
@@ -56,11 +59,15 @@ class Main : Module() {
 }
 
 private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LOW, 0) {
-    private var text: Component = Component.empty()
+    override val kind get() = PartKind.VALUE
+    private var texts = List<Component>(3) { Component.empty() }
+    private val text get() = texts[form]
 
     override var visible = false
         private set
-    override val width get() = 200
+    override val hasForms get() = true
+    override val forms get() = 2
+    override val width get() = minOf(across, Minecraft.getInstance().font.width(text) + 3)
     override val height get() = 9
 
     fun read() {
@@ -68,8 +75,11 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
         visible = goal != null
         if (goal == null) return
         val have = Goals.have(goal)
-        val count = "§f${short(have.toDouble())}/${short(goal.amount.toDouble())}"
-        text = Theme.paint(if (goal.amount == 0L) "§7${goal.item}" else "§7${goal.item} $count${time(goal, have)}")
+        val count = if (goal.amount == 0L) "" else " §f${short(have.toDouble())}/${short(goal.amount.toDouble())}"
+        val time = if (goal.amount == 0L) "" else time(goal, have)
+        // Without room first the time goes and then the name, if there is a number.
+        texts = listOf("§7${goal.item}$count$time", "§7${goal.item}$count", count.ifEmpty { "§7${goal.item}" })
+            .map(Theme::paint)
     }
 
     private fun time(goal: Goal, have: Long): String {
@@ -81,7 +91,7 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
         return " §8" + if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
     }
 
-    override fun Canvas.draw() = text(text, 3, 0)
+    override fun Canvas.draw() = text(font.short(text, across - 3), 3, 0)
 
     private companion object {
         val CODE = Regex("§.")

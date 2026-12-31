@@ -4,6 +4,7 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
@@ -36,12 +37,22 @@ object Fits {
             val box = Hud.drawn.getValue(part)
             for ((i, text) in texts.withIndex()) {
                 val at = text.at
+                // The picture of a dot is as wide as a letter, but empty behind the dot.
+                val dots = if (text.words.endsWith("..")) 6 * at.height() / LINE else 0
+                // What slides in is cut at the left edge.
+                val left = if (part.slides) 0 else box.left() - at.left()
                 val out = maxOf(
-                    maxOf(box.left() - at.left(), at.right() - box.right()),
+                    maxOf(left, at.right() - box.right() - dots),
                     maxOf(box.top() - at.top(), at.bottom() - box.bottom()),
                 )
-                // The shadow of a letter, and the room that a line has below it. Parts of the whole width give none.
-                if (out > 5 && box.width() > 0) found += "${part.name}: '${text.words}' runs out by $out"
+                // The shadow of a letter, and the room that a line has below it, both larger in a large text. Parts of the
+                // whole width give none.
+                if (out * LINE > 6 * at.height() &&
+                    box.width() > 0
+                ) {
+                    found += "${part.name}: '${text.words}' runs out by $out"
+                }
+                if (CUT.containsMatchIn(text.words)) found += "${part.name}: '${text.words}' is cut"
                 for (other in texts.drop(i + 1)) {
                     val both = at.intersection(other.at) ?: continue
                     if (both.width() > 4 && both.height() > 2) {
@@ -87,30 +98,59 @@ object Fits {
         check(found.isEmpty()) { found.joinToString("\n", "These texts do not fit:\n") }
     }
 
+    /** Where each part of the HUD is now, with the chat, and what the game itself draws at the bottom. */
+    fun places(game: Minecraft): Map<String, ScreenRectangle> {
+        // While a world loads there is no HUD.
+        if (Hud.drawn.isEmpty()) return emptyMap()
+        val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight
+        val chatHeight = ChatBox.height(CHAT_HEIGHT)
+        val chat = ScreenRectangle(0, height - ChatBox.bottom() - chatHeight, ChatBox.width(CHAT_WIDTH), chatHeight)
+        val own = mapOf(
+            VanillaHudElements.HOTBAR to ScreenRectangle(width / 2 - 91, height - 22, 182, 22),
+            VanillaHudElements.INFO_BAR to ScreenRectangle(width / 2 - 91, height - 29, 182, 5),
+            VanillaHudElements.CROSSHAIR to ScreenRectangle(width / 2 - 7, height / 2 - 7, 15, 15),
+        )
+        return Hud.drawn.filterValues { it.width() > 0 }.mapKeys { it.key.name } +
+            ("chat" to chat) +
+            own.filterKeys { !Hud.covers(it) }.mapKeys { "the game's ${it.key.path}" }
+    }
+
     /** The parts of the HUD that leave the screen or lie on another one now. */
     fun parts(game: Minecraft): List<String> {
         val screen = ScreenRectangle(0, 0, game.window.guiScaledWidth, game.window.guiScaledHeight)
-        val chatHeight = ChatBox.height(90)
-        val chatTop = screen.height() - ChatBox.bottom() - chatHeight
-        val parts = Hud.drawn.filterValues { it.width() > 0 }.map { it.key.name to it.value } +
-            ("chat" to ScreenRectangle(0, chatTop, ChatBox.width(320), chatHeight))
-        return parts.sortedBy { it.first }.let { all ->
-            all
-                .filter { (_, at) ->
-                    at.intersection(screen) != at
-                }.map { "${it.first} leaves the screen" } +
-                all.flatMapIndexed { i, (name, at) ->
-                    // Bars may stand inside the strip.
-                    all
-                        .drop(i + 1)
-                        .filter { (other, its) -> "strip" !in name && "strip" !in other && at.overlaps(its) }
-                        .map { (other, _) -> "$name is on $other" }
-                }
-        }
+        val all = places(game).toList().sortedBy { it.first }
+        return all.filter { (_, at) -> at.intersection(screen) != at }.map { "${it.first} leaves the screen" } +
+            all.flatMapIndexed { i, (name, at) ->
+                // Bars may stand inside the strip.
+                all
+                    .drop(i + 1)
+                    .filter { (other, its) -> "strip" !in name && "strip" !in other && at.overlaps(its) }
+                    .map { (other, _) -> "$name is on $other" }
+            }
     }
+
+    /** What is wrong with the texts of the last picture. The numbers in it change, so they are left out. */
+    fun texts() = found.map { WORDS.replace(it) { words -> words.value.replace(NUMBER, "#") } }
+
+    /** A name may end early, a number never. */
+    private val CUT = Regex("""\d[^ ]*\.\.$|^\.\.$""")
+    private val WORDS = Regex("""'.*?'""")
+    private val NUMBER = Regex("""\d[\d,.:]*""")
+    private const val LINE = 9
+    private const val CHAT_HEIGHT = 90
+    private const val CHAT_WIDTH = 320
 
     /** The same for the open screen: no text may lie on another one or run out of the window. */
     fun screen(context: ClientGameTestContext, name: String) {
+        val first = onScreen(context)
+        // A menu whose title just changed has both of them once.
+        val wrong = if (first.isEmpty()) first else first intersect onScreen(context)
+        // All of them at once, so one run tells everything.
+        if (wrong.isNotEmpty()) println("$name: these texts do not fit: ${wrong.take(8)}")
+        bad += wrong.map { "$name: $it" }
+    }
+
+    private fun onScreen(context: ClientGameTestContext): Set<String> {
         val shown = LinkedHashMap<Pair<String, ScreenRectangle>, Text>()
         val (oldText, oldHud) = Texts.seen to Hud.seen
         Texts.seen = { text, state ->
@@ -124,7 +164,7 @@ object Fits {
         Hud.seen = oldHud
         val width = context.computeOnClient<Int, RuntimeException> { it.window.guiScaledWidth }
         val all = shown.values.toList()
-        val wrong =
+        return (
             all.filter { it.at.left() < 0 || it.at.right() > width + 1 }.map { "'${it.words}' leaves the window" } +
                 all.flatMapIndexed { i, text ->
                     all.drop(i + 1).mapNotNull { other ->
@@ -132,9 +172,7 @@ object Fits {
                         "'${other.words}' lies on '${text.words}'".takeIf { both.width() > 2 && both.height() > 2 }
                     }
                 }
-        // All of them at once, so one run tells everything.
-        if (wrong.isNotEmpty()) println("$name: these texts do not fit: ${wrong.distinct().take(8)}")
-        bad += wrong.map { "$name: $it" }
+        ).toSet()
     }
 
     /** Where [words] stand on the open screen, in the pixels of the window; the last one when there are more. */

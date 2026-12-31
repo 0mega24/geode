@@ -13,10 +13,8 @@ import dev.omega24.geode.game.SidebarLine.Kind
 import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.bossBars
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -71,36 +69,20 @@ class Main : Module() {
     }
 }
 
-private class Card : HudPart("events", Zone.NOTES, 0) {
+private class Card : ListPart("events", Zone.NOTES, 0) {
     private var shown = emptyList<Happening>()
-    private var rows: Rows? = null
-
-    override val hasCard get() = true
-    override val width get() = (rows?.width ?: 0) + 2 * SIDE
-    override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
-    override val least get() = Rows.LEAST
-    override val visible get() = rows != null
+    override var lines = emptyList<Row>()
+        private set
 
     fun set(events: List<Happening>) {
         if (events == shown) return
         shown = events
-        val lines = events.flatMap { event ->
+        lines = events.flatMap { event ->
             val time = if (event.startsIn.isEmpty()) "§f${event.left}" else "§7in §f${event.startsIn}"
             listOfNotNull(
                 Row(event.name, time),
                 Row("§7${event.zone}").takeIf { event.zone.isNotEmpty() },
             )
         }
-        rows = if (lines.isEmpty()) null else Rows(lines, Rows.CARD)
-    }
-
-    override fun Canvas.draw() {
-        val rows = rows?.within(room - 2 * SIDE + 3) ?: return
-        if (card) tile(width, rows.height + 2 * SIDE - 3)
-        rows.draw(this, SIDE, SIDE)
-    }
-
-    private companion object {
-        const val SIDE = 6
     }
 }

@@ -13,6 +13,7 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyToRecursively
+import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
@@ -118,12 +119,13 @@ class Shared : FabricClientGameTest {
             if (isConnected()) leave()
             return tests.raw(context)(task)
         }
-        clean(isOwn = task.word == "own")
+        clean(task.word)
         if (task.word == "clean") return "ok"
         val (name, rows) = task.substringAfter(' ').let { it.substringBefore(' ') to it.substringAfter(' ', "") }
         val from = System.nanoTime()
         System.setProperty("geode.rows", rows)
         System.setProperty("geode.only", name)
+        System.setProperty("geode.setup", SETUPS[task.word] ?: "default")
         try {
             tests.test(name).runTest(context)
         } finally {
@@ -148,19 +150,29 @@ class Shared : FabricClientGameTest {
         return "swapped in %.0f ms".format(Boot.lastMs)
     }
 
-    /** As in a game that just started: no settings or a copy of the [isOwn] ones of the user, no data, the plain window. */
+    /**
+     * As in a game that just started: no data and the plain window. The [setup] `own` has a copy of the user's settings,
+     * `vanilla` keeps the hotbar of the game, and all others have no settings file.
+     */
     @OptIn(ExperimentalPathApi::class)
-    private fun clean(isOwn: Boolean = false) {
+    private fun clean(setup: String = "") {
         waitForRei()
         val loader = FabricLoader.getInstance()
         val own = listOf(loader.gameDir, loader.configDir).map { it.resolve("geode") }
         context.runOnClient<RuntimeException> { game ->
             val runs = Boot.fresh {
                 own.forEach { it.deleteRecursively() }
-                if (isOwn) {
+                if (setup == "own") {
                     Path
                         .of(System.getProperty("geode.settings"))
                         .copyToRecursively(own.last(), followLinks = true)
+                }
+                if (setup == "vanilla") {
+                    own
+                        .last()
+                        .createDirectories()
+                        .resolve("settings.json")
+                        .writeText(VANILLA)
                 }
             }
             check(runs) { "the code does not start with these settings" }
@@ -204,10 +216,14 @@ class Shared : FabricClientGameTest {
 
     private companion object {
         const val TESTS = "dev.omega24.geode.test"
+
+        /** As the sheets and [Fits] call them. */
+        val SETUPS = mapOf("own" to "mine", "vanilla" to "vanilla")
+        const val VANILLA = """{"strip": false, "grid": false}"""
         const val IDLE_MS = 50L
         const val WIDTH = 1920
         const val HEIGHT = 1056
-        val AT_TITLE = listOf("clean", "test", "own", "play")
+        val AT_TITLE = listOf("clean", "test", "own", "vanilla", "play")
         val String.word get() = substringBefore(' ')
     }
 }

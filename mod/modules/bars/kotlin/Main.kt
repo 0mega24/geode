@@ -15,6 +15,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -74,6 +75,7 @@ class Main : Module() {
 }
 
 private class Bars(private val hasIcons: () -> Boolean, private val look: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
+    override val kind get() = PartKind.VALUE
     override val hasCard get() = true
     private val side get() = if (card) SIDE else 0
     override val width get() = health.width + mana.width + 2 * GAP + DEFENSE + 2 * side
@@ -216,6 +218,8 @@ private class Extras(
     private val isWanted: () -> Boolean,
     private val hasSpeed: () -> Boolean,
 ) : HudPart("extras", Zone.MIDDLE, 1) {
+    override val kind get() = PartKind.PASSING
+
     private class Extra(val icon: Icon, val color: () -> Int) {
         var text = ""
         var ticksLeft = 0
@@ -286,6 +290,7 @@ private class Extras(
 
 /** The skill you just used: its level, what you got, and how far the level is. */
 private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
+    override val kind get() = PartKind.PASSING
     private var label = Theme.paint("")
     private var gain = ""
     private var share = 0f

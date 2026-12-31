@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
@@ -10,8 +11,8 @@ class Crystals {
     /** Of the head whose crystal is still to come. */
     private var count: String? = null
 
-    /** [plain] is [coded] without colours. */
-    fun read(coded: String, plain: String): Compact.Result? {
+    fun read(coded: String): Compact.Result? {
+        val plain = coded.plain
         FOUND.find(plain)?.let {
             count = it.groupValues[1]
             return Compact.Hide

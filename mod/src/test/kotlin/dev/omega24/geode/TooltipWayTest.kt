@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.module.tooltips.Area
 import dev.omega24.geode.module.tooltips.Block
 import dev.omega24.geode.module.tooltips.Options
@@ -7,7 +8,6 @@ import dev.omega24.geode.module.tooltips.Places
 import dev.omega24.geode.module.tooltips.Section
 import dev.omega24.geode.module.tooltips.Way
 import dev.omega24.geode.module.tooltips.When
-import dev.omega24.geode.module.tooltips.plain
 import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +29,7 @@ class TooltipWayTest {
 
     private fun without(area: Area) = placed { whens[area]?.value = When.NEVER.title }
 
-    private fun said(blocks: List<Block>) = blocks.flatMap { it.lines }.joinToString(" | ", transform = ::plain)
+    private fun said(blocks: List<Block>) = blocks.flatMap { it.lines }.joinToString(" | ", transform = String::plain)
 
     @Test
     fun `each section stands in one place of the order`() =

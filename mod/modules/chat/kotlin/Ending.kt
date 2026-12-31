@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
@@ -21,7 +22,7 @@ class Ending(private val now: () -> Long = Dates::now) {
 
     /** Null when the line is not a part of such a block. */
     fun read(coded: String): Compact.Result? {
-        val plain = coded.replace(CODE, "")
+        val plain = coded.plain
         if (now() - last > SOON) isOpen = false
         val head = HEAD.find(plain)?.groupValues?.get(1)
         if (head != null && lines.isEmpty()) {
@@ -70,7 +71,6 @@ class Ending(private val now: () -> Long = Dates::now) {
         const val SOON = 1000L
         const val CENTERED = "   "
         const val REWARDS = "Rewards"
-        val CODE = Regex("§.")
         val HEAD by HypixelValues.pattern("chat.ended")
         val DIVIDER = Regex("^▬{20,}$")
     }

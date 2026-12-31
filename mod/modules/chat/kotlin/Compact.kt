@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.chat
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
@@ -91,9 +92,10 @@ class Compact(
         event(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
-            (crystals.read(coded, coded.replace(CODE, "")) ?: loot.read(coded, adds(), hover))?.let { return if (chests == Show.HIDDEN) Hide else it }
+            val found = crystals.read(coded) ?: loot.read(coded, adds(), hover)
+            if (found != null) return if (chests == Show.HIDDEN) Hide else found
         }
-        val plain = coded.replace(CODE, "").trim()
+        val plain = coded.plain.trim()
         commission(plain)?.let { return it }
         if (BUFF_OFF in plain) return Hide
         if (BUFF_CHANGED in plain || BUFF in plain) return buff(plain)
@@ -162,7 +164,6 @@ class Compact(
             ?: loot.late(isOver)?.takeIf { it.key !in Loot.BLOCKS || wanted(Topic.CHESTS) != Show.HIDDEN }
 
     companion object {
-        private val CODE = Regex("§.")
         private val BUFF_CHANGED by HypixelValues.pattern("chat.buff_changed")
         private val BUFF by HypixelValues.pattern("chat.buff")
         private val BUFF_OFF by HypixelValues.pattern("chat.buff_off")
@@ -187,7 +188,7 @@ class Compact(
 
         private fun sale(coded: String): Result {
             val items = SALE_ITEM.findAll(coded).mapNotNull { Thing.read(it.groupValues[1]) }.toList()
-            val left = SALE_TIME.find(coded.replace(CODE, ""))?.groupValues?.get(1) ?: "now"
+            val left = SALE_TIME.find(coded.plain)?.groupValues?.get(1) ?: "now"
             val things = items.ifEmpty { listOf(Thing("something new")) }
             return Own(ChatLine(About.WARNING, "Fire sale", things, notes = listOf("§7$left", "§bwarp")))
         }

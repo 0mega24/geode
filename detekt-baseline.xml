@@ -31,7 +31,6 @@
     <ID>CognitiveComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
     <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
     <ID>ComplexCondition:Main.kt$Main$(sacks || it.source != Gain.ChangeSource.SACKS) &amp;&amp; (losses || it.count &gt; 0 || it.isTurned)</ID>
-    <ID>ComplexCondition:ManaGuess.kt$ManaGuess$before != null &amp;&amp; !isGuess &amp;&amp; real.max == before.max &amp;&amp; real.now &gt; before.now &amp;&amp; real.now &lt; real.max</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
@@ -225,6 +224,5 @@
     <ID>UnusedPrivateProperty:SpeedTest.kt$SpeedTest$attempt</ID>
     <ID>UseIfInsteadOfWhen:Location.kt$Boards$when (val title = sidebar.firstOrNull()) { null -&gt; Dates.now() - since &lt; SILENT else -&gt; SKYBLOCK.containsMatchIn(title.plain) }</ID>
     <ID>UseIfInsteadOfWhen:SetsEdit.kt$SetsEdit$when (how) { "columns" -&gt; Sets.COLUMNS else -&gt; ((screen.width - 46) / (MODEL + GAP)).coerceIn(3, Sets.COLUMNS) }</ID>
-    <ID>UseIfInsteadOfWhen:Style.kt$PartStyle$when { !isHalfDay -&gt; "%02d:%s".format(now, minute) else -&gt; "${(now + 11) % 12 + 1}:$minute${if (now &lt; 12) "am" else "pm"}" }</ID>
   </CurrentIssues>
 </SmellBaseline>

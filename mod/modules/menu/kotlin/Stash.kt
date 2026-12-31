@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
@@ -51,7 +52,7 @@ class Stash private constructor(
         back(width, height)
         text("Stash", PAD, PAD)
         val count = kinds.sumOf { it.count }
-        textRight(if (count == 1) "1 item" else "%,d items".format(count), width - PAD, PAD, Theme.quiet)
+        textRight(if (count == 1) "1 item" else "${grouped(count)} items", width - PAD, PAD, Theme.quiet)
         for (kind in kinds) if (isList) line(kind) else small(kind)
         at(take.x.toFloat(), take.y.toFloat()) {
             row(take.width, take.height, screen.isOver(take))
@@ -65,7 +66,7 @@ class Stash private constructor(
     private fun Canvas.line(kind: Kind) = at(kind.tile.x.toFloat(), kind.tile.y.toFloat()) {
         row(WIDE, LINE - GAP, screen.isOver(kind.tile))
         kind.picture.draw(graphics, kind.stack.copyWithCount(1), 3, 2)
-        val number = "x%,d".format(kind.count)
+        val number = "x${grouped(kind.count)}"
         textRight(number, WIDE - 5, 6, Theme.quiet)
         fitted(kind.stack.hoverName, 23, 6, WIDE - 33 - font.width(number))
     }

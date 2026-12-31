@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.slots
 
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
@@ -8,6 +9,7 @@ import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
 import dev.omega24.geode.game.skyId
 import net.minecraft.world.item.ItemStack
+import java.util.Locale
 
 /** A short text on an item. [isDone] is for what cannot go higher. */
 data class Note(val text: String, val isDone: Boolean = false, val isLow: Boolean = true)
@@ -30,8 +32,8 @@ object Notes {
 
     /** `3,776` would lie over the next slot. */
     private fun brief(number: String) =
-        number.replace(",", "").toDoubleOrNull()?.takeIf { it >= 1000 }?.let { value ->
-            if (value < 10_000) "%.1fk".format(value / 1000).replace(".0k", "k") else short(value)
+        readNumber(number)?.takeIf { it >= 1000 }?.let { value ->
+            if (value < 10_000) "%.1fk".format(Locale.ROOT, value / 1000).replace(".0k", "k") else short(value)
         } ?: number
 
     private val CLASS = Regex("""^\[Lvl (\d+)]""")
@@ -78,7 +80,7 @@ object Notes {
         },
         rule("Essence") { stack ->
             stack.lore.firstNotNullOfOrNull(ESSENCE::find)?.let {
-                Note(short(it.groupValues[1].replace(",", "").toDouble()))
+                readNumber(it.groupValues[1])?.let { count -> Note(short(count)) }
             }
         },
         rule("Choose Pet$") { stack ->

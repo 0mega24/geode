@@ -26,7 +26,10 @@ class Claims {
     val isWaiting get() = places.isNotEmpty()
 
     /** The one that you are on the way to has the mark of the way. */
-    fun marks() = if (marks.isEmpty()) marks else marks.filter { it.at != Waypoints.goal?.at }
+    fun marks(): List<Waypoint> {
+        val goal = Waypoints.goal ?: return marks
+        return marks.filterNot { it.at.closerThan(goal.at, BESIDE) }
+    }
 
     fun forget() = show(emptyList())
 
@@ -35,12 +38,7 @@ class Claims {
         val now = if (isShown || leads) Work.emissaries(Stats.tab.commissions, Routes.spots()) else emptyList()
         if (now != places) show(now)
         if (!isWaiting) return
-        if (!isShown) {
-            marks = emptyList()
-        } else if (marks.isEmpty()) {
-            marks = places.map { Waypoint(it.name, it.at.below(), Theme.green, isOneOfMany = true) }
-        }
-        people = seen(game)
+        look(game, if (isShown) places else emptyList())
         if (leads) {
             lead(game)
         } else {
@@ -66,18 +64,23 @@ class Claims {
         wasOffered = true
     }
 
-    /** By their place and not by a name: the King is one too. Other players stand there as well. */
-    private fun seen(game: Minecraft): List<Player> {
+    /**
+     * By their place and not by a name: the King is one too. Other players stand there as well. The map has the block
+     * beside them, so the mark moves onto the one that is loaded.
+     */
+    private fun look(game: Minecraft, shown: List<Spot>) {
         val all = game.level
             ?.players()
             ?.filter(Mobs::isNpc)
             .orEmpty()
-        return marks
-            .mapNotNull { mark ->
-                all
-                    .minByOrNull { mark.at.distToCenterSqr(it.position()) }
-                    ?.takeIf { mark.at.distToCenterSqr(it.position()) < BESIDE * BESIDE }
-            }.filter(Mobs::canSee)
+        val loaded = shown.map { spot ->
+            fun away(npc: Player) = spot.at.below().distToCenterSqr(npc.position())
+            all.minByOrNull(::away)?.takeIf { away(it) < BESIDE * BESIDE }
+        }
+        marks = shown.zip(loaded) { spot, npc ->
+            Waypoint(spot.name, npc?.blockPosition() ?: spot.at.below(), Theme.green, isOneOfMany = true)
+        }
+        people = loaded.filterNotNull().filter(Mobs::canSee)
     }
 
     companion object {

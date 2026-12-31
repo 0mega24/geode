@@ -88,9 +88,8 @@ object ScreenTextReader {
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { message, overlay ->
             if (overlay) actionBar(message) else message
         }
-        // Another mod may take the line away for bars of its own.
         SwappableListener.of(ClientReceiveMessageEvents.GAME_CANCELED).register { message, overlay ->
-            if (overlay) actionBar(message).also { left = null }
+            if (overlay) hidden(message)
         }
     }
 
@@ -108,6 +107,12 @@ object ScreenTextReader {
     }
 
     fun save() = unknown.save()
+
+    /** Another mod took the line away for bars of its own. */
+    private fun hidden(message: Component) {
+        actionBar(message)
+        left = null
+    }
 
     /** Returns what is left for the vanilla line. */
     private fun actionBar(message: Component): Component {

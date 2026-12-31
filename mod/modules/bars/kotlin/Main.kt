@@ -83,20 +83,26 @@ class Main : Module() {
             )
         }
         GameEvents.world.listen { bars.leave() }
-        val hearts = part()
-        var isHidden = false
+        hideHeartsWhile { bars.visible }
         GameEvents.tick.listen {
             bars.tick(it.player)
-            if (bars.visible != isHidden) {
-                isHidden = bars.visible
-                if (isHidden) hearts.hide(VanillaHudElements.HEALTH_BAR) else hearts.stop()
-            }
             skill.tick()
             extras.tick(it.player)
         }
         show(bars)
         show(skill)
         show(extras)
+    }
+
+    /** Until our health is known, those of the game are all there is. */
+    private fun Scope.hideHeartsWhile(isShown: () -> Boolean) {
+        val hearts = part()
+        var isHidden = false
+        GameEvents.tick.listen {
+            if (isShown() == isHidden) return@listen
+            isHidden = !isHidden
+            if (isHidden) hearts.hide(VanillaHudElements.HEALTH_BAR) else hearts.stop()
+        }
     }
 }
 
@@ -319,7 +325,7 @@ private class Extras(
     private val speed = Extra(Icon.BOLT, isWanted) { Theme.text }
     private val riftTime = Extra(Icon.CLOCK, hasRiftTime) { Theme.purple }
     private val all = listOf(riftTime, vitality, healing, air, pressure, speed)
-    private val shown get() = all.filter { it.ticksLeft > 0 && it.isWanted() }
+    private var shown = emptyList<Extra>()
     private var lastSpeed = -1
 
     override val title get() = "Extra stats"
@@ -336,8 +342,7 @@ private class Extras(
         bar.healing?.let { healing.show("+${look.number(it.toLong())}", BAR_TICKS) }
         bar.riftTime?.let {
             riftTime.show(it, BAR_TICKS)
-            // The level bar of the game runs down with the time.
-            riftTime.share = Minecraft.getInstance().player?.experienceProgress
+            riftTime.share = Minecraft.getInstance().player?.experienceProgress // runs down with the time
         }
         bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
         measure()
@@ -358,6 +363,7 @@ private class Extras(
 
     private fun measure() {
         val font = Minecraft.getInstance().font
+        shown = all.filter { it.ticksLeft > 0 && it.isWanted() }
         widest = shown.sumOf { ICON + font.width(it.text) + barRoom(it) + GAP } - GAP
     }
 

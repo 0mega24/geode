@@ -23,9 +23,9 @@ func TestClean(t *testing.T) {
 	}{
 		{"stock", `{"items":{}}`, 1}, {"stock", `{"items":{}}`, 3},
 		{"goals", `{"goals":[]}`, 1}, {"goals", `{"goals":[]}`, 3},
-		{"gain", `{"what":"coins","name":"Coins","count":1}`, 89},
-		{"gain", `{"what":"coins","name":"Coins","count":1}`, 91},
-		{"drop", `{"name":"Apple"}`, 91},
+		{"gain", `{"what":"coins","name":"Coins","area":"Hub","count":1}`, 89},
+		{"gain", `{"what":"coins","name":"Coins","area":"Hub","count":1}`, 91},
+		{"drop", `{"name":"Apple","rarity":"RARE","area":"Hub"}`, 91},
 	} {
 		events = append(events, message.Event{
 			ID: fmt.Sprintf("00000000-0000-4000-8000-%012d", i), Session: "00000000-0000-4000-9000-000000000001",

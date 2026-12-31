@@ -208,16 +208,17 @@ object WorldRenderTweaks {
         false
     }
 
-    /** The sounds of the last moments, newest last, to find the name of one that you want to mute. */
-    val lastSounds = LinkedHashSet<String>()
+    /** The sounds of the last moments, newest last, each with where it came from. */
+    val lastSounds = LinkedHashMap<String, Vec3>()
 
+    /** Whether a sound must not even start; one that is only silent does, so that others hear of it. */
     fun mutes(sound: SoundInstance): Boolean {
         if (!Boards.place.inSkyBlock) return false
         val name = sound.identifier.path
         lastSounds.remove(name)
-        lastSounds += name
-        if (lastSounds.size > 12) lastSounds.remove(lastSounds.first())
-        return loudness(name) <= 0 || keepsSound(sound)
+        lastSounds[name] = Vec3(sound.x, sound.y, sound.z)
+        if (lastSounds.size > 12) lastSounds.remove(lastSounds.keys.first())
+        return keepsSound(sound)
     }
 
     fun loudness(sound: SoundInstance) = if (Boards.place.inSkyBlock) loudness(sound.identifier.path) else 1f

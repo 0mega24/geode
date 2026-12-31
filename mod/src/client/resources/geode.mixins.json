@@ -35,6 +35,7 @@
     "LeaveMixin",
     "LettersMixin",
     "LightMixin",
+    "LoudMixin",
     "MenuBackMixin",
     "MenuMixin",
     "MenuSizeAccessor",

@@ -18,6 +18,14 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     val card = if (part.hasCard) add("card", "Dark card behind the text", true, Kind.Switch) else null
     val size = add("size", "Size", "normal", SIZES)
 
+    /** How it gives way when there is no room. A kind with only one way has no choice. */
+    val way: Setting<String>? = part.kind.ways.takeIf { it.size > 1 && part.hasForms }?.let { ways ->
+        add("way", "When there is no room", ways.first().word, Kind.Choice(ways.map(Way::word)))
+    }
+    val least: Setting<String>? =
+        if (part.kind.shrinks) add("least", "Smallest size", "small", Kind.Choice(listOf("small", "size"))) else null
+    val canShrink get() = least?.value == "small"
+
     /** Only what stands in a column can go to the other one. */
     val column: Setting<String>? = COLUMNS[part.home]?.let {
         add("column", "Column", it, Kind.Choice(listOf("left", "right")))
@@ -55,7 +63,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
         return hidden.isEmpty() || (hidden != NOWHERE && Boards.place.island !in hiddenIn())
     }
 
-    val all: List<Setting<*>> get() = listOfNotNull(card, size, column, row, place, menus, hidden)
+    val all: List<Setting<*>> get() = listOfNotNull(card, size, way, least, column, row, place, menus, hidden)
 
     fun hiddenIn() = hidden.value
         .split(',')

@@ -15,6 +15,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Layers
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -59,6 +60,7 @@ interface HasBoard {
 
 /** The line at the bottom. It is a part of the HUD, because the HUD lies over a screen and it has to cover the bars. */
 class Bar : HudPart("bar", Zone.OVER, 0) {
+    override val kind get() = PartKind.PICTURE
     private val board get() = (Minecraft.getInstance().gui.screen() as? HasBoard)?.board
     override val width get() = 0
     override val height get() = 0

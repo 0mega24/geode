@@ -28,35 +28,36 @@ import kotlin.io.path.exists
 
 /**
  * `own SegmentTest shops`: plays a segment that `test Cut` made, with the settings of the user, and looks at what they
- * would have seen. `scripts/game segments` does all of them.
+ * would have seen. `test` and `vanilla` in place of `own` take those settings, and then only the layout counts.
+ * `scripts/game segments` does all of them.
  */
 class SegmentTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         val name = System.getProperty("geode.rows") ?: return
         val segment = Segment.ALL.first { it.name == name }
         check(segment.file.exists()) { "not cut yet: `test Cut` first" }
-        context.window(WIDTH, HEIGHT, OWN_SCALE)
+        context.window(WIDTH, HEIGHT, SIZES.first().scale)
         val seen = Seen(context, segment)
         val wrong = try {
             val server = Raw(context).play(segment.file, 0, Int.MAX_VALUE, each = seen::look)
             println("Segment: $name was ready in ${server.readyMs} ms")
-            seen.wrong() + (server.sent - BY_ITSELF)
-                .map { "sent ${it.id().path} without a press" }
-                .also { seen.tight() }
+            val heard = if (SETUP == "mine") seen.heard() else emptyList()
+            heard + seen.unfit() + (server.sent - BY_ITSELF).map { "sent ${it.id().path} without a press" }
         } finally {
             seen.stop()
         }
         if (wrong.isNotEmpty()) {
             context.whole()
-            context.takeScreenshot("segment-$name")
+            context.takeScreenshot("segment-$SETUP-$name")
         }
         context.on { game ->
             game.level?.disconnect(Component.empty())
             game.disconnect(TitleScreen(), false)
         }
-        val fault = segment.fault?.let { " (known: $it)" }.orEmpty()
+        val known = segment.fault.takeIf { SETUP == "mine" }
+        val fault = known?.let { " (known: $it)" }.orEmpty()
         check(wrong.isEmpty()) { wrong.joinToString("; ") + fault }
-        check(segment.fault == null) { "good now; close ${segment.fault} and take it out of the table" }
+        check(known == null) { "good now; close $known and take it out of the table" }
     }
 
     /** What Geode heard, showed and logged while a segment played. */
@@ -67,14 +68,17 @@ class SegmentTest : FabricClientGameTest {
         private var open = 0 to 0
         private var ticks = 0
         private val start = Util.getMillis()
+
+        /** The window has one size for some looks and then the other; a menu is only looked at in the first. */
+        private var size = SIZES.first()
+        private var looks = 0
         private var before = emptySet<String>()
 
-        /** Parts that lie on each other, with the second at which they began. */
-        private val overlaps = LinkedHashMap<String, Long>()
+        /** What did not fit, with the second at which it began. */
+        private val wrong = LinkedHashMap<String, Long>()
         private var chests = 0
         private var shown = emptyMap<String, Int>()
         private val errors = ConcurrentLinkedQueue<String>()
-        private val unfit = LinkedHashSet<String>()
         private val log = object : AbstractAppender("segments", null, null, true, Property.EMPTY_ARRAY) {
             override fun append(event: LogEvent) {
                 val isOurs =
@@ -114,26 +118,52 @@ class SegmentTest : FabricClientGameTest {
                 }
                 (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.containerId ?: 0
             }
-            if (++ticks % TICKS == 0) overlaps()
             open = menu to if (menu == open.first) open.second + 1 else 0
+            if (menu != 0 && size != SIZES.first()) turn(SIZES.first())
             if (menu != 0 && open.second == FILLED) Fits.screen(context, context.on { Menus.title })
+            if (++ticks % TICKS != 0) return
+            layout()
+            if (++looks % LOOKS == 0 && menu == 0) turn(SIZES.first { it != size })
+        }
+
+        private fun turn(new: Size) {
+            size = new
+            before = emptySet()
+            // Not `window`, which waits some ticks: those would take packets.
+            context.on { it.options.guiScale().set(new.scale) }
         }
 
         /** What is still there a second later did not only slide by. */
-        private fun overlaps() {
-            val now = context.on(Fits::parts).toSet()
+        private fun layout() {
+            // The texts of an open menu count for the first part of the next picture.
+            val texts = if (open.first == 0) context.on { Fits.texts() } else emptyList()
+            val now = (context.on(Fits::parts) + texts).mapTo(HashSet()) { "$size: $it" }
             val second = (Util.getMillis() - start) / 1000
-            (now intersect before).forEach { overlaps.putIfAbsent(it, second) }
+            (now intersect before).forEach { wrong.putIfAbsent(it, second) }
             before = now
         }
 
-        /** Tells in the log what does not fit at the end in a window with less room. It makes no row red: geode-alsx. */
-        fun tight() {
-            context.window(WIDTH, HEIGHT, TIGHT_SCALE)
-            val wrong =
-                context.on(Fits::parts) + listOfNotNull(runCatching { Fits.check(context) }.exceptionOrNull()?.message)
-            println("Segment: ${segment.name} tight: ${wrong.joinToString("; ").ifEmpty { "good" }}")
-            context.window(WIDTH, HEIGHT, OWN_SCALE)
+        /** The end of the segment in both sizes: all of it fits, and it stands still while nothing new comes. */
+        private fun end() {
+            for (new in SIZES) {
+                turn(new)
+                context.waitTicks(TICKS)
+                val places = List(TICKS) {
+                    context.waitTick()
+                    context.on(Fits::places)
+                }
+                before = emptySet()
+                layout()
+                context.waitTicks(TICKS)
+                layout()
+                // One that comes or goes may move the others, once.
+                for ((old, now) in places.zipWithNext().filter { (old, now) -> old.keys == now.keys }) {
+                    val moved = old.keys.filter { it !in PASSING && old[it] != now[it] }
+                    moved.forEach { wrong.putIfAbsent("$new: $it moves", (Util.getMillis() - start) / 1000) }
+                }
+            }
+            turn(SIZES.first())
+            context.settle()
         }
 
         /** Repeats stand in one line with their number behind it. */
@@ -151,10 +181,15 @@ class SegmentTest : FabricClientGameTest {
             root.removeAppender(log)
         }
 
-        fun wrong(): List<String> {
-            runCatching { Fits.check(context) }.onFailure { unfit += "${it.message}" }
-            unfit += overlaps.map { (what, second) -> "second $second: $what" }
-            runCatching { Fits.checkScreens() }.onFailure { unfit += "${it.message}" }
+        /** What does not fit, each with the setup and the size. */
+        fun unfit(): List<String> {
+            end()
+            val all = wrong.map { (what, second) -> "$SETUP $what, from second $second" }
+            println("Segment: ${segment.name} in $SETUP: ${all.joinToString("; ").ifEmpty { "good" }}")
+            return all + listOfNotNull(runCatching { Fits.checkScreens() }.exceptionOrNull()?.message)
+        }
+
+        fun heard(): List<String> {
             val counted = said + mapOf("menus" to menus, "chests" to chests)
             val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
             return truth
@@ -163,19 +198,29 @@ class SegmentTest : FabricClientGameTest {
                 shown
                     .filter { (words, number) -> segment.said[words] != number }
                     .map { (words, number) -> "the chat shows $number $words, not ${segment.said[words]}" } +
-                errors.distinct().map { "error in the log: $it" } + unfit
+                errors.distinct().map { "error in the log: $it" }
         }
     }
 
     private companion object {
         const val LONGEST = 200
         const val TICKS = 20
+        const val LOOKS = 3
         const val WIDTH = 1920
         const val HEIGHT = 1055
 
-        /** The user plays with this one, in 640 to 351 units. The other has 480 to 264. */
-        const val OWN_SCALE = 3
-        const val TIGHT_SCALE = 4
+        /** The user plays with the first one, in 640 to 351 units. The other has 480 to 264. */
+        class Size(val scale: Int) {
+            override fun toString() = "${WIDTH / scale}"
+        }
+
+        val SIZES = listOf(Size(3), Size(4))
+
+        /** The settings that Shared.kt gave this test: `default`, `vanilla` or `mine`. */
+        val SETUP: String get() = System.getProperty("geode.setup") ?: "default"
+
+        /** These go by themselves after a while. */
+        val PASSING = setOf("pickups", "notes", "alerts", "boss", "skill", "extras")
         const val OURS = "dev.omega24.geode"
 
         /** Ticks after which a menu has all its slots. */

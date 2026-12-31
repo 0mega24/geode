@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
@@ -76,6 +77,7 @@ class Pace {
 }
 
 private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
+    override val kind get() = PartKind.PICTURE
     override val width get() = 0
     override val height get() = 0
 

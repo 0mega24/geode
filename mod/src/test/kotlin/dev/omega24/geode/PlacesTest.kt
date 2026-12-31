@@ -6,6 +6,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Place
 import dev.omega24.geode.hud.Places
 import dev.omega24.geode.hud.Zone
@@ -189,6 +190,7 @@ class PlacesTest {
         val file = Files.createTempDirectory("geode").resolve("settings.json")
         file.writeText("""{"board.column": "right", "board.row": 2}""")
         val part = object : HudPart("board", Zone.LEFT, 0) {
+            override val kind = PartKind.LIST
             override val width = 10
             override val height = 10
 

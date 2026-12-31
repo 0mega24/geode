@@ -17,10 +17,8 @@ import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -207,23 +205,20 @@ private interface Options {
     val isShown: Boolean
 }
 
-private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES, 1) {
-    private var rows: Rows? = null
+private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES, 1) {
+    override var lines = emptyList<Row>()
+        private set
     var collections = emptyList<Collected>()
 
-    override val hasCard get() = true
     override val hasMenuChoice get() = true
     override val inMenus get() = false
-    override val width get() = (rows?.width ?: 0) + 2 * SIDE
-    override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
-    override val least get() = Rows.LEAST
-    override val visible get() = options.isShown && rows != null
+    override val visible get() = options.isShown && super.visible
 
     fun read() {
         val now = Dates.now()
         val all = Session.all
         if (!Session.isPaused && all.all { it.isIdle(now) }) {
-            rows = null
+            lines = emptyList()
             return
         }
         val lines = mutableListOf<Row>()
@@ -250,7 +245,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         if (lines.isEmpty()) return
         val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
-        rows = Rows(shown, Rows.CARD)
+        this.lines = shown
     }
 
     private fun levels(units: Units): List<Row> {
@@ -278,14 +273,7 @@ private class Rates(private val options: Options) : HudPart("rates", Zone.NOTES,
         }
     }
 
-    override fun Canvas.draw() {
-        val rows = rows?.within(room - 2 * SIDE + 3) ?: return
-        if (card) tile(width, rows.height + 2 * SIDE - 3)
-        rows.draw(this, SIDE, SIDE)
-    }
-
     private companion object {
         val CODE = Regex("§.")
-        const val SIDE = 6
     }
 }

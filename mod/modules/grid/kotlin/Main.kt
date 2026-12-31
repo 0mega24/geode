@@ -13,6 +13,7 @@ import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
@@ -51,6 +52,7 @@ class Main : Module() {
 
 private class Grid(private val showsFuel: () -> Boolean, private val showsAbility: () -> Boolean) :
     HudPart("grid", Zone.RIGHT, 0) {
+    override val kind get() = PartKind.PICTURE
     override val width get() = 9 * (SLOT_WIDTH + 1) - 1
     override val height get() = 4 * (SLOT_HEIGHT + 1) - 1
 

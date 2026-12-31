@@ -271,6 +271,15 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         layout.size.let {
             row("Size", pick(it, "Small", "small"), pick(it, "Normal", "normal"), pick(it, "Large", "large"))
         }
+        layout.way?.let { way ->
+            row(
+                "No room",
+                *way.kind.choices
+                    .map { pick(way, it.replaceFirstChar(Char::uppercase), it) }
+                    .toTypedArray(),
+            )
+        }
+        layout.least?.let { row("Smallest", pick(it, "Three quarters", "small"), pick(it, "As its size", "size")) }
         if (layout.free != null) {
             val name = if (layout.column != null) "Back to its column" else "Back to its usual place"
             row("Place", Triple(name, false, { change { layout.place.set("") } }))

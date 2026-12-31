@@ -9,6 +9,7 @@ import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.Gains
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -35,6 +36,7 @@ class Main : Module() {
 }
 
 private class Log(private val most: () -> Int, lifetime: () -> Long) : HudPart("pickups", Zone.CORNER, 0) {
+    override val kind get() = PartKind.PASSING
     private val lines = Lines(most, lifetime)
 
     override val width = 160
@@ -54,7 +56,9 @@ private class Log(private val most: () -> Int, lifetime: () -> Long) : HudPart("
             line.slide = approach(line.slide, 0f, seconds, 12f)
             val x = line.slide.toInt()
             // Behind the last line, so nothing below has to move for it.
-            if (i < shown.lastIndex || lines.more == 0) return@forEachIndexed text(line.text, x, i * LINE)
+            if (i < shown.lastIndex || lines.more == 0) {
+                return@forEachIndexed text(font.short(line.text, width), x, i * LINE)
+            }
             val more = "and ${lines.more} more"
             val room = width - font.width(more) - GAP
             val name = font.short(line.text, room)

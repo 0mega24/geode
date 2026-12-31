@@ -60,8 +60,8 @@ class Compact(
     /** One small line in its place, with `§` colours. */
     data class Short(val text: String) : Result
 
-    /** A line of ours in its place. */
-    data class Own(val line: ChatLine) : Result
+    /** A line of ours in its place. With a [key] it takes the place of the one before about the same fact. */
+    data class Own(val line: ChatLine, val key: String? = null) : Result
 
     /** All that came of one kind. With [isAgain] it takes the place of the line about [key] before. */
     data class Sum(val line: ChatLine, val key: String, val isAgain: Boolean) : Result
@@ -182,13 +182,21 @@ class Compact(
 
         /** The first that fits counts. A line of a person never starts like one of these. */
         private val RULES =
-            own(Topic.STASH, """^You have ([\d,]+ (?:materials?|items?)) stashed away!$""") {
-                toDo("Stash", it, "pick up")
-            } +
-                own(
+            listOf(
+                Rule(Topic.STASH, """^You have ([\d,]+ (material|item)s?) stashed away!$""") { found, _ ->
+                    val (what, kind) = found.destructured
+                    Own(toDo("Stash", what, "pick up"), "stash $kind")
+                },
+                Rule(
                     Topic.STASH,
                     """^One or more items didn't fit in your inventory and were added to your (\w+) stash!""",
-                ) { toDo("Inventory full", "sent to the $it stash", "pick up") } +
+                ) { found, _ ->
+                    Own(
+                        toDo("Inventory full", "sent to the ${found.groupValues[1]} stash", "pick up"),
+                        "inventory full",
+                    )
+                },
+            ) +
                 gone(
                     Topic.STASH,
                     """^\(This totals [\d,]+ types? of (?:material|item)s? stashed!\)$""",

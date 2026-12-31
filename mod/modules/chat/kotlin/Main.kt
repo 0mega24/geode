@@ -93,6 +93,8 @@ class Main : Module() {
             if (result is Compact.Sum) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
                 put(result, message.shown)
+            } else if (result is Compact.Own && result.key != null) {
+                ChatLines.put(result.key, message.shown)
             } else if (stack && !message.isHidden) {
                 repeats.count(message)
             }

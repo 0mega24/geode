@@ -251,6 +251,32 @@ class CompactTest {
         same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
     ) { lines -> Compact({ true }).let { chat(it, lines) } }
 
+    /** Hypixel says it again and again. Items and materials are two stashes. */
+    @TestFactory
+    fun `a stash has one line, the last`() = table(
+        Case(
+            "materials three times, and items",
+            listOf(
+                "§f                 §7You have §34,415 §7materials stashed away!",
+                "§f                 §7You have §312 §7items stashed away!",
+                "§f                 §7You have §331,828 §7materials stashed away!",
+                "§f                 §7You have §331,828 §7materials stashed away!",
+            ),
+            listOf(
+                "§eStash§8: §fitems §7x12 §8- §bpick up",
+                "§eStash§8: §fmaterials §7x31,828 §8- §bpick up",
+            ),
+        ),
+        Case(
+            "a full inventory, twice",
+            List(2) {
+                "§eOne or more items didn't fit in your inventory and were added to your material stash! " +
+                    "§eClick here to pick them up!"
+            },
+            listOf("§eInventory full§8: §fsent to the material stash §8- §bpick up"),
+        ),
+    ) { lines -> chat(Compact(), lines) }
+
     private fun pristine(count: Int) =
         listOf("§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!")
 
@@ -269,8 +295,9 @@ class CompactTest {
             }
             val text = said(result) ?: line
             if (text == HIDE) return
-            val key = (result as? Compact.Sum)?.key.orEmpty()
-            if (text.startsWith(AGAIN)) out.removeAll { it.first == key }
+            val fact = (result as? Compact.Own)?.key
+            val key = fact ?: (result as? Compact.Sum)?.key.orEmpty()
+            if (text.startsWith(AGAIN) || fact != null) out.removeAll { it.first == key }
             out += key to text.removePrefix(AGAIN)
         }
         for (line in lines) put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line)

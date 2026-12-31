@@ -97,6 +97,15 @@ class Catalog(
         .mapNotNull { out -> part(out.id)?.takeIf { it.id == id }?.let { Amount(out.id, it.count) } }
         .minByOrNull { abs(it.count - USUAL) }
 
+    /** The names of all that is crafted from only [name], as a compactor does it. */
+    fun compacted(name: String): List<String> {
+        val id = idOf(name) ?: return emptyList()
+        return usesOf(id)
+            .filter { it.kind == Recipe.Kind.CRAFTING && it.inputs.all { part -> part == null || part.id == id } }
+            .flatMap { it.outputs }
+            .mapNotNull { items[it.id]?.name?.replace(CODES, "") }
+    }
+
     /** Enchanted items and gems are made of many of one thing; a pickaxe or a block is not. */
     private fun part(id: String): Amount? = recipesFor(id).firstNotNullOfOrNull { recipe ->
         val parts = recipe.inputs.filterNotNull().filter { it.id != COINS }

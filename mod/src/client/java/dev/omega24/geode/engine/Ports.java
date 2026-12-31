@@ -428,6 +428,11 @@ public interface Ports {
         return 1;
     }
 
+    /** Where the name tag of {@code entity} hangs, from its feet. */
+    default Vec3 nameTag(Entity entity, Vec3 at) {
+        return at;
+    }
+
     default boolean showsOwnName() {
         return false;
     }

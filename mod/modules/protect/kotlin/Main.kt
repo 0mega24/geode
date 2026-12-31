@@ -30,12 +30,12 @@ class Main : Module() {
         Kept.start()
         onStop(Kept::stop)
         val itemKey by setting("itemKey", "Lock item key", "key.keyboard.v", Kind.Key)
-        val slotKey by setting("slotKey", "Lock slot key", "key.keyboard.l", Kind.Key)
+        val slotKey by setting("slotKey", "Lock slot key", "key.keyboard.y", Kind.Key)
         val pairKey by setting(
             "pairKey",
             "Pair slots key",
             "key.keyboard.b",
-            Kind.Key,
+            Kind.Key.MENU,
         )
         val inDungeons by switch("dungeons", "Drop key in dungeons")
 

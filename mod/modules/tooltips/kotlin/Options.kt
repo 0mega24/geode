@@ -84,8 +84,8 @@ class Options {
         group("Keys")
     }
 
-    var wholeKey by option("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key)
-    var adviceKey by option("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key)
+    var wholeKey by option("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key.MENU)
+    var adviceKey by option("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key.MENU)
     var hasHint by switch("hint", "Name the keys", false)
     var needsKeyForSet by switch("wornSet", "Full set with Shift")
     var hasPlace by switch("where", "Where you have it")

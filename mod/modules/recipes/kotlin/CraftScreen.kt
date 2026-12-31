@@ -13,6 +13,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.Table
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -20,7 +21,6 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import kotlin.math.max
 
@@ -146,11 +146,6 @@ class CraftScreen(
         read()
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractTransparentBackground(graphics)
-        super.extractBackground(graphics, mouseX, mouseY, delta)
-    }
-
     override fun Canvas.draw() {
         at(left.toFloat(), top.toFloat()) { tile(WIDTH, panelHeight, Theme.panel) }
         at(left + 6f, top + 6f, 1.5f) { head.draw(graphics, SkyItems.stack(id), 0, 0) }
@@ -233,7 +228,7 @@ class CraftScreen(
     private fun Canvas.buttons(y: Int) {
         val all = buildList<Triple<String, Boolean, () -> Unit>> {
             if (!isForge) {
-                add(Triple("Open the recipe", most > 0) { Chats.send("/viewrecipe ${id.replace('-', ':')}") })
+                add(Triple("Open the recipe", most > 0) { Table.open(id) })
             }
             if (needsHome) add(Triple("Warp home for the chest", false) { Chats.send("/is") })
             val isGoal = Goals.all.any { it.item == SkyItems.name(id) }

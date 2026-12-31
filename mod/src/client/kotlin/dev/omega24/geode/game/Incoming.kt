@@ -20,7 +20,10 @@ object Incoming {
     /** Each packet from the server, after the game has used it. */
     val packet = Signal<Packet<*>>()
 
-    /** The name of a key or mouse button that went down while no screen is open, such as `key.keyboard.f9`. */
+    /**
+     * The name of a key or mouse button that went down while no screen is open, such as `key.keyboard.f9`. Never one
+     * of [Keys.control].
+     */
     val key = Signal<String>()
 
     /** You let go of a key whose press was kept with [Press.keep]. */
@@ -40,8 +43,9 @@ object Incoming {
     val world = Signal<ClientLevel?>()
     val hud = Signal<GuiGraphicsExtractor>(dev.omega24.geode.core.Cost.FRAME)
 
-    /** Whether the key with this name is down, while no screen is open. */
-    fun isHeld(key: String) = Minecraft.getInstance().gui.screen() == null && isDown(key)
+    /** Whether this key of ours is down, while no screen is open. */
+    fun isHeld(key: String) =
+        Minecraft.getInstance().gui.screen() == null && isDown(key) && Keys.control(key) == null
 
     /** The same, also in a menu. */
     fun isDown(key: String): Boolean {
@@ -81,7 +85,8 @@ object Incoming {
 
     private fun down(name: String): Boolean {
         isTaken = false
-        if (Minecraft.getInstance().gui.screen() == null) key.send(name)
+        // No key of ours may act on one that you walk or fight with, so nobody hears of those.
+        if (Minecraft.getInstance().gui.screen() == null && Keys.control(name) == null) key.send(name)
         return isTaken
     }
 

@@ -85,6 +85,8 @@ dependencies {
         "clientRuntimeOnly"("maven.modrinth:$mod")
         "gametestCompileOnly"("maven.modrinth:$mod")
     }
+    // Only its sign is ours; the test games run without it.
+    "clientCompileOnly"("maven.modrinth:replaymod:26.3-2.6.28")
     // Points and rectangles of REI; the cloth-config jar has it inside.
     "clientCompileOnly"("me.shedaniel.cloth:basic-math:0.6.1")
 

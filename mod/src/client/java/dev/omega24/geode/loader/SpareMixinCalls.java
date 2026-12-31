@@ -44,4 +44,9 @@ public interface SpareMixinCalls {
     default boolean drawsSkull(SkullBlockRenderState skull) {
         return true;
     }
+
+    /** In each frame while ReplayMod records; false when we show it ourselves. */
+    default boolean drawsRecordingSign(boolean isPaused, long millis) {
+        return true;
+    }
 }

@@ -27,14 +27,14 @@ object OriginalButton {
     const val SIDE = 18
     private const val LEFT_BUTTON = 1
 
-    private class Side(item: Item, title: String) {
+    private class Destination(item: Item, title: String) {
         val stack = ItemStack(item)
         val title: Component = Component.literal(title)
         val picture = ItemPicture()
     }
 
-    private val there by lazy { Side(Items.CHEST, "Original menu") }
-    private val back by lazy { Side(Items.AMETHYST_CLUSTER, "Back to Geode") }
+    private val there by lazy { Destination(Items.CHEST, "Original menu") }
+    private val back by lazy { Destination(Items.AMETHYST_CLUSTER, "Back to Geode") }
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is StandsFor && !OriginalMenu.isOriginal(screen)) return@register

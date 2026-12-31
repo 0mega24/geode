@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.loader.SwappableListener

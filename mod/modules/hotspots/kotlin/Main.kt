@@ -21,13 +21,13 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.DustParticleOptions
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
-import net.minecraft.util.ARGB
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** A place in the water or lava with a bonus, under the text `HOTSPOT`. */
@@ -166,7 +166,7 @@ class Main : Module() {
     private fun isOfEdge(packet: ClientboundLevelParticlesPacket): Boolean {
         val spark = packet.particle()
         return if (spark is DustParticleOptions) {
-            packet.count() == 0 && spark.scale == 1f && spark.color.distance(PINK) < 0.01f
+            packet.count() == 0 && spark.scale == 1f && EDGE.matches(spark.color.hex)
         } else {
             spark.type == ParticleTypes.SMOKE && packet.count() == 5 && packet.xMaxSpeed() == 0f
         }
@@ -232,6 +232,7 @@ class Main : Module() {
         const val HIGH = 5.0
         const val FARTHEST = 600.0
         const val BESIDE = 15.0
-        val PINK: Vector3f = ARGB.vector3fFromRGB24(0xFF69B4)
+        val EDGE by HypixelValues.pattern("fishing.edge_color")
+        val Vector3f.hex get() = listOf(x, y, z).joinToString("") { "%02x".format((it * 255).roundToInt()) }
     }
 }

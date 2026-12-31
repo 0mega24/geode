@@ -3,14 +3,12 @@ package dev.omega24.geode.hud
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.without
 import dev.omega24.geode.mixin.ChatAccessor
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.client.multiplayer.chat.GuiMessageSource
-import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
 import net.minecraft.resources.Identifier
@@ -49,8 +47,8 @@ object ChatBox {
     /** Who said a line: a person, the server, or a mod on this PC. */
     enum class Source(val title: String) { PLAYERS("Players"), SERVER("Server"), MODS("Mods") }
 
-    /** How the open chat tells them apart: tabs below, a box for people, or a coloured line before each message. */
-    enum class Split(val word: String) { TABS("tabs"), BOXES("boxes"), LINES("lines") }
+    /** How the open chat tells them apart: tabs below, or a box for people. */
+    enum class Split(val word: String) { TABS("tabs"), BOXES("boxes") }
 
     var split = Split.TABS
         set(new) {
@@ -93,27 +91,33 @@ object ChatBox {
     /** Whether you stay at the line that you read when this comes: only the lower box can be scrolled. */
     fun pushes(message: GuiMessage) = !hasBoxes || source(message) == Source.PLAYERS
 
-    /** The message as it stands in the list: in the middle for the width of now, and with its colour in front. */
+    /** The message as it stands in the list, for the width of now. */
     fun mark(whole: GuiMessage): GuiMessage {
-        val message = center(whole)
         if (whole.addedTime == game.gui.hud.guiTicks) arrived.putIfAbsent(whole.addedTime, Dates.now())
         if (arrived.size > KEPT) arrived.remove(arrived.keys.first())
-        if (!isOurs || split != Split.LINES) return message
-        val source = source(message)
-        val color = when (source) {
-            Source.PLAYERS -> Theme.aqua
-            Source.SERVER -> Theme.coins
-            Source.MODS -> Theme.purple
-        }
-        val content = message.content
-        return GuiMessage(
-            message.addedTime,
-            if (source == Source.MODS) content.copy().withStyle { it.withFont(SMALL) } else content,
-            message.signature,
-            message.source,
-            GuiMessageTag(color and 0xFFFFFF, null, null, null),
-        )
+        if (!isOurs || !fits || whole.source == GuiMessageSource.SYSTEM_CLIENT) return whole
+        val text = fit(whole.content, wide) { game.font.width(it) }
+        if (text === whole.content) return whole
+        return GuiMessage(whole.addedTime, text, whole.signature, whole.source, whole.tag)
     }
+
+    /** Whether the text in the middle and the dividers of Hypixel are for the width that the chat has. */
+    var fits = false
+        set(new) {
+            if (field == new) return
+            field = new
+            redraw()
+        }
+
+    /** The room for one line, in its own units. */
+    internal val wide
+        get() = (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt()
+
+    /** When a line came that you did not have yet; null for one from before. */
+    internal fun came(line: GuiMessage.Line) = arrived[line.parent().addedTime]
+
+    /** The last time that one came. */
+    internal val newest get() = arrived.lastEntry()?.value ?: 0L
 
     /** The second size of text, for what you read second. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
@@ -261,20 +265,6 @@ object ChatBox {
         chat.scrollChat(start + (below.size - 1 - below.indexOfLast { it.endOfEntry() }).coerceAtMost(rows - 1))
     }
 
-    /** Hypixel puts spaces before a line for the full width of the chat; this is for the width that it has here. */
-    private fun center(whole: GuiMessage): GuiMessage {
-        if (!isOurs || whole.source == GuiMessageSource.SYSTEM_CLIENT) return whole
-        val message = whole.content
-        val spaces = message.string.indexOfFirst { it != ' ' }
-        if (spaces < CENTERED || '\n' in message.string) return whole
-        val bare = message.without(listOf(0 until spaces))
-        val room =
-            (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt() -
-                game.font.width(bare)
-        val middle = Component.literal(" ".repeat((room / 2 / game.font.width(" ")).coerceAtLeast(0))).append(bare)
-        return GuiMessage(whole.addedTime, middle, whole.signature, whole.source, whole.tag)
-    }
-
     /** Takes the line away that shows [content]. */
     fun remove(content: Component) = staying {
         if (lines.`geode$all`().removeIf { it.content() == content }) lines.`geode$refresh`()
@@ -359,7 +349,6 @@ object ChatBox {
     /** The game keeps 100, which a busy hub fills in a minute. */
     const val KEPT = 500
     private const val LINE = 9
-    private const val CENTERED = 5
     private const val MIDDLE = 132
     private const val HEARTS = 95
     private const val APART = 6

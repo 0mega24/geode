@@ -100,6 +100,8 @@ tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltip
 # Chat and party | book | Chat filters, tabs and party
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
+## Chat lines
+chatlines | chatlines.motion=Chat animation | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write your profile ID
 ## Open chat
 tabs | tabs.tabs=Tabs | tabs.keep=Keep the selected tab | tabs.send=Write to the selected tab | tabs.combine=Combine tabs with right click | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat

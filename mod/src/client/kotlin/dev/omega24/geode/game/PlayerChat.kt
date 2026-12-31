@@ -71,11 +71,14 @@ class PlayerChat(val channel: Channel, val name: String, val text: String) {
     }
 }
 
+/** The text without the letters in [parts], as in [replace]. */
+fun Component.without(parts: List<IntRange>) = replace(parts.associateWith { "" })
+
 /**
- * The text without the letters in [parts], counted as in `string`. Clicks and hovers stay, and so does the colour
- * that a part leaves behind.
+ * The text with other words for [parts], counted as in `string`. Clicks and hovers stay, and so does the colour that a
+ * part leaves behind.
  */
-fun Component.without(parts: List<IntRange>): Component {
+fun Component.replace(parts: Map<IntRange, String>): Component {
     if (parts.isEmpty()) return this
     val whole = string
     val out = Component.empty()
@@ -84,11 +87,12 @@ fun Component.without(parts: List<IntRange>): Component {
         { style, text ->
             val piece = StringBuilder()
             for ((i, letter) in text.withIndex()) {
-                val part = parts.firstOrNull { at + i in it }
+                val part = parts.keys.firstOrNull { at + i in it }
                 if (part == null) {
                     piece.append(letter)
                 } else if (at + i == part.last) {
                     CODES.findAll(whole.substring(part)).lastOrNull()?.let { piece.append(it.value) }
+                    piece.append(parts[part])
                 }
             }
             at += text.length

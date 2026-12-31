@@ -304,6 +304,14 @@ public interface MixinCalls {
         return true;
     }
 
+    default float chatSlide(GuiMessage.Line line) {
+        return 0;
+    }
+
+    default float chatInput() {
+        return 0;
+    }
+
     default boolean chatHasMenu() {
         return false;
     }

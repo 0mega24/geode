@@ -32,13 +32,13 @@ LIMITS = {
     "own-clock": 4,
     "shortcut": 4,
     "live-hook": 0,
-    "long-file": 9,
+    "long-file": 8,
     "folder-order": 14,
     "reflection": 0,
     "read-number": 10,
     "bare-cut": 18,
     "own-counter": 22,
-    "inside-comment": 362,
+    "inside-comment": 361,
     "unused-name": 0,
 }
 

@@ -50,6 +50,7 @@ class GameHudTest : FabricClientGameTest {
     }
 
     private fun asInTheGame() {
+        context.on { it.gui.toastManager().clear() }
         val (width, height) = context.on { it.window.guiScaledWidth to it.window.guiScaledHeight }
         same("hotbar", ScreenRectangle(width / 2 - 91, height - 22, 182, 22))
         same("xpbar", ScreenRectangle(width / 2 - 91, height - 36, 182, 12))
@@ -145,7 +146,6 @@ class GameHudTest : FabricClientGameTest {
         fun corner(name: String) = picture(name).let { it.getRGB(it.width - 12 * SCALE, 3 * SCALE) }
 
         fun shadows(name: String) = count(picture(name), place("actionbar"), SHADOW)
-        context.on { it.gui.toastManager().clear() }
         fake.actionBar(LINE)
         waitFor(context, { "no effect" }) { context.on { it.player?.activeEffects?.isNotEmpty() == true } }
         context.settle()

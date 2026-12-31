@@ -156,7 +156,11 @@ func secret(name string) (string, error) {
 	}
 	text, err := os.ReadFile(path) //nolint:gosec // whoever starts the server names the file
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", name, err)
+		// The path may be the secret itself, put there by mistake.
+		if inner, is := errors.AsType[*fs.PathError](err); is {
+			err = inner.Err
+		}
+		return "", fmt.Errorf("the file of %s: %w", name, err)
 	}
 	return strings.TrimSpace(string(text)), nil
 }

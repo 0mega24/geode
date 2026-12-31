@@ -1,0 +1,60 @@
+{
+  "event": {
+    "good": {
+      "session start": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}},
+      "gain": {"id": "00000000-0000-4000-8000-000000000002", "at": 1798409938000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "item", "name": "Leather", "item": "LEATHER", "area": "Your Island", "count": 768}},
+      "gain without an id": {"id": "00000000-0000-4000-8000-000000000003", "at": 1798409938000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "coins", "name": "Coins", "area": "Hub", "count": 12.5}},
+      "state": {"id": "00000000-0000-4000-8000-000000000004", "at": 1798409939000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"area": "Your Island", "purse": 12345.6, "bits": 100}},
+      "state without a purse": {"id": "00000000-0000-4000-8000-000000000005", "at": 1798409939000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"area": ""}},
+      "drop": {"id": "00000000-0000-4000-8000-000000000006", "at": 1798409940000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "drop", "data": {"name": "Golden Powder", "rarity": "RARE", "area": "Your Island", "magicFind": 150}},
+      "goals": {"id": "00000000-0000-4000-8000-000000000007", "at": 1798409940000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "goals", "data": {"goals": [{"name": "Flawless Ruby", "item": "FLAWLESS_RUBY_GEM", "amount": 80, "have": 12, "needs": [{"item": "FINE_RUBY_GEM", "name": "Fine Ruby", "wanted": 5440, "have": 300}]}]}},
+      "stock": {"id": "00000000-0000-4000-8000-000000000008", "at": 1798409940000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "stock", "data": {"items": {"LEATHER": 768, "SKULL_ITEM:3": 1}}},
+      "applied": {"id": "00000000-0000-4000-8000-000000000009", "at": 1798409940000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "applied", "data": {"id": 7}},
+      "session end": {"id": "00000000-0000-4000-8000-000000000010", "at": 1798409941000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_end", "data": {}},
+      "unknown field": {"id": "00000000-0000-4000-8000-000000000011", "at": 1798409938000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "mood": "fine", "data": {"what": "kill", "name": "Zombie", "area": "Graveyard", "count": 1, "weather": "rain"}},
+      "unknown kind": {"id": "00000000-0000-4000-8000-000000000012", "at": 1798409938000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "weather", "data": {"rain": true}}
+    },
+    "bad": {
+      "no id": {"at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}},
+      "id in capitals": {"id": "00000000-0000-4000-8000-00000000000A", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}},
+      "no time": {"id": "00000000-0000-4000-8000-000000000001", "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}},
+      "no profile": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}},
+      "no session": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "kind": "session_start", "data": {}},
+      "kind in capitals": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "Gain", "data": {}},
+      "data is a list": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": []},
+      "gain of an unknown sort": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "thing", "name": "Leather", "area": "Hub", "count": 1}},
+      "gain without a count": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "item", "name": "Leather", "area": "Hub"}},
+      "count as a text": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "item", "name": "Leather", "area": "Hub", "count": "768"}},
+      "drop without a name": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "drop", "data": {"rarity": "RARE", "area": "Hub"}},
+      "half a magic find": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "drop", "data": {"name": "Golden Powder", "rarity": "RARE", "area": "Hub", "magicFind": 1.5}},
+      "state without an area": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"purse": 1}},
+      "goal without needs": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "goals", "data": {"goals": [{"name": "Flawless Ruby", "amount": 80, "have": 12}]}},
+      "half an item in stock": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "stock", "data": {"items": {"LEATHER": 1.5}}},
+      "applied without an id": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "applied", "data": {}}
+    },
+    "personal": {
+      "player beside the data": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "player": "Anna_1", "data": {}},
+      "player in the data": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "drop", "data": {"name": "Golden Powder", "rarity": "RARE", "area": "Hub", "player_name": "Anna_1"}},
+      "party in an unknown kind": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "weather", "data": {"seen": [{"partyMembers": ["Anna_1"]}]}},
+      "server": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"area": "Hub", "serverName": "x"}},
+      "lobby as the area": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"area": "§8m123AB"}},
+      "lobby in a text": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "state", "data": {"area": "Hub mini12C"}},
+      "lobby as an item": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "stock", "data": {"items": {"mega7D": 1}}},
+      "rank and name": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "kill", "name": "§b[MVP§c+§b] Anna_1", "area": "Hub", "count": 1}},
+      "level and name": {"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "gain", "data": {"what": "kill", "name": "[201] Anna_1", "area": "Hub", "count": 1}}
+    }
+  },
+  "batch": {
+    "good": {
+      "unknown field": {"schema": 1, "mood": "fine", "events": [{"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}}]}
+    },
+    "bad": {
+      "newer version": {"schema": 2, "events": {"another": "shape"}},
+      "no version": {"events": []},
+      "no events": {"schema": 1, "events": []}
+    },
+    "personal": {
+      "player beside the events": {"schema": 1, "player": "Anna_1", "events": [{"id": "00000000-0000-4000-8000-000000000001", "at": 1798409937000, "profile": "Apple", "session": "00000000-0000-4000-9000-000000000001", "kind": "session_start", "data": {}}]}
+    }
+  }
+}

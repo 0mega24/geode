@@ -125,8 +125,8 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
         }
 
     /** One screen pixel for each game pixel more or less, so everything stays sharp. */
-    fun scale(guiScale: Int) =
-        when (look.size) {
+    fun scale(guiScale: Int, size: String = look.size) =
+        when (size) {
             "small" -> (guiScale - 1).coerceAtLeast(1).toFloat() / guiScale
             "large" -> (guiScale + 1).toFloat() / guiScale
             else -> 1f
@@ -142,6 +142,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     companion object {
         const val NOWHERE = "everywhere"
+        val SIZES = listOf("small", "normal", "large")
 
         /** As the tab list calls them. */
         val ISLANDS = listOf(

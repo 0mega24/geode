@@ -37,17 +37,27 @@ data class HudPosition(val side: Side, val level: Side, val x: Double, val y: Do
     override fun toString() = "${side.across} ${level.down} $x $y"
 
     companion object {
-        fun of(rect: ScreenRectangle, area: ScreenRectangle): HudPosition {
-            val (side, x) = nearest(rect.left() - area.left(), rect.width(), area.width())
-            val (level, y) = nearest(rect.top() - area.top(), rect.height(), area.height())
-            return HudPosition(side, level, x, y)
-        }
+        fun of(rect: ScreenRectangle, area: ScreenRectangle) = of(
+            rect,
+            area,
+            nearest(rect.left() - area.left(), rect.width(), area.width()),
+            nearest(rect.top() - area.top(), rect.height(), area.height()),
+        )
 
-        private fun nearest(at: Int, size: Int, room: Int): Pair<Side, Double> {
-            val side = Side.entries.minBy { abs(at - it.start(room, size)) }
-            // Finer than a pixel of the largest screen.
-            return side to ((at - side.start(room, size)) * FINE / room.coerceAtLeast(1)).roundToInt() / FINE
-        }
+        /** The same place, from the point that you chose. */
+        fun of(rect: ScreenRectangle, area: ScreenRectangle, side: Side, level: Side) = HudPosition(
+            side,
+            level,
+            share(rect.left() - area.left() - side.start(area.width(), rect.width()), area.width()),
+            share(rect.top() - area.top() - level.start(area.height(), rect.height()), area.height()),
+        )
+
+        private fun nearest(at: Int, size: Int, room: Int) =
+            Side.entries.minBy { abs(at - it.start(room, size)) }
+
+        /** Finer than a pixel of the largest screen. */
+        fun share(pixels: Int, room: Int) =
+            ((pixels * FINE / room.coerceAtLeast(1)).roundToInt() / FINE).coerceIn(-1.0, 1.0)
 
         /** Null for a text that is no place. */
         fun read(text: String): HudPosition? {

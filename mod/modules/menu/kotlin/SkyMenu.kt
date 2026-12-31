@@ -8,12 +8,13 @@ import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.around
-import dev.omega24.geode.hud.back
-import dev.omega24.geode.hud.row
+import dev.omega24.geode.ui.kit.Box
+import dev.omega24.geode.ui.kit.Page
+import dev.omega24.geode.ui.kit.Pieces
+import dev.omega24.geode.ui.kit.Press
+import net.minecraft.world.item.ItemStack
+import dev.omega24.geode.ui.kit.Rail as PageRail
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
@@ -70,128 +71,103 @@ object Notes {
  * A button of the page. [slot] is its name in the menu; where the menu does not have it, [command] opens the page.
  * Hypixel shows the tree of the island that you are on and never the other one.
  */
-class Button(val title: String, val slot: String, val command: String) {
-    val picture = ItemPicture()
-}
+class Button(val title: String, val slot: String, val command: String)
 
-/** The menu of slot 9 with the line that matters on each button. How they stand is up to the page. */
+/** The menu of slot 9 with the line that matters on each button. How they stand is up to the look. */
 abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>) : Plan(screen) {
-    /** How a button looks: a card with a picture and two lines, one line, or a picture with its name below. */
-    protected enum class Look { CARD, LINE, SIGN }
+    protected abstract fun Pieces.content(): Box
 
-    protected class Place(val entry: Button, val look: Look, val x: Int, val y: Int, val width: Int, val height: Int) {
-        val tile = Tile(x, y, x, y, width, height)
-    }
-
-    protected abstract val spots: List<Place>
-
-    // The pictures are ours, and they stand where the page wants them.
-    override val isWhole get() = true
-    override val buttons = (0 until screen.size).filter { slot ->
+    /** The slots that stand on the rail, because nothing else has a place for them. */
+    protected open val away = (0 until screen.size).filter { slot ->
         val stack = screen.stack(slot)
-        !stack.isEmpty && slot !in found.values && !GeodeMenu.isFiller(stack) && stack.plainName != "Close"
+        !stack.isEmpty && slot !in found.values && !GeodeMenu.isFiller(stack) && stack.plainName != CLOSE
     }
-    private val profile = note("Profile Management")
-    private val lore = found["SkyBlock Leveling"]?.let { screen.stack(it).lore }.orEmpty()
-    private val level = lore.firstNotNullOfOrNull { LEVEL.find(it) }?.groupValues?.get(1)
+    private val page by lazy {
+        val rail = PageRail(buttons = away.map { Press(screen.stack(it), screen.stack(it).plainName, slot = it) })
+        Page(rail, WIDTHS) { content() }
+    }
+    private val profile = note("Profile Management")?.let { "§7$it" }.orEmpty()
+    private val level = lore("SkyBlock Leveling").firstNotNullOfOrNull { LEVEL.find(it) }?.groupValues?.get(1)
 
-    /** Such as `22/100 XP`. */
-    private val way = note("SkyBlock Leveling")
-    private val share = way?.let { WAY.find(it) }?.destructured?.let { (now, next) ->
-        (now.replace(",", "").toFloat() / next.replace(",", "").toFloat()).coerceIn(0f, 1f)
+    /** Of a text such as `22/100 XP`. */
+    private val share = note("SkyBlock Leveling")?.let { WAY.find(it) }?.destructured?.let { (now, next) ->
+        now.replace(",", "").toFloat() / next.replace(",", "").toFloat()
     }
 
-    // Here and not in the button, which stays when you choose other pictures.
-    private val icons = ALL.associateWith { Icons.of(it.command) }
-    private val notes = ALL.associateWith { entry -> note(entry.slot) ?: own(entry) }
+    override val isWhole get() = true
+    override val card get() = page.card
+    override val edge get() = page.left
+    override val hole get() = page.hole
+    override val width get() = card.width()
+    override val height get() = card.height()
+
+    override fun place(move: (Int, Int, Int) -> Unit) {
+        arrange()
+        for ((slot, at) in page.slots) {
+            val (x, y) = at.left() - card.left() to at.top() - card.top()
+            tiles += Tile(x, y, x, y, at.width(), at.height())
+            move(slot, x, y)
+        }
+    }
+
+    private fun arrange() = page.arrange(screen.text, screen.width, screen.height, screen.guiScale)
+
+    override fun Canvas.draw() {
+        if (arrange()) screen.arrange()
+        at(-screen.left.toFloat(), -screen.top.toFloat()) { page.draw(this, screen) }
+    }
+
+    override fun scroll(by: Int) = page.wheel(-by.toDouble())
+
+    /** The server changed something while you were further down. */
+    fun follow(other: SkyMenu) = page.follow(other.page)
 
     protected fun lore(slot: String) = found[slot]?.let { screen.stack(it).lore }.orEmpty()
 
     private fun note(slot: String) = found[slot]?.let { Notes.of(slot, screen.stack(it).lore) }
 
-    override fun place(move: (Int, Int, Int) -> Unit) = spots.forEach { spot ->
-        found[spot.entry.slot]?.let {
-            tiles += spot.tile
-            move(it, spot.x, spot.y)
-        }
+    /** Of the button; for pages that the menu of Hypixel does not have, what we know ourselves. */
+    private fun note(entry: Button) = note(entry.slot) ?: if (entry == STORAGE) free() else null
+
+    private fun free() = Stock.shelves
+        .filter { it.at == null }
+        .takeIf { it.isNotEmpty() }
+        ?.let { pages -> "${pages.sumOf { it.free }} free" }
+
+    private fun picture(entry: Button): ItemStack {
+        val own = Icons.of(entry.command)
+        return found[entry.slot]?.takeIf { !OwnArt.has(own) }?.let(screen::stack) ?: own
     }
 
-    protected fun Canvas.head() {
-        graphics.around(hole) { back(width, height) }
-        at(PAD.toFloat(), PAD.toFloat(), 2f) { text("SkyBlock", 0, 0) }
-        val right = width - PAD
-        if (profile != null) textRight(profile, right, PAD - 1, Theme.quiet)
-        if (level == null) return
-        meter(right - METER, PAD + 14, METER, share ?: 0f, Theme.aqua, thick = 3)
-        textRight("Level $level", right - METER - 5, PAD + 10, Theme.aqua)
+    /** What a click does where the menu has no slot for it. */
+    private fun send(entry: Button): (() -> Unit)? =
+        if (entry.slot in found) null else ({ Chats.send(entry.command) })
+
+    protected fun Pieces.head(): Box {
+        val level = level ?: return headline(TITLE, profile)
+        return head(TITLE, profile, share ?: 0f, "§bLevel $level", Theme.aqua)
     }
 
-    protected fun Canvas.buttons() = spots.forEach { draw(it) }
+    protected fun Pieces.buttons(title: String, entries: List<Button>, isBelow: Boolean = false) =
+        list(title, entries.map { line(it, isBelow) })
 
-    protected fun picture(entry: Button) = icons.getValue(entry).takeIf { found[entry.slot] == null || OwnArt.has(it) }
-        ?: screen.stack(found.getValue(entry.slot))
+    private fun Pieces.line(entry: Button, isBelow: Boolean) = line(
+        picture(entry),
+        entry.title,
+        note = note(entry)?.let { "§7$it" }.orEmpty(),
+        isBelow = isBelow,
+        slot = found[entry.slot],
+        click = send(entry),
+    )
 
-    private fun Canvas.draw(spot: Place) {
-        val entry = spot.entry
-        val isOver = screen.isOver(spot.tile)
-        val note = notes[entry]
-        at(spot.x.toFloat(), spot.y.toFloat()) {
-            row(spot.width, spot.height, isOver)
-            when (spot.look) {
-                Look.CARD -> {
-                    entry.picture.draw(graphics, picture(entry), 5, 5)
-                    fitted(entry.title, 25, if (note == null) 9 else 4, spot.width - 28)
-                    if (note != null) small(Theme.paint("§7$note"), 25, 15, spot.width - 28)
-                }
-
-                Look.LINE -> {
-                    entry.picture.draw(graphics, picture(entry), 1, (spot.height - 16) / 2)
-                    val name = font.width(entry.title)
-                    fitted(entry.title, 20, (spot.height - 8) / 2, spot.width - 23)
-                    val room = spot.width - 26 - name
-                    if (note != null && room > 12) {
-                        val text = Theme.paint("§7$note")
-                        val scale = Parts.small(guiScale)
-                        // Half a word says less than nothing.
-                        if (font.width(text) * scale <= room) {
-                            small(
-                                text,
-                                spot.width - 4 - (font.width(text) * scale).toInt(),
-                                (spot.height - 6) / 2,
-                                room,
-                            )
-                        }
-                    }
-                }
-
-                Look.SIGN -> {
-                    entry.picture.draw(graphics, picture(entry), (spot.width - 16) / 2, 2)
-                    small(entry.title, 1, spot.height - 8, spot.width - 2, Theme.text, true)
-                }
-            }
-        }
-        if (entry.slot !in found) {
-            screen.spot(screen.left + spot.x, screen.top + spot.y, spot.width, spot.height) {
-                Chats.send(entry.command)
-            }
-        }
-    }
-
-    /** For pages that the menu of Hypixel does not have. */
-    private fun own(entry: Button): String? = when (entry.command) {
-        "/storage" -> {
-            val pages = Stock.shelves.filter { it.at == null }
-            if (pages.isEmpty()) null else "${pages.sumOf { it.free }} free"
-        }
-
-        else -> {
-            null
-        }
-    }
+    protected fun Pieces.signs(entries: List<Button>) =
+        grid(entries.map { sign(picture(it), it.title, found[it.slot], send(it)) }, SIGNS)
 
     companion object {
-        const val PAD = 8
-        private const val METER = 74
+        private const val TITLE = "SkyBlock"
+        private const val CLOSE = "Close"
+        private const val SIGNS = 7
+        private val WIDTHS = 160..500
 
         /** With fewer than these the menu is not the one that we know. */
         private const val LEAST = 8
@@ -206,8 +182,9 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
             Button("HotM", "Heart of the Mountain", "/hotm"),
             Button("HotF", "Heart of the Forest", "/hotf"),
         )
+        private val STORAGE = Button("Storage", "Storage", "/storage")
         val ITEMS = listOf(
-            Button("Storage", "Storage", "/storage"),
+            STORAGE,
             Button("Bags", "Your Bags", "/bags"),
             Button("Pets", "Pets", "/pets"),
             Button("Loadouts", "Loadouts", "/loadouts"),
@@ -226,49 +203,19 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
             Button("Cookie", "Booster Cookie", "/boostercookie"),
             Button("Settings", "Settings", "/viewsettings"),
         )
-        private val ALL = listOf(STATS, TRAVEL) + YOU + ITEMS + PROGRESS + MORE
+        private val NAMES =
+            (listOf(STATS, TRAVEL) + YOU + ITEMS + PROGRESS + MORE).map { it.slot }.filter(String::isNotEmpty)
 
-        /** The page that you chose, and after it those for a smaller window. */
-        fun of(screen: GeodeMenu, look: String): List<SkyMenu> {
-            val names = ALL.map { it.slot }.filter(String::isNotEmpty).toSet()
-            val found = (0 until screen.size)
-                .associateBy { screen.stack(it).plainName }
-                .filterKeys { it in names }
-            if (found.size < LEAST) return emptyList()
+        /** The look that you chose, or null when this is not the menu that we know. */
+        fun of(screen: GeodeMenu, look: String): SkyMenu? {
+            val found = (0 until screen.size).associateBy { screen.stack(it).plainName }.filterKeys { it in NAMES }
+            if (screen.name != "SkyBlock Menu" || found.size < LEAST) return null
             return when (look) {
-                "you" -> listOf(SkyYou(screen, found), SkyList(screen, found))
-                "map" -> listOf(SkyMap(screen, found), SkyList(screen, found))
-                "list" -> listOf(SkyList(screen, found))
-                else -> emptyList()
+                "you" -> SkyYou(screen, found)
+                "map" -> SkyMap(screen, found)
+                "list" -> SkyList(screen, found)
+                else -> SkyChest(screen, found)
             }
         }
-    }
-}
-
-/** All buttons as cards in four groups. */
-class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
-    private val groups = mapOf(
-        "You" to listOf(STATS) + YOU,
-        "Items" to ITEMS,
-        "Progress" to PROGRESS + MORE.take(3),
-        "Account" to listOf(TRAVEL) + MORE.drop(3),
-    )
-    override val width = 2 * PAD + 3 * PITCH + WIDTH
-    override val height = TOP + 5 * ROW + PAD - 4
-    override val spots = groups.values.flatMapIndexed { column, entries ->
-        entries.mapIndexed { i, it -> Place(it, Look.CARD, PAD + column * PITCH, TOP + i * ROW, WIDTH, ROW - 4) }
-    }
-
-    override fun Canvas.draw() {
-        head()
-        groups.keys.forEachIndexed { i, title -> text(title, PAD + i * PITCH, TOP - 11, Theme.title) }
-        buttons()
-    }
-
-    private companion object {
-        const val TOP = 42
-        const val WIDTH = 110
-        const val PITCH = 114
-        const val ROW = 30
     }
 }

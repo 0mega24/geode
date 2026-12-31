@@ -297,7 +297,7 @@ class Layout(
         val side = if (line.isLarge) Slot.LARGE else Slot.SMALL
         val boxes = line.slots.zip(gems) { slot, gem -> slot(Slot(slot, gem, side), below = 2 * unit) }
         val need = minOf(boxes.size, MOST_SLOTS) * (side + 2) * unit
-        return Box(need, kit.flow(boxes, 2 * unit).saying(Theme.paint(line.text)).lay)
+        return Box(need, lay = kit.flow(boxes, 2 * unit).saying(Theme.paint(line.text)).lay)
     }
 
     private fun names(line: Line.Names, size: Int) = Box { room ->

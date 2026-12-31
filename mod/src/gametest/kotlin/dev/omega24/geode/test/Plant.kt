@@ -47,10 +47,11 @@ enum class Plant(
 
         fun Pieces.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }
 
-        /** A ground in two pieces, with [gap] between them. */
-        fun Canvas.pieces(gap: Int) {
-            fill(0, 0, SIDE, SIDE, Parts.panel)
-            fill(SIDE + gap, 0, SIDE, SIDE, Parts.panel)
+        /** A ground in two pieces, with [gap] pixels of the window between them: the page may be drawn small. */
+        fun Canvas.pieces(gap: Int) = at(0f, 0f, 1f / guiScale) {
+            val side = SIDE * guiScale
+            fill(0, 0, side, side, Parts.panel)
+            fill(side + gap, 0, side, side, Parts.panel)
         }
     }
 }

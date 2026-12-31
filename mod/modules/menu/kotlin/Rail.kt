@@ -35,8 +35,6 @@ class Rail(private val screen: GeodeMenu, slots: List<Int>, private val own: Own
         move(button.slot, x, y)
     }
 
-    fun isOver() = buttons.any { screen.isOver(it.tile) }
-
     fun Canvas.draw() {
         for (button in buttons) {
             val isOver = screen.isOver(button.tile)

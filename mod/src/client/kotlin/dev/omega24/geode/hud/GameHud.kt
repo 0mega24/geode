@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.world.item.ItemStack
 import kotlin.math.ceil
 
 /** A part of the HUD that the game draws. In the Move HUD screen it is as ours are: you say where and how large. */
@@ -201,11 +202,19 @@ object GameHud {
     /** A text of the game at the bottom, and where it was put for what it had to go around. */
     private class GameText(val top: Int) {
         /** The item that it names, and how wide that is. */
-        var of: Any? = null
-        var width = 0
+        private var of: ItemStack? = null
+        private var width = 0
         var want: ScreenRectangle? = null
         var around = emptyList<ScreenRectangle>()
         var at: ScreenRectangle? = null
+
+        fun widthOf(item: ItemStack): Int {
+            if (item !== of) {
+                of = item
+                width = Minecraft.getInstance().font.width(item.hoverName)
+            }
+            return width
+        }
     }
 
     private const val LINE_TOP = 72
@@ -236,11 +245,7 @@ object GameHud {
             return draw.run()
         }
         val isName = id == VanillaHudElements.HELD_ITEM_TOOLTIP
-        if (isName && player.mainHandItem !== text.of) {
-            text.of = player.mainHandItem
-            text.width = game.font.width(player.mainHandItem.hoverName)
-        }
-        val natural = if (isName) text.width else lineWidth
+        val natural = if (isName) text.widthOf(player.mainHandItem) else lineWidth
         val width = ceil(natural * scale).toInt()
         val height = ceil(TEXT_HEIGHT * scale).toInt()
         // Without hearts the game puts the name lower.

@@ -32,8 +32,11 @@ class Main : Module() {
         onStop { GameHud.hidesEffects = true }
         whileOn("itemName", "Hide held item name") { hide(VanillaHudElements.HELD_ITEM_TOOLTIP) }
         crosshair()
+        val jump = JumpBar()
+        show(jump)
         whileOn("jump", "Upright horse jump bar") {
-            show(JumpBar())
+            jump.isOn = true
+            onStop { jump.isOn = false }
             redraw(VanillaHudElements.INFO_BAR) { graphics, draw ->
                 val game = Minecraft.getInstance()
                 if (game.player?.jumpableVehicle() == null) return@redraw draw.run()

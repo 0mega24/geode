@@ -1,0 +1,33 @@
+{
+  "fairy_menu": {
+    "match": "^Fairy Souls Guide$",
+    "yes": [
+      "Fairy Souls Guide"
+    ]
+  },
+  "fairy_count": {
+    "match": "^Fairy Souls: (\\d+)/(\\d+)$",
+    "yes": [
+      "Fairy Souls: 12/12"
+    ]
+  },
+  "enigma_menu": {
+    "match": "Enigma Souls$",
+    "yes": [
+      "Rift Guide ➜ Enigma Souls"
+    ]
+  },
+  "enigma": {
+    "match": "^(✔ )?Enigma: (.+)$",
+    "yes": [
+      "Enigma: Tough Bark",
+      "✔ Enigma: Woods Flower Pot"
+    ]
+  },
+  "enigma_missing": {
+    "match": "^✖ Not completed yet!$",
+    "yes": [
+      "✖ Not completed yet!"
+    ]
+  }
+}

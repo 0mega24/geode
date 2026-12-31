@@ -158,7 +158,7 @@ puzzles | puzzles.fetchur=Fetchur solver | puzzles.puzzler=Puzzler solver
 ## Bites and sea creatures
 alerts.bite=Fish bite sound | alerts.legendaryCreature=Rare sea creature alert | mobs.rods=Hide other players' bobbers
 ## Hotspots
-hotspots | hotspots.ring=Ring color | hotspots.width=Ring width | hotspots.radar=Hotspot Radar waypoint | hotspots.share=Share nearest hotspot key
+hotspots | hotspots.ring=Ring color | hotspots.width=Ring width | hotspots.radar=Hotspot Radar waypoint | hotspots.gone=Tell when your hotspot is gone | hotspots.share=Share nearest hotspot key
 # Foraging | axe | Trees, traps and mushrooms
 ## Axe block highlights
 > Block outline

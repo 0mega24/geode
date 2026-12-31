@@ -93,15 +93,20 @@ class Curve {
 /** How wide a hotspot is, by the sparks on its edge. */
 class Edge {
     private val distances = ArrayDeque<Double>()
+    private var isSure = false
 
     /** Null until enough sparks agree. */
     var radius: Double? = null
         private set
 
-    fun add(distance: Double) {
+    /** One [ofEdge] is a kind that only the edge has, so the first is enough and all others count no more. */
+    fun add(distance: Double, ofEdge: Boolean = false) {
+        if (isSure && !ofEdge) return
+        if (ofEdge && !isSure) distances.clear()
+        isSure = ofEdge
         distances.addLast(distance)
         if (distances.size > MOST) distances.removeFirst()
-        if (distances.size < LEAST) return
+        if (!isSure && distances.size < LEAST) return
         val middle = distances.sorted()[distances.size / 2]
         // Bubbles and splashes lie anywhere; those of the edge all have the same distance.
         if (distances.count { abs(it - middle) < WIDTH } >= distances.size * AGREE) radius = middle

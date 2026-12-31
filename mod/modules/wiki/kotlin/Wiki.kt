@@ -3,6 +3,7 @@ package dev.omega24.geode.module.wiki
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.data.Web
 import java.io.IOException
@@ -17,6 +18,9 @@ import kotlin.io.path.writeText
 /** The SkyBlock Wiki. A page that you read stays on the disk for two days, so the wiki is not asked again and again. */
 object Wiki {
     private const val SITE = "https://hypixelskyblock.minecraft.wiki"
+
+    /** As many books of one enchantment may come before the next item. */
+    private const val LEVELS = 10
     private const val KEPT = 48 * 60 * 60 * 1000L
     private val folder = dataDir.resolve("wiki")
 
@@ -31,9 +35,15 @@ object Wiki {
 
     /** Items whose name fits what you type, without asking the wiki at each key. */
     fun guess(typed: String, most: Int) = SkyItems.catalog
-        ?.find(typed, most)
+        ?.find(typed, most * LEVELS)
         .orEmpty()
-        .map { name(it.name, it.isPet) to SkyItems.stack(it.id) }
+        .map { page(it) to it.id }
+        .distinctBy { it.first }
+        .take(most)
+        .map { (page, id) -> page to SkyItems.stack(id) }
+
+    /** All levels of an enchantment are on one page. */
+    fun page(item: SkyItem) = name(if (item.isBook) item.name.substringBeforeLast(' ') else item.name, item.isPet)
 
     /** Without the reforge, stars and level, which are not a part of the page's name. */
     fun name(shown: String, isPet: Boolean) = shown.replace(EXTRA, "").trim() + if (isPet) " Pet" else ""

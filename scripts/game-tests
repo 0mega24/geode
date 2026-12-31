@@ -47,8 +47,8 @@ RED = {
 ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest", "StorageTest")
 SHARED_GAMES = 7
 # Seconds on a machine without a graphics card, to share out the others. One that is not here takes as long as SHORT.
-LONG = {"EditorTest": 100, "StyleTest": 95, "TooltipsTest": 76, "GainsTest": 46, "KeyClashTest": 40, "HudTest": 35}
-LONG |= {"SettingsListTest": 34, "ChatWrapTest": 26, "LiveTest": 26, "SightTest": 25, "ChatTest": 23}
+LONG = {"EditorTest": 100, "OriginalTest": 95, "StyleTest": 95, "TooltipsTest": 76, "GainsTest": 46, "KeyClashTest": 40}
+LONG |= {"HudTest": 35, "SettingsListTest": 34, "ChatWrapTest": 26, "LiveTest": 26, "SightTest": 25, "ChatTest": 23}
 SHORT = 16
 MOST_GAMES = 8
 # What one game takes on average. It sees some more, or it would start a thread for each of the machine.

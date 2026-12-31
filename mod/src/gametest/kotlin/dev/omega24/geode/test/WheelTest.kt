@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.Items
 
 /** The wheel learns pets and loadouts from their menus, marks your pick there, and the keys screen takes new keys. */
@@ -28,6 +29,7 @@ class WheelTest : FabricClientGameTest {
             // The game ignores the first move of the mouse after a menu.
             context.input.moveCursor(1.0, 0.0)
             menus(context, fake)
+            numbers(context, fake)
             wheels(context, fake)
             warps(context)
             keys(context)
@@ -66,6 +68,24 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(3)
         fake.closeMenu()
         context.waitTicks(3)
+        context.input.moveCursor(1.0, 0.0)
+    }
+
+    /** Key 1 stands for the first pet, which is out, and 9 for none: both leave the pet under the mouse where it is. */
+    private fun numbers(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        val out = 10 to item(Items.BONE, "PET", "[Lvl 100] ${NAMES.first()}", "Mining Pet", "", "Click to despawn!")
+        fake.menu("(1/2) Pets", pets(0) + out)
+        context.hover(UNDER)
+        for (key in listOf(InputConstants.KEY_1, InputConstants.KEY_9)) {
+            context.input.pressKey(key)
+            context.settle()
+            val stays = context.computeOnClient<Boolean, RuntimeException> { game ->
+                (game.gui.screen() as? AbstractContainerScreen<*>)?.menu?.slots?.get(UNDER)?.item?.isEmpty == false
+            }
+            check(stays) { "key $key took the pet under the mouse" }
+        }
+        fake.closeMenu()
+        context.settle()
         context.input.moveCursor(1.0, 0.0)
     }
 
@@ -241,6 +261,9 @@ class WheelTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** The slot of another pet. */
+        const val UNDER = 12
+
         /** Iris: reload, on and off, and its list. Litematica: its menu and its overlay. They are not in this game. */
         val OF_THE_PACK = listOf("r", "k", "o", "i", "m").map { "key.keyboard.$it" }
 

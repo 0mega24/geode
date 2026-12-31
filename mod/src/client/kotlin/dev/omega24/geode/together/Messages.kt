@@ -1,6 +1,9 @@
 package dev.omega24.geode.together
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import java.security.MessageDigest
 
@@ -40,10 +43,17 @@ private object FactTable {
 
 /** Reads what the server sends as if a stranger wrote it. A wrong message is an [IllegalArgumentException]. */
 object Messages {
+    private const val VERSION = 1
     private const val MOST_FACTS = 2000
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
     private val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
+
+    fun parse(text: String): JsonElement = try {
+        JsonParser.parseString(text)
+    } catch (e: JsonParseException) {
+        throw IllegalArgumentException("no JSON", e)
+    }
 
     /** Facts that this version does not know are left out: a newer mod may have sent them. */
     fun told(json: JsonElement): Told {
@@ -57,6 +67,32 @@ object Messages {
     }
 
     fun word(json: JsonElement) = json.text("word", RANDOM)
+
+    /** How long it is good we learn from the server, when it no longer takes it. */
+    fun token(json: JsonElement): String {
+        require(json.field("until").isJsonPrimitive) { "bad until" }
+        return json.text("token", RANDOM)
+    }
+
+    fun check(name: String, id: String, word: String) = JsonObject().apply {
+        addProperty("name", name)
+        addProperty("id", id)
+        addProperty("word", word)
+    }
+
+    fun say(say: Say) = JsonObject().apply {
+        addProperty("schema", VERSION)
+        addProperty("server", say.run.server)
+        add("party", say.run.party.fold(JsonArray()) { list, id -> list.apply { add(id) } })
+        add("facts", say.facts.fold(JsonArray()) { list, fact -> list.apply { add(json(fact)) } })
+    }
+
+    private fun json(fact: Fact) = JsonObject().apply {
+        addProperty("scope", fact.scope)
+        addProperty("kind", fact.kind)
+        addProperty("key", fact.key)
+        addProperty("value", fact.value)
+    }
 
     /**
      * What the game tells Mojang to join. [address] is the one that we dialled, never one that a server names: so

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The mod's own client against the real server. Mojang is a fake one, and nothing leaves this PC.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mkdir -p mod/build
+nix develop .#server -c go build -C server -o ../mod/build/geode-server ./cmd/geode-server
+cd mod
+GEODE_TEST_SERVER=$PWD/build/geode-server ../scripts/with-postgres \
+  nix develop -c ./gradlew --console=plain test --rerun --tests '*LinkTest' --tests '*FactsTest'

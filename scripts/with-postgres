@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs a command with an empty Postgres in a container, open to localhost only. Its address is GEODE_TEST_DB.
+set -euo pipefail
+
+db=$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:17-alpine)
+trap 'docker rm -f "$db" >/dev/null' EXIT
+# Over TCP: the server that sets the database up listens on its socket only.
+for _ in $(seq 60); do
+  docker exec "$db" pg_isready -q -h 127.0.0.1 && break
+  sleep 1
+done
+port=$(docker port "$db" 5432/tcp | cut -d: -f2)
+GEODE_TEST_DB="postgres://postgres@127.0.0.1:$port/postgres?sslmode=disable" "$@"

@@ -67,6 +67,7 @@ import dev.omega24.geode.ui.ChatButtons
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.OriginalButton
+import dev.omega24.geode.ui.RowPointer
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -178,6 +179,7 @@ class Geode : MixinCalls {
         Hud.start(core, settings)
         ChatButtons.start()
         OriginalButton.start()
+        RowPointer.start()
         Modules.open(settings, watcher)
         RemoteSwitches.start()
         val hasRei = FabricLoader.getInstance().isModLoaded("roughlyenoughitems")
@@ -261,7 +263,10 @@ class Geode : MixinCalls {
         Perf.frame(Minecraft.getInstance())
     }
 
-    override fun underTooltip(graphics: GuiGraphicsExtractor) = Hud.drawUnderTooltip(graphics)
+    override fun underTooltip(graphics: GuiGraphicsExtractor) {
+        Hud.drawUnderTooltip(graphics)
+        RowPointer.look(graphics)
+    }
 
     override fun covers(vanilla: Identifier) = Hud.covers(vanilla)
 

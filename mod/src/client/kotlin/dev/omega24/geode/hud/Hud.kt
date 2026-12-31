@@ -230,7 +230,7 @@ class Canvas(
         lowEdge: Int = edge,
         cut: Int = look.corners,
     ) {
-        val key = Tile(width, height, fill, edge, lowEdge, cut)
+        val key = Tile(width, height, fill, edge, lowEdge, cut, look.fade.takeIf { edge == Theme.cardEdge })
         tiles.getOrPut(key) { key.shape() }.draw(graphics)
         // Tiles that grow or follow a theme leave many sizes behind.
         if (tiles.size > MOST_TILES) tiles.clear()
@@ -243,25 +243,39 @@ class Canvas(
         val edge: Int,
         val lowEdge: Int,
         val cut: Int,
+        val fade: Int?,
     ) {
-        fun shape() = Shape(width, height, 6 * cut + 7).apply {
+        private val most get() = 6 * cut + 7 + if (fade == null) 0 else 2 * (width + height) / FADE_STEP + 4
+
+        /** A piece of the border. One that fades is made of short pieces, from the top left to the bottom right. */
+        private fun Shape.border(x: Int, y: Int, width: Int, height: Int, color: Int) {
+            if (fade == null) return fill(x, y, width, height, color)
+            for (at in 0 until maxOf(width, height) step FADE_STEP) {
+                val (right, down) = if (width > height) at to 0 else 0 to at
+                val share = (x + right + y + down).toFloat() / (this@Tile.width + this@Tile.height)
+                val mixed = ARGB.srgbLerp(share, Theme.accent, fade)
+                fill(x + right, y + down, minOf(FADE_STEP, width - right), minOf(FADE_STEP, height - down), mixed)
+            }
+        }
+
+        fun shape() = Shape(width, height, most).apply {
             for (y in 1 until cut) {
                 val x = cut - y
                 fill(x + 1, y, width - 2 * x - 2, 1, fill)
                 fill(x + 1, height - 1 - y, width - 2 * x - 2, 1, fill)
-                fill(x, y, 1, 1, edge)
-                fill(width - 1 - x, y, 1, 1, edge)
-                fill(x, height - 1 - y, 1, 1, lowEdge)
-                fill(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
+                border(x, y, 1, 1, edge)
+                border(width - 1 - x, y, 1, 1, edge)
+                border(x, height - 1 - y, 1, 1, lowEdge)
+                border(width - 1 - x, height - 1 - y, 1, 1, lowEdge)
             }
             val top = maxOf(cut, 1)
             fill(1, top, width - 2, height - 2 * top, fill)
-            fill(cut, 0, width - 2 * cut, 1, edge)
-            fill(cut, height - 1, width - 2 * cut, 1, lowEdge)
+            border(cut, 0, width - 2 * cut, 1, edge)
+            border(cut, height - 1, width - 2 * cut, 1, lowEdge)
             val half = height / 2
             for (x in intArrayOf(0, width - 1)) {
-                fill(x, top, 1, half - top, edge)
-                fill(x, half, 1, height - half - top, lowEdge)
+                border(x, top, 1, half - top, edge)
+                border(x, half, 1, height - half - top, lowEdge)
             }
         }
     }
@@ -286,6 +300,9 @@ class Canvas(
 
     private companion object {
         const val MOST_TILES = 200
+
+        /** How long a piece of a border is that fades. */
+        private const val FADE_STEP = 4
         val tiles = HashMap<Tile, Shape>()
     }
 }

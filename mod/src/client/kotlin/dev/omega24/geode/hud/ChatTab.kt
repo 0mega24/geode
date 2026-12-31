@@ -29,6 +29,9 @@ enum class ChatTab(val word: String, val source: ChatBox.Source? = null, val fro
         /** From one row of tabs to the next. */
         const val PITCH = 15
 
+        /** The button behind the tabs. */
+        const val SEARCH = "Search"
+
         /** Null is the tab for all. */
         fun title(tab: ChatTab?) = tab?.title ?: "All"
     }

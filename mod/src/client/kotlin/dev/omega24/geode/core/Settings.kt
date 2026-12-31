@@ -34,7 +34,7 @@ class OldDefaults(val version: String, private val values: Map<String, JsonEleme
 
 /**
  * All settings, in one file. A setting has one owner and one name; making the same one twice is an error.
- * The file holds only what differs from the default, and saving it in an editor changes the running game.
+ * The file holds only what the player set, and saving it in an editor changes the running game.
  */
 class Settings(private val path: Path, private val old: OldDefaults? = null) {
     private val file = SafeFile(path)
@@ -96,7 +96,7 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
     /** What the settings screen calls [module]. */
     fun title(module: String) = known[module]?.title
 
-    /** All that differs from the default. */
+    /** All that the player set. */
     fun all(): JsonObject = values.deepCopy()
 
     /** Takes [new] for all that is there. False when a value that is new does not fit; nothing changes then. */
@@ -121,6 +121,7 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
     internal fun read(key: String): JsonElement? = values.get(key)
 
     internal fun write(key: String, value: JsonElement?) {
+        if (values.get(key) == value) return
         if (value == null) values.remove(key) else values.add(key, value)
         save()
     }
@@ -272,10 +273,7 @@ class Setting<T : Any> internal constructor(
     var value: T
         get() = current
         set(new) {
-            if (new == current) return
-            current = new
-            owner.write(key, if (new == default) null else kind.json(new))
-            tell(new)
+            if (new != current) pick(new)
         }
 
     /** Whether it stands in a [Kind.Fold] and not in a row of its own. */
@@ -295,17 +293,25 @@ class Setting<T : Any> internal constructor(
     fun set(text: String): Boolean {
         if (text == "reset") {
             (kind as? Kind.Fold)?.all?.forEach { it.set(text) }
-            value = default
+            owner.write(key, null)
+            take(default)
             return true
         }
-        value = kind.parse(text) ?: return false
+        pick(kind.parse(text) ?: return false)
         return true
+    }
+
+    /** It stands in the file also when it is the default now: an update may change that, but not what you picked. */
+    private fun pick(new: T) {
+        owner.write(key, if (kind is Kind.Own<*> && new == default) null else kind.json(new))
+        take(new)
     }
 
     fun forget() = owner.forget(key)
 
-    internal fun reload() {
-        val new = parse()
+    internal fun reload() = take(parse())
+
+    private fun take(new: T) {
         if (new == current) return
         current = new
         tell(new)

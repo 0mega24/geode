@@ -593,6 +593,7 @@ object Hud {
         val now = Util.getNanos()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
+        GameHud.pulse?.step(seconds)
         leftBottom = 0
         lowBottom = if (hasFloor) STRIP_HEIGHT else MARGIN
         rightTop = graphics.guiHeight() - STRIP_HEIGHT
@@ -776,7 +777,12 @@ object Hud {
                 ScreenRectangle(from, at.top(), end - from, at.height())
             }
             canvas.graphics.clip(free) {
-                canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { canvas.part(part) }
+                val pulse = if (part.holdsItems) GameHud.pulse else null
+                val sway = pulse?.right ?: 0f
+                canvas.at(at.left() + byX + sway, (at.top() + byY).toFloat(), scale) {
+                    canvas.part(part)
+                    pulse?.draw(canvas, part.fullWidth, part.fullHeight)
+                }
             }
         }
         seen?.invoke(part)

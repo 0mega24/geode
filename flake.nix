@@ -34,6 +34,15 @@
           ];
         in
         {
+          # The server in server/ needs none of the game.
+          server = pkgs.mkShell {
+            packages = with pkgs; [
+              go
+              sqlc
+              nodejs
+              pnpm
+            ];
+          };
           default = pkgs.mkShell {
             packages = with pkgs; [
               jdk25

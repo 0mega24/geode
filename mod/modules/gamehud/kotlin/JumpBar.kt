@@ -14,7 +14,8 @@ internal class JumpBar : HudPart("jump", Zone.GAME, 100) {
     override val height = 46
     override val kind get() = PartKind.PICTURE
     private val player get() = Minecraft.getInstance().player
-    override val visible get() = player?.jumpableVehicle() != null
+    var isOn = false
+    override val visible get() = isOn && player?.jumpableVehicle() != null
 
     override fun Canvas.draw() {
         spot(0, 0, width, height, Theme.meter)

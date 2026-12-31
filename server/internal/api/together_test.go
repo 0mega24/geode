@@ -242,8 +242,7 @@ func TestFakeParty(t *testing.T) {
 			}
 		})
 	}
-	nonsense := join(t, url, 5, five)
-	nonsense.token = games[4].token
+	nonsense := &game{t: t, url: url, token: games[4].token, client: &http.Client{}}
 	for name, c := range map[string]struct {
 		body string
 		want int

@@ -97,6 +97,16 @@ class GameTestsTest(unittest.TestCase):
                 self.assertEqual(int(bool(red)), code)
                 self.assertEqual(games, len(list(self.run_folder.glob("g*[0-9]"))))
 
+    def test_only_what_is_left_of_a_run_that_is_over_is_lost(self):
+        rows = [
+            ("its command runs", tests.RUNS / f"20260101-000000-{os.getpid()}" / "g1", False),
+            ("its command is gone", tests.RUNS / "20260101-000000-999999999" / "g1", True),
+            ("a shared game", tests.RUNS.parent / "games" / "g1", False),
+        ]
+        for name, folder, is_lost in rows:
+            with self.subTest(name):
+                self.assertEqual(is_lost, tests.is_lost(tests.shared.new_mark(folder)))
+
     def test_the_reason_of_a_fault_is_said(self):
         self.assertIn("    the reason\n    the game ended with 1", self.play(["RedTest"])[1])
 

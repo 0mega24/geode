@@ -104,7 +104,7 @@ links | links.pictures=Image preview | links.hosts=Allowed image hosts
 party.buttons=Clickable !warp and !inv | protect.coop=Confirm /coopadd
 > Party waypoints
 ## Custom chat rules
-rules
+rules | rules.hide=Hidden messages by source
 # World and camera | spyglass | Brightness, zoom, highlights
 ## Brightness and time of day
 light | dim | light.light=Brightness | dim.world=World darkness | light.time=Time of day

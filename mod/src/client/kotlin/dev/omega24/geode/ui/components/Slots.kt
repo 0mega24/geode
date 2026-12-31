@@ -60,3 +60,12 @@ fun StyledComponents.slots(
     all: List<Box>,
     wide: Int,
 ) = rows(all.chunked(wide).map { builder.row(it, Space.NEAR * unit) })
+
+/** A [box] with its corner at [x] and [y], [wide]; all in pixels of the game. */
+class Placed(val x: Int, val y: Int, val wide: Int, val box: Box)
+
+/** Each in its own place, as the slots of the game have them. */
+fun StyledComponents.placed(wide: Int, all: List<Placed>) = Box(wide * unit) {
+    val laid = all.map { it.box.lay(it.wide * unit).moved(it.x * unit, it.y * unit) }
+    FinishedLayout(laid.flatMap { one -> one.marks }, wide * unit, laid.maxOf { one -> one.low })
+}

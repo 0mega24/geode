@@ -8,6 +8,12 @@ fun StyledComponents.window(wide: Int, lines: Int, window: Window): Box {
     return Box(width) { FinishedLayout(listOf(Mark(window, 0, 0, width, height, unit.toFloat())), width, height) }
 }
 
+/** A hole of its own size, [wide] and [high] with its edge. */
+fun StyledComponents.hole(wide: Int, high: Int, window: Window) = Box(wide * unit) {
+    val mark = Mark(window, unit, unit, (wide - 2) * unit, (high - 2) * unit, unit.toFloat())
+    FinishedLayout(listOf(mark), wide * unit, high * unit)
+}
+
 /** Inside a plate that is as high as so many [lines] of a list. */
 private fun StyledComponents.high(lines: Int) =
     (lines * (Picture.SIDE + 3 * Space.NEAR) - Space.NEAR - 2 * Space.APART) * unit

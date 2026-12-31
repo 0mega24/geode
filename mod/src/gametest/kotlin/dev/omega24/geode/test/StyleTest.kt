@@ -145,11 +145,11 @@ class StyleTest : FabricClientGameTest {
     private fun jumps() {
         fun all(rows: Int, pitch: Int, pad: Int = 0) = (0 until rows).flatMap { row ->
             inventory()
-            sentBy { press(140, 21 + pad + row * pitch + pitch / 2) }.ifEmpty { listOf("nothing") }
+            sentBy { press(140, 8 + pad + row * pitch + pitch / 2) }.ifEmpty { listOf("nothing") }
         }
         inventory()
         Fits.screen(context, "jumps")
-        val eight = all(8, 8, pad = 4)
+        val eight = all(8, 8, pad = 3)
         val usual = listOf("stats", "pets", "wd", "equipment", "loadout", "loadout", "loadout", "storage")
         check(eight == usual) { "the jumps sent $eight" }
         context.command("menu jumps storage, Nothing, Stats, Pets")
@@ -159,7 +159,7 @@ class StyleTest : FabricClientGameTest {
         context.command("menu jumps HotM loadout, HotF loadout")
         for ((row, slot) in listOf(18, 9).withIndex()) {
             inventory()
-            sentBy { press(140, 21 + row * 18 + 9) }
+            sentBy { press(140, 8 + row * 18 + 9) }
             open("(1/3) Loadouts")
             waitFor(context, { "the mouse is on ${pointed()} and not on the tree, $slot" }) { pointed() == slot }
             fake.closeMenu()
@@ -344,7 +344,7 @@ class StyleTest : FabricClientGameTest {
         fold()
         // The second loadout is where the crafting was, the first button below the hotbar.
         check(sentBy { click(9, 116.0, -50.0) } == listOf("loadout")) { "the second loadout sent $sent" }
-        check(sentBy { click(9, 8.0, 98.0) } == listOf("craft")) { "the first button sent $sent" }
+        check(sentBy { click(9, 8.0, 88.0) } == listOf("craft")) { "the first button sent $sent" }
         open("(1/3) Loadouts")
         waitFor(context, { "the mouse is on ${pointed()} and not on the second loadout" }) { pointed() == 15 }
         fake.closeMenu()
@@ -368,7 +368,7 @@ class StyleTest : FabricClientGameTest {
         // In a fight there is nothing to click by mistake.
         fake.sidebar(" §7⏣ §cKuudra's Hollow §8(T1)", PURSE)
         inventory()
-        check(sentBy { click(9, 8.0, 98.0) }.isEmpty()) { "a button in a fight sent $sent" }
+        check(sentBy { click(9, 8.0, 88.0) }.isEmpty()) { "a button in a fight sent $sent" }
         context.command("menu beside reset")
         context.setScreen { null }
     }

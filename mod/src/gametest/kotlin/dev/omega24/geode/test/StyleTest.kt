@@ -473,7 +473,7 @@ class StyleTest : FabricClientGameTest {
             Click(TREE, 13, "Powder Buff"),
             // Tiers that are out of sight are one click away.
             Click(TREE, 4, "Scroll Up", down = -15.0),
-            Click(TREE, 40, "Scroll Down", down = 22.0),
+            Click(TREE, 40, "Scroll Down", down = 35.0),
             Click(TREE, 53, "Scroll Down"),
         )
 

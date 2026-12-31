@@ -213,9 +213,10 @@ class EditorTest : FabricClientGameTest {
         same(places(), usual) { "all back" }
     }
 
-    /** All parts of all modules at once, each at a place of its own. */
+    /** All parts of all modules at once, each at a place of its own, in a window that has room for that. */
     private fun everyPart() {
         val scale = 3
+        context.window(2304, 1296, scale)
 
         val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
         setup.forEach(context::command)

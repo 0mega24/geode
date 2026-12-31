@@ -139,7 +139,10 @@ class GainsTest : FabricClientGameTest {
         context.takeScreenshot("shard-and-alert")
     }
 
-    /** All that came in shows, in each of the three looks. With a limit the last line says how many are left out. */
+    /**
+     * All that came in shows, in each of the three looks. With a limit the last line says how many are left out. The
+     * smallest window has room for this card or for that of the session, not for both.
+     */
     private fun pickups(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun height() = Hud.drawn.entries
             .firstOrNull { it.key.name == "pickups" }
@@ -173,6 +176,7 @@ class GainsTest : FabricClientGameTest {
             "+2 Flawless Amber Gemstone",
             "+3 Flawless Jade Gemstone",
         )
+        context.command("rates shown off")
         for (style in listOf("card", "text", "tiles")) {
             // Another style is another part, and it has what the one before had.
             context.command("pickups style $style")
@@ -189,7 +193,7 @@ class GainsTest : FabricClientGameTest {
             }
         }
         context.window(1920, 1056, 3)
-        listOf("pickups style reset", "pickups seconds reset", "pickups coins reset").forEach(context::command)
+        listOf("rates shown on", "pickups style reset", "pickups seconds reset", "pickups coins reset").forEach(context::command)
         waitForNone()
         fake.chat(sacks(*many))
         waitForLines(many.size)

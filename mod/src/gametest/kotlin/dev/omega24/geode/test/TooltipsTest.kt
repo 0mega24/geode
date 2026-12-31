@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
@@ -261,11 +262,11 @@ class TooltipsTest : FabricClientGameTest {
                 it.withHoverEvent(HoverEvent.ShowText(text))
             },
         )
-        val (scale, height) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
-            it.window.guiScale to it.window.guiScaledHeight
-        }
         context.setScreen { ChatScreen("", false) }
-        context.input.setCursorPos(40.0 * scale, (height - 44.0) * scale)
+        val (scale, line) = context.on {
+            it.window.guiScale to it.window.guiScaledHeight - ChatBox.bottom() - 4.0
+        }
+        context.input.setCursorPos(40.0 * scale, line * scale)
         expectGame("the chat")
         context.setScreen {
             object : Screen(Component.empty()) {

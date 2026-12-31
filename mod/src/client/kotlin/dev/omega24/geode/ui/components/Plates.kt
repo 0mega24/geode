@@ -85,7 +85,7 @@ fun StyledComponents.sign(stack: ItemStack, name: String, slot: Int? = null, cli
     )
 
 /** Below each other, each in the middle. */
-private fun StyledComponents.centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
+fun StyledComponents.centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
     val middle = all.map { box -> Box { box.lay(room).run { moved((room - width) / 2, 0) } } }
     rows(middle).lay(room)
 }

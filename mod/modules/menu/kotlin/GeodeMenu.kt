@@ -235,16 +235,16 @@ class GeodeMenu(
     fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        val old = plan as? SkyMenu
-        val sky = SkyMenu.of(this, style.sky())?.also { new -> old?.let(new::follow) }
-        val found = sky ?: (
+        val old = plan as? PagePlan
+        val page = SkyMenu.of(this, style.sky()) ?: if (isEditing) null else Pets.of(this)
+        if (old != null) page?.follow(old)
+        val found = page ?: (
             listOfNotNull(
                 if (style.hasShops()) Shop.of(this) else null,
                 if (style.hasLists()) Lines.of(this) else null,
                 if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
                 if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
-                if (!isEditing) Pets.of(this) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
                 if (style.hasMinions()) Minion.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,

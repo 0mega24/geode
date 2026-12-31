@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.hud.ChatBox
@@ -127,12 +128,13 @@ class KeyClashTest : FabricClientGameTest {
 
     private fun told() = ChatBox.all.count { "Storage key" in it.string && "Walk Backward" in it.string }
 
-    /** Each control of the game as the storage key in a file from before: it does nothing, and the chat says so once. */
+    /** Each control of the game as the storage key, as in a file from before: it does nothing. The chat says it once. */
     private fun walking() {
         write("key.keyboard.s")
         waitFor(context, { "the chat says it ${told()} times" }) { told() == 1 }
+        val setting = Modules.all().flatMap { it.settings }.first { it.key == "storage.key" }
         for ((key, control) in CONTROLS) {
-            write(key.name)
+            context.on { check(setting.set(key.name)) }
             opens(key).let { check(it == null) { "$control opened $it" } }
         }
         write("key.keyboard.s")

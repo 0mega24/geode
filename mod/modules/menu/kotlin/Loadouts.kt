@@ -74,6 +74,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         Sets.tabs(screen.style, screen, Outfits.LOADOUTS, filled.size, hasPins, isShort)
     override val order = cards.map { it.slot }
     override val away = listOf(BACK, BEFORE, NEXT)
+    override val widths get() = 160..600
 
     init {
         // You wear it now, so nothing is asked for any more.
@@ -131,7 +132,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     companion object {
         private const val WIDE = 50
         private const val HIGH = 72
-        private const val MOST = 4
+        private const val MOST = 5
         private const val ROW = 9
         private const val WORN_WIDE = 4
         private const val PET = 21

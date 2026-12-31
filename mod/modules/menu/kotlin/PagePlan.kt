@@ -17,6 +17,9 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     /** The slots that stand on the rail, because nothing else has a place for them. */
     protected abstract val away: List<Int>
 
+    /** How wide it may be, in pixels of the game. */
+    protected open val widths get() = 160..500
+
     /** Our own buttons below them. */
     protected open val extra: List<PageButton> get() = emptyList()
 
@@ -27,7 +30,7 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
 
     private val page by lazy {
         val theirs = away.filter(::isButton).map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
-        MenuPage(PageRail(buttons = theirs + extra), WIDTHS, side) { content() }
+        MenuPage(PageRail(buttons = theirs + extra), widths, side) { content() }
     }
 
     override val isWhole get() = true
@@ -79,6 +82,5 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
 
     private companion object {
         const val WIDE = 9
-        val WIDTHS = 160..500
     }
 }

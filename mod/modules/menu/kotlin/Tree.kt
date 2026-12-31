@@ -130,7 +130,8 @@ class Tree private constructor(
             return plate(centred(row(color + perk.name.removePrefix("Tier "))), press = cell.press)
         }
         if (hasNames) return line(cell.stack, LineText(cell.ink + perk.name, cell.level), cell.state, cell.press)
-        return centred(slot(cell.stack, cell.state, press = cell.press), row(cell.level, isSmall = true))
+        val picture = slot(cell.stack, cell.state, press = cell.press)
+        return if (cell.level.isEmpty()) centred(picture) else centred(picture, row(cell.level, isSmall = true))
     }
 
     private fun StyledComponents.about(cell: Cell): Box {

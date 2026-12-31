@@ -27,6 +27,8 @@ events | events.zone=Event location | events.looks=Appearance + events.hidden=Hi
 > Calendar events
 ## FPS, TPS, ping and clock
 info | info.fps=FPS | info.tps=TPS | info.ping=Ping | info.clock=Clock | info.day=World age (days) | info.looks=Appearance + info.hidden=Hide on islands | info.least=Minimum size | info.column=Screen side
+## Recording indicator
+replay | replay.style=Indicator style | replay.looks=Appearance + replay.hidden=Hide on islands | replay.least=Minimum size | replay.column=Screen side
 ## Spotify
 music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Minimum size
 ## On-screen alerts
@@ -95,7 +97,7 @@ tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltip
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
 ## Open chat
-tabs | tabs.tabs=Tabs | tabs.count=New message counts | tabs.channel=Current channel
+tabs | tabs.tabs=Tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
 ## Message filters

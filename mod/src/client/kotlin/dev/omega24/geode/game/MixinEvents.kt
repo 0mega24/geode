@@ -24,6 +24,9 @@ object MixinEvents : SpareMixinCalls {
     /** [was] is what you saw until now; the same as [now] when the server only agrees. */
     data class BlockSaid(val at: BlockPos, val was: BlockState, val now: BlockState)
 
+    /** What ReplayMod does now; [millis] is how long the recording is. */
+    data class Recording(val isPaused: Boolean, val millis: Long)
+
     data class BlockUse(val hand: InteractionHand, val hit: BlockHitResult)
 
     /** The picture of a chest or of your bag, with the dark behind it. */
@@ -51,6 +54,9 @@ object MixinEvents : SpareMixinCalls {
     /** A head that stands as a block. */
     val skull = Veto<SkullBlockRenderState>(Cost.FRAME)
 
+    /** The sign of ReplayMod at the top left. */
+    val recordingSign = Veto<Recording>(Cost.FRAME)
+
     override fun drawsMenuBack(screen: AbstractContainerScreen<*>) = menuBack.ask(screen)
 
     override fun blockSaid(level: ClientLevel, at: BlockPos, now: BlockState) {
@@ -73,4 +79,7 @@ object MixinEvents : SpareMixinCalls {
     override fun drawsHead(wearer: EntityRenderState) = head.ask(wearer)
 
     override fun drawsSkull(skull: SkullBlockRenderState) = this.skull.ask(skull)
+
+    override fun drawsRecordingSign(isPaused: Boolean, millis: Long) =
+        !recordingSign.isHeard || recordingSign.ask(Recording(isPaused, millis))
 }

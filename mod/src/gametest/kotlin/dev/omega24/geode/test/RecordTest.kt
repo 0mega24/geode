@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.loader.api.FabricLoader
@@ -22,11 +23,20 @@ class RecordTest : FabricClientGameTest {
         if (System.getProperty("geode.only") != "RecordTest") return
         context.setScreen { TitleScreen() }
         context.worldBuilder().createServer().use { server ->
+            // Our HUD needs a place of SkyBlock.
+            listOf(
+                "objectives add side dummy \"SKYBLOCK\"",
+                "players set line side 1",
+                "players display name line side \"⏣ Crystal Hollows\"",
+                "objectives setdisplay sidebar side",
+            ).forEach { server.runCommand("scoreboard $it") }
             repeat(2) {
                 val before = files()
                 server.connect().use { visit ->
                     visit.waitForChunksDownload()
                     server.runCommand("summon minecraft:creeper")
+                    waitFor(context, { "no sign while it records" }) { Hud.drawn.keys.any { it.name == "replay" } }
+                    context.takeScreenshot("recording")
                     context.waitTicks(200)
                 }
                 waitFor(context) { (files() - before).isNotEmpty() }

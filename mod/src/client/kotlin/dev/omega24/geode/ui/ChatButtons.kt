@@ -10,6 +10,7 @@ import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
@@ -18,6 +19,9 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.util.ARGB
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** What the open chat has below its lines: who said them, and what to copy after a right click on one. */
 object ChatButtons {
@@ -25,17 +29,26 @@ object ChatButtons {
 
     private val clicks = Clicks()
     private var copy: Copy? = null
+    private var search: ChatSearch? = null
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
         copy = null
+        ChatBox.words = emptyList()
+        search = screen.children().firstNotNullOfOrNull { it as? EditBox }?.let { ChatSearch(screen, it) }
+        ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
+            !ChatBox.isOurs || search?.takes(event) != true
+        }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
             clicks.draw(mouseX, mouseY) { Canvas(graphics, game.font, game.window.guiScale, 0f).draw(screen) }
         }
         ScreenMouseEvents.allowMouseClick(screen).register { _, click -> !ChatBox.isOurs || !takes(screen, click) }
-        ScreenEvents.remove(screen).register { ChatBox.only = null }
+        ScreenEvents.remove(screen).register {
+            ChatBox.only = null
+            ChatBox.words = emptyList()
+        }
     }
 
     private fun Canvas.draw(screen: Screen) = with(clicks) {
@@ -43,7 +56,11 @@ object ChatButtons {
         // The list of commands of the game opens at the same place.
         if (!input.startsWith("/")) {
             if (ChatBox.split == ChatBox.Split.TABS && ChatBox.tabs.isNotEmpty()) tabs(screen)
-            channel(screen, font.width(input))
+            search?.takeIf { it.isOpen }?.run { draw() } ?: channel(screen, font.width(input))
+        }
+        ChatBox.clock?.let { clock ->
+            times(clock)
+            if (ChatBox.hasBoxes) ChatBox.upper { times(clock) }
         }
         if (ChatBox.hasBoxes) {
             val width = ChatBox.width(
@@ -80,26 +97,40 @@ object ChatButtons {
         }
     }
 
+    private class Tab(val title: String, val isOpen: Boolean, val open: () -> Unit)
+
+    private fun all(): List<Tab> {
+        val tabs = (listOf(null) + ChatBox.tabs).map { tab ->
+            val count = ChatBox.heard.unseen[tab]?.takeIf { ChatBox.counts } ?: 0
+            Tab(ChatTab.title(tab) + if (count > 0) " §b$count" else "", tab == ChatBox.only) { ChatBox.only = tab }
+        }
+        val search = search?.takeIf { ChatBox.canSearch } ?: return tabs
+        return tabs + Tab(ChatTab.SEARCH, search.isOpen, search::turn)
+    }
+
     /** With less around the words when there is little room; the last ones go when even that is too wide. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
-        val all = listOf(null) + ChatBox.tabs
+        val all = all()
         val rows = if (ChatBox.hasTwoRows) all.chunked((all.size + 1) / 2) else listOf(all)
         val end = if (ChatBox.hasTwoRows) ChatBox.beforeHearts else screen.width - LEFT
         rows.asReversed().forEachIndexed { up, row ->
-            val titles = row.map { tab ->
-                val count = ChatBox.heard.unseen[tab]?.takeIf { ChatBox.counts } ?: 0
-                ChatTab.title(tab) + if (count > 0) " §b$count" else ""
-            }
-            val free = end - LEFT - titles.sumOf { font.width(it) + ChatTab.BETWEEN }
+            val free = end - LEFT - row.sumOf { font.width(it.title) + ChatTab.BETWEEN }
             val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)
             var x = LEFT
-            for ((tab, title) in row.zip(titles)) {
-                val width = font.width(title) + around
+            for (tab in row) {
+                val width = font.width(tab.title) + around
                 if (x + width > end) break
-                val y = screen.height - TABS - up * ChatTab.PITCH
-                button(title, x, y, width, ROW, tab == ChatBox.only) { ChatBox.only = tab }
+                button(tab.title, x, screen.height - TABS - up * ChatTab.PITCH, width, ROW, tab.isOpen, tab.open)
                 x += width + ChatTab.BETWEEN
             }
+        }
+    }
+
+    /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */
+    private fun Canvas.times(clock: DateTimeFormatter) {
+        for ((y, time) in ChatBox.times()) {
+            val text = clock.format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
+            at(ChatBox.right + 2f, y.toFloat(), MenuTheme.small(guiScale)) { text(text, 0, 0, Theme.quiet) }
         }
     }
 

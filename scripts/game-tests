@@ -38,7 +38,6 @@ OTHERS = {
 }
 # Known as red, so not in `all`. A line goes when its test is green again.
 RED = {
-    "RecipesTest": "a tooltip without lines stops the tooltips",
     **dict.fromkeys(
         ("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), "its item data is not there"
     ),

@@ -177,6 +177,7 @@ class SettingsListTest : FabricClientGameTest {
         show("rules tabs Waves = wave")
         click("Add a tab")
         Fits.screen(context, "list-example")
+        context.takeScreenshot("list-example")
         Fits.find(context, "Trades = /lowball|selling/ public > /ac")
         type("Trades")
         Fits.screen(context, "list-example-second")

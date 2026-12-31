@@ -103,7 +103,6 @@ class Segment(
                 0,
                 mapOf(GIFT to 6, BONUS to 4),
                 stays = setOf(GIFT, BONUS),
-                fault = "geode-play.6",
             ),
             Segment("slayer-wolf", MORNING, 2222, 2312, 9, mapOf(QUEST to 1, SLAIN to 1)),
             Segment("slayer-zombie", MORNING, 2312, 2390, 1, mapOf(QUEST to 1, SLAIN to 1)),

@@ -856,7 +856,7 @@ object Hud {
                 val isNested = zone == Zone.MIDDLE && nest(canvas, entry, inMenu)
                 if (isNested != entry.isNested) isSame = false
                 entry.isNested = isNested
-                // Without room in the strip it would lie on the menu.
+                // Outside of the strip it would lie on the menu.
                 if (!isNested) entry.look(!covered && isHere(entry.part, inMenu, false), canvas.guiScale)
                 if (isNested || (!entry.isShown && !entry.isSample)) return@run
                 if (column.entries.getOrNull(count) !== entry || entry.isResized) isSame = false
@@ -867,7 +867,7 @@ object Hud {
     }
 
     private fun isHere(part: HudPart, inMenu: Boolean, isNested: Boolean) = part.layout.isHere &&
-        (!inMenu || (stays(part) && (isNested || Zone.STRIP !in parts || !part.inStrip)))
+        (!inMenu || (stays(part) && (isNested || !part.inStrip)))
 
     private fun stays(part: HudPart) = part.layout.menus?.value ?: part.inMenus
 

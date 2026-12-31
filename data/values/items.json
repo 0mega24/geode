@@ -9,6 +9,15 @@
       "Drink it to heal"
     ]
   },
+  "hunting_box": {
+    "match": "^(?:HUNTING_TOOLKIT|tool_kit)$",
+    "yes": [
+      "HUNTING_TOOLKIT"
+    ],
+    "no": [
+      "TOOLKIT"
+    ]
+  },
   "sweep": {
     "match": "^Sweep: \\+([\\d,.]+)",
     "yes": [

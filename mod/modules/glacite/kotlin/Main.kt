@@ -105,21 +105,12 @@ class Main : Module() {
         var second = 0L
 
         fun inside(stay: Stay, now: Long): List<String> {
-            val entrance = stay.entrance(now)
             if (stay.isClosing(now)) {
-                Alerts.raise("§eThe entrance caves in in ${Times.write(entrance)}", Weight.of(warns))
+                Alerts.raise("§eThe entrance caves in in ${Times.write(stay.entrance(now))}", Weight.of(warns))
             }
             val all = if (corpses) Corpse.read(Boards.tab.map { it.plain }) else emptyMap()
-            val stays =
-                if (entrance >
-                    0
-                ) {
-                    "§7Entrance|§e${Times.write(entrance)}"
-                } else {
-                    "§7Here for|§f${Times.write(stay.time(now))}"
-                }
             return all.map { (corpse, count) -> corpse.row(count.first, count.second) } + listOfNotNull(
-                stays.takeIf { time },
+                entranceRow(stay, now).takeIf { time },
                 stay.freezes(now)?.takeIf { frozen }?.let { "§7Frozen in|§b${Times.write(it)}" },
             )
         }
@@ -132,6 +123,11 @@ class Main : Module() {
         }
         Theme.changed.listen { card.set(emptyList()) }
         return card
+    }
+
+    private fun entranceRow(stay: Stay, now: Long): String {
+        val left = stay.entrance(now)
+        return if (left > 0) "§7Entrance|§e${Times.write(left)}" else "§7Here for|§f${Times.write(stay.time(now))}"
     }
 
     private fun outside(now: Long): List<String> {

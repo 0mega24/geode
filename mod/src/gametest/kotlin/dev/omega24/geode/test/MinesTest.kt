@@ -330,13 +330,15 @@ class MinesTest : FabricClientGameTest {
 
         fake.tab("Area: §bDwarven Mines", "Pity:", " Glacite Mineshafts: §b124§8/§b2,000")
         check(says("124")) { "no pity: ${Fits.all(context)}" }
+        context.takeScreenshot("pity")
         fake.sidebar(" §712/31/26 §8m12AB RUBY_C", " §7⏣ §bGlacite Mineshafts", PURSE, BITS, "Cold: §b-3❄")
         val corpses = arrayOf(" Lapis: §cNOT LOOTED", " Lapis: §cNOT LOOTED", " Umber: §cNOT LOOTED")
         fake.tab("Area: §bMineshaft", "Frozen Corpses:", *corpses)
         look(0)
-        at("summon armor_stand ~ ~ ~4 $LAPIS")
+        at("summon armor_stand ~ ~ ~8 $LAPIS")
         waitFor(context, { "no sign at the corpse: ${Waypoints.names}" }) { Waypoints.names == listOf("Lapis corpse") }
         check(card()) { "no card in the mineshaft" }
+        context.takeScreenshot("corpse")
         fake.chat("  §b§l§9§lLAPIS §b§lCORPSE LOOT! ")
         fake.chat("    §9☠ Fine Onyx Gemstone §8x2")
         fake.chat("§a§l" + "▬".repeat(64))

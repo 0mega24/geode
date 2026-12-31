@@ -12,7 +12,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
 
-/** Keys in the menus of pets, sets and loadouts. After PetKeybinds and its like of Odin (BSD-3). */
+/**
+ * Keys in the menus of pets, sets and loadouts. After PetKeybinds and its like of Odin (BSD-3). The game never gets them
+ * there, also when there is nothing to do: it would swap what is under the mouse.
+ */
 internal fun Scope.menuKeys(picks: () -> String, pages: () -> String, off: () -> String) {
     Menus.key.listen { press ->
         val list = Rack.entries.firstOrNull { it.title.containsMatchIn(press.menu) } ?: return@listen
@@ -23,11 +26,10 @@ internal fun Scope.menuKeys(picks: () -> String, pages: () -> String, off: () ->
             .orEmpty()
             .take(54)
             .map { it.item }
-        val slot =
-            list.slot(press, items, (screen as? OwnSlots)?.order, picks().toKeys(), pages().toKeys(), off().toKeys())
-                ?: return@listen
+        val (pick, turn, bare) = listOf(picks, pages, off).map { it().toKeys() }
+        if (press.key !in pick + turn + bare) return@listen
         press.isUsed = true
-        Menus.click(slot)
+        list.slot(press, items, (screen as? OwnSlots)?.order, pick, turn, bare)?.let(Menus::click)
     }
 }
 

@@ -165,7 +165,15 @@ object Theme {
         return java.awt.Color.HSBtoRGB(turn, 0.45f, 1f)
     }
 
+    /** Each letter in a colour of its own. The idea is the rainbow action bar of SkyHanni (LGPL-2.1). */
+    fun rainbow(text: String): Component = Component.empty().apply {
+        text.forEachIndexed { i, letter ->
+            append(Component.literal("$letter").withColor(rainbow(i / RAINBOW_LETTERS) and 0xFFFFFF))
+        }
+    }
+
     private const val RAINBOW_MILLIS = 9000L
+    private const val RAINBOW_LETTERS = 40f
 
     val card get() = cardColor.argb
     val panel get() = panelColor.argb

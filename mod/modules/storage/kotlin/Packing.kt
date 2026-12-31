@@ -33,6 +33,9 @@ class Size(val dots: Int, gui: Int) {
  * there. They start at [start].
  */
 class Room(val width: Int, val start: Int, val bottom: Int, val from: Int, val until: Int, val top: Int) {
+    /** Where slot [index] of your own items stands; the hotbar is the lowest row. */
+    fun own(index: Int) = from + OWN_PAD + index % 9 * Size.SLOT to top + OWN_PAD + index / 9 * Size.SLOT
+
     companion object {
         /** The line with the search at the bottom of the screen. */
         const val STRIP = 18

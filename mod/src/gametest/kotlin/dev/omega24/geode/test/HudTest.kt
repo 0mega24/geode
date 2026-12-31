@@ -12,6 +12,7 @@ import dev.omega24.geode.loader.HotReloader
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -24,11 +25,13 @@ import kotlin.io.path.writeText
 class HudTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
+    private lateinit var world: TestSingleplayerContext
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         this.context = context
         context.worldBuilder().create().use { world ->
+            this.world = world
             fake = FakeSkyBlock(context, world)
             Fits.start()
             atHotbar()
@@ -42,6 +45,7 @@ class HudTest : FabricClientGameTest {
             events()
             bars()
             moreOnTheBars()
+            barLooks()
             context.window(854, 480, 2)
             shows("in a small window")
             context.window(1920, 1056, 3)
@@ -49,7 +53,9 @@ class HudTest : FabricClientGameTest {
             unknown()
             leaves()
             Fits.stop()
-            check(listOf("grid", "bars", "scoreboard", "strip").all(Modules::isRunning)) { "a HUD module stopped" }
+            check(listOf("grid", "bars", "barlook", "scoreboard", "strip").all(Modules::isRunning)) {
+                "a HUD module stopped"
+            }
         }
     }
 
@@ -227,7 +233,7 @@ class HudTest : FabricClientGameTest {
 
     private fun bars() {
         context.command("bars height 5")
-        for (style in listOf("line", "blocks", "pips", "frame", "slant", "glass")) {
+        for (style in listOf("line", "blocks", "pips", "frame", "slant", "glass", "game")) {
             for (number in listOf("above", "inside")) {
                 context.command("bars style $style")
                 context.command("bars number $number")
@@ -236,6 +242,51 @@ class HudTest : FabricClientGameTest {
             }
         }
         listOf("style", "number", "height").forEach { context.command("bars $it reset") }
+    }
+
+    /** Where they fill, and how their numbers are written; the helmet has its bones, and each letter a colour. */
+    private fun barLooks() {
+        val line = "§c1,234/1,705\uE010     §a270\uE008     §b312/848\uE003     §21,250/3k Drill Fuel"
+        context.command("bars height 5")
+        context.command("barlook maximum on")
+        context.command("barlook between spaced /")
+        for ((fill, style) in listOf("from the right" to "game", "from the middle" to "glass")) {
+            context.command("barlook fill $fill")
+            context.command("bars style $style")
+            fake.actionBar(line)
+            context.settle()
+            shows("bars $fill, $style")
+            context.shot("bars-$style")
+        }
+        context.command("barlook health pink")
+        context.command("barlook rainbow on")
+        context.command("bars more skeleton helmet bones")
+        world.server.runCommand("item replace entity @p armor.head with bone[custom_data={id:\"SKELETON_HELMET\"}]")
+        for (place in listOf("~3 ~ ~", "~ ~ ~3")) {
+            world.server.runCommand(
+                "execute at @p run summon armor_stand $place {Invisible:1b,NoGravity:1b," +
+                    "Passengers:[{id:\"minecraft:item\",PickupDelay:32767,Item:{id:\"minecraft:bone\",count:1}}]}",
+            )
+        }
+        fake.actionBar(line)
+        waitFor(context, { "the bones do not show" }) {
+            context.on { _ -> Hud.drawn.keys.any { it.name == "extras" } }
+        }
+        val colors =
+            context.on {
+                ScreenTextReader.paint
+                    ?.invoke(Component.literal("Fuel"))
+                    ?.siblings
+                    ?.map { it.style.color }
+            }
+        check(colors?.distinct()?.size == 4) { "not a rainbow: $colors" }
+        shows("with bones and a rainbow")
+        context.shot("bars-bones")
+        world.server.runCommand("kill @e[type=armor_stand]")
+        world.server.runCommand("kill @e[type=item]")
+        world.server.runCommand("item replace entity @p armor.head with air")
+        listOf("style", "height", "more").forEach { context.command("bars $it reset") }
+        listOf("fill", "maximum", "between", "health", "rainbow").forEach { context.command("barlook $it reset") }
     }
 
     /** Overflow mana, what a wand heals and the time in the Rift, with the lines that Skyblocker is tested with. */

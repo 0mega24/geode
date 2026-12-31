@@ -3,14 +3,18 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 
 /**
  * Items that came or went. [name] has `§` colours; [count] is negative for a loss. One that [isTurned] is not lost:
@@ -23,7 +27,7 @@ data class Gain(
     val isTurned: Boolean = false,
     val isMoved: Boolean = false,
 ) {
-    enum class ChangeSource { INVENTORY, SACKS }
+    enum class ChangeSource { INVENTORY, SACKS, SHARDS }
 
     val plainName get() = name.replace(CODE, "")
 
@@ -58,6 +62,8 @@ object InventoryChanges {
             Chats.heard.listen { message ->
                 if (SWAP.containsMatchIn(message.plain)) pause(MENU_TICKS)
                 sackMoves.chat(message.plain, Dates.now())
+                shard(message.plain) { name -> SkyItems.catalog?.let { it.items[it.shard(name)]?.name } }
+                    ?.let(changed::send)
                 tell(sackMoves.mark(sacks(message.text), Dates.now()) { SkyItems.catalog?.parts(it).orEmpty() })
             }
         }
@@ -81,10 +87,35 @@ object InventoryChanges {
         for (slot in 0 until 36) {
             val stack = inventory.getItem(slot)
             // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
-            if (slot != 8 && !stack.isEmpty) now.merge(stack.hoverName.coded, stack.count, Int::plus)
+            if (slot != 8 && !stack.isEmpty) now.merge(name(stack), stack.count, Int::plus)
         }
         before?.let { tell(compare(it, now)) }
         before = now
+    }
+
+    /** All books have one name; what is in one stands in its lore. */
+    private fun name(stack: ItemStack): String {
+        val lore = if (stack.item === Items.ENCHANTED_BOOK) stack.get(DataComponents.LORE)?.lines() else null
+        return lore?.map { it.coded }?.let(::enchantment) ?: stack.hoverName.coded
+    }
+
+    /** `Looting VI` out of the lore of a book. */
+    fun enchantment(lore: List<String>) = lore.firstOrNull { ENCHANTMENT.matches(it.replace(CODE, "")) }
+
+    /**
+     * A shard goes to the Hunting Box, so only the chat tells of it. [known] gives the name with its colours. The lines
+     * are those of SkyHanni's AttributeShardsData (LGPL-2.1). `You have been given a …!` may be about anything.
+     */
+    fun shard(line: String, known: (String) -> String?): Gain? {
+        val found = SHARDS.firstNotNullOfOrNull { it.find(line) } ?: return null
+        val (counts, names) = found.groupValues
+            .drop(1)
+            .filter { it.isNotEmpty() }
+            .partition { it.all(Char::isDigit) }
+        val told = names.first()
+        val name = told.removeSuffix(" Shard") + " Shard"
+        val coded = known(name) ?: "§f$name".takeIf { name == told } ?: return null
+        return Gain(coded, counts.firstOrNull()?.toInt() ?: 1, Gain.ChangeSource.SHARDS)
     }
 
     private fun tell(gains: List<Gain>) =
@@ -136,6 +167,8 @@ object InventoryChanges {
     }
 
     private val CODE = Regex("§.")
+    private val SHARDS by HypixelValues.patterns("hunting.shards")
+    private val ENCHANTMENT = Regex("""^[A-Z][A-Za-z' -]+ [IVXLC]+$""")
     private const val LOBBY_TICKS = 100
     private const val MENU_TICKS = 20
 

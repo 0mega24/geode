@@ -1,3 +1,24 @@
 {
-  "traps_caught": "^HUNT - (\\d+) of your Hunting Traps caught"
+  "traps_caught": "^HUNT - (\\d+) of your Hunting Traps caught",
+  "shards": {
+    "match": [
+      "^You caught(?: an?)?(?: x(\\d+))? (.+ Shard)s?!$",
+      "^\\W*\\w+ CATCH! You caught (?:an? )*(.+ Shard)(?: x(\\d+))?!$",
+      "^LOOT SHARE!? You received (?:an?|(\\d+)x?) (.+ Shard)s? (?:for assisting|from) .+!$",
+      "^CHARM! You charmed the .+ and received (\\d+) (.+ Shard)s?!$",
+      "^CAPTURE! You (?:caught an?|found) .+ and (?:gained|as a reward (?:he|she|they|it) gave you) (?:an?|(\\d+)x) (.+ Shard)!$",
+      "^FLOOR DROP! You found (.+ Shard) on the ground!$",
+      "^You have been given a (.+)!$",
+      "^SHARD! Your contribution earned you the (.+ Shard)!$"
+    ],
+    "yes": [
+      "You caught x2 Bal Shards!",
+      "GOOD CATCH! You caught a Water Snake Shard!",
+      "FLOOR DROP! You found Litterbug Shard on the ground!"
+    ],
+    "no": [
+      "You sent 6 Voracious Spider Shards to your Hunting Box.",
+      "Stranger: You caught x2 Bal Shards!"
+    ]
+  }
 }

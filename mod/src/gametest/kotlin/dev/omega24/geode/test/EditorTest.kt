@@ -250,7 +250,7 @@ class EditorTest : FabricClientGameTest {
                     Session.changed.send(Unit)
                 }
                 // As many as it ever shows: with one more each time its height would hang on the speed of the PC.
-                repeat(6) { Alerts.raise("§eA big one", Weight.BIG) }
+                repeat(6) { Alerts.raise("§eA big one, $it", Weight.BIG) }
                 Alerts.raise("§eA small one", Weight.SMALL)
             }
             context.settle()

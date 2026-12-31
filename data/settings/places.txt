@@ -21,7 +21,7 @@ gear.pet=Active pet | gear.petLooks + gear.petHidden | gear.petLeast
 ## Arrows
 gear.arrows=Arrows left | gear.quiverLooks + gear.quiverHidden | gear.quiverLeast
 ## Item pickups
-pickups | pickups.sacks=Items into sacks | pickups.losses | pickups.seconds | pickups.lines | pickups.looks + pickups.hidden | pickups.least | pickups.column
+pickups | pickups.sacks=Items into sacks | pickups.shards=Shards into the Hunting Box | pickups.losses | pickups.seconds | pickups.lines | pickups.looks + pickups.hidden | pickups.least | pickups.column
 ## Island events
 events | events.zone=Where the event is | events.looks + events.hidden | events.least | events.column | events.way
 > Calendar

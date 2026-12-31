@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
+import dev.omega24.geode.module.alerts.BigLines
 import dev.omega24.geode.module.alerts.Triggers
 import dev.omega24.geode.module.rates.Collected
 import dev.omega24.geode.module.rates.Run
@@ -87,5 +88,17 @@ class TallyTest {
         assertEquals(listOf("§fTitanium"), drop("mithril", "raw"))
         assertEquals(names, drop("Coal", "raw"))
         Session.clear()
+    }
+
+    @Test
+    fun `the same big alert again is counted, makes no sound and stays longer`() {
+        val lines = BigLines()
+        val drop = "§6§lRARE DROP! §9Goblin Omelette"
+        assertEquals(listOf(true, false, true), listOf(lines.add(drop, 3), lines.add(drop, 5), lines.add("§eWorm", 4)))
+        assertEquals(listOf("RARE DROP! Goblin Omelette x2", "Worm"), lines.all.map { it.text.string })
+        lines.expire(5)
+        assertEquals(listOf(2), lines.all.map { it.count })
+        lines.expire(6)
+        assertEquals(true, lines.add(drop, 9))
     }
 }

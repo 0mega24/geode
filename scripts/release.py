@@ -180,6 +180,7 @@ hash = "{sha256(jar.read_bytes())}"
     with zipfile.ZipFile(OUT / "Geode.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("instance.cfg", prism.settings(f'"$INST_JAVA" -jar packwiz-installer-bootstrap.jar {follow}'))
         z.writestr("mmc-pack.json", prism.parts((OUT / "pack/pack.toml").read_text()))
+        z.write(prism.ICON, "geode.png")
         z.writestr("minecraft/packwiz-installer-bootstrap.jar", boot)
     (OUT / "notes.md").write_text(notes())
     print(f"{version} is in {OUT}")

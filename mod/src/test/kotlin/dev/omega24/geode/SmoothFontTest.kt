@@ -1,9 +1,11 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.module.font.Own
 import dev.omega24.geode.module.font.Smooth
 import dev.omega24.geode.module.font.wasOff
 import net.minecraft.client.StringSplitter
 import org.junit.jupiter.api.TestFactory
+import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -33,6 +35,42 @@ class SmoothFontTest {
     @Test
     fun `a picture of another size is refused`() {
         assertFails { Smooth.draw(IntArray(64 * 64), 64, 64) }
+    }
+
+    @Test
+    fun `an empty cell takes the letter of the game, a drawn one keeps its own`() {
+        val own = IntArray(32 * 32).also { it[0] = -1 }
+        val under = IntArray(16 * 16) { it }
+        Own.put(own, 32, under, 16)
+        assertEquals(listOf(-1, 0, 1, 1, 2), own.take(5))
+        assertEquals(listOf(0, 0, 1, 1), own.drop(32).take(4))
+        assertEquals(255, own.last())
+        assertFails { Own.put(IntArray(24 * 24), 24, under, 16) }
+    }
+
+    /** So a line of text is as long as before, and nothing of the HUD moves. */
+    @Test
+    fun `our letters are as wide as those of the game`() {
+        val plain = letters(StringSplitter::class.java.getResource("/assets/minecraft/textures/font/ascii.png")!!)
+        for (file in listOf("/letters.png", "/letters-smooth.png")) {
+            val own = letters(Own::class.java.getResource(file)!!)
+            val wrong = ('!'..'~').filter { own.getValue(it) != plain.getValue(it) }
+            assertEquals(emptyList(), wrong.map { "$it ${own[it]} not ${plain[it]}" }, file)
+        }
+    }
+
+    /** How wide each letter is, in pixels of the game, as the game measures it. */
+    private fun letters(file: URL): Map<Char, Int> {
+        val picture = ImageIO.read(file)
+        val size = picture.width / 16
+        return ('!'..'~').associateWith { char ->
+            val used = (0 until size).filter { x ->
+                (0 until size).any { y ->
+                    picture.getRGB(char.code % 16 * size + x, char.code / 16 * size + y) ushr 24 != 0
+                }
+            }
+            (0.5 + (used.max() + 1) * 8.0 / size).toInt()
+        }
     }
 
     /** What the game knows of the pack that brought these letters before: its options, and the packs it has seen. */

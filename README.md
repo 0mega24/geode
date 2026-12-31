@@ -1,7 +1,7 @@
-# Geode
+<h1><img src="branding/banner/banner-1280x320.png" alt="Geode" width="100%"></h1>
 
-One HUD, one settings screen and one theme for Hypixel SkyBlock, as a client-side Fabric mod for
-Minecraft 26.3. The modpack that it is played with and, later, its home server live here too.
+A client-side Fabric mod for Hypixel SkyBlock on Minecraft 26.3. The modpack that it is played with and,
+later, its home server live here too.
 
 Early work. What runs now:
 
@@ -232,4 +232,4 @@ Much of Geode is ported from other open mods, and the file that has it says so:
 [Odin](https://github.com/odtheking/Odin) (BSD-3-Clause) and
 [Compact Chat](https://github.com/caoimhebyrne/compact-chat) (MIT).
 
-Geode is not made or approved by Hypixel; use it at your own risk.
+Geode is not made or approved by Hypixel or Mojang; use it at your own risk.

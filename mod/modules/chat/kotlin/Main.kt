@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Talk
 import dev.omega24.geode.game.coded
@@ -41,10 +42,13 @@ class Main : Module() {
         val topics = Topic.entries.associateWith { setting(it.name.lowercase(), it.title, it.default.word, SHOW) }
         val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
+        val claim by setting("claim", "Click on claim after a commission", Phone.HOW[0], Kind.Choice(Phone.HOW))
+        val phone = Phone()
+        Menus.filled.listen(phone::read)
         val reader =
             Compact({
                 adds
-            }, { Boards.place.island.takeIf { near } }) { topic ->
+            }, { Boards.place.island.takeIf { near } }, { Phone.claim(claim, phone.hasQueen) }) { topic ->
                 Show.entries.first { it.word == topics.getValue(topic).value }
             }
         val repeats = Repeats()

@@ -9,11 +9,11 @@ import dev.omega24.geode.hud.key
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -37,20 +37,24 @@ object OriginalButton {
     private val back by lazy { Destination(Items.AMETHYST_CLUSTER, "Back to Geode") }
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
-        if (screen !is StandsFor && !OriginalMenu.isOriginal(screen)) return@register
+        if (!isOn(screen)) return@register
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             place(screen)?.let { draw(graphics, screen, it, it.containsPoint(mouseX, mouseY)) }
         }
-        ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
-            val isHere = click.button() == LEFT_BUTTON &&
-                place(screen)?.containsPoint(click.x().toInt(), click.y().toInt()) == true
-            if (isHere) press(screen)
-            !isHere
-        }
     }
 
-    private fun press(screen: Screen) =
+    /** Before the page and other mods hear of the click: the item list takes some that are not on it. */
+    internal fun press(click: MouseButtonInfo): Boolean {
+        val game = Minecraft.getInstance()
+        val screen = game.gui.screen()?.takeIf { game.gui.overlay() == null } ?: return false
+        if (click.button() != LEFT_BUTTON || !isOn(screen)) return false
+        val (x, y) = game.mouseHandler.run { getScaledXPos(game.window) to getScaledYPos(game.window) }
+        if (place(screen)?.containsPoint(x.toInt(), y.toInt()) != true) return false
         if (screen is StandsFor) OriginalMenu.show(screen) else OriginalMenu.leave(screen)
+        return true
+    }
+
+    private fun isOn(screen: Screen) = screen is StandsFor || OriginalMenu.isOriginal(screen)
 
     /** Where it is on this [screen], always inside of the window; null on a menu that you did not ask for. */
     fun place(screen: Screen): ScreenRectangle? {

@@ -273,7 +273,7 @@ class Geode : MixinCalls {
 
     override fun up(event: KeyEvent) = GameEvents.up(event)
 
-    override fun down(button: MouseButtonInfo) = GameEvents.down(button)
+    override fun down(button: MouseButtonInfo) = OriginalButton.press(button) || GameEvents.down(button)
 
     override fun up(button: MouseButtonInfo) = GameEvents.up(button)
 

@@ -89,7 +89,8 @@ class OriginalTest : FabricClientGameTest {
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
         press()
-        check(context.on { screen() } is StandsFor) { "$name: no way back from ${screen()}" }
+        val back = context.on { screen() }
+        check(back is StandsFor) { "$name: no way back from $back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
         close()

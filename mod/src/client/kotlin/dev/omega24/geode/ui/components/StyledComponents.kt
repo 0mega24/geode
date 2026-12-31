@@ -57,7 +57,7 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
     fun groups(vararg all: Box) = builder.groups(all.map { it.seen() }, Space.APART * unit)
 
     /** Letters such as g go below their line, and the gap to the next thing begins there. */
-    private fun Box.seen() = Box(need, least) { room ->
+    internal fun Box.seen() = Box(need, least) { room ->
         lay(room).run { FinishedLayout(marks, width, height, maxOf(low, bottom), rows) }
     }
 

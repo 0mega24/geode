@@ -21,9 +21,12 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
 
     protected abstract fun StyledComponents.content(): Box
 
+    /** What stands on a card of its own beside the content. */
+    protected open val side: (StyledComponents.() -> Box)? get() = null
+
     private val page by lazy {
         val theirs = away.map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
-        MenuPage(PageRail(buttons = theirs + extra), WIDTHS) { content() }
+        MenuPage(PageRail(buttons = theirs + extra), WIDTHS, side) { content() }
     }
 
     override val isWhole get() = true

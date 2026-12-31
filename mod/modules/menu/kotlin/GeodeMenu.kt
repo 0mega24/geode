@@ -236,13 +236,11 @@ class GeodeMenu(
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
         val old = plan as? PagePlan
-        val page = SkyMenu.of(this, style.sky()) ?: (if (isEditing) null else Pets.of(this))
-            ?: if (style.hasMinions()) Minion.of(this) else null
+        val page = SkyMenu.of(this, style.sky()) ?: page()
         if (old != null) page?.follow(old)
         val found = page ?: (
             listOfNotNull(
                 if (style.hasShops()) Shop.of(this) else null,
-                if (style.hasLists()) Lines.of(this) else null,
                 if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
                 if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
@@ -262,6 +260,12 @@ class GeodeMenu(
         side.changed()
         arrange()
     }
+
+    private fun page() = listOfNotNull(
+        if (style.hasLists()) Lines.of(this) else null,
+        if (isEditing) null else Pets.of(this),
+        if (style.hasMinions()) Minion.of(this) else null,
+    ).firstOrNull()
 
     private var hasAimed = false
     private val openedAt = Util.getMillis()

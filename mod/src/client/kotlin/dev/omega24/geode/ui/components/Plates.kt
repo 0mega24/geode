@@ -40,9 +40,9 @@ class LineText(
     val share: Float? = null,
 )
 
-/** One line of a list: a picture and its [text]. */
+/** One line of a list: a picture, if it has one, and its [text]. */
 fun StyledComponents.line(
-    stack: ItemStack,
+    stack: ItemStack?,
     text: LineText,
     state: MenuItemState? = null,
     press: Press = Press(),
@@ -57,7 +57,8 @@ fun StyledComponents.line(
     }
     val main = if (text.share == null) words else rows(words, thin(text.share, MenuTheme.color(state) ?: Theme.accent))
     val high = if (text.isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
-    return plate(pictured(picture(stack, high), main), state, press, Space.NEAR)
+    val inside = if (stack == null) main else pictured(picture(stack, high), main)
+    return plate(inside, state, press, Space.NEAR)
 }
 
 /** In the middle of what is at least so [high]. */
@@ -88,6 +89,14 @@ fun StyledComponents.sign(stack: ItemStack, name: String, slot: Int? = null, cli
 fun StyledComponents.centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->
     val middle = all.map { box -> Box { box.lay(room).run { moved((room - width) / 2, 0) } } }
     rows(middle).lay(room)
+}
+
+/** As large as the largest of them. It shows the one that is [chosen] now. */
+fun StyledComponents.oneOf(all: List<Box>, chosen: () -> Int) = Box(all.maxOf { it.need }) { room ->
+    val laid = all.map { it.seen().lay(room) }
+    val high = laid.maxOf { it.low }
+    val shown = Drawing { canvas -> laid[chosen()].marks.forEach(canvas::draw) }
+    FinishedLayout(listOf(Mark(shown, 0, 0, room, high)), room, high)
 }
 
 /** All about one thing, for the side of a page. */

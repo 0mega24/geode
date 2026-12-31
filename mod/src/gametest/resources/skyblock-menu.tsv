@@ -1,0 +1,64 @@
+# What the SkyBlock menu can do. kind, what you press or read, where it leads, the looks that have it, which recorded menu (1 is the one before the last)
+slot	10	Heart of the Mountain	you map list chest	0
+slot	13	Stats & Equipment	you map list chest	0
+slot	19	Your Skills	you map list chest	0
+slot	20	Collections	you map list chest	0
+slot	21	Recipe Book	you map list chest	0
+slot	22	SkyBlock Leveling	you map list chest	0
+slot	23	Quests & Chapters	you map list chest	0
+slot	24	Calendar and Events	you map list chest	0
+slot	25	Storage	you map list chest	0
+slot	29	Your Bags	you map list chest	0
+slot	30	Pets	you map list chest	0
+slot	31	Crafting Table	you map list chest	0
+slot	32	Loadouts	you map list chest	0
+slot	33	Personal Bank	you map list chest	0
+slot	45	Advent Calendar 2026	you map list chest	0
+slot	47	Fast Travel	you map list chest	0
+slot	48	Profile Management	you map list chest	0
+slot	49	Close	chest	0
+slot	50	Settings	you map list chest	0
+slot	51	Booster Cookie	you map list chest	0
+right	47	Fast Travel	you map list chest	0
+command	HotM	hotm	you map list	1
+command	HotF	hotf	you map list	0
+command	Garden	desk	you map list	0
+command	Diamond Drill	warp forge	you	0
+command	Booster Cookie	boostercookie	you	0
+command	Traveling Zoo	calendar	you	0
+command	Bank interest	bank	you	0
+command	Hub	warp hub	map	0
+command	Private Island	warp home	map	0
+command	The Garden	warp garden	map	0
+command	Deep Caverns	warp deep	map	0
+command	Dwarven Mines	warp dwarves	map	0
+command	Crystal Hollows	warp crystals	map	0
+command	Spider's Den	warp spider	map	0
+command	Crimson Isle	warp nether	map	0
+command	The End	warp end	map	0
+command	The Park	warp park	map	0
+command	Bayou	warp bayou	map	0
+command	The Barn	warp barn	map	0
+command	Mushroom Desert	warp desert	map	0
+command	Dungeon Hub	warp dungeon_hub	map	0
+command	The Rift	warp rift	map	0
+command	Jerry's Workshop	warp jerry	map	0
+text	SkyBlock		you map list	0
+text	Apple	the profile	you map list	0
+text	Level 211	your level	you map list	0
+text	Speed	your stats	you	0
+text	Strength	your stats	you	0
+text	Defense	your stats	you	0
+text	Crit Damage	your stats	you	0
+text	Crit Chance	your stats	you	0
+text	Health	your stats	you	0
+text	Intelligence	your stats	you	0
+text	1,000,000	your stats	you	0
+text	ready	what is going on	you	0
+text	not active	what is going on	you	0
+text	7h 46m	what is going on	you	0
+text	7 hours	what is going on	you	0
+text	average 50.5	the note of a button	you list	0
+text	79/84	the note of a button	you list	0
+text	interest in 7 hours	the note of a button	list	0
+yours	0	your own items	chest	0

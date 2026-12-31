@@ -63,7 +63,7 @@ object HypixelValues {
     fun pattern(key: String): Live<Regex> = live(key) { patternsOf(key, it).single() }
 
     /** Several that mean the same. */
-    fun patterns(key: String): Live<List<Regex>> = live(key) { patternsOf(key, it) }
+    fun patterns(key: String): Live<List<Regex>> = live(key, "$key as a list") { patternsOf(key, it) }
 
     /** Files that change what came with Geode: single values, with the same keys. The last folder wins. */
     fun load(folders: List<Path>) {
@@ -83,12 +83,13 @@ object HypixelValues {
         live.values.forEach { it.renew() }
     }
 
-    /** All that ask for a key get the same one, also a module that starts again. */
+    /** All that ask for a key in the same form ([id]) get the same one, also a module that starts again. */
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> live(
         key: String,
+        id: String = key,
         read: (JsonElement) -> T,
-    ) = live.getOrPut(key) { Live(key, read) } as Live<T>
+    ) = live.getOrPut(id) { Live(key, read) } as Live<T>
 
     /** A module that is newer than Geode can bring values of its own in one of the folders. */
     private fun find(key: String) = requireNotNull(changes[key] ?: ownOf(key)) { "there is no value $key" }

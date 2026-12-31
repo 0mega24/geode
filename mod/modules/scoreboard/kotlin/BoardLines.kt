@@ -21,6 +21,12 @@ object BoardLines {
     /** What stands there, from the top, until you choose. */
     val USUAL = listOf(ISLAND, AREA, DATE, PURSE, BITS, INFO, POWDER, COMMISSIONS, QUESTS, SECTIONS)
 
+    /** What only Geode adds. [PARTY] is the block of the tab list where that has one. */
+    const val BITS_LEFT = "bits left"
+    const val MAYOR = "mayor"
+    const val POWER = "power"
+    const val PARTY = "Party"
+
     /** Blocks of the tab list that can stand there on every island, with the headings of Hypixel. */
     private val BLOCKS = listOf(
         "Active Effects",
@@ -45,7 +51,7 @@ object BoardLines {
         "Mining Event",
         "Minions",
         "Moonglade Beacon",
-        "Party",
+        PARTY,
         "Pest Traps",
         "Pests",
         "Pet",
@@ -63,13 +69,19 @@ object BoardLines {
         "Trophy Fish",
         "Visitors",
     )
-    val LIST = ListSetting("Add a line", known = USUAL + BLOCKS)
+    val LIST = ListSetting("Add a line", known = USUAL + listOf(BITS_LEFT, MAYOR, POWER) + BLOCKS)
 
     /** How much powder of a kind it says. */
     const val AVAILABLE = "available"
     const val TOTAL = "total"
     const val BOTH = "available / total"
     val AMOUNTS = Kind.Choice(listOf(AVAILABLE, TOTAL, BOTH))
+
+    /** What can be open in front of it. */
+    const val CHAT = "chat"
+    const val DEBUG = "F3"
+    val BEHIND = ListSetting("Add one", known = listOf(CHAT, DEBUG))
+    val SIDES = mapOf("left" to 0f, "middle" to 0.5f, "right" to 1f)
 
     /** The names in [words] as we write them, each once; what nobody knows is left out. */
     fun read(words: String) =

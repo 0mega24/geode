@@ -24,6 +24,9 @@ class CardRow(
     /** A small picture behind the value. One row with it keeps the room free in all rows, so the values stay in line. */
     val mark: ItemStack? = null,
 ) {
+    /** Where a row without a value stands: 0 is left, 1 is right. */
+    var align = 0f
+
     /** For how many lines it stands, such as 5 for `5 more`. */
     var stands = 1
 
@@ -145,6 +148,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val row: CardRow,
         val left: FormattedCharSequence,
         val right: FormattedCharSequence,
+        val leftX: Int,
         val rightX: Int,
     ) {
         val picture = ItemPicture()
@@ -164,12 +168,13 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
         val right = font.short(Theme.paint(values.getOrElse(step) { values.last() }), room - least)
         val rightWidth = font.width(right)
-        MeasuredLine(
-            row,
-            font.short(left, if (rightWidth == 0) room else room - rightWidth - APART),
-            right,
-            end - rightWidth,
-        )
+        val name = font.short(left, if (rightWidth == 0) room else room - rightWidth - APART)
+        val start = icon(row) + ((room - font.width(name)) * row.align).toInt()
+        when (look?.values.takeIf { rightWidth > 0 && row.left.isNotEmpty() }) {
+            Style.BEFORE -> MeasuredLine(row, name, right, start + rightWidth + SPACE, start)
+            Style.BESIDE -> MeasuredLine(row, name, right, start, start + font.width(name) + SPACE)
+            else -> MeasuredLine(row, name, right, start, end - rightWidth)
+        }
     }
 
     private fun values(row: CardRow) = briefer(look?.numbers(row.right) ?: row.right)
@@ -202,7 +207,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         for (line in lines) {
             val row = line.row
             row.icon?.let { canvas.at(x.toFloat(), y.toFloat(), 0.5f) { line.picture.draw(canvas.graphics, it, 0, 0) } }
-            canvas.text(line.left, x + icon(row), y)
+            canvas.text(line.left, x + line.leftX, y)
             canvas.text(line.right, x + line.rightX, y)
             row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }
             if (row.meter >= 0) canvas.meter(x, y + 10, width, row.meter, Theme.pink)
@@ -218,6 +223,9 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         const val LEAST = 3 * CardRow.LINE + 9
         private const val APART = 5
         private const val ICON = 11
+
+        /** Between a name and the value right beside it. */
+        private const val SPACE = 4
 
         /**
          * The same value with less each time: the number short, then without the words behind it and what is in brackets there.
@@ -279,7 +287,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     final override val kind get() = PartKind.LIST
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full", Style.VALUES to "at the edge")
     override val hasForms get() = true
     private val way get() = layout.way?.value
     override val forms: Int get() {

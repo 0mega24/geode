@@ -1,4 +1,17 @@
 {
+  "power_chosen": {
+    "match": "^(?:Your selected power was set to |You selected the )(.+?)(?: power)?(?: for your Accessory Bag)?!$",
+    "yes": [
+      "You selected the Sighted power for your Accessory Bag!",
+      "Your selected power was set to Sighted!"
+    ]
+  },
+  "bits_more": {
+    "match": "^You gained ([\\d,]+) Bits Available\\b",
+    "yes": [
+      "You gained 17,664 Bits Available compounded from all your previously eaten cookies! Click here to open cookie menu!"
+    ]
+  },
   "chest_found": {
     "match": "^You uncovered a treasure chest!$|^You have successfully picked the lock on this chest!$",
     "yes": [

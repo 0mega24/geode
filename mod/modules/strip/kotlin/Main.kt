@@ -7,6 +7,7 @@ import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Sidebars
+import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -67,7 +68,11 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override val width get() = 0
     override val height get() = Hud.STRIP_HEIGHT
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full", Style.CLOCK to "12 h")
+    override val comes get() = mapOf<Trait<*>, String>(
+        Style.NUMBERS to "full",
+        Style.CLOCK to "12 h",
+        Style.MINUTES to "every ten",
+    )
 
     override val visible get() = purse.isNotEmpty() || time.isNotEmpty()
 
@@ -86,6 +91,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     private var date = ""
     private var time = ""
     private var clock = ""
+    private var minute = -1
     private var experience = 0f
 
     fun read(lines: List<SidebarLine>) {
@@ -103,7 +109,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         )
         date = value(SidebarLineKind.DATE)
         time = value(SidebarLineKind.TIME)
-        clock = look.clock(time)
+        clock = look.clock(if (look.hasEachMinute) SkyClock.exact(time) else time)
     }
 
     override fun Canvas.draw() {
@@ -132,6 +138,10 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     /** Sun or moon and the clock at the right end; returns where the rest has to end. */
     private fun Canvas.time(right: Int): Int {
         if (time.isEmpty()) return right - SIDE
+        if (look.hasEachMinute && SkyClock.minute() != minute) {
+            minute = SkyClock.minute()
+            clock = look.clock(SkyClock.exact(time, minute))
+        }
         val night = if (time.endsWith("pm")) hour() in 7..11 else hour() < 6 || hour() == 12
         val sign = if (night) Icon.MOON else Icon.SUN
         sign.draw(this, right - SIDE - 8, TOP, if (night) Theme.aqua else Theme.title)

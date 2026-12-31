@@ -1,4 +1,29 @@
 {
+  "bits_left": {
+    "match": "^Bits Available: ([\\d,]+)",
+    "yes": [
+      "Bits Available: 1,000,000"
+    ]
+  },
+  "selected_power": {
+    "match": "^Selected Power: (.+)$",
+    "yes": [
+      "Selected Power: Sighted"
+    ]
+  },
+  "accessory_power": {
+    "match": "^(?:Accessory Power: |Total: )([\\d,]+)(?: Accessory Power)?$",
+    "yes": [
+      "Accessory Power: 419",
+      "Total: 419 Accessory Power"
+    ]
+  },
+  "power_is_selected": {
+    "match": "^Power is selected!$",
+    "yes": [
+      "Power is selected!"
+    ]
+  },
   "sweep": {
     "match": "^\\W*Sweep ([\\d,.]+)$",
     "yes": [

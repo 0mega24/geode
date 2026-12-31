@@ -4,8 +4,6 @@ import dev.omega24.geode.game.State
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** What all menus are made of, so the same thing looks the same everywhere. Each part has its rule in one place. */
 object Parts {
@@ -26,7 +24,7 @@ object Parts {
     }
 
     /** The second size of text: three quarters, in whole pixels of the screen. */
-    fun small(guiScale: Int) = max(1, (guiScale * 0.75f).roundToInt()) / guiScale.toFloat()
+    fun small(guiScale: Int) = Room.small(1f, guiScale)
 
     /** How strong the colour of a state is behind the thing. */
     const val BREATH = 0x24

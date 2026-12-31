@@ -14,10 +14,8 @@ import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Stock
 import dev.omega24.geode.game.short
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
@@ -76,20 +74,16 @@ internal object Favourites {
     }
 }
 
-private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2) {
+private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2) {
     private class Change(val count: Long, val until: Long)
 
-    private var rows: Rows? = null
+    override var lines = emptyList<Row>()
+        private set
     private val last = HashMap<String, Long>()
     private val changes = HashMap<String, Change>()
 
-    override val hasCard get() = true
     override val hasMenuChoice get() = true
     override val inMenus get() = false
-    override val width get() = (rows?.width ?: 0) + 2 * SIDE
-    override val height get() = (rows?.height ?: 0) + 2 * SIDE - 3
-    override val least get() = Rows.LEAST
-    override val visible get() = rows != null
 
     fun read() {
         val now = Dates.now()
@@ -111,7 +105,7 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
                 icon = stack,
             )
         }
-        rows = if (shown.isEmpty()) null else Rows(shown, Rows.CARD)
+        lines = shown
     }
 
     /** Takes away the changes that you have seen. */
@@ -120,14 +114,7 @@ private class Card(private val low: () -> Int) : HudPart("sacks", Zone.NOTES, 2)
         if (changes.values.removeIf { it.until <= now }) read()
     }
 
-    override fun Canvas.draw() {
-        val rows = rows?.within(room - 2 * SIDE + 3) ?: return
-        if (card) tile(width, rows.height + 2 * SIDE - 3)
-        rows.draw(this, SIDE, SIDE)
-    }
-
     private companion object {
         const val SHOWN = 6_000L
-        const val SIDE = 6
     }
 }

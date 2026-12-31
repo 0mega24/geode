@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.bossEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
@@ -41,6 +42,8 @@ private class Bars(
     private val full: () -> Boolean,
     private val slayer: () -> Slayer?,
 ) : HudPart("boss", Zone.TOP, 0) {
+    override val kind get() = PartKind.CALL
+
     private class Bar(val name: Component, val share: Float, val color: Int)
 
     private var bars = emptyList<Bar>()

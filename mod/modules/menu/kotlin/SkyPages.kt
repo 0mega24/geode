@@ -102,7 +102,8 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         val spots = LinkedHashMap<Warps, Spot>()
         for (it in ISLANDS) spots[it.warp] = spot(it, spots[it.from])
         val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
-        return groups(head(), chart(WIDTH, HEIGHT, spots.values.toList()), signs(rest))
+        // Without room for the chart the islands would be cut and lie on each other.
+        return groups(head(), chart(WIDTH, HEIGHT, spots.values.toList()), signs(rest)).or(listed())
     }
 
     private fun spot(island: Island, from: Spot?) = with(island) {
@@ -138,17 +139,7 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
 /** All buttons as lines in four groups, beside each other where the window is wide enough. */
 class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
-    private val all = listOf(
-        "You" to listOf(STATS) + YOU,
-        "Items" to ITEMS,
-        "Progress" to PROGRESS + MORE.take(3),
-        "Account" to listOf(TRAVEL) + MORE.drop(3),
-    )
-
-    override fun StyledComponents.content() = lists(all.size, isBelow = true).or(lists(all.size / 2, isBelow = false))
-
-    private fun StyledComponents.lists(wide: Int, isBelow: Boolean) =
-        groups(head(), grid(all.map { (title, entries) -> buttons(title, entries, isBelow) }, wide, Space.APART))
+    override fun StyledComponents.content() = listed()
 }
 
 /** Every slot where Hypixel has it, but for the way back and the pages, and yours below. */

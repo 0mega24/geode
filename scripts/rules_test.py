@@ -36,6 +36,7 @@ CASES = [
     ("fixed-wait", TEST, "waitTicks(5)\n", 1),
     ("own-clock", CORE, "val a = System.nanoTime()\n", 1),
     ("shortcut", CORE, "// shortcut: none\n", 1),
+    ("live-hook", MAIN, "fun a() {\n    scope.hook(A::class.java, \"b\") { _, _ -> null }\n}\n", 2),
 ]
 
 

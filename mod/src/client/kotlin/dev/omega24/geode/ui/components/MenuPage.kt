@@ -157,7 +157,7 @@ class MenuPage(
         graphics.disableScissor()
         inPixels {
             fades(view, FADE * whole.unit, from > 0, from < whole.most, Theme.ground)
-            val x = view.right() + (Space.EDGE - 1) * whole.unit / 2
+            val x = view.right() + Space.NEAR * whole.unit
             scrollBar(x, view.top(), view.height(), whole.moving.low, from, whole.unit)
         }
     }

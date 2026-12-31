@@ -22,7 +22,7 @@ class Main : Module() {
     override fun Scope.start() {
         val inMenus by switch("menus", "Replace storage menus")
         val key by setting("key", "Storage key", "", Kind.Key)
-        val lore by switch("lore", "Search item text", false)
+        val lore by switch("lore", "Search in item descriptions too", false)
         val ideas by switch("ideas", "Suggest sorting", false)
         val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
         val all by switch("all", "Tab with all pages", false)

@@ -146,3 +146,14 @@ GROUP BY 1, 2, 3, 4 ORDER BY per_hour DESC LIMIT 100;
 
 -- name: LastProgress :many
 SELECT DISTINCT ON (profile, name) profile, name, value FROM progress ORDER BY profile, name, taken_at DESC;
+
+-- name: SetToken :exec
+-- One token for each account: a new sign-in ends the old one.
+INSERT INTO tokens (account, hash, until) VALUES (@account::text::uuid, @hash, @until)
+ON CONFLICT (account) DO UPDATE SET hash = excluded.hash, until = excluded.until;
+
+-- name: TokenAccount :one
+SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
+
+-- name: EndToken :exec
+DELETE FROM tokens WHERE account = @account::text::uuid;

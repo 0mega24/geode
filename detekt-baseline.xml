@@ -143,7 +143,6 @@
     <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>LongParameterList:Options.kt$Design$(stats: String, rarity: String, scroll: String, name: Int, size: Int, enchants: Int, text: Int)</ID>
     <ID>LongParameterList:Options.kt$Options$(id: String, title: String, start: Int, range: IntRange, step: Int = 1, unit: String = "")</ID>
-    <ID>LongParameterList:Outfits.kt$Doll$( graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, mouseX: Int, mouseY: Int, )</ID>
     <ID>LongParameterList:Pathfinder.kt$Pathfinder$(x: Int, y: Int, z: Int, dx: Int, dz: Int, cost: Float, spot: Int)</ID>
     <ID>LongParameterList:Places.kt$Places$(map: Graph, open: List&lt;String&gt;, event: Happening?, area: String, feet: Vec3, one: Boolean)</ID>
     <ID>LongParameterList:Segment.kt$Segment$( val name: String, val of: String, val from: Int, val to: Int, val menus: Int, val said: Map&lt;String, Int&gt; = emptyMap(), val sums: Map&lt;String, Int&gt; = emptyMap(), val stays: Set&lt;String&gt; = emptySet(), val fault: String? = null, )</ID>
@@ -168,7 +167,6 @@
     <ID>LoopWithTooManyJumpStatements:Raw.kt$RawServer$while</ID>
     <ID>LoopWithTooManyJumpStatements:TabList.kt$TabList.Companion$for</ID>
     <ID>LoopWithTooManyJumpStatements:TooltipItems.kt$TooltipItems$for</ID>
-    <ID>MayBeConst:Loadouts.kt$Loadouts.Companion$private val HINT = "click: wear, right click: edit"</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>NestedBlockDepth:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
     <ID>NestedBlockDepth:LiveTest.kt$LiveTest$private fun change(jar: ByteArray, with: (String, ByteArray) -&gt; ByteArray?): ByteArray</ID>

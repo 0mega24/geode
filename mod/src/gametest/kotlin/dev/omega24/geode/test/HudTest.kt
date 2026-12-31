@@ -115,13 +115,13 @@ class HudTest : FabricClientGameTest {
             "§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003     §4111/130\uE028     §9Pressure: \uE01B40%",
         )
         shows("with gear and pressure")
-        for (card in listOf("on", "off")) {
+        for (card in listOf("reset", "on", "off")) {
             context.command("theme card $card")
             context.settle()
             shows("with gear and pressure, card $card")
             context.shot("hud-card-$card")
             val hasArmor = context.on { Hud.drawn.keys.any { it.name == "armor" } }
-            check(hasArmor == (card == "off")) { "card $card: the armor that you do not wear is drawn: $hasArmor" }
+            check(hasArmor == (card != "on")) { "card $card: the armor that you do not wear is drawn: $hasArmor" }
         }
         context.command("theme card reset")
         context.command("gear off")

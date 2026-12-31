@@ -11,6 +11,7 @@ import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.mixin.ChatAccessor
+import dev.omega24.geode.ui.TabWriter
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
@@ -198,6 +199,7 @@ class ChatTest : FabricClientGameTest {
     /** A tab stays after closing, gets what you write, and shows another one beside it after a right click. */
     private fun writing() {
         for (switch in SWITCHES) context.command("tabs $switch on")
+        alone()
         open()
         context.on { OpenTabs.only = ChatTab.PARTY }
         context.setScreen { null }
@@ -231,6 +233,34 @@ class ChatTest : FabricClientGameTest {
         check(context.on { OpenTabs.only } == null && OpenTabs.beside.isEmpty()) { "a tab is still open" }
     }
 
+    /** As long as nobody wrote to you, words in the private tab stay in the line, and no other way sends them either. */
+    private fun alone() {
+        open()
+        context.on { OpenTabs.only = ChatTab.PRIVATE }
+        context.input.typeChars("not for strangers")
+        context.settle()
+        context.takeScreenshot("chat-tabs-alone")
+        val before = sent.toList()
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.settle()
+        val (words, target) = context.on { game -> input(game)?.value to TabWriter.target }
+        check(words == "not for strangers" && target == "nobody has written to you yet") { "$words, $target" }
+        context.on { game -> game.player?.connection?.sendChat("by another way") }
+        waitFor(context, { "not told: ${context.on { ChatBox.all.take(3) }}" }) {
+            context.on { ChatBox.all.any { "Not sent" in it.string } }
+        }
+        val said = context.on { game -> ChatBox.all.filter { "<${game.user.name}>" in it.string } }
+        check(sent == before && said.isEmpty()) { "sent: $sent, $said" }
+        context.on { game -> input(game)?.value = "" }
+        context.on { OpenTabs.only = null }
+        context.setScreen { null }
+    }
+
+    private fun input(game: Minecraft) = game.gui
+        .screen()
+        ?.children()
+        ?.firstNotNullOf { it as? EditBox }
+
     /** A tab of your own has the lines of its rule, counts them, and says where your words go. */
     private fun own() {
         context.command("rules tabs Trades = /boat|sword/ public > /ac, Waves = wave")
@@ -251,11 +281,6 @@ class ChatTest : FabricClientGameTest {
         context.command("rules tabs reset")
         check(context.on { OpenTabs.all } == ChatTab.entries) { "a tab is left" }
     }
-
-    private fun input(game: Minecraft) = game.gui
-        .screen()
-        ?.children()
-        ?.firstNotNullOf { it as? EditBox }
 
     /** A line slides in and is then in its place, dividers and centered text fit, and a click takes your profile ID. */
     private fun moving() {

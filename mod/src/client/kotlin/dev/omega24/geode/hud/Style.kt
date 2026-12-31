@@ -10,6 +10,7 @@ import dev.omega24.geode.hud.Style.CARD
 import dev.omega24.geode.hud.Style.CLOCK
 import dev.omega24.geode.hud.Style.CORNERS
 import dev.omega24.geode.hud.Style.EDGE
+import dev.omega24.geode.hud.Style.FADE
 import dev.omega24.geode.hud.Style.MINUTES
 import dev.omega24.geode.hud.Style.MOTION
 import dev.omega24.geode.hud.Style.NUMBERS
@@ -46,6 +47,8 @@ fun interface StyleLevel {
  * this part, this part on this island. Each keeps only what it has different.
  */
 object Style {
+    private const val ONE_COLOR = "one color"
+
     /** Where a value stands in a row of a card. */
     private const val EDGE_WORD = "at the edge"
     const val BESIDE = "behind the name"
@@ -55,6 +58,7 @@ object Style {
     val CARD = Trait("card", "Card behind it", Kind.Switch) { true }
     val SOLID = Trait("solid", "How solid the card is", Kind.Number(0..100, 5, "%")) { 100 }
     val EDGE = Trait("edge", "Thin edge", Kind.Switch) { true }
+    val FADE = Trait("fade", "Border fades to", Kind.Choice(listOf(ONE_COLOR) + Theme.names)) { ONE_COLOR }
     val CORNERS = Trait("corners", "Round corners", Kind.Number(0..3)) { 3 }
     val SHADOW = Trait("shadow", "Text shadow", Kind.Switch) { Theme.hasShadow }
     val NUMBERS = Trait("numbers", "Numbers", Kind.Choice(listOf("full", "short"))) { "full" }
@@ -62,7 +66,7 @@ object Style {
     val MINUTES = Trait("minutes", "SkyBlock minutes", Kind.Choice(listOf("every ten", "each"))) { "every ten" }
     val VALUES = Trait("values", "Values in lists", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
     val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
-    val ALL = listOf(SIZE, CARD, SOLID, EDGE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
+    val ALL = listOf(SIZE, CARD, SOLID, EDGE, FADE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
 
     /** What only some parts have. One that has it says so in [HudPart.comes]. */
     private val SOME = listOf(NUMBERS, CLOCK, MINUTES, VALUES)
@@ -201,6 +205,9 @@ class PartStyle(looks: Looks) {
     val hasCard = looks.of(CARD)
     val solid = looks.of(SOLID) / 100f
     val hasEdge = looks.of(EDGE)
+
+    /** The border goes from the accent color to this one; null when it has one color. */
+    val fade = Theme.named(looks.of(FADE)).takeIf { hasEdge }
     val corners = looks.of(CORNERS)
     val hasShadow = looks.of(SHADOW)
     val isShort = looks.of(NUMBERS) == "short"

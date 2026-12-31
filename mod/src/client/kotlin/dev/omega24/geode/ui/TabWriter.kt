@@ -7,19 +7,26 @@ import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 
-/** What you write while a tab is open goes to its channel, when you want that; one of your own says itself where to. */
+/**
+ * What you write while a tab is open goes to its channel, or nowhere: never to others who would read it then. A tab of
+ * your own says itself where to.
+ */
 object TabWriter {
     var isOn = false
     private var person: String? = null
-    private val tab get() = OpenTabs.only?.takeIf { (isOn || it.isOwn) && ChatBox.isOurs }
+    private val tab get() = OpenTabs.only?.takeIf { (isOn || it.isOwn) && ChatBox.isOurs && it.writes != null }
+
+    /** What stands before your words; null when nobody is there who could get them. */
+    private val command get() = tab?.let { tab ->
+        if (tab == ChatTab.PRIVATE) person?.let { "/${tab.writes} $it " } else "/${tab.writes} "
+    }
+
+    /** Whether the open tab has a channel, but your words cannot go there. */
+    val isStuck get() = tab != null && command == null
 
     /** Who gets it; null when your words go where they go without a tab. */
-    val target get() = tab?.let { if (it == ChatTab.PRIVATE) person else it.title.takeIf { _ -> it.writes != null } }
-
-    /** What stands before your words then. */
-    private val command: String? get() {
-        val writes = tab?.writes ?: return null
-        return if (tab == ChatTab.PRIVATE) person?.let { "/$writes $it " } else "/$writes "
+    val target get() = tab?.let {
+        if (it == ChatTab.PRIVATE) person?.let { one -> "to $one" } ?: NOBODY else "to ${it.title}"
     }
 
     /** Whoever writes to you while you answer somebody else does not get your words. */
@@ -28,8 +35,15 @@ object TabWriter {
     }
 
     internal fun start() = SwappableListener.of(ClientSendMessageEvents.ALLOW_CHAT).register { words ->
-        val command = command?.takeIf { ChatBox.isOpen } ?: return@register true
-        if (!Chats.send(command + words)) Chats.tell("§cToo fast, not sent: §f$words")
+        if (!ChatBox.isOpen || tab == null) return@register true
+        val command = command
+        if (command == null) {
+            Chats.tell("§cNot sent, $NOBODY: §f$words")
+        } else if (!Chats.send(command + words)) {
+            Chats.tell("§cToo fast, not sent: §f$words")
+        }
         false
     }
+
+    private const val NOBODY = "nobody has written to you yet"
 }

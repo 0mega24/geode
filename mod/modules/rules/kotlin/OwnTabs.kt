@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.rules
 
 import dev.omega24.geode.core.ListSetting
+import dev.omega24.geode.core.log
 import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.hud.ChatTab
 import java.util.regex.PatternSyntaxException
@@ -15,16 +16,17 @@ class OwnTabs {
         return made.values.take(MOST)
     }
 
+    /** Null for a row that is not finished, and for all of the chat, which has a tab already. */
     private fun tab(row: String): ChatTab? {
         val pair = ROWS.read(row)
         val lines = Hidden.ROWS.read(pair.second.substringBeforeLast(ANSWER).trim())
         val source = ChatSource.named(lines.second)
         val isAll = lines.first == Rule.ALL
-        // All of the chat has a tab already.
         if (!pair.isRead || lines.first.isEmpty() || (isAll && source == null)) return null
         val rule = try {
             Rule(lines.first, Action.HIDE)
-        } catch (_: PatternSyntaxException) {
+        } catch (e: PatternSyntaxException) {
+            log.warn("The tab {} has a broken pattern: {}", pair.first, e.description)
             return null
         }
         val command = pair.second

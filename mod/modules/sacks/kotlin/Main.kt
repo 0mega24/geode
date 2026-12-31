@@ -103,7 +103,8 @@ private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2
             val stack = SkyItems.stack(id)
             CardRow(
                 "§7" + SkyItems.name(id),
-                change.orEmpty() + color + (count?.let { look.number(it.toDouble()) } ?: "?"),
+                change.orEmpty() + color +
+                    (count?.let { (if (Sacks.isAbout(id)) "~" else "") + look.number(it.toDouble()) } ?: "?"),
                 icon = stack,
             )
         }

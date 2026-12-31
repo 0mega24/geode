@@ -155,11 +155,8 @@ object InventoryChanges {
      * point at the message.
      */
     fun sacks(message: Component): List<Gain> {
-        if (!message.string.startsWith("[Sacks]")) return emptyList()
         val counts = LinkedHashMap<String, Int>()
-        message.siblings
-            .mapNotNull { (it.style.hoverEvent as? HoverEvent.ShowText)?.value()?.coded }
-            .distinct()
+        hovers(message)
             .flatMap(SACK_LINE::findAll)
             .forEach {
                 val (sign, count, name) = it.destructured
@@ -169,6 +166,17 @@ object InventoryChanges {
         return counts.filterValues { it != 0 }.map { (name, count) -> Gain(name, count, Gain.ChangeSource.SACKS) }
     }
 
+    /** A long list ends with how many other items there were, and does not name them. */
+    fun isCut(message: Component) = hovers(message).any { OTHERS in it.plain }
+
+    /** What the parts of a message of the sacks show; nothing for any other message. */
+    private fun hovers(message: Component) = message.siblings
+        .takeIf { message.string.startsWith("[Sacks]") }
+        .orEmpty()
+        .mapNotNull { (it.style.hoverEvent as? HoverEvent.ShowText)?.value()?.coded }
+        .distinct()
+
+    private val OTHERS by HypixelValues.pattern("sacks.others")
     private val SHARDS by HypixelValues.patterns("hunting.shards")
     private val ENCHANTMENT = Regex("""^[A-Z][A-Za-z' -]+ [IVXLC]+$""")
     private const val LOBBY_TICKS = 100

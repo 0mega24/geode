@@ -215,7 +215,7 @@ internal class PullScreen(private val search: String) :
     }
 
     private fun Canvas.wish(wish: Wish, x: Int, y: Int) {
-        val count = count(wish)
+        val count = if (Sacks.isReady) count(wish) else 0
         val isDone = wish.wanted > 0 && wish.here >= wish.wanted
         val isOver = count > 0 && over(x, y, CARD, CARD_HEIGHT)
         spot(x, y, CARD, CARD_HEIGHT, if (isOver) Theme.cardEdge else Theme.slot)
@@ -246,7 +246,7 @@ internal class PullScreen(private val search: String) :
             isOver -> "take ${short(count.toDouble())}"
             isDone -> "done"
             wish.stored == 0L -> "none left"
-            else -> "${short(wish.stored.toDouble())} in sacks"
+            else -> (if (Sacks.isAbout(wish.id)) "~" else "") + "${short(wish.stored.toDouble())} in sacks"
         }
         textRight(stored, x + CARD - 5, y + 14, if (isOver) Theme.aqua else Theme.quiet)
         if (count > 0) spot(x, y, CARD, CARD_HEIGHT) { wish.pull(count) }

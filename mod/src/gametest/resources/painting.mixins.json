@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "PaintMixin",
-    "SectionsAccessor"
+    "SectionsAccessor",
+    "StillMixin"
   ],
   "injectors": {
     "defaultRequire": 1

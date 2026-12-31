@@ -179,3 +179,41 @@ SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
 
 -- name: EndToken :exec
 DELETE FROM tokens WHERE account = @account::text::uuid;
+
+-- name: SharedGoals :many
+SELECT g.id::text AS id, g.maker::text AS maker, g.owned, g.items, g.started_at
+FROM shared_goals g JOIN shared_goal_members m ON m.goal = g.id
+WHERE m.account = @account::text::uuid ORDER BY g.started_at, g.id;
+
+-- name: LockSharedGoal :one
+SELECT id::text AS id, maker::text AS maker, owned, items, started_at FROM shared_goals
+WHERE id = @id::text::uuid FOR UPDATE;
+
+-- name: SharedGoalMembers :many
+SELECT goal::text AS goal, account::text AS account, state, report FROM shared_goal_members
+WHERE goal = ANY (@goals::text[]::uuid[]) ORDER BY goal, account;
+
+-- name: CountJoinedGoals :one
+SELECT count(*) FROM shared_goal_members WHERE account = @account::text::uuid AND state = 'joined';
+
+-- name: SetSharedGoal :execrows
+-- Only its maker changes a goal, and what it counts stays, as the totals mean something else otherwise.
+INSERT INTO shared_goals (id, maker, owned, items) VALUES (@id::text::uuid, @maker::text::uuid, @owned, @items)
+ON CONFLICT (id) DO UPDATE SET items = excluded.items
+WHERE shared_goals.maker = excluded.maker AND shared_goals.owned = excluded.owned;
+
+-- name: AddSharedGoalMember :exec
+INSERT INTO shared_goal_members (goal, account, state) VALUES (@goal::text::uuid, @account::text::uuid, @state)
+ON CONFLICT DO NOTHING;
+
+-- name: SetSharedGoalState :exec
+UPDATE shared_goal_members SET state = @state WHERE goal = @goal::text::uuid AND account = @account::text::uuid;
+
+-- name: SetSharedGoalReport :exec
+UPDATE shared_goal_members SET report = @report WHERE goal = @goal::text::uuid AND account = @account::text::uuid;
+
+-- name: ForgetSharedGoalMember :exec
+DELETE FROM shared_goal_members WHERE goal = @goal::text::uuid AND account = @account::text::uuid;
+
+-- name: EndSharedGoal :exec
+DELETE FROM shared_goals WHERE id = @id::text::uuid;

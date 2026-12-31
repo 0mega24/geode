@@ -23,14 +23,15 @@ import kotlin.concurrent.withLock
 class Player(val name: String, val id: String, val join: (String) -> Unit)
 
 /**
- * How long to wait: between two messages, at most after failures, for a sign of life, and between two questions to
- * Mojang. It takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
+ * How long to wait: between two messages, at most after failures, for a sign of life, between two questions to Mojang,
+ * and between two looks at the shared goals. Mojang takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
  */
 class Waits(
     val between: Duration = Duration.ofSeconds(1),
     val longest: Duration = Duration.ofMinutes(1),
     val silence: Duration = Duration.ofSeconds(50),
     val signIn: Duration = Duration.ofMinutes(1),
+    val goals: Duration = Duration.ofMinutes(1),
 )
 
 /**
@@ -38,7 +39,7 @@ class Waits(
  * of its own: the game calls [enter] and [see] and reads [facts], and none of these waits for the network.
  *
  * [token] is the one from last time, and [keep] stores a new one. It belongs to this [address] only.
- * [now] counts nanoseconds from any start.
+ * [now] counts nanoseconds from any start. The [goals] go over the same line, whenever it is there.
  */
 class ServerConnection(
     private val address: URI,
@@ -48,6 +49,7 @@ class ServerConnection(
     private val log: (String) -> Unit = {},
     private val waits: Waits = Waits(),
     private val now: () -> Long = System::nanoTime,
+    private val goals: SharedGoals? = null,
 ) : AutoCloseable {
     enum class ConnectionState { APART, TOGETHER, REFUSED }
 
@@ -66,6 +68,7 @@ class ServerConnection(
     private var greeted: PartyRun? = null
     private var line: InputStream? = null
     private var askedMojang: Long? = null
+    private var askedGoals: Long? = null
 
     @Volatile
     private var isAlive = false
@@ -74,7 +77,7 @@ class ServerConnection(
         val isHere = address.scheme == "http" && address.host in HERE
         require(address.scheme == "https" || isHere) { "Only https, but for a server on this PC" }
         require(address.host != null && address.userInfo == null) { "This is no address of a server" }
-        for (work in listOf(::listen, ::speak, ::watch)) Thread.ofVirtual().name("geode-together").start(work)
+        for (work in listOf(::listen, ::speak, ::watch, ::share)) Thread.ofVirtual().name("geode-together").start(work)
     }
 
     /**
@@ -151,6 +154,44 @@ class ServerConnection(
         }
     }
 
+    /** Others see my part a minute later, which is soon enough; what the player asks for goes at once. */
+    private fun share() = eachTime(
+        {
+            goals != null && state == ConnectionState.TOGETHER &&
+                (goals.request != null || isOver(waits.goals, askedGoals))
+        },
+    ) {
+        val pass = token
+        if (goals != null && pass != null) {
+            generateSequence { goals.request }.forEach {
+                aboutGoals(pass, it)
+                goals.sent(it)
+            }
+            aboutGoals(pass, GoalRequest("GET", ""))?.let { goals.hear(Messages.sharedGoals(it)) }
+            for ((id, report) in goals.reports) {
+                aboutGoals(pass, GoalRequest("POST", "/$id/me", Messages.report(report)))
+                    ?.let { goals.answered(report, Messages.shared(it)) }
+            }
+            askedGoals = now()
+        }
+    }
+
+    /** Null when there is nothing to say, or when the server will never take it, as with a goal that has ended. */
+    private fun aboutGoals(pass: String, ask: GoalRequest): JsonElement? {
+        val answer = http.send(
+            request("/v1/shared${ask.path}", pass)
+                .method(ask.method, ask.body?.let(::json) ?: BodyPublishers.noBody())
+                .build(),
+            BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_LINE.toLong()),
+        )
+        if (answer.statusCode() in NEVER) {
+            log("The server does not take this for a goal: ${answer.statusCode()} ${answer.body().trim()}")
+            return null
+        }
+        accept(answer, pass)
+        return answer.body().takeIf { it.isNotEmpty() }?.let(Messages::parse)
+    }
+
     /** A dead line looks like a silent one, but the server says something every 20 seconds. */
     private fun watch() {
         while (!isClosedAfter(waits.silence)) {
@@ -160,7 +201,9 @@ class ServerConnection(
     }
 
     /** However the last one ended: two games with one account take the token from each other again and again. */
-    private fun maySignIn() = askedMojang.let { it == null || now() - it >= waits.signIn.toNanos() }
+    private fun maySignIn() = isOver(waits.signIn, askedMojang)
+
+    private fun isOver(wait: Duration, since: Long?) = since == null || now() - since >= wait.toNanos()
 
     private fun signIn(): String {
         val word = Messages.word(ask("/v1/login", BodyPublishers.noBody()))
@@ -254,6 +297,9 @@ class ServerConnection(
         val ANSWER: Duration = Duration.ofSeconds(10)
         val GOOD = 200..299
         const val UNKNOWN = 401
+
+        /** No such goal, one too many, a wrong message. */
+        val NEVER = setOf(404, 409, 422)
         const val DATA = "data: "
         const val MOST_AT_ONCE = 20
         const val MOST_MEMBERS = 32

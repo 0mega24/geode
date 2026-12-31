@@ -5,6 +5,7 @@
 set -euo pipefail
 limit=$1
 shift
+card=${GEODE_GPU:-10de:2782}
 # A second game beside the one that a person plays makes theirs stutter.
 # shellcheck disable=SC2009 # pgrep would also find a shell or a search that only names it
 if ps -eo args | grep -E '^[^ ]*java .*org\.prismlauncher' >/dev/null; then
@@ -22,6 +23,10 @@ if [ -n "${alone:-}" ]; then
   quiet=$HOME/.cache/geode/games/quiet
   mkdir -p "${quiet%/*}"
   echo $$ >"$quiet"
+  # The numbers of a speed test are worth nothing beside other work on its card.
+  busy=$(nvidia-smi --query-gpu=pci.device_id,utilization.gpu --format=csv,noheader,nounits |
+    grep -i "^0x${card#*:}${card%:*}, " | cut -d' ' -f2) || busy=0
+  [ "${busy:-0}" -lt 10 ] || echo "The graphics card $card is busy with other work: $busy %. Speeds measured now say little"
 fi
 command -v gamescope >/dev/null || { echo "gamescope is missing"; exit 1; }
 unset WAYLAND_DISPLAY
@@ -36,6 +41,6 @@ status=$(mktemp)
 trap 'rm -f "$status" "${quiet:-}"' EXIT
 # shellcheck disable=SC2016 # the inner bash expands it
 timeout --kill-after=15 "$limit" gamescope --backend headless -W "${SCREEN_W:-1920}" -H "${SCREEN_H:-1080}" -r 0 \
-  --prefer-vk-device "${GEODE_GPU:-10de:2782}" -- \
+  --prefer-vk-device "$card" -- \
   bash -c 'out=$1; shift; code=0; "$@" || code=$?; echo "$code" >"$out"' _ "$status" "$@" || exit
 exit "$(cat "$status")"

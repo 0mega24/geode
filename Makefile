@@ -97,10 +97,11 @@ check/java: ## Fail on tangled or careless Java code
 check/types: ## Kotlin rules that need the compiled classes; half a minute, so only CI runs it
 	$(GRADLE) detektTypes $(if $(BASELINE),-PnewBaseline)
 
-check/words: ## Fail on spelling mistakes and secrets, and on mistakes in the workflows
+check/words: ## Fail on spelling mistakes, secrets and private addresses in new commits, and on mistakes in the workflows
 	$(DEV) scripts/tools check
 	$(DEV) typos
 	$(DEV) gitleaks git --no-banner --redact .
+	$(DEV) scripts/addresses
 	git ls-files -zco --exclude-standard '.github/workflows/*.yml' | xargs -0r $(DEV) actionlint -shellcheck=
 
 check/rules: ## Fail when the count of a broken rule is not at its limit
@@ -111,8 +112,10 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 	$(call by_shebang,python) | xargs -r $(DEV) ruff check --quiet
 	$(DEV) python3 scripts/release_test.py --buffer
 	$(DEV) python3 -B scripts/game_test.py --buffer
+	$(DEV) python3 -B scripts/game_tests_test.py --buffer
 	$(DEV) python3 -B scripts/rules_test.py --buffer
 	$(DEV) python3 -B scripts/proof_test.py --buffer
+	$(DEV) python3 -B scripts/addresses_test.py --buffer
 
 check/server: ## The server alone: format, generated code, web page, lint, tests with a Postgres in Docker
 	nix develop .#server -c scripts/server-check

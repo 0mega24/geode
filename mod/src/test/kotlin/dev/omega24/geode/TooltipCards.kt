@@ -35,6 +35,9 @@ class Window(val scale: Int, val width: Int, height: Int, val least: Int, val mo
         /** What the strip at the edge takes. */
         private const val STRIP = 18
         val ALL = listOf(Window(3, 640, 352, 100, 200), Window(6, 430, 240, 100, 200), Window(6, 430, 240, 80, 120))
+
+        /** As narrow as the settings allow, in a large window and in a small one. */
+        val NARROW = listOf(Window(6, 640, 352, 80, 100), Window(2, 427, 240, 80, 100), Window(3, 640, 352, 80, 120))
     }
 }
 

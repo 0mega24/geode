@@ -153,6 +153,9 @@ class LayoutBuilder(private val font: StringSplitter) {
         return better.map { ink.row(it.component()) }
     }
 
+    /** As many words in each row as fit, also when that leaves the last one alone. */
+    fun fullRows(ink: Ink, room: Int): List<Ink> = split(ink.text, room).map { ink.row(it.component()) }
+
     private fun split(text: FormattedText, room: Int) = font.splitLines(text, room, Style.EMPTY)
 
     /** Never so short that a word is cut in two. */

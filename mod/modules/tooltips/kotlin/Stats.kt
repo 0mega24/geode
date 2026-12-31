@@ -47,33 +47,47 @@ class Stats(
     /** Where the card is as wide as it may be, the brackets have a row of their own. */
     private fun list(one: One, indent: Int): Box {
         val sign = sign(one.cell)
-        val name = line(one.name)
-        val left = if (sign == null) name.indented(indent) else builder.row(listOf(sign, name))
+        val left = { name: Box -> if (sign == null) name.indented(indent) else builder.row(listOf(sign, name)) }
         val number = line(one.number)
         val parts = one.cell.parts.map { builder.line(SignedInk(Paint.pale(Theme.paint(it), PALE)), small) }
-        val bare = ends(left, number)
+        val bare = ends(one, indent, left = left)
         val says = Theme.paint(one.cell.text)
         if (parts.isEmpty()) return bare.saying(says)
         val below = builder.ends(builder.blank(small), builder.row(parts, BESIDE * small))
-        val beside = ends(left, builder.row(parts + number, BESIDE * small))
+        val beside = ends(left(line(one.name)), builder.row(parts + number, BESIDE * small))
         return beside.or(builder.stack(listOf(bare, below))).saying(says)
     }
 
     private fun ends(left: Box, right: Box, beyond: Int = 0) = builder
         .ends(left, right, Layout.LEAST * unit, leader, beyond)
 
+    /** A name with no room beside its number breaks: its number stands at the first row, the others further in. */
+    private fun ends(one: One, indent: Int = 0, beyond: Int = 0, left: (Box) -> Box = { it }): Box {
+        val number = line(one.number)
+        val whole = ends(left(line(one.name)), number, beyond)
+        return whole.or(
+            Box { room ->
+                val free = room - indent - Layout.LEAST * unit - number.need
+                val rows = builder.fullRows(one.name, free / unit).map(::line)
+                val first = ends(left(rows[0]), number, beyond)
+                builder.stack(listOf(first) + rows.drop(1).map { it.indented(indent + HANG * unit) }).lay(room)
+            },
+        )
+    }
+
     /** Two beside each other when there is room, each with its number at its right edge. */
     private fun pairs(cells: List<Cell>): Box {
         val all = cells.map(::One)
-        val need = all.maxOf { ends(line(it.name), line(it.number)).need }
+        val need = all.maxOf { ends(it).need }
         return Box(need) { room ->
             val hasTwo = columns > 1 && all.size > 1 && 2 * need + Layout.APART * unit <= room
-            val wide = if (hasTwo) (room - Layout.APART * unit) / 2 else room
+            if (!hasTwo) return@Box builder.stack(all.map { ends(it).saying(it.says) }).lay(room)
+            val wide = (room - Layout.APART * unit) / 2
             val step = room - wide
-            val rows = all.chunked(if (hasTwo) 2 else 1).map { row ->
+            val rows = all.chunked(2).map { row ->
                 builder.columns(
                     row.mapIndexed { i, one ->
-                        ends(line(one.name), line(one.number), beyond = if (i == 0) step else 0).saying(one.says)
+                        ends(one, beyond = if (i == 0) step else 0).saying(one.says)
                     },
                     step,
                     wide,
@@ -148,8 +162,9 @@ class Stats(
         val gives = line.gives.map { give(it, isNamed = it in twice) }
         val row = builder.row(listOf(line(name)) + gives, Layout.APART * unit)
         val says = Theme.paint(line.texts.single())
-        if (gives.isEmpty()) return row.saying(says)
-        return row.or(builder.stack(listOf(line(name), builder.flow(gives, Layout.APART * unit)))).saying(says)
+        val text = builder.text(name, unit, PITCH)
+        if (gives.isEmpty()) return text.saying(says)
+        return row.or(builder.stack(listOf(text, builder.flow(gives, Layout.APART * unit)))).saying(says)
     }
 
     /** The number and its sign, as in the stats, and the name when the sign does not say enough. */
@@ -164,6 +179,7 @@ class Stats(
         /** A row of stats has one pixel more than one of a text. */
         const val PITCH = LayoutBuilder.LINE + 1
         private const val BESIDE = 3
+        private const val HANG = 4
         private const val PALE = 0.5f
         private val NUMBER = Regex("""\d[\d,]*(?:\.\d+)?""")
     }

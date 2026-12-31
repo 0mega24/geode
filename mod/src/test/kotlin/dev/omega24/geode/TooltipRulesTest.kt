@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.module.tooltips.Area
+import dev.omega24.geode.module.tooltips.Design
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Option
@@ -162,6 +163,46 @@ class TooltipRulesTest {
             pages.find { (from, end) -> end - from !in 1..card.view }?.let { "$it is no page of ${card.view}" }
                 ?: cut?.let { "${it.y} to ${it.bottom} in $pages" }
         }
+    }
+
+    /** Each [design][ways] with a style of the stats, on cards as narrow as you can set them. */
+    private fun narrow(
+        items: List<Given>,
+        cards: TooltipCards,
+        windows: List<Window>,
+        ways: List<Pair<String, String>>,
+    ): List<DynamicTest> {
+        val all = windows.flatMap { window -> ways.map { window to it } }
+        return each(all, { (window, way) -> "$way at $window" }) { (window, way) ->
+            val wrong = parallel(items) { given ->
+                listOf(Keys.NONE, Keys.ALT).mapNotNull { keys ->
+                    val options = Options().apply {
+                        design = way.first
+                        stats = way.second
+                        altStats = way.second
+                    }
+                    val seen = cards.see(given.item, keys, window, options)
+                    TooltipRules.ALL.filter { it.always }.firstNotNullOfOrNull { rule ->
+                        rule.wrong(seen)?.let { "$rule" to "${given.key}, $keys: $it" }
+                    }
+                }
+            }.flatten().groupBy({ it.first }, { it.second })
+            wrong.map { (rule, found) -> "$rule, ${found.size}: ${found.take(5)}" }.ifEmpty { null }?.toString()
+        }
+    }
+
+    @TestFactory
+    fun `nothing meets or leaves a narrow card`() = narrow(
+        TooltipItems.real,
+        plainCards,
+        Window.NARROW,
+        Design.ALL.keys.flatMap { design -> Options.STATS.map { design to it } },
+    )
+
+    @TestFactory
+    fun `nothing meets or leaves a narrow card of any item`(): List<DynamicTest> {
+        val (items, cards) = everything() ?: return emptyList()
+        return narrow(items, cards, Window.NARROW.take(1), Design.ALL.keys.map { it to "columns" })
     }
 
     /** One of many ways to set all options; a [seed] always has the same. */

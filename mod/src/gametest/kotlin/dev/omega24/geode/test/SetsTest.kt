@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.plainName
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -44,11 +45,26 @@ class SetsTest : FabricClientGameTest {
             point(NEAR.first(), up = 60.0)
             check(Fits.all(context).contains("${NEAR.first()} ")) { "no piece is named: ${Fits.all(context)}" }
             context.takeScreenshot("sets with the mouse on a piece")
-            context.input.scroll(-50.0)
-            context.settle()
-            check(Fits.says(context, LINES.last())) { "the wheel does not lead to the last line: ${Fits.all(context)}" }
+            scroll()
             context.setScreen { null }
         }
+    }
+
+    /** A page that is too long can be moved, and it stays where it is when you pin something there. */
+    private fun scroll() {
+        context.window(960, 720, 3)
+        open("(1/2) Armor Sets", NEAR, ARMOR)
+        val before = Fits.find(context, "13").second
+        context.input.scroll(-50.0)
+        context.settle()
+        val (x, y) = Fits.find(context, LINES.last())
+        context.takeScreenshot("sets at the end of a small window")
+        check(Fits.find(context, "13").second < before) { "the page does not move" }
+        context.input.setCursorPos(x + DOT, y)
+        context.settle()
+        click()
+        check(context.on { ProfileFile("sets.json").json.toString() }.contains(""""9":{"pin":true}""")) { "no pin" }
+        check(Fits.find(context, LINES.last()).second == y) { "the page went back to its top" }
     }
 
     private fun open(title: String, names: List<String>, pieces: List<Pair<Item, String>>) {
@@ -91,6 +107,9 @@ class SetsTest : FabricClientGameTest {
 
     private companion object {
         const val COLUMNS = 9
+
+        /** From the middle of the name of a line to its dot. */
+        const val DOT = 118.0 * 3
         val NEAR =
             listOf("Divan", "Wise Yog", "Glossy Mineral", "Tarantula", "Superior", "Diver's", "Mastiff", "Frozen Blaze")
         val FAR = listOf("Young Dragon", "Fig", "Shark Scale", "Sorrow")

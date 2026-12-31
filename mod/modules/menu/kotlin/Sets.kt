@@ -37,7 +37,7 @@ class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<
 
     companion object {
         /** All that you ever saw: the armor first. */
-        fun all(outfits: Outfits) = listOf(Outfits.ARMOR, Outfits.EQUIPMENT).flatMap { kind ->
+        fun all(outfits: Outfits) = Sets.SIDES.flatMap { kind ->
             outfits.pages(kind).toSortedMap().flatMap { (page, items) ->
                 List(Sets.COLUMNS) { column ->
                     SeenSet(
@@ -145,12 +145,12 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             return headline(words, beside(*buttons.toTypedArray())).or(groups(headline(title), flow(buttons)))
         }
 
+        /** The number and the dot stand in the corners beside the head. */
         private fun StyledComponents.model(set: SeenSet): Box {
             val doll = doll(set.items)
             val figure = figure(size.wide, size.high, set.items.map(::tip)) { graphics, at ->
                 doll?.draw(graphics, at, screen.mouseX, screen.mouseY)
             }
-            // The number and the dot stand in the corners beside the head.
             val parts = listOf(
                 Placed(0, 0, size.wide, figure),
                 Placed(0, 0, size.wide, ends(row("§7${set.number}"), signs(set))),
@@ -178,10 +178,10 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun state(set: SeenSet) =
             MenuItemState.CHOSEN.takeIf { set.isHere() && MenuItemState.of(screen.stack(slot(set))) == it }
 
+        /** A small one is as high as the others, or the cards of a row would end at different places. */
         private fun StyledComponents.name(set: SeenSet): Box {
             val name =
                 (if (state(set) == null) "§7" else "§f") + (pins.name(set.kind, set.number) ?: Pins.name(set.items))
-            // A small one is as high as the others, or the cards of a row would end at different places.
             return beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest
         }
 
@@ -224,6 +224,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             const val NEXT = 53
             const val PAD = 7
             const val TOP = 20
+            val SIDES = listOf(Outfits.ARMOR, Outfits.EQUIPMENT)
             private const val OLD = 60_000L
 
             /** What is beside the models: the buttons at the left, and the edges. And what is above them. */
@@ -284,23 +285,9 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
                 return Doll(game.level ?: return null, game.player ?: return null, items)
             }
 
-            fun of(screen: GeodeMenu, outfits: Outfits): Plan? {
+            fun of(screen: GeodeMenu, outfits: Outfits): Sets? {
                 val (page, kind) = Outfits.PAGE.find(screen.name)?.destructured ?: return null
-                if (kind != Outfits.ARMOR && kind != Outfits.EQUIPMENT) return null
-                if (!screen.isEditing) return Sets(screen, outfits, kind, page.toInt())
-                val how = screen.style.edit()
-                return if (how ==
-                    "chest"
-                ) {
-                    null
-                } else {
-                    SetsEdit(
-                        screen,
-                        kind,
-                        page.toInt(),
-                        if (kind == Outfits.ARMOR || how == "one") how else "columns",
-                    )
-                }
+                return if (kind in SIDES) Sets(screen, outfits, kind, page.toInt()) else null
             }
         }
     }

@@ -3,7 +3,6 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.key
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 
@@ -59,16 +58,6 @@ private fun Canvas.words(text: String, room: Int): String {
 /** The dot of a pinned thing. It is there for others while the mouse is on them, and a click changes it. */
 fun Canvas.pin(screen: GeodeMenu, x: Int, y: Int, isPinned: Boolean, isOver: Boolean, click: () -> Unit) {
     if (isPinned || isOver) spot(x + 3, y + 3, 5, 5, if (isPinned) Theme.pink else Theme.dark)
-    screen.spot(screen.left + x, screen.top + y, PIN, PIN, click)
-}
-
-/** A small button with one sign. */
-fun Canvas.sign(screen: GeodeMenu, text: String, x: Int, y: Int, click: () -> Unit) {
-    val isOver = screen.over(screen.left + x, screen.top + y, PIN, PIN)
-    at(x.toFloat(), y.toFloat()) {
-        key(PIN, PIN, isOver)
-        text(text, (PIN - font.width(text) + 1) / 2, 2, if (isOver) Theme.text else Theme.quiet)
-    }
     screen.spot(screen.left + x, screen.top + y, PIN, PIN, click)
 }
 

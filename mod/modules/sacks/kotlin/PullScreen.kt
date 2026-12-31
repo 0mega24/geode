@@ -246,7 +246,7 @@ internal class PullScreen(private val search: String) :
             isOver -> "take ${short(count.toDouble())}"
             isDone -> "done"
             wish.stored == 0L -> "none left"
-            else -> (if (Sacks.isAbout(wish.id)) "~" else "") + "${short(wish.stored.toDouble())} in sacks"
+            else -> "${Sacks.sign(wish.id)}${short(wish.stored.toDouble())} in sacks"
         }
         textRight(stored, x + CARD - 5, y + 14, if (isOver) Theme.aqua else Theme.quiet)
         if (count > 0) spot(x, y, CARD, CARD_HEIGHT) { wish.pull(count) }

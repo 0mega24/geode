@@ -33,7 +33,10 @@ object Sacks {
     fun count(id: String): Long? = counts[id]
 
     /** Until you look into its sack again. */
-    fun isAbout(id: String) = about.json.has(id)
+    private fun isAbout(id: String) = about.json.has(id)
+
+    /** What stands before its number. */
+    fun sign(id: String) = if (isAbout(id)) "~" else ""
 
     internal fun start(scope: Scope) = with(scope) {
         Chats.heard.listen { message ->

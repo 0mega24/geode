@@ -52,10 +52,11 @@ class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: ()
         show(player, field, figure.size, LOW, figure)
         val pet = (if (hasPet()) pet() else null) ?: return
         val small = (figure.size * PET).toInt()
-        val x = minOf((at.left() + at.right()) / 2 + (figure.size * BESIDE).toInt(), at.right() - small / 2)
-        val y = (at.top() + at.bottom()) / 2 - (figure.size * ABOVE).toInt()
+        val x = at.right() - small / 2
+        val y = at.top() + (small * HALF).toInt()
         val floats = if (Style.menu.moves) sin(Dates.now() % FLOATS * 2 * PI / FLOATS).toFloat() * HOVER else 0f
-        show(pet, ScreenRectangle(x - small, y - small, 2 * small, 2 * small), small, FACE + floats, figure)
+        val level = Figure(at, small, figure.mouseX, y)
+        show(pet, ScreenRectangle(x - small, y - small, 2 * small, 2 * small), small, FACE + floats, level)
     }
 
     private fun GuiGraphicsExtractor.show(
@@ -94,10 +95,11 @@ class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: ()
         /** In blocks: how far a weapon in the hand reaches out of the window. */
         const val REACH = 2
 
-        /** How large the pet is beside you, and where its middle is from yours. */
-        const val PET = 0.5f
-        const val BESIDE = 0.62f
-        const val ABOVE = 0.95f
+        /** How large the pet is beside you: in the upper corner of the window it is clear of your head. */
+        const val PET = 0.45f
+
+        /** From its middle to its top at the highest, in its own size. It only turns: a head that tips comes down on yours. */
+        const val HALF = 0.5f
 
         /** From the middle of somebody to the middle of the head. */
         const val FACE = 0.74f

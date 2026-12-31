@@ -29,7 +29,6 @@ class PlayerPreviewTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
             fake.give(0, ItemStack(Items.DIAMOND_SWORD))
-            fake.select(0)
             waitFor(context, { "the pet has no head" }) {
                 SkyItems.catalog != null && Cards.petHead(ScreenTextReader.tab) != null
             }
@@ -37,11 +36,15 @@ class PlayerPreviewTest : FabricClientGameTest {
                 val (width, height, scale) = window
                 context.window(width, height, scale)
                 check(replay.show("menu", "SkyBlock Menu")) { "not recorded" }
+                fake.select(EMPTY)
                 pet("menu-$name")
+                fake.select(0)
                 sword("menu-$name", scale, isWhole = name != "small")
                 context.setScreen { null }
                 context.input.pressKey { it.keyInventory }
+                fake.select(EMPTY)
                 pet("inventory-$name")
+                fake.select(0)
                 picture("inventory-$name-both", pet = true, sword = true)
                 context.setScreen { null }
             }
@@ -57,6 +60,32 @@ class PlayerPreviewTest : FabricClientGameTest {
         val noise = differs(plain, picture("$name-plain", pet = false, sword = false), plain.width)
         val changed = differs(plain, picture("$name-pet", pet = true, sword = false), plain.width)
         check(changed > 2 * noise) { "$name: the pet changes $changed pixels, $noise change without it" }
+        for (corner in 0..3) apart(name, corner)
+    }
+
+    /** Your head turns to the mouse, and the pet is clear of it in each corner of the window. */
+    private fun apart(name: String, corner: Int) {
+        val (width, height) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
+            it.window.width to it.window.height
+        }
+        context.input.setCursorPos(1.0 + corner % 2 * (width - 2), 1.0 + corner / 2 * (height - 2))
+        picture("$name-corner$corner", pet = true, sword = false)
+        val you = picture("$name-corner$corner-you", pet = false, sword = false)
+        seen(false)
+        val nobody = picture("$name-corner$corner-nobody", pet = false, sword = false)
+        val alone = picture("$name-corner$corner-alone", pet = true, sword = false)
+        seen(true)
+        val touches = changed(nobody, alone).intersect(changed(nobody, you)).size
+        check(touches == 0) { "$name, corner $corner: the pet lies on you with $touches pixels" }
+    }
+
+    private fun seen(isSeen: Boolean) =
+        context.runOnClient<RuntimeException> { checkNotNull(it.player).isInvisible = !isSeen }
+
+    /** Without the right third: names shine there in colours that change. */
+    private fun changed(one: BufferedImage, other: BufferedImage) = (0 until one.width * one.height).filterTo(HashSet()) {
+        val (x, y) = it % one.width to it / one.width
+        x < one.width * 2 / 3 && away(Color(one.getRGB(x, y)), Color(other.getRGB(x, y))) > CLEAR
     }
 
     /** Your stats have their headline above the frame. A page that scrolls cuts the frame, so nothing sticks out there. */
@@ -89,6 +118,9 @@ class PlayerPreviewTest : FabricClientGameTest {
 
         /** The end of a sword has more pixels than this in each window. */
         const val SEEN = 20
+
+        /** With a sword in the hand its swaying would count. */
+        const val EMPTY = 5
 
         /** The light of the world behind the page changes by less. */
         const val CLEAR = 60

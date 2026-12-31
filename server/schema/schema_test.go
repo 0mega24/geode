@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -54,7 +55,47 @@ func fits(defs, rule object, v any) error {
 	for word, want := range rule {
 		ok := true
 		switch word {
-		case "title", "description", "properties":
+		case "title", "description", "format":
+		case "properties":
+			fields, _ := v.(object)
+			for name, one := range fields {
+				if inner, known := want.(object)[name].(object); known {
+					if err := fits(defs, inner, one); err != nil {
+						return fmt.Errorf("%s: %w", name, err)
+					}
+				}
+			}
+		case "additionalProperties":
+			fields, _ := v.(object)
+			for name, one := range fields {
+				if err := fits(defs, want.(object), one); err != nil {
+					return fmt.Errorf("%s: %w", name, err)
+				}
+			}
+		case "allOf":
+			for _, one := range want.([]any) {
+				if err := fits(defs, one.(object), v); err != nil {
+					return err
+				}
+			}
+		case "if":
+			if fits(defs, want.(object), v) == nil {
+				if err := fits(defs, rule["then"].(object), v); err != nil {
+					return err
+				}
+			}
+		case "then":
+		case "enum":
+			ok = slices.Contains(want.([]any), v)
+		case "minLength":
+			text, is := v.(string)
+			ok = !is || utf8.RuneCountInString(text) >= int(want.(float64))
+		case "maxLength":
+			text, is := v.(string)
+			ok = !is || utf8.RuneCountInString(text) <= int(want.(float64))
+		case "minItems":
+			list, is := v.([]any)
+			ok = !is || len(list) >= int(want.(float64))
 		case "$ref":
 			if err := fits(defs, defs[strings.TrimPrefix(want.(string), "#/$defs/")].(object), v); err != nil {
 				return err
@@ -82,12 +123,8 @@ func fits(defs, rule object, v any) error {
 		case "required":
 			fields, _ := v.(object)
 			for _, name := range want.([]any) {
-				value, there := fields[name.(string)]
-				if !there {
+				if _, there := fields[name.(string)]; !there {
 					return fmt.Errorf("%s is missing", name)
-				}
-				if err := fits(defs, rule["properties"].(object)[name.(string)].(object), value); err != nil {
-					return fmt.Errorf("%s: %w", name, err)
 				}
 			}
 		default:
@@ -109,7 +146,7 @@ func isA(kind string, v any) bool {
 	case object:
 		return kind == "object"
 	case float64:
-		return kind == "integer" && v == math.Trunc(v)
+		return kind == "number" || kind == "integer" && v == math.Trunc(v)
 	}
 	return false
 }

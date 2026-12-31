@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/0mega24/geode/server/schema/batch.schema.json",
   "title": "Events from the mod to the server, POST /v1/events",
-  "description": "Counts are raw. A new kind or field needs no new version; a changed or removed one does.",
+  "description": "Counts are raw. A new kind or field needs no new version; a changed or removed one does. The server refuses a version that it does not know, and keeps no field that it does not know. It refuses a batch that names a player or a lobby: a field such as player, party, server or lobby at any depth, a text such as [MVP+] Name or [201] Name, or the id of a lobby. events.sample.json has examples of all.",
   "type": "object",
   "required": ["schema", "events"],
   "properties": {
@@ -14,10 +14,10 @@
       "type": "object",
       "required": ["id", "at", "profile", "session", "kind", "data"],
       "properties": {
-        "id": { "type": "string", "format": "uuid", "description": "Made once by the mod. The server counts it once." },
-        "at": { "type": "integer", "description": "Milliseconds since 1970" },
-        "profile": { "type": "string", "maxLength": 40, "description": "Name of the SkyBlock profile, not of the player" },
-        "session": { "type": "string", "format": "uuid" },
+        "id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", "description": "Made once by the mod. The server counts it once." },
+        "at": { "type": "integer", "minimum": 1, "description": "Milliseconds since 1970" },
+        "profile": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Name of the SkyBlock profile, not of the player" },
+        "session": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
         "kind": { "type": "string", "pattern": "^[a-z_]{1,30}$" },
         "data": { "type": "object" }
       },
@@ -53,9 +53,9 @@
       "required": ["what", "name", "area", "count"],
       "properties": {
         "what": { "enum": ["item", "coins", "points", "kill"] },
-        "name": { "type": "string" },
-        "item": { "type": "string", "description": "SkyBlock id in the form of NotEnoughUpdates, when known" },
-        "area": { "type": "string" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "item": { "type": "string", "maxLength": 200, "description": "SkyBlock id in the form of NotEnoughUpdates, when known" },
+        "area": { "type": "string", "maxLength": 200 },
         "count": { "type": "number" }
       }
     },
@@ -63,9 +63,9 @@
       "type": "object",
       "required": ["name", "rarity", "area"],
       "properties": {
-        "name": { "type": "string" },
-        "rarity": { "type": "string" },
-        "area": { "type": "string" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "rarity": { "type": "string", "maxLength": 200 },
+        "area": { "type": "string", "maxLength": 200 },
         "magicFind": { "type": "integer" }
       }
     },
@@ -74,7 +74,7 @@
       "type": "object",
       "required": ["area"],
       "properties": {
-        "area": { "type": "string" },
+        "area": { "type": "string", "maxLength": 200 },
         "purse": { "type": "number" },
         "bits": { "type": "number" }
       }
@@ -89,7 +89,7 @@
             "type": "object",
             "required": ["name", "amount", "have", "needs"],
             "properties": {
-              "name": { "type": "string" },
+              "name": { "type": "string", "minLength": 1 },
               "item": { "type": "string" },
               "amount": { "type": "integer" },
               "have": { "type": "integer" },

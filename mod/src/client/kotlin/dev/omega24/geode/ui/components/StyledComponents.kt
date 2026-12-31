@@ -464,11 +464,14 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         FinishedLayout(laid.flatMap { it.marks }, room, maxOf(high, laid.maxOfOrNull { it.bottom } ?: 0))
     }
 
-    /** Things where they lie, on a chart of [width] and [height]. It gets wider when their names need that. */
+    /**
+     * Things where they lie, on a chart of [width] and [height]. It gets wider when their names need that; with less
+     * than [Box.least] a name is cut or lies under the box of another.
+     */
     fun chart(width: Int, height: Int, all: List<Spot>): Box {
-        val name = all.maxOf { builder.width(Theme.paint(it.name)) } * small
-        val need = maxOf(width * unit, width * name / NAME)
-        return Box(need) { room ->
+        val names = all.map { builder.width(Theme.paint(it.name)) * small }
+        val need = maxOf(width * unit, width * names.max() / NAME)
+        return Box(need, least(width, all, names)) { room ->
             fun x(spot: Spot) = room * spot.x / width / unit
             val wide = room * NAME / width / unit
             val dots = all
@@ -481,6 +484,17 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
             val marks = all.map { place(it, wide).moved((x(it) - wide / 2) * unit, (it.y - PLACE / 2) * unit) }
             FinishedLayout(listOf(lines) + marks, room, height * unit)
         }
+    }
+
+    private fun least(width: Int, all: List<Spot>, names: List<Int>) = all.indices.maxOf { i ->
+        val spot = all[i]
+        val inside = names[i] * width / (2 * minOf(spot.x, width - spot.x))
+        // Those in the same row, whose box or name could reach this one.
+        val beside = all.indices.filter { it != i && abs(all[it].y - spot.y) < PLACE }.maxOfOrNull {
+            val far = abs(all[it].x - spot.x)
+            maxOf(names[i] * width / (2 * far - NAME), (names[i] + names[it]) * width / (2 * far))
+        }
+        maxOf(inside, beside ?: 0)
     }
 
     private fun between(fromX: Int, fromY: Int, toX: Int, toY: Int): List<Pair<Int, Int>> {

@@ -31,6 +31,7 @@ LIMITS = {
     "fixed-wait": 200,
     "own-clock": 4,
     "shortcut": 4,
+    "live-hook": 0,
 }
 
 # A type, at any depth. A companion without a name declares none.
@@ -199,6 +200,8 @@ def scan(root):
             ("core/Meter.kt", "core/Dates.kt"),
         ),
         "shortcut": lines(r"shortcut:", comments=True),
+        # LiveHooks is what `hook` is made of.
+        "live-hook": lines(r"(?<!fun )(?<!LiveHooks\.)\bhook\("),
     }
 
 

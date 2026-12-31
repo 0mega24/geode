@@ -27,6 +27,8 @@ type Price struct {
 	Sell *float64 `json:"sell,omitempty"`
 	Bin  *float64 `json:"bin,omitempty"`
 	Npc  *float64 `json:"npc,omitempty"`
+	// Since is when the bazaar lost the last offer, in milliseconds; 0 while there are offers.
+	Since int64 `json:"since,omitempty"`
 }
 
 // List is the whole answer to the mod, made once for each change.
@@ -129,6 +131,14 @@ func (s *Service) bazaar(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	slog.Debug("bazaar changed", "ms", b.LastUpdated-s.seen.bazaar)
+	if err := s.saveBazaar(ctx, offers); err != nil {
+		return false, err
+	}
+	s.seen.bazaar = b.LastUpdated
+	return true, nil
+}
+
+func (s *Service) saveBazaar(ctx context.Context, offers map[string]offer) error {
 	var p q.SetBazaarParams
 	for id, o := range offers {
 		p.Items = append(p.Items, id)
@@ -136,15 +146,14 @@ func (s *Service) bazaar(ctx context.Context) (bool, error) {
 		p.Sells = append(p.Sells, o.Sell)
 	}
 	if err := s.db.SetBazaar(ctx, p); err != nil {
-		return false, err
+		return err
 	}
-	s.seen.bazaar = b.LastUpdated
-	return true, nil
+	return s.db.MarkGone(ctx, p.Items)
 }
 
 // auctions reads all pages. When one of them fails the old prices stay, because the lowest of a part is not the lowest.
 func (s *Service) auctions(ctx context.Context) (bool, error) {
-	lowest := map[string]float64{}
+	found := map[string][]float64{}
 	first := int64(0)
 	for page, pages := 0, 1; page < pages; page++ {
 		var a auctionPage
@@ -157,15 +166,15 @@ func (s *Service) auctions(ctx context.Context) (bool, error) {
 			}
 			pages = a.Pages
 		}
-		a.lowest(lowest, time.Now())
+		a.plain(found, time.Now())
 	}
-	if len(lowest) == 0 {
+	if len(found) == 0 {
 		return false, nil
 	}
 	var p q.SetBinsParams
-	for id, price := range lowest {
+	for id, prices := range found {
 		p.Items = append(p.Items, id)
-		p.Bins = append(p.Bins, price)
+		p.Bins = append(p.Bins, lowest(prices))
 	}
 	if err := s.db.SetBins(ctx, p); err != nil {
 		return false, err
@@ -192,7 +201,11 @@ func (s *Service) publish(ctx context.Context) error {
 	}
 	all := make(map[string]Price, len(rows))
 	for _, r := range rows {
-		if p := (Price{Buy: r.Buy, Sell: r.Sell, Bin: r.Bin, Npc: r.Npc}); p != (Price{}) {
+		p := Price{Buy: r.Buy, Sell: r.Sell, Bin: r.Bin, Npc: r.Npc}
+		if r.GoneAt != nil {
+			p.Since = r.GoneAt.UnixMilli()
+		}
+		if p != (Price{}) {
 			all[r.Item] = p
 		}
 	}
@@ -204,3 +217,6 @@ func (s *Service) publish(ctx context.Context) error {
 	s.list.Store(&List{At: now, Tag: fmt.Sprintf(`"%d"`, now.UnixNano()), Body: body})
 	return nil
 }
+
+// Thin leaves one point a day of the hours older than 14 days.
+func (s *Service) Thin(ctx context.Context) error { return s.db.ThinHours(ctx) }

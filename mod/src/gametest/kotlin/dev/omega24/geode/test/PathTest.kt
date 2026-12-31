@@ -30,6 +30,7 @@ class PathTest : FabricClientGameTest {
             souls()
             rift()
             mines()
+            signs()
             tunnels()
             own()
         }
@@ -141,6 +142,36 @@ class PathTest : FabricClientGameTest {
         context.waitTicks(20)
         isGoal(null)
         context.command("paths leads reset")
+    }
+
+    /** At the nearest place of what is open, not where you stand, and back when you leave. */
+    private fun signs() {
+        fun isAt(area: String, state: String) = isAt(
+            "§bDwarven Mines",
+            " §7⏣ §b$area",
+            "",
+            "§9§lCommissions:",
+            " §fRoyal Mines Titanium: $state",
+            " §fLucky Raffle: §c0%",
+        )
+
+        fun shows(vararg names: String) = waitFor(context, { "signs ${Waypoints.names}, not ${names.toList()}" }) {
+            Waypoints.names == names.toList()
+        }
+        fly("181.5 198 130.5")
+        isAt("Dwarven Village", "§c0%")
+        shows("Royal Mines Titanium")
+        isAt("Royal Mines", "§c0%")
+        shows()
+        isAt("Dwarven Village", "§c0%")
+        shows("Royal Mines Titanium")
+        isAt("Dwarven Village", "§aDONE")
+        waitFor(context, { "signs ${Waypoints.names}" }) { "Royal Mines Titanium" !in Waypoints.names }
+        isAt("Dwarven Village", "§c0%")
+        shows("Royal Mines Titanium")
+        context.command("paths signs off")
+        shows()
+        context.command("paths signs reset")
     }
 
     /** A vein that you see comes before the places on the map, and never the same one twice in a row. */

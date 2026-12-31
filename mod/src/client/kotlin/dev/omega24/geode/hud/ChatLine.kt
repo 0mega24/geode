@@ -2,6 +2,7 @@ package dev.omega24.geode.hud
 
 import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.contents.objects.AtlasSprite
@@ -78,7 +79,8 @@ data class Thing(
 
 /**
  * A line that Geode writes into the chat: a [head] in one colour, the [things] and what else there is to say about
- * them. [times] is how often it happened. [apart] is for things that you visit one by one.
+ * them. [times] is how often it happened. [apart] is for things that you visit one by one. A click on the last of the
+ * [notes] runs [click].
  */
 data class ChatLine(
     val about: About,
@@ -89,6 +91,7 @@ data class ChatLine(
     val apart: Boolean = false,
     val color: Char = about.color,
     val picture: String = about.picture,
+    val click: String? = null,
 ) {
     private val sorted = things.sortedWith(Thing.ORDER)
     private val title get() = "§$color$head" + if (times > 1) " §7x$times" else ""
@@ -128,10 +131,18 @@ data class ChatLine(
         rows().forEachIndexed { i, row ->
             if (i > 0) line.append("\n")
             if (ChatLines.look == ChatLines.Look.PICTURE) line.append(picture()).append(" ")
-            line.append(Theme.paint(row))
+            val button = notes.lastOrNull()?.takeIf { click != null }.orEmpty()
+            line.append(Theme.paint(row.removeSuffix(button)))
+            if (click != null) line.append(button(button, click))
         }
         if (rest.isEmpty()) return line
         return line.withStyle { it.withHoverEvent(HoverEvent.ShowText(Theme.paint(rest))) }
+    }
+
+    private fun button(text: String, click: String) = Component.empty().append(Theme.paint(text)).withStyle {
+        it
+            .withClickEvent(ClickEvent.RunCommand(click))
+            .withHoverEvent(HoverEvent.ShowText(Theme.paint("§fClick: $click")))
     }
 
     private fun picture() = Component.`object`(

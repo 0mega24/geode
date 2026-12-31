@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -21,6 +22,9 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/0mega24/geode/server/internal/api"
+	"github.com/0mega24/geode/server/internal/ingest"
+	"github.com/0mega24/geode/server/internal/login"
+	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
@@ -74,11 +78,22 @@ func run(ctx context.Context) error {
 	defer end()
 	a := &api.API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: page}
 	wait.Go(func() { a.Prices.Run(loops) })
+	wait.Go(func() { clean(loops, db, a.Prices) })
 	if player := os.Getenv("GEODE_PLAYER_UUID"); key != "" && player != "" {
 		a.Profile = profile.New(db, key, player)
 		wait.Go(func() { a.Profile.Run(loops) })
 	} else {
 		slog.Info("no profile pulls: GEODE_HYPIXEL_KEY_FILE and GEODE_PLAYER_UUID are not both set")
+	}
+
+	if address, players := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && players != "" {
+		// Only the test of the mod's own client sets GEODE_MOJANG.
+		mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
+		a.Login = login.New(db, address, mojang, strings.Fields(players))
+		a.Party = party.New()
+		a.Closing = loops
+	} else {
+		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")
 	}
 
 	listen := os.Getenv("GEODE_LISTEN")
@@ -103,6 +118,22 @@ func run(ctx context.Context) error {
 		return err
 	}
 	return nil
+}
+
+// clean drops and thins old data, at the start and then each hour.
+func clean(ctx context.Context, db *q.Queries, p *prices.Service) {
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	for {
+		if err := errors.Join(ingest.Clean(ctx, db), p.Thin(ctx)); err != nil {
+			slog.Error("old data not cleaned", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }
 
 func migrate(ctx context.Context, pool *pgxpool.Pool) error {

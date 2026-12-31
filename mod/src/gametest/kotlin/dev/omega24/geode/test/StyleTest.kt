@@ -18,8 +18,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Style
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.util.Optional
 
 /** Recorded menus in our look: a click or a key reaches the slot that it reached before, and one press is one command. */
 class StyleTest : FabricClientGameTest {
@@ -59,9 +62,11 @@ class StyleTest : FabricClientGameTest {
                 once(size.third)
                 jumps()
                 claims()
+                claimKeys()
             }
             context.window(SMALL.first, SMALL.second, SMALL.third)
             CLICKS.forEach(::reaches)
+            claimWord()
             late()
             sets()
             keys()
@@ -225,6 +230,55 @@ class StyleTest : FabricClientGameTest {
         fake.answer(mapOf(15 to item(TASKS, 14, back = 1)))
         check(pointed() == null) { "the mouse was taken back to ${pointed()}" }
         fake.closeMenu()
+    }
+
+    /** A number claims the commission that has it, only when it is done, and never two. The second and third are done. */
+    private fun claimKeys() {
+        fun press(key: Int) {
+            context.input.pressKey(key)
+            context.settle()
+        }
+        open(TASKS, back = 1)
+        // The mouse rests on the second, and the game would send that slot for each number.
+        waitFor(context, { "the mouse is on ${pointed()}" }) { pointed() == 12 }
+
+        fun names() = context.on { slots().take(16).map { it.item.plainName } }
+        val before = names()
+        press(InputConstants.KEY_1)
+        check(carried() == "") { "a key took '${carried()}', which is not done" }
+        check(names() == before) { "a key for what is not done changed the menu to ${names()}" }
+        press(InputConstants.KEY_3)
+        check(carried() == "Commission #3") { "3 took '${carried()}'" }
+        press(InputConstants.KEY_3)
+        press(InputConstants.KEY_2)
+        check(carried() == "Commission #3") { "a second key took '${carried()}' before the answer" }
+        fake.answer(mapOf(14 to item(TASKS, 14)))
+        press(InputConstants.KEY_2)
+        took("Commission #2", "2")
+        context.command("menu claimKeys off")
+        open(TASKS, back = 1)
+        press(InputConstants.KEY_3)
+        took("", "3 while it is off")
+        context.command("menu claimKeys reset")
+    }
+
+    /** Only the word is a button. */
+    private fun claimWord() {
+        fun button(how: String): List<String> {
+            context.command("chat claim $how")
+            fake.chat("§a§lTITANIUM MINER §eCommission Complete! Visit the King to claim your rewards!")
+            val found = ArrayList<String>()
+            waitFor(context, { "no line" }) { ChatBox.all.any { "Titanium Miner" in it.string } }
+            context.on {
+                ChatBox.all.first { "Titanium Miner" in it.string }.visit({ style, text ->
+                    (style.clickEvent as? ClickEvent.RunCommand)?.let { found += "$text: ${it.command()}" }
+                    Optional.empty<Unit>()
+                }, Style.EMPTY)
+            }
+            return found
+        }
+        for ((how, runs) in CLAIM) check(button(how) == runs) { "$how: ${button(how)}" }
+        context.command("chat claim reset")
     }
 
     /** Between two menus there is never an empty one, and what you pressed stays in its place. */
@@ -424,6 +478,12 @@ class StyleTest : FabricClientGameTest {
             Click(TREE, 4, "Scroll Up", down = -40.0),
             Click(TREE, 40, "Scroll Down", down = 40.0),
             Click(TREE, 53, "Scroll Down"),
+        )
+
+        val CLAIM = mapOf(
+            "path" to listOf("claim: /geode emissary"),
+            "call" to listOf("claim: /call mismyla"),
+            "nothing" to emptyList(),
         )
 
         /** The ninth pet is out, and a click would put it away. */

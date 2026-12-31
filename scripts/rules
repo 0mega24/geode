@@ -26,7 +26,7 @@ LIMITS = {
     "item-by-name": 32,
     "silent-catch": 5,
     "blocking": 46,
-    "no-real-line": 58,
+    "no-real-line": 56,
     "untested-module": 6,
     "fixed-wait": 200,
     "own-clock": 4,

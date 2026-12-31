@@ -3,72 +3,184 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.core.SettingPlaces
+import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 
-/** `/geode` opens the settings, a click there switches a module, and the command says the same. */
+/** `/geode` opens the settings, and a player gets to each of the six tasks with three clicks and without the search. */
 class SettingsScreenTest : FabricClientGameTest {
+    private lateinit var context: ClientGameTestContext
+
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
+        this.context = context
         context.worldBuilder().create().use { world ->
             context.window(1920, 1056, 3)
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS, "§2᠅ §fMithril: §24,012,554")
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", "", "§9§lCommissions:", " §fRuby Collector: §e64%", "")
-            // The chat keeps what the test before typed and did not send.
-            context.on {
-                it.gui.hud.chat
-                    .discardDraft()
-            }
-            context.input.pressKey { it.keyChat }
-            context.settle()
-            context.input.typeChars("/geode")
-            context.input.pressKey(InputConstants.KEY_RETURN)
-            context.waitForScreen(SettingsScreen::class.java)
-            Fits.screen(context, "settings-hud")
-            // The switch of the first module of the page.
-            context.input.setCursorPos(1020.0, 132.0)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.settle()
-            check(!Modules.isRunning("bars")) { "the click did not reach the switch" }
-            context.input.typeChars("card")
-            Fits.screen(context, "settings-search")
-            look(context)
-            for (page in SettingsPage.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
-                context.runOnClient<RuntimeException> { SettingsScreen.page = page }
-                context.setScreen(::SettingsScreen)
-                Fits.screen(context, "settings-${page.name.lowercase()}")
-            }
-            for (module in listOf("highlights", "outline")) context.command("$module on")
-            // The modules with the longest names of settings, on a large and on a small screen.
-            for ((name, width, scale) in listOf(
-                Triple("scale3", 2560, 3),
-                Triple("scale6", 2560, 6),
-                Triple("small", 1280, 3),
-            )) {
-                context.window(width, width * 9 / 16, scale)
-                for ((module, page) in listOf(
-                    "paths" to SettingsPage.WAYPOINTS,
-                    "highlights" to SettingsPage.WORLD,
-                    "outline" to SettingsPage.LOOK,
-                    "chat" to SettingsPage.CHAT,
-                )) {
-                    context.runOnClient<RuntimeException> {
-                        SettingsScreen.page = page
-                        SettingsScreen.module = module
-                    }
-                    context.setScreen(::SettingsScreen)
-                    Fits.screen(context, "settings-$module-$name")
-                }
-            }
-            for (module in listOf("highlights", "outline")) context.command("$module off")
+            command()
+            home()
+            tasks()
+            search()
+            look()
+            changed()
+            editor()
+            pictures()
             context.setScreen { null }
             Fits.checkScreens()
         }
+        commands()
+    }
 
-        fun run(line: String) = context.on { Commands.run(line) }
+    private fun click(words: String, button: Int = InputConstants.MOUSE_BUTTON_LEFT) {
+        val (x, y) = Fits.find(context, words)
+        press(x, y, button)
+    }
+
+    private fun press(x: Double, y: Double, button: Int = InputConstants.MOUSE_BUTTON_LEFT) {
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.pressMouse(button)
+        context.settle()
+    }
+
+    private fun sees(words: String) = Fits.all(context).let { check(words in it) { "'$words' is not in: $it" } }
+
+    private fun open(key: String?) {
+        context.on { if (key == null) SettingsScreen.home() else SettingsScreen.show(key) }
+        context.setScreen(::SettingsScreen)
+        context.settle()
+    }
+
+    private fun command() {
+        // The chat keeps what the test before typed and did not send.
+        context.on {
+            it.gui.hud.chat
+                .discardDraft()
+        }
+        context.input.pressKey { it.keyChat }
+        context.settle()
+        context.input.typeChars("/geode")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.waitForScreen(SettingsScreen::class.java)
+    }
+
+    /** A click on the scoreboard of the small HUD leads to their settings, and their switch there works. */
+    private fun home() {
+        open(null)
+        context.shot("settings-home")
+        Fits.screen(context, "settings-home")
+        val part = context.on { Hud.of("scoreboard").first { it.visible } }
+        val (x, y) = context.on { game ->
+            val rect = Hud.drawn.getValue(part)
+            val scale = game.window.guiScale
+            val picture = checkNotNull((game.gui.screen() as SettingsScreen).picture) { "home has no picture" }
+            val part = picture.width() / game.window.guiScaledWidth.toDouble()
+            (picture.left() + rect.left() * part + 2) * scale to (picture.top() + rect.top() * part + 2) * scale
+        }
+        press(x, y)
+        sees("Sections for the island")
+        context.shot("settings-topic")
+        // The switches stand at the right edge, as Done does.
+        press(Fits.find(context, "Done").first, Fits.find(context, "Scoreboard").second)
+        check(!Modules.isRunning("scoreboard")) { "the click did not reach the switch" }
+        context.command("scoreboard on")
+    }
+
+    /** From home: a topic, a group, and More where it is needed. */
+    private fun tasks() {
+        for (key in TASKS) {
+            val place = checkNotNull(SettingPlaces.of(key))
+            open(null)
+            click(place.topic)
+            click(place.group)
+            if (place.isMore) click("More")
+            sees(context.on { place.name.ifEmpty { titleOf(key) } })
+        }
+    }
+
+    private fun titleOf(key: String) = Modules.all().flatMap { it.settings }.first { it.key == key }.title
+
+    /** You type at once, and the way to where it stands is a click. */
+    private fun search() {
+        open(null)
+        context.input.typeChars("health bar thicker")
+        context.settle()
+        sees("Bar height")
+        context.shot("settings-search")
+        Fits.screen(context, "settings-search")
+        click("HUD: Health, mana and skill XP")
+        sees("Bar style")
+        context.input.typeChars("qqqq")
+        context.settle()
+        sees("Nothing found")
+    }
+
+    private fun shown(line: String) = context.on { Commands.run(line) }
+
+    /** One row for the look of a part: it opens, and its first button gives all of it back. */
+    private fun look() {
+        val before = shown("pickups card")
+        context.command("pickups card on")
+        open("pickups.looks")
+        click("1 of its own")
+        Fits.screen(context, "settings-look")
+        context.shot("settings-look")
+        click("As everywhere")
+        check(shown("pickups card") == before) { "after As everywhere the card is ${shown("pickups card")}" }
+        click("Only: Crystal Hollows")
+        Fits.screen(context, "settings-look-island")
+    }
+
+    /** What is other than it came is in one list, with a way back that does not move the next row under the mouse. */
+    private fun changed() {
+        val before = shown("bars style")
+        context.command("bars style ${if ("hearts" in before) "line" else "hearts"}")
+        open(null)
+        click("Changed")
+        sees("Bar style")
+        context.shot("settings-changed")
+        click("Reset")
+        check(shown("bars style") == before) { "after Reset it is ${shown("bars style")}" }
+        sees("Bar style")
+    }
+
+    /** A right click on a part in the editor opens its settings, and Done leads back to the editor. */
+    private fun editor() {
+        context.setScreen { HudEditor(null) }
+        context.settle()
+        val (x, y) = context.on { game ->
+            val rect = Hud.drawn.getValue(Hud.of("scoreboard").first { it.visible })
+            val scale = game.window.guiScale.toDouble()
+            (rect.left() + 2) * scale to (rect.top() + 2) * scale
+        }
+        press(x, y, InputConstants.MOUSE_BUTTON_RIGHT)
+        sees("Sections for the island")
+        click("Done")
+        check(context.on { it.gui.screen() } is HudEditor) { "it did not go back to the editor" }
+    }
+
+    private fun pictures() {
+        for ((name, width, scale) in SIZES) {
+            context.window(width, width * 9 / 16, scale)
+            open(null)
+            Fits.screen(context, "settings-home-$name")
+            context.shot("settings-home-$name")
+            for (key in listOf("scoreboard.info", "bars.style", "highlights.names", "outline.color", "chat.lines", "paths.width")) {
+                open(key)
+                Fits.screen(context, "settings-$key-$name")
+                if (key == "scoreboard.info") context.shot("settings-topic-$name")
+            }
+        }
+    }
+
+    private fun commands() {
+        fun run(line: String) = shown(line)
+        context.on { Commands.run("bars off") }
         check("off" in run("bars")) { run("bars") }
         check(run("bars on") == "§fbars is now set to §aon") { run("bars on") }
         run("scoreboard card off")
@@ -79,30 +191,16 @@ class SettingsScreenTest : FabricClientGameTest {
         check(Commands.complete("scoreboard card o") == listOf("on", "off"))
     }
 
-    /** One row for the look of a part: it opens, and its first button gives all of it back. */
-    private fun look(context: ClientGameTestContext) {
-        fun shown() = context.on { Commands.run("pickups card") }
-
-        fun click(words: String) {
-            val (x, y) = Fits.find(context, words)
-            context.input.setCursorPos(x, y)
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.settle()
-        }
-        val before = shown()
-        context.command("pickups card on")
-        context.runOnClient<RuntimeException> {
-            SettingsScreen.page = SettingsPage.HUD
-            SettingsScreen.module = "pickups"
-        }
-        context.setScreen(::SettingsScreen)
-        click("1 of its own")
-        Fits.screen(context, "settings-look")
-        context.shot("settings-look")
-        click("As everywhere")
-        check(shown() == before) { "after As everywhere the card is ${shown()}, not $before" }
-        click("Only: Crystal Hollows")
-        Fits.screen(context, "settings-look-island")
-        context.shot("settings-look-island")
+    private companion object {
+        /** The six of the sketch. */
+        val TASKS = listOf(
+            "grid.fuel",
+            "light.front",
+            "protect.coop",
+            "paths.emissary",
+            "bars.height",
+            "privacy.others",
+        )
+        val SIZES = listOf(Triple("scale3", 2560, 3), Triple("scale6", 2560, 6), Triple("small", 1280, 3))
     }
 }

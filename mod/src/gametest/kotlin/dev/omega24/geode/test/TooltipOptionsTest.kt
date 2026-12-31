@@ -3,12 +3,10 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.network.chat.Component
 import kotlin.io.path.readText
 
 /** The page of the tooltips: a row that you drag gives the card another order, and it is still there afterwards. */
@@ -86,8 +84,7 @@ class TooltipOptionsTest : FabricClientGameTest {
 
     private fun open(context: ClientGameTestContext) {
         context.runOnClient<RuntimeException> {
-            SettingsScreen.page = SettingsPage.ITEMS
-            SettingsScreen.module = "tooltips"
+            SettingsScreen.show("tooltips.order")
         }
         context.setScreen(::SettingsScreen)
         context.waitTicks(3)
@@ -95,25 +92,11 @@ class TooltipOptionsTest : FabricClientGameTest {
 
     /** Takes the row of the enchants, the fifth, to the second place. */
     private fun drag(context: ClientGameTestContext, name: String) {
-        context.input.typeChars("order")
-        context.waitTicks(3)
-        val (x, y) = context.computeOnClient<Pair<Int, Int>, RuntimeException> { game ->
-            // As the screen lays it out: the columns, then the title, the help and the heading above the list.
-            val font = game.font
-            val side = SettingsPage.entries.maxOf { font.width(it.title) } + 34
-            val all = minOf(game.window.guiScaledWidth - 10, 620)
-            val x = (game.window.guiScaledWidth - all) / 2 + side + 6 + (all - side) * 2 / 5 + 14
-            val width = (game.window.guiScaledWidth + all) / 2 - 10 - x
-            val help = Modules
-                .all()
-                .first { it.module.id == "tooltips" }
-                .module.help
-            x + 40 to 35 + 3 + 14 + 10 * font.split(Component.literal(help), width).size + 4 + 23 + 17
-        }
+        val (x, first) = Fits.find(context, "Order without Alt")
         val scale = context.computeOnClient<Int, RuntimeException> { it.window.guiScale }
         context.shot("$name-before")
 
-        fun row(row: Int) = context.input.setCursorPos(x * scale.toDouble(), (y + 13.0 * row + 6) * scale)
+        fun row(row: Int) = context.input.setCursorPos(x, first + (15.0 + 14 * row) * scale)
         row(4)
         context.waitTicks(2)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)

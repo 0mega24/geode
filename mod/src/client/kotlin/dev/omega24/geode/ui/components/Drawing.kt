@@ -1,13 +1,21 @@
 package dev.omega24.geode.ui.components
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.ui.Clickable
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /** What a [Mark] shows. It draws from its own corner, in its own pixels. */
 fun interface Drawing {
@@ -52,6 +60,52 @@ class Window(
     val show: (graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) -> Unit,
 ) : Drawing {
     override fun draw(canvas: Canvas) = Unit
+}
+
+/** A piece with buttons of its own. [show] draws it and notes its clicks, both in its own pixels. */
+class Controls(val show: Canvas.(clicks: Clickable) -> Unit) : Drawing {
+    override fun draw(canvas: Canvas) = Unit
+}
+
+/** The [page] as [Controls] at [x] and [y] see it, which are [scale] as large. Only what is in [seen] takes a click. */
+class ScaledClicks(
+    private val page: Clickable,
+    private val seen: ScreenRectangle,
+    private val x: Float,
+    private val y: Float,
+    private val scale: Float,
+    private val show: (top: Int, bottom: Int) -> Unit,
+) : Clickable {
+    override val mouseX get() = floor((page.mouseX - x) / scale).toInt()
+    override val mouseY get() = floor((page.mouseY - y) / scale).toInt()
+
+    override fun over(x: Int, y: Int, width: Int, height: Int) =
+        seen.containsPoint(page.mouseX, page.mouseY) && super.over(x, y, width, height)
+
+    override fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
+        val left = floor(this.x + x * scale).toInt()
+        val top = floor(this.y + y * scale).toInt()
+        val right = ceil(this.x + (x + width) * scale).toInt()
+        val bottom = ceil(this.y + (y + height) * scale).toInt()
+        val at = ScreenRectangle(left, top, right - left, bottom - top).intersection(seen) ?: return
+        page.spot(at.left(), at.top(), at.width(), at.height(), click)
+    }
+
+    override fun reveal(y: Int, height: Int) =
+        show(floor(this.y + y * scale).toInt(), ceil(this.y + (y + height) * scale).toInt())
+}
+
+/** The text field [box] here, in the pixels of the canvas, so it is as large as what stands beside it. */
+fun Canvas.field(box: EditBox, x: Int, y: Int, width: Int, clicks: Clickable) {
+    box.x = x
+    box.y = y
+    box.width = width
+    box.extractRenderState(graphics, clicks.mouseX, clicks.mouseY, 0f)
+    clicks.spot(x, y, width, box.height) {
+        Minecraft.getInstance().gui.screen()?.focused = box
+        val press = MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
+        box.onClick(MouseButtonEvent(clicks.mouseX.toDouble(), clicks.mouseY.toDouble(), press), false)
+    }
 }
 
 /** So many dots in a row, each a pixel. */

@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
@@ -317,11 +316,8 @@ class EditorTest : FabricClientGameTest {
         }
         check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }
         val before = context.on { it.gui.screen() }
-        for ((module, words) in listOf("grid" to "Drill fuel", "gear" to "HUD: Armor", "bars" to "Bar style")) {
-            context.on {
-                SettingsScreen.page = SettingsPage.HUD
-                SettingsScreen.module = module
-            }
+        for ((key, words) in listOf("grid.fuel" to "Fuel bar on the drill", "gear.armorLooks" to "Look: armor", "bars.style" to "Bar style")) {
+            context.on { SettingsScreen.show(key) }
             context.setScreen(::SettingsScreen)
             context.settle()
             Fits.find(context, words)

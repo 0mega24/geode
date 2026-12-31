@@ -46,7 +46,7 @@ menu.looks | dim.menus=Darken the world behind menus
 menu.size
 ## Other colours
 > Glow on mobs | Ores and finds | Outline of the block you look at | On the item | Enchants | Hotspots
-# Menus | chest | Your inventory and the menus of SkyBlock
+# Menus | chest | Inventory, storage, sacks
 ## All menus
 menu | menu.look=Geode style | menu.panes | menu.cursor=Mouse stays where it was | slots.states=Mark new, claimable, done and locked | menu.details=Menus with text at the side | menu.rewards=Show claimed rewards
 > Background of menus
@@ -73,7 +73,7 @@ slots | itemlook | slots.rarity=Rarity colour behind the item | slots.strength |
 protect | protect.itemKey | protect.slotKey | protect.pairKey
 ## Wiki page of an item
 wiki | wiki.key | wiki.reader
-# Item tooltips | tag | The box when you point at an item
+# Item tooltips | tag | The box of an item
 ## Design and size
 tooltips | tooltips.design | tooltips.rarity | tooltips.size | tooltips.textSize | tooltips.enchantSize | tooltips.narrowest | tooltips.widest | tooltips.height | tooltips.scroll | tooltips.line | tooltips.buttons=Buttons in Geode style + tooltips.shines
 ## Short, or in full with Alt and Shift
@@ -130,7 +130,7 @@ beams | beams.least | beams.height | beams.tickets
 highlights | highlights.line=Outline | highlights.body | highlights.names=Your own mobs
 ## Sounds of the game
 sounds | sounds.muted=Mute or make quieter
-# Mining | pick | Commissions, powder, drill, Hollows
+# Mining | pick | Commissions, powder, drill
 ## Commissions
 scoreboard.commissions=On the scoreboard | scoreboard.done=Finished ones on the scoreboard | scoreboard.bars=Progress bars | paths.signs=Signs where they are done | highlights.tasks=Light up their mobs | paths.emissary=Emissaries when one is done | menu.claimKeys=Keys 1 to 4 claim | alerts.commission=Tell me when one is done + chat.claim | menu.tips | paths.goesOn=Path to the next one | paths.next=Key: next commission | paths.leads
 ## Drill and pickaxe
@@ -153,7 +153,7 @@ puzzles | puzzles.fetchur | puzzles.puzzler
 alerts.bite=Sound when a fish bites | alerts.legendaryCreature | mobs.rods=Hide bobbers of others
 ## Hotspots
 hotspots | hotspots.ring=Ring colour | hotspots.width=Ring width | hotspots.radar | hotspots.share
-# Foraging | axe | Trees, traps, souls of the forest
+# Foraging | axe | Trees, traps, forest souls
 ## Blocks an axe takes
 > Outline of the block you look at
 ## In the forest
@@ -168,7 +168,7 @@ highlights.starred | highlights.keys | protect.dungeons=Drop key works in dungeo
 ## Drops
 alerts.rareDrop | alerts.orb
 > Beams of light
-# Alerts and timers | bell | What tells you something, and when
+# Alerts and timers | bell | What tells you something
 ## How alerts look and sound
 alerts | alerts.sound | alerts.seconds | alerts.titles=Titles of Hypixel | alerts.looks | alerts.notesLooks=Look: small notes + alerts.hidden | alerts.notesHidden=Islands that hide: small notes | alerts.notesLeast=Smallest size: small notes | alerts.notesColumn=Column: small notes
 ## Minions
@@ -183,7 +183,7 @@ events.season=Event of the calendar | events.soon=Events that start soon | timer
 timers.own=Alert at the end
 ## Alerts for mining, fishing and combat
 > Commissions | Drill and pickaxe | Powder | Crystal Hollows | Dwarven Mines and events | Forge | Bites and creatures | Slayer | Drops | In the forest
-# Goals and rates | clock | What you want, and what you make in an hour
+# Goals and rates | clock | What you want and make
 ## Goals
 goal | goal.time | goal.looks + goal.hidden | goal.least | goal.way
 ## Per hour

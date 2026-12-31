@@ -324,7 +324,10 @@ fun GuiGraphicsExtractor.mark(name: String, x: Int, y: Int, share: Float) {
 }
 
 /** A screen that takes the place of the HUD; only the strip stays. */
-interface CoversHud
+interface CoversHud {
+    /** Whether it shows the HUD as a picture of its own now, with [Hud.picture]. */
+    val hasPicture get() = false
+}
 
 object Hud {
     const val STRIP_HEIGHT = 18
@@ -468,7 +471,7 @@ object Hud {
 
     /** Whether something of ours takes the middle of the screen. */
     private fun isCovered() =
-        Minecraft.getInstance().gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible } == true
+        isUnder(Minecraft.getInstance().gui.screen()) || parts[Zone.OVER]?.any { it.part.visible } == true
 
     /** Whether a screen is open that is no menu of the server, no chat and not ours, such as the list of mods. */
     private fun isForeign(screen: Screen?) = screen != null &&
@@ -540,13 +543,20 @@ object Hud {
      * second time in the same frame, when its tooltip is there already.
      */
     fun drawUnderTooltip(graphics: GuiGraphicsExtractor) {
-        if (isDrawn || Minecraft.getInstance().level == null) return
+        if (isDrawn || isElsewhere() || Minecraft.getInstance().level == null) return
         draw(graphics)
         isDrawn = true
     }
 
+    /** All of it as it stands on the screen, for a screen that shows it smaller. */
+    fun picture(graphics: GuiGraphicsExtractor) = draw(graphics)
+
+    private fun isUnder(screen: Screen?) = screen is CoversHud && !screen.hasPicture
+
+    private fun isElsewhere() = (Minecraft.getInstance().gui.screen() as? CoversHud)?.hasPicture == true
+
     internal fun drawLast(graphics: GuiGraphicsExtractor) {
-        if (!isDrawn) draw(graphics)
+        if (!isDrawn && !isElsewhere()) draw(graphics)
         isDrawn = false
     }
 
@@ -567,7 +577,7 @@ object Hud {
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
         val inMenu = game.gui.screen() is AbstractContainerScreen<*>
         val covered =
-            game.gui.screen() is CoversHud || parts[Zone.OVER]?.any { it.part.visible && it.part.isAlone } == true
+            isUnder(game.gui.screen()) || parts[Zone.OVER]?.any { it.part.visible && it.part.isAlone } == true
         // In a menu the middle is not ours, so all parts are in their columns then.
         zones = if (inMenu) parts else columns
         isMoved = laid.isEmpty()

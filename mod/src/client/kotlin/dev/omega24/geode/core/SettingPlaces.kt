@@ -6,6 +6,22 @@ package dev.omega24.geode.core
  */
 class SettingPlace(val key: String, val topic: String, val group: String, val isMore: Boolean, val name: String)
 
+/** What stands together. [links] are the titles of groups elsewhere; [hasKeys]: it shows each setting that is a key. */
+class SettingGroup(val title: String) {
+    val places = mutableListOf<SettingPlace>()
+    val links = mutableListOf<String>()
+    var hasKeys = false
+        internal set
+
+    /** The module whose switch stands beside the title. */
+    val module get() = places.firstOrNull()?.key?.takeIf { '.' !in it }
+}
+
+/** [icon] is the name of its picture, and [about] what is in it. */
+class SettingTopic(val title: String, val icon: String, val about: String) {
+    val groups = mutableListOf<SettingGroup>()
+}
+
 /**
  * The order of the settings, apart from the modules that make them. It stands in `data/settings`: `places.txt` has the
  * topics and groups, `words.txt` what a player also calls a setting. Neither changes a key or a value of the player.
@@ -28,8 +44,16 @@ object SettingPlaces {
     private val SMALL =
         "a an the my of to in on for is it i me and with when that this be".split(' ').toSet()
 
+    val topics: List<SettingTopic> by lazy { read(file("places")) }
+
     /** All places in their order. */
-    val all: List<SettingPlace> by lazy { read(file("places")) }
+    val all: List<SettingPlace> by lazy { topics.flatMap { it.groups }.flatMap { it.places } }
+    private val byKey by lazy { all.associateBy { it.key } }
+
+    fun of(key: String) = byKey[key]
+
+    /** What a player reads for [setting] everywhere. */
+    fun title(setting: Setting<*>) = of(setting.key)?.name.orEmpty().ifEmpty { setting.title }
 
     /** What a player also types for a setting, by its key. */
     val words: Map<String, String> by lazy {
@@ -72,19 +96,23 @@ object SettingPlaces {
      * `# Topic | icon | what is in it`, `## Group`, and settings with `|` between them. `> Group` names a group that
      * stands elsewhere and `@keys` a list that is made: neither gives a setting a place.
      */
-    fun read(lines: List<String>): List<SettingPlace> {
-        var topic = ""
-        var group = ""
-        return buildList {
-            for (line in lines) {
-                when {
-                    line.startsWith("## ") -> group = line.removePrefix("## ").trim()
-                    line.startsWith("# ") -> topic = line.removePrefix("# ").substringBefore('|').trim()
-                    !line.startsWith(">") && !line.startsWith("@") -> addAll(row(line, topic, group))
-                }
+    fun read(lines: List<String>): List<SettingTopic> {
+        val topics = mutableListOf<SettingTopic>()
+        for (line in lines.filter(String::isNotBlank)) {
+            val groups = topics.lastOrNull()?.groups
+            when {
+                line.startsWith("## ") -> groups!! += SettingGroup(line.removePrefix("## ").trim())
+                line.startsWith("# ") -> topics += topic(line.removePrefix("# ").split('|').map(String::trim))
+                line.startsWith(">") -> groups!!.last().links += line.drop(1).split(" | ").map(String::trim)
+                line.startsWith("@") -> groups!!.last().hasKeys = true
+                else -> groups!!.last().places += row(line, topics.last().title, groups.last().title)
             }
         }
+        return topics
     }
+
+    private fun topic(parts: List<String>) =
+        SettingTopic(parts[0], parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" })
 
     private fun row(line: String, topic: String, group: String) = line.split(MORE, 2).flatMapIndexed { part, text ->
         text.split(" | ").filter(String::isNotBlank).map {

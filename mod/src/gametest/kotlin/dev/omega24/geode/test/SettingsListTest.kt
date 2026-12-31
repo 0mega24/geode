@@ -3,7 +3,6 @@ package dev.omega24.geode.test
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -23,7 +22,7 @@ class SettingsListTest : FabricClientGameTest {
             for ((name, size) in SIZES) {
                 val (width, height, scale) = size
                 context.window(width, height, scale)
-                for ((line, page) in LISTS) open(context, line.substringBefore(' '), page, name)
+                for (line in LISTS) open(context, key(line), name)
             }
             context.setScreen { null }
             Fits.checkScreens()
@@ -31,7 +30,7 @@ class SettingsListTest : FabricClientGameTest {
     }
 
     private fun fill(context: ClientGameTestContext) = context.runOnClient<RuntimeException> {
-        for ((line) in LISTS) {
+        for (line in LISTS) {
             Commands.run("${line.substringBefore(' ')} on")
             val answer = Commands.run(line)
             check(!answer.startsWith("§c")) { answer }
@@ -53,11 +52,10 @@ class SettingsListTest : FabricClientGameTest {
             context.settle()
         }
 
-        fun show(line: String, page: SettingsPage) {
+        fun show(line: String) {
             context.runOnClient<RuntimeException> {
                 Commands.run(line)
-                SettingsScreen.page = page
-                SettingsScreen.module = line.substringBefore(' ')
+                SettingsScreen.show(key(line))
             }
             context.setScreen(::SettingsScreen)
             context.settle()
@@ -76,7 +74,7 @@ class SettingsListTest : FabricClientGameTest {
         }
         context.window(1920, 1056, 3)
 
-        show("highlights names What?! is this, ghost #FF88CC", SettingsPage.WORLD)
+        show("highlights names What?! is this, ghost #FF88CC")
         end()
         click("Add a mob")
         Fits.screen(context, "list-writing")
@@ -110,7 +108,7 @@ class SettingsListTest : FabricClientGameTest {
         click("x")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
 
-        show("wheel entries Sacks = /sacks, no command", SettingsPage.KEYS)
+        show("wheel entries Sacks = /sacks, no command")
         click("Add an entry")
         type("Hub")
         type("/hub")
@@ -120,32 +118,34 @@ class SettingsListTest : FabricClientGameTest {
         click("Sure?")
         check("\"wheel.entries\"" !in configDir.resolve("settings.json").readText()) { "it is not as it came" }
 
-        show("keys picks 1 2", SettingsPage.KEYS)
+        show("keys picks 1 2")
         click("2")
         context.input.pressKey(InputConstants.KEY_B)
         context.settle()
         saved("keys.picks", "1 b")
 
-        show("menu jumps Pets, Nothing", SettingsPage.ITEMS)
+        show("menu jumps Pets, Nothing")
         end()
         click("Storage")
         saved("menu.jumps", "Pets, Nothing, Storage")
         context.runOnClient<RuntimeException> { Commands.run("menu jumps reset") }
     }
 
-    private fun open(context: ClientGameTestContext, module: String, page: SettingsPage, size: String) {
+    private fun open(context: ClientGameTestContext, key: String, size: String) {
         context.runOnClient<RuntimeException> {
-            SettingsScreen.page = page
-            SettingsScreen.module = module
+            SettingsScreen.show(key)
         }
         context.setScreen(::SettingsScreen)
-        Fits.screen(context, "list-$module-$size")
+        Fits.screen(context, "list-$key-$size")
         // The end of a long page.
         context.input
             .setCursorPos(context.computeOnClient<Double, RuntimeException> { it.window.screenWidth * 0.7 }, 400.0)
         context.input.scroll(-100.0)
-        Fits.screen(context, "list-$module-$size-end")
+        Fits.screen(context, "list-$key-$size-end")
     }
+
+    /** `keys picks 1 2` is about `keys.picks`. */
+    private fun key(line: String) = line.split(' ').take(2).joinToString(".")
 
     private companion object {
         /** What the window has below the settings, with a bit of the row, at GUI scale 3. */
@@ -154,13 +154,12 @@ class SettingsListTest : FabricClientGameTest {
         /** What a player can have written, also what no reader takes. */
         val LISTS = listOf(
             "highlights names zealot aqua, ghost #FF88CC, Automaton, lurker rainbow, bruiser red, " +
-                "a very long mob name of 40 letters gold" to SettingsPage.WORLD,
-            "particles others flame, minecraft:smoke, happy_villager" to SettingsPage.LOOK,
-            "sounds muted entity.phantom, block.anvil.land 30%, What is this?" to SettingsPage.ALERTS,
-            "menu buttons Craft = /craft, no command, Pets = /pets" to SettingsPage.ITEMS,
-            "keys picks 1 2 3 4 5 6 minus alt+q" to SettingsPage.KEYS,
-            "wheel entries Sacks = /sacks, Loadouts = loadouts, Bazaar = /bz, Wiki = /geode wiki-page" to
-                SettingsPage.KEYS,
+                "a very long mob name of 40 letters gold",
+            "particles others flame, minecraft:smoke, happy_villager",
+            "sounds muted entity.phantom, block.anvil.land 30%, What is this?",
+            "menu buttons Craft = /craft, no command, Pets = /pets",
+            "keys picks 1 2 3 4 5 6 minus alt+q",
+            "wheel entries Sacks = /sacks, Loadouts = loadouts, Bazaar = /bz, Wiki = /geode wiki-page",
         )
     }
 }

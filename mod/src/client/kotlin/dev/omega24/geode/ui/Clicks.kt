@@ -20,6 +20,9 @@ interface Clickable {
 
     fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit)
 
+    /** Goes to where that can be seen, when it is on a page that scrolls. */
+    fun reveal(y: Int, height: Int) = Unit
+
     fun Canvas.button(
         text: String,
         x: Int,

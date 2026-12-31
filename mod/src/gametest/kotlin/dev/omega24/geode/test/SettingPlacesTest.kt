@@ -49,9 +49,8 @@ class SettingPlacesTest : FabricClientGameTest {
     /** The row of [key], or the name of its module while that is off and has made no settings. */
     private fun find(context: ClientGameTestContext, words: String, key: String) {
         val row = context.on {
-            SettingsScreen.module = key.substringBefore('.')
-            val info = Modules.all().first { it.module.id == SettingsScreen.module }
-            info.settings.firstOrNull { it.key == key }?.title ?: info.module.title
+            val info = Modules.all().first { it.module.id == key.substringBefore('.') }
+            SettingPlaces.title(info.settings.firstOrNull { it.key == key } ?: info.switch)
         }
         context.setScreen(::SettingsScreen)
         context.input.typeChars(words)

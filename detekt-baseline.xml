@@ -15,7 +15,7 @@
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
     <ID>CyclomaticComplexMethod:OldSettings.kt$OldSettings$fun carry(all: JsonObject): JsonObject?</ID>
-    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( module: String, setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
+    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
     <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
     <ID>CyclomaticComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>

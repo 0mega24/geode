@@ -204,12 +204,14 @@ object Modules {
     private fun <T : Any> Setting<T>.words() = kind.choices.map(kind::show)
 
     /** What the settings screen shows of a module. */
-    class Info(val module: Module, val isOn: Boolean, val error: String?, val settings: List<Setting<*>>)
+    class Info(val module: Module, val switch: Setting<*>, val error: String?, val settings: List<Setting<*>>) {
+        val isOn get() = switch.shown == "on"
+    }
 
     fun all() = entries.values.map {
         val rows = settings.of(it.module.id).filterNot { s -> s.isFolded }
         val (layout, own) = rows.partition { s -> s.isLayout }
-        Info(it.module, it.switch.value, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
+        Info(it.module, it.switch, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
     }
 
     fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }

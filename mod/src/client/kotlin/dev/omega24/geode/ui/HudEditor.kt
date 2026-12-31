@@ -31,7 +31,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     /** Shows where it stands in place of its settings. */
     private var isPlacing = false
-    private val options = OptionList(clicks)
+    private val options = OptionList()
     private var scroll = 0
 
     /** Where the mouse took hold of the chosen part; null when it did not. */
@@ -80,12 +80,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
         }
 
-    /** The id of its module and what that has beside the place of its parts. */
+    /** What its module has beside the place of its parts. */
     private fun settings(part: HudPart) = Modules
         .all()
         .firstOrNull { it.module.id == Hud.owner(part) }
-        ?.let { info -> info.module.id to info.settings.filterNot { it.isLayout } }
-        ?.takeIf { (_, settings) -> settings.isNotEmpty() }
+        ?.let { info -> info.settings.filterNot { it.isLayout } }
+        ?.takeIf { it.isNotEmpty() }
 
     /** All parts by name, in columns. */
     private val columns get() = parts.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
@@ -158,7 +158,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
                 button("Place", x - 36, top + 6, 36, 14, isPlacing) { isPlacing = true }
             }
             when {
-                info != null && !isPlacing -> settings(info.first, info.second, top + 26)
+                info != null && !isPlacing -> settings(info, top + 26)
                 choosesIslands -> islands(part.layout, top + 28)
                 else -> choices(part, top + 28)
             }
@@ -166,13 +166,14 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         buttons(part, top + HEIGHT - 20)
     }
 
-    private fun Canvas.settings(module: String, settings: List<Setting<*>>, top: Int) {
+    private fun Canvas.settings(settings: List<Setting<*>>, top: Int) {
         val room = HEIGHT - 26 - 24
         val width = WIDTH - 2 * PAD - 4
         val height = options.height(settings, width)
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
-        options.draw(this, module, settings, x, top - scroll, width, top - 1..top + room + 1)
+        options.keep(settings)
+        options.draw(this, clicks, settings, x, top - scroll, width, top - 1..top + room + 1)
         // How far down you are, when it is longer than the panel.
         if (height > room) {
             fill(x + width + 3, top, 1, room, Theme.meter)
@@ -395,11 +396,21 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
         val (x, y) = event.x().toInt() to event.y().toInt()
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && openSettings(x, y)) return true
         val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
         val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
         // Only a drag that starts on the part moves it.
         grip = (event.x() to event.y()).takeIf { !isOnPanel && chosen?.let(::rect)?.containsPoint(x, y) == true }
         return isDone
+    }
+
+    /** All settings of the part at the mouse, on their own screen; this one comes back after it. */
+    private fun openSettings(x: Int, y: Int): Boolean {
+        if (Hud.panel?.first?.containsPoint(x, y) == true) return false
+        val part = parts.lastOrNull { rect(it)?.containsPoint(x, y) == true } ?: return false
+        SettingsScreen.show(part)
+        minecraft.gui.setScreen(SettingsScreen(this))
+        return true
     }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {

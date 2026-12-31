@@ -13,8 +13,11 @@ import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
+import dev.omega24.geode.ui.Clickable
+import dev.omega24.geode.ui.toggle
 import net.minecraft.client.StringSplitter
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
@@ -37,6 +40,9 @@ abstract class Touch(val tip: Tip?, val click: (() -> Unit)?, val slot: Int? = n
 
     /** Only the page knows where the mouse is, and says so before it draws. */
     var isLit = false
+
+    /** Whether the page goes to it when it is laid out. */
+    var isWanted = false
 }
 
 /** A button that is a picture. [title] is what the mouse is told. */
@@ -109,6 +115,101 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     /** Letters such as g go below their line, and the gap to the next thing begins there. */
     private fun Box.seen() = Box(need, least) { room ->
         lay(room).run { FinishedLayout(marks, width, height, maxOf(low, bottom), rows) }
+    }
+
+    /** Something that draws itself, as [high] as it says for a width, and takes its own clicks. */
+    fun controls(high: (width: Int) -> Int, show: Canvas.(clicks: Clickable, width: Int) -> Unit) = Box { room ->
+        val (width, height) = room / unit to high(room / unit) * unit
+        val mark = Mark(Controls { show(it, width) }, 0, 0, room, height, unit.toFloat())
+        FinishedLayout(listOf(mark), room, height)
+    }
+
+    /** A line to write in, as high as a button. The [hint] stands there until you write. */
+    fun field(box: EditBox, hint: String) = controls({ BUTTON }) { clicks, width ->
+        tile(width, BUTTON, Theme.slot, Theme.cardEdge, cut = 1)
+        val y = (BUTTON - LayoutBuilder.LETTER) / 2
+        if (box.value.isEmpty()) text(hint, 2 * Space.EDGE, y, Theme.quiet)
+        field(box, Space.APART, y, width - 2 * Space.APART, clicks)
+    }
+
+    /** A line with [before] at its left and [after] at its right; [middle] has what is left. */
+    fun toolbar(before: List<Box>, middle: Box, after: List<Box>): Box {
+        val gap = Space.NEAR * unit
+        val fixed = (before + after).sumOf { it.need + gap }
+        return Box(fixed + LEAST_FIELD * unit) { room ->
+            across(before + middle + after, before.map { it.need } + (room - fixed) + after.map { it.need }, gap).lay(room)
+        }
+    }
+
+    /** [left] has [share] of a hundred of the width. */
+    fun split(share: Int, left: Box, right: Box) = Box(left.need + right.need) { room ->
+        val wide = room * share / 100 / unit * unit
+        val gap = Space.APART * unit
+        across(listOf(left, right), listOf(wide, room - wide - gap), gap).lay(room)
+    }
+
+    /** A hole of the shape of the window of the game. */
+    fun view(window: Window) = Box { room ->
+        val height = room * game.window.height / game.window.width / unit * unit
+        FinishedLayout(listOf(Mark(window, 0, 0, room, height, unit.toFloat())), room, height)
+    }
+
+    /** As far from both edges as the words of a [plate]. */
+    fun inset(inside: Box): Box {
+        val side = Space.APART * unit
+        return Box(inside.need + 2 * side, inside.least + 2 * side) { inside.lay(it - 2 * side).moved(side, 0) }
+    }
+
+    /** As many beside each other as there is room for. */
+    fun flow(all: List<Box>) = builder.flow(all, Space.APART * unit)
+
+    /** Small words that lead somewhere. */
+    fun link(words: String, click: () -> Unit): Box {
+        val scale = small / unit.toFloat()
+        val text = Theme.paint(words)
+        val need = builder.width(text) * small
+        return Box(need) { room ->
+            val wide = minOf(need, room)
+            val shown = if (need <= room) text else cut(Ink(text), room / small).text
+            val frame = Frame(wide, LayoutBuilder.LETTER * small, null, click) { _, _, isLit ->
+                at(0f, 0f, scale) { text(shown, 0, 0, if (isLit) Theme.accent else Theme.quiet) }
+            }
+            FinishedLayout(listOf(frame.mark), wide, LayoutBuilder.LETTER * small)
+        }
+    }
+
+    /**
+     * The head of a group that opens in place, with a line of what is in it while it is closed. [isOn] is its switch;
+     * null for a group without one. The page goes to the one that [isWanted].
+     */
+    fun fold(
+        title: String,
+        inside: String,
+        isOn: Boolean?,
+        isWanted: Boolean = false,
+        turn: () -> Unit = {},
+        click: () -> Unit,
+    ): Box {
+        val name = row(if (isOn == false) "§7$title" else title)
+        val words = if (inside.isEmpty()) name else rows(name, row("§7$inside", isSmall = true))
+        val all = plate(if (isOn == null) words else atEdge(words, switch(isOn, turn)), around = Space.APART, click = click)
+        return Box(all.need, all.least) { room ->
+            all.lay(room).also { (it.marks.first().what as Touch).isWanted = isWanted }
+        }
+    }
+
+    private fun atEdge(words: Box, end: Box) = Box(words.need + end.need) { room ->
+        val left = words.lay(room - end.need)
+        val right = end.lay(room)
+        val low = maxOf(left.low, right.low)
+        val marks = left.moved(0, (low - left.low) / 2).marks + right.moved(room - end.need, (low - right.low) / 2).marks
+        FinishedLayout(marks, room, low)
+    }
+
+    private fun switch(isOn: Boolean, turn: () -> Unit): Box {
+        val (wide, high) = (SWITCH + Space.APART) * unit to LayoutBuilder.LETTER * unit
+        val frame = Frame(wide, high, null, turn) { width, _, _ -> toggle(width - SWITCH, 0, isOn) }
+        return Box(wide) { FinishedLayout(listOf(frame.mark), wide, high) }
     }
 
     /** What belongs together, with its [title] above. */
@@ -465,8 +566,16 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
      * What gets you away from a page, at its left and outside of the card, so that the card has only content: [back],
      * the pages, and the [buttons] of the chest. A new column begins where [height] ends; the first is next to the card.
      */
-    fun rail(back: PageButton?, pages: List<PageButton>, buttons: List<PageButton>, height: Int): Box {
+    fun rail(
+        back: PageButton?,
+        pages: List<PageButton>,
+        buttons: List<PageButton>,
+        height: Int,
+        hasNames: Boolean = false,
+    ): Box {
         val side = RAIL * unit
+        val name = if (hasNames) pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
+        val broad = side + name * unit
         val groups = listOf(listOfNotNull(back), pages, buttons).filter { it.isNotEmpty() }
         val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
         var y = 0
@@ -481,25 +590,29 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
             }
             y += (Space.APART - Space.NEAR) * unit
         }
-        val step = side + Space.NEAR * unit
+        val step = broad + Space.NEAR * unit
         val marks = columns.asReversed().flatMapIndexed { i, column ->
-            column.flatMap { (press, top) -> press(press).moved(i * step, top).marks }
+            column.flatMap { (press, top) -> press(press, broad, hasNames).moved(i * step, top).marks }
         }
         val wide = columns.size * step - Space.NEAR * unit
         return Box(wide) { FinishedLayout(marks, wide, columns.maxOf { it.lastOrNull()?.second ?: 0 } + side) }
     }
 
-    private fun press(press: PageButton): FinishedLayout {
+    private fun press(press: PageButton, wide: Int, hasName: Boolean): FinishedLayout {
         val picture = ItemPicture()
         val title = Component.literal(press.title)
         val tip = Tip { graphics, x, y -> graphics.setTooltipForNextFrame(game.font, title, x, y) }
         val side = RAIL * unit
-        val frame =
-            Frame(side, side, tip.takeIf { press.slot == null }, press.click, press.slot) { width, height, isLit ->
-                key(width, height, isLit || press.isChosen)
-                picture.draw(graphics, press.stack, (width - Picture.SIDE) / 2, (height - Picture.SIDE) / 2)
-            }
-        return FinishedLayout(listOf(frame.mark), side, side)
+        val hasTip = press.slot == null && !hasName
+        val frame = Frame(wide, side, tip.takeIf { hasTip }, press.click, press.slot) { width, height, isLit ->
+            val isBright = isLit || press.isChosen
+            key(width, height, isBright)
+            val edge = (height - Picture.SIDE) / 2
+            picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
+            val y = (height - LayoutBuilder.LETTER) / 2
+            if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
+        }
+        return FinishedLayout(listOf(frame.mark), wide, side)
     }
 
     companion object {
@@ -510,6 +623,8 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         private const val DOT = 3
         private const val BUTTON = 16
         private const val MAIN = 20
+        private const val SWITCH = 20
+        private const val LEAST_FIELD = 60
 
         /** How wide a name on a chart may be that is as wide as it asks for, and how high a thing with its name is. */
         private const val NAME = 66

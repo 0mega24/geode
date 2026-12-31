@@ -5,9 +5,11 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import kotlin.io.path.readText
 
 /** Settings that hold a list, and names of colours, in the window of the player and in a small one. */
@@ -27,7 +29,28 @@ class SettingsListTest : FabricClientGameTest {
             }
             context.setScreen { null }
             Fits.checkScreens()
+            particles(context, world)
         }
+    }
+
+    /** You see one that you do not know by name, and a click on its line hides it. */
+    private fun particles(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        context.window(1920, 1056, 3)
+        context.command("particles others campfire_cosy_smoke")
+        for (name in listOf("campfire_cosy_smoke", "happy_villager")) {
+            world.server.runCommand("execute at @p run particle minecraft:$name ~ ~1 ~3 1 1 1 0 20 force")
+            context.settle()
+        }
+        context.command("last-particles")
+        val wanted = listOf("happy_villager [hide]", "campfire_cosy_smoke [show]")
+        waitFor(context, { "not the last particles: ${(0..5).map(ChatBox::line)}" }) {
+            (0..5).mapNotNull(ChatBox::line).containsAll(wanted)
+        }
+        context.takeScreenshot("last-particles")
+        context.command("last-particles happy_villager")
+        context.command("last-particles campfire_cosy_smoke")
+        check(context.command("particles others").endsWith("happy_villager")) { context.command("particles others") }
+        context.command("particles others reset")
     }
 
     private fun fill(context: ClientGameTestContext) = context.runOnClient<RuntimeException> {

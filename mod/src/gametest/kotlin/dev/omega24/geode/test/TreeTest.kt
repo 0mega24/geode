@@ -28,14 +28,7 @@ class TreeTest : FabricClientGameTest {
             show(recorded, top = 5)
             for (perks in listOf("names", "mouse", "side")) {
                 context.command("menu perks $perks")
-                for ((width, height) in WINDOWS) {
-                    context.window(width, height, 3)
-                    show(recorded, top = 5)
-                    context.hover(PERK)
-                    context.settle()
-                    check(Fits.says(context, "more Powder")) { "with perks $perks the text of a perk is nowhere" }
-                    context.takeScreenshot("tree with perks $perks ${width / 3}x${height / 3}")
-                }
+                WINDOWS.forEach { (width, height) -> looks(perks, width, height, recorded) }
             }
             context.command("menu perks reset")
             check("click to look at it once" !in Fits.all(context)) { "a tier that was seen is not there" }
@@ -50,6 +43,18 @@ class TreeTest : FabricClientGameTest {
             check(taken == "Scroll Up") { "a tier out of the chest took '$taken'" }
             context.setScreen { null }
         }
+    }
+
+    private fun looks(perks: String, width: Int, height: Int, recorded: Map<Int, ItemStack>) {
+        context.window(width, height, 3)
+        show(recorded, top = 5)
+        context.hover(PERK)
+        context.settle()
+        check(Fits.says(context, "more Powder")) { "with perks $perks the text of a perk is nowhere" }
+        // Only the larger window has room for the names.
+        val hasNames = perks == "names" && width == WINDOWS[0].first
+        check(Fits.says(context, "Unturned", hasNames)) { "a name is cut in two, or it is where there is no room" }
+        context.takeScreenshot("tree with perks $perks ${width / 3}x${height / 3}")
     }
 
     private fun at(slot: Int) = JsonObject().apply {

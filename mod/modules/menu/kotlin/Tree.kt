@@ -133,7 +133,11 @@ class Tree private constructor(
         if (perk.isTier) {
             // The colour of the glass tells whether you have the tier.
             val color = if ("lime" in cell.stack.item.descriptionId) "§a" else "§8"
-            return plate(centred(row(color + perk.name)), null, cell.press, if (hasNames) HIGH else Space.APART)
+            return if (hasNames) {
+                plate(centred(row(color + perk.name.removePrefix("Tier "))), null, cell.press, HIGH)
+            } else {
+                plate(centred(row(color + perk.name)), press = cell.press)
+            }
         }
         if (hasNames) {
             val picture = counted(picture(cell.stack), cell.level)
@@ -203,7 +207,7 @@ class Tree private constructor(
         /** How wide the page is when each perk has its name, what is beside it, and the tier in front of them. */
         private const val NAMED = 594
         private const val BESIDE = 40
-        private const val TIER = 44
+        private const val TIER = 28
 
         /** So a tier is as high as a perk with its name. */
         private const val HIGH = Space.APART + Space.NEAR

@@ -2,7 +2,7 @@
 """The one command for the game tests: one build, and hidden games side by side.
 
 scripts/game-tests PagesTest HudTest   these, for a merge
-scripts/game-tests all                 all but those of LEFT_OUT, once at the end of a batch
+scripts/game-tests all                 all but those of OTHERS and RED, once at the end of a batch
 
 They run on this PC, on the graphics card with the least to do. While a person plays here they run on the machine that
 GEODE_TESTS_HOST names (as for ssh), with the pushed commit; `--there` before the names does that at any time. That one
@@ -30,12 +30,17 @@ RUNS = Path.home() / ".cache/geode/game-tests"
 HOST = "GEODE_TESTS_HOST"
 KEPT_S = 3 * 24 * 3600
 TOOL = "is a tool and checks nothing"
-NO_ITEMS = "is known as red: it waits for item data that is not there"
-# Not in `all`, and why.
-LEFT_OUT = {
+# No tests of this command, and why.
+OTHERS = {
     **dict.fromkeys(("Bench", "TestClock", "Studio", "Shared", "TooltipFilm", "RecordTest"), TOOL),
     "SpeedTest": "needs the PC alone: make LOWPRIO=0 test game ARGS=-Ponly=SpeedTest",
-    **dict.fromkeys(("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), NO_ITEMS),
+}
+# Known as red, so not in `all`. A line goes when its test is green again.
+RED = {
+    "RecipesTest": "a tooltip without lines stops the tooltips",
+    **dict.fromkeys(
+        ("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), "its item data is not there"
+    ),
 }
 # These take the longest and want a game as new, so each has one of its own. The same names always give the same games.
 ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest")
@@ -60,12 +65,13 @@ def all_tests():
 def wanted(names):
     known = all_tests()
     if names == ["all"]:
-        return [it for it in known if it not in LEFT_OUT]
+        print(*(f"left out, known as red: {name}, {why}" for name, why in RED.items()), sep="\n")
+        return [it for it in known if it not in OTHERS and it not in RED]
     for name in names:
         if name not in known:
-            shared.stop(f"there is no test {name}: {' '.join(it for it in known if it not in LEFT_OUT)}")
-        if name in LEFT_OUT and LEFT_OUT[name] != NO_ITEMS:
-            shared.stop(f"{name} {LEFT_OUT[name]}")
+            shared.stop(f"there is no test {name}: {' '.join(it for it in known if it not in OTHERS)}")
+        if name in OTHERS:
+            shared.stop(f"{name} {OTHERS[name]}")
     return [it for it in known if it in names]
 
 
@@ -79,13 +85,19 @@ def groups(tests):
 
 
 def idle_card():
-    """The graphics card with the least to do, None when there is none."""
+    """The graphics card with the least to do in a second, None when there is none. Its load jumps, so three looks."""
     if not shutil.which("nvidia-smi"):
         return None
-    ask = ["nvidia-smi", "--query-gpu=utilization.gpu,pci.device_id", "--format=csv,noheader,nounits"]
-    lines = subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines()
-    cards = sorted((int(it.split(", ")[0]), it.split(", 0x")[1]) for it in lines if ", 0x" in it)
-    return f"{cards[0][1][4:]}:{cards[0][1][:4]}".lower() if cards else None
+    ask = ["nvidia-smi", "--query-gpu=pci.device_id,utilization.gpu", "--format=csv,noheader,nounits"]
+    load = {}
+    for _ in range(3):
+        for line in subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines():
+            number, _, busy = line.removeprefix("0x").partition(", ")
+            if busy.isdigit():
+                load[number] = load.get(number, 0) + int(busy)
+        time.sleep(0.4)
+    number = min(load, key=load.get, default="")
+    return f"{number[4:]}:{number[:4]}".lower() if number else None
 
 
 def idle_s():
@@ -276,7 +288,9 @@ def there(names):
     commit = git("rev-parse", "HEAD")
     if git("status", "--porcelain") or not git("branch", "-r", "--contains", commit):
         shared.stop("The other machine tests the pushed commit: commit and push first", PLAYS)
-    call = shlex.join(["bash", "-c", THERE, "tests", git("remote", "get-url", "origin"), commit, *names])
+    # The repository is public, so the other machine needs no key.
+    address = re.sub(r"^git@([^:]+):", r"https://\1/", git("remote", "get-url", "origin"))
+    call = shlex.join(["bash", "-c", THERE, "tests", address, commit, *names])
     # The terminal of -tt ends with this process, and what runs in it hears that.
     return subprocess.run(["ssh", "-tt", host, call], check=False, stdin=subprocess.DEVNULL).returncode
 

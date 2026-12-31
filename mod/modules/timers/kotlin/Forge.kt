@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Times
@@ -11,11 +12,10 @@ import dev.omega24.geode.game.Times
 object Forge {
     const val KIND = "forge"
     private val SLOT by HypixelValues.pattern("tab_list.forge")
-    private val CODE = Regex("§.")
 
     /** What the list should hold after this look; slots that are not here are empty. */
     fun read(lines: List<String>, now: Long, old: (String) -> Due?): List<Due> = lines.mapNotNull { line ->
-        val (slot, name, left) = SLOT.matchEntire(line.replace(CODE, ""))?.destructured ?: return@mapNotNull null
+        val (slot, name, left) = SLOT.matchEntire(line.plain)?.destructured ?: return@mapNotNull null
         val id = "$KIND.$slot"
         val before = old(id)?.takeIf { it.name == name }
         if (left == "Ready!") {

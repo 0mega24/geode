@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GeodeTextures
@@ -83,7 +84,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     /** Of a text such as `22/100 XP`. */
     private val share = note("SkyBlock Leveling")?.let { WAY.find(it) }?.destructured?.let { (now, next) ->
-        now.replace(",", "").toFloat() / next.replace(",", "").toFloat()
+        ((readNumber(now) ?: return@let null) / (readNumber(next) ?: return@let null)).toFloat()
     }
 
     protected fun lore(slot: String) = found[slot]?.let { screen.stack(it).lore }.orEmpty()

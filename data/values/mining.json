@@ -66,6 +66,16 @@
       "Your Pickobulus didn't destroy any blocks!"
     ]
   },
+  "warm": {
+    "match": "^The warmth of the campfire reduced your \\S+ Cold to 0!|^\\s*☠ You froze to death\\.",
+    "yes": [
+      "The warmth of the campfire reduced your ❄ Cold to 0!",
+      " ☠ You froze to death."
+    ],
+    "no": [
+      " ☠ You were killed by Glacite Walker."
+    ]
+  },
   "mineshaft": "^WOW! You found a Glacite Mineshaft portal!",
   "fetchur": "^\\[NPC] Fetchur: (?:its|theyre) (.+?)\\s*$",
   "puzzler": "^\\[NPC] Puzzler: ([▲▶◀▼]{10})$"

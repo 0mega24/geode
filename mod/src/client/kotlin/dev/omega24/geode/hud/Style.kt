@@ -16,6 +16,7 @@ import dev.omega24.geode.hud.Style.SHADOW
 import dev.omega24.geode.hud.Style.SIZE
 import dev.omega24.geode.hud.Style.SOLID
 import net.minecraft.util.ARGB
+import java.util.Locale
 import dev.omega24.geode.game.short as shortNumber
 
 /** The three steps of space; no other gap is free to choose. */
@@ -200,7 +201,7 @@ class PartStyle(looks: Looks) {
     /** [color] as the ground of a card. */
     fun fill(color: Int) = ARGB.color((ARGB.alpha(color) * solid).toInt(), color)
 
-    fun number(value: Double) = if (isShort) shortNumber(value) else "%,.0f".format(value)
+    fun number(value: Double) = if (isShort) shortNumber(value) else "%,.0f".format(Locale.ROOT, value)
 
     fun number(value: Long) = number(value.toDouble())
 
@@ -211,10 +212,8 @@ class PartStyle(looks: Looks) {
     fun clock(text: String): String {
         val (hour, minute, half) = TIME.find(text)?.destructured ?: return text
         val now = if (half.isEmpty()) hour.toInt() else hour.toInt() % 12 + if (half == "pm") 12 else 0
-        return when {
-            !isHalfDay -> "%02d:%s".format(now, minute)
-            else -> "${(now + 11) % 12 + 1}:$minute${if (now < 12) "am" else "pm"}"
-        }
+        if (!isHalfDay) return "%02d:%s".format(Locale.ROOT, now, minute)
+        return "${(now + 11) % 12 + 1}:$minute${if (now < 12) "am" else "pm"}"
     }
 
     val moves get() = speed < OFF

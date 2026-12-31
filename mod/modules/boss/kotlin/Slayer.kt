@@ -1,5 +1,7 @@
 package dev.omega24.geode.module.boss
 
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.plain
@@ -24,7 +26,7 @@ class Slayer {
     fun look() {
         val game = Minecraft.getInstance()
         val me = "Spawned by: ${game.user.name}"
-        val owner = Mobs.stands.firstOrNull { it.second.replace(CODE, "") == me }?.first
+        val owner = Mobs.stands.firstOrNull { it.second.plain == me }?.first
         val title = owner
             ?.level()
             ?.getEntity(owner.id - 2)
@@ -53,7 +55,6 @@ class Slayer {
     }
 
     companion object {
-        private val CODE = Regex("§.")
         private val TIMER = Regex("""\d+:\d\d""")
         private val HEALTH by HypixelValues.pattern("mobs.health")
         private val HITS by HypixelValues.pattern("mobs.hits")
@@ -70,14 +71,6 @@ class Slayer {
 
         fun name(text: String) = text.replace(HITS, "").replace(HEALTH, "").trim(' ', '☠', '✯')
 
-        private fun number(text: String): Double {
-            val by = when (text.last()) {
-                'k' -> 1e3
-                'M' -> 1e6
-                'B' -> 1e9
-                else -> 1.0
-            }
-            return (text.trimEnd('k', 'M', 'B').replace(",", "").toDoubleOrNull() ?: 0.0) * by
-        }
+        private fun number(text: String) = readNumber(text) ?: 0.0
     }
 }

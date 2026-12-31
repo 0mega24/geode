@@ -1,5 +1,7 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Skills
@@ -8,10 +10,10 @@ import dev.omega24.geode.game.TabList.Section
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.util.Locale
 
 /** What a block of the tab list looks like on a card. The scoreboard and the tab list share it. */
 object Cards {
-    private val CODES = Regex("§.")
     private val PET by HypixelValues.pattern("tab_list.pet")
     private val XP by HypixelValues.pattern("tab_list.pet_experience")
     private val SKILL by HypixelValues.pattern("tab_list.skill")
@@ -21,8 +23,6 @@ object Cards {
 
     /** Whether a value only says that nothing happens. */
     fun isIdle(value: String) = IDLE.any { it in value }
-
-    private fun plain(text: String) = text.replace(CODES, "")
 
     fun head(title: String, value: String = "") = CardRow("§e$title", if (value.startsWith("§")) value else "§7$value")
 
@@ -42,7 +42,7 @@ object Cards {
         val (done, open) = all.partition { it.percent >= 100 }
         return listOf(head("Commissions", "${done.size} of ${all.size}")) +
             open.map {
-                val percent = "%.1f".format(it.percent).removeSuffix(".0")
+                val percent = "%.1f".format(Locale.ROOT, it.percent).removeSuffix(".0")
                 if (bars == "none" || (bars == "started" && it.percent <= 0)) {
                     CardRow("§f${it.name}", "§f$percent%")
                 } else {
@@ -54,7 +54,7 @@ object Cards {
 
     /** Null when the line is not about powder. */
     fun powder(line: String): CardRow? {
-        val (name, amount) = POWDER.find(plain(line))?.destructured ?: return null
+        val (name, amount) = POWDER.find(line.plain)?.destructured ?: return null
         val powder = POWDERS.getValue(name)
         return CardRow("§f$name", "§${powder.color}$amount", icon = powder.icon)
     }
@@ -73,9 +73,9 @@ object Cards {
     fun shortPet(tab: TabList): List<CardRow> {
         val lines = tab.section("Pet")?.lines ?: return emptyList()
         val (level, name) = lines.firstNotNullOfOrNull { PET.find(keepName(it)) }?.destructured ?: return emptyList()
-        val share = lines.firstNotNullOfOrNull { XP.find(plain(it)) }?.let {
+        val share = lines.firstNotNullOfOrNull { XP.find(it.plain) }?.let {
             val (now, nowUnit, next, nextUnit) = it.destructured
-            (number(now, nowUnit) / number(next, nextUnit)).toFloat().coerceIn(0f, 1f)
+            ((readNumber(now + nowUnit) ?: 0.0) / (readNumber(next + nextUnit) ?: 1.0)).toFloat().coerceIn(0f, 1f)
         } ?: return listOf(CardRow(name, "§blevel $level", icon = petIcon(name)))
         return listOf(
             CardRow(name, "§7level $level", CardRow.LINE + 4, petIcon(name), share),
@@ -86,28 +86,22 @@ object Cards {
     /** The head of a pet such as `§6Bal`; its colour says how rare it is. Null while the items are not loaded. */
     private fun petIcon(name: String): ItemStack? {
         val tier = TIERS.indexOf(name.getOrNull(name.indexOf('§') + 1) ?: ' ').takeIf { it >= 0 } ?: return null
-        val id = "${plain(name).filter { it.isLetter() || it in " -" }.trim().uppercase().replace(' ', '_')};$tier"
+        val id = "${name.plain.filter { it.isLetter() || it in " -" }.trim().uppercase().replace(' ', '_')};$tier"
         return id.takeIf { SkyItems.catalog?.items?.containsKey(it) == true }?.let(SkyItems::stack)
     }
 
     private const val TIERS = "fa956d"
 
-    private fun number(text: String, unit: String) = text.replace(",", "").toDouble() * when (unit) {
-        "k" -> 1e3
-        "M" -> 1e6
-        else -> 1.0
-    }
-
     /** Takes the colours out of `[Lvl 100]`, but not out of the name behind it. */
     private fun keepName(line: String): String {
         val end = line.indexOf(']')
-        return if (end < 0) line else plain(line.take(end)) + line.drop(end)
+        return if (end < 0) line else line.take(end).plain + line.drop(end)
     }
 
     private fun skill(line: String): CardRow {
         val row = CardRow.of(line)
-        val over = SKILL.find(plain(line))?.let { Skills.over(it.groupValues[1]) } ?: return row
-        return CardRow(row.left, "§d${over.level} §7%.0f%%".format(over.percent))
+        val over = SKILL.find(line.plain)?.let { Skills.over(it.groupValues[1]) } ?: return row
+        return CardRow(row.left, "§d${over.level} §7%.0f%%".format(Locale.ROOT, over.percent))
     }
 
     private class Powder(val color: Char, item: Item) {

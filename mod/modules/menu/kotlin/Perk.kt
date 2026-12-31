@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.readCount
 import dev.omega24.geode.data.HypixelValues
 import kotlin.math.floor
 import kotlin.math.pow
@@ -14,7 +15,7 @@ class Perk(val name: String, lore: List<String>) {
         ?.groupValues
 
     /** What the next level costs, and in what: `Mithril Powder`, `Token of the Mountain`. */
-    val cost = price?.get(1)?.replace(",", "")?.toLongOrNull() ?: 0
+    val cost = price?.get(1)?.let(::readCount) ?: 0
     val coin = price?.get(2).orEmpty()
 
     val isTier = TIER.matches(name)

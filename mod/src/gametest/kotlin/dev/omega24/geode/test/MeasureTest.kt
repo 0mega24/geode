@@ -143,9 +143,10 @@ class MeasureTest : FabricClientGameTest {
 
         else -> {
             val (menu, look) = "$page as ".split(" as ")
-            val setting = if (menu == PETS) "pets" else "skyLook"
+            val setting = if ("Pets" in menu) "pets" else "skyLook"
             if (look.isNotEmpty()) context.command("menu $setting $look")
-            check(replay.show("menu", menu)) { "$menu is not recorded" }
+            val full = FullMenus.all[menu]
+            if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
         }
     }
 
@@ -166,11 +167,11 @@ class MeasureTest : FabricClientGameTest {
         val WINDOWS = listOf(640 to 351, 480 to 264, 320 to 240).flatMap { (width, height) ->
             listOf(3, 6).map { Triple(width * it, height * it, it) }
         }
-        const val PETS = "(1/2) Pets"
         val menus = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
-        val looks =
-            listOf("grid", "list").map { "$PETS as $it" } + listOf("you", "map", "list").map { "SkyBlock Menu as $it" }
-        val replayed = "$menus,Cow Minion X".split(",") + looks
+        val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
+            listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
+        val full = listOf("Cow Minion XI", "Your Skills")
+        val replayed = "$menus,Cow Minion X".split(",") + looks + full
         val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
     }
 }

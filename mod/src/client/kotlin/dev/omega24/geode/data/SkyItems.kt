@@ -9,7 +9,9 @@ import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.GameEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
@@ -98,7 +100,7 @@ object SkyItems {
         ?.items
         ?.get(id)
         ?.name
-        ?.replace(CODES, "")
+        ?.plain
         ?.replace(SIGN, "") ?: id
 
     /** Give each user its own copy. */
@@ -122,7 +124,7 @@ object SkyItems {
     }
 
     private fun coins(count: Long) =
-        ItemStack(Items.GOLD_NUGGET).apply { set(DataComponents.CUSTOM_NAME, line("§6%,d Coins".format(count))) }
+        ItemStack(Items.GOLD_NUGGET).apply { set(DataComponents.CUSTOM_NAME, line("§6${grouped(count)} Coins")) }
 
     /** The id as the data writes it; empty for something that is not from SkyBlock. */
     fun id(stack: ItemStack): String {
@@ -214,7 +216,6 @@ object SkyItems {
     private val GAMES =
         listOf(DataComponents.ATTRIBUTE_MODIFIERS, DataComponents.DYED_COLOR, DataComponents.POTION_CONTENTS)
     private val TIERS = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
-    private val CODES = Regex("§.")
     private val SIGN = Regex("""^[^\p{L}\d\[]+""")
     private val MODEL = Regex("""ItemModel:"([^"]+)"""")
     private val COLOR = Regex("""[{,]color:(\d+)""")

@@ -1,10 +1,13 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.PetLevels
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
+import java.util.Locale
 
 /** An item as Hypixel sends it. [lines] are its name and its lore. */
 class Item(
@@ -17,7 +20,7 @@ class Item(
     val id = data.getStringOr("id", "")
 
     /** Its lines, without those that stand there [twice]. */
-    val once get() = twice.toMutableSet().let { left -> lines.filterNot { left.remove(plain(it)) } }
+    val once get() = twice.toMutableSet().let { left -> lines.filterNot { left.remove(it.plain) } }
     val enchants: Map<String, Int> =
         data.getCompoundOrEmpty("enchantments").let { all -> all.keySet().associateWith { all.getIntOr(it, 0) } }
 }
@@ -32,7 +35,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     /** [own] are lines of ours, each for its section; [isAdvice] when they say what you can do with the item. */
     fun write(item: Item, options: Options, own: List<Block> = emptyList(), isAdvice: Boolean = false): Written {
         val isPet = item.id == "PET"
-        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(plain(it)) }
+        val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(it.plain) }
         val rarity = written ?: if (isPet) petRarity(item) else null
         val past = if (options.hasPetLevel && isPet && rarity != null) past(item, rarity) else null
         val dye = if (options.hasDyeColors) dye(item) else null
@@ -72,12 +75,12 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
     }
 
     private fun boosters(block: Block, item: Item) = block.copy(
-        lines = block.lines + Boosters.numbers(block.lines[0], item.lines, type(item.lines.map(::plain))),
+        lines = block.lines + Boosters.numbers(block.lines[0], item.lines, type(item.lines.map(String::plain))),
     )
 
     /** What you could still put on it. */
     fun advice(item: Item, options: Options): List<Block> {
-        val lore = item.lines.drop(1).map(::plain)
+        val lore = item.lines.drop(1).map(String::plain)
         val kind = type(lore)
         val type = kind?.takeIf { options.hasMissing && item.enchants.isNotEmpty() }
 
@@ -122,7 +125,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
 
     private fun level(block: Block, past: PetLevels.Past, isWhole: Boolean): Block {
         val head = block.lines[0]
-        val text = plain(head)
+        val text = head.plain
         val level = PET_LEVEL.find(text)?.groupValues?.get(1)
         return when {
             block.section == Section.NAME && level != null && level != "${past.level}" -> {
@@ -134,8 +137,8 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
                 val share = past.now.toDouble() / past.step
                 val full = (share * BAR).toInt()
                 val ours = listOf(
-                    "§7Progress to Level ${past.level + 1}: §e%.1f%%".format(share * 100),
-                    "§a§m${" ".repeat(full)}§f§m${" ".repeat(BAR - full)}§e%,d§6/§e%,d".format(past.now, past.step),
+                    "§7Progress to Level ${past.level + 1}: §e%.1f%%".format(Locale.ROOT, share * 100),
+                    "§a§m${" ".repeat(full)}§f§m${" ".repeat(BAR - full)}§e${grouped(past.now)}§6/§e${grouped(past.step)}",
                 )
                 block.copy(lines = if (isWhole) block.lines + ours else ours)
             }
@@ -162,7 +165,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         catalog()?.dyes?.get(item.id)?.let { all -> Chroma(all.map(Paint::readable)) }
 
     private fun dyed(block: Block) =
-        block.copy(lines = listOf(Chroma.CODE + plain(block.lines[0])))
+        block.copy(lines = listOf(Chroma.CODE + block.lines[0].plain))
 
     companion object {
         private val PET_LEVEL by HypixelValues.pattern("tooltips.pet_level")

@@ -121,7 +121,8 @@ class Main : Module() {
                 shared = shared.filter { it.point.name != talk.name } +
                     Shared(Waypoint(talk.name, at, if (isParty) Theme.pink else Theme.aqua), until)
             }
-            if (buttons && isParty && !isMe) Asked.read(talk)?.takeIf { Party.canLead || !it.isForLeader }?.let { add(message, it) }
+            val asked = if (buttons && isParty && !isMe) Asked.read(talk) else null
+            if (asked != null && (Party.canLead || !asked.isForLeader)) add(message, asked)
         }
     }
 

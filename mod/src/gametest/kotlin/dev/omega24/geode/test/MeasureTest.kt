@@ -79,7 +79,7 @@ class MeasureTest : FabricClientGameTest {
         return WINDOWS.flatMap { (width, height, scale) ->
             context.window(width, height, scale)
             val size = "${width / scale}x${height / scale} at $scale"
-            val large = pages()
+            val large = pages("$setting ${width}x$height at $scale")
             sidebar("9")
             context.settle()
             val small = pages()
@@ -92,11 +92,15 @@ class MeasureTest : FabricClientGameTest {
         }
     }
 
-    private fun pages() = PAGES.associateWith { page ->
+    /** With a picture of each when it has a [name]. */
+    private fun pages(name: String = "") = PAGES.associateWith { page ->
         open(page)
         waitFor(context, { "$page does not open" }) { Minecraft.getInstance().gui.screen() != null }
         middle()
-        Fits.measure(context).also { close() }
+        Fits.measure(context).also {
+            if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
+            close()
+        }
     }
 
     /**
@@ -139,7 +143,8 @@ class MeasureTest : FabricClientGameTest {
 
         else -> {
             val (menu, look) = "$page as ".split(" as ")
-            if (look.isNotEmpty()) context.command("menu skyLook $look")
+            val setting = if (menu == PETS) "pets" else "skyLook"
+            if (look.isNotEmpty()) context.command("menu $setting $look")
             check(replay.show("menu", menu)) { "$menu is not recorded" }
         }
     }
@@ -161,8 +166,11 @@ class MeasureTest : FabricClientGameTest {
         val WINDOWS = listOf(640 to 351, 480 to 264, 320 to 240).flatMap { (width, height) ->
             listOf(3, 6).map { Triple(width * it, height * it, it) }
         }
-        val menus = "(1/2) Pets,(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
-        val replayed = "$menus,Cow Minion X".split(",") + listOf("you", "map", "list").map { "SkyBlock Menu as $it" }
+        const val PETS = "(1/2) Pets"
+        val menus = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
+        val looks =
+            listOf("grid", "list").map { "$PETS as $it" } + listOf("you", "map", "list").map { "SkyBlock Menu as $it" }
+        val replayed = "$menus,Cow Minion X".split(",") + looks
         val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
     }
 }

@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
@@ -13,7 +14,10 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-/** Each row of `skyblock-menu.tsv` in each look that has it: what the SkyBlock menu can do, it can do however it looks. */
+/**
+ * Each row of `skyblock-menu.tsv` in each look that has it: what the SkyBlock menu can do, it can do however it looks.
+ * `test SkyMenuTest pictures` only takes the pictures.
+ */
 class SkyMenuTest : FabricClientGameTest {
     private class Can(val kind: String, val what: String, val leads: String, val looks: List<String>, val back: Int)
 
@@ -33,7 +37,7 @@ class SkyMenuTest : FabricClientGameTest {
             pointed = Pointed(context)
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             fake.tab("Area: §bHub", "Profile: §aApple")
-            fake.give(9, ItemStack(Items.DIAMOND))
+            fake.give(9, ItemStack(Items.BEDROCK))
             val server = context.on { it.singleplayerServer }
             ClientSendMessageEvents.ALLOW_COMMAND.register { line ->
                 if (Minecraft.getInstance().singleplayerServer !== server) return@register true
@@ -46,7 +50,7 @@ class SkyMenuTest : FabricClientGameTest {
                 context.window(width, height, scale)
                 LOOKS.forEach { picture(it, "${width / scale}x${height / scale}") }
             }
-            // Only the pictures, for who works on the look.
+            lit()
             val sizes = if (System.getProperty("geode.rows") == "pictures") emptyList() else SIZES
             val wrong = sizes.flatMap { (width, height, scale) ->
                 context.window(width, height, scale)
@@ -64,6 +68,25 @@ class SkyMenuTest : FabricClientGameTest {
         open(0)
         context.shot("sky-${System.getProperty("geode.setup") ?: "default"}-$look-$size")
         fake.closeMenu()
+    }
+
+    /** With the mouse on a button. Its tooltip lies on the page, so nobody looks at the texts. */
+    private fun lit() {
+        context.window(SIZES[0].first, SIZES[0].second, SIZES[0].third)
+        for ((look, name) in listOf("you" to "Pets", "map" to "The Barn", "chest" to "")) {
+            context.command("menu skyLook $look")
+            open(0)
+            if (name.isEmpty()) {
+                isOn(PETS)
+            } else {
+                Fits.find(context, name).let { (x, y) ->
+                    context.input.setCursorPos(x, y)
+                }
+            }
+            context.settle()
+            context.takeScreenshot("sky-lit-$look")
+            fake.closeMenu()
+        }
     }
 
     private fun misses(look: String, size: String): List<String> {
@@ -86,17 +109,16 @@ class SkyMenuTest : FabricClientGameTest {
     private fun reach(row: Can): String = when (row.kind) {
         "slot", "right" -> {
             val slot = row.what.toInt()
-            scrolled { slots()[slot].x > OUT }
+            scrolled { isOn(slot) }
             pointed.at(slot, "the text") { row.leads in it.first() }
             press(if (row.kind == "right") InputConstants.MOUSE_BUTTON_RIGHT else InputConstants.MOUSE_BUTTON_LEFT)
             carried()
         }
 
         "yours" -> {
-            scrolled { slots()[CHEST].x > OUT }
-            context.hover(CHEST)
+            scrolled { isOn(CHEST) }
             press(InputConstants.MOUSE_BUTTON_LEFT)
-            if (carried() == "Diamond") row.leads else "took '${carried()}'"
+            if (carried() == "Bedrock") row.leads else "took '${carried()}'"
         }
 
         "command" -> {
@@ -126,6 +148,13 @@ class SkyMenuTest : FabricClientGameTest {
         error("not there")
     }
 
+    /** Puts the mouse on [slot]; false when that is out of sight. */
+    private fun isOn(slot: Int): Boolean {
+        if (slots()[slot].x < OUT) return false
+        context.hover(slot)
+        return context.on { (it.gui.screen() as MenuSizeAccessor).`geode$pointed`()?.index } == slot
+    }
+
     private fun press(button: Int) {
         context.input.pressMouse(button)
         context.settle()
@@ -142,12 +171,14 @@ class SkyMenuTest : FabricClientGameTest {
     private companion object {
         const val MENU = "SkyBlock Menu"
         val LOOKS = listOf("you", "map", "list", "chest")
-        val SIZES = listOf(Triple(1920, 1056, 3))
-        val PICTURES = SIZES + listOf(Triple(1920, 1056, 4), Triple(2576, 1440, 3), Triple(2576, 1440, 6))
+        val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1440, 6))
+        val PICTURES = SIZES + listOf(Triple(1920, 1056, 4), Triple(2576, 1440, 3))
         val ROWS = recorded("skyblock-menu.tsv").filter { !it.startsWith("#") }.map { line ->
             val (kind, what, leads, looks, back) = line.split('\t')
             Can(kind, what, leads, looks.split(' '), back.toInt())
         }
+
+        const val PETS = 30
 
         /** The first of your own slots. */
         const val CHEST = 54

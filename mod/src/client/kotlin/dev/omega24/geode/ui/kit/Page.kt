@@ -6,7 +6,10 @@ import dev.omega24.geode.hud.Room
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.around
+import dev.omega24.geode.hud.window
 import dev.omega24.geode.ui.Clickable
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
 import kotlin.math.roundToInt
@@ -28,8 +31,22 @@ class Page(
     private val content: Pieces.() -> Box,
 ) {
     /** All in pixels of the screen. [still] does not scroll, and [moving] is seen through [view]. */
-    private class Whole(val unit: Int, val still: List<Mark>, val moving: Laid, val view: ScreenRectangle) {
+    private class Whole(
+        val unit: Int,
+        val still: List<Mark>,
+        val moving: Laid,
+        val view: ScreenRectangle,
+        val card: ScreenRectangle,
+    ) {
         val most get() = maxOf(0, moving.low - view.height())
+
+        private var last = -1 to emptyList<Mark>()
+
+        /** What scrolls, when you are [from] pixels down. It is asked for in each picture, and changes with the wheel. */
+        fun moved(from: Int): List<Mark> {
+            if (last.first != from) last = from to moving.moved(view.left(), view.top() - from).marks
+            return last.second
+        }
     }
 
     private data class For(val width: Int, val height: Int, val guiScale: Int, val hasStrip: Boolean, val look: Int)
@@ -37,6 +54,7 @@ class Page(
     private var laidFor: For? = null
     private var whole: Whole? = null
     private var from = 0
+    private val scale get() = laidFor?.guiScale ?: 1
 
     /** What the mouse is on. */
     var pointed: Touch? = null
@@ -47,31 +65,91 @@ class Page(
         whole = null
     }
 
-    fun wheel(by: Double) {
-        from -= (by * NOTCH * (whole?.unit ?: 1)).toInt()
+    /** True when it moved. */
+    fun wheel(by: Double): Boolean {
+        val (old, whole) = from to (whole ?: return false)
+        from = (from - (by * NOTCH * whole.unit).toInt()).coerceIn(0, whole.most)
+        return from != old
+    }
+
+    /** Stays as far down as [other] was, which this one comes in place of. */
+    fun follow(other: Page) {
+        from = other.from
+    }
+
+    /** Where the card is, in pixels of the game. */
+    val card get() = whole?.card?.inGame() ?: ScreenRectangle.empty()
+
+    /** Where the page begins at the left, with its rail. */
+    val left get() = whole?.still?.minOfOrNull { it.x }?.floorDiv(scale) ?: 0
+
+    /** Where the slots of the open menu are that can be seen now. */
+    val slots: Map<Int, ScreenRectangle> get() = whole
+        ?.let { whole ->
+            (whole.still.map { it to null } + whole.moved(from).map { it to whole.view })
+                .mapNotNull { (mark, view) ->
+                    val slot = (mark.what as? Touch)?.slot ?: return@mapNotNull null
+                    seen(mark, view)?.let { slot to it.inGame() }
+                }.toMap()
+        }.orEmpty()
+
+    /** Where you see the world as without a page. */
+    val hole get() = whole?.let(::hole)?.inGame()
+
+    private fun hole(whole: Whole) =
+        whole.moved(from).firstOrNull { it.what is Window }?.let { seen(it, whole.view) }
+
+    private fun seen(mark: Mark, view: ScreenRectangle?): ScreenRectangle? {
+        val all = ScreenRectangle(mark.x, mark.y, mark.width, mark.height)
+        if (view == null) return all
+        return all.intersection(ScreenRectangle(all.left(), view.top(), all.width(), view.height()))
+    }
+
+    private fun ScreenRectangle.inGame(): ScreenRectangle {
+        val (x, y) = left().floorDiv(scale) to top().floorDiv(scale)
+        return ScreenRectangle(x, y, right().ceilDiv(scale) - x, bottom().ceilDiv(scale) - y)
+    }
+
+    /** Lays it out for this window. False when it is laid out for that already. */
+    fun arrange(font: Font, width: Int, height: Int, guiScale: Int): Boolean {
+        val now = For(width, height, guiScale, Hud.hasStrip, Style.version)
+        if (whole != null && laidFor == now) return false
+        val new = lay(font, now)
+        whole = new
+        laidFor = now
+        from = from.coerceIn(0, new.most)
+        return true
     }
 
     fun draw(canvas: Canvas, clicks: Clickable) {
-        val (width, height) = canvas.graphics.guiWidth() to canvas.graphics.guiHeight()
-        val now = For(width, height, canvas.guiScale, Hud.hasStrip, Style.version)
-        val whole = whole?.takeIf { laidFor == now } ?: lay(canvas, now).also {
-            whole = it
-            laidFor = now
-        }
-        from = from.coerceIn(0, whole.most)
+        arrange(canvas.font, canvas.graphics.guiWidth(), canvas.graphics.guiHeight(), canvas.guiScale)
+        val whole = whole ?: return
         pointed = null
         canvas.at(0f, 0f, 1f / canvas.guiScale) { canvas.show(whole, clicks) }
+        canvas.live(whole, clicks)
         pointed?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
+    }
+
+    /** What lives in the window. It counts in pixels of the game. */
+    private fun Canvas.live(whole: Whole, clicks: Clickable) {
+        val mark = whole.moved(from).firstOrNull { it.what is Window } ?: return
+        val hole = hole?.takeIf { it.height() > 0 } ?: return
+        window(hole)
+        graphics.enableScissor(hole.left(), hole.top(), hole.right(), hole.bottom())
+        val all = ScreenRectangle(mark.x, mark.y, mark.width, mark.height).inGame()
+        (mark.what as Window).show(graphics, all, clicks.mouseX, clicks.mouseY)
+        graphics.disableScissor()
     }
 
     private fun Canvas.show(whole: Whole, clicks: Clickable) {
         val view = whole.view
-        val moved = whole.moving.moved(view.left(), view.top() - from).marks
-        whole.still.forEach { touch(it, clicks, null) }
-        if (whole.most == 0) return moved.forEach { touch(it, clicks, view) }
+        val moved = whole.moved(from)
+        val hole = hole(whole)
+        whole.still.forEach { touch(it, clicks, null, hole) }
+        if (whole.most == 0) return moved.forEach { touch(it, clicks, view, hole) }
         val edge = Space.NEAR * whole.unit
         graphics.enableScissor(view.left() - edge, view.top(), view.right() + edge, view.bottom())
-        for (mark in moved) if (mark.bottom > view.top() && mark.y < view.bottom()) touch(mark, clicks, view)
+        for (mark in moved) if (mark.bottom > view.top() && mark.y < view.bottom()) touch(mark, clicks, view, hole)
         graphics.disableScissor()
         fades(view, FADE * whole.unit, from > 0, from < whole.most, Theme.ground)
         val x = view.right() + (Space.EDGE - 1) * whole.unit / 2
@@ -79,32 +157,31 @@ class Page(
     }
 
     /** Draws [mark] and notes where it takes a click: only there where it is seen, which is in [view]. */
-    private fun Canvas.touch(mark: Mark, clicks: Clickable, view: ScreenRectangle?) {
-        val touch = mark.what as? Touch ?: return draw(mark)
-        val top = maxOf(mark.y, view?.top() ?: mark.y)
-        val bottom = minOf(mark.bottom, view?.bottom() ?: mark.bottom)
-        val (x, y) = mark.x.floorDiv(guiScale) to top.floorDiv(guiScale)
-        val (width, height) = (mark.x + mark.width).ceilDiv(guiScale) - x to bottom.ceilDiv(guiScale) - y
-        touch.isLit = (touch.click != null || touch.tip != null) && clicks.over(x, y, width, height)
-        if (touch.isLit) pointed = touch
-        touch.click?.let { clicks.spot(x, y, width, height, it) }
-        draw(mark)
+    private fun Canvas.touch(mark: Mark, clicks: Clickable, view: ScreenRectangle?, hole: ScreenRectangle?) {
+        val at = seen(mark, view)?.inGame() ?: return
+        (mark.what as? Touch)?.let { touch ->
+            touch.isLit = touch.isAlive && clicks.over(at.left(), at.top(), at.width(), at.height())
+            if (touch.isLit) pointed = touch
+            touch.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
+        }
+        val isCut = hole != null && hole.overlaps(ScreenRectangle(mark.x, mark.y, mark.width, mark.height))
+        graphics.around(hole.takeIf { isCut }) { draw(mark) }
     }
 
     private fun Int.ceilDiv(by: Int) = -(-this).floorDiv(by)
 
     /** The first way in which all of it has room; the last one may still be too high, and then it scrolls. */
-    private fun lay(canvas: Canvas, now: For): Whole {
+    private fun lay(font: Font, now: For): Whole {
         val small = (Room.small(1f, now.guiScale) * now.guiScale).roundToInt()
         val ways = listOf(now.guiScale to true, small to true, small to false).map { (unit, isBeside) ->
-            lay(canvas, now, unit, isBeside && side != null)
+            lay(font, now, unit, isBeside && side != null)
         }
         return ways.firstOrNull { (whole, fits) -> fits && whole.most == 0 }?.first ?: ways.last().first
     }
 
-    private fun lay(canvas: Canvas, now: For, unit: Int, isBeside: Boolean): Pair<Whole, Boolean> {
+    private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean): Pair<Whole, Boolean> {
         val tiny = (Room.small(1f, now.guiScale) * now.guiScale).roundToInt()
-        val pieces = Pieces(canvas.font.splitter, unit, minOf(unit, tiny))
+        val pieces = Pieces(font.splitter, unit, minOf(unit, tiny))
         val area = Hud.limit(now.width, now.height)
         val margin = Space.APART * now.guiScale
         val room = area.width() * now.guiScale - 2 * margin
@@ -117,7 +194,7 @@ class Page(
         val right = about?.takeIf { isBeside }?.let { pieces.card(it).run { lay(minOf(need, SIDE * unit)) } }
         val after = right?.let { it.width + gap } ?: 0
         val main = pieces.content().let { if (about != null && !isBeside) pieces.groups(it, about) else it }
-        val wish = (main.need + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
+        val wish = ((main.need + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
         val wide = minOf(wish, room - before - after) / unit * unit
         val laid = main.lay(wide - 2 * edge)
         val tall = minOf(laid.low + 2 * edge, high)
@@ -129,8 +206,8 @@ class Page(
             left?.moved(x - before, y)?.marks.orEmpty() +
             right?.moved(x + wide + gap, y)?.marks.orEmpty()
         val view = ScreenRectangle(x + edge, y + edge, wide - 2 * edge, tall - 2 * edge)
-        val fits = wide >= minOf(wish, LEAST * unit) && all <= high
-        return Whole(unit, still, laid, view) to fits
+        val fits = wide >= minOf(wish, maxOf(LEAST * unit, main.least + 2 * edge)) && all <= high
+        return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall)) to fits
     }
 
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty()

@@ -25,7 +25,7 @@ class Kit(private val font: StringSplitter) {
     /** Breaks between words when it does not fit; then all rows but the first start [hang] pixels in. */
     fun text(ink: Ink, size: Int, pitch: Int = LINE, hang: Int = 0): Box {
         val need = width(ink) * size
-        return Box(need) { room ->
+        return Box(need, 0) { room ->
             val left = if (need <= room) 0 else hang
             val rows = rows(ink, (room - left) / size).map { line(it, size, pitch) }
             stack(rows.take(1) + rows.drop(1).map { it.indented(left) }).lay(room)
@@ -47,18 +47,24 @@ class Kit(private val font: StringSplitter) {
     }
 
     /** Below each other, row after row. */
-    fun stack(all: List<Box>) = Box(all.maxOfOrNull { it.need } ?: 0) { room ->
+    fun stack(all: List<Box>) = Box(all.most { it.need }, all.most { it.least }) { room ->
         val laid = all.map { it.lay(room) }
         below(laid, laid.runningFold(0) { y, one -> y + one.height })
     }
 
     /** Below each other with a [gap], which is measured from what you see. The room in it [says] that they are two. */
-    fun groups(all: List<Box>, gap: Int, says: Component? = Row.GAP) = Box(all.maxOfOrNull { it.need } ?: 0) { room ->
+    fun groups(
+        all: List<Box>,
+        gap: Int,
+        says: Component? = Row.GAP,
+    ) = Box(all.most { it.need }, all.most { it.least }) { room ->
         all.map { it.lay(room) }.reduceOrNull { above, next ->
             val space = Laid(emptyList(), 0, above.low + gap - above.height, 0, listOf(Row(0, says)))
             below(listOf(above, space, next), listOf(0, above.height, above.low + gap))
         } ?: Laid.NOTHING
     }
+
+    private fun List<Box>.most(width: (Box) -> Int) = maxOfOrNull(width) ?: 0
 
     private fun below(all: List<Laid>, tops: List<Int>): Laid {
         val moved = all.zip(tops) { one, top -> one.moved(0, top) }
@@ -99,7 +105,11 @@ class Kit(private val font: StringSplitter) {
     }
 
     /** [side] at the left and [main] beside it, both with the same middle. */
-    fun beside(side: Box, main: Box, gap: Int) = Box(side.need + gap + main.need) { room ->
+    fun beside(
+        side: Box,
+        main: Box,
+        gap: Int,
+    ) = Box(side.need + gap + main.need, side.need + gap + main.least) { room ->
         val left = side.lay(room)
         val right = main.lay(room - left.width - gap)
         val down = maxOf(0, right.low - left.low) / 2

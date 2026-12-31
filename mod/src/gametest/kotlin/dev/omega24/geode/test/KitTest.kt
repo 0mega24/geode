@@ -8,6 +8,7 @@ import dev.omega24.geode.ui.kit.Page
 import dev.omega24.geode.ui.kit.Pieces
 import dev.omega24.geode.ui.kit.Press
 import dev.omega24.geode.ui.kit.Rail
+import dev.omega24.geode.ui.kit.Spot
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Item
@@ -97,6 +98,12 @@ class KitTest : FabricClientGameTest {
                 line(ItemStack(Items.IRON_BARS), "Locked", "§cSkill 40", null, State.LOCKED),
             ),
             rows(bar(0.35f, "§f35 of 100"), bar(1f, "§afull")),
+            grid(List(3) { plate(rows(text("§7Plate $it", isSmall = true), row("ready")), click = press("plate")) }, 3),
+            columns(
+                rows(row("§eSigns"), grid(List(3) { sign(ItemStack(Items.MAP), "$it", click = press("sign")) }, 3)),
+                rows(row("§eA note"), line(ItemStack(Items.BONE), "Pets", note = "§7Mole", click = press("note"))),
+            ),
+            chart(WIDTH, HEIGHT, spots()),
             beside(
                 button("Button", click = press("button")),
                 button("Chosen", isChosen = true, click = press("chosen")),
@@ -108,6 +115,11 @@ class KitTest : FabricClientGameTest {
             ),
         )
 
+        private fun spots(): List<Spot> {
+            val hub = Spot(WIDTH / 2, 40, ItemStack(Items.NETHER_STAR), "Hub", null, true, press("hub"))
+            return listOf(hub, Spot(40, 14, ItemStack(Items.WHEAT), "The Barn", hub, false, press("barn")))
+        }
+
         private fun Pieces.slots() =
             listOf(slot(ItemStack.EMPTY), slot(ItemStack(Items.COAL, 64), click = press("slot"))) +
                 State.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
@@ -118,10 +130,14 @@ class KitTest : FabricClientGameTest {
     private companion object {
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(1920, 1056, 4))
         val ALL =
-            ("back,page 1,page 2,sort,close,slot,slot CLAIM,line,bar line,claim line,button,chosen,main")
-                .split(",")
+            (
+                "back,page 1,page 2,sort,close,slot,slot CLAIM,line,bar line,claim line,button,chosen,main," +
+                    "plate,sign,note,hub,barn"
+            ).split(",")
                 .toSet()
         const val WIDE = 9
+        const val WIDTH = 200
+        const val HEIGHT = 60
         const val STEP = 6
         const val FAR = 1000.0
     }

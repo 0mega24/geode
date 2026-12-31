@@ -59,7 +59,6 @@ class StyleTest : FabricClientGameTest {
             }
             for (size in listOf(SMALL, LARGE)) {
                 context.window(size.first, size.second, size.third)
-                once(size.third)
                 jumps()
                 claims()
                 claimKeys()
@@ -140,28 +139,6 @@ class StyleTest : FabricClientGameTest {
         context.input.pressKey { it.keyInventory }
         waitFor(context, { "no inventory" }) { Minecraft.getInstance().gui.screen() is AbstractContainerScreen<*> }
         context.settle()
-    }
-
-    /** Each thing is there once: as our button or on the rail. What the menu does not have goes by its command. */
-    private fun once(scale: Int) {
-        // At scale 6 the map and the list have no room; there the chest of the server stays.
-        for (look in if (scale == 6) listOf("you") else listOf("map", "list", "you")) {
-            context.command("menu skyLook $look")
-            open("SkyBlock Menu")
-            Fits.screen(context, "SkyBlock Menu as $look at scale $scale")
-            val named = slots().take(54).count {
-                it.item.hoverName.string
-                    .isNotBlank() && !it.item.isEmpty
-            }
-            check(slots().count { it.x > -100 } == named - 1) { "$look at scale $scale: slots are missing" }
-            val rail = slots().filter { it.x in -100 until 0 }.map { it.index }
-            check(rail == listOf(ADVENT)) { "$look at scale $scale: on the rail are the slots $rail" }
-        }
-        // HotF is the fourth line at the left, HotM above it. In the mines the menu has only HotM, elsewhere none.
-        check(sentBy { press(60, 131) } == listOf("hotf")) { "HotF, which this menu does not have, sent $sent" }
-        open("SkyBlock Menu", back = 1)
-        check(sentBy { press(60, 113) } == listOf("hotm")) { "HotM, which this menu does not have, sent $sent" }
-        fake.closeMenu()
     }
 
     /** One press is one command, and the list says what stands where. */
@@ -456,9 +433,6 @@ class StyleTest : FabricClientGameTest {
         const val PETS = "(1/2) Pets"
         const val TREE = "Heart of the Mountain"
 
-        /** Nothing has a place for the calendar of the season but the rail. */
-        const val ADVENT = 45
-
         /** A bit more than `Chats` waits between two lines. */
         const val CALM_MS = 260
         val SMALL = Triple(1920, 1056, 3)
@@ -468,7 +442,7 @@ class StyleTest : FabricClientGameTest {
 
         val CLICKS = listOf(
             // The right end of a button or a row: all of it takes the click.
-            Click("SkyBlock Menu", 29, "Your Bags", right = 95.0),
+            Click("SkyBlock Menu", 29, "Your Bags", right = 75.0),
             Click(TASKS, 15, "Commission #4", right = 150.0),
             Click("Cow Minion X", 48, "Collect All", right = 60.0),
             Click("View Stash", 0, "Fig Log x1,000,000", right = 120.0),

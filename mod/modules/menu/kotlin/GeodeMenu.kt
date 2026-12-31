@@ -55,8 +55,12 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     abstract fun Canvas.draw()
 
-    /** Where you see the world as without a menu, because you stand there. */
+    /** Where you see the world as without a menu, because you stand there. It counts in the window. */
     open val hole: ScreenRectangle? get() = null
+
+    /** Where the card is in the window, and where all of it begins at the left; null when the menu puts it there. */
+    open val card: ScreenRectangle? get() = null
+    open val edge: Int? get() = null
 
     /** Your own slots, as in every menu of the game. */
     protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
@@ -145,6 +149,7 @@ class GeodeMenu(
 
     override val isWide get() = plan is SkyMenu || plan is Shop
     val text get() = font
+    val guiScale get() = minecraft.window.guiScale
 
     /** False for the slots where Hypixel has them. */
     val hasOwnLook get() = plan !is Plain
@@ -230,9 +235,10 @@ class GeodeMenu(
     fun changed(isSure: Boolean = false) {
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
-        val sky = if (name == "SkyBlock Menu") SkyMenu.of(this, style.sky()) else emptyList()
-        val found = (
-            sky + listOfNotNull(
+        val old = plan as? SkyMenu
+        val sky = SkyMenu.of(this, style.sky())?.also { new -> old?.let(new::follow) }
+        val found = sky ?: (
+            listOfNotNull(
                 if (style.hasShops()) Shop.of(this) else null,
                 if (style.hasLists()) Lines.of(this) else null,
                 if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
@@ -308,7 +314,7 @@ class GeodeMenu(
 
     private fun rail(plan: Plan) = Rail(this, plan.buttons, plan.own, plan.height)
 
-    private fun arrange() {
+    fun arrange() {
         plan.tiles.clear()
         menu.slots.indices.forEach { move(it, AWAY, AWAY) }
         plan.place(::move)
@@ -316,8 +322,8 @@ class GeodeMenu(
         val sizes = (this as AbstractContainerScreen<*>) as MenuSizeAccessor
         sizes.`geode$width`(plan.width)
         sizes.`geode$height`(plan.height)
-        leftPos = maxOf((width - plan.width) / 2, EDGE + rail.width)
-        topPos = (height - plan.height) / 2
+        leftPos = plan.card?.left() ?: maxOf((width - plan.width) / 2, EDGE + rail.width)
+        topPos = plan.card?.top() ?: ((height - plan.height) / 2)
     }
 
     override fun removed() {
@@ -361,14 +367,14 @@ class GeodeMenu(
     private class Pressed(val slot: Int, val stack: ItemStack, val at: Long)
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        graphics.around(plan.hole, leftPos, topPos) { extractTransparentBackground(graphics) }
+        graphics.around(plan.hole) { extractTransparentBackground(graphics) }
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {
                 with(plan) { canvas.draw() }
                 with(rail) { canvas.draw() }
             }
-            with(side) { canvas.draw(leftPos - rail.width, topPos, hoveredSlot?.item) }
+            with(side) { canvas.draw(plan.edge ?: (leftPos - rail.width), topPos, hoveredSlot?.item) }
         }
     }
 
@@ -383,6 +389,12 @@ class GeodeMenu(
             return super.extractTooltip(graphics, x, mouseY)
         }
         if (!tip.isEmpty) graphics.setTooltipForNextFrame(font, tip, mouseX, mouseY)
+    }
+
+    /** What is in a slot, where the [canvas] is. */
+    fun drawSlot(canvas: Canvas, index: Int) {
+        val slot = menu.slots[index]
+        canvas.at(-slot.x.toFloat(), -slot.y.toFloat()) { extractSlot(canvas.graphics, slot, mouseX, mouseY) }
     }
 
     fun drawSlots(graphics: GuiGraphicsExtractor, slots: List<Int>) {
@@ -411,9 +423,9 @@ class GeodeMenu(
             y < topPos + tile.y + tile.height
     }
 
-    /** A click beside the card drops what you hold, but not one on the rail. */
+    /** A click beside the card drops what you hold, but not one on a button there. */
     override fun hasClickedOutside(x: Double, y: Double, left: Int, top: Int) =
-        !rail.isOver() && super.hasClickedOutside(x, y, left, top)
+        hoveredSlot == null && !clicks.has(x.toInt(), y.toInt()) && super.hasClickedOutside(x, y, left, top)
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
         if (box?.isMouseOver(event.x(), event.y()) == false) stopWriting(isKept = true)

@@ -1,24 +1,21 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Dues
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Warps
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Parts
-import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.around
-import dev.omega24.geode.hud.light
-import dev.omega24.geode.hud.row
-import dev.omega24.geode.hud.window
+import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.ui.kit.Box
+import dev.omega24.geode.ui.kit.Pieces
+import dev.omega24.geode.ui.kit.Spot
+import dev.omega24.geode.ui.kit.Window
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
-import kotlin.math.abs
 
 /** Something that waits for you or comes next. */
 class News(val title: String, val value: String, val command: String?)
@@ -27,31 +24,25 @@ class News(val title: String, val value: String, val command: String?)
 class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
     private val stats = Notes.stats(lore("Stats & Equipment"))
     private val news = news()
-    private val top = NEWS + if (news.isEmpty()) 0 else NEWS_HEIGHT + 5
-    private val low = top + TITLE + LINES * LINE + 3
-    private val you =
-        Place(STATS, Look.CARD, PAD + SIDE + 5, top, width - 2 * (PAD + SIDE + 5), TITLE + LINES * LINE - 2)
-    private val lines = side(PAD, YOU + PROGRESS) + side(width - PAD - SIDE, ITEMS + TRAVEL)
-    private val signs = MORE.mapIndexed { i, entry ->
-        val room = (width - 2 * PAD + 4) / MORE.size
-        Place(entry, Look.SIGN, PAD + i * room, low, room - 4, SIGN)
+
+    override fun Pieces.content(): Box {
+        val left = YOU + PROGRESS
+        val main = columns(list("Progress", left), you(left.size), list("Items and travel", ITEMS + TRAVEL))
+        return groups(*listOfNotNull(head(), news(), main, signs(MORE)).toTypedArray())
     }
 
-    override val width get() = 392
-    override val height get() = low + SIGN + PAD
-    override val spots get() = lines + signs
-    override val hole = ScreenRectangle(you.x + 4, you.y + 4, FIGURE - 8, you.height - 8)
+    private fun Pieces.news() = news.takeIf { it.isNotEmpty() }?.let { all -> grid(all.map { news(it) }, NEWS) }
 
-    private fun side(x: Int, entries: List<Button>) = entries.mapIndexed { i, entry ->
-        Place(entry, Look.LINE, x, top + TITLE + i * LINE, SIDE, LINE - 2)
-    }
+    private fun Pieces.news(one: News) = plate(
+        rows(row("§7${one.title}", isSmall = true), row(one.value)),
+        click = one.command?.let { { Chats.send(it) } },
+    )
 
-    override fun place(move: (Int, Int, Int) -> Unit) {
-        super.place(move)
-        found[STATS.slot]?.let {
-            tiles += you.tile
-            move(it, you.x, you.y)
-        }
+    /** As high as the lists beside it, which have so many [lines]. */
+    private fun Pieces.you(lines: Int): Box {
+        val all = stats.map { (name, value) -> ends(row("§7$name", isSmall = true), row(value, isSmall = true)) }
+        val inside = pictured(window(FIGURE, lines, PLAYER), rows(all))
+        return rows(row("§eStats"), plate(inside, slot = found[STATS.slot]))
     }
 
     /** What is ready comes first, then what you miss, then what is next. */
@@ -72,143 +63,54 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
             event?.let { (name, time) -> News(name, "§6$time", "/calendar") },
             bank?.let { News("Bank interest", "§f${it.trim().lowercase()}", "/bank") },
         ) + next.map { News(it.name, "§f${Times.write(it.at - now)}", it.command) }
-        return all.distinctBy { it.title }.take(NEWS_ROW)
-    }
-
-    override fun Canvas.draw() {
-        head()
-        val room = (width - 2 * PAD + 4) / NEWS_ROW
-        news.forEachIndexed { i, one ->
-            val x = PAD + i * room
-            val isOver = one.command != null && screen.over(screen.left + x, screen.top + NEWS, room - 4, NEWS_HEIGHT)
-            at(x.toFloat(), NEWS.toFloat()) {
-                row(room - 4, NEWS_HEIGHT, isOver)
-                small(one.title, 4, 3, room - 12)
-                fitted(Theme.paint(one.value), 4, 11, room - 12)
-            }
-            val command = one.command ?: return@forEachIndexed
-            screen.spot(screen.left + x, screen.top + NEWS, room - 4, NEWS_HEIGHT) { Chats.send(command) }
-        }
-        text("Progress", PAD, top, Theme.title)
-        text("Items and travel", width - PAD - SIDE, top, Theme.title)
-        buttons()
-        you()
-    }
-
-    private fun Canvas.you() {
-        graphics.around(hole) {
-            at(you.x.toFloat(), you.y.toFloat()) { row(you.width, you.height, screen.isOver(you.tile)) }
-        }
-        window(hole)
-        val x = you.x + FIGURE
-        text("Stats", x, you.y + 5, Theme.title)
-        val space = (you.height - 18) / maxOf(7, stats.size)
-        stats.forEachIndexed { i, (name, value) ->
-            val y = you.y + 18 + i * space
-            small(name, x, y, you.width - FIGURE - 6)
-            val text = Theme.paint("§f$value")
-            val scale = Parts.small(guiScale)
-            small(text, you.x + you.width - 5 - (font.width(text) * scale).toInt(), y, 60)
-        }
-        val player = Minecraft.getInstance().player ?: return
-        // This one counts from the corner of the window, not of the card.
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
-            graphics,
-            screen.left + hole.left(),
-            screen.top + hole.top(),
-            screen.left + hole.right(),
-            screen.top + hole.bottom(),
-            44,
-            0.0625f,
-            screen.mouseX.toFloat(),
-            screen.mouseY.toFloat(),
-            player,
-        )
+        return all.distinctBy { it.title }.take(NEWS)
     }
 
     private companion object {
-        const val NEWS = 31
-        const val NEWS_HEIGHT = 22
-        const val NEWS_ROW = 4
-        const val TITLE = 11
-        const val SIDE = 112
-        const val LINE = 18
-        const val LINES = 6
-        const val SIGN = 28
-        const val FIGURE = 58
+        const val NEWS = 4
+        const val FIGURE = 50
+
+        /** How large you are in a window of this height. */
+        const val TALL = 0.4f
+        val PLAYER = Window { graphics, at, mouseX, mouseY ->
+            val player = Minecraft.getInstance().player ?: return@Window
+            InventoryScreen.extractEntityInInventoryFollowsMouse(
+                graphics,
+                at.left(),
+                at.top(),
+                at.right(),
+                at.bottom(),
+                (at.height() * TALL).toInt(),
+                0.0625f,
+                mouseX.toFloat(),
+                mouseY.toFloat(),
+                player,
+            )
+        }
     }
 }
 
 /** The islands about where they lie around the hub, one press from each, and all other buttons below. */
 class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
-    private class Island(val warp: Warps, val x: Int, val y: Int, val from: Warps?) {
-        val stack by lazy { ItemStack(warp.icon()) }
-        val picture = ItemPicture()
+    private class Island(val warp: Warps, val x: Int, val y: Int, val from: Warps?)
+
+    override fun Pieces.content(): Box {
+        val spots = LinkedHashMap<Warps, Spot>()
+        for (it in ISLANDS) spots[it.warp] = spot(it, spots[it.from])
+        val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
+        return groups(head(), chart(WIDTH, HEIGHT, spots.values.toList()), signs(rest))
     }
 
-    private val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
-    private val perRow = (rest.size + ROWS - 1) / ROWS
-    private val low = TOP + AREA + 4
-
-    override val width get() = 392
-    override val height get() = low + ROWS * (SIGN + 3) + PAD - 3
-    override val spots = rest.mapIndexed { i, entry ->
-        val room = (width - 2 * PAD + 3) / perRow
-        Place(entry, Look.SIGN, PAD + i % perRow * room, low + i / perRow * (SIGN + 3), room - 3, SIGN)
-    }
-
-    override fun Canvas.draw() {
-        head()
-        for (island in ISLANDS) {
-            val from = ISLANDS.firstOrNull { it.warp == island.from } ?: continue
-            line(from.x, from.y, island.x, island.y)
-        }
-        ISLANDS.forEach { draw(it) }
-        buttons()
-    }
-
-    /** Dots from one island to the next. */
-    private fun Canvas.line(fromX: Int, fromY: Int, toX: Int, toY: Int) {
-        val steps = maxOf(abs(toX - fromX), abs(toY - fromY)) / 4
-        for (i in 1 until steps) {
-            val x = fromX + (toX - fromX) * i / steps
-            val y = fromY + (toY - fromY) * i / steps
-            // Not through a picture or a name.
-            if (ISLANDS.any { abs(x - it.x) <= WIDTH / 2 && abs(y - it.y) <= HEIGHT / 2 }) continue
-            fill(PAD + x, TOP + y, 1, 1, Theme.quiet)
-        }
-    }
-
-    private fun Canvas.draw(island: Island) {
-        val x = PAD + island.x - WIDTH / 2
-        val y = TOP + island.y - HEIGHT / 2
-        val isOver = screen.over(screen.left + x, screen.top + y, WIDTH, HEIGHT)
-        val isHere = Boards.place.island == island.warp.title
-        at(x.toFloat(), y.toFloat()) {
-            // Without a card, so the lines and the islands are one picture.
-            if (isOver) light(WIDTH / 2 - 8, 1)
-            island.picture.draw(graphics, island.stack, WIDTH / 2 - 8, 1)
-            val color = if (isHere) {
-                Theme.accent
-            } else if (isOver) {
-                Theme.text
-            } else {
-                Theme.quiet
-            }
-            small(island.warp.title, 0, 19, WIDTH, color, true)
-        }
-        screen.spot(screen.left + x, screen.top + y, WIDTH, HEIGHT) { Chats.send("/warp ${island.warp.word}") }
+    private fun spot(island: Island, from: Spot?) = with(island) {
+        val isHere = Boards.place.island == warp.title
+        Spot(x, y, ItemStack(warp.icon()), warp.title, from, isHere) { Chats.send("/warp ${warp.word}") }
     }
 
     private companion object {
-        const val TOP = 30
-        const val AREA = 128
-        const val ROWS = 3
-        const val WIDTH = 66
-        const val HEIGHT = 27
-        const val SIGN = 28
+        const val WIDTH = 376
+        const val HEIGHT = 128
 
-        // After where the islands lie in the world of the game: the mines north, the park west, the farms north-east.
+        /** After where the islands lie in the world of the game: the mines north, the park west, the farms north-east. */
         val ISLANDS = listOf(
             Island(Warps.HUB, 190, 80, null),
             Island(Warps.HOME, 156, 113, Warps.HUB),
@@ -227,5 +129,51 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
             Island(Warps.RIFT, 340, 66, null),
             Island(Warps.JERRY, 340, 102, null),
         )
+    }
+}
+
+/** All buttons as lines in four groups. */
+class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
+    override fun Pieces.content() = groups(
+        head(),
+        grid(
+            listOf(
+                list("You", listOf(STATS) + YOU),
+                list("Items", ITEMS),
+                list("Progress", PROGRESS + MORE.take(3)),
+                list("Account", listOf(TRAVEL) + MORE.drop(3)),
+            ),
+            2,
+            Space.APART,
+        ),
+    )
+}
+
+/** Every slot where Hypixel has it, but for the way back and the pages, and yours below. */
+class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
+    override val away = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
+
+    override fun Pieces.content(): Box {
+        val (theirs, yours) = screen.menu.slots.indices
+            .partition { it < screen.size }
+        return groups(headline(screen.name), field(theirs), field(yours.dropLast(WIDE)), field(yours.takeLast(WIDE)))
+    }
+
+    private fun Pieces.field(all: List<Int>) = slots(
+        all.map {
+            if (it in away ||
+                screen.isHidden(it)
+            ) {
+                gap()
+            } else {
+                slot(it) { canvas -> screen.drawSlot(canvas, it) }
+            }
+        },
+        WIDE,
+    )
+
+    private companion object {
+        const val WIDE = 9
+        val NAVIGATION by Values.pattern("menus.navigation")
     }
 }

@@ -4,6 +4,8 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Shape
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -40,6 +42,16 @@ class Picture(private val stack: () -> ItemStack?) : Drawing {
     companion object {
         const val SIDE = 16
     }
+}
+
+/**
+ * A hole in the card, through which you see the world. [show] puts into it what lives there; it gets its place in pixels
+ * of the game, and where the mouse is.
+ */
+class Window(
+    val show: (graphics: GuiGraphicsExtractor, at: ScreenRectangle, mouseX: Int, mouseY: Int) -> Unit,
+) : Drawing {
+    override fun draw(canvas: Canvas) = Unit
 }
 
 /** So many dots in a row, each a pixel. */

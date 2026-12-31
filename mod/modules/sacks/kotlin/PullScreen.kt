@@ -160,7 +160,7 @@ internal class PullScreen(private val search: String) :
         Take.STACK -> wish.stack.maxStackSize.toLong()
         Take.ALL -> room(wish)
         Take.TYPED -> typed()
-    }.coerceAtMost(wish.stored)
+    }.coerceAtMost(if (Sacks.isReady) wish.stored else 0)
 
     private fun typed() = (Calculator.of(amount.value) ?: amount.value.toDoubleOrNull() ?: 0.0)
         .toLong()
@@ -215,7 +215,7 @@ internal class PullScreen(private val search: String) :
     }
 
     private fun Canvas.wish(wish: Wish, x: Int, y: Int) {
-        val count = if (Sacks.isReady) count(wish) else 0
+        val count = count(wish)
         val isDone = wish.wanted > 0 && wish.here >= wish.wanted
         val isOver = count > 0 && over(x, y, CARD, CARD_HEIGHT)
         spot(x, y, CARD, CARD_HEIGHT, if (isOver) Theme.cardEdge else Theme.slot)

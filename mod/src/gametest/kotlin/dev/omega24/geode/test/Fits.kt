@@ -37,10 +37,12 @@ object Fits {
             val box = Hud.drawn.getValue(part)
             for ((i, text) in texts.withIndex()) {
                 val at = text.at
+                // The picture of a dot is as wide as a letter, but empty behind the dot.
+                val dots = if (text.words.endsWith("..")) 6 * at.height() / LINE else 0
                 // What slides in is cut at the left edge.
                 val left = if (part.slides) 0 else box.left() - at.left()
                 val out = maxOf(
-                    maxOf(left, at.right() - box.right()),
+                    maxOf(left, at.right() - box.right() - dots),
                     maxOf(box.top() - at.top(), at.bottom() - box.bottom()),
                 )
                 // The shadow of a letter, and the room that a line has below it, both larger in a large text. Parts of the

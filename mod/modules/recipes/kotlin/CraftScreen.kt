@@ -62,8 +62,8 @@ class CraftScreen(
     private var notes = emptyList<Pair<String, Int>>()
     private var most = 0L
 
-    /** What the forge takes, red when your purse has less. */
-    private var price = ""
+    /** What the forge takes. */
+    private var coins = 0L
     private var needsHome = false
     private var scroll = 0
     private var ticks = 0
@@ -89,9 +89,7 @@ class CraftScreen(
     private fun read() {
         val plan = crafts.plan(id, amount)
         rows = buildList { add(plan.parts, 0) }
-        val purse = ScreenTextReader.purse?.let(::readNumber) ?: 0.0
-        price =
-            if (plan.coins > 0) "${if (purse < plan.coins) "§c" else "§6"}${short(plan.coins.toDouble())} coins" else ""
+        coins = plan.coins
         most = near.most(id)
         val all = crafts.most(id)
         val fetch = rows.filterIsInstance<Line>().filter { it.needsFetch }
@@ -164,8 +162,13 @@ class CraftScreen(
         at(left.toFloat(), top.toFloat()) { tile(WIDTH, panelHeight, Theme.panel) }
         at(left + 6f, top + 6f, 1.5f) { head.draw(graphics, SkyItems.stack(id), 0, 0) }
         text(shown, left + 35, top + 10)
-        val line = "${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}"
-        text(if (price.isEmpty()) line else "$line for $price", left + 35, top + 21, Theme.quiet)
+        val what = "${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}" + if (coins > 0) " for " else ""
+        text(what, left + 35, top + 21, Theme.quiet)
+        if (coins > 0) {
+            val purse = ScreenTextReader.purse?.let(::readNumber) ?: 0.0
+            val color = if (purse < coins) Theme.red else Theme.coins
+            text("${short(coins.toDouble())} coins", left + 35 + font.width(what), top + 21, color)
+        }
         val right = left + WIDTH - 7
         val number = "%,d".format(amount)
         val numberWidth = max(20, font.width(number) + 8)

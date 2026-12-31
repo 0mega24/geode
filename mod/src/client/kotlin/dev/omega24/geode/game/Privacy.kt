@@ -5,7 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import java.util.Base64
 
 /** Takes other people out of a recording before it is written: their names, their ids and what they said. */
@@ -84,10 +84,10 @@ class Privacy(ownName: String) {
         private val WORD = Regex("""$START\w{3,16}\b""")
         private val ID =
             Regex("""$START[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\b""")
-        private val LOBBY by Values.pattern("chat.lobby")
+        private val LOBBY by HypixelValues.pattern("chat.lobby")
         private val BASE64 = Regex("""[A-Za-z0-9+/]+=*""")
-        private val RANKED by Values.pattern("chat.ranked")
-        private val CHANNEL by Values.pattern("chat.channel_line")
-        private val SAID by Values.pattern("chat.said_by")
+        private val RANKED by HypixelValues.pattern("chat.ranked")
+        private val CHANNEL by HypixelValues.pattern("chat.channel_line")
+        private val SAID by HypixelValues.pattern("chat.said_by")
     }
 }

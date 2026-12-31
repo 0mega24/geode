@@ -4,7 +4,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -37,7 +37,7 @@ class Finder(text: String, readsLore: Boolean) {
         val sacked = Sacks.all.entries
             .filter { it.value > 0 && query.finds(name(it.key)) }
             .sumOf { it.value }
-        val shelves = Stock.shelves.map { shelf ->
+        val shelves = StorageContents.shelves.map { shelf ->
             Place(Names.of(shelf), shelf.items.filter(::has).sumOf { it.count.toLong() }, icon(shelf), shelf)
         }
         return (shelves + Place(INVENTORY, carried.toLong(), PLAYER) + Place("Sacks", sacked, SACK))
@@ -56,9 +56,9 @@ class Finder(text: String, readsLore: Boolean) {
         private val SACK = ItemStack(Items.BARREL)
 
         fun icon(shelf: Shelf) = when (shelf.kind) {
-            Shelf.Kind.ENDER -> ENDER
-            Shelf.Kind.BACKPACK -> BACKPACK
-            Shelf.Kind.CHEST -> CHEST
+            Shelf.StorageKind.ENDER -> ENDER
+            Shelf.StorageKind.BACKPACK -> BACKPACK
+            Shelf.StorageKind.CHEST -> CHEST
         }
     }
 }

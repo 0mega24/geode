@@ -31,7 +31,7 @@ import org.joml.Matrix3x2fc
 class Shape(val width: Int, val height: Int, private val most: Int) {
     private val numbers = IntArray(most * 5)
     private var size = 0
-    private var last: State? = null
+    private var last: ShapeState? = null
 
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) {
         if (width <= 0 || height <= 0) return
@@ -58,12 +58,12 @@ class Shape(val width: Int, val height: Int, private val most: Int) {
     fun draw(graphics: GuiGraphicsExtractor) {
         val scissor = graphics.scissorStack.peek()
         val state = last?.takeIf { it.isAt(graphics.pose(), scissor) } ?: Matrix3x2f(graphics.pose()).let { pose ->
-            State(pose, scissor, ScreenRectangle(0, 0, width, height).transformMaxBounds(pose)).also { last = it }
+            ShapeState(pose, scissor, ScreenRectangle(0, 0, width, height).transformMaxBounds(pose)).also { last = it }
         }
         graphics.guiRenderState.addGuiElement(state)
     }
 
-    private inner class State(
+    private inner class ShapeState(
         private val pose: Matrix3x2f,
         private val scissor: ScreenRectangle?,
         all: ScreenRectangle,
@@ -132,14 +132,14 @@ class ItemPicture {
         isInHand: Boolean = false,
     ) {
         if (new.isEmpty) return
-        val now = Kept.tick()
-        if (stack !== new || now >= until || (isInHand && now > until - Kept.TICKS)) {
+        val now = ShapeCache.tick()
+        if (stack !== new || now >= until || (isInHand && now > until - ShapeCache.TICKS)) {
             // The old state may still be waiting to be drawn, so it is not used again.
             state = TrackingItemStackRenderState()
             val game = Minecraft.getInstance()
             game.itemModelResolver.updateForTopItem(state, new, ItemDisplayContext.GUI, game.level, owner, seed)
             stack = new
-            until = now + if (state.isAnimated) 1 else Kept.TICKS
+            until = now + if (state.isAnimated) 1 else ShapeCache.TICKS
         }
         val scissor = graphics.scissorStack.peek()
         val ready = last?.takeIf {
@@ -158,7 +158,7 @@ object Texts {
     /** Tests look here whether a text runs out of its part. */
     var seen: ((Any, GuiTextRenderState) -> Unit)? = null
 
-    private data class Key(
+    private data class ShapeKey(
         var text: Any,
         var x: Int,
         var y: Int,
@@ -169,8 +169,8 @@ object Texts {
     )
 
     /** Only to look with, so that finding a text makes nothing new. */
-    private val asked = Key("", 0, 0, 0, false, Matrix3x2f(), null)
-    private val ready = HashMap<Key, GuiTextRenderState>()
+    private val asked = ShapeKey("", 0, 0, 0, false, Matrix3x2f(), null)
+    private val ready = HashMap<ShapeKey, GuiTextRenderState>()
     private var until = 0L
 
     /** [text] is a String, a Component or the parts of one. */
@@ -184,11 +184,11 @@ object Texts {
         hasShadow: Boolean,
     ) {
         if (ARGB.alpha(color) == 0) return
-        val now = Kept.tick()
+        val now = ShapeCache.tick()
         // Text that moves leaves one entry behind for each place where it was.
-        if (now >= until || now < until - Kept.TICKS || ready.size > MOST) {
+        if (now >= until || now < until - ShapeCache.TICKS || ready.size > MOST) {
             ready.clear()
-            until = now + Kept.TICKS
+            until = now + ShapeCache.TICKS
         }
         // A component keeps its parts and they are quick to compare; the component itself is not.
         val content = if (text is Component) text.visualOrderText else text
@@ -238,7 +238,7 @@ object Layers {
 }
 
 /** How long a finished picture or text may be used again. */
-private object Kept {
+private object ShapeCache {
     const val TICKS = 20L
     private var ticks = 0L
 

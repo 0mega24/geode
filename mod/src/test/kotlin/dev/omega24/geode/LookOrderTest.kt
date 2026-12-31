@@ -3,7 +3,7 @@ package dev.omega24.geode
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Place
+import dev.omega24.geode.game.Location
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout
@@ -63,7 +63,7 @@ class LookOrderTest {
         Boards::class.java
             .getDeclaredField("place")
             .apply { isAccessible = true }
-            .set(Boards, Place(island = island))
+            .set(Boards, Location(island = island))
 
     @AfterEach
     fun leave() = stand("")

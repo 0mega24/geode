@@ -1,11 +1,11 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
-import dev.omega24.geode.game.Area
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.BlockGroupOutline
 import dev.omega24.geode.game.Mobs
-import dev.omega24.geode.game.Sight
+import dev.omega24.geode.game.VisibleBlocks
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -99,7 +99,7 @@ class SightTest : FabricClientGameTest {
     }
 
     private fun lit() = Mobs.all
-        .filter { Look.glows(it.entity) != 0 }
+        .filter { WorldRenderTweaks.glows(it.entity) != 0 }
         .map { it.name }
         .sorted()
 
@@ -138,12 +138,14 @@ class SightTest : FabricClientGameTest {
             val player = game.player!!
             front.mapIndexedNotNull { i, (up, block, isOpen) ->
                 val pos = player.blockPosition().offset(i - 6, up, 4)
-                val seen = Sight.isSeen(level, player, pos)
-                val sides = Area.of(level, listOf(pos)).size.first
+                val seen = VisibleBlocks.isSeen(level, player, pos)
+                val sides = BlockGroupOutline.of(level, listOf(pos)).size.first
                 "$block: seen $seen, $sides sides".takeIf { seen != isOpen || (sides == 1) != isOpen }
             } +
                 listOfNotNull(
-                    "behind the wall".takeIf { Sight.isSeen(level, player, player.blockPosition().offset(0, 0, 7)) },
+                    "behind the wall".takeIf {
+                        VisibleBlocks.isSeen(level, player, player.blockPosition().offset(0, 0, 7))
+                    },
                 )
         }
         check(wrong.isEmpty()) { wrong.joinToString("; ") }

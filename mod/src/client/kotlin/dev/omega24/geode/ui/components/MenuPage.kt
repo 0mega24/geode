@@ -2,7 +2,7 @@ package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
-import dev.omega24.geode.hud.Room
+import dev.omega24.geode.hud.HudSpace
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
@@ -182,7 +182,7 @@ class MenuPage(
 
     /** The first way in which all of it has room; the last one may still be too high, and then it scrolls. */
     private fun lay(font: Font, now: For): Whole {
-        val small = (Room.small(1f, now.guiScale) * now.guiScale).roundToInt()
+        val small = (HudSpace.small(1f, now.guiScale) * now.guiScale).roundToInt()
         val ways = listOf(now.guiScale to true, small to true, small to false).map { (unit, isBeside) ->
             lay(font, now, unit, isBeside && side != null)
         }
@@ -190,7 +190,7 @@ class MenuPage(
     }
 
     private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean): Pair<Whole, Boolean> {
-        val tiny = (Room.small(1f, now.guiScale) * now.guiScale).roundToInt()
+        val tiny = (HudSpace.small(1f, now.guiScale) * now.guiScale).roundToInt()
         val pieces = StyledComponents(font.splitter, unit, minOf(unit, tiny))
         val area = Hud.limit(now.width, now.height)
         val margin = Space.APART * now.guiScale

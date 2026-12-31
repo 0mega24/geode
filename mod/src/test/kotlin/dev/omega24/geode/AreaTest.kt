@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.game.Area
+import dev.omega24.geode.game.BlockGroupOutline
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
@@ -23,14 +23,16 @@ class AreaTest {
         // 18 edges for a body with six corners in its outline.
         Case("an L", listOf(BlockPos(0, 0, 0), BlockPos(1, 0, 0), BlockPos(0, 1, 0)), 14 to 36),
         Case("nothing", emptyList(), 0 to 0),
-    ) { Area.of(it).size }
+    ) { BlockGroupOutline.of(it).size }
 
     @Test
     fun `what lies against a wall is left out`() =
-        assertEquals(1 to 4, Area.of(blocks(1, 1, 1)) { _, side -> side.stepY > 0 }.size)
+        assertEquals(1 to 4, BlockGroupOutline.of(blocks(1, 1, 1)) { _, side -> side.stepY > 0 }.size)
 
     /** The skin of all pieces together, in square blocks. */
-    private fun Area.surface() = skin.toList().chunked(4).sumOf { (a, b, _, d) -> a.distanceTo(b) * a.distanceTo(d) }
+    private fun BlockGroupOutline.surface() = skin.toList().chunked(4).sumOf { (a, b, _, d) ->
+        a.distanceTo(b) * a.distanceTo(d)
+    }
 
     @Test
     fun `a block that is not full keeps its own shape`() {
@@ -41,7 +43,7 @@ class AreaTest {
         )
         val stairs = Shapes.or(Shapes.box(0.0, 0.0, 0.0, 1.0, 0.5, 1.0), Shapes.box(0.0, 0.5, 0.0, 1.0, 1.0, 0.5))
 
-        fun one(shape: VoxelShape) = Area.of(blocks(1, 1, 1), shape = { shape })
+        fun one(shape: VoxelShape) = BlockGroupOutline.of(blocks(1, 1, 1), shape = { shape })
         assertEquals(2.25, one(carpet).surface(), 0.01)
         // The two plates share their middle, which has no skin inside.
         assertEquals(2 * 15 / 64.0 + 4, one(pane).surface(), 0.05)
@@ -53,10 +55,10 @@ class AreaTest {
     @Test
     fun `a full block shows its side behind a carpet, and two panes have no line between them`() {
         val carpet = Shapes.box(0.0, 0.0, 0.0, 1.0, 1 / 16.0, 1.0)
-        val both = Area.of(blocks(1, 2, 1), shape = { if (it.y == 1) carpet else Shapes.block() })
+        val both = BlockGroupOutline.of(blocks(1, 2, 1), shape = { if (it.y == 1) carpet else Shapes.block() })
         assertEquals(6 + 5, both.size.first)
         val plate = Shapes.box(7 / 16.0, 0.0, 0.0, 9 / 16.0, 1.0, 1.0)
-        val panes = Area.of(blocks(1, 1, 2), shape = { plate })
+        val panes = BlockGroupOutline.of(blocks(1, 1, 2), shape = { plate })
         assertEquals(10, panes.size.first)
         assertEquals(16, panes.size.second)
     }

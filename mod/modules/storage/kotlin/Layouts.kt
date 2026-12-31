@@ -6,9 +6,9 @@ import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Shelf
 
 /** What is on the board: all pages of one [kind], or a [layout] of yours. Without both it is everything. */
-data class Tab(val kind: Shelf.Kind? = null, val layout: String? = null) {
+data class Tab(val kind: Shelf.StorageKind? = null, val layout: String? = null) {
     /** The tab for a page of [opened] that you open now. [isIn] tells whether your layout has that page. */
-    fun after(opened: Shelf.Kind, isIn: Boolean) = when {
+    fun after(opened: Shelf.StorageKind, isIn: Boolean) = when {
         layout != null && isIn -> this
         layout == null && (kind == null || kind == opened) -> this
         else -> Tab(opened)
@@ -31,7 +31,7 @@ object Layouts {
         chosen?.let { return Tab(layout = it) }
         val name = file.json[TAB]?.asString
         if (name == EVERYTHING && hasAll) return Tab()
-        return Tab(Shelf.Kind.entries.firstOrNull { it.name == name } ?: Shelf.Kind.ENDER)
+        return Tab(Shelf.StorageKind.entries.firstOrNull { it.name == name } ?: Shelf.StorageKind.ENDER)
     }
 
     fun open(tab: Tab) {

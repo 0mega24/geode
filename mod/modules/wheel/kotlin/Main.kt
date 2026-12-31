@@ -2,20 +2,20 @@ package dev.omega24.geode.module.wheel
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Icons
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Press
+import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.Warps
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.show
@@ -26,7 +26,7 @@ import net.minecraft.world.item.Items
 
 /** Hold the key, move the mouse a little, let go: that is one press and sends one command. */
 class Main : Module() {
-    override val page = Page.KEYS
+    override val page = SettingsPage.KEYS
     override val title = "Command wheel"
 
     private val memory = Memory()
@@ -34,7 +34,12 @@ class Main : Module() {
     override fun Scope.start() {
         val wheel = Wheel()
         val key by setting("key", "Wheel key", "key.keyboard.g", Kind.Key)
-        val entries by setting("entries", "Entries", ENTRIES, Rows("Add an entry", isPair = true, most = Wheel.MOST))
+        val entries by setting(
+            "entries",
+            "Entries",
+            ENTRIES,
+            ListSetting("Add an entry", isPair = true, most = Wheel.MOST),
+        )
         setting("radius", "Size", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
         setting("reach", "Mouse distance", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
             .also { wheel.reach = it.value }
@@ -45,25 +50,25 @@ class Main : Module() {
 
         val pick = Pick(memory)
         show(wheel)
-        look(Look::turn) { x, y ->
+        look(WorldRenderTweaks::turn) { x, y ->
             if (wheel.isOpen) {
                 val options = Minecraft.getInstance().options
                 wheel.move(if (options.invertMouseX().get()) -x else x, if (options.invertMouseY().get()) -y else y)
             }
             wheel.isOpen
         }
-        Incoming.key.listen {
+        GameEvents.key.listen {
             if (it != key || !Boards.place.inSkyBlock) return@listen
-            Incoming.takeKey()
-            Press.keep(it)
+            GameEvents.takeKey()
+            OneActionPerPress.keep(it)
             wheel.open(pairs(entries).take(Wheel.MOST).map { (name, what) -> entry(name, what, pick) })
         }
-        Incoming.letGo.listen { if (it == key) wheel.take()?.run?.invoke() }
-        Incoming.tick.listen {
+        GameEvents.letGo.listen { if (it == key) wheel.take()?.run?.invoke() }
+        GameEvents.tick.listen {
             // A menu came in between, or the window lost the key.
-            if (wheel.isOpen && !Incoming.isHeld(key)) {
+            if (wheel.isOpen && !GameEvents.isHeld(key)) {
                 wheel.close()
-                Press.drop()
+                OneActionPerPress.drop()
             }
         }
         onStop(wheel::close)

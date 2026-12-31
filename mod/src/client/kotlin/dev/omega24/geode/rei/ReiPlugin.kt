@@ -6,7 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
@@ -49,7 +49,7 @@ import java.util.Optional
  */
 class ReiPlugin(scope: Scope) : REIClientPlugin {
     private val catalog get() = SkyItems.catalog
-    private val categories = Recipe.Kind.entries.map(::RecipeCategory)
+    private val categories = Recipe.RecipeKind.entries.map(::RecipeCategory)
 
     init {
         SkyItems.showRecipe = { ViewSearchBuilder.builder().addRecipesFor(EntryStacks.of(it)).open() }
@@ -79,7 +79,7 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
             if (Minecraft.getInstance().level != null) Rei.reload()
         }
         // REI starts when the server sends its recipes, and Hypixel sends none.
-        Incoming.world.listen(scope) {
+        GameEvents.world.listen(scope) {
             val isEmpty = EntryRegistry.getInstance().size() == 0
             if (it != null && isEmpty && !PluginManager.areAnyReloading()) Rei.reload()
         }
@@ -176,7 +176,7 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
     })
 
     /** Looks recipes up when you ask, so opening the game does not build thousands of them. */
-    private class Finder(private val kind: Recipe.Kind) : DynamicDisplayGenerator<RecipeDisplay> {
+    private class Finder(private val kind: Recipe.RecipeKind) : DynamicDisplayGenerator<RecipeDisplay> {
         override fun getRecipeFor(entry: EntryStack<*>) = find(entry) { SkyItems.catalog?.recipesFor(it) }
 
         override fun getUsageFor(entry: EntryStack<*>) = find(entry) { SkyItems.catalog?.usesOf(it) }

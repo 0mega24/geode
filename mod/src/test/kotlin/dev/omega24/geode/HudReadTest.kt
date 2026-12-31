@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.game.Worn
+import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.module.boss.Slayer
 import dev.omega24.geode.module.damage.Splash
 import dev.omega24.geode.module.music.Song
@@ -25,7 +25,7 @@ class HudReadTest {
         ("(1/2) Equipment Sets" to 38) gives listOf(2, 11, 20, 29),
         ("(1/2) Equipment Sets" to null) gives null,
         ("Chest" to 38) gives null,
-    ) { (title, worn) -> Worn.slots(title) { it == worn } }
+    ) { (title, worn) -> WornEquipment.slots(title) { it == worn } }
 
     @TestFactory
     fun `the health of a slayer boss is read`() = table(

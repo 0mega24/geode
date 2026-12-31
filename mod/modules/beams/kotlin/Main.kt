@@ -2,12 +2,12 @@ package dev.omega24.geode.module.beams
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Beam
 import dev.omega24.geode.game.Beams.beams
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. */
 class Main : Module() {
-    override val page = Page.WORLD
+    override val page = SettingsPage.WORLD
     override val title = "Loot beams"
 
     override fun Scope.start() {
@@ -29,8 +29,8 @@ class Main : Module() {
         val height by setting("height", "Height", 4, Kind.Number(1..20, unit = " blocks"))
         var found = emptyList<Beam>()
         var ticks = 0
-        Incoming.world.listen { found = emptyList() }
-        Incoming.tick.listen { game ->
+        GameEvents.world.listen { found = emptyList() }
+        GameEvents.tick.listen { game ->
             if (++ticks % 5 != 0) return@listen
             found = if (!Boards.place.inSkyBlock) {
                 emptyList()

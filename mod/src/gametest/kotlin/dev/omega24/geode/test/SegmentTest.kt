@@ -2,7 +2,7 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -98,7 +98,7 @@ class SegmentTest : FabricClientGameTest {
                     Chats.heard.listen { message ->
                         said.keys.filter { it in message.plain }.forEach { said.merge(it, 1, Int::plus) }
                     }
-                    Incoming.packet.listen { if (it is ClientboundOpenScreenPacket) menus++ }
+                    GameEvents.packet.listen { if (it is ClientboundOpenScreenPacket) menus++ }
                 }
                 Fits.start()
             }

@@ -18,6 +18,7 @@ CASES = [
     ("space-steps", CORE, "// Canvas\nconst val GAP = 3\n", 2),
     ("shared-components", CORE, "\nclass A : Plan(1)\n", 2),
     ("kit-word", CORE, "// a\nval a = KitLoader\n", 2),
+    ("one-name", CORE, "class A\n    private data class A(val b: Int)\n", 2),
     ("two-sizes", CORE, "at(x, 2f) { text(a) }\n", 1),
     ("no-stripe", CORE, "fill(0, 0, 2, height)\n", 1),
     ("has-setting", MAIN, "object Main\n", 1),

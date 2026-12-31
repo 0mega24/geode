@@ -78,9 +78,9 @@ object Keys {
     /** A clash may stand in the file already, or come when you change the controls of the game. */
     internal fun start(scope: Scope) = with(scope) {
         changed()
-        Incoming.world.listen { changed() }
+        GameEvents.world.listen { changed() }
         var hadScreen = false
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             val hasScreen = it.gui.screen() != null
             // The controls of the game and `keys.json` change in one.
             if (hadScreen && !hasScreen) changed()

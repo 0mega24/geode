@@ -5,7 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.serialization.JsonOps
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import net.minecraft.client.Minecraft
@@ -16,17 +16,17 @@ import java.nio.file.Path
 class ProfileFile(
     private val name: String,
     private val folder: () -> Path = { dataDir.resolve("stock") },
-    private val playing: () -> String = Stock::profile,
+    private val playing: () -> String = StorageContents::profile,
 ) {
     private var profile: String? = null
-    private lateinit var file: OwnFile
+    private lateinit var file: SafeFile
 
     var json = JsonObject()
         private set
         get() {
             if (profile != playing()) {
                 profile = playing()
-                file = OwnFile(folder().resolve(playing()).resolve(name))
+                file = SafeFile(folder().resolve(playing()).resolve(name))
                 field = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
             }
             return field

@@ -1,12 +1,12 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.ActionBar
-import dev.omega24.geode.game.ActionBar.Amount
+import dev.omega24.geode.game.ActionBar.NowAndMax
 import dev.omega24.geode.game.ActionBar.Skill
-import dev.omega24.geode.game.Place
+import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.SidebarLine
-import dev.omega24.geode.game.SidebarLine.Kind
+import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Commission
@@ -19,9 +19,9 @@ class ReadersTest {
     @TestFactory
     fun `the action bar tells health, defense and mana`() = table(
         "§c1,992/2,400❤     §a318§a❈ Defense     §b844/1,170✎ Mana" gives
-            ActionBar(Amount(1992, 2400), 318, Amount(844, 1170)),
+            ActionBar(NowAndMax(1992, 2400), 318, NowAndMax(844, 1170)),
         "§65,635/5,260\uE010     §a300\uE008     §b607/610\uE003     §4105/105\uE028     " gives
-            ActionBar(Amount(5635, 5260), 300, Amount(607, 610)),
+            ActionBar(NowAndMax(5635, 5260), 300, NowAndMax(607, 610)),
         rule = ActionBar::read,
     )
 
@@ -33,7 +33,7 @@ class ReadersTest {
         Case("a skill in numbers", Ask("§3+10 Farming (1,000,000/2M)") { it.skill?.percent }, 50f),
         Case("mana spent", Ask("§c1/1❤     $SPENT") { it.notes }, listOf(SPENT)),
         Case("drill fuel", Ask("$FUEL     §a300\uE008") { it.notes }, listOf(FUEL)),
-        Case("vitality", Ask(DEEP) { it.vitality }, Amount(111, 130)),
+        Case("vitality", Ask(DEEP) { it.vitality }, NowAndMax(111, 130)),
         Case("pressure", Ask(DEEP) { it.pressure }, 40),
     ) { it.about(ActionBar.read(it.line)) }
 
@@ -58,39 +58,42 @@ class ReadersTest {
     /** One sidebar; a line can hang on the one before it. */
     @TestFactory
     fun `each line of the sidebar has its kind`() = kinds(
-        "§e§lSKYBLOCK" gives Kind.TITLE,
-        "§712/26/26 §8m123AB" gives Kind.LOBBY,
-        " " gives Kind.BLANK,
-        " §fLate Winter 16th" gives Kind.DATE,
-        " §710:50pm §b☽" gives Kind.TIME,
-        " §5ф §dWyld Woods" gives Kind.AREA,
-        " §7\uE067 §bForge Basin" gives Kind.AREA,
-        "§fPiggy: §61,234,567.8 §e(+5)" gives Kind.PURSE,
-        "Bits: §b26,923" gives Kind.BITS,
-        "Heat: §c♨ 12" gives Kind.PAIR,
-        "§fObjective" gives Kind.OBJECTIVE,
-        "§eMine some coal" gives Kind.OBJECTIVE,
-        "" gives Kind.BLANK,
-        "Something else" gives Kind.UNKNOWN,
-        "§ewww.hypixel.net" gives Kind.ADDRESS,
+        "§e§lSKYBLOCK" gives SidebarLineKind.TITLE,
+        "§712/26/26 §8m123AB" gives SidebarLineKind.LOBBY,
+        " " gives SidebarLineKind.BLANK,
+        " §fLate Winter 16th" gives SidebarLineKind.DATE,
+        " §710:50pm §b☽" gives SidebarLineKind.TIME,
+        " §5ф §dWyld Woods" gives SidebarLineKind.AREA,
+        " §7\uE067 §bForge Basin" gives SidebarLineKind.AREA,
+        "§fPiggy: §61,234,567.8 §e(+5)" gives SidebarLineKind.PURSE,
+        "Bits: §b26,923" gives SidebarLineKind.BITS,
+        "Heat: §c♨ 12" gives SidebarLineKind.PAIR,
+        "§fObjective" gives SidebarLineKind.OBJECTIVE,
+        "§eMine some coal" gives SidebarLineKind.OBJECTIVE,
+        "" gives SidebarLineKind.BLANK,
+        "Something else" gives SidebarLineKind.UNKNOWN,
+        "§ewww.hypixel.net" gives SidebarLineKind.ADDRESS,
     )
 
     @TestFactory
     fun `slayer quests and contests are events`() = kinds(
-        "title" gives Kind.TITLE,
-        "Slayer Quest" gives Kind.EVENT,
-        "Sven Packmaster III" gives Kind.EVENT,
-        "(120/1.2k) Combat XP" gives Kind.EVENT,
-        "5/20 Kills" gives Kind.EVENT,
-        "Boss slain!" gives Kind.EVENT,
-        "Agatha's Contest 12m3s" gives Kind.EVENT,
-        "Collected 120" gives Kind.EVENT,
-        "COMMON with 450" gives Kind.EVENT,
+        "title" gives SidebarLineKind.TITLE,
+        "Slayer Quest" gives SidebarLineKind.EVENT,
+        "Sven Packmaster III" gives SidebarLineKind.EVENT,
+        "(120/1.2k) Combat XP" gives SidebarLineKind.EVENT,
+        "5/20 Kills" gives SidebarLineKind.EVENT,
+        "Boss slain!" gives SidebarLineKind.EVENT,
+        "Agatha's Contest 12m3s" gives SidebarLineKind.EVENT,
+        "Collected 120" gives SidebarLineKind.EVENT,
+        "COMMON with 450" gives SidebarLineKind.EVENT,
     )
 
-    private fun kinds(vararg lines: Case<String, Kind>) = SidebarLine.read(lines.map { it.input }).let { read ->
-        each(lines.indices, { lines[it].name }) { i -> "${read[i].kind}".takeIf { read[i].kind != lines[i].result } }
-    }
+    private fun kinds(vararg lines: Case<String, SidebarLineKind>) =
+        SidebarLine.read(lines.map { it.input }).let { read ->
+            each(lines.indices, { lines[it].name }) { i ->
+                "${read[i].kind}".takeIf { read[i].kind != lines[i].result }
+            }
+        }
 
     @TestFactory
     fun `a line of the sidebar has a value`() = table(
@@ -102,16 +105,16 @@ class ReadersTest {
     @TestFactory
     fun `they tell where you are`() = table(
         (listOf("SKYBLOCK", "Early Winter 3rd", " ⏣ Jungle Temple") to listOf("Info", "Area: Crystal Hollows")) gives
-            Place("Crystal Hollows", "Jungle Temple"),
-        (listOf(" ф Wyld Woods") to listOf("Area: The Rift")) gives Place("The Rift", "Wyld Woods"),
+            Location("Crystal Hollows", "Jungle Temple"),
+        (listOf(" ф Wyld Woods") to listOf("Area: The Rift")) gives Location("The Rift", "Wyld Woods"),
         (listOf(" ⏣ The Catacombs (F7)") to listOf("Dungeon: Catacombs")) gives
-            Place("Catacombs", "The Catacombs (F7)"),
-        (listOf(" \uE067 Forge Basin") to listOf("Area: Dwarven Mines")) gives Place("Dwarven Mines", "Forge Basin"),
-    ) { (sidebar, tab) -> Place.read(sidebar, tab) }
+            Location("Catacombs", "The Catacombs (F7)"),
+        (listOf(" \uE067 Forge Basin") to listOf("Area: Dwarven Mines")) gives Location("Dwarven Mines", "Forge Basin"),
+    ) { (sidebar, tab) -> Location.read(sidebar, tab) }
 
     @Test
     fun `another game of Hypixel is not SkyBlock`() =
-        assertEquals(false, Place.read(listOf("HYPIXEL", "Rank: MVP"), listOf("Someone")).inSkyBlock)
+        assertEquals(false, Location.read(listOf("HYPIXEL", "Rank: MVP"), listOf("Someone")).inSkyBlock)
 
     @TestFactory
     fun `the lore tells the rarity`() = table(

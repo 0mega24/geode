@@ -4,17 +4,17 @@ import com.google.gson.JsonArray
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Goals
-import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Sacks
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
+import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.ListPart
-import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -23,7 +23,7 @@ import net.minecraft.client.Minecraft
 
 /** What is in your sacks: some items on the HUD, and a screen to take out what you need. */
 class Main : Module() {
-    override val page = Page.ITEMS
+    override val page = SettingsPage.ITEMS
     override val title = "Sacks"
     override val help = "/geode pull"
 
@@ -36,13 +36,13 @@ class Main : Module() {
         fun open(search: String) = Minecraft.getInstance().let {
             it.schedule { it.gui.setScreen(PullScreen(search)) }
         }
-        Stock.changed.listen { card.read() }
+        StorageContents.changed.listen { card.read() }
         SkyItems.changed.listen { card.read() }
         Theme.changed.listen { card.read() }
         Favourites.changed = card::read
         var ticks = 0
-        Incoming.tick.listen { if (++ticks % 20 == 0) card.fade() }
-        Incoming.key.listen { key ->
+        GameEvents.tick.listen { if (++ticks % 20 == 0) card.fade() }
+        GameEvents.key.listen { key ->
             if (!Boards.place.inSkyBlock || key.isEmpty()) return@listen
             if (key == open) open("")
             if (key == next) Wish.goal(Goals.all.firstOrNull()).firstOrNull { it.fill > 0 }?.let { it.pull(it.fill) }
@@ -79,7 +79,7 @@ private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2
 
     private class Change(val count: Long, val until: Long)
 
-    override var lines = emptyList<Row>()
+    override var lines = emptyList<CardRow>()
         private set
     private val last = HashMap<String, Long>()
     private val changes = HashMap<String, Change>()
@@ -101,7 +101,7 @@ private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2
             }
             val color = if (count != null && count < low()) "§c" else "§f"
             val stack = SkyItems.stack(id)
-            Row(
+            CardRow(
                 "§7" + SkyItems.name(id),
                 change.orEmpty() + color + (count?.let { look.number(it.toDouble()) } ?: "?"),
                 icon = stack,

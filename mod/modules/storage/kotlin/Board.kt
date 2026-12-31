@@ -1,16 +1,16 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.data.Calculator
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Sums
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Names
-import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Shelf
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -95,7 +95,7 @@ class Board(
     private val view: View,
     private val clicks: Clicks,
     private val screen: Screen,
-    private val live: Pair<Shelf.Kind, Int>?,
+    private val live: Pair<Shelf.StorageKind, Int>?,
     private val usual: (() -> Unit)?,
     private val held: () -> ItemStack,
 ) : Clickable by clicks {
@@ -259,7 +259,7 @@ class Board(
 
     /** You sent [command]: when it opens a page, you see that page at once, as it was. */
     fun asked(command: String) {
-        val shelf = Stock.shelves.firstOrNull { it.command == command } ?: return
+        val shelf = StorageContents.shelves.firstOrNull { it.command == command } ?: return
         view.asked = Asked(shelf.key, view.asked?.from ?: Layouts.tab(view.hasAll()))
         follow(shelf.kind, shelf.key)
         renew()
@@ -269,7 +269,7 @@ class Board(
     /** The page that you asked for does not come any more. */
     private fun giveUp() {
         val asked = view.asked ?: return
-        if (Opening.isComing || Util.getMillis() - asked.at <= Opening.ANSWER_MS) return
+        if (KeepMenuUntilLoaded.isComing || Util.getMillis() - asked.at <= KeepMenuUntilLoaded.ANSWER_MS) return
         view.asked = null
         if (Layouts.tab(view.hasAll()) != asked.from) Layouts.open(asked.from)
         isOld = true
@@ -284,7 +284,7 @@ class Board(
     }
 
     /** To the tab of the page that you open. */
-    private fun follow(kind: Shelf.Kind, key: String) {
+    private fun follow(kind: Shelf.StorageKind, key: String) {
         val now = Layouts.tab(view.hasAll())
         val next = now.after(kind, now.layout != null && key in Layouts.pages(now.layout))
         if (next == now) return
@@ -304,11 +304,11 @@ class Board(
 
     private fun renew() {
         isOld = false
-        sum = Sums.of(view.search)
+        sum = Calculator.of(view.search)
         finder = Finder(if (sum == null) view.search else "", view.readsLore())
         wanted.clear()
         val old = panels.associateBy { it.shelf }
-        panels = Stock.shelves.filter { it.at == null }.map { shelf ->
+        panels = StorageContents.shelves.filter { it.at == null }.map { shelf ->
             old[shelf]?.takeIf { it.name == Names.of(shelf) } ?: Panel(shelf)
         }
         tab = Layouts.tab(view.hasAll())
@@ -327,7 +327,7 @@ class Board(
             emptyList()
         } else {
             icons.clear()
-            Ideas.of(Stock.shelves.map(::page))
+            Ideas.of(StorageContents.shelves.map(::page))
         }
         place()
     }
@@ -556,9 +556,10 @@ class Board(
         val count = if (isLooking) font.width(" 000") else 0
         val space = screen.width - 2 * MARGIN - TAB - if (isOnTop) buttonsWidth() else 0
 
-        fun title(tab: Tab, titles: Map<Shelf.Kind, String>) = tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
+        fun title(tab: Tab, titles: Map<Shelf.StorageKind, String>) =
+            tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
 
-        fun length(titles: Map<Shelf.Kind, String>, tabs: List<Tab> = all) =
+        fun length(titles: Map<Shelf.StorageKind, String>, tabs: List<Tab> = all) =
             tabs.sumOf { wide(title(it, titles)) + count + BETWEEN }
         val titles = if (length(TITLES) <= space) TITLES else SHORT_TITLES
         // Only names of your own are cut, each to the same share of what is left.
@@ -894,11 +895,11 @@ class Board(
 
         /** Kept free in the headline for what a page is worth, such as `1.2M`. */
         private const val WORTH = 26
-        private val TITLES = mapOf(Shelf.Kind.ENDER to "Ender chest", Shelf.Kind.BACKPACK to "Backpacks")
+        private val TITLES = mapOf(Shelf.StorageKind.ENDER to "Ender chest", Shelf.StorageKind.BACKPACK to "Backpacks")
 
         /** For a line that is too short for the others. */
-        private val SHORT_TITLES = mapOf(Shelf.Kind.ENDER to "Ender", Shelf.Kind.BACKPACK to "Packs")
-        private val SHORT = mapOf(Shelf.Kind.ENDER to "Ender", Shelf.Kind.BACKPACK to "Pack")
+        private val SHORT_TITLES = mapOf(Shelf.StorageKind.ENDER to "Ender", Shelf.StorageKind.BACKPACK to "Packs")
+        private val SHORT = mapOf(Shelf.StorageKind.ENDER to "Ender", Shelf.StorageKind.BACKPACK to "Pack")
 
         private fun rows(shelf: Shelf) = (shelf.items.size + 8) / 9
 

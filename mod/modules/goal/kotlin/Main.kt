@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.goal
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component
 
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
 class Main : Module() {
-    override val page = Page.TRACKERS
+    override val page = SettingsPage.TRACKERS
     override val title = "Goals"
     override val help = "/geode goals add 80 Flawless Ruby"
 

@@ -6,7 +6,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Sacks
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -80,7 +80,7 @@ class CraftTest : FabricClientGameTest {
         world.server.runCommand("execute at @p run setblock ~ ~ ~2 minecraft:chest")
         fake.fillChest(eyes(20))
         context.input.pressKey { it.keyUse }
-        waitFor(context, { "the chest is not remembered" }) { Stock.shelves.any { it.at != null } }
+        waitFor(context, { "the chest is not remembered" }) { StorageContents.shelves.any { it.at != null } }
         context.setScreen { null }
         context.settle()
     }

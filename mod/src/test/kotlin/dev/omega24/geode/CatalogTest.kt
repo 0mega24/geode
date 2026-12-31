@@ -4,7 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
-import dev.omega24.geode.data.Recipe.Kind
+import dev.omega24.geode.data.Recipe.RecipeKind
 import dev.omega24.geode.game.Rarity
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -38,7 +38,7 @@ class CatalogTest {
     fun `finds recipes and uses in the item data`() {
         val catalog = catalog()
         val sword = catalog.recipesFor("ASPECT_OF_THE_END").single()
-        assertEquals(Kind.CRAFTING, sword.kind)
+        assertEquals(RecipeKind.CRAFTING, sword.kind)
         assertEquals(Amount("ENCHANTED_EYE_OF_ENDER", 16), sword.inputs[1])
         assertEquals(null, sword.inputs[0])
         assertEquals("Requires: Ender Pearl VIII", sword.note)
@@ -46,13 +46,13 @@ class CatalogTest {
 
         val forge = catalog.recipesFor("BEJEWELED_HANDLE").single()
         assertEquals("30s  Requires: HotM 2", forge.note)
-        val kat = catalog.recipesFor("BAL;4").single { it.kind == Kind.KAT }
+        val kat = catalog.recipesFor("BAL;4").single { it.kind == RecipeKind.KAT }
         assertEquals("7d  500,000 coins", kat.note)
         assertEquals(Amount(Catalog.COINS, 500_000), kat.inputs.last())
         // The shop is found from what it sells and from who sells it.
         assertEquals(3, catalog.usesOf("TOMIOKA_NPC").size)
         assertEquals("TOMIOKA_NPC", catalog.recipesFor("SHARPNESS;6").single().by)
-        val drops = catalog.usesOf("ZEALOT_BRUISER_MONSTER").single { it.kind == Kind.DROPS }
+        val drops = catalog.usesOf("ZEALOT_BRUISER_MONSTER").single { it.kind == RecipeKind.DROPS }
         assertEquals("§7Chance: §a5%", drops.outputs[1].note)
     }
 

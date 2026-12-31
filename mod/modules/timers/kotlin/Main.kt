@@ -3,16 +3,16 @@ package dev.omega24.geode.module.timers
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
-import dev.omega24.geode.game.Dues
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.About
@@ -27,7 +27,7 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** Fills the list of what is due, and tells you when it is time. */
 class Main : Module() {
-    override val page = Page.ALERTS
+    override val page = SettingsPage.ALERTS
     override val title = "Timers"
     override val help = "/geode timer 30m Tea"
 
@@ -63,12 +63,12 @@ class Main : Module() {
         val minutes by setting("minutes", "Events: warn before start", 5, Kind.Number(0..30, 1, " min"))
         val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
         var isFresh = false
-        Incoming.world.listen { isFresh = false }
-        Incoming.packet.listen { packet ->
+        GameEvents.world.listen { isFresh = false }
+        GameEvents.packet.listen { packet ->
             if (packet !is ClientboundTabListPacket || !Boards.place.inSkyBlock) return@listen
-            val on = Buffs.read(packet.footer().string, Dates.now(), Dues::find)
-            listOf(Buffs.POTION, Buffs.COOKIE).filter { id -> on.none { it.id == id } }.forEach(Dues::remove)
-            on.forEach(Dues::put)
+            val on = Buffs.read(packet.footer().string, Dates.now(), Countdowns::find)
+            listOf(Buffs.POTION, Buffs.COOKIE).filter { id -> on.none { it.id == id } }.forEach(Countdowns::remove)
+            on.forEach(Countdowns::put)
             isFresh = true
         }
         kinds.clear()
@@ -88,35 +88,41 @@ class Main : Module() {
         val placed = Minions { part / 100.0 }
         placed.start(this)
         var ticks = 0
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
             val now = Dates.now()
             placed.check(now)
-            tell(Dues.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
+            tell(Countdowns.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
             for ((event, weight) in events) {
                 if (weight.value == Weight.OFF.word) {
-                    Dues.remove(event.key)
-                } else if ((Dues.find(event.key)?.at ?: 0) <= now) {
-                    Dues.put(Due(event.key, event.title, event.next(now), event.command))
+                    Countdowns.remove(event.key)
+                } else if ((Countdowns.find(event.key)?.at ?: 0) <= now) {
+                    Countdowns.put(Due(event.key, event.title, event.next(now), event.command))
                 }
             }
             // The whole minute is enough, so the file is not written each second.
             if (Boards.place.island == "Private Island") {
-                Dues.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, HOME))
+                Countdowns.put(Due(MINIONS, "Your minions", (now / 60_000 + hours * 60) * 60_000, HOME))
             }
         }
-        Stats.tabRead.listen { tab ->
+        ScreenTextReader.tabRead.listen { tab ->
             open = tab.section("Daily Quests")?.let { list ->
-                val read = Daily.read(list.lines, Dates.now(), Dues::find)
-                read.waiting.forEach(Dues::put)
+                val read = Daily.read(list.lines, Dates.now(), Countdowns::find)
+                read.waiting.forEach(Countdowns::put)
                 read.open
             } ?: open
         }
-        Stats.tabRead.listen { tab ->
+        ScreenTextReader.tabRead.listen { tab ->
             val lines = tab.section("Forges")?.lines ?: return@listen
-            val seen = Forge.read(lines, Dates.now(), Dues::find)
-            for (due in Dues.all) if (due.kind == Forge.KIND && seen.none { it.id == due.id }) Dues.remove(due.id)
-            seen.forEach(Dues::put)
+            val seen = Forge.read(lines, Dates.now(), Countdowns::find)
+            for (due in Countdowns.all) {
+                if (due.kind == Forge.KIND &&
+                    seen.none { it.id == due.id }
+                ) {
+                    Countdowns.remove(due.id)
+                }
+            }
+            seen.forEach(Countdowns::put)
         }
         Chats.heard.listen { read(it.plain, Dates.now()) }
         command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
@@ -126,18 +132,18 @@ class Main : Module() {
         if (CAKE.containsMatchIn(line)) {
             // All cakes of one meal end together, and the first of them is the one that counts.
             val at = now + CAKE_LASTS
-            if ((Dues.find(CAKES)?.at ?: 0) < at - MEAL) Dues.put(Due(CAKES, "Century Cakes", at))
+            if ((Countdowns.find(CAKES)?.at ?: 0) < at - MEAL) Countdowns.put(Due(CAKES, "Century Cakes", at))
         }
         ACTIVE.find(line)?.destructured?.let { (name, minutes) ->
             val command = "/tptodonexpresso".takeIf { name == "Mithril Gourmand" }
-            Dues.put(Due(MINING, name, now + minutes.toLong() * 60_000, command))
+            Countdowns.put(Due(MINING, name, now + minutes.toLong() * 60_000, command))
         }
     }
 
     /** Forge and minions are one message each, however many are ready. All others are one line for the same thing. */
     private fun tell(due: List<Due>, now: Long) {
         val wanted = due.filter { weight(it.kind) != Weight.OFF }
-        for (one in due) if (one.kind !in LASTING && (one.at <= now || one.kind !in EVENTS)) Dues.remove(one.id)
+        for (one in due) if (one.kind !in LASTING && (one.at <= now || one.kind !in EVENTS)) Countdowns.remove(one.id)
         if (wanted.any { it.kind == Forge.KIND }) forge(now)
         wanted.filter { it.kind in MINION_KINDS }.maxOfOrNull { weight(it.kind) }?.let { minions(it, now) }
         val others = wanted.filter { it.kind != Forge.KIND && it.kind !in MINION_KINDS }
@@ -153,7 +159,7 @@ class Main : Module() {
     private fun weight(kind: String) = Weight.of(kinds[kind]?.weight?.invoke() ?: Weight.SMALL.word)
 
     private fun forge(now: Long) {
-        val all = Dues.all.filter { it.kind == Forge.KIND }
+        val all = Countdowns.all.filter { it.kind == Forge.KIND }
         val ready = all.filter { it.at <= now }
         val share = "${ready.size}/${all.size}"
         Alerts.raise("§aForge ready §f$share", weight(Forge.KIND))
@@ -162,7 +168,7 @@ class Main : Module() {
     }
 
     private fun minions(weight: Weight, now: Long) {
-        val full = Dues.all.filter { it.kind == Minions.FULL && it.at <= now }
+        val full = Countdowns.all.filter { it.kind == Minions.FULL && it.at <= now }
         val head = "Check on your minions"
         Alerts.raise("§e$head", weight)
         val line = if (full.isEmpty()) {
@@ -202,7 +208,7 @@ class Main : Module() {
 
     private fun next(typed: List<String>) = when (typed.firstOrNull()) {
         null -> listOf("stop", "5m", "30m", "1h")
-        "stop" -> Dues.all.filter { it.kind == OWN && typed.size == 1 }.map { it.name }
+        "stop" -> Countdowns.all.filter { it.kind == OWN && typed.size == 1 }.map { it.name }
         else -> emptyList()
     }
 
@@ -211,20 +217,20 @@ class Main : Module() {
         if (line.isEmpty()) return list(now)
         if (line.substringBefore(' ') == "stop") {
             val name = line.substringAfter(' ', "").trim()
-            val due = Dues.all.firstOrNull { it.kind == OWN && it.name.equals(name, ignoreCase = true) }
+            val due = Countdowns.all.firstOrNull { it.kind == OWN && it.name.equals(name, ignoreCase = true) }
                 ?: return "§cNo timer $name of yours"
-            Dues.remove(due.id)
+            Countdowns.remove(due.id)
             return "§f${due.name} §7is off"
         }
         val (time, name) = START.matchEntire(line)?.destructured ?: return "§cSuch as: /geode timer 30m Tea"
         val length = Times.read(time)?.takeIf { it in 1000..LONGEST } ?: return "§cFrom 1s to 30d"
         val title = name.trim().ifEmpty { "Timer of $time" }
-        Dues.put(Due("$OWN.${title.lowercase()}", title, now + length))
+        Countdowns.put(Due("$OWN.${title.lowercase()}", title, now + length))
         return "§f$title §7in ${Times.write(length)}"
     }
 
     private fun list(now: Long): String {
-        val due = Dues.all.filter { it.at > now || it.kind in LASTING }
+        val due = Countdowns.all.filter { it.at > now || it.kind in LASTING }
         val today = if (open.isEmpty()) "" else "\n§7Open today: §f${open.joinToString()}"
         if (due.isEmpty()) return today.trim().ifEmpty { NOTHING }
         return due
@@ -251,8 +257,8 @@ class Main : Module() {
         val EVENTS = Event.entries.map { it.key }.toSet()
 
         // NotEnoughUpdates (LGPL-3.0), TimersOverlay.
-        val CAKE by Values.pattern("timers.cake")
-        val ACTIVE by Values.pattern("timers.festival")
+        val CAKE by HypixelValues.pattern("timers.cake")
+        val ACTIVE by HypixelValues.pattern("timers.festival")
         val START = Regex("""((?:\d+ ?[dhms]\s*)+)(?:\s(.*)|$)""", RegexOption.IGNORE_CASE)
         const val CAKE_LASTS = 48 * 3_600_000L
         const val MEAL = 600_000L

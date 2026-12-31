@@ -6,7 +6,7 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
-import dev.omega24.geode.game.Table
+import dev.omega24.geode.game.RecipePageOpener
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Theme
@@ -473,7 +473,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
             val recipe = SkyItems.showRecipe
             if (recipe != null && !picture.isEmpty) add("Show recipe" to { recipe(picture) })
             val id = SkyItems.id(picture)
-            if (Table.makes(id)) add("Craft at the table" to { Table.open(id) })
+            if (RecipePageOpener.makes(id)) add("Craft at the table" to { RecipePageOpener.open(id) })
             page?.takeIf { !picture.isEmpty }?.let {
                 val goal = Goal(it.title, 1)
                 add((if (isGoal(goal)) "No longer my goal" else "Make it my goal") to { turn(goal) })

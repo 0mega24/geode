@@ -3,10 +3,10 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.Opening
-import dev.omega24.geode.game.Press
+import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.ui.SettingsScreen
 import io.netty.channel.Channel
 import io.netty.channel.ChannelHandlerContext
@@ -36,7 +36,7 @@ class Frames(private val context: ClientGameTestContext) : AutoCloseable {
     init {
         context.on { game ->
             with(scope) {
-                Incoming.hud.listen {
+                GameEvents.hud.listen {
                     all++
                     if (game.gui.screen() == null) empty++
                 }
@@ -172,9 +172,9 @@ class OpeningTest : FabricClientGameTest {
             check(context.on { it.gui.screen() } is AbstractContainerScreen<*>) { "the old menu did not wait" }
             context.on { game ->
                 val slot = (game.gui.screen() as AbstractContainerScreen<*>).menu.slots.first { !it.item.isEmpty }
-                Press.begin()
+                OneActionPerPress.begin()
                 Menus.click(slot.index)
-                Press.end()
+                OneActionPerPress.end()
             }
             context.input.pressKey(key)
             check(context.on { it.gui.screen() } == null) { "you left, and still see ${context.screen()}" }
@@ -196,9 +196,9 @@ class OpeningTest : FabricClientGameTest {
     private fun carries(context: ClientGameTestContext, fake: FakeSkyBlock) {
         ask(context, fake)
         context.on {
-            Press.begin()
+            OneActionPerPress.begin()
             Menus.click(HELD)
-            Press.end()
+            OneActionPerPress.end()
         }
         context.settle()
 
@@ -288,8 +288,8 @@ class OpeningTest : FabricClientGameTest {
     }
 
     private fun send(): Boolean {
-        Press.begin()
-        return Chats.send("/me hi").also { Press.end() }
+        OneActionPerPress.begin()
+        return Chats.send("/me hi").also { OneActionPerPress.end() }
     }
 
     private fun items(name: String) = (0 until 54).associateWith {
@@ -331,7 +331,7 @@ class OpeningTest : FabricClientGameTest {
         const val TICK = 50
 
         /** In milliseconds. */
-        const val ANSWERED = Opening.ANSWER_MS + 100L
+        const val ANSWERED = KeepMenuUntilLoaded.ANSWER_MS + 100L
 
         /** So many ticks at most an old menu waits for a next one, with the way of the packet. */
         const val HOLDS = 5

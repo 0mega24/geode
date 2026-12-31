@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /** A button of a menu: each line as it is, and an empty one is a gap. */
 fun button(lines: List<String>): List<Line> = listOf(Line.Head(lines[0], "", emptyList())) + lines.drop(1).map {
@@ -286,17 +286,17 @@ class View(
     }
 
     private companion object {
-        val ABILITY by Values.pattern("tooltips.ability")
-        val PLAIN_CLICK by Values.pattern("tooltips.plain_click")
-        val COST by Values.pattern("tooltips.cost")
-        val REFORGE_BONUS by Values.pattern("tooltips.reforge_bonus")
-        val PART by Values.pattern("tooltips.part")
-        val NO_PART by Values.pattern("tooltips.no_part")
+        val ABILITY by HypixelValues.pattern("tooltips.ability")
+        val PLAIN_CLICK by HypixelValues.pattern("tooltips.plain_click")
+        val COST by HypixelValues.pattern("tooltips.cost")
+        val REFORGE_BONUS by HypixelValues.pattern("tooltips.reforge_bonus")
+        val PART by HypixelValues.pattern("tooltips.part")
+        val NO_PART by HypixelValues.pattern("tooltips.no_part")
         val NOTHING = Regex(""":? ?(?:§.)*(?:NONE|Not Installed)$""")
-        val STARS by Values.pattern("tooltips.stars")
-        val SKIN by Values.pattern("tooltips.skin")
-        val GAME_DYE by Values.pattern("tooltips.game_dye")
-        val SHARD_ID by Values.pattern("tooltips.shard_id")
+        val STARS by HypixelValues.pattern("tooltips.stars")
+        val SKIN by HypixelValues.pattern("tooltips.skin")
+        val GAME_DYE by HypixelValues.pattern("tooltips.game_dye")
+        val SHARD_ID by HypixelValues.pattern("tooltips.shard_id")
 
         /** All codes but those of a style. */
         val COLOR = Regex("§x(?:§.){6}|§[^klmno]")

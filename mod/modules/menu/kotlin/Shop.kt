@@ -1,17 +1,17 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Values
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.row
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack
 
 /** What the lore says below `Cost`. */
 object Costs {
-    private val COINS by Values.pattern("items.coins")
+    private val COINS by HypixelValues.pattern("items.coins")
 
     /** Such as `25k`, `42 Exp Levels` or `10x Ruby +2`; null when the item is not for sale. */
     fun of(lore: List<String>): String? {
@@ -37,7 +37,7 @@ object Costs {
 /** A shop as a list: picture, name and price. Your own items stand beside it, because a click on them sells them. */
 class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer>) : Plan(screen) {
     private class Offer(val slot: Int, stack: ItemStack, cost: String) {
-        val row = Rows(listOf(Row(stack.hoverName.coded, "§6$cost")), ROW - 26)
+        val row = CardRows(listOf(CardRow(stack.hoverName.coded, "§6$cost")), ROW - 26)
         val tile get() = checkNotNull(place)
         var place: Tile? = null
     }
@@ -50,7 +50,7 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
     private val listWidth = columns * (ROW + GAP) - GAP + 2 * PAD
     private val listHeight = HEAD + perColumn * PITCH + PAD - 2
     private val ownX = listWidth + GAP
-    private var facts: Rows? = null
+    private var facts: CardRows? = null
     private var factsFor: ItemStack? = null
 
     override val width = listWidth + GAP + OWN
@@ -87,18 +87,18 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         facts(pointed).draw(this, ownX + 8, PAD + 4 * 18 + 10)
     }
 
-    private fun facts(pointed: ItemStack?): Rows {
+    private fun facts(pointed: ItemStack?): CardRows {
         facts?.let { if (factsFor === pointed) return it }
         factsFor = pointed
-        val purse = Stats.sidebar
-            .firstOrNull { it.kind == SidebarLine.Kind.PURSE }
+        val purse = ScreenTextReader.sidebar
+            .firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE }
             ?.value
             .orEmpty()
         val id = pointed?.let(SkyItems::id).orEmpty()
-        return Rows(
+        return CardRows(
             listOfNotNull(
-                Row("§fPurse", "§6$purse"),
-                if (id.isEmpty()) null else Row("§fYou have", "§b${Side.number(Owned.count(id))}"),
+                CardRow("§fPurse", "§6$purse"),
+                if (id.isEmpty()) null else CardRow("§fYou have", "§b${Side.number(Owned.count(id))}"),
             ),
             OWN - 16,
         ).also { facts = it }

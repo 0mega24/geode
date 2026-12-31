@@ -5,7 +5,7 @@ import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -69,7 +69,7 @@ object ChatButtons {
             )
             for ((title, top) in ChatBox.boxes()) {
                 fill(0, top - TITLE, width, TITLE, ground)
-                at(LEFT.toFloat(), top - TITLE + 2f, Parts.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
+                at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
             }
         }
         val copy = copy ?: return@with

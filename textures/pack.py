@@ -3,7 +3,7 @@
 
 usage: pack.py [--out FILE]
 Reads armor/<set>/, icon/<name>.png, sign/<name>.png and gui/<name>.png; blank_sheets.py makes the empty ones. The mod looks for these names in
-OwnArt.kt. What is not drawn yet is left out, and the game shows what it had. A mistake stops the build.
+GeodeTextures.kt. What is not drawn yet is left out, and the game shows what it had. A mistake stops the build.
 """
 
 import argparse

@@ -1,7 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /** Who is in your party, as the chat tells it. The lines are from SkyHanni (LGPL-2.1), PartyApi. */
 class Members(private val me: String) {
@@ -15,7 +15,7 @@ class Members(private val me: String) {
             found.groupValues[1].split(" ● ", ", ", " ●").forEach(::add)
             return
         }
-        Talk.read(text)?.let {
+        PlayerChat.read(text)?.let {
             if (it.channel == Channel.PARTY) add(it.name)
             return
         }
@@ -40,11 +40,11 @@ class Members(private val me: String) {
 
     private companion object {
         val NAME = Regex("""\w{2,16}$""")
-        val START by Values.pattern("party.list_starts")
-        val OVER by Values.patterns("party.over")
-        val GONE by Values.patterns("party.left")
-        val MANY by Values.patterns("party.members")
-        val ONE by Values.patterns("party.joined")
+        val START by HypixelValues.pattern("party.list_starts")
+        val OVER by HypixelValues.patterns("party.over")
+        val GONE by HypixelValues.patterns("party.left")
+        val MANY by HypixelValues.patterns("party.members")
+        val ONE by HypixelValues.patterns("party.joined")
     }
 }
 

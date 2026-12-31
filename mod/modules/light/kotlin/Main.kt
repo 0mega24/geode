@@ -3,16 +3,16 @@ package dev.omega24.geode.module.light
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = SettingsPage.LOOK
     override val title = "Light and visibility"
     override val onByDefault get() = false
 
@@ -20,17 +20,17 @@ class Main : Module() {
         val light by setting("light", "Brightness boost", 100, Kind.Number(0..1000, 50, "%"))
         val time by setting("time", "Time of day", "real", Kind.Choice(TIMES.keys.toList()))
         val front by switch("front", "Front view with F5", false)
-        look(Look::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
-        look(Look::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
-        look(Look::hasFrontView) { front }
+        look(WorldRenderTweaks::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
+        look(WorldRenderTweaks::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
+        look(WorldRenderTweaks::hasFrontView) { front }
         val fire by setting("fire", "Fire overlay", 50, Kind.Number(0..100, 10, "%"))
-        look(Look::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
+        look(WorldRenderTweaks::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
         val clear by switch("clear", "Clear water and lava")
-        look(Look::isClear) { clear && Boards.place.inSkyBlock }
+        look(WorldRenderTweaks::isClear) { clear && Boards.place.inSkyBlock }
         val glide by setting("teleport", "Smooth teleports", 0, Kind.Number(0..250, 25, " ms"))
         val jump = Glide()
-        Incoming.used.listen { jump.used() }
-        look(Look::camera) { if (glide > 0 && Boards.place.inSkyBlock) jump.at(it, glide) else it }
+        GameEvents.used.listen { jump.used() }
+        look(WorldRenderTweaks::camera) { if (glide > 0 && Boards.place.inSkyBlock) jump.at(it, glide) else it }
     }
 
     private companion object {

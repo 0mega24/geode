@@ -37,7 +37,7 @@ class OldDefaults(val version: String, private val values: Map<String, JsonEleme
  * The file holds only what differs from the default, and saving it in an editor changes the running game.
  */
 class Settings(private val path: Path, private val old: OldDefaults? = null) {
-    private val file = OwnFile(path)
+    private val file = SafeFile(path)
     private var values = JsonObject()
 
     private val known = LinkedHashMap<String, Setting<*>>()

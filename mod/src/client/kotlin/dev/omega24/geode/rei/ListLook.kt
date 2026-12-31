@@ -2,13 +2,13 @@ package dev.omega24.geode.rei
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
-import dev.omega24.geode.hud.Parts
+import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.hud.row
-import dev.omega24.geode.loader.MixinCalls.ListPart
+import dev.omega24.geode.loader.MixinCalls.ItemListElement
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
@@ -26,7 +26,7 @@ object ListLook {
 
     fun draw(
         graphics: GuiGraphicsExtractor,
-        part: ListPart,
+        part: ItemListElement,
         x: Int,
         y: Int,
         width: Int,
@@ -37,20 +37,45 @@ object ListLook {
         // The second layer of a thing that is one thing with us.
         if (width == 0) return true
         val canvas = canvas(graphics)
-        if (part == ListPart.SLOT) {
+        if (part == ItemListElement.SLOT) {
             canvas.cell(x, y)
-        } else if (part == ListPart.LIGHT) {
+        } else if (part == ItemListElement.LIGHT) {
             canvas.light(x, y, width, height)
         } else {
             val low = graphics.guiHeight() - bottom() - 2
             canvas.run {
                 at(x.toFloat(), y.toFloat()) {
                     when (part) {
-                        ListPart.CARD -> if (Parts.hasCard) tile(width, minOf(height, low - y), Parts.panel)
-                        ListPart.PANEL -> tile(width, height, Parts.panel)
-                        ListPart.TAB -> tile(width, height, if (isLit) Theme.selected else Theme.slot, Theme.cardEdge)
-                        ListPart.FIELD -> row(width, height, isLit)
-                        else -> key(width, height, isLit)
+                        ItemListElement.CARD -> {
+                            if (MenuTheme.hasCard) {
+                                tile(
+                                    width,
+                                    minOf(height, low - y),
+                                    MenuTheme.panel,
+                                )
+                            }
+                        }
+
+                        ItemListElement.PANEL -> {
+                            tile(width, height, MenuTheme.panel)
+                        }
+
+                        ItemListElement.TAB -> {
+                            tile(
+                                width,
+                                height,
+                                if (isLit) Theme.selected else Theme.slot,
+                                Theme.cardEdge,
+                            )
+                        }
+
+                        ItemListElement.FIELD -> {
+                            row(width, height, isLit)
+                        }
+
+                        else -> {
+                            key(width, height, isLit)
+                        }
                     }
                 }
             }

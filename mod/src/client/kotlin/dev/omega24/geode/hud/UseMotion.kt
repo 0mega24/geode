@@ -9,7 +9,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** A short movement of an item that you used, so you see that the click arrived. The grid and all menus share it. */
-class UseMotion(private val look: () -> Look = { Style.menu }) {
+class UseMotion(private val look: () -> PartStyle = { Style.menu }) {
     private val starts = HashMap<Int, Long>()
 
     fun start(slot: Int) {

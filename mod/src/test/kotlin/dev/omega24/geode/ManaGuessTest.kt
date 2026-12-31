@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.ActionBar
-import dev.omega24.geode.game.ActionBar.Amount
+import dev.omega24.geode.game.ActionBar.NowAndMax
 import dev.omega24.geode.game.ManaGuess
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +31,7 @@ class ManaGuessTest {
         guess.tick(5500)
         assertEquals(279f, guess.amount!!.now.toFloat(), 2f)
         guess.read(mana(300), 6000)
-        assertEquals(Amount(300, 448), guess.amount)
+        assertEquals(NowAndMax(300, 448), guess.amount)
         assertFalse(guess.isGuess)
     }
 }

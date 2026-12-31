@@ -3,21 +3,21 @@ package dev.omega24.geode.module.bars
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.ActionBar
-import dev.omega24.geode.game.ActionBar.Amount
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.ActionBar.NowAndMax
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ManaGuess
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Skills
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
-import dev.omega24.geode.hud.Look
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.PartStyle
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
@@ -37,11 +37,11 @@ import kotlin.math.sin
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Health, Mana and skill XP"
 
     override fun Scope.start() {
-        Stats.ownBars(this)
+        ScreenTextReader.ownBars(this)
         hide(
             VanillaHudElements.HEALTH_BAR,
             VanillaHudElements.ARMOR_BAR,
@@ -62,12 +62,12 @@ class Main : Module() {
         val wantsExtras by switch("extras", "Vitality, air and pressure")
         val speed by switch("speed", "Speed when it changes", false)
         val extras = Extras({ wantsExtras }, { speed })
-        Stats.actionBarChanged.listen {
+        ScreenTextReader.actionBarChanged.listen {
             bars.read(it)
             skill.read(it)
             extras.read(it)
         }
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             bars.tick(it.player)
             skill.tick()
             extras.tick(it.player)
@@ -104,10 +104,10 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
     private var defense = ""
 
     /** The look that the health was written in. */
-    private var shown: Look? = null
+    private var shown: PartStyle? = null
 
     // What Hypixel said last, and the health that the game had then.
-    private var said: Amount? = null
+    private var said: NowAndMax? = null
     private var saidAt = 0f
 
     fun read(bar: ActionBar) {
@@ -131,7 +131,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
         showHealth(said.copy(now = (said.now + change).roundToInt().coerceAtLeast(0)))
     }
 
-    private fun showHealth(new: Amount) {
+    private fun showHealth(new: NowAndMax) {
         if (new == health.amount && shown === look) return
         shown = look
         health.set(new, look.number(new.now.toLong()))
@@ -165,7 +165,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
     }
 
     private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
-        var amount: Amount? = null
+        var amount: NowAndMax? = null
             private set
         private var text = ""
         private var filled = -1f
@@ -181,7 +181,7 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
         /** Runs behind the bar, so a hit stays visible for a moment. */
         private var trail = 0f
 
-        fun set(new: Amount, text: String) {
+        fun set(new: NowAndMax, text: String) {
             amount = new
             this.text = text
             letters = ICON + Minecraft.getInstance().font.width(text)
@@ -335,7 +335,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
 
     fun read(bar: ActionBar) {
         val skill = bar.skill ?: return
-        val level = Skills.read(skill, Stats.tab.skillLevel(skill.name))
+        val level = Skills.read(skill, ScreenTextReader.tab.skillLevel(skill.name))
         Skills.keep(skill.name)
         // Pink for a level that Hypixel does not give you, because the skill ends before it.
         val number = level?.let { " ${if (it.over) "§d" else "§f"}${it.level}" }.orEmpty()

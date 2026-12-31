@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.core.pairs
-import dev.omega24.geode.game.State
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.module.menu.Cell
 import dev.omega24.geode.module.menu.Costs
 import dev.omega24.geode.module.menu.Entry
@@ -56,24 +56,24 @@ class MenuTextTest {
 
     @TestFactory
     fun `the state of a thing is read from its text`() = table(
-        ("Commission #1" to listOf("COMPLETED", "", "Click to claim rewards!")) gives State.CLAIM,
-        ("Commission #3 NEW" to listOf("Progress", "   0%")) gives State.NEW,
+        ("Commission #1" to listOf("COMPLETED", "", "Click to claim rewards!")) gives MenuItemState.CLAIM,
+        ("Commission #3 NEW" to listOf("Progress", "   0%")) gives MenuItemState.NEW,
         ("Commission #2" to listOf("Rewards", "   90%")) gives null,
-        ("Mining LX" to listOf("Max Skill level reached!")) gives State.DONE,
-        ("Slot 2: Equipped" to listOf("Slot 2: Equipped")) gives State.CHOSEN,
-        ("Slot 7: Equipped" to listOf("Click to unequip!")) gives State.CHOSEN,
-        ("Gift Milestone X" to listOf("Rewards:", " 1 North Star", "Locked")) gives State.LOCKED,
+        ("Mining LX" to listOf("Max Skill level reached!")) gives MenuItemState.DONE,
+        ("Slot 2: Equipped" to listOf("Slot 2: Equipped")) gives MenuItemState.CHOSEN,
+        ("Slot 7: Equipped" to listOf("Click to unequip!")) gives MenuItemState.CHOSEN,
+        ("Gift Milestone X" to listOf("Rewards:", " 1 North Star", "Locked")) gives MenuItemState.LOCKED,
         ("Pets" to listOf("Selected pet: Bal", "", "MAX LEVEL")) gives null,
         ("Quests & Chapters" to listOf("Complete tasks within a Chapter to")) gives null,
-    ) { (name, lore) -> State.of(name, lore) }
+    ) { (name, lore) -> MenuItemState.of(name, lore) }
 
     /** Its title, how far it is, and its state. */
     @TestFactory
     fun `a commission becomes a row, and other things keep their name`() = table(
         ("Commission #3 NEW" to TASK + listOf("", "§9Progress", "§9§l§m      §f 40%")) gives
-            Triple("§9Royal Mines Titanium", 0.4f, State.NEW),
+            Triple("§9Royal Mines Titanium", 0.4f, MenuItemState.NEW),
         ("Commission #1" to TASK + listOf("", "§a§lCOMPLETED", "", "§eClick to claim rewards!")) gives
-            Triple("§9Royal Mines Titanium", 1f, State.CLAIM),
+            Triple("§9Royal Mines Titanium", 1f, MenuItemState.CLAIM),
         ("Commission #2" to listOf("§7Tasks", "", "§9Progress", "§b0%")) gives Triple("Commission #2", 0f, null),
         ("§aMining LIV" to listOf("§7Progress to Level LV: §e62.5%", "", "§eClick to view!")) gives
             Triple("§aMining LIV", 0.625f, null),

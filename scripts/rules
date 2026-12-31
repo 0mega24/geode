@@ -13,6 +13,7 @@ LIMITS = {
     "space-steps": 85,
     "shared-components": 17,
     "kit-word": 0,
+    "one-name": 0,
     "two-sizes": 4,
     "no-stripe": 1,
     "has-setting": 5,
@@ -32,6 +33,12 @@ LIMITS = {
     "shortcut": 4,
 }
 
+# A type, at any depth. A companion without a name declares none.
+DECLARED = re.compile(
+    r"^[ \t]*(?:(?:public|private|protected|internal|data|sealed|abstract|open|final|static|fun|value|enum|inner|annotation)[ \t]+)*"
+    r"(?:class|object|interface|record|typealias|enum)[ \t]+([A-Z]\w*)",
+    re.M,
+)
 DRAWS = r"Canvas|GuiGraphicsExtractor"
 # The word, also inside a name such as `KitLoader` or `kitJar`; not "wikitable" or "webkit".
 KIT = re.compile(r"(?<![A-Za-z])(?:kit|KIT)(?![a-z])|Kit(?![a-z])")
@@ -113,6 +120,14 @@ def scan(root):
                 if KIT.search(line) and "live/kit.jar" not in line:
                     yield f, n, line.strip()
 
+    def one_name():
+        seen = {}
+        for f, t in read(root, "mod/src/client/**/*.kt", "mod/src/client/**/*.java").items():
+            for m in DECLARED.finditer(t):
+                if m[1] in seen:
+                    yield f, line_of(t, m.start(1)), f"{m[1]} is in {seen[m[1]]} already"
+                seen.setdefault(m[1], f)
+
     def cardless():
         for f, t in src.items():
             # The HUD draws the card of all other parts, and there it is a choice already.
@@ -146,11 +161,12 @@ def scan(root):
     return {
         "space-steps": lines(
             r"const val (?:\w*_)?(?:GAP|PAD|MARGIN|INSET|EDGE|APART|LINE|ROW|PITCH|HEAD)\b *= *\d+",
-            ("LayoutBuilder.kt", "Waypoints.kt", "Stock.kt", "Kills.kt", "Steps.kt"),
+            ("LayoutBuilder.kt", "Waypoints.kt", "StorageContents.kt", "Kills.kt", "Pathfinder.kt"),
             DRAWS,
         ),
         "shared-components": list(pages()),
         "kit-word": list(kit_word()),
+        "one-name": list(one_name()),
         "two-sizes": lines(r"\bat\([^)]*, *(?:1\.\d+|2|3)f\) \{ text"),
         "no-stripe": lines(r"GuiMessageTag\(|(?:fill|spot)\(0, 0, [12], (?:height|h)\b"),
         "has-setting": [(head(m), 1, f"{m}: only on or off") for m in modules if m not in groups],

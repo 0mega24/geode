@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.game.State
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
@@ -26,7 +26,7 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
         val isEmpty = items.all(ItemStack::isEmpty)
         val name = pins.name(kind, number) ?: Pins.name(items).ifEmpty { "Slot $number" }
         val isPinned = pins.isPinned(kind, number)
-        val isWorn = State.of(screen.stack(Sets.STATUS + column)) == State.CHOSEN
+        val isWorn = MenuItemState.of(screen.stack(Sets.STATUS + column)) == MenuItemState.CHOSEN
         val icon = items.getOrNull(1)?.takeIf { !it.isEmpty } ?: items.firstOrNull { !it.isEmpty } ?: ItemStack.EMPTY
         val picture = ItemPicture()
         val doll = if (kind == Outfits.ARMOR && !isEmpty && how != "columns") Sets.doll(items) else null
@@ -116,7 +116,7 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
             val y = Sets.TOP + set.column * LINE
             val isOver = screen.over(screen.left + Sets.PAD, screen.top + y, LIST, LINE - GAP)
             at(Sets.PAD.toFloat(), y.toFloat()) {
-                row(LIST, LINE - GAP, isOver || set === picked, State.CHOSEN.takeIf { set.isWorn })
+                row(LIST, LINE - GAP, isOver || set === picked, MenuItemState.CHOSEN.takeIf { set.isWorn })
                 set.picture.draw(graphics, set.icon, 2, 0)
                 val color = if (set.isEmpty) Theme.dark else Theme.text
                 fitted(if (set.isEmpty) "Empty slot" else set.name, 21, 5, LIST - 34, color)
@@ -143,7 +143,7 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
     private fun Canvas.column(set: Set) {
         val (x, y) = corner(set)
         at(x.toFloat(), y.toFloat()) {
-            row(NARROW, setHeight, false, State.CHOSEN.takeIf { set.isWorn })
+            row(NARROW, setHeight, false, MenuItemState.CHOSEN.takeIf { set.isWorn })
         }
         name(set, x + 2, y + 2, NARROW - 4)
         if (set.isEmpty) return
@@ -163,7 +163,7 @@ class SetsEdit(screen: GeodeMenu, private val kind: String, private val page: In
     private fun Canvas.model(set: Set) {
         val (x, y) = corner(set)
         at(x.toFloat(), y.toFloat()) {
-            row(MODEL, setHeight, screen.isOver(set.wear), State.CHOSEN.takeIf { set.isWorn })
+            row(MODEL, setHeight, screen.isOver(set.wear), MenuItemState.CHOSEN.takeIf { set.isWorn })
         }
         doll(set, x + 1, y + 14, MODEL - 22, setHeight - 16)
         name(set, x + 4, y + 3, MODEL - 8 - PIN)

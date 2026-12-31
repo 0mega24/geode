@@ -2,7 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.game.Gain
-import dev.omega24.geode.game.Gains
+import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.module.pickups.Lines
 import net.minecraft.network.chat.Component
@@ -41,10 +41,10 @@ class GainsReadTest {
             .append(part("-1,500", 0xFF5555).shows(removed))
         assertEquals(
             listOf(
-                Gain("§fEnchanted Mithril", 9, Gain.Source.SACKS),
-                Gain("§fTitanium", 22, Gain.Source.SACKS),
+                Gain("§fEnchanted Mithril", 9, Gain.ChangeSource.SACKS),
+                Gain("§fTitanium", 22, Gain.ChangeSource.SACKS),
             ),
-            Gains.sacks(message),
+            InventoryChanges.sacks(message),
         )
         assertEquals("§6[Sacks] §a+1,531§e items§c-1,500", message.coded)
     }
@@ -92,27 +92,27 @@ class GainsReadTest {
 
     @Test
     fun `what a compactor turned into something else is not lost`() {
-        val gains = Gains.turned(Gains.sacks(mined)) { makes[it].orEmpty() }
+        val gains = InventoryChanges.turned(InventoryChanges.sacks(mined)) { makes[it].orEmpty() }
         assertEquals(
             listOf("Enchanted Hard Stone" to -553, "Iron Ingot" to -67),
             gains.filter { it.isTurned }.map { it.plainName to it.count },
         )
         assertEquals(11, gains.count { it.count > 0 && !it.isTurned })
         // Nothing came in for it, or only what both could be made of.
-        val taken = listOf("Iron Ingot", "Iron Block").map { Gain(it, -9, Gain.Source.INVENTORY) }
-        assertEquals(taken, Gains.turned(taken) { makes[it].orEmpty() })
+        val taken = listOf("Iron Ingot", "Iron Block").map { Gain(it, -9, Gain.ChangeSource.INVENTORY) }
+        assertEquals(taken, InventoryChanges.turned(taken) { makes[it].orEmpty() })
     }
 
     @Test
     fun `the pickups say how many lines are left out`() {
         val lines = Lines({ 3 }, { 4_000 })
-        val gains = Gains.turned(Gains.sacks(mined)) { makes[it].orEmpty() }
+        val gains = InventoryChanges.turned(InventoryChanges.sacks(mined)) { makes[it].orEmpty() }
         // One message, so the largest matter most, although each comes a little later than the one before.
         gains.forEachIndexed { i, gain -> lines.add(gain, 1_000L + i) }
         assertEquals(listOf("§fEmerald", "§fHard Stone", "§fSludge Juice"), lines.shown.map { it.name })
         assertEquals(8, lines.more)
         // One that is left out comes back in sight when more of it comes, and all go after their time.
-        lines.add(Gain("§fCoal", 6, Gain.Source.SACKS), 2_000)
+        lines.add(Gain("§fCoal", 6, Gain.ChangeSource.SACKS), 2_000)
         assertTrue(lines.shown.any { it.name == "§fCoal" && it.count == 20 })
         lines.expire(5_001)
         assertEquals(listOf("§fCoal") to 0, lines.shown.map { it.name } to lines.more)
@@ -121,17 +121,17 @@ class GainsReadTest {
     @Test
     fun `what was picked up and then pressed counts once, as the result`() {
         val lines = Lines({ 3 }, { 4_000 })
-        lines.add(Gain("§fHard Stone", 170, Gain.Source.INVENTORY), 1_000)
+        lines.add(Gain("§fHard Stone", 170, Gain.ChangeSource.INVENTORY), 1_000)
         val pressed = listOf(
-            Gain("§fHard Stone", -160, Gain.Source.INVENTORY),
-            Gain("§aEnchanted Hard Stone", 1, Gain.Source.INVENTORY),
+            Gain("§fHard Stone", -160, Gain.ChangeSource.INVENTORY),
+            Gain("§aEnchanted Hard Stone", 1, Gain.ChangeSource.INVENTORY),
         )
-        Gains.turned(pressed) { makes[it].orEmpty() }.forEach { lines.add(it, 1_100) }
+        InventoryChanges.turned(pressed) { makes[it].orEmpty() }.forEach { lines.add(it, 1_100) }
         assertEquals(
             listOf("§fHard Stone" to 10, "§aEnchanted Hard Stone" to 1),
             lines.shown.map { it.name to it.count },
         )
-        lines.add(Gain("§fHard Stone", -10, Gain.Source.INVENTORY, isTurned = true), 1_200)
+        lines.add(Gain("§fHard Stone", -10, Gain.ChangeSource.INVENTORY, isTurned = true), 1_200)
         assertEquals(listOf("§aEnchanted Hard Stone"), lines.shown.map { it.name })
     }
 

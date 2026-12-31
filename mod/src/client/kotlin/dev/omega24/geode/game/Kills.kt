@@ -25,20 +25,20 @@ object Kills {
             if (level.isClientSide && Boards.place.inSkyBlock) hits[entity.id] = Dates.now()
             InteractionResult.PASS
         }
-        Incoming.packet.listen { packet ->
+        GameEvents.packet.listen { packet ->
             if (packet is ClientboundEntityEventPacket && packet.eventId == EntityEvent.DEATH) died(packet)
         }
-        Stats.actionBarChanged.listen { bar ->
+        ScreenTextReader.actionBarChanged.listen { bar ->
             if (bar.skill?.name != "Combat") return@listen
             waiting.forEach { killed.send(it.first) }
             waiting.clear()
         }
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             if (waiting.isEmpty()) return@listen
             val now = Dates.now()
             waiting.removeIf { now - it.second > LINE }
         }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             hits.clear()
             waiting.clear()
         }

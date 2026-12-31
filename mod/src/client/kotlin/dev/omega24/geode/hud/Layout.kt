@@ -6,7 +6,7 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.core.Rows as RowsKind
+import dev.omega24.geode.core.ListSetting as RowsKind
 
 /**
  * What you choose for one part of the HUD. It stands in the Move HUD screen, and on the page of the module too, but for
@@ -16,12 +16,12 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val prefix = if (part.name == scope.name) "" else part.name
 
     private val traits = Style.of(part.comes)
-    private val looks: Looks = Looks(part.comes) { listOf(Level(::onIsland), own) + Style.below(part.kind) }
+    private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + Style.below(part.kind) }
 
     /** What the part has different on every island, and on some of them. */
     private val rows: List<Setting<String>> =
         traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
-    private val own: Level = Style.level(rows, prefix)
+    private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
     val card = rows[traits.indexOf(Style.CARD)]
@@ -32,7 +32,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     /** How it gives way when there is no room. A kind with only one way has no choice. */
     val way: Setting<String>? = part.kind.ways.takeIf { it.size > 1 && part.hasForms }?.let { ways ->
-        add("way", "When there is no room", ways.first().word, Kind.Choice(ways.map(Way::word)))
+        add("way", "When there is no room", ways.first().word, Kind.Choice(ways.map(ShrinkStep::word)))
     }
     val least: Setting<String>? =
         if (part.kind.shrinks) add("least", "Smallest size", "small", Kind.Choice(listOf("small", "size"))) else null
@@ -46,13 +46,13 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     /** The place in its column, or -1 for where Geode puts it. */
     val row: Setting<Int> = add("row", "Place in the column, from the top", -1, Kind.Number(-1..30))
 
-    /** Where you put it on the screen, as [Place] writes it; empty while it stands in its column. */
+    /** Where you put it on the screen, as [HudPosition] writes it; empty while it stands in its column. */
     val place: Setting<String> = add("place", "Place on the screen, empty for its column", "", Kind.Text)
-    private var read = "" to null as Place?
-    val free: Place? get() {
+    private var read = "" to null as HudPosition?
+    val free: HudPosition? get() {
         val text = place.value
         if (text != read.first) {
-            read = text to Place.read(text)
+            read = text to HudPosition.read(text)
             if (read.second == null && text.isNotEmpty()) log.warn("{} is no place: {}", place.key, text)
         }
         return read.second

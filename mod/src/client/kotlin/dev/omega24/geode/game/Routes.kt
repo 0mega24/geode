@@ -6,8 +6,8 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Cell
 import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Ground
-import dev.omega24.geode.data.Spot
-import dev.omega24.geode.data.Steps
+import dev.omega24.geode.data.NamedSpot
+import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.data.Walk
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
@@ -47,7 +47,7 @@ object Routes {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "Geode routes").apply { isDaemon = true } }
 
     /** The known places of this island, all or with this tag, such as `npc` or `fairy_soul`. */
-    fun spots(tag: String? = null): List<Spot> = graph?.spots.orEmpty().filter { tag == null || tag in it.tags }
+    fun spots(tag: String? = null): List<NamedSpot> = graph?.spots.orEmpty().filter { tag == null || tag in it.tags }
 
     /** Where most ways start and end: how far each known place is from here on foot. */
     fun distances(from: Vec3): FloatArray? = graph?.let { it.from(it.nearest(from, 1).firstOrNull() ?: return null) }
@@ -59,7 +59,7 @@ object Routes {
     }
 
     /** The sidebar tells the tunnels from the Dwarven Mines, as in SkyHanni (LGPL-2.1). */
-    fun fileOf(place: Place) = if (place.area in IN_TUNNELS) TUNNELS else MAPS[place.island]
+    fun fileOf(place: Location) = if (place.area in IN_TUNNELS) TUNNELS else MAPS[place.island]
 
     private fun load(file: String?) {
         if (file == map) return
@@ -84,7 +84,7 @@ object Routes {
     fun find(level: ClientLevel, from: Vec3, to: BlockPos, ahead: Int, done: (Route?) -> Unit) {
         val graph = graph
         CompletableFuture
-            .supplyAsync({ find(Steps(Blocks(level)), graph, from, to, ahead) }, worker)
+            .supplyAsync({ find(Pathfinder(Blocks(level)), graph, from, to, ahead) }, worker)
             .whenCompleteAsync({ route: Route?, error: Throwable? ->
                 if (error != null) log.error("No way found", error)
                 done(route)
@@ -92,7 +92,7 @@ object Routes {
     }
 
     /** [from] is where your feet are. */
-    fun find(steps: Steps, graph: Graph?, from: Vec3, to: BlockPos, ahead: Int): Route? {
+    fun find(steps: Pathfinder, graph: Graph?, from: Vec3, to: BlockPos, ahead: Int): Route? {
         val feet = BlockPos.containing(from.add(0.0, 0.01, 0.0))
         val target = Vec3.atBottomCenterOf(to)
         val isNear = from.distanceTo(target) <= NEAR
@@ -120,7 +120,7 @@ object Routes {
             .filter { it.second?.reached == true }
             .minByOrNull { it.second!!.length + way.left[it.first] }
             ?: ((starts.firstOrNull() ?: return null) to null)
-        val line = Line(steps, from)
+        val line = RouteLine(steps, from)
         if (first != null) line.add(first) else line.add(stand(graph.spots[start]))
         for ((a, b) in way.from(start).zipWithNext()) {
             val here = graph.spots[a]
@@ -137,7 +137,7 @@ object Routes {
     }
 
     /** Puts the walks from one place of the map to the next together, with no bend at a place where none is needed. */
-    private class Line(private val steps: Steps, from: Vec3) {
+    private class RouteLine(private val steps: Pathfinder, from: Vec3) {
         private val points = arrayListOf(from)
         private val places = ArrayList<BlockPos>()
 
@@ -183,9 +183,9 @@ object Routes {
     private fun Float?.or0() = this ?: 0f
 
     /** The maps have the block of the eyes. */
-    private fun ground(spot: Spot) = spot.at.below()
+    private fun ground(spot: NamedSpot) = spot.at.below()
 
-    private fun stand(spot: Spot) = Vec3.atBottomCenterOf(spot.at.below())
+    private fun stand(spot: NamedSpot) = Vec3.atBottomCenterOf(spot.at.below())
 
     private const val PAD = "teleport_pad"
     private const val NEAR = 48.0

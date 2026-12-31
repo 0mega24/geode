@@ -1,10 +1,10 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Dues
+import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.game.plainName
@@ -52,7 +52,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
     /** What is ready comes first, then what you miss, then what is next. */
     private fun news(): List<News> {
         val now = Dates.now()
-        val dues = Dues.all.groupBy { it.kind }.values
+        val dues = Countdowns.all.groupBy { it.kind }.values
         val ready = dues.mapNotNull { all ->
             val done = all.filter { it.at <= now }
             val first = done.firstOrNull() ?: return@mapNotNull null
@@ -176,6 +176,6 @@ class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, fou
 
     private companion object {
         const val WIDE = 9
-        val NAVIGATION by Values.pattern("menus.navigation")
+        val NAVIGATION by HypixelValues.pattern("menus.navigation")
     }
 }

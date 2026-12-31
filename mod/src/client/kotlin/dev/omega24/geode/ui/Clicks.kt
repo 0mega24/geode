@@ -39,11 +39,11 @@ interface Clickable {
 }
 
 class Clicks : Clickable {
-    private class Spot(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
+    private class ClickArea(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
         fun has(mouseX: Int, mouseY: Int) = mouseX in x until x + width && mouseY in y until y + height
     }
 
-    private val spots = mutableListOf<Spot>()
+    private val spots = mutableListOf<ClickArea>()
     override var mouseX = 0
         private set
     override var mouseY = 0
@@ -58,7 +58,7 @@ class Clicks : Clickable {
     }
 
     override fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
-        spots += Spot(x, y, width, height, click)
+        spots += ClickArea(x, y, width, height, click)
     }
 
     fun has(x: Int, y: Int) = spots.any { it.has(x, y) }

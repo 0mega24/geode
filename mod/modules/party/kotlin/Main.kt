@@ -3,14 +3,14 @@ package dev.omega24.geode.module.party
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Channel
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Message
-import dev.omega24.geode.game.Talk
+import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
@@ -25,7 +25,7 @@ import net.minecraft.world.phys.HitResult
 
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
-    override val page = Page.CHAT
+    override val page = SettingsPage.CHAT
     override val title = "Party and shared waypoints"
     override val help = "/geode coords, /geode ping"
 
@@ -69,16 +69,16 @@ class Main : Module() {
             { if (it.isEmpty()) listOf("clear") else emptyList() },
         ) { if (it == "clear") clear() else send() }
         command("ping", "sends the place you look at to the $to chat, with a word if you like") { point(it) }
-        Incoming.key.listen {
+        GameEvents.key.listen {
             if (!Boards.place.inSkyBlock) return@listen
             if (it == key) send()
             if (it == ping) point("")
         }
-        Incoming.world.listen {
+        GameEvents.world.listen {
             shared = emptyList()
             led = null
         }
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             val now = Dates.now()
             led?.takeIf { it.until <= now }?.let {
                 if (Waypoints.goal === it.point) Waypoints.clear()
@@ -91,7 +91,7 @@ class Main : Module() {
         waypoints { shared.map { it.point } }
 
         Chats.heard.listen { message ->
-            val talk = Talk.read(message.plain) ?: return@listen
+            val talk = PlayerChat.read(message.plain) ?: return@listen
             val isParty = talk.channel == Channel.PARTY
             val isMe = talk.name == Minecraft.getInstance().user.name
             val at = if (from == "all" || (from == "party" && isParty)) Coordinates.read(talk.text) else null
@@ -151,7 +151,7 @@ class Asked(val title: String, val command: String) {
     companion object {
         private val NAME = Regex("""\w{3,16}""")
 
-        fun read(talk: Talk): Asked? {
+        fun read(talk: PlayerChat): Asked? {
             if (!talk.text.startsWith("!")) return null
             val words = talk.text
                 .drop(1)

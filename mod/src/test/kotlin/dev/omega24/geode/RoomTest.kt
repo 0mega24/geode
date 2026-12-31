@@ -1,10 +1,10 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.hud.Room
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
+import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
+import dev.omega24.geode.hud.HudSpace
 import dev.omega24.geode.hud.Sections
-import dev.omega24.geode.hud.Way
+import dev.omega24.geode.hud.ShrinkStep
 import org.junit.jupiter.api.TestFactory
 
 /** How a part gives way when there is not enough room. */
@@ -19,7 +19,7 @@ class RoomTest {
         Case("then the shorter form", Column(listOf(listOf(90, 60, 40), listOf(30, 20)), 60), listOf(2, 1)),
         Case("nothing is left to give", Column(listOf(listOf(90, 60, 40), listOf(30, 20)), 10), listOf(2, 1)),
     ) { column ->
-        Room.choose(column.heights.map { it.size - 1 }) { steps ->
+        HudSpace.choose(column.heights.map { it.size - 1 }) { steps ->
             steps.withIndex().sumOf { (i, step) -> column.heights[i][step] } <= column.room
         }
     }
@@ -30,28 +30,28 @@ class RoomTest {
         Case("GUI scale 3", 1f to 3, 2),
         Case("large at GUI scale 3", 4 / 3f to 3, 3),
         Case("GUI scale 1", 1f to 1, 1),
-    ) { (scale, guiScale) -> Math.round(Room.small(scale, guiScale) * guiScale) }
+    ) { (scale, guiScale) -> Math.round(HudSpace.small(scale, guiScale) * guiScale) }
 
     private val board = listOf(
-        listOf(Row("Marsh", "10/12"), Row("South Reaches")),
-        listOf(Row("Contest 9m40s"), Row("Uncommon with 299")),
-        listOf(Row("Beacon", "1 Stack"), Row("Fig Fortune"), Row("Cooldown", "AVAILABLE")),
-        listOf(Row("Traps"), Row("Trap", "Empty")),
-    ).flatMap { listOf(Row.SPACE) + it }.drop(1)
+        listOf(CardRow("Marsh", "10/12"), CardRow("South Reaches")),
+        listOf(CardRow("Contest 9m40s"), CardRow("Uncommon with 299")),
+        listOf(CardRow("Beacon", "1 Stack"), CardRow("Fig Fortune"), CardRow("Cooldown", "AVAILABLE")),
+        listOf(CardRow("Traps"), CardRow("Trap", "Empty")),
+    ).flatMap { listOf(CardRow.SPACE) + it }.drop(1)
 
     /** The first word of each line, with `_` for the room between two sections. */
-    private fun words(form: Int, way: Way) = Sections
+    private fun words(form: Int, way: ShrinkStep) = Sections
         .short(board, form, way.word)
-        .joinToString(" ") { if (it === Row.SPACE) "_" else it.left.substringBefore(' ') }
+        .joinToString(" ") { if (it === CardRow.SPACE) "_" else it.left.substringBefore(' ') }
 
     @TestFactory
     fun `a list folds from its end, what runs out last, and never where you are`() = table(
-        Case("whole", 0 to Way.FOLDED, "Marsh South _ Contest Uncommon _ Beacon Fig Cooldown _ Traps Trap"),
-        Case("one", 1 to Way.FOLDED, "Marsh South _ Contest Uncommon _ Beacon Fig Cooldown _ Traps"),
-        Case("two", 2 to Way.FOLDED, "Marsh South _ Contest Uncommon _ Beacon _ Traps"),
-        Case("what goes on", 3 to Way.FOLDED, "Marsh South _ Contest _ Beacon _ Traps"),
-        Case("no room between", 4 to Way.FOLDED, "Marsh South Contest Beacon Traps"),
-        Case("shorter", 1 to Way.SHORTER, "Marsh South Contest Uncommon Beacon Fig Cooldown Traps Trap"),
+        Case("whole", 0 to ShrinkStep.FOLDED, "Marsh South _ Contest Uncommon _ Beacon Fig Cooldown _ Traps Trap"),
+        Case("one", 1 to ShrinkStep.FOLDED, "Marsh South _ Contest Uncommon _ Beacon Fig Cooldown _ Traps"),
+        Case("two", 2 to ShrinkStep.FOLDED, "Marsh South _ Contest Uncommon _ Beacon _ Traps"),
+        Case("what goes on", 3 to ShrinkStep.FOLDED, "Marsh South _ Contest _ Beacon _ Traps"),
+        Case("no room between", 4 to ShrinkStep.FOLDED, "Marsh South Contest Beacon Traps"),
+        Case("shorter", 1 to ShrinkStep.SHORTER, "Marsh South Contest Uncommon Beacon Fig Cooldown Traps Trap"),
     ) { (form, way) -> words(form, way) }
 
     @TestFactory
@@ -60,7 +60,7 @@ class RoomTest {
         Case("the end of a word", listOf("Gold" to "3", "Marigold" to "5"), listOf("Gold", "Marigold")),
         Case("without a name", listOf("§a" to "3", "Marigold" to "5"), listOf("§a", "Marigold")),
         Case("no number", listOf("Mode" to "Fast", "Drill Mode" to "Slow"), listOf("Mode", "Drill Mode")),
-    ) { rows -> Sections.once(rows.map { (left, right) -> listOf(Row(left, right)) }).map { it[0].left } }
+    ) { rows -> Sections.once(rows.map { (left, right) -> listOf(CardRow(left, right)) }).map { it[0].left } }
 
     @TestFactory
     fun `a value gets shorter and stays true`() = table(
@@ -70,17 +70,17 @@ class RoomTest {
         Case("a share in brackets", "§e33,915§6/§e179.7k XP §6(18.9%)", "§e33.9k§6/§e179.7k"),
         Case("a colour is no number", "12 §7days §7left", "12"),
         Case("words alone", "AVAILABLE", "AVAILABLE"),
-    ) { value -> Rows.briefer(value).last() }
+    ) { value -> CardRows.briefer(value).last() }
 
     @TestFactory
     fun `a line of a longer section counts too, and that section stays`() = table(
         Case("first", listOf(listOf("Whispers" to "101.4k", "Bits" to "9"), listOf("Forest Whispers" to "101.2k")), 1),
         Case("a share", listOf(listOf("Raffle" to "0%", "Veins Mithril" to "4%"), listOf("Mithril" to "86")), 2),
         Case("behind", listOf(listOf("Forest Whispers" to "9"), listOf("Whispers" to "9", "Bits" to "9")), 2),
-    ) { groups -> Sections.once(groups.map { group -> group.map { (left, right) -> Row(left, right) } }).size }
+    ) { groups -> Sections.once(groups.map { group -> group.map { (left, right) -> CardRow(left, right) } }).size }
 
     private fun traps(vararg states: String) =
-        listOf(Row("§eShard Traps")) + states.mapIndexed { i, state -> Row("§fTrap ${i + 1}", state) }
+        listOf(CardRow("§eShard Traps")) + states.mapIndexed { i, state -> CardRow("§fTrap ${i + 1}", state) }
 
     @TestFactory
     fun `lines that differ only in their number are one with a count`() = table(
@@ -89,8 +89,8 @@ class RoomTest {
         Case("two open", traps("§7Empty", "§7Empty"), listOf("§eShard Traps §f0/2", "§f2x §fTrap §7Empty")),
         Case(
             "a head that says something itself",
-            listOf(Row("§eForges", "§f(1/7)"), Row("§fSlot 1", "§aReady"), Row("§fSlot 2", "§aReady")),
+            listOf(CardRow("§eForges", "§f(1/7)"), CardRow("§fSlot 1", "§aReady"), CardRow("§fSlot 2", "§aReady")),
             listOf("§eForges §f(1/7)", "§fSlot 1 §aReady", "§fSlot 2 §aReady"),
         ),
-    ) { rows -> Row.merge(rows).map { "${it.left} ${it.right}" } }
+    ) { rows -> CardRow.merge(rows).map { "${it.left} ${it.right}" } }
 }

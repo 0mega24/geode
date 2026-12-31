@@ -1,6 +1,6 @@
 package dev.omega24.geode.game
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /**
  * The tab list as Hypixel fills it: first the players, then blocks with a heading and indented lines.
@@ -8,9 +8,9 @@ import dev.omega24.geode.data.Values
  */
 class TabList private constructor(val groups: List<Group>, val sections: List<Section>) {
     /** Such as `Players`, `Coop` or `Guests`. */
-    class Group(val title: String, val count: Int, val players: List<Player>)
+    class Group(val title: String, val count: Int, val players: List<TabListPlayer>)
 
-    data class Player(val name: String, val level: String, val note: String)
+    data class TabListPlayer(val name: String, val level: String, val note: String)
 
     /** [value] is what stands behind the heading on the same line, such as `19/19` for minions. */
     data class Section(val title: String, val value: String, val lines: List<String>)
@@ -57,11 +57,11 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
     companion object {
         val EMPTY = TabList(emptyList(), emptyList())
 
-        private val GROUP by Values.pattern("tab_list.group")
-        private val PLAYER by Values.pattern("tab_list.player")
-        private val AWAY by Values.pattern("tab_list.away")
-        private val COMMISSION by Values.pattern("tab_list.commission")
-        private val SKILL by Values.pattern("tab_list.skill")
+        private val GROUP by HypixelValues.pattern("tab_list.group")
+        private val PLAYER by HypixelValues.pattern("tab_list.player")
+        private val AWAY by HypixelValues.pattern("tab_list.away")
+        private val COMMISSION by HypixelValues.pattern("tab_list.commission")
+        private val SKILL by HypixelValues.pattern("tab_list.skill")
         private val COLON = Regex(""":(?=(?:§.)*(?: |$))""")
         private val CODES = Regex("§.")
         private val OWN = setOf("Private Island", "Garden")
@@ -101,7 +101,7 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
         fun read(tab: List<String>): TabList {
             val groups = LinkedHashMap<String, Group>()
             val sections = mutableListOf<Section>()
-            var players: MutableList<Player>? = null
+            var players: MutableList<TabListPlayer>? = null
             var lines: MutableList<String>? = null
             var inside = false
             for (line in tab) {
@@ -128,14 +128,14 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
                     // A long list has the same heading again on top of its next column.
                     val name = group.groupValues[1]
                     val old = groups[name]
-                    players = old?.players as MutableList<Player>? ?: mutableListOf()
+                    players = old?.players as MutableList<TabListPlayer>? ?: mutableListOf()
                     groups[name] = Group(name, group.groupValues[2].toInt(), players)
                     continue
                 }
                 val player =
-                    PLAYER.find(line)?.let { Player(it.groupValues[2], it.groupValues[1], "") }
+                    PLAYER.find(line)?.let { TabListPlayer(it.groupValues[2], it.groupValues[1], "") }
                         ?: AWAY.find(plain)?.let {
-                            Player(it.groupValues[1], "", it.groupValues[2].removePrefix("Offline "))
+                            TabListPlayer(it.groupValues[1], "", it.groupValues[2].removePrefix("Offline "))
                         }
                 if (player != null) players?.add(player)
             }

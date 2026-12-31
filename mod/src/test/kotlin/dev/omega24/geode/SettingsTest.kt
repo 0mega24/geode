@@ -3,7 +3,7 @@ package dev.omega24.geode
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.OldDefaults
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestFactory
@@ -126,7 +126,7 @@ class SettingsTest {
             assertTrue(settings.add("strip", "Strip", false, Kind.Switch).value)
         } finally {
             folder.toFile().setWritable(true)
-            OwnFile.news()
+            SafeFile.news()
         }
         assertEquals("from the first time", copy.readText())
         val name = folder.listDirectoryEntries().single { it.readText() == broken }.name

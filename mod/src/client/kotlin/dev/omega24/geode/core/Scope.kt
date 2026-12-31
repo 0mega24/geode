@@ -18,7 +18,7 @@ class Scope(
 
     fun <T> Signal<T>.listen(run: (T) -> Unit) = listen(this@Scope, run)
 
-    fun <T> May<T>.listen(may: (T) -> Boolean) = listen(this@Scope, may)
+    fun <T> Veto<T>.listen(may: (T) -> Boolean) = listen(this@Scope, may)
 
     /**
      * Runs [ask] at the start of a method of the game, from now on and without a restart. Null lets the method go on;

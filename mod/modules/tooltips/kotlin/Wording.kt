@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
-private val METER by Values.pattern("tooltips.meter")
+private val METER by HypixelValues.pattern("tooltips.meter")
 private const val NUMBERS = "+-0123456789"
 
 /** Whether it starts with a number, as the stats of a part do. */

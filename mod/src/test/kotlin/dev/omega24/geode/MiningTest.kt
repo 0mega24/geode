@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.data.Spot
+import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.module.luck.Chance
@@ -170,6 +170,6 @@ class MiningTest {
             "Goblin Burrows" to "area",
             "§8Onyx Gemstone" to "grind_ores",
             "Royal" to "npc",
-        ).map { (name, tag) -> Spot(name, setOf(tag), BlockPos.ZERO) }
+        ).map { (name, tag) -> NamedSpot(name, setOf(tag), BlockPos.ZERO) }
     }
 }

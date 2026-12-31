@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -24,7 +24,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         val level = parts?.component1().orEmpty()
         val name = parts?.component2().orEmpty()
         val color = Rarity.of(stack)?.color ?: Theme.text
-        val state = State.of(stack).takeIf { it == State.CHOSEN }
+        val state = MenuItemState.of(stack).takeIf { it == MenuItemState.CHOSEN }
 
         /** Null at the highest level. */
         val share = stack.lore.firstNotNullOfOrNull { NEXT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }
@@ -91,9 +91,9 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         private const val CELL = 28
         private const val TALL = 32
         private const val HEAD = 4
-        private val TITLE by Values.pattern("menus.pets")
-        private val LEVEL by Values.pattern("items.pet_name")
-        private val NEXT by Values.pattern("items.pet_progress")
+        private val TITLE by HypixelValues.pattern("menus.pets")
+        private val LEVEL by HypixelValues.pattern("items.pet_name")
+        private val NEXT by HypixelValues.pattern("items.pet_progress")
 
         fun of(screen: GeodeMenu): Pets? {
             val how = screen.style.pets()

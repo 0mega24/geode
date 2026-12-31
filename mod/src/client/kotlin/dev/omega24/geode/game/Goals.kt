@@ -4,8 +4,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.data.Values
 import net.minecraft.client.Minecraft
 
 /** So many of an item, by the name that you wrote. An [amount] of 0 is a text that is only shown. */
@@ -28,7 +28,7 @@ object Goals {
             Goal(goal["item"].asString, goal["amount"].asLong)
         }.orEmpty()
 
-    internal fun start(scope: Scope) = with(scope) { Stock.changed.listen { changed.send(Unit) } }
+    internal fun start(scope: Scope) = with(scope) { StorageContents.changed.listen { changed.send(Unit) } }
 
     /** `80 Flawless Ruby`, `2x Enchanted Lapis`, or any text. */
     fun read(text: String): Goal? {
@@ -78,5 +78,5 @@ object Goals {
     }
 
     private const val LIST = "goals"
-    private val AMOUNT by Values.pattern("recipes.amount")
+    private val AMOUNT by HypixelValues.pattern("recipes.amount")
 }

@@ -34,7 +34,7 @@ object Space {
 class Trait<T : Any>(val id: String, val title: String, val kind: Kind<T>, val shipped: () -> T)
 
 /** One step of the order: what it says about a [Trait] with this id, or null when it leaves that to the step below. */
-fun interface Level {
+fun interface StyleLevel {
     fun says(id: String): String?
 }
 
@@ -64,14 +64,14 @@ object Style {
     var version = 0
         private set
 
-    private var everywhere: Level = NOTHING
-    private val kinds = HashMap<PartKind, Level>()
-    private val theme = Level { Theme.look(it) }
+    private var everywhere: StyleLevel = NOTHING
+    private val kinds = HashMap<PartKind, StyleLevel>()
+    private val theme = StyleLevel { Theme.look(it) }
 
     /** Menus have a level of their own, as a kind of part has. */
-    private var menus: Level = NOTHING
+    private var menus: StyleLevel = NOTHING
     private val menuLook = Looks(mapOf(SOLID to "65")) { listOf(menus, everywhere, theme) }
-    val menu: Look get() = menuLook.now()
+    val menu: PartStyle get() = menuLook.now()
 
     /** The steps below a part, the one that counts most first. */
     fun below(kind: PartKind) = listOf(kinds[kind] ?: NOTHING, everywhere, theme)
@@ -137,15 +137,15 @@ object Style {
     }
 
     /** Says what [rows] have, which are named after [word] and the trait. */
-    internal fun level(rows: List<Setting<String>>, word: String): Level {
+    internal fun level(rows: List<Setting<String>>, word: String): StyleLevel {
         val byId = ALL.associate { one -> one.id to rows.firstOrNull { it.name == name(word, one.id) } }
-        return Level { byId[it]?.value?.ifEmpty { null } }
+        return StyleLevel { byId[it]?.value?.ifEmpty { null } }
     }
 
     internal fun name(word: String, id: String) =
         if (word.isEmpty()) id else word + id.replaceFirstChar(Char::uppercase)
 
-    private val NOTHING get() = Level { null }
+    private val NOTHING get() = StyleLevel { null }
 }
 
 /** The setting of one step of the order; empty for as below. */
@@ -164,15 +164,15 @@ internal fun <T : Any> Trait<T>.setting(
 }
 
 /** Works out what counts for one thing. [levels] has the step that counts most first. */
-class Looks(private val comes: Map<Trait<*>, String>, private val levels: () -> List<Level>) {
+class Looks(private val comes: Map<Trait<*>, String>, private val levels: () -> List<StyleLevel>) {
     private var version = -1
-    private var look: Look? = null
+    private var look: PartStyle? = null
 
     /** The same one until something changes, since each part asks for it in each frame. */
-    fun now(): Look {
+    fun now(): PartStyle {
         look?.takeIf { version == Style.version }?.let { return it }
         version = Style.version
-        return Look(this).also { look = it }
+        return PartStyle(this).also { look = it }
     }
 
     fun <T : Any> of(trait: Trait<T>): T {
@@ -186,7 +186,7 @@ class Looks(private val comes: Map<Trait<*>, String>, private val levels: () -> 
 }
 
 /** All that counts for one thing, ready to draw with. */
-class Look(looks: Looks) {
+class PartStyle(looks: Looks) {
     val size = looks.of(SIZE)
     val hasCard = looks.of(CARD)
     val solid = looks.of(SOLID) / 100f
@@ -205,7 +205,7 @@ class Look(looks: Looks) {
     fun number(value: Long) = number(value.toDouble())
 
     /** The numbers in a text of Hypixel, which writes them in full. */
-    fun numbers(text: String) = if (isShort) Rows.brief(text, Rows.EVERY) else text
+    fun numbers(text: String) = if (isShort) CardRows.brief(text, CardRows.EVERY) else text
 
     /** `7:40pm` or `19:40`, whichever of them [text] is; anything else stays. */
     fun clock(text: String): String {

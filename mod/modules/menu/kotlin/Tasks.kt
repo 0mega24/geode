@@ -1,9 +1,9 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuKey
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack
 /** The menu of the commissions: a key for each to claim it, and how to do it. */
 object Tasks {
     const val MENU = "Commissions"
-    private val NAME by Values.pattern("menus.commission")
+    private val NAME by HypixelValues.pattern("menus.commission")
     private val KEY = Regex("""^key\.keyboard\.([1-4])$""")
 
     /** The number that Hypixel gave it, or null for another thing. */
@@ -40,13 +40,13 @@ object Tasks {
         val menu = (Minecraft.getInstance().gui.screen() as? AbstractContainerScreen<*>)?.menu ?: return
         if (!menu.carried.isEmpty) return
         menu.slots
-            .firstOrNull { number(it.item) == number && State.of(it.item) == State.CLAIM }
+            .firstOrNull { number(it.item) == number && MenuItemState.of(it.item) == MenuItemState.CLAIM }
             ?.let { Menus.click(it.index) }
     }
 
     /** For the thing under the mouse; null when it is no commission or we know no more than Hypixel says. */
     fun tip(stack: ItemStack): String? {
-        if (number(stack) == null || State.of(stack) == State.CLAIM) return null
+        if (number(stack) == null || MenuItemState.of(stack) == MenuItemState.CLAIM) return null
         val lore = stack.lore
         return tip(lore.getOrNull(lore.indexOf("") + 1).orEmpty().trim())
     }

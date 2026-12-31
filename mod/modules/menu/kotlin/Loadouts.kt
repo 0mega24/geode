@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -146,7 +146,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         val isOver = screen.isOver(card.tile)
         val (x, y) = card.tile.x to card.tile.y
         at(x.toFloat(), y.toFloat()) {
-            row(CARD, HIGH, isOver, State.CHOSEN.takeIf { card.loadout.isWorn })
+            row(CARD, HIGH, isOver, MenuItemState.CHOSEN.takeIf { card.loadout.isWorn })
             text("${card.number}", 4, 4, Theme.quiet)
             fitted(card.name, 3, HIGH - 12, CARD - 6, if (isOver) Theme.text else Theme.quiet, isCentered = true)
             card.pictures.forEachIndexed { i, picture ->

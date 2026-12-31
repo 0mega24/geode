@@ -5,7 +5,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.SlotUse
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.hide
@@ -36,7 +36,7 @@ class StorageMenu(
     private val inventory: Inventory,
     title: Component,
     /** Null for the menu that lists all pages. */
-    private val live: Pair<Shelf.Kind, Int>?,
+    private val live: Pair<Shelf.StorageKind, Int>?,
     private val clicks: Clicks = Clicks(),
 ) : ContainerScreen(menu, inventory, title),
     Clickable by clicks,
@@ -90,8 +90,8 @@ class StorageMenu(
     private fun place(index: Int) {
         val place = when {
             index >= pageSize -> board.ownSlot(index - pageSize)
-            live == null || index < Stock.ROW -> null
-            else -> board.slot(index - Stock.ROW)
+            live == null || index < StorageContents.ROW -> null
+            else -> board.slot(index - StorageContents.ROW)
         }
         move(index, place ?: AWAY)
     }
@@ -131,7 +131,7 @@ class StorageMenu(
         val (page, own) = menu.slots.filter { it.x >= 0 }.partition { it.index < pageSize }
         with(board) {
             canvas.clipped {
-                for (slot in page) canvas.inPage(slot.index - Stock.ROW, slot.x, slot.y) { draw(slot) }
+                for (slot in page) canvas.inPage(slot.index - StorageContents.ROW, slot.x, slot.y) { draw(slot) }
             }
         }
         own.forEach(::draw)

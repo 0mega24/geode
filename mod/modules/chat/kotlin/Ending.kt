@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.chat
 
 import dev.omega24.geode.core.Dates
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.Thing
@@ -71,7 +71,7 @@ class Ending(private val now: () -> Long = Dates::now) {
         const val CENTERED = "   "
         const val REWARDS = "Rewards"
         val CODE = Regex("§.")
-        val HEAD by Values.pattern("chat.ended")
+        val HEAD by HypixelValues.pattern("chat.ended")
         val DIVIDER = Regex("^▬{20,}$")
     }
 }

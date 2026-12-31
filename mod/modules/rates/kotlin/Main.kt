@@ -3,22 +3,22 @@ package dev.omega24.geode.module.rates
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
-import dev.omega24.geode.game.Stats
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.game.roman
 import dev.omega24.geode.game.short
+import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.ListPart
-import dev.omega24.geode.hud.Row
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -26,7 +26,7 @@ import dev.omega24.geode.hud.show
 
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
-    override val page = Page.TRACKERS
+    override val page = SettingsPage.TRACKERS
     override val title = "Session rates"
 
     override fun Scope.start() {
@@ -53,18 +53,18 @@ class Main : Module() {
         )
         NpcPrices.open()
         var ticks = 0
-        Incoming.tick.listen { if (++ticks % 20 == 0) rates.read() }
+        GameEvents.tick.listen { if (++ticks % 20 == 0) rates.read() }
         Theme.changed.listen { rates.read() }
-        Incoming.key.listen { key ->
+        GameEvents.key.listen { key ->
             if (key == next && rates.visible) {
                 view.value = VIEWS.choices[(VIEWS.choices.indexOf(view.value) + 1) % VIEWS.choices.size]
             }
         }
-        Stats.tabRead.listen { tab ->
+        ScreenTextReader.tabRead.listen { tab ->
             tab.section("Collection")?.let { rates.collections = Collected.read(it.lines) }
         }
         val spent = Spent()
-        Incoming.tick.listen {
+        GameEvents.tick.listen {
             if (ticks % 20 == 0 && Boards.place.inSkyBlock && !Session.isPaused) {
                 spent.add(if (Menus.title.isEmpty()) Boards.place.area else Spent.MENUS)
             }
@@ -85,10 +85,10 @@ class Main : Module() {
             return "§7Your session starts now. §f/geode session stop§7 ends it"
         }
         val pause by setting("pause", "Start and pause session key", "", Kind.Key)
-        Incoming.key.listen {
+        GameEvents.key.listen {
             if (it == pause && Boards.place.inSkyBlock) Chats.tell(if (shown.value) pause(rates) else begin())
         }
-        Incoming.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
+        GameEvents.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
         val help = "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3"
         command("session", help, ::next) { line ->
@@ -137,12 +137,12 @@ class Main : Module() {
         }
         val slain = Slain()
         Kills.killed.listen(slain::add)
-        Incoming.tick.listen { if (ticks % MINUTE == 0) slain.save() }
+        GameEvents.tick.listen { if (ticks % MINUTE == 0) slain.save() }
         onStop(slain::save)
         val log by switch("log", "Log to geode/events")
         val events = EventLog()
         Session.gained.listen { if (log) events.add(it) }
-        Incoming.tick.listen { if (ticks % MINUTE == 0) events.save() }
+        GameEvents.tick.listen { if (ticks % MINUTE == 0) events.save() }
         onStop(events::save)
         command("kills", "the mobs you killed on this profile since Geode counts; a name shows only those") {
             slain.list(it)
@@ -208,7 +208,7 @@ private interface Options {
 
 private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES, 1) {
     override val comes get() = super.comes + (Style.NUMBERS to "short")
-    override var lines = emptyList<Row>()
+    override var lines = emptyList<CardRow>()
         private set
     var collections = emptyList<Collected>()
 
@@ -223,10 +223,10 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
             lines = emptyList()
             return
         }
-        val lines = mutableListOf<Row>()
+        val lines = mutableListOf<CardRow>()
 
         fun add(name: String, tally: Tally, total: Double, color: String) {
-            if (total > 0) show(tally, total)?.let { lines += Row(name, color + it) }
+            if (total > 0) show(tally, total)?.let { lines += CardRow(name, color + it) }
         }
         val items = Session.items
         val units = Units(SkyItems.catalog)
@@ -245,12 +245,12 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         val kills = Session.kills
         for (name in kills.names().take(options.kills)) add("§7$name", kills, kills.total(name), "§c")
         if (lines.isEmpty()) return
-        val head = Row(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
+        val head = CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
         this.lines = shown
     }
 
-    private fun levels(units: Units): List<Row> {
+    private fun levels(units: Units): List<CardRow> {
         if (collections.isEmpty()) return emptyList()
         val got = HashMap<String, Double>()
         for (name in Session.items.names()) {
@@ -260,7 +260,7 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         return collections.mapNotNull { one ->
             val hourly = got[one.name]?.let(Session.items::perHour)?.takeIf { it > 0 } ?: return@mapNotNull null
             val level = (roman(one.level) ?: 0) + 1
-            Row("§7to ${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
+            CardRow("§7to ${one.name} $level", "§a" + time((one.hours(hourly) * Tally.HOUR).toLong()))
         }
     }
 

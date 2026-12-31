@@ -1,13 +1,13 @@
 package dev.omega24.geode.module.puzzles
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Owned
-import dev.omega24.geode.game.Scenery.scenery
+import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3
 
 /** What the two riddles of the Dwarven Mines mean. You bring the item and hit the block. */
 class Main : Module() {
-    override val page = Page.MINING
+    override val page = SettingsPage.MINING
     override val title = "Fetchur and Puzzler"
 
     override fun Scope.start() {
@@ -37,7 +37,7 @@ class Main : Module() {
                 block = Arrows.read(line)
             }
         }
-        Incoming.world.listen { block = null }
+        GameEvents.world.listen { block = null }
         scenery {
             block?.let {
                 // Pink, because the floor there is yellow planks. It stands out of the block, or the floor would hide it.
@@ -62,7 +62,7 @@ class Riddle(private val words: String, private val count: Int, private val name
     }
 
     companion object {
-        private val LINE by Values.pattern("mining.fetchur")
+        private val LINE by HypixelValues.pattern("mining.fetchur")
         private val ALL = listOf(
             Riddle("yellow and see through", 20, "Yellow Stained Glass", "STAINED_GLASS-4", "YELLOW_STAINED_GLASS"),
             Riddle("circular and sometimes moves", 1, "Compass", "COMPASS"),
@@ -94,7 +94,7 @@ class Riddle(private val words: String, private val count: Int, private val name
 
 /** Puzzler's ten arrows, from the block in front of him; the start is from Skyblocker (LGPL-3.0). */
 object Arrows {
-    private val LINE by Values.pattern("mining.puzzler")
+    private val LINE by HypixelValues.pattern("mining.puzzler")
 
     fun read(line: String): BlockPos? {
         val arrows = LINE.find(line.trim())?.groupValues?.get(1) ?: return null

@@ -89,7 +89,7 @@ class WaypointsTest {
                 sign("hidden", 50.0, 100),
                 sign("same", 60.0, 505),
             )
-        Sign.arrange(signs, listOf(Sign.Box(0, 300, 180, 600)))
+        Sign.arrange(signs, listOf(Sign.ScreenBounds(0, 300, 180, 600)))
         assertEquals(
             listOf("near ALL", "far NOTHING", "hidden NOTHING", "same NOTHING"),
             signs.map { "${it.name} ${it.shows}" },

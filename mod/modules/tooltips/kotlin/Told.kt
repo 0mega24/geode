@@ -1,12 +1,12 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 /** Where an item is from and in which year stand out in a quiet text. The shape of the sentence says it, no name does. */
 object Told {
-    private val START by Values.pattern("tooltips.source_start")
-    private val SOURCE by Values.pattern("tooltips.source")
-    private val YEAR by Values.pattern("tooltips.year")
+    private val START by HypixelValues.pattern("tooltips.source_start")
+    private val SOURCE by HypixelValues.pattern("tooltips.source")
+    private val YEAR by HypixelValues.pattern("tooltips.year")
     private val PIECES = Regex("(§x(?:§.){6}|§.)|[^§]+")
     private const val FROM = "§b"
     private const val WHEN = "§e"

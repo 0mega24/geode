@@ -3,7 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -36,7 +36,7 @@ class SettingsScreenTest : FabricClientGameTest {
             context.input.typeChars("card")
             Fits.screen(context, "settings-search")
             look(context)
-            for (page in Page.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
+            for (page in SettingsPage.entries.filter { p -> Modules.all().any { it.module.page == p } }) {
                 context.runOnClient<RuntimeException> { SettingsScreen.page = page }
                 context.setScreen(::SettingsScreen)
                 Fits.screen(context, "settings-${page.name.lowercase()}")
@@ -50,10 +50,10 @@ class SettingsScreenTest : FabricClientGameTest {
             )) {
                 context.window(width, width * 9 / 16, scale)
                 for ((module, page) in listOf(
-                    "paths" to Page.WAYPOINTS,
-                    "highlights" to Page.WORLD,
-                    "outline" to Page.LOOK,
-                    "chat" to Page.CHAT,
+                    "paths" to SettingsPage.WAYPOINTS,
+                    "highlights" to SettingsPage.WORLD,
+                    "outline" to SettingsPage.LOOK,
+                    "chat" to SettingsPage.CHAT,
                 )) {
                     context.runOnClient<RuntimeException> {
                         SettingsScreen.page = page
@@ -92,7 +92,7 @@ class SettingsScreenTest : FabricClientGameTest {
         val before = shown()
         context.command("pickups card on")
         context.runOnClient<RuntimeException> {
-            SettingsScreen.page = Page.HUD
+            SettingsScreen.page = SettingsPage.HUD
             SettingsScreen.module = "pickups"
         }
         context.setScreen(::SettingsScreen)

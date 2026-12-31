@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -52,9 +52,9 @@ class Perk(val name: String, lore: List<String>) {
     }
 
     companion object {
-        private val LEVEL by Values.pattern("items.perk_level")
-        private val PRICE by Values.pattern("items.price")
-        val TIER by Values.pattern("items.tier")
+        private val LEVEL by HypixelValues.pattern("items.perk_level")
+        private val PRICE by HypixelValues.pattern("items.price")
+        val TIER by HypixelValues.pattern("items.tier")
 
         /** A level costs `(level + 1) ^ power`. From HotmData and HotfData of SkyHanni (LGPL-2.1). */
         private val POWERS = mapOf(

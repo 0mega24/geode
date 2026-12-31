@@ -1,21 +1,21 @@
 package dev.omega24.geode.module.tablist
 
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Party
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRow
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
-import dev.omega24.geode.hud.Row
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
@@ -31,18 +31,18 @@ import java.util.Locale
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Tab list"
 
     override fun Scope.start() {
         val pace = Pace()
         val panel = Panel(pace)
         hide(VanillaHudElements.PLAYER_LIST)
-        Stats.tabRead.listen { panel.changed() }
+        ScreenTextReader.tabRead.listen { panel.changed() }
         Boards.placeChanged.listen { panel.changed() }
         Theme.changed.listen { panel.changed() }
-        Incoming.world.listen { pace.clear() }
-        Incoming.packet.listen {
+        GameEvents.world.listen { pace.clear() }
+        GameEvents.packet.listen {
             if (it is ClientboundTabListPacket) panel.footer(it.footer().string)
             if (it is ClientboundSetTimePacket) {
                 pace.tell(Util.getNanos() / 1_000_000)
@@ -86,18 +86,18 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
         get() {
             val down = Minecraft
                 .getInstance()
-                .options.keyPlayerList.isDown && Stats.tab.sections.isNotEmpty()
+                .options.keyPlayerList.isDown && ScreenTextReader.tab.sections.isNotEmpty()
             if (!down) open = 0f
             return down
         }
 
-    private class Placed(val rows: Rows, val x: Int, val y: Int, val card: Boolean)
+    private class Placed(val rows: CardRows, val x: Int, val y: Int, val card: Boolean)
 
     private var placed: List<Placed>? = null
     private var heading = Component.empty() as Component
     private var facts = Component.empty() as Component
     private var bottom = 0
-    private var effects = emptyList<Row>()
+    private var effects = emptyList<CardRow>()
 
     /** Goes from 0 to 1 while the panel slides in. */
     private var open = 0f
@@ -108,17 +108,17 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
 
     fun footer(text: String) {
         effects = buildList {
-            GOD_POTION.find(text)?.let { add(Row("§fGod Potion", "§f${it.groupValues[1]}")) }
+            GOD_POTION.find(text)?.let { add(CardRow("§fGod Potion", "§f${it.groupValues[1]}")) }
             COOKIE.find(text)?.let {
                 val time = it.groupValues[1]
-                add(Row("§fCookie Buff", if (time.startsWith("Not")) "§coff" else "§f$time"))
+                add(CardRow("§fCookie Buff", if (time.startsWith("Not")) "§coff" else "§f$time"))
             }
         }
         changed()
     }
 
     override fun Canvas.draw() {
-        val all = placed ?: layOut(Stats.tab).also { placed = it }
+        val all = placed ?: layOut(ScreenTextReader.tab).also { placed = it }
         open = approach(open, 1f, seconds, 18f)
         // One layout for every window; a small one shows it smaller.
         val room = graphics.guiHeight() - Hud.STRIP_HEIGHT - 2 * EDGE
@@ -148,7 +148,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                     .filter { it.isNotEmpty() }
                     .joinToString("   "),
             )
-        val out = mutableListOf(Placed(Rows(players(tab), PLAYERS), SIDE + 5, TOP, true))
+        val out = mutableListOf(Placed(CardRows(players(tab), PLAYERS), SIDE + 5, TOP, true))
         val sections = tab.sections.sortedBy { ORDER.indexOf(it.title).let { at -> if (at < 0) ORDER.size else at } }
         val cards =
             sections.filter { it.title !in ISLAND && !Cards.isIdle(it.value) }.map { short(Cards.of(tab, it)) } +
@@ -156,7 +156,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                     // The effects are not in the list but below it.
                     if (effects.isEmpty()) effects else listOf(Cards.head("Effects")) + effects,
                 )
-        val info = tab.info.map(Row::of).filter { it.left != "§fServer" }
+        val info = tab.info.map(CardRow::of).filter { it.left != "§fServer" }
         val ends = IntArray(COLUMNS) { TOP }
         for (card in cards + listOf(listOf(Cards.head("Island")) + info)) {
             if (card.size < 2 && card
@@ -168,7 +168,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                 continue
             }
             val column = ends.indices.minBy { ends[it] }
-            val rows = Rows(card, CARD)
+            val rows = CardRows(card, CARD)
             out += Placed(rows, SIDE + PLAYERS + 20 + column * (CARD + 15), ends[column], true)
             ends[column] += rows.height + 12
         }
@@ -195,7 +195,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
             "$color${"%.1f".format(Locale.ROOT, it)} TPS"
         }.orEmpty()
 
-    private fun players(tab: TabList): List<Row> {
+    private fun players(tab: TabList): List<CardRow> {
         val me = Minecraft.getInstance().user.name
         val rows = tab.groups.filter { it.count > 0 }.flatMap { group ->
             val lines = group.players.sortedByDescending { it.name == me || it.name in Party.names }.map {
@@ -207,18 +207,18 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                     "§f"
                 }
                 val name = "$color${it.name}"
-                Row(if (it.level.isEmpty()) name else "${it.level} $name", "§8${it.note}", 10)
+                CardRow(if (it.level.isEmpty()) name else "${it.level} $name", "§8${it.note}", 10)
             }
             // A full hub has more players than the panel has lines.
             val hidden = group.count - minOf(lines.size, MOST_PLAYERS)
-            listOf(Row.SPACE, Cards.head(group.title, "${group.count}")) + lines.take(MOST_PLAYERS) +
-                if (hidden > 0) listOf(Row("§7and $hidden more")) else emptyList()
+            listOf(CardRow.SPACE, Cards.head(group.title, "${group.count}")) + lines.take(MOST_PLAYERS) +
+                if (hidden > 0) listOf(CardRow("§7and $hidden more")) else emptyList()
         }
         return rows.drop(1)
     }
 
-    private fun short(rows: List<Row>) =
-        if (rows.size <= MOST_ROWS) rows else rows.take(MOST_ROWS) + Row("§7and ${rows.size - MOST_ROWS} more")
+    private fun short(rows: List<CardRow>) =
+        if (rows.size <= MOST_ROWS) rows else rows.take(MOST_ROWS) + CardRow("§7and ${rows.size - MOST_ROWS} more")
 
     private companion object {
         const val EDGE = 11
@@ -245,7 +245,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                 "Event",
                 "Election",
             )
-        val GOD_POTION by Values.pattern("tab_list.god_potion")
-        val COOKIE by Values.pattern("tab_list.booster_cookie")
+        val GOD_POTION by HypixelValues.pattern("tab_list.god_potion")
+        val COOKIE by HypixelValues.pattern("tab_list.booster_cookie")
     }
 }

@@ -1,14 +1,14 @@
 package dev.omega24.geode.module.keys
 
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Keys
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
@@ -21,7 +21,7 @@ import kotlin.io.path.readText
 
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
-    override val page = Page.KEYS
+    override val page = SettingsPage.KEYS
     override val title = "Menu keys and command aliases"
     override val help = "/geode hotkey, /geode short"
     override val screen = { parent: Screen? -> KeysScreen(binds, parent) }
@@ -33,12 +33,12 @@ class Main : Module() {
         Keys.more = { binds.keys.map { Keys.Used(it.key, it.line) } }
         onStop { Keys.more = { emptyList() } }
         val turns = HashMap<Bind, Int>()
-        Incoming.key.listen { key ->
+        GameEvents.key.listen { key ->
             if (!Boards.place.inSkyBlock) return@listen
-            val bind = binds.find(key, Boards.place.island.contains("Catacombs"), Incoming::isDown) ?: return@listen
+            val bind = binds.find(key, Boards.place.island.contains("Catacombs"), GameEvents::isDown) ?: return@listen
             val isShared = Keys.mappings(key).isNotEmpty()
             if (isShared && bind.winner == Bind.Winner.GAME) return@listen
-            if (!isShared || bind.winner == Bind.Winner.MINE || bind.isWritten) Incoming.takeKey()
+            if (!isShared || bind.winner == Bind.Winner.MINE || bind.isWritten) GameEvents.takeKey()
             val turn = turns.merge(bind, 1, Int::plus)!! - 1
             val line = bind.lines[turn % bind.lines.size]
             if (bind.isWritten) Chats.write(line) else Chats.send(line)
@@ -124,7 +124,7 @@ class Main : Module() {
     }
 
     companion object {
-        private val KEYS = Rows("Add a key", key = { Binds.keys(it).first })
+        private val KEYS = ListSetting("Add a key", key = { Binds.keys(it).first })
         private const val PICKS = "1 2 3 4 5 6 7 8 9 0 minus equal"
 
         /** The newest `commandkeys.json` of this instance or of the others beside it. */

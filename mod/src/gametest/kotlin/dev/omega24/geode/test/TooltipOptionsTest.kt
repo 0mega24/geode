@@ -3,7 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -86,7 +86,7 @@ class TooltipOptionsTest : FabricClientGameTest {
 
     private fun open(context: ClientGameTestContext) {
         context.runOnClient<RuntimeException> {
-            SettingsScreen.page = Page.ITEMS
+            SettingsScreen.page = SettingsPage.ITEMS
             SettingsScreen.module = "tooltips"
         }
         context.setScreen(::SettingsScreen)
@@ -100,7 +100,7 @@ class TooltipOptionsTest : FabricClientGameTest {
         val (x, y) = context.computeOnClient<Pair<Int, Int>, RuntimeException> { game ->
             // As the screen lays it out: the columns, then the title, the help and the heading above the list.
             val font = game.font
-            val side = Page.entries.maxOf { font.width(it.title) } + 34
+            val side = SettingsPage.entries.maxOf { font.width(it.title) } + 34
             val all = minOf(game.window.guiScaledWidth - 10, 620)
             val x = (game.window.guiScaledWidth - all) / 2 + side + 6 + (all - side) * 2 / 5 + 14
             val width = (game.window.guiScaledWidth + all) / 2 - 10 - x

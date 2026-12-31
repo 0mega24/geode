@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -88,7 +88,7 @@ class Stash private constructor(
 
         /** More kinds than this are a grid. */
         private const val FEW = 6
-        private val TURNS by Values.pattern("menus.page_buttons")
+        private val TURNS by HypixelValues.pattern("menus.page_buttons")
 
         fun of(screen: GeodeMenu): Stash? {
             if (screen.name != "View Stash") return null

@@ -1,7 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
@@ -17,7 +17,7 @@ class Mob(val entity: LivingEntity, val stand: ArmorStand, val coded: String) {
 
     private companion object {
         val CODE = Regex("§.")
-        val NAME by Values.pattern("mobs.around_name")
+        val NAME by HypixelValues.pattern("mobs.around_name")
     }
 }
 
@@ -39,16 +39,16 @@ object Mobs {
     fun Scope.mobs(seen: () -> Unit) {
         askers++
         onStop { askers-- }
-        Incoming.tick.listen { if (ticks % EVERY == 0) seen() }
+        GameEvents.tick.listen { if (ticks % EVERY == 0) seen() }
     }
 
     internal fun start(scope: Scope) = with(scope) {
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             if (++ticks % EVERY == 0) {
                 if (askers > 0 && Boards.place.inSkyBlock) look(game) else clear()
             }
         }
-        Incoming.world.listen { clear() }
+        GameEvents.world.listen { clear() }
     }
 
     private fun clear() {

@@ -6,7 +6,7 @@ import net.minecraft.util.Util
 import kotlin.math.ceil
 
 /** One part of the HUD, and how it gives way now. */
-internal class Entry(val part: HudPart, val scope: Scope) {
+internal class PlacedPart(val part: HudPart, val scope: Scope) {
     var isShown = false
     var isSample = false
 
@@ -21,7 +21,7 @@ internal class Entry(val part: HudPart, val scope: Scope) {
     /** The largest that it was in its place, for a part that you placed. */
     var mostWidth = 0
     var mostHeight = 0
-    var wish: Places.Wish? = null
+    var wish: HudPositions.Wish? = null
     var room: ScreenRectangle? = null
 
     /** In the middle a part keeps the width of its longest numbers, so that they move nothing. In its own pixels. */
@@ -51,16 +51,16 @@ internal class Entry(val part: HudPart, val scope: Scope) {
     fun measure(guiScale: Int) {
         val part = part
         val layout = part.layout
-        val now = if (layout.way?.value == Way.SMALLER.word) 0 else part.forms
+        val now = if (layout.way?.value == ShrinkStep.SMALLER.word) 0 else part.forms
         if (now != forms || layout.canShrink != canShrink) {
             forms = now
             canShrink = layout.canShrink
-            steps = Room.steps(canShrink, forms)
+            steps = HudSpace.steps(canShrink, forms)
         }
         val step = steps[step.coerceAtMost(last)]
         part.form = step.form
         val large = layout.scale(guiScale)
-        scale = if (step.isSmall) Room.small(large, guiScale) else large
+        scale = if (step.isSmall) HudSpace.small(large, guiScale) else large
         width = ceil(own() * scale).toInt()
         height = ceil(part.fullHeight * scale).toInt()
     }
@@ -96,12 +96,12 @@ internal class Around(
     /** Where a part of this width stands from the left. */
     val x: (Int) -> Int,
     /** Whether a part leaves the others the room that they need beside it. */
-    val leaves: (Entry) -> Boolean,
+    val leaves: (PlacedPart) -> Boolean,
 )
 
 /** One column as it was worked out last. That is done again only when a size changes, or what it goes around. */
 internal class Column(private val zone: Zone) {
-    var entries = emptyList<Entry>()
+    var entries = emptyList<PlacedPart>()
     var rooms = emptyList<ScreenRectangle?>()
 
     /** Since when its parts have no room with fewer steps, and when that was looked at. */
@@ -115,7 +115,7 @@ internal class Column(private val zone: Zone) {
     fun waits(now: Long) = now - looked >= LOOK_MS && (!isStrict || entries.any { it.step > 0 })
 
     /** Works out where the parts of [new] stand. True when that is not as before. */
-    fun work(new: List<Entry>, around: Around): Boolean {
+    fun work(new: List<PlacedPart>, around: Around): Boolean {
         entries = new
         if (new.isNotEmpty()) fit(around)
         val rooms = lay(around, isLast = true)
@@ -156,7 +156,7 @@ internal class Column(private val zone: Zone) {
         }
         for (strict in listOf(true, false)) {
             isStrict = strict
-            val steps = Room.choose(last) { stand(it) }
+            val steps = HudSpace.choose(last) { stand(it) }
             if (stand(steps)) return steps
         }
         return last
@@ -194,11 +194,11 @@ internal class Column(private val zone: Zone) {
             } else if (isStrict) {
                 null
             } else if (isUpward) {
-                Places.clear(want, true, span.first, y, least, others)
+                HudPositions.clear(want, true, span.first, y, least, others)
             } else {
-                Places.clear(want, false, y, span.last, least, others)
+                HudPositions.clear(want, false, y, span.last, least, others)
                     // The middle of the screen has room on both sides.
-                    ?: if (zone == Zone.ALERT) Places.clear(want, true, Hud.MARGIN, y, least, others) else null
+                    ?: if (zone == Zone.ALERT) HudPositions.clear(want, true, Hud.MARGIN, y, least, others) else null
             } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }
             if (at != null) {
                 others += at
@@ -212,7 +212,7 @@ internal class Column(private val zone: Zone) {
         /** How often to look whether parts that gave way have room again, and how long that has to be so. */
         const val LOOK_MS = 500L
         const val CALM_MS = 10_000L
-        const val GAP = Places.GAP
+        const val GAP = HudPositions.GAP
         val UPWARD = setOf(Zone.LOW, Zone.MIDDLE, Zone.RIGHT)
     }
 }

@@ -1,7 +1,7 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.State
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.MenuPage
@@ -128,15 +128,22 @@ class ComponentsTest : FabricClientGameTest {
             rows(
                 line(ItemStack(Items.IRON_SWORD), "A line", "§b42", click = press("line")),
                 line(ItemStack(Items.WHEAT), "With a bar below", "§f62%", 0.62f, click = press("bar line")),
-                line(ItemStack(Items.CHEST), "To claim", "§6$number", 1f, State.CLAIM, click = press("claim line")),
+                line(
+                    ItemStack(Items.CHEST),
+                    "To claim",
+                    "§6$number",
+                    1f,
+                    MenuItemState.CLAIM,
+                    click = press("claim line"),
+                ),
                 line(
                     ItemStack(Items.BOOK),
                     "Chosen, with a name that is much too long for it",
                     "§bon",
                     null,
-                    State.CHOSEN,
+                    MenuItemState.CHOSEN,
                 ),
-                line(ItemStack(Items.IRON_BARS), "Locked", "§cSkill 40", null, State.LOCKED),
+                line(ItemStack(Items.IRON_BARS), "Locked", "§cSkill 40", null, MenuItemState.LOCKED),
             ),
             rows(bar(0.35f, "§f35 of 100"), bar(1f, "§afull")),
             grid(
@@ -166,7 +173,7 @@ class ComponentsTest : FabricClientGameTest {
 
         private fun StyledComponents.slots() =
             listOf(slot(ItemStack.EMPTY), slot(ItemStack(Items.COAL, 64), click = press("slot"))) +
-                State.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
+                MenuItemState.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
                 slot(ItemStack(Items.NETHER_STAR), isPinned = true) +
                 Rarity.entries.map { slot(ItemStack(Items.DIAMOND_SWORD), rarity = it) }
     }

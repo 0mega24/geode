@@ -2,7 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
-import dev.omega24.geode.game.Look
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -161,16 +161,16 @@ class MinesTest : FabricClientGameTest {
 
     /** The arm keeps the time of the blocks while you dig, and is that of the game again after it. */
     private fun dig() {
-        fun swing() = context.on { Look.swing(0.5f) }
+        fun swing() = context.on { WorldRenderTweaks.swing(0.5f) }
         at("fill ~-1 ~1 ~2 ~1 ~2 ~3 dirt")
         look(5)
         check(swing() == null) { "the arm swings with nothing to do" }
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        waitFor(context, { "the arm does not go with the blocks" }) { Look.swing(0.5f) != null }
+        waitFor(context, { "the arm does not go with the blocks" }) { WorldRenderTweaks.swing(0.5f) != null }
         val seen = List(4) { swing().also { context.waitTick() } }
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
         check(seen.all { it != null } && seen.toSet().size == 4) { "the arm stands still: $seen" }
-        waitFor(context, { "the arm did not come to rest" }) { Look.swing(0.5f) == null }
+        waitFor(context, { "the arm did not come to rest" }) { WorldRenderTweaks.swing(0.5f) == null }
         at("fill ~-1 ~1 ~2 ~1 ~2 ~3 air")
     }
 

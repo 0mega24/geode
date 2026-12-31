@@ -2,18 +2,18 @@ package dev.omega24.geode.module.hand
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.MixinCalls
 import net.minecraft.util.ARGB
 
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = SettingsPage.LOOK
     override val title = "Held item"
 
     override fun Scope.start() {
@@ -28,17 +28,18 @@ class Main : Module() {
         val z = number("z", "Closer to you", -100..100, 0, 5, "")
         val swing = number("swing", "Swing length (0 = normal)", 0..20, 0, 1, " ticks")
         apply = {
-            Look.hand = MixinCalls.Hand(x.value / 100f, y.value / 100f, z.value / 100f, size.value / 100f, swing.value)
+            WorldRenderTweaks.hand =
+                MixinCalls.Hand(x.value / 100f, y.value / 100f, z.value / 100f, size.value / 100f, swing.value)
         }
         apply()
-        onStop { Look.hand = null }
+        onStop { WorldRenderTweaks.hand = null }
 
         val pace by switch("pace", "Swing with block breaking")
         val digging = Digging()
-        Incoming.tick.listen(digging::tick)
-        look(Look::swing) { if (pace && Boards.place.inSkyBlock) digging.swing(it) else null }
+        GameEvents.tick.listen(digging::tick)
+        look(WorldRenderTweaks::swing) { if (pace && Boards.place.inSkyBlock) digging.swing(it) else null }
         val still by switch("still", "Hand stays up when item text changes")
-        look(Look::holdsStill) { still }
+        look(WorldRenderTweaks::holdsStill) { still }
 
         lateinit var tint: () -> Unit
         val hit =
@@ -47,14 +48,14 @@ class Main : Module() {
             }
         val strength = setting("hitStrength", "Hit mob colour strength", 30, Kind.Number(10..100, 5, "%")) { tint() }
         tint = {
-            Look.hitColor = when (hit.value) {
+            WorldRenderTweaks.hitColor = when (hit.value) {
                 "game" -> null
                 "off" -> NOTHING
                 else -> Theme.named(hit.value)?.let { ARGB.color(255 - strength.value * 255 / 100, it) }
             }
         }
         if (hit.value != "game") tint()
-        onStop { if (Look.hitColor != null) Look.hitColor = null }
+        onStop { if (WorldRenderTweaks.hitColor != null) WorldRenderTweaks.hitColor = null }
     }
 
     private companion object {

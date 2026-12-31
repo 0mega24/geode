@@ -3,20 +3,20 @@ package dev.omega24.geode.module.alerts
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
-import dev.omega24.geode.hud.Rows
 import dev.omega24.geode.hud.Spring
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -28,7 +28,7 @@ import kotlin.math.ceil
 
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
-    override val page = Page.ALERTS
+    override val page = SettingsPage.ALERTS
     override val title = "Alerts"
     override val help = "Big: title and sound. Small: card at the top right"
 
@@ -36,7 +36,7 @@ class Main : Module() {
         val sound by switch("sound", "Sound")
         val seconds by setting("seconds", "Shown for", 3, Kind.Number(1..10, unit = " s"))
         val titles by setting("titles", "Hypixel titles", "small", TITLES)
-        look(Look::titleSize) {
+        look(WorldRenderTweaks::titleSize) {
             if (titles == "normal") {
                 1f
             } else if (titles == "small") {
@@ -50,7 +50,7 @@ class Main : Module() {
         var worm = 0L
         var ticks = 0
         var isLow = false
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             if (++ticks % 20 != 0) return@listen
             if (worm > 0 && Dates.now() - worm > WORMS) {
                 worm = 0
@@ -162,7 +162,7 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
 
     private val notes = mutableListOf<Note>()
 
-    override val width = Rows.CARD + 12
+    override val width = CardRows.CARD + 12
     override val height get() = notes.size * (HEIGHT + 3) - 3
     override val visible: Boolean get() {
         val now = Dates.now()

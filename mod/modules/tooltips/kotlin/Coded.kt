@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 
 private val CODE = Regex("§.")
 
@@ -22,7 +22,7 @@ fun lastColor(coded: String) = COLOR
     ?.value
     .orEmpty()
 
-private val COST by Values.pattern("tooltips.cost")
+private val COST by HypixelValues.pattern("tooltips.cost")
 
 /** Such as `Mana Cost: 45`. */
 fun isCost(line: String) = COST.matches(plain(line))

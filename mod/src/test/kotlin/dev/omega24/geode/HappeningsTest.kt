@@ -1,7 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Happening
-import dev.omega24.geode.game.Happenings
+import dev.omega24.geode.game.IslandEvents
 import dev.omega24.geode.game.TabList
 import org.junit.jupiter.api.TestFactory
 
@@ -18,7 +18,7 @@ class HappeningsTest {
         "§6§lRAFFLE IS ROLLING!!!" gives Happening("§6Raffle", "now"),
         "§fObjective: §eTalk to Gulliver" gives null,
         "§c§lHOLIDAYS EVENT - NEW COSMETICS, MAPS, & MORE!" gives null,
-        rule = Happenings::bar,
+        rule = IslandEvents::bar,
     )
 
     @TestFactory
@@ -26,5 +26,5 @@ class HappeningsTest {
         listOf("§9§lMining Event: §6Raffle", "§9§lEnds in: §e4m 10s") gives (Happening("§6Raffle", "4m 10s") to null),
         listOf("§9§lMining Event: §7Not announced") gives (null to null),
         listOf("§e§lEvent: §9Year of the Seal", " Ends In: §e2d") gives (null to Happening("§9Year of the Seal", "2d")),
-    ) { lines -> TabList.read(listOf("Info") + lines).let { Happenings.mining(it) to Happenings.season(it) } }
+    ) { lines -> TabList.read(listOf("Info") + lines).let { IslandEvents.mining(it) to IslandEvents.season(it) } }
 }

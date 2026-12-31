@@ -2,11 +2,11 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.SettingPlaces
-import dev.omega24.geode.game.OwnArt
-import dev.omega24.geode.game.Stats
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.GeodeTextures
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
@@ -32,7 +32,7 @@ class SettingsScreen :
     private lateinit var search: EditBox
 
     private val icons =
-        ICONS.mapValues { (page, item) -> OwnArt.icon("page_${page.name.lowercase()}", item) }
+        ICONS.mapValues { (page, item) -> GeodeTextures.icon("page_${page.name.lowercase()}", item) }
 
     /** Shows only what is not as Geode comes. */
     private var onlyChanged = false
@@ -52,7 +52,7 @@ class SettingsScreen :
         }
     }
 
-    private val side by lazy { Page.entries.maxOf { font.width(it.title) } + 34 }
+    private val side by lazy { SettingsPage.entries.maxOf { font.width(it.title) } + 34 }
     private val panelWidth get() = minOf(width - 2 * EDGE, WIDEST)
     private val left get() = (width - panelWidth) / 2
     private val bottom get() = height - EDGE - 18
@@ -121,7 +121,7 @@ class SettingsScreen :
     private fun Canvas.pages() {
         val used = Modules.all().groupBy { it.module.page }
         var y = TOP
-        for (p in Page.entries.filter { it in used }) {
+        for (p in SettingsPage.entries.filter { it in used }) {
             val isChosen = p == page && !isSearch
             if (isChosen) {
                 fill(left + 6, y, side - 12, 14, Theme.selected)
@@ -142,7 +142,7 @@ class SettingsScreen :
         }
         // In a small window the last pages stand there.
         if (y > bottom - 14) return
-        text(font.short(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
+        text(font.short(ScreenTextReader.version, side - 14), left + 10, bottom - 13, Theme.dark)
     }
 
     /** The keys that fit what you typed. They stay until you type more, or a module comes or goes. */
@@ -282,29 +282,29 @@ class SettingsScreen :
         private const val STEP_MS = 16
 
         /** Both stay while the game runs, so you come back to where you were. */
-        var page = Page.HUD
+        var page = SettingsPage.HUD
         var module = ""
 
         // Items of the game until the pack has a picture.
         private val ICONS by lazy {
             mapOf(
-                Page.HUD to Items.ITEM_FRAME,
-                Page.LOOK to Items.SPYGLASS,
-                Page.WORLD to Items.GRASS_BLOCK,
-                Page.ITEMS to Items.CHEST,
-                Page.CHAT to Items.WRITABLE_BOOK,
-                Page.KEYS to Items.REPEATER,
-                Page.ALERTS to Items.BELL,
-                Page.TRACKERS to Items.RABBIT_FOOT,
-                Page.WAYPOINTS to Items.COMPASS,
-                Page.MINING to Items.DIAMOND_PICKAXE,
-                Page.FARMING to Items.WHEAT,
-                Page.FISHING to Items.FISHING_ROD,
-                Page.FOREST to Items.OAK_SAPLING,
-                Page.COMBAT to Items.IRON_SWORD,
-                Page.DUNGEONS to Items.WITHER_SKELETON_SKULL,
-                Page.RIFT to Items.ENDER_EYE,
-                Page.SYSTEM to Items.COMPARATOR,
+                SettingsPage.HUD to Items.ITEM_FRAME,
+                SettingsPage.LOOK to Items.SPYGLASS,
+                SettingsPage.WORLD to Items.GRASS_BLOCK,
+                SettingsPage.ITEMS to Items.CHEST,
+                SettingsPage.CHAT to Items.WRITABLE_BOOK,
+                SettingsPage.KEYS to Items.REPEATER,
+                SettingsPage.ALERTS to Items.BELL,
+                SettingsPage.TRACKERS to Items.RABBIT_FOOT,
+                SettingsPage.WAYPOINTS to Items.COMPASS,
+                SettingsPage.MINING to Items.DIAMOND_PICKAXE,
+                SettingsPage.FARMING to Items.WHEAT,
+                SettingsPage.FISHING to Items.FISHING_ROD,
+                SettingsPage.FOREST to Items.OAK_SAPLING,
+                SettingsPage.COMBAT to Items.IRON_SWORD,
+                SettingsPage.DUNGEONS to Items.WITHER_SKELETON_SKULL,
+                SettingsPage.RIFT to Items.ENDER_EYE,
+                SettingsPage.SYSTEM to Items.COMPARATOR,
             ).mapValues { ItemStack(it.value) }
         }
     }

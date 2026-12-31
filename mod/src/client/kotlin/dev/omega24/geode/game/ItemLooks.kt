@@ -3,7 +3,7 @@ package dev.omega24.geode.game
 import com.google.common.collect.MapMaker
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
-import dev.omega24.geode.core.OwnFile
+import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.dataDir
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
@@ -41,7 +41,7 @@ data class ItemLook(
 
 /** Own names, dyes, trims and models for single items, by their id. After CustomItems of SkyOcean, own code. */
 object ItemLooks {
-    private val file = OwnFile(dataDir.resolve("item-looks.json"))
+    private val file = SafeFile(dataDir.resolve("item-looks.json"))
     private val looks: MutableMap<String, ItemLook> by lazy {
         val type = object : TypeToken<LinkedHashMap<String, ItemLook>>() {}.type
         file.read { GSON.fromJson<LinkedHashMap<String, ItemLook>>(it, type) ?: LinkedHashMap() } ?: LinkedHashMap()
@@ -79,7 +79,7 @@ object ItemLooks {
     fun trim(stack: ItemStack, trim: ArmorTrim?) = of(stack)?.trim() ?: trim
 
     fun model(stack: ItemStack, model: Identifier?) =
-        of(stack)?.model?.let(Identifier::tryParse) ?: OwnArt.model(stack) ?: model
+        of(stack)?.model?.let(Identifier::tryParse) ?: GeodeTextures.model(stack) ?: model
 
     private val GSON = GsonBuilder().setPrettyPrinting().create()
 }

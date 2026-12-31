@@ -3,10 +3,10 @@ package dev.omega24.geode.module.pickups
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Gain
-import dev.omega24.geode.game.Gains
+import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
@@ -18,7 +18,7 @@ import dev.omega24.geode.hud.show
 
 /** After Skyblocker's ItemPickupWidget (LGPL-3.0): one line per item, which adds up while it stays. */
 class Main : Module() {
-    override val page = Page.HUD
+    override val page = SettingsPage.HUD
     override val title = "Item pickups"
 
     override fun Scope.start() {
@@ -28,8 +28,8 @@ class Main : Module() {
         // Above the scoreboard there is room for three; for more it goes down.
         val most by setting("lines", "Lines at once", 3, Kind.Number(1..8))
         val log = Log({ most }) { seconds * 1000L }
-        Gains.changed.listen {
-            if ((sacks || it.source != Gain.Source.SACKS) && (losses || it.count > 0 || it.isTurned)) log.add(it)
+        InventoryChanges.changed.listen {
+            if ((sacks || it.source != Gain.ChangeSource.SACKS) && (losses || it.count > 0 || it.isTurned)) log.add(it)
         }
         show(log)
     }

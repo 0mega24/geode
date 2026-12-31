@@ -1,7 +1,7 @@
 package dev.omega24.geode.mixin.rei;
 
 import dev.omega24.geode.loader.HotReloader;
-import dev.omega24.geode.loader.MixinCalls.ListPart;
+import dev.omega24.geode.loader.MixinCalls.ItemListElement;
 
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.impl.client.gui.widget.basewidgets.PanelWidget;
@@ -30,6 +30,7 @@ abstract class PanelMixin {
         // REI draws a light one and a dark one over it; ours is one.
         int wide = isDark ? 0 : width;
         if (HotReloader.mixinCalls.listDraws(
-                graphics, ListPart.PANEL, x, y, wide, isDark ? 0 : height, false)) info.cancel();
+                graphics, ItemListElement.PANEL, x, y, wide, isDark ? 0 : height, false))
+            info.cancel();
     }
 }

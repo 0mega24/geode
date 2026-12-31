@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.links
 
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -20,7 +20,7 @@ import java.util.Optional
 
 /** Links that you can click, and the picture behind one. After ChatLinks of Firmament (GPL-3.0). */
 class Main : Module() {
-    override val page = Page.CHAT
+    override val page = SettingsPage.CHAT
     override val title = "Links and pictures"
     override val help = "Picture hosts see your IP address"
 
@@ -30,12 +30,12 @@ class Main : Module() {
             "hosts",
             "Hosts of pictures",
             "i.imgur.com, cdn.discordapp.com, media.discordapp.net",
-            Rows("Add a host"),
+            ListSetting("Add a host"),
         )
         val cache = Pictures()
         onStop(cache::close)
         Chats.heard.listen { if ("https://" in it.plain) it.shown = clickable(it.shown) }
-        Incoming.hud.listen { graphics ->
+        GameEvents.hud.listen { graphics ->
             if (!pictures || !ChatBox.isOpen || !ChatBox.isOurs) return@listen
             val game = Minecraft.getInstance()
             val mouse = game.mouseHandler

@@ -1,15 +1,15 @@
 package dev.omega24.geode.module.particles
 
 import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
-import dev.omega24.geode.core.Rows
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.core.SettingsPage
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = SettingsPage.LOOK
     override val title = "Particles"
     override val help = "Some particles show where things are"
 
@@ -26,9 +26,9 @@ class Main : Module() {
                 .filter { it.isNotEmpty() }
                 .toSet()
         }
-        val list by setting("others", "More to hide", "", Rows("Add a particle"), ::read)
+        val list by setting("others", "More to hide", "", ListSetting("Add a particle"), ::read)
         read(list)
-        look(Look::hidesParticle) { name: String ->
+        look(WorldRenderTweaks::hidesParticle) { name: String ->
             (explosions && name in EXPLOSIONS) || (hits && name in HITS) || (spells && name in SPELLS) || name in others
         }
     }

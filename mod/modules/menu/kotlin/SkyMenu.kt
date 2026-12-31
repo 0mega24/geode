@@ -1,10 +1,10 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Icons
-import dev.omega24.geode.game.OwnArt
-import dev.omega24.geode.game.Stock
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
@@ -18,9 +18,9 @@ import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** The one short line on a button, out of the long text of the item. */
 object Notes {
-    private val AVERAGE by Values.pattern("items.skill_average")
+    private val AVERAGE by HypixelValues.pattern("items.skill_average")
     private val OF = Regex("""([\d,.]+k?/[\d,.]+k?(?: XP)?)""")
-    private val NEXT by Values.pattern("items.next_event")
+    private val NEXT by HypixelValues.pattern("items.next_event")
 
     private fun after(lore: List<String>, start: String) =
         lore.firstNotNullOfOrNull { line -> line.trim().takeIf { it.startsWith(start) } }?.removePrefix(start)?.trim()
@@ -129,14 +129,14 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     /** Of the button; for pages that the menu of Hypixel does not have, what we know ourselves. */
     private fun note(entry: Button) = note(entry.slot) ?: if (entry == STORAGE) free() else null
 
-    private fun free() = Stock.shelves
+    private fun free() = StorageContents.shelves
         .filter { it.at == null }
         .takeIf { it.isNotEmpty() }
         ?.let { pages -> "${pages.sumOf { it.free }} free" }
 
     private fun picture(entry: Button): ItemStack {
         val own = Icons.of(entry.command)
-        return found[entry.slot]?.takeIf { !OwnArt.has(own) }?.let(screen::stack) ?: own
+        return found[entry.slot]?.takeIf { !GeodeTextures.has(own) }?.let(screen::stack) ?: own
     }
 
     /** What a click does where the menu has no slot for it. */
@@ -171,7 +171,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
         /** With fewer than these the menu is not the one that we know. */
         private const val LEAST = 8
-        private val LEVEL by Values.pattern("items.skyblock_level")
+        private val LEVEL by HypixelValues.pattern("items.skyblock_level")
         private val WAY = Regex("""([\d,.]+)/([\d,.]+)""")
 
         val STATS = Button("Stats", "Stats & Equipment", "/stats")

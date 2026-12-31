@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.keys
 
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.Values
+import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuKey
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
-import dev.omega24.geode.game.State
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
@@ -33,10 +33,10 @@ internal fun Scope.menuKeys(picks: () -> String, pages: () -> String, off: () ->
 
 private fun String.toKeys() = split(' ').filter(String::isNotEmpty).map { Binds.keys(it).first }
 
-private enum class Rack(title: Values.Live<Regex>, val before: Int, val next: Int, val slots: List<Int>) {
-    PETS(Values.pattern("menus.pets"), 45, 53, (10..43).toList()),
-    SETS(Values.pattern("menus.sets"), 45, 53, (36..44).toList()),
-    LOADOUTS(Values.pattern("menus.loadouts"), 17, 44, listOf(0, 9, 18, 27).flatMap { (14 + it)..(16 + it) }),
+private enum class Rack(title: HypixelValues.Live<Regex>, val before: Int, val next: Int, val slots: List<Int>) {
+    PETS(HypixelValues.pattern("menus.pets"), 45, 53, (10..43).toList()),
+    SETS(HypixelValues.pattern("menus.sets"), 45, 53, (36..44).toList()),
+    LOADOUTS(HypixelValues.pattern("menus.loadouts"), 17, 44, listOf(0, 9, 18, 27).flatMap { (14 + it)..(16 + it) }),
     ;
 
     val title by title
@@ -50,7 +50,7 @@ private enum class Rack(title: Values.Live<Regex>, val before: Int, val next: In
         pages: List<String>,
         off: List<String>,
     ): Int? {
-        fun isWorn(slot: Int) = items[slot].let { State.of(it.plainName, it.lore) } == State.CHOSEN
+        fun isWorn(slot: Int) = items[slot].let { MenuItemState.of(it.plainName, it.lore) } == MenuItemState.CHOSEN
         val choices = if (this == PETS) slots.filter { "[Lvl " in items[it].plainName } else slots
         return when (press.key) {
             in picks -> (order ?: choices).getOrNull(picks.indexOf(press.key))?.takeUnless(::isWorn)

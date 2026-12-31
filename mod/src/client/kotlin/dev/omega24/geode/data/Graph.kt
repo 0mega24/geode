@@ -7,10 +7,10 @@ import net.minecraft.world.phys.Vec3
 import java.io.Reader
 
 /** A place on the map of an island. [at] is the block of your eyes there. */
-class Spot(val name: String, val tags: Set<String>, val at: BlockPos)
+class NamedSpot(val name: String, val tags: Set<String>, val at: BlockPos)
 
 /** The ways of one island: places, and which one you can reach from which. The maps are from SkyHanni-REPO (MIT). */
-class Graph private constructor(val spots: List<Spot>, private val ahead: Links, private val back: Links) {
+class Graph private constructor(val spots: List<NamedSpot>, private val ahead: Links, private val back: Links) {
     /** For each place, the ones that it is joined to, all in one row. */
     private class Links(val start: IntArray, val to: IntArray, val length: FloatArray)
 
@@ -74,7 +74,7 @@ class Graph private constructor(val spots: List<Spot>, private val ahead: Links,
         fun read(json: Reader): Graph {
             val all = JsonParser.parseReader(json).asJsonObject
             val index = all.keySet().withIndex().associate { it.value to it.index }
-            val spots = ArrayList<Spot>(all.size())
+            val spots = ArrayList<NamedSpot>(all.size())
             val links = ArrayList<Triple<Int, Int, Float>>(all.size() * 3)
             for ((key, value) in all.entrySet()) {
                 val spot = value.asJsonObject
@@ -84,7 +84,8 @@ class Graph private constructor(val spots: List<Spot>, private val ahead: Links,
                     ?.map { it.asString }
                     ?.toSet()
                     .orEmpty()
-                spots += Spot(spot["Name"]?.asString?.takeIf { it != "no_area" }.orEmpty(), tags, BlockPos(x, y, z))
+                spots +=
+                    NamedSpot(spot["Name"]?.asString?.takeIf { it != "no_area" }.orEmpty(), tags, BlockPos(x, y, z))
                 for ((to, length) in spot["Neighbours"]?.asJsonObject?.entrySet().orEmpty()) {
                     links += Triple(index.getValue(key), index[to] ?: continue, length.asFloat)
                 }

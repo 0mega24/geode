@@ -5,12 +5,12 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.Page
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Gain
-import dev.omega24.geode.game.Gains
+import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
@@ -244,7 +244,7 @@ class EditorTest : FabricClientGameTest {
             fake.actionBar(FULL_BAR)
             context.on {
                 // Nothing that comes into the inventory counts while a screen is open.
-                Gains.changed.send(Gain("§fTest Stone", 1, Gain.Source.INVENTORY))
+                InventoryChanges.changed.send(Gain("§fTest Stone", 1, Gain.ChangeSource.INVENTORY))
                 // Rates need some time before they say anything.
                 if (Session.items.busy < 30_000) {
                     Session.items.add("§fTest Stone", 0.0, Dates.now() + 50_000)
@@ -319,7 +319,7 @@ class EditorTest : FabricClientGameTest {
         val before = context.on { it.gui.screen() }
         for ((module, words) in listOf("grid" to "Drill fuel", "gear" to "HUD: Armor", "bars" to "Bar style")) {
             context.on {
-                SettingsScreen.page = Page.HUD
+                SettingsScreen.page = SettingsPage.HUD
                 SettingsScreen.module = module
             }
             context.setScreen(::SettingsScreen)

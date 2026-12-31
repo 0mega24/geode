@@ -2,14 +2,14 @@ package dev.omega24.geode.module.mobs
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
-import dev.omega24.geode.core.Page
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Incoming
-import dev.omega24.geode.game.Look
-import dev.omega24.geode.game.Look.look
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Party
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.game.WorldRenderTweaks.look
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.ExperienceOrb
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.projectile.FishingHook
 
 /** After HidePlayers and RenderOptimizer of Odin (BSD-3-Clause). Hidden things are still there and can be hit. */
 class Main : Module() {
-    override val page = Page.LOOK
+    override val page = SettingsPage.LOOK
     override val title = "Hide mobs and players"
     override val help = "Who is in your co-op is known once you join SkyBlock with this on"
     override val onByDefault get() = false
@@ -43,7 +43,7 @@ class Main : Module() {
         val blocks by switch("blocks", "Hide falling blocks", false)
         var atNpcs = emptySet<Int>()
         var ticks = 0
-        Incoming.tick.listen { game ->
+        GameEvents.tick.listen { game ->
             if (++ticks % 10 != 0) return@listen
             val people = if (nearNpcs) game.level?.players().orEmpty() else emptyList()
             val npcs = people.filter(Mobs::isNpc)
@@ -55,7 +55,7 @@ class Main : Module() {
                     .mapTo(HashSet()) { it.id }
             }
         }
-        look(Look::hidesEntity) { entity: Entity ->
+        look(WorldRenderTweaks::hidesEntity) { entity: Entity ->
             when (entity) {
                 is Player -> {
                     val isInTheWay = entity.id in atNpcs || isWithin(entity, near)

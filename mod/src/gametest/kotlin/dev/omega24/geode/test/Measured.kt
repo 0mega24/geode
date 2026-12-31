@@ -200,11 +200,14 @@ class Measured(game: Minecraft) {
         }
     }
 
+    /** The edge of a list may cut a row, and then what you see of it is enough. */
+    private fun Thing.isIn(other: Thing) = other.at.holds(at, unit) || other.seen.holds(seen, unit)
+
     /** But for a switch, which is a knob on its line. */
     private fun Thing.liesOn(other: Thing) = seen.isOn(other.seen, unit) && when {
         kind == Kind.TEXT && other.kind == Kind.TEXT -> true
         kind == Kind.BOX && other.kind == Kind.BOX && minOf(at.height, other.at.height) <= BAR * unit -> false
-        else -> !at.holds(other.at, unit) && !other.at.holds(at, unit)
+        else -> !isIn(other) && !other.isIn(this)
     }
 
     private val Thing.name get() = kind.name.lowercase()

@@ -177,18 +177,19 @@ class TestGame(shared.Game):
         main = words.index("-cp")
         words[main:main] = [*JAVA, *more, f"-Dgeode.only={','.join(tests)}"]
         call = ["nice", "-n", "19", *before, java, *words]
+        mark = shared.new_mark(self.folder)
         with self.log.open("w") as log:
             self.process = subprocess.Popen(
                 call,
                 cwd=self.run,
-                env={**os.environ, **env},
+                env={**os.environ, **env, shared.MARK: mark},
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,
                 start_new_session=True,
             )
         start = next((it for pid, _, it, _ in shared.processes() if pid == self.process.pid), "")
-        (self.folder / "state.json").write_text(json.dumps({"pid": self.process.pid, "start": start}))
+        (self.folder / "state.json").write_text(json.dumps({"pid": self.process.pid, "start": start, "mark": mark}))
         self.changed = time.monotonic()
         self.read = self.log.open(errors="replace")
         self.part = ""
@@ -280,7 +281,14 @@ def play(tests, run, base):
     return int(any(results.get(it) != "passed" for it in tests))
 
 
+def is_lost(mark):
+    """Whether its run is over. The folder of a run ends with the number of its process."""
+    run = Path(mark.rpartition(" ")[0]).parent
+    return run.parent == RUNS and not Path(f"/proc/{run.name.rpartition('-')[2]}").exists()
+
+
 def tidy():
+    shared.end_strays(is_lost)
     for old in RUNS.glob("20*"):
         if time.time() - old.stat().st_mtime > KEPT_S:
             shutil.rmtree(old)

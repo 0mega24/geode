@@ -10,6 +10,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.MenuTheme
+import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -19,8 +20,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
@@ -48,13 +51,23 @@ object ChatButtons {
     /** Whether the small menu also has what you can do with the person who wrote the line. */
     var hasPeople = false
 
+    /** Whether a right click on a tab keeps its lines beside those of the open one. */
+    var canCombine = false
+        set(new) {
+            field = new
+            if (!new) OpenTabs.beside = emptySet()
+        }
+
+    /** Where each tab stands, for a right click. */
+    private val places = HashMap<ChatTab, ScreenRectangle>()
+
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
         menus = emptyList()
         ChatBox.words = emptyList()
         search = screen.children().firstNotNullOfOrNull { it as? EditBox }?.let { ChatSearch(screen, it) }
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
-            !ChatBox.isOurs || search?.takes(event) != true
+            !ChatBox.isOurs || (search?.takes(event) != true && !isStuck(screen, event))
         }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
@@ -63,45 +76,36 @@ object ChatButtons {
         }
         ScreenMouseEvents.allowMouseClick(screen).register { _, click -> !ChatBox.isOurs || !takes(screen, click) }
         ScreenEvents.remove(screen).register {
-            ChatBox.only = null
+            OpenTabs.closed()
             ChatBox.words = emptyList()
         }
     }
 
+    /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
+    private fun isStuck(screen: Screen, event: KeyEvent) = event.isConfirmation && TabWriter.isStuck &&
+        screen
+            .children()
+            .firstNotNullOf { it as? EditBox }
+            .value
+            .let { it.isNotBlank() && !it.startsWith("/") }
+
     private fun Canvas.draw(screen: Screen) = with(clicks) {
-        val input = screen.children().firstNotNullOfOrNull { (it as? EditBox)?.value }.orEmpty()
+        places.clear()
+        val box = screen.children().firstNotNullOf { it as? EditBox }
+        val input = box.value
+        TabWriter.typing(input)
+        val target = TabWriter.target?.takeIf { !input.startsWith("/") }
+        box.end(screen.width - if (target == null) 0 else font.width(target) + 2 * LEFT)
         // The list of commands of the game opens at the same place.
         if (!input.startsWith("/")) {
-            if (ChatBox.split == ChatBox.Split.TABS && ChatBox.tabs.isNotEmpty()) tabs(screen)
-            search?.takeIf { it.isOpen }?.run { draw() } ?: channel(screen, font.width(input))
+            if (ChatBox.split == ChatBox.Split.TABS && OpenTabs.tabs.isNotEmpty()) tabs(screen)
+            search?.takeIf { it.isOpen }?.run { draw() } ?: channel(screen, target, font.width(input))
         }
         ChatBox.clock?.let { clock ->
             times(clock)
             if (ChatBox.hasBoxes) ChatBox.upper { times(clock) }
         }
-        if (ChatBox.hasBoxes) {
-            val width = ChatBox.width(
-                ChatComponent.getWidth(
-                    Minecraft
-                        .getInstance()
-                        .options
-                        .chatWidth()
-                        .get(),
-                ),
-            ) + 12
-            val ground = ARGB.black(
-                Minecraft
-                    .getInstance()
-                    .options
-                    .textBackgroundOpacity()
-                    .get()
-                    .toFloat(),
-            )
-            for ((title, top) in ChatBox.boxes()) {
-                fill(0, top - TITLE, width, TITLE, ground)
-                at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
-            }
-        }
+        if (ChatBox.hasBoxes) names()
         // The lines behind it must not shine through.
         if (menus.isNotEmpty()) graphics.nextStratum()
         for (menu in menus) {
@@ -112,15 +116,49 @@ object ChatButtons {
         }
     }
 
-    private class Tab(val title: String, val isOpen: Boolean, val open: () -> Unit)
+    /** The name of each box above its lines. */
+    private fun Canvas.names() {
+        val width = ChatBox.width(
+            ChatComponent.getWidth(
+                Minecraft
+                    .getInstance()
+                    .options
+                    .chatWidth()
+                    .get(),
+            ),
+        ) + 12
+        val ground = ARGB.black(
+            Minecraft
+                .getInstance()
+                .options
+                .textBackgroundOpacity()
+                .get()
+                .toFloat(),
+        )
+        for ((title, top) in ChatBox.boxes()) {
+            fill(0, top - TITLE, width, TITLE, ground)
+            at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
+        }
+    }
+
+    /** Your words scroll before what stands at the end of the line, and where you write stays in sight. */
+    private fun EditBox.end(right: Int) {
+        if (x + width == right) return
+        width = right - x
+        moveCursor(0, false)
+    }
+
+    private class Tab(val title: String, val isOpen: Boolean, val tab: ChatTab? = null, val open: () -> Unit)
 
     private fun all(): List<Tab> {
-        val tabs = (listOf(null) + ChatBox.tabs).map { tab ->
-            val count = ChatBox.heard.unseen[tab]?.takeIf { ChatBox.counts } ?: 0
-            Tab(ChatTab.title(tab) + if (count > 0) " §b$count" else "", tab == ChatBox.only) { ChatBox.only = tab }
+        val tabs = (listOf(null) + OpenTabs.tabs).map { tab ->
+            val count = OpenTabs.heard.unseen[tab]?.takeIf { OpenTabs.counts } ?: 0
+            val isBeside = tab in OpenTabs.beside
+            val title = (if (isBeside) "§b" else "") + ChatTab.title(tab) + if (count > 0) " §b$count" else ""
+            Tab(title, tab == OpenTabs.only || (isBeside && OpenTabs.only != null), tab) { OpenTabs.only = tab }
         }
         val search = search?.takeIf { ChatBox.canSearch } ?: return tabs
-        return tabs + Tab(ChatTab.SEARCH, search.isOpen, search::turn)
+        return tabs + Tab(ChatTab.SEARCH, search.isOpen, open = search::turn)
     }
 
     /** With less around the words when there is little room; the last ones go when even that is too wide. */
@@ -135,7 +173,9 @@ object ChatButtons {
             for (tab in row) {
                 val width = font.width(tab.title) + around
                 if (x + width > end) break
-                button(tab.title, x, screen.height - TABS - up * ChatTab.PITCH, width, ROW, tab.isOpen, tab.open)
+                val y = screen.height - TABS - up * ChatTab.PITCH
+                button(tab.title, x, y, width, ROW, tab.isOpen, tab.open)
+                tab.tab?.let { places[it] = ScreenRectangle(x, y, width, ROW) }
                 x += width + ChatTab.BETWEEN
             }
         }
@@ -149,15 +189,28 @@ object ChatButtons {
         }
     }
 
-    /** At the end of the line that you write, as long as your words leave room. */
-    private fun Canvas.channel(screen: Screen, written: Int) {
-        val word = prompt?.answer?.let { "a click says ${it.words}" } ?: "to ${ChatBox.channel() ?: return}"
-        val x = screen.width - font.width(word) - LEFT
+    /** At the end of the line that you write: always the [target] of a tab, the rest while your words leave room. */
+    private fun Canvas.channel(screen: Screen, target: String?, written: Int) {
+        var end = screen.width - LEFT
+        if (target != null) {
+            end -= font.width(target)
+            text(target, end, screen.height - INPUT, if (TabWriter.isStuck) Theme.red else Theme.quiet)
+            end -= 2 * LEFT
+        }
+        val word = prompt?.answer?.let { "a click says ${it.words}" }
+            ?: ChatBox.channel()?.takeIf { target == null }?.let { "to $it" }
+            ?: return
+        val x = end - font.width(word)
         if (written + 2 * ChatTab.AROUND < x) text(word, x, screen.height - INPUT, Theme.quiet)
     }
 
     private fun takes(screen: Screen, click: MouseButtonEvent): Boolean {
         if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            val tab = places.keys.find { places[it]?.containsPoint(click.x().toInt(), click.y().toInt()) == true }
+            tab?.takeIf { canCombine }?.let {
+                OpenTabs.beside = if (it in OpenTabs.beside) OpenTabs.beside - it else OpenTabs.beside + it
+                return true
+            }
             val message = ChatBox.at(click.y())
             menus = message?.let { menus(screen, click, it) }.orEmpty()
             return message != null
@@ -180,7 +233,7 @@ object ChatButtons {
                 ChatBox.lineAt(click.y())?.let { copying("Copy this line", it) },
             ),
         )
-        val name = ChatBox.heard.name(message)?.takeIf { hasPeople }
+        val name = OpenTabs.heard.name(message)?.takeIf { hasPeople }
         val choices = name?.let { PersonMenu.choices(it, message) }.orEmpty().ifEmpty { return listOf(copy) }
         val person = menu(copy.right, choices)
         return listOf(

@@ -7,8 +7,12 @@ import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.OpenTabs
+import dev.omega24.geode.ui.TabWriter
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -19,10 +23,12 @@ import net.minecraft.network.chat.contents.ObjectContents
 class ChatTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
+    private val sent = ArrayList<String>()
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         this.context = context
+        ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             // The events of SkyBlock go by the real clock, and one that is near is a line in the chat.
@@ -47,6 +53,7 @@ class ChatTest : FabricClientGameTest {
             boxes()
             hidden()
             channels()
+            writing()
             reading()
             people()
             fights()
@@ -128,7 +135,7 @@ class ChatTest : FabricClientGameTest {
     private fun sources() {
         context.on { Chats.tell("§7Only for you") }
         val (players, server, mods) = ChatTab.PLAIN.map { source ->
-            context.on { ChatBox.only = source }
+            context.on { OpenTabs.only = source }
             // A line that wraps is there once for each part.
             lines().distinct()
         }
@@ -139,7 +146,7 @@ class ChatTest : FabricClientGameTest {
         }
         context.setScreen { null }
         context.settle()
-        check(context.on { ChatBox.only } == null && lines().size > 3) { "after closing: ${lines()}" }
+        check(context.on { OpenTabs.only } == null && lines().size > 3) { "after closing: ${lines()}" }
     }
 
     /** What you hide by its source is gone, the rest stays, and lines of mods come back. */
@@ -153,6 +160,8 @@ class ChatTest : FabricClientGameTest {
         check(lines().any { "Only for you" in it }) { "the line of a mod did not come back" }
     }
 
+    private fun unseen() = context.on { OpenTabs.heard.unseen.toMap() }
+
     /** Each channel has a tab, also when its name does not stand in the line any more, and a tab says what is new. */
     private fun channels() {
         context.command("chat channels short")
@@ -164,17 +173,16 @@ class ChatTest : FabricClientGameTest {
         fake.chat("§aYou are now in the §r§6PARTY§r§a channel")
         waitFor(context, { "${lines().take(4)}" }) { lines().any { "are now in" in it } }
 
-        fun unseen() = context.on { ChatBox.heard.unseen.toMap() }
         check(unseen() == mapOf(ChatTab.PARTY to 1, ChatTab.GUILD to 1)) { "new: ${unseen()}" }
         open()
         check(context.on { ChatBox.channel() } == "Party") { "you write to ${context.on { ChatBox.channel() }}" }
         context.takeScreenshot("chat-tabs")
         for ((tab, words) in mapOf(ChatTab.PARTY to "wave for the party", ChatTab.GUILD to "joined.")) {
-            context.on { ChatBox.only = tab }
+            context.on { OpenTabs.only = tab }
             check(lines().isNotEmpty() && lines().all { words in it || "for the guild" in it }) { "$tab: ${lines()}" }
         }
         check(unseen().isEmpty()) { "still new: ${unseen()}" }
-        context.on { ChatBox.only = ChatTab.PARTY }
+        context.on { OpenTabs.only = ChatTab.PARTY }
         context.takeScreenshot("chat-tabs-party")
         context.window(SMALL, SMALL * 3 / 4, 3)
         context.takeScreenshot("chat-tabs-small")
@@ -182,6 +190,71 @@ class ChatTest : FabricClientGameTest {
         context.window(2576, 1415, 4)
         context.command("chat channels reset")
     }
+
+    /** A tab stays after closing, gets what you write, and shows another one beside it after a right click. */
+    private fun writing() {
+        for (switch in SWITCHES) context.command("tabs $switch on")
+        alone()
+        open()
+        context.on { OpenTabs.only = ChatTab.PARTY }
+        context.setScreen { null }
+        context.settle()
+        fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: seen without the chat")
+        fake.chat("§2Guild §8> §b[MVP§c+§b] Stranger§f: not seen at all")
+        fake.chat("§dFrom §b[MVP§c+§b] Stranger§7: a word for you")
+        waitFor(context, { "new: ${unseen()}" }) { unseen() == mapOf(ChatTab.GUILD to 1, ChatTab.PRIVATE to 1) }
+        check(lines().first().endsWith("seen without the chat")) { "after closing: ${lines()}" }
+
+        open()
+        context.input.typeChars("a wave ".repeat(LONG))
+        context.settle()
+        context.takeScreenshot("chat-tabs-write")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "pc " + "a wave ".repeat(LONG).trim() }
+
+        open()
+        press(context.on { it.font.width("AllPl") + 19.0 }, null, InputConstants.MOUSE_BUTTON_RIGHT, SECOND_ROW)
+        check(context.on { OpenTabs.beside } == setOf(ChatTab.PLAYERS)) { "beside: ${OpenTabs.beside}" }
+        check(lines().any { "not seen at all" in it } && lines().none { "Stash" in it }) { "both: ${lines()}" }
+        context.takeScreenshot("chat-tabs-both")
+        context.on { OpenTabs.only = ChatTab.PRIVATE }
+        context.input.typeChars("for the first")
+        context.settle()
+        fake.chat("§dFrom §b[MVP§c+§b] Somebody§7: me too")
+        waitFor(context, { "${lines().take(2)}" }) { lines().any { "me too" in it } }
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "msg Stranger for the first" }
+        for (switch in SWITCHES) context.command("tabs $switch reset")
+        check(context.on { OpenTabs.only } == null && OpenTabs.beside.isEmpty()) { "a tab is still open" }
+    }
+
+    /** As long as nobody wrote to you, words in the private tab stay in the line, and no other way sends them either. */
+    private fun alone() {
+        open()
+        context.on { OpenTabs.only = ChatTab.PRIVATE }
+        context.input.typeChars("not for strangers")
+        context.settle()
+        context.takeScreenshot("chat-tabs-alone")
+        val before = sent.toList()
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.settle()
+        val (words, target) = context.on { game -> input(game)?.value to TabWriter.target }
+        check(words == "not for strangers" && target == "nobody has written to you yet") { "$words, $target" }
+        context.on { game -> game.player?.connection?.sendChat("by another way") }
+        waitFor(context, { "not told: ${context.on { ChatBox.all.take(3) }}" }) {
+            context.on { ChatBox.all.any { "Not sent" in it.string } }
+        }
+        val said = context.on { game -> ChatBox.all.filter { "<${game.user.name}>" in it.string } }
+        check(sent == before && said.isEmpty()) { "sent: $sent, $said" }
+        context.on { game -> input(game)?.value = "" }
+        context.on { OpenTabs.only = null }
+        context.setScreen { null }
+    }
+
+    private fun input(game: Minecraft) = game.gui
+        .screen()
+        ?.children()
+        ?.firstNotNullOf { it as? EditBox }
 
     /** All words of a search count, Enter sends nothing, and a line that is counted again does not take you away. */
     private fun reading() {
@@ -303,6 +376,20 @@ class ChatTest : FabricClientGameTest {
             lowest() to above
         }
         check("mineshaft" in person && "mineshaft" !in server && server != "null") { "$person / $server" }
+        fake.wait = 0
+        repeat(MANY) { fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: line ${it + 1} of a long talk") }
+        fake.wait = 3
+        waitFor(context, { "${lines().take(2)}" }) { lines().any { "line $MANY" in it } }
+
+        fun read() = context.on { ChatBox.at(it.window.guiScaledHeight - ChatBox.bottom() - 4.0)?.string }
+        context.on {
+            it.gui.hud.chat
+                .scrollChat(READ)
+        }
+        val before = read()
+        fake.chat("§eA line of the server for the other box")
+        waitFor(context, { "${lines().take(2)}" }) { lines().first().endsWith("other box") }
+        check("of a long talk" in "$before" && read() == before) { "you read $before and stand at ${read()}" }
         context.setScreen { null }
         context.command("chat split reset")
     }
@@ -364,6 +451,13 @@ class ChatTest : FabricClientGameTest {
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
         const val MANY = 40
+
+        /** Words for more than the width of the window. */
+        const val LONG = 24
+        val SWITCHES = listOf("keep", "send", "combine")
+
+        /** The middle of the upper row of tabs, from the bottom of the screen. */
+        const val SECOND_ROW = 42.5
 
         /** 1, 10 to 19, 21 and 31. */
         const val HITS = 13

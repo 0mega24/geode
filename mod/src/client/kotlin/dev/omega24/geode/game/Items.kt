@@ -1,20 +1,35 @@
 package dev.omega24.geode.game
 
+import com.google.common.collect.MapMaker
 import dev.omega24.geode.core.readNumber
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.CustomData
 import java.util.Locale
 
-/** The hidden data that Hypixel puts on an item. A copy: changes do not reach the item. */
+/** The hidden data that Hypixel puts on an item. A copy, so not for each frame: changes do not reach the item. */
 @Suppress("DEPRECATION")
 val ItemStack.hidden: CompoundTag? get() = get(DataComponents.CUSTOM_DATA)?.copyTag()
 
 /** Such as `ASPECT_OF_THE_END`; empty for things that are not from SkyBlock. */
-val ItemStack.skyId: String get() = hidden?.getStringOr("id", "").orEmpty()
+val ItemStack.skyId: String get() = names?.id.orEmpty()
 
 /** This one item, for things that do not stack. */
-val ItemStack.uuid: String get() = hidden?.getStringOr("uuid", "").orEmpty()
+val ItemStack.uuid: String get() = names?.uuid.orEmpty()
+
+private class IdAndUuid(val id: String, val uuid: String)
+
+/** All copies of a stack share the data, and a change makes new data, so each is read once. */
+private val known = MapMaker().weakKeys().makeMap<CustomData, IdAndUuid>()
+
+@Suppress("DEPRECATION")
+private val ItemStack.names: IdAndUuid? get() {
+    val data = get(DataComponents.CUSTOM_DATA) ?: return null
+    return known.getOrPut(data) {
+        data.copyTag().let { IdAndUuid(it.getStringOr("id", ""), it.getStringOr("uuid", "")) }
+    }
+}
 
 val ItemStack.lore: List<String> get() = get(DataComponents.LORE)?.lines()?.map { it.plain }.orEmpty()
 

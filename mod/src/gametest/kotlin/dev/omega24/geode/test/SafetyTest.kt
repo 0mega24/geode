@@ -33,6 +33,7 @@ class SafetyTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             locks(context, world, fake)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE)
+            apart(context, fake)
             sending(context)
             wheel(context)
             coop(context)
@@ -102,6 +103,34 @@ class SafetyTest : FabricClientGameTest {
         }
         fake.give(1, ItemStack.EMPTY)
         world.server.runCommand("scoreboard objectives remove lobby")
+    }
+
+    /** A locked slot is one of this profile and not of the Rift. The hunting box stays kept with another uuid. */
+    private fun apart(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun isLocked() = context.computeOnClient<Boolean, RuntimeException> { LockedItems.hasSlot(SLOT) }
+
+        fun box(uuid: String) = FakeSkyBlock.item(Items.CHEST, "HUNTING_TOOLKIT", "Box") { putString("uuid", uuid) }
+
+        fun go(profile: String, island: String) {
+            fake.chat("§aYou are playing on profile: §e$profile")
+            fake.tab("§b§lArea: §r§7$island")
+            context.settle()
+        }
+        go("Coconut", "Hub")
+        context.runOnClient<RuntimeException> {
+            check(LockedItems.toggleSlot(SLOT))
+            check(LockedItems.toggle(box("one")) == true)
+            check(LockedItems.has(box("two"))) { "the hunting box is let go when its uuid changes" }
+            check(LockedItems.toggle(box("two")) == false)
+        }
+        go("Coconut", "The Rift")
+        check(!isLocked()) { "the Rift has the locked slot of the other inventory" }
+        go("Apple", "Hub")
+        check(!isLocked()) { "one profile has the locked slot of another" }
+        go("Coconut", "Hub")
+        check(isLocked()) { "the locked slot is gone after a visit elsewhere" }
+        context.runOnClient<RuntimeException> { LockedItems.toggleSlot(SLOT) }
+        fake.tab()
     }
 
     private fun sending(context: ClientGameTestContext) {
@@ -250,6 +279,8 @@ class SafetyTest : FabricClientGameTest {
     private fun running() = Modules.all().map { it.module.id }.filter(Modules::isRunning)
 
     private companion object {
+        const val SLOT = 20
+
         /** The first slot of the hotbar, below a menu of six rows and the bag. */
         const val HOTBAR = 81
     }

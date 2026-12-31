@@ -75,6 +75,9 @@ class CraftTest : FabricClientGameTest {
             click("100 in sacks")
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             vault(fake)
+            open("craft 3 Travel Scroll to the Dwarven Forge")
+            Fits.find(context, "75k coins")
+            context.takeScreenshot("craft-coins")
             context.command("goals remove Aspect of the End")
             Fits.checkScreens()
         }

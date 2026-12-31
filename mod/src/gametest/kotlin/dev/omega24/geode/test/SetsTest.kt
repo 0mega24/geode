@@ -24,6 +24,7 @@ class SetsTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
+            fake.chat("§aYou are playing on profile: §eCoconut")
             context.window(1920, 1053, 3)
             open("(1/1) Equipment Sets", LINES, EQUIPMENT)
             open("(2/2) Armor Sets", FAR, ARMOR)

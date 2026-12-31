@@ -461,7 +461,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         steps.removeLastOrNull()?.forEach { (setting, old) -> setting.set(old) }
     }
 
-    /** Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room. */
+    /**
+     * Where a dragged part is, with the lines that hold it, and where it stands when you let go; null without room.
+     * Where its own size has no room it stays as small as it is.
+     */
     private class Target(val snap: HudPositions.Snap, val land: ScreenRectangle?)
 
     private fun target(part: HudPart, drag: Pair<Double, Double>): Target? {
@@ -478,7 +481,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
         val at = ScreenRectangle(snap.x, snap.y, size.width(), size.height())
         val limit = Hud.limit(width, height)
-        // Without room for its own size it stays as small as it is.
         return Target(
             snap,
             HudPositions.beside(at, others, limit) ?: HudPositions.beside(at.sized(rect), others, limit),

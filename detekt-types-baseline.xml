@@ -33,11 +33,6 @@
     <ID>HasPlatformType:Sessions.kt:Run$val title get() = name.ifEmpty { Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).format(DAY) }</ID>
     <ID>HasPlatformType:Watcher.kt:Watcher$fun stop</ID>
     <ID>HasPlatformType:Web.kt:Web$fun text</ID>
-    <ID>ImplicitDefaultLocale:Board.kt:Board$"$name %,d".format(place.count)</ID>
-    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,.0f".format(value)</ID>
-    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,.2f".format(value)</ID>
-    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in %d places".format(places.sumOf { it.count }, places.size)</ID>
-    <ID>ImplicitDefaultLocale:Board.kt:Board$"%,d in 1 place".format(places[0].count)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(all)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(amount)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(most)</ID>
@@ -46,7 +41,6 @@
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
     <ID>ImplicitDefaultLocale:WikiScreen.kt:WikiScreen$"%,d ".format(all.sumOf { it.count })</ID>
     <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>
-    <ID>NoNameShadowing:Board.kt:Board$pages</ID>
     <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
     <ID>NoNameShadowing:Enchants.kt:Enchants${ find(it) != null }</ID>
     <ID>NoNameShadowing:Geode.kt:Geode${ it.schedule { it.gui.setScreen(HudEditor(null)) } }</ID>

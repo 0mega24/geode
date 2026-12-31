@@ -39,8 +39,8 @@ class ChatTest : FabricClientGameTest {
             spam()
             copy()
             sources()
-            hidden()
             boxes()
+            hidden()
             chests()
             context.command("timers on")
         }

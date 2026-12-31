@@ -66,7 +66,7 @@ class Rule(
         /** The server never sends the lines of mods, so a rule never hears one. */
         private val HEARD = (ChatSource.entries - ChatSource.MODS).joinToString("|") { it.word }
         private val LINE =
-            Regex("""^(.+?) > (hide|text|note|alert)(?: (.+?))?(?: from ($HEARD))?(?: in "([^"]+)")?$""")
+            Regex("""^(.+?) > (hide|text|note|alert)(?: (.+?))??(?: from ($HEARD))?(?: in "([^"]+)")?$""")
 
         /** `slain by > hide`, `/^(\w+) is ready/ > alert §a$1!`, `* > hide from guild` or `Boop > note in "Dungeon Hub"`. */
         fun parse(line: String): Rule? {
@@ -118,10 +118,8 @@ class Rules(private val path: Path) {
         } catch (e: java.util.regex.PatternSyntaxException) {
             return "§cThat pattern is broken: ${e.description}"
         }
-        if (rule ==
-            null
-        ) {
-            return "§cSay it like this: slain by > hide. Also: > text <new text>, > note, > alert, and at the end: from guild"
+        if (rule == null) {
+            return "§cSay it like this: slain by > hide. Also: > text <new text>, > note, > alert, and then: from guild"
         }
         save(all + rule)
         return "§7Rule ${all.size}: $rule"

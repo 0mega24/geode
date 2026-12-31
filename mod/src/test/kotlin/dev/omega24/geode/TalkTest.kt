@@ -106,6 +106,8 @@ class TalkTest {
         Triple("slain BY > hide", "You were slain by a Goblin", "") gives "",
         Triple("something > explode", "something", "") gives null,
         Triple("something > text", "something", "") gives null,
+        Triple("""Boop > note in "Dungeon Hub"""", "Boop", "Hub") gives null,
+        Triple("""Boop > note in "Dungeon Hub"""", "Boop", "Dungeon Hub") gives "",
         Triple("* > hide from guild", "Guild > Somebody joined.", "") gives "",
         Triple("* > hide from guild", "Party > [MVP+] Somebody: hello", "") gives null,
         Triple("""hello > note §aHi from guild in "Hub"""", "G > Somebody: Hello", "Hub") gives "§aHi",

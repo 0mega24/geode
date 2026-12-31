@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 70,
+    "space-steps": 68,
     "shared-components": 12,
     "kit-word": 0,
     "one-name": 0,
@@ -27,7 +27,7 @@ LIMITS = {
     "silent-catch": 5,
     "blocking": 44,
     "no-real-line": 56,
-    "untested-module": 5,
+    "untested-module": 4,
     "fixed-wait": 200,
     "own-clock": 4,
     "shortcut": 4,
@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 18,
     "own-counter": 22,
-    "inside-comment": 374,
+    "inside-comment": 372,
     "unused-name": 0,
 }
 

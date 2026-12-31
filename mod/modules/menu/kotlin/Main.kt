@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -72,6 +73,7 @@ class Main : Module() {
             "grid",
             Kind.Choice(listOf("grid", "list", "chest")),
         )
+        val petLevel by setting("petLevel", "Level of a pet in the menu past its highest", PetInfo.TRUE, PetInfo.LEVEL)
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
         val perks by setting(
             "perks",
@@ -147,6 +149,7 @@ class Main : Module() {
             { pen },
             { other },
             { pets },
+            { petLevel },
             { claimKeys },
             { tips },
         )
@@ -220,6 +223,7 @@ class Style(
     val hasPen: () -> Boolean,
     val otherSets: () -> String,
     val pets: () -> String,
+    val petLevel: () -> String,
     val hasClaimKeys: () -> Boolean,
     val hasTips: () -> Boolean,
 ) {

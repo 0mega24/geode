@@ -21,7 +21,7 @@ gear.pet=Active pet | gear.petLooks=Appearance + gear.petHidden=Hide on islands 
 ## Arrows
 gear.arrows=Arrows left | gear.quiverLooks=Appearance + gear.quiverHidden=Hide on islands | gear.quiverLeast=Minimum size
 ## Item pickup log
-pickups | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
+pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
 ## Island events
 events | events.zone=Event location | events.looks=Appearance + events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
 > Calendar events
@@ -51,7 +51,7 @@ menu.size=Menu size
 menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
 > Menu background
 ## Menu styles
-menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
+menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Pet level past the maximum | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
 menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid
 > Inventory buttons | Item pickup log
@@ -90,7 +90,7 @@ tooltips.gems=Gemstone slots | tooltips.boosters=Boosters | tooltips.parts=Insta
 ## Descriptions and abilities
 tooltips.text=Descriptions | tooltips.abilities=Abilities | tooltips.costs=Ability cost and cooldown | tooltips.bonuses=Bonuses | tooltips.needs=Unmet requirements | tooltips.help=Item explanations + tooltips.abilityTexts=Always show ability descriptions | tooltips.click=Item usage text | tooltips.bonusTexts=Always show bonus descriptions | tooltips.clicks=Click hints | tooltips.limit=Item restrictions | tooltips.cost=Shop price
 ## Extra info
-tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltips.petLevel=Real pet level | tooltips.museum=Missing museum donations | tooltips.note=Reclaim notice | tooltips.reforge=Reforgeable notice | tooltips.soulbound=Soulbound | tooltips.date=Date obtained | tooltips.told=Year and source | tooltips.id=SkyBlock ID + tooltips.counters=Counters and levels | tooltips.quality=Dungeon quality | tooltips.bars=Progress bars | tooltips.gives=What it gives | tooltips.color=Dye hex color with Alt
+tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltips.petLevel=Pet level past the maximum | tooltips.museum=Missing museum donations | tooltips.note=Reclaim notice | tooltips.reforge=Reforgeable notice | tooltips.soulbound=Soulbound | tooltips.date=Date obtained | tooltips.told=Year and source | tooltips.id=SkyBlock ID + tooltips.counters=Counters and levels | tooltips.quality=Dungeon quality | tooltips.bars=Progress bars | tooltips.gives=What it gives | tooltips.color=Dye hex color with Alt
 # Chat and party | book | Chat filters, tabs and party
 ## Chat window
 chat | chat.look=Mod message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names

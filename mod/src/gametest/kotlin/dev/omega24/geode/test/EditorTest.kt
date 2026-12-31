@@ -19,6 +19,7 @@ import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
+import dev.omega24.geode.ui.placedSize
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
@@ -213,9 +214,10 @@ class EditorTest : FabricClientGameTest {
         same(places(), usual) { "all back" }
     }
 
-    /** All parts of all modules at once, each at a place of its own. */
+    /** All parts of all modules at once, each at a place of its own, in a window that has room for that. */
     private fun everyPart() {
         val scale = 3
+        context.window(2304, 1296, scale)
 
         val setup = listOf("gear on", "info on", "music on", "rates shown on", "goals add 80 Flawless Ruby")
         setup.forEach(context::command)
@@ -301,6 +303,7 @@ class EditorTest : FabricClientGameTest {
         check(context.on { Hud.movable.all { it.layout.free == null } }) {
             "Reset all left a part"
         }
+        shrunk(scale, feed)
         buttons(scale, feed)
         runsOut(scale)
         context.setScreen { null }
@@ -314,6 +317,46 @@ class EditorTest : FabricClientGameTest {
             "timers next reset",
             "goals remove Flawless Ruby",
         ).forEach(context::command)
+    }
+
+    /** A part stays where you drop it, also when a column grows meanwhile, and when it was small in a full one. */
+    private fun shrunk(scale: Int, feed: () -> Unit) {
+        context.input.holdAlt()
+        feed()
+        choose("goal", scale)
+        val lowest = context.on {
+            Hud.drawn
+                .filterKeys { it.zone == part("rates").zone }
+                .maxBy { it.value.bottom() }
+                .key.name
+        }
+        context.on { part(lowest).layout.size.set("small") }
+        context.settle()
+        val last = place(lowest)
+        val left = last.left() - place("goal").width() - 1
+        drag("goal", scale, left, last.top()) {
+            context.on { part(lowest).layout.size.set("large") }
+            context.settle()
+            check(place(lowest).left() < last.left()) { "$lowest did not grow" }
+        }
+        same(place("goal"), at(place("goal"), left, last.top())) { "dropped while the column grew" }
+        apart("the column makes room")
+        press("Back", scale)
+        press("Reset all", scale)
+
+        context.window(480 * scale, 264 * scale, scale)
+        feed()
+        choose("rates", scale)
+        val small = place("rates")
+        val to = context.on { free(it, "rates") }
+        check(to.width() > small.width()) { "the column is not full: $small" }
+        drag("rates", scale, to.left(), to.top())
+        same(place("rates"), to) { "dropped out of a full column" }
+        context.input.releaseAlt()
+        press("Back", scale)
+        press("Reset all", scale)
+        context.window(1920, 1056, scale)
+        context.settle()
     }
 
     /** What the editor shows of a part stands on a page of the settings too, under the same name. */
@@ -414,8 +457,9 @@ class EditorTest : FabricClientGameTest {
     /** The first room for [name] that is not where it is now, away from all others. */
     private fun free(game: Minecraft, name: String): ScreenRectangle {
         val area = Hud.area(game.window.guiScaledWidth, game.window.guiScaledHeight)
-        val now = Hud.drawn.getValue(part(name))
-        val others = Hud.taken.values + now
+        val seen = Hud.drawn.getValue(part(name))
+        val now = placedSize(part(name), seen)
+        val others = Hud.taken.values + seen
         for (y in area.top()..area.bottom() - now.height() step 4) {
             for (x in area.left()..area.right() - now.width() step 4) {
                 val wide = ScreenRectangle(x - 5, y - 5, now.width() + 10, now.height() + 10)

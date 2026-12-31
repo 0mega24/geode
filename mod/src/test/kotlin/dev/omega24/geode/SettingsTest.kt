@@ -60,6 +60,42 @@ class SettingsTest {
         assertEquals("{\n  \"bars\": false,\n  \"of.a.module.that.is.gone\": 3\n}\n", file.readText())
     }
 
+    /** What the player typed while the default was off, and what counts once it is on. */
+    @TestFactory
+    fun `what you picked stays when the default changes`() = table(
+        Case("never touched", emptyList<String>(), true),
+        Case("on and off again", listOf("on", "off"), false),
+        Case("typed as it was already", listOf("off"), false),
+        Case("reset", listOf("on", "off", "reset"), true),
+    ) { typed ->
+        val file = Files.createTempDirectory("geode").resolve("settings.json")
+        val before = Settings(file).add("nucleus", "Nucleus", false, Kind.Switch)
+        typed.forEach(before::set)
+        Settings(file).add("nucleus", "Nucleus", true, Kind.Switch).value
+    }
+
+    @Test
+    fun `a file from before stays as it is until you set something`() {
+        val text = """{"zoom":false,"bars":true}"""
+        file.writeText(text)
+        val settings = Settings(file)
+        val zoom = settings.add("zoom", "Zoom", true, Kind.Switch)
+        settings.add("bars", "Bars", true, Kind.Switch)
+        settings.load()
+        assertFalse(zoom.value)
+        assertEquals(text, file.readText())
+    }
+
+    @Test
+    fun `one that leaves it to others is not in the file`() {
+        val settings = Settings(file)
+        val own = settings.add("hud.look@Hub", "Look", "", Kind.Own(Kind.Switch) { "on" })
+        own.set("off")
+        assertTrue(settings.isFor("Hub"))
+        own.set("")
+        assertFalse(settings.isFor("Hub"))
+    }
+
     @Test
     fun `a typed value has to fit`() {
         val room = Settings(file).add("chat.lines", "Lines", 5, Kind.Number(1..9))

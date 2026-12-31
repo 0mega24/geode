@@ -110,6 +110,10 @@ class Settings(
     /** What the settings screen calls [module]. */
     fun title(module: String) = known[module]?.title
 
+    /** What the player set for [key], also while its module is off; null when it is as it came. */
+    fun <T : Any> chosen(key: String, kind: Kind<T>): T? =
+        values[key]?.takeIf { it.isJsonPrimitive }?.let { kind.parse(it.asString) }
+
     /** All that the player set. */
     fun all(): JsonObject = values.deepCopy()
 

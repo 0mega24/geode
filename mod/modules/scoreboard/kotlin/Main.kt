@@ -2,6 +2,9 @@ package dev.omega24.geode.module.scoreboard
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.ScreenTextReader
@@ -21,6 +24,7 @@ import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.show
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 import dev.omega24.geode.core.Kind as SettingKind
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
@@ -126,13 +130,28 @@ private class Board(private val sources: Sources, private val options: Options) 
         return framed(read()).also { all = it }
     }
 
+    /** A title or footer of yours; nothing for an empty [text]. */
+    private fun own(text: String): List<CardRow> {
+        if (text.isBlank()) return emptyList()
+        val words = text.replace(BoardLines.HEAD, "").trim()
+        val head = if (BoardLines.HEAD in
+            text
+        ) {
+            Minecraft.getInstance().player?.let { SkyItems.head(it.gameProfile) }
+        } else {
+            null
+        }
+        val row = CardRow(BoardLines.colored(words.replace(BoardLines.FADE, "")), icon = head)
+        row.align = BoardLines.SIDES.getValue(options.align)
+        if (BoardLines.FADE in words) {
+            val (before, behind) = words.split(BoardLines.FADE, limit = 2).map(BoardLines::colored)
+            row.name = Component.empty().append(Theme.paint(before)).append(Theme.fade(behind.plain))
+        }
+        return listOf(row)
+    }
+
     /** With your own title above and your footer below. They do not count for the most lines. */
     private fun framed(rows: List<CardRow>): List<CardRow> {
-        fun own(text: String) = if (text.isBlank()) {
-            emptyList()
-        } else {
-            listOf(CardRow(BoardLines.colored(text)).apply { align = BoardLines.SIDES.getValue(options.align) })
-        }
         if (rows.isEmpty()) return rows
         val gap = if (options.gaps) listOf(CardRow.SPACE) else emptyList()
         val title = own(options.title).let { if (it.isEmpty()) it else it + gap }
@@ -147,9 +166,9 @@ private class Board(private val sources: Sources, private val options: Options) 
         val groups = mutableListOf<List<CardRow>>()
         var wasTop = false
         for (name in BoardLines.read(options.order)) {
-            val top = top(name, tab, island)
+            val top = top(name, tab, island)?.leadTo(name)
             if (top == null) {
-                groups += blocks(name, tab, island)
+                groups += blocks(name, tab, island).onEach { it.leadTo(name) }
             } else if (wasTop) {
                 groups[groups.lastIndex] += top
             } else {
@@ -168,6 +187,10 @@ private class Board(private val sources: Sources, private val options: Options) 
         var left = options.lines
         val shown = rows.takeWhile { it === CardRow.SPACE || left-- > 0 }.dropLastWhile { it === CardRow.SPACE }
         return shown + CardRow("§8$hidden more")
+    }
+
+    private fun List<CardRow>.leadTo(name: String) = onEach { row ->
+        if (row.command.isEmpty()) row.command = BoardLines.COMMANDS[name].orEmpty()
     }
 
     /** `Slayer Quest`, the boss and how far it is, in one line. */
@@ -275,7 +298,10 @@ private class Board(private val sources: Sources, private val options: Options) 
             } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
                 Cards.powder(line.text) == null
             ) {
-                group += if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+                val row = if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+                if (line.kind == SidebarLineKind.OBJECTIVE) row.command = "/quests"
+                if (line.kind == SidebarLineKind.UNKNOWN) row.unknown = line.text.plain.trim()
+                group += row
             }
         }
         return groups.apply { add(short(group)) }
@@ -323,6 +349,8 @@ private class Board(private val sources: Sources, private val options: Options) 
                     ?.lines
                     .orEmpty()
                     .mapNotNull { Cards.powder(it, ::amount) }
+            }.onEach { row ->
+                sources.spent.of(row.left.plain)?.let { row.hint = listOf("§7In the tree §f${grouped(it)}") }
             }
 
     private fun pinned(tab: TabList, title: String): List<CardRow>? {
@@ -331,6 +359,7 @@ private class Board(private val sources: Sources, private val options: Options) 
         if (Cards.isIdle(section.value)) return null
         val rows = Cards.of(tab, section).let { if (options.merge) CardRow.merge(it) else it }
         // Minions that work are not news.
+        rows.leadTo(title)
         return if (title == "Minions") rows.filter { !it.right.endsWith("active") } else rows
     }
 

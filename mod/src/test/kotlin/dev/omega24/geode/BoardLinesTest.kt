@@ -8,6 +8,7 @@ import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.CardRows
+import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.scoreboard.BoardLines
 import dev.omega24.geode.module.scoreboard.Mayor
 import dev.omega24.geode.module.scoreboard.SeenInMenus
@@ -154,6 +155,14 @@ class BoardLinesTest {
     @Test
     fun `only a real color code becomes a color in a text of yours`() {
         assertEquals("§6Rock & Stone §lB&Q &", BoardLines.colored("&6Rock & Stone &lB&Q &"))
+    }
+
+    @Test
+    fun `colors that fade begin with the accent and end with pink`() {
+        val colors = Theme.fade("Mine").siblings.map { it.style.color?.value }
+        assertEquals(listOf(Theme.accent, Theme.pink).map { it and 0xFFFFFF }, listOf(colors.first(), colors.last()))
+        assertEquals(4, colors.distinct().size)
+        assertEquals("M", Theme.fade("M").string)
     }
 
     @Test

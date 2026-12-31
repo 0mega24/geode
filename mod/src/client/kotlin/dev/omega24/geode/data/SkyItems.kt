@@ -197,6 +197,11 @@ object SkyItems {
         }
     }
 
+    /** The head of somebody who is here. */
+    fun head(of: GameProfile) = ItemStack(Items.PLAYER_HEAD).apply {
+        set(DataComponents.PROFILE, ResolvableProfile.createResolved(of))
+    }
+
     private fun named(stack: ItemStack, id: String, name: String) =
         stack.apply {
             set(DataComponents.CUSTOM_NAME, line(name))

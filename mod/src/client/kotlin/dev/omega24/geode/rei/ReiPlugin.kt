@@ -12,6 +12,7 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.loader.ReiEntry
 import dev.omega24.geode.loader.SwappableListener
+import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
 import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.api.client.REIRuntime
@@ -67,6 +68,12 @@ class ReiPlugin(scope: Scope) :
         Hud.hasList = {
             val screen = Minecraft.getInstance().gui.screen()
             screen != null && hasList(screen) && REIRuntime.getInstance().isOverlayVisible
+        }
+        Hud.isOnList = { x, y ->
+            val list = REIRuntime.getInstance().overlay.orElse(null)
+            list != null && Hud.hasList() && (
+                list.bounds.contains(x, y) || list.favoritesList.orElse(null)?.containsMouse(Point(x, y)) == true
+            )
         }
         SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
             if (screen is AbstractContainerScreen<*>) {

@@ -335,24 +335,26 @@ class CompactTest {
     private val mining = "§f                                 §7Mining Event"
     private val heading = "§f                                   Rewards"
 
+    private val gourmand = listOf(
+        aqua,
+        "§f                      §b§lMITHRIL GOURMAND ENDED!",
+        mining,
+        "§f         §aDon Expresso has eaten enough Mithril. Good job!",
+        "§f           §a§lBONUS! §fYou gave Don Expresso 551/10 Mithril!",
+        heading,
+        "§f                        §8+§325,000 Mining Experience",
+        "§f                          §8+§2119,560 Mithril Powder",
+        "§f                    §8+§fEnchanted Book (§d§lFlowstate I§f)",
+        "§f                          §8+§aDwarven O's Ore Oats",
+        aqua,
+    )
+
     /** All forms that were recorded; the numbers are other ones. */
     @TestFactory
     fun `the end of an event is one line with what you got`() = table(
         Case(
             "gourmand",
-            listOf(
-                aqua,
-                "§f                      §b§lMITHRIL GOURMAND ENDED!",
-                mining,
-                "§f         §aDon Expresso has eaten enough Mithril. Good job!",
-                "§f           §a§lBONUS! §fYou gave Don Expresso 551/10 Mithril!",
-                heading,
-                "§f                        §8+§325,000 Mining Experience",
-                "§f                          §8+§2119,560 Mithril Powder",
-                "§f                    §8+§fEnchanted Book (§d§lFlowstate I§f)",
-                "§f                          §8+§aDwarven O's Ore Oats",
-                aqua,
-            ),
+            gourmand,
             listOf(
                 "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
                     "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",

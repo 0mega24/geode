@@ -71,7 +71,7 @@ class SegmentTest : FabricClientGameTest {
 
         /** Parts that lie on each other, with the second at which they began. */
         private val overlaps = LinkedHashMap<String, Long>()
-        private var chests = 0
+        private val sums = segment.sums.mapValues { 0 }.toMutableMap()
         private var shown = emptyMap<String, Int>()
         private val errors = ConcurrentLinkedQueue<String>()
         private val unfit = LinkedHashSet<String>()
@@ -103,8 +103,10 @@ class SegmentTest : FabricClientGameTest {
         fun look() {
             val menu = context.on { game ->
                 ChatBox.all.forEach { line ->
-                    val told = CHESTS.find(line.string) ?: return@forEach
-                    chests = maxOf(chests, told.groupValues[1].toIntOrNull() ?: 1)
+                    for (kind in sums.keys) {
+                        val told = Regex("^${kind}s?(?: x(\\d+))?: ").find(line.string) ?: continue
+                        sums.merge(kind, told.groupValues[1].toIntOrNull() ?: 1, ::maxOf)
+                    }
                 }
                 shown = segment.stays.associateWith { words ->
                     ChatBox.all
@@ -155,8 +157,8 @@ class SegmentTest : FabricClientGameTest {
             runCatching { Fits.check(context) }.onFailure { unfit += "${it.message}" }
             unfit += overlaps.map { (what, second) -> "second $second: $what" }
             runCatching { Fits.checkScreens() }.onFailure { unfit += "${it.message}" }
-            val counted = said + mapOf("menus" to menus, "chests" to chests)
-            val truth = segment.said + mapOf("menus" to segment.menus, "chests" to segment.chests)
+            val counted = said + sums + mapOf("menus" to menus)
+            val truth = segment.said + segment.sums + mapOf("menus" to segment.menus)
             return truth
                 .filter { (what, number) -> counted[what] != number }
                 .map { (what, number) -> "${counted[what]} $what, not $number" } +
@@ -181,7 +183,6 @@ class SegmentTest : FabricClientGameTest {
         /** Ticks after which a menu has all its slots. */
         const val FILLED = 8
         val REPEATS = Regex(" x(\\d+)$")
-        val CHESTS = Regex("^Chests?(?: x(\\d+))?: ")
 
         /** What Minecraft says to each server without a hand on the keys. Closing a menu or a sign is what the recording did. */
         val BY_ITSELF = setOf<PacketType<*>>(

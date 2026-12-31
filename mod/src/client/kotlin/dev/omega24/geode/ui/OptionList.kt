@@ -355,10 +355,8 @@ class OptionList {
         if (own?.isMoving == true) move(own) { (clicks.mouseY - top).floorDiv(ROW) }
         items(setting).forEachIndexed { i, item ->
             val y = top + i * ROW
-            val isHeld = own?.at == i
-            val isLit = isHeld || (!isMoving && clicks.over(x, y, width, ROW - Space.NEAR))
+            val isLit = own?.at == i || (!isMoving && clicks.over(x, y, width, ROW - Space.NEAR))
             fill(x, y, width, ROW - Space.NEAR, if (isLit) Theme.selected else Theme.slot)
-            if (isHeld) fill(x, y, 1, ROW - Space.NEAR, Theme.accent)
             for (line in 0..2) fill(x + 4, y + 3 + 2 * line, 6, 1, if (isLit) Theme.text else Theme.dark)
             clicks.spot(x, y, width, ROW) {
                 edit = null

@@ -27,6 +27,11 @@ ON CONFLICT (session_id, hour, area) DO UPDATE SET minutes = area_minutes.minute
 INSERT INTO drops (id, at, profile, area, name, rarity, magic_find)
 VALUES (@id::text::uuid, @at, @profile, @area, @name, @rarity, @magic_find);
 
+-- name: DropOldEvents :exec
+-- Stock and goals are large and only the newest counts, which has a table of its own.
+DELETE FROM events
+WHERE at < now() - interval '90 days' OR (kind IN ('stock', 'goals') AND at < now() - interval '2 days');
+
 -- name: SetGoals :exec
 INSERT INTO goals (profile, at, goals) VALUES (@profile, @at, @goals)
 ON CONFLICT (profile) DO UPDATE SET at = excluded.at, goals = excluded.goals WHERE goals.at <= excluded.at;
@@ -58,6 +63,7 @@ SELECT profile, what, name, area, count(*)::integer AS sessions,
        min(per_hour)::double precision AS low, max(per_hour)::double precision AS high
 FROM v_rates WHERE started_at > now() - interval '90 days'
 GROUP BY profile, what, name, area
+HAVING max(per_hour) > 0
 ORDER BY count(*) DESC, name, median DESC LIMIT 200;
 
 -- name: Suggestions :many
@@ -82,13 +88,20 @@ INSERT INTO prices (item, buy, sell, updated_at)
 SELECT item, nullif(buy, 0), nullif(sell, 0), now()
 FROM (SELECT unnest(@items::text[]) AS item, unnest(@buys::double precision[]) AS buy,
   unnest(@sells::double precision[]) AS sell) AS t
-ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now();
+ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now(), gone_at = NULL
+WHERE (prices.buy, prices.sell, prices.gone_at) IS DISTINCT FROM (excluded.buy, excluded.sell, NULL);
+
+-- name: MarkGone :exec
+-- The old price stays, with the time since when nobody offers the item.
+UPDATE prices SET gone_at = now()
+WHERE gone_at IS NULL AND (buy IS NOT NULL OR sell IS NOT NULL) AND NOT item = ANY (@items::text[]);
 
 -- name: SetBins :exec
 INSERT INTO prices (item, bin, updated_at)
 SELECT item, bin, now()
 FROM (SELECT unnest(@items::text[]) AS item, unnest(@bins::double precision[]) AS bin) AS t
-ON CONFLICT (item) DO UPDATE SET bin = excluded.bin, updated_at = now();
+ON CONFLICT (item) DO UPDATE SET bin = excluded.bin, updated_at = now()
+WHERE prices.bin IS DISTINCT FROM excluded.bin;
 
 -- name: ClearBins :exec
 UPDATE prices SET bin = NULL WHERE bin IS NOT NULL AND NOT item = ANY (@items::text[]);
@@ -98,19 +111,28 @@ INSERT INTO prices (item, name, npc, updated_at)
 SELECT item, name, nullif(npc, 0), now()
 FROM (SELECT unnest(@items::text[]) AS item, unnest(@names::text[]) AS name,
   unnest(@npcs::double precision[]) AS npc) AS t
-ON CONFLICT (item) DO UPDATE SET name = excluded.name, npc = excluded.npc;
+ON CONFLICT (item) DO UPDATE SET name = excluded.name, npc = excluded.npc
+WHERE (prices.name, prices.npc) IS DISTINCT FROM (excluded.name, excluded.npc);
 
 -- name: KeepHour :exec
 INSERT INTO price_hours (item, hour, buy, sell, bin)
-SELECT item, date_trunc('hour', now()), buy, sell, bin FROM prices
-WHERE updated_at > now() - interval '1 hour' AND (buy IS NOT NULL OR sell IS NOT NULL OR bin IS NOT NULL)
-ON CONFLICT (item, hour) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, bin = excluded.bin;
+SELECT item, date_trunc('hour', now()), CASE WHEN gone_at IS NULL THEN buy END,
+  CASE WHEN gone_at IS NULL THEN sell END, bin
+FROM prices WHERE bin IS NOT NULL OR (gone_at IS NULL AND (buy IS NOT NULL OR sell IS NOT NULL))
+ON CONFLICT (item, hour) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, bin = excluded.bin
+WHERE (price_hours.buy, price_hours.sell, price_hours.bin) IS DISTINCT FROM (excluded.buy, excluded.sell, excluded.bin);
 
 -- name: DropOldHours :exec
 DELETE FROM price_hours WHERE hour < now() - interval '180 days';
 
+-- name: ThinHours :exec
+-- The point of a day is its first hour that has one.
+DELETE FROM price_hours p
+WHERE p.hour < date_trunc('day', now() - interval '14 days') AND EXISTS (
+  SELECT FROM price_hours f WHERE f.item = p.item AND f.hour < p.hour AND f.hour >= date_trunc('day', p.hour));
+
 -- name: Prices :many
-SELECT item, buy, sell, bin, npc FROM prices ORDER BY item;
+SELECT item, buy, sell, bin, npc, gone_at FROM prices ORDER BY item;
 
 -- name: PriceHistory :many
 SELECT hour, buy, sell, bin FROM price_hours

@@ -137,22 +137,9 @@ class CompactTest {
         assertEquals(listOf(null, null, null), read(*first.toTypedArray(), *gift).takeLast(3))
     }
 
-    /** Whole blocks as Hypixel sends them, with their empty lines; the numbers are made up. */
+    /** From the tests of CrystalNucleusApi and CrystalNucleusChatFilter in SkyHanni (LGPL-2.1). */
     @TestFactory
-    fun `one chest is one, and other rewards stay`() = table(
-        Case(
-            "a chest with its empty line",
-            listOf(
-                divider,
-                "  §6§lCHEST LOCKPICKED ",
-                "",
-                "  §a§lREWARDS",
-                "    §f\ue003 Rough Topaz Gemstone §8x12",
-                divider,
-            ),
-            List(5) { HIDE } + "§6Chest§8: §fRough Topaz §7x12",
-        ),
-        // From the tests of CrystalNucleusApi and CrystalNucleusChatFilter in SkyHanni (LGPL-2.1).
+    fun `a crystal and the bundle of the Nucleus are one line`() = table(
         Case(
             "the bundle of the Nucleus",
             listOf(
@@ -175,6 +162,23 @@ class CompactTest {
                 "  §r§dKeep exploring the §r§5Crystal Hollows §r§dto find the rest!",
             ),
             listOf(HIDE, HIDE, "§5Crystal found§8: §5Amethyst Crystal §8- §71 of 5", HIDE, HIDE),
+        ),
+    ) { lines -> read(*lines.toTypedArray()) }
+
+    /** Whole blocks as Hypixel sends them, with their empty lines; the numbers are made up. */
+    @TestFactory
+    fun `one chest is one, and other rewards stay`() = table(
+        Case(
+            "a chest with its empty line",
+            listOf(
+                divider,
+                "  §6§lCHEST LOCKPICKED ",
+                "",
+                "  §a§lREWARDS",
+                "    §f\ue003 Rough Topaz Gemstone §8x12",
+                divider,
+            ),
+            List(5) { HIDE } + "§6Chest§8: §fRough Topaz §7x12",
         ),
         Case(
             "a milestone",

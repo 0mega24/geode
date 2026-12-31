@@ -1,0 +1,76 @@
+package dev.omega24.geode.game
+
+import dev.omega24.geode.core.Cost
+import dev.omega24.geode.core.May
+import dev.omega24.geode.core.Signal
+import dev.omega24.geode.engine.Taps
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.client.renderer.blockentity.state.SkullBlockRenderState
+import net.minecraft.client.renderer.entity.state.EntityRenderState
+import net.minecraft.client.renderer.fog.FogData
+import net.minecraft.core.BlockPos
+import net.minecraft.network.protocol.Packet
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+
+/**
+ * What the game tells and asks at the places in [Taps]. With nobody listening nothing is made and nothing is done.
+ * A [May] that is refused leaves out only that one thing.
+ */
+object Moments : Taps {
+    /** [was] is what you saw until now; the same as [now] when the server only agrees. */
+    data class BlockSaid(val at: BlockPos, val was: BlockState, val now: BlockState)
+
+    data class BlockUse(val hand: InteractionHand, val hit: BlockHitResult)
+
+    /** The picture of a chest or of your bag, with the dark behind it. */
+    val menuBack = May<AbstractContainerScreen<*>>(Cost.FRAME)
+    val blockSaid = Signal<BlockSaid>()
+
+    /** The bits that fly off a block. */
+    val dust = May<BlockPos>()
+
+    /** Each packet that the game sends, only to read. */
+    val sent = Signal<Packet<*>>()
+
+    /** A right click on a block, before the server hears of it. */
+    val blockUse = May<BlockUse>()
+
+    /** The slot of the hotbar that is in your hand now. */
+    val held = Signal<Int>()
+
+    /** Once a picture; what you change in it is what you see. */
+    val fog = Signal<FogData>(Cost.FRAME)
+
+    /** The head or block that somebody wears. */
+    val head = May<EntityRenderState>(Cost.FRAME)
+
+    /** A head that stands as a block. */
+    val skull = May<SkullBlockRenderState>(Cost.FRAME)
+
+    override fun drawsMenuBack(screen: AbstractContainerScreen<*>) = menuBack.ask(screen)
+
+    override fun blockSaid(level: ClientLevel, at: BlockPos, now: BlockState) {
+        if (blockSaid.isHeard) blockSaid.send(BlockSaid(at.immutable(), level.getBlockState(at), now))
+    }
+
+    override fun makesDust(at: BlockPos) = dust.ask(at)
+
+    override fun sent(packet: Packet<*>) {
+        if (sent.isHeard && Minecraft.getInstance().isSameThread) sent.send(packet)
+    }
+
+    override fun usesBlock(hand: InteractionHand, hit: BlockHitResult) =
+        !blockUse.isHeard || blockUse.ask(BlockUse(hand, hit))
+
+    override fun held(slot: Int) = held.send(slot)
+
+    override fun fog(fog: FogData) = this.fog.send(fog)
+
+    override fun drawsHead(wearer: EntityRenderState) = head.ask(wearer)
+
+    override fun drawsSkull(skull: SkullBlockRenderState) = this.skull.ask(skull)
+}

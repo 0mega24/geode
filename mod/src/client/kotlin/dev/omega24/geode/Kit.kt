@@ -34,6 +34,7 @@ import dev.omega24.geode.game.Letters
 import dev.omega24.geode.game.Look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.Moments
 import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.Opening
 import dev.omega24.geode.game.OwnArt
@@ -107,6 +108,8 @@ class Kit : Ports {
     private var rei: Any? = null
 
     override fun rei() = rei
+
+    override fun taps() = Moments
 
     override fun itemKey(stack: ItemStack) = SkyItems.id(stack).hashCode().toLong()
 

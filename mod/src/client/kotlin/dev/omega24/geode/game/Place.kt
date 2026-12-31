@@ -23,6 +23,7 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
+import java.util.EnumSet
 import java.util.Optional
 
 /** Where you are: the island from the tab list and the area from the sidebar. Both are empty outside SkyBlock. */
@@ -76,6 +77,9 @@ object Boards {
 
     private const val SILENT = 20_000L
 
+    /** Comes for every player again and again, and the tab list shows nothing of it. */
+    private val PING = EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY)
+
     private var sidebarDirty = false
     private var tabDirty = false
 
@@ -89,15 +93,13 @@ object Boards {
 
     fun start(scope: Scope) =
         with(scope) {
-            Incoming.packet.listen {
-                when (it) {
-                    is ClientboundSetScorePacket, is ClientboundResetScorePacket, is ClientboundSetObjectivePacket,
-                    is ClientboundSetDisplayObjectivePacket, is ClientboundSetPlayerTeamPacket,
-                    -> sidebarDirty = true
-
-                    is ClientboundPlayerInfoUpdatePacket, is ClientboundPlayerInfoRemovePacket -> tabDirty = true
-                }
-            }
+            Feed.of<ClientboundSetScorePacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundResetScorePacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundSetObjectivePacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundSetDisplayObjectivePacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundSetPlayerTeamPacket>().listen { sidebarDirty = true }
+            Feed.of<ClientboundPlayerInfoRemovePacket>().listen { tabDirty = true }
+            Feed.of<ClientboundPlayerInfoUpdatePacket>().listen { if (it.actions() != PING) tabDirty = true }
             Incoming.world.listen {
                 since = Dates.now()
                 sidebarDirty = true

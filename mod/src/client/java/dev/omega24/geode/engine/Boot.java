@@ -251,6 +251,7 @@ public final class Boot implements ClientModInitializer {
             LOG.error("Geode engine: Old code did not clean up", e);
         }
         Relay.clear();
+        Weave.clear();
         Boot.ports = Ports.NONE;
     }
 }

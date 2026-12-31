@@ -13,6 +13,9 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
     // Replaced, never changed, so a listener may leave while the signal is being sent.
     private var listeners = emptyArray<Listener<T>>()
 
+    /** Whether it is worth making the value. */
+    val isHeard get() = listeners.isNotEmpty()
+
     internal fun listen(scope: Scope, run: (T) -> Unit) {
         val listener = Listener(scope, run)
         listeners += listener
@@ -21,5 +24,22 @@ class Signal<T>(private val cost: Cost = Cost.TICK) {
 
     fun send(value: T) {
         for (listener in listeners) Perf.run(listener.scope, cost) { listener.run(value) }
+    }
+}
+
+/** A question of the game. It goes on unless one listener says no. Main thread only. */
+class May<T>(cost: Cost = Cost.TICK) {
+    private val asked = Signal<T>(cost)
+    private var isRefused = false
+    val isHeard get() = asked.isHeard
+
+    internal fun listen(scope: Scope, may: (T) -> Boolean) = asked.listen(scope) { if (!may(it)) isRefused = true }
+
+    fun ask(value: T): Boolean {
+        // A listener may do something that asks again.
+        val outer = isRefused
+        isRefused = false
+        asked.send(value)
+        return !isRefused.also { isRefused = outer }
     }
 }

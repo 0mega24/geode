@@ -55,7 +55,9 @@ class KitTest : FabricClientGameTest {
         }
     }
 
-    private class AllPieces : CanvasScreen("Kit") {
+    /** With this [number] in it, and with a fault when one is [planted]. */
+    internal class AllPieces(private val number: String = COINS, private val planted: Plant? = null) :
+        CanvasScreen("Kit") {
         val pressed = HashMap<String, Int>()
 
         private fun press(name: String): () -> Unit = { pressed.merge(name, 1, Int::plus) }
@@ -78,15 +80,19 @@ class KitTest : FabricClientGameTest {
             },
         ) { all() }
 
-        override fun Canvas.draw() = page.draw(this, clicks)
+        override fun Canvas.draw() {
+            page.draw(this, clicks)
+            planted?.ground?.invoke(this)
+        }
 
         private fun Pieces.all() = groups(
-            headline("§eEach piece in each state", "§6123,456,789"),
+            headline("§eEach piece in each state", "§6$number"),
+            *listOfNotNull(planted?.piece?.invoke(this, number)).toTypedArray(),
             slots(slots(), WIDE),
             rows(
                 line(ItemStack(Items.IRON_SWORD), "A line", "§b42", click = press("line")),
                 line(ItemStack(Items.WHEAT), "With a bar below", "§f62%", 0.62f, click = press("bar line")),
-                line(ItemStack(Items.CHEST), "To claim", "§6123,456,789", 1f, State.CLAIM, click = press("claim line")),
+                line(ItemStack(Items.CHEST), "To claim", "§6$number", 1f, State.CLAIM, click = press("claim line")),
                 line(
                     ItemStack(Items.BOOK),
                     "Chosen, with a name that is much too long for it",

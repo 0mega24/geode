@@ -12,10 +12,8 @@ import dev.omega24.geode.game.MixinEvents
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.packet
-import dev.omega24.geode.hud.CardRow
-import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.NoteCard
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -45,7 +43,7 @@ class Main : Module() {
         val record by switch("best", "Best streak")
         val tells by switch("tell", "New best streak in chat")
         val idle by switch("idle", "Show while not mining", false)
-        val card = Card()
+        val card = NoteCard("flowstate", 3)
 
         fun end() {
             val old = best
@@ -126,19 +124,5 @@ class Main : Module() {
         const val HURRY = 2_000
         const val SOON = 6_000
         val MINES by HypixelValues.pattern("islands.own_mining")
-    }
-}
-
-private class Card : ListPart("flowstate", Zone.NOTES, 3) {
-    private var shown = emptyList<String>()
-    override var lines = emptyList<CardRow>()
-        private set
-    override val hasMenuChoice get() = true
-    override val inMenus get() = false
-
-    fun set(rows: List<String>) {
-        if (rows == shown) return
-        shown = rows
-        lines = rows.map { CardRow(it.substringBefore('|'), it.substringAfter('|')) }
     }
 }

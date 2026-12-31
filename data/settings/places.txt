@@ -145,9 +145,9 @@ chests | scoreboard.powder=On the scoreboard | chests.time | chests.lead
 ## Ores and finds
 highlights.titanium | highlights.carpets | highlights.treasures | highlights.corpses
 ## Crystal Hollows
-nucleus | nucleus.detector | nucleus.compass | highlights.automatons | alerts.worm | alerts.wormAgain
+nucleus | nucleus.detector | nucleus.compass | nucleus.tips | highlights.automatons | alerts.worm | alerts.wormAgain
 ## Glacite and mineshafts
-glacite | glacite.ice | glacite.from | glacite.cold | glacite.limit + glacite.most
+glacite | glacite.corpses | glacite.signs | glacite.time=Time in a mineshaft | glacite.frozen | glacite.pity | glacite.entry | glacite.caveSoon | glacite.cold | glacite.limit | glacite.ice | glacite.looks + glacite.from | glacite.most | glacite.hidden | glacite.least | glacite.column | glacite.way | glacite.menus
 ## Dwarven Mines and events
 alerts.event=Mining event starts | timers.mining | timers.seconds=Warn before it ends | alerts.raffle | alerts.goblin | alerts.mineshaft
 ## Forge
@@ -205,7 +205,7 @@ waypoints | waypoints.arrive | waypoints.through=See through blocks
 ## Fairy and Enigma Souls
 souls | souls.near | souls.leads
 ## Places from your party
-party | party.from | party.time=Keep for | party.way=Path to them | party.key | party.ping | party.to
+party | party.from | party.blocked | party.time=Keep for | party.way=Path to them | party.key | party.ping | party.to
 # Keys and commands | keys | Every key on one keyboard
 ## All keys
 @keys

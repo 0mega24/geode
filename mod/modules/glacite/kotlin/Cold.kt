@@ -31,9 +31,14 @@ class Cold(private val now: () -> Long) {
     }
 
     fun warm() {
-        degrees = 0
+        clear()
         warmedAt = now()
         isTold = false
+    }
+
+    /** In a new world, until its sidebar is there. You can come in cold. */
+    fun clear() {
+        degrees = 0
     }
 
     private companion object {

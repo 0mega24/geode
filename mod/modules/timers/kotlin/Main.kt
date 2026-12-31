@@ -20,6 +20,7 @@ import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Thing
+import dev.omega24.geode.hud.show
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -57,10 +58,12 @@ class Main : Module() {
             Weight.KIND,
         )
         val buffs by setting("buffs", "God Potion and Booster Cookie", Weight.SMALL.word, Weight.KIND)
+        val effects by setting("effects", "Other effects run out", Weight.SMALL.word, Weight.KIND)
         val daily by setting("daily", "Daily quest ready", Weight.SMALL.word, Weight.KIND)
         val mining by setting("mining", "Mining event ends", Weight.SMALL.word, Weight.KIND)
         val seconds by setting("seconds", "Mining event: warn before end", 30, Kind.Number(10..120, 10, " s"))
         val minutes by setting("minutes", "Events: warn before start", 5, Kind.Number(0..30, 1, " min"))
+        val next by setting("next", "Next timers on the screen (0 = none)", 0, Kind.Number(0..8))
         val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
         var isFresh = false
         GameEvents.world.listen { isFresh = false }
@@ -69,6 +72,7 @@ class Main : Module() {
             val on = Buffs.read(packet.footer().string, Dates.now(), Countdowns::find)
             listOf(Buffs.POTION, Buffs.COOKIE).filter { id -> on.none { it.id == id } }.forEach(Countdowns::remove)
             on.forEach(Countdowns::put)
+            Effects.put(packet.footer().string.lines())
             isFresh = true
         }
         kinds.clear()
@@ -81,16 +85,24 @@ class Main : Module() {
         kinds[Buffs.COOKIE] = Told({ buffs }) { DAY }
         // Its time stands still while you are away, so only what the server says now counts.
         kinds[Buffs.POTION] = Told({ buffs }) { if (isFresh) MEAL else -DAY * 365 }
+        kinds[Effects.KIND] = Told({ effects }) { EFFECT_ENDS }
         kinds[Daily.KIND] = Told({ daily })
         kinds[MINING] = Told({ mining }) { seconds * 1000L }
         for ((event, weight) in events) kinds[event.key] = Told({ weight.value }) { minutes * 60_000L }
 
         val placed = Minions { part / 100.0 }
         placed.start(this)
+        Effects.start(this)
+        val soon = Soon()
+        show(soon)
+        var isFirst = true
         var ticks = 0
         GameEvents.tick.listen {
             if (++ticks % 20 != 0 || !Boards.place.inSkyBlock) return@listen
             val now = Dates.now()
+            Effects.clear { due -> isFirst || due.at <= now }
+            isFirst = false
+            soon.set(if (next > 0) Soon.of(Countdowns.all, now, next) else emptyList())
             placed.check(now)
             tell(Countdowns.take(now) { due -> kinds[due.kind]?.lead?.invoke() ?: 0 }, now)
             for ((event, weight) in events) {
@@ -125,6 +137,7 @@ class Main : Module() {
             seen.forEach(Countdowns::put)
         }
         Chats.heard.listen { read(it.plain, Dates.now()) }
+        Theme.changed.listen { soon.set(emptyList()) }
         command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
     }
 
@@ -134,6 +147,7 @@ class Main : Module() {
             val at = now + CAKE_LASTS
             if ((Countdowns.find(CAKES)?.at ?: 0) < at - MEAL) Countdowns.put(Due(CAKES, "Century Cakes", at))
         }
+        Done.read(line, now, Countdowns::find)?.let(Countdowns::put)
         ACTIVE.find(line)?.destructured?.let { (name, minutes) ->
             val command = "/tptodonexpresso".takeIf { name == "Mithril Gourmand" }
             Countdowns.put(Due(MINING, name, now + minutes.toLong() * 60_000, command))
@@ -199,7 +213,7 @@ class Main : Module() {
         return when (due.kind) {
             CAKES -> "§d${due.name} §eran out"
             Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
-            MINING, Buffs.POTION, Buffs.COOKIE -> "§b${due.name} §eends in $left"
+            MINING, Buffs.POTION, Buffs.COOKIE, Effects.KIND -> "§b${due.name} §eends in $left"
             Daily.KIND -> "§b${due.name} §eis open again"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
             else -> "§e${due.name}"
@@ -253,7 +267,7 @@ class Main : Module() {
         val MINION_KINDS = setOf(MINIONS, Minions.FULL)
 
         /** They stay in the list until you have done something about it. */
-        val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE, Buffs.POTION, Buffs.COOKIE)
+        val LASTING = setOf(Forge.KIND, Minions.FULL, Minions.UPGRADE, Buffs.POTION, Buffs.COOKIE, Effects.KIND)
         val EVENTS = Event.entries.map { it.key }.toSet()
 
         // NotEnoughUpdates (LGPL-3.0), TimersOverlay.
@@ -264,6 +278,7 @@ class Main : Module() {
         const val MEAL = 600_000L
         const val DAY = 86_400_000L
         const val LATE = 60_000L
+        const val EFFECT_ENDS = 30_000L
         const val LONGEST = 30 * 86_400_000L
     }
 }

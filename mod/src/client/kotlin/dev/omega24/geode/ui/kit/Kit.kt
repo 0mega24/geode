@@ -104,16 +104,17 @@ class Kit(private val font: StringSplitter) {
         stack(rows.map { row(it, apart) }).lay(room)
     }
 
-    /** [side] at the left and [main] beside it, both with the same middle. */
+    /** [side] at the left and [main] beside it, both with the same middle, or from the same top. */
     fun beside(
         side: Box,
         main: Box,
         gap: Int,
+        isTop: Boolean = false,
     ) = Box(side.need + gap + main.need, side.need + gap + main.least) { room ->
         val left = side.lay(room)
         val right = main.lay(room - left.width - gap)
-        val down = maxOf(0, right.low - left.low) / 2
-        val up = maxOf(0, left.low - right.low) / 2
+        val down = if (isTop) 0 else maxOf(0, right.low - left.low) / 2
+        val up = if (isTop) 0 else maxOf(0, left.low - right.low) / 2
         val moved = right.moved(left.width + gap, up)
         val rows = listOf(Row(0, null)) + moved.rows
         val height = maxOf(down + left.height, moved.height)

@@ -125,7 +125,7 @@ class Page(
         arrange(canvas.font, canvas.graphics.guiWidth(), canvas.graphics.guiHeight(), canvas.guiScale)
         val whole = whole ?: return
         pointed = null
-        canvas.at(0f, 0f, 1f / canvas.guiScale) { canvas.show(whole, clicks) }
+        canvas.show(whole, clicks)
         canvas.live(whole, clicks)
         pointed?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY)
     }
@@ -142,21 +142,26 @@ class Page(
     }
 
     private fun Canvas.show(whole: Whole, clicks: Clickable) {
-        val view = whole.view
         val moved = whole.moved(from)
-        val hole = hole(whole)
+        val hole = hole
         whole.still.forEach { touch(it, clicks, null, hole) }
-        if (whole.most == 0) return moved.forEach { touch(it, clicks, view, hole) }
-        val edge = Space.NEAR * whole.unit
-        graphics.enableScissor(view.left() - edge, view.top(), view.right() + edge, view.bottom())
+        if (whole.most == 0) return moved.forEach { touch(it, clicks, whole.view, hole) }
+        val view = whole.view
+        val seen = view.inGame()
+        graphics.enableScissor(seen.left() - Space.NEAR, seen.top(), seen.right() + Space.NEAR, seen.bottom())
         for (mark in moved) if (mark.bottom > view.top() && mark.y < view.bottom()) touch(mark, clicks, view, hole)
         graphics.disableScissor()
-        fades(view, FADE * whole.unit, from > 0, from < whole.most, Theme.ground)
-        val x = view.right() + (Space.EDGE - 1) * whole.unit / 2
-        scrollBar(x, view.top(), view.height(), whole.moving.low, from, whole.unit)
+        inPixels {
+            fades(view, FADE * whole.unit, from > 0, from < whole.most, Theme.ground)
+            val x = view.right() + (Space.EDGE - 1) * whole.unit / 2
+            scrollBar(x, view.top(), view.height(), whole.moving.low, from, whole.unit)
+        }
     }
 
-    /** Draws [mark] and notes where it takes a click: only there where it is seen, which is in [view]. */
+    /**
+     * Draws [mark] and notes where it takes a click: only there where it is seen, which is in [view]. What is cut out for
+     * the [hole] is cut in pixels of the game: any smaller, and the pieces round to rows that are missing between them.
+     */
     private fun Canvas.touch(mark: Mark, clicks: Clickable, view: ScreenRectangle?, hole: ScreenRectangle?) {
         val at = seen(mark, view)?.inGame() ?: return
         (mark.what as? Touch)?.let { touch ->
@@ -164,9 +169,10 @@ class Page(
             if (touch.isLit) pointed = touch
             touch.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
         }
-        val isCut = hole != null && hole.overlaps(ScreenRectangle(mark.x, mark.y, mark.width, mark.height))
-        graphics.around(hole.takeIf { isCut }) { draw(mark) }
+        graphics.around(hole?.takeIf { it.overlaps(at) }) { inPixels { draw(mark) } }
     }
+
+    private fun Canvas.inPixels(draw: () -> Unit) = at(0f, 0f, 1f / guiScale, draw)
 
     private fun Int.ceilDiv(by: Int) = -(-this).floorDiv(by)
 

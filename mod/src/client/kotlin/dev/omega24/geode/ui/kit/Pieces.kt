@@ -183,8 +183,9 @@ class Pieces(private val font: StringSplitter, private val unit: Int, private va
         Laid(marks, room, maxOf(left.height, right.height), low)
     }
 
-    /** A picture with its words, which have the same middle. */
-    fun pictured(picture: Box, words: Box) = kit.beside(picture, words, Space.APART * unit)
+    /** A picture with its words, which have the same middle, or begin at the same top. */
+    fun pictured(picture: Box, words: Box, isTop: Boolean = false) =
+        kit.beside(picture, words, Space.APART * unit, isTop)
 
     /** Below each other, each in the middle. */
     private fun centred(vararg all: Box) = Box(all.maxOf { it.need }) { room ->

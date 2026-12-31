@@ -40,10 +40,12 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     /** As high as the lists beside it, which have so many [lines]. */
     private fun Pieces.you(lines: Int): Box {
-        val all = stats.map { (name, value) -> ends(row("§7$name", isSmall = true), row(value, isSmall = true)) }
-        val inside = pictured(window(FIGURE, lines, PLAYER), rows(all))
+        val inside = pictured(window(FIGURE, lines, PLAYER), stats(false).or(stats(true)), isTop = true)
         return rows(row("§eStats"), plate(inside, slot = found[STATS.slot]))
     }
+
+    private fun Pieces.stats(isSmall: Boolean) =
+        rows(stats.map { (name, value) -> ends(row("§7$name", isSmall), row(value, isSmall)) })
 
     /** What is ready comes first, then what you miss, then what is next. */
     private fun news(): List<News> {

@@ -9,11 +9,13 @@ import dev.omega24.geode.ui.kit.Pieces
 import dev.omega24.geode.ui.kit.Press
 import dev.omega24.geode.ui.kit.Rail
 import dev.omega24.geode.ui.kit.Spot
+import dev.omega24.geode.ui.kit.Window
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import javax.imageio.ImageIO
 
 /** Each piece of the kit in each state on one page: all of it can be read and pressed in a normal and in a tight window. */
 class KitTest : FabricClientGameTest {
@@ -22,6 +24,7 @@ class KitTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bVillage", PURSE, BITS)
             context.command("strip on")
+            context.command("menu solid 50")
             for ((width, height, scale) in SIZES) {
                 context.window(width, height, scale)
                 val name = "kit-${width / scale}x${height / scale}"
@@ -35,12 +38,43 @@ class KitTest : FabricClientGameTest {
                 context.shot("$name-end")
                 presses(context, screen, name)
                 check(screen.pressed.keys.containsAll(ALL)) { "$name: nothing presses ${ALL - screen.pressed.keys}" }
+                for (above in 0..3) around(context, name, above)
             }
             context.command("menu card off")
             context.shot("kit-no-card")
             context.command("menu card reset")
+            context.command("menu solid reset")
             context.setScreen { null }
             Fits.checkScreens()
+        }
+    }
+
+    /** Beside a window the card has one colour from above the window to below it: no row is drawn twice or left out. */
+    private fun around(context: ClientGameTestContext, name: String, above: Int) {
+        val screen = context.on { game -> OneWindow(above).also { game.gui.setScreen(it) } }
+        context.settle()
+        val picture = ImageIO.read(context.takeScreenshot("$name-window-$above").toFile())
+        val (card, hole) = context.on { screen.page.card to screen.page.hole!! }
+        val scale = context.on { it.window.guiScale }
+        for ((where, x, beyond) in listOf(Triple("card", card.left() + 3, 4), Triple("plate", hole.right() + 3, 2))) {
+            val rows = (hole.top() - beyond) * scale until (hole.bottom() + beyond) * scale
+            val colors = rows.groupBy { picture.getRGB(x * scale, it) }
+            check(colors.size == 1) {
+                "$name: the $where beside the window below $above texts has ${colors.size} colours: ${colors.values}"
+            }
+        }
+    }
+
+    /** With so many small texts [above] the window, it does not begin on a whole pixel of the game. */
+    private class OneWindow(above: Int) : CanvasScreen("Window") {
+        val page = Page {
+            val small = List(above) { text("§7Small text", isSmall = true) }
+            rows(small + plate(window(50, 4, Window { _, _, _, _ -> })))
+        }
+
+        override fun Canvas.draw() {
+            fill(0, 0, width, height, GRAY)
+            page.draw(this, clicks)
         }
     }
 
@@ -139,6 +173,7 @@ class KitTest : FabricClientGameTest {
         const val WIDTH = 200
         const val HEIGHT = 60
         const val STEP = 6
+        const val GRAY = 0xFF808080.toInt()
         const val FAR = 1000.0
     }
 }

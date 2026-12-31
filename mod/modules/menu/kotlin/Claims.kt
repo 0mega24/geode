@@ -24,7 +24,7 @@ class Claims {
         // Until the server answers, the slot is empty or as it was.
         if (menu.title == MENU && (now == null || now.isEmpty || State.of(now) == State.CLAIM)) return null
         entry = null
-        if (menu.title != MENU || claimed.rewards.isEmpty()) return null
+        if (menu.title != MENU) return null
         return ChatLine(
             About.COMMISSION,
             claimed.title.replace(CODE, "").trim(),

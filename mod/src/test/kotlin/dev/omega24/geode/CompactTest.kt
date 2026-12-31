@@ -65,8 +65,16 @@ class CompactTest {
         Case("a drop", listOf("§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"), listOf(null)),
         Case(
             "a commission",
-            listOf("§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!"),
-            listOf(null),
+            listOf(
+                "§a§lTREASURE HOARDER PUNCHER §eCommission Complete! Visit the King to claim your rewards!",
+                "§a§l2X MITHRIL POWDER COLLECTOR §eCommission Complete! Visit the King to claim your rewards!",
+                "§8[§b201§8] §b[MVP§c+§b] Stranger§f: MITHRIL MINER Commission Complete!",
+            ),
+            listOf(
+                "$AGAIN§9Commission done§8: §fTreasure Hoarder Puncher §8- §bclaim",
+                "$AGAIN§9Commission done§8: §f2x Mithril Powder Collector §8- §bclaim",
+                null,
+            ),
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 

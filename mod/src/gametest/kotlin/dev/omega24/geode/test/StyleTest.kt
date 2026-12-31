@@ -7,6 +7,7 @@ import dev.omega24.geode.game.Kept
 import dev.omega24.geode.game.Press
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -193,6 +194,10 @@ class StyleTest : FabricClientGameTest {
             waitFor(context, { "$at the mouse is on ${pointed()} and not on $slot" }) { pointed() == slot }
 
         fun told(task: String) = heard.count { it.startsWith("$task: ") && "Mithril Powder x1,000" in it }
+
+        fun isWaiting() = context.on { ChatBox.all.any { "Commission done: Royal Mines Titanium" in it.string } }
+        fake.chat("§a§lROYAL MINES TITANIUM §eCommission Complete! Visit the King to claim your rewards!")
+        waitFor(context, { "the commission that is done is not in the chat" }) { isWaiting() }
         context.input.setCursorPos(5.0, 5.0)
         open(TASKS, back = 1)
         Fits.screen(context, TASKS)
@@ -206,6 +211,7 @@ class StyleTest : FabricClientGameTest {
         fake.answer(mapOf(12 to item(TASKS, 14)))
         points(14, "after the claim")
         waitFor(context, { "the reward was not told: $heard" }) { told("Royal Mines Titanium") == 1 }
+        check(!isWaiting()) { "the claimed commission still asks to be claimed" }
         // As recorded: the third was claimed, and the whole menu comes again.
         fake.closeMenu()
         open(TASKS, back = 1)

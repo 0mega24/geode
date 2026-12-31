@@ -3,6 +3,7 @@ package dev.omega24.geode.module.chat
 import dev.omega24.geode.data.Values
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Thing
 
 /** How much of a kind of message you want to see. */
@@ -74,6 +75,7 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
             loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
         }
         val plain = coded.replace(CODE, "").trim()
+        commission(plain)?.let { return it }
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
         for (rule in RULES) {
             val found = rule.pattern.find(plain) ?: continue
@@ -85,6 +87,18 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
             }
         }
         return single(coded)
+    }
+
+    /** The line with its rewards takes the place of this one. */
+    private fun commission(plain: String): Result? {
+        val title = DONE
+            .find(plain)
+            ?.groupValues
+            ?.get(1)
+            ?.takeIf { it == it.uppercase() } ?: return null
+        val name = title.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
+        val line = ChatLine(About.COMMISSION, "Commission done", listOf(Thing(name)), notes = listOf("§bclaim"))
+        return Sum(line, ChatLines.commission(title), isAgain = true)
     }
 
     private fun single(coded: String) = if (adds()) loot.single(coded) else null
@@ -100,6 +114,7 @@ class Compact(private val adds: () -> Boolean = { false }, private val wanted: (
 
     companion object {
         private val CODE = Regex("§.")
+        private val DONE by Values.pattern("mining.commission_done")
         private val SALE_ITEM by Values.pattern("chat.fire_sale_item")
         private val SALE_TIME by Values.pattern("chat.fire_sale_time")
 

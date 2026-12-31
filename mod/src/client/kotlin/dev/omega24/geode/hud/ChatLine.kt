@@ -155,6 +155,9 @@ object ChatLines {
     var together = Together.FITS
     private val said = HashMap<String, Component>()
 
+    /** What the lines about one commission go by, from the day that it is done until you have its rewards. */
+    fun commission(title: String) = "commission ${title.lowercase()}"
+
     /** Such a line has numbers of its own, and no one needs to read it again. */
     fun isOurs(text: Component) = said.values.any { it === text }
 

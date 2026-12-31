@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Look.look
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnArt
 import dev.omega24.geode.game.Stats
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Parts
 import net.minecraft.client.Minecraft
 
@@ -160,8 +161,9 @@ class Main : Module() {
             if (!WITH_ITEMS.matches(use.menu)) (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.used(use)
         }
         Menus.filled.listen { menu ->
-            val line = claims.filled(menu)?.takeIf { rewards == "chat" || rewards == "both" }
-            if (line != null) Chats.tell(line.component())
+            val line = claims.filled(menu) ?: return@listen
+            ChatLines.drop(ChatLines.commission(line.head))
+            if (line.things.isNotEmpty() && (rewards == "chat" || rewards == "both")) Chats.tell(line.component())
         }
         Menus.filled.listen { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed() }
         Menus.slotUsed.listen { if (cursor && Boards.place.inSkyBlock) Menus.keepCursor() }

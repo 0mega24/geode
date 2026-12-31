@@ -1,4 +1,4 @@
-# The server with the web page inside. The two hashes are placeholders until go.sum and pnpm-lock.yaml exist.
+# The server with the web page inside. A change of go.sum or pnpm-lock.yaml needs its hash here.
 {
   lib,
   buildGoModule,
@@ -11,7 +11,7 @@ buildGoModule (finalAttrs: {
   pname = "geode-server";
   version = "0-unstable";
   src = lib.cleanSource ./..;
-  vendorHash = lib.fakeHash;
+  vendorHash = "sha256-qDPcP9c/iuRsXDMKUQ+DTaTXSy0lNoiTfQielS1zONc=";
   subPackages = [ "cmd/geode-server" ];
 
   pnpmRoot = "web";
@@ -19,8 +19,8 @@ buildGoModule (finalAttrs: {
     inherit (finalAttrs) pname version src;
     inherit pnpm;
     sourceRoot = "${finalAttrs.src.name}/web";
-    fetcherVersion = 3;
-    hash = lib.fakeHash;
+    fetcherVersion = 4;
+    hash = "sha256-rQa6AjNTp4cANyhHte4j4R2pFl0iDzYHikJavwXqhsg=";
   };
   nativeBuildInputs = [
     nodejs
@@ -28,8 +28,12 @@ buildGoModule (finalAttrs: {
     pnpmConfigHook
   ];
   # The module fetch needs no Node.
-  overrideModAttrs = _: {
-    nativeBuildInputs = [ ];
+  overrideModAttrs = _: old: {
+    nativeBuildInputs = lib.subtractLists [
+      nodejs
+      pnpm
+      pnpmConfigHook
+    ] old.nativeBuildInputs;
     preBuild = "";
   };
   preBuild = ''

@@ -23,6 +23,7 @@ import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.Gains
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Incoming
@@ -130,6 +131,7 @@ class Kit : Ports {
         Boards.start(core)
         Stats.start(core)
         Chats.start()
+        Commissions.start(core)
         Menus.start()
         Stock.start(core)
         Owned.start(core)

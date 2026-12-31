@@ -37,6 +37,7 @@ class SightTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")
             listOf("highlights on", "highlights titanium pink").forEach(context::command)
             mobs()
+            tasks()
             beside()
             listOf("highlights titanium reset", "highlights off").forEach(context::command)
             hotspot()
@@ -66,6 +67,34 @@ class SightTest : FabricClientGameTest {
         at("fill ~4 ~ ~7 ~6 ~3 ~7 air")
         waitFor(context, { "without the wall only ${lit()}" }) { lit().size == texts.size }
         context.command("highlights names reset")
+        at("kill @e[type=!player]")
+    }
+
+    /** The mob of a commission is lit until the chat says that it is done; the tab list is late. One is behind a wall. */
+    private fun tasks() {
+        fun work(state: String) =
+            fake.tab("Area: §bDwarven Mines", "", "§9§lCommissions:", " §fGlacite Walker Slayer: $state")
+        at("fill ~4 ~ ~7 ~6 ~3 ~7 stone")
+        for ((x, name) in listOf("~-2" to "Glacite Walker", "~1" to "Goblin", "~5" to "Glacite Walker")) {
+            val z = if (x == "~5") "~8" else "~6"
+            at("summon husk $x ~ $z {NoAI:1b,Silent:1b}")
+            stand("$x ~2 $z", "§8[§7Lv24§8] §f\ue07a\ue07b §c$name §a888§f/§a888§c❤")
+        }
+        work("§c40%")
+        waitFor(context, { "mobs ${Mobs.all.map { it.name }}, lit ${lit()}" }) {
+            Mobs.all.size == 3 && lit() == listOf("Glacite Walker")
+        }
+        fake.chat("§a§lGLACITE WALKER SLAYER §eCommission Complete! Visit the King to claim your rewards!")
+        waitFor(context, { "still lit: ${lit()}" }) { lit().isEmpty() }
+        work("§aDONE")
+        context.settle()
+        work("§c0%")
+        waitFor(context, { "the same one again: ${lit()}" }) { lit() == listOf("Glacite Walker") }
+        context.command("highlights tasks off")
+        waitFor(context, { "off, but lit: ${lit()}" }) { lit().isEmpty() }
+        context.command("highlights tasks reset")
+        fake.tab("Area: §bDwarven Mines")
+        at("fill ~4 ~ ~7 ~6 ~3 ~7 air")
         at("kill @e[type=!player]")
     }
 

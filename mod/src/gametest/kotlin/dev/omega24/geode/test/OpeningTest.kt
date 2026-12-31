@@ -96,6 +96,7 @@ class OpeningTest : FabricClientGameTest {
             ask(context, fake, page.from)
             Frames(context).use {
                 if (page.opens > 0) {
+                    fake.wait = 0
                     fake.closeMenu()
                     context.waitTick()
                 }

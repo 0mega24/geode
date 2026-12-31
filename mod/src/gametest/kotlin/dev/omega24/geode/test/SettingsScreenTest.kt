@@ -4,11 +4,15 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.SettingPlaces
+import dev.omega24.geode.core.configDir
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import kotlin.io.path.Path
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 /** `/geode` opens the settings, and a player gets to each of the six tasks with three clicks and without the search. */
 class SettingsScreenTest : FabricClientGameTest {
@@ -164,8 +168,22 @@ class SettingsScreenTest : FabricClientGameTest {
         check(context.on { it.gui.screen() } is HudEditor) { "it did not go back to the editor" }
     }
 
+    /** As it comes, with the hotbar of the game, and as a player has it whose settings GEODE_SETTINGS names. */
     private fun pictures() {
-        for ((name, width, scale) in SIZES) {
+        pictures("default")
+        listOf("strip off", "grid off").forEach(context::command)
+        pictures("vanilla")
+        val mine = System.getenv("GEODE_SETTINGS") ?: return
+        val file = configDir.resolve("settings.json")
+        file.writeText(Path(mine).readText())
+        waitFor(context, { "the settings are not read" }) { file.readText() == Path(mine).readText() }
+        context.waitTicks(20)
+        pictures("mine")
+    }
+
+    private fun pictures(setup: String) {
+        for ((size, width, scale) in SIZES) {
+            val name = "$setup-$size"
             context.window(width, width * 9 / 16, scale)
             open(null)
             Fits.screen(context, "settings-home-$name")
@@ -201,6 +219,6 @@ class SettingsScreenTest : FabricClientGameTest {
             "bars.height",
             "privacy.others",
         )
-        val SIZES = listOf(Triple("scale3", 2560, 3), Triple("scale6", 2560, 6), Triple("small", 1440, 3))
+        val SIZES = listOf(Triple("scale3", 1920, 3), Triple("scale6", 2560, 6), Triple("small", 1440, 3))
     }
 }

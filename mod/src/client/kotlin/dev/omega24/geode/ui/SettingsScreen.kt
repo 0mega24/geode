@@ -111,7 +111,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun page(): MenuPage {
         val topic = topic?.takeIf { !isSearch && changed == null }
         val rail = if (hasPicture) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
-        return MenuPage(rail, if (hasPicture) HOME else LIST, top = { head() }, isFull = true) {
+        return MenuPage(rail, if (hasPicture) HOME else LIST, top = { head() }, isFull = !hasPicture) {
             when {
                 isSearch -> results(if (found.isEmpty()) "Nothing found" else "Best matches", found)
                 changed != null -> changes(changed.orEmpty())
@@ -311,12 +311,18 @@ class SettingsScreen(private val parent: Screen? = null) :
     /** The row itself, and where it stands. */
     private fun StyledComponents.result(key: String, setting: Setting<*>, isBack: Boolean): Box {
         val place = SettingPlaces.of(key)
-        val path = placeOf { it.title == place?.group }?.let { (topic, group) ->
-            link("${topic.title}: ${group.title}") { go(topic, group) }
-        } ?: text("")
+        val (topic, group) = placeOf { it.title == place?.group } ?: return list(listOf(setting)).first()
+
+        fun go() = go(topic, group).also { if (place?.isMore == true) openMore += group }
+        val path = link("${topic.title}: ${group.title}", ::go)
         val back = link(if (asks === setting) "§cSure?" else "Reset") { reset(setting) }
-        val isAway = setting.key != key
-        val own = if (isAway) listOfNotNull(place?.let { sleeping(setting.key, listOf(it)) }) else list(listOf(setting))
+        // A long one would push the others off the page.
+        val isLong = setting.kind is ListSetting || setting.kind is Kind.Order
+        val own = when {
+            setting.key != key -> listOfNotNull(place?.let { sleeping(setting.key, listOf(it)) })
+            isLong -> listOf(link("§f${SettingPlaces.title(setting)} §7open the list", ::go))
+            else -> list(listOf(setting))
+        }
         return rows(own + if (isBack && setting.isChanged) ends(path, back) else path)
     }
 
@@ -351,7 +357,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     override fun mouseMoved(x: Double, y: Double) {
         if (options.isMoving) {
             if (y < page.card.top() + EDGE) page.wheel(STEP)
-            if (y > page.card.bottom() - EDGE) page.wheel(-STEP)
+            if (y > page.card.bottom() - EDGE / 2) page.wheel(-STEP)
         }
         super.mouseMoved(x, y)
     }

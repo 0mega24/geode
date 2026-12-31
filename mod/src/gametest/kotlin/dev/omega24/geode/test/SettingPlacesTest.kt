@@ -55,7 +55,7 @@ class SettingPlacesTest : FabricClientGameTest {
         context.setScreen(::SettingsScreen)
         context.input.typeChars(words)
         context.settle()
-        check(row in Fits.all(context)) { "'$words' does not find '$row'" }
+        Fits.all(context).let { check(row in it) { "'$words' does not find '$row', only: $it" } }
     }
 
     private companion object {

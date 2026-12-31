@@ -15,6 +15,7 @@ import dev.omega24.geode.hud.short
 import dev.omega24.geode.ui.components.field
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
@@ -81,8 +82,8 @@ class OptionList {
         setMaxLength(LONGEST)
     }
 
-    /** Whether the mouse is on [field]. */
-    private var isOnField = false
+    /** Where [field] is on the screen. */
+    private var fieldAt = ScreenRectangle.empty()
 
     private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(it) + 12 }
 
@@ -494,7 +495,7 @@ class OptionList {
             fill(x - 2, y, width + 1, ROW - Space.NEAR, Theme.meter)
             field.setTextColor(Theme.text)
             field(field, x, y + 2, width - 2, clicks)
-            isOnField = clicks.over(x, y + 2, width - 2, field.height)
+            fieldAt = clicks.place(x, y + 2, width - 2, field.height)
             if (isOpened) clicks.reveal(y, ROW)
             isOpened = false
             return
@@ -572,7 +573,6 @@ class OptionList {
     fun stopWriting(): Boolean {
         val cell = edit ?: return false
         edit = null
-        isOnField = false
         game.gui.screen()?.let { if (it.focused === field) it.focused = null }
         // A comma would make two rows of it.
         val text = field.value.replace(SPACES, " ").trim()
@@ -666,7 +666,7 @@ class OptionList {
 
     /** A button of the mouse can be the key; the left one is needed to click here. */
     fun mouseClicked(event: MouseButtonEvent): Boolean {
-        if (!isOnField) stopWriting()
+        if (!fieldAt.containsPoint(event.x().toInt(), event.y().toInt())) stopWriting()
         isKey = false
         val setting = waitsFor ?: return false
         val button = InputConstants.Type.MOUSE

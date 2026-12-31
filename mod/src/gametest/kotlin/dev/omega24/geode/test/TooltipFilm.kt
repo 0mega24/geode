@@ -168,20 +168,20 @@ class TooltipFilm : FabricClientGameTest {
         }
         look(3.0)
         open()
-        press(text("Items and menus")!!)
-        rest(0.5)
         press(text("Item tooltips")!!)
+        rest(0.5)
+        press(text("Stats")!!)
         rest(0.8)
         glide(OPTIONS, 700.0)
         repeat(100) {
-            if (row("Style without Alt", "+") == null) {
+            if (row("Stats without Alt", "+") == null) {
                 context.input.scroll(-1.0)
                 rest(0.08)
             }
         }
         rest(0.5)
         // Through all of them to the last one, the list.
-        repeat(4) { press(row("Style without Alt", "+")!!, 0.4) }
+        repeat(4) { press(row("Stats without Alt", "+")!!, 0.4) }
         rest(0.8)
         look(4.0)
         open()
@@ -190,8 +190,11 @@ class TooltipFilm : FabricClientGameTest {
         rest(1.0)
         look(3.5)
         open()
-        type("order")
-        val top = text("Without Alt")!!.top()
+        press(text("Item tooltips")!!)
+        rest(0.5)
+        press(text("Short, or in full with Alt and Shift")!!)
+        rest(0.8)
+        val top = text("Order without Alt")!!.top()
         glide(texts.first { (text, at) -> text == "Abilities" && at.top() > top }.second)
         rest(0.4)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -205,10 +208,10 @@ class TooltipFilm : FabricClientGameTest {
         open()
         press(text("Changed")!!)
         rest(1.5)
-        press(row("Without Alt", "Reset")!!)
+        press(row("Order without Alt", "Reset")!!)
         rest(1.0)
         // After the last one comes the first.
-        press(row("Style without Alt", "+")!!)
+        press(row("Stats without Alt", "+")!!)
         rest(1.0)
         press(row("Enchants", "always")!!)
         rest(1.5)

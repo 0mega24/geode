@@ -7,6 +7,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.key
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 
@@ -19,6 +20,9 @@ interface Clickable {
         mouseX in x until x + width && mouseY in y until y + height
 
     fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit)
+
+    /** Where that is on the screen, in pixels of the game. */
+    fun place(x: Int, y: Int, width: Int, height: Int) = ScreenRectangle(x, y, width, height)
 
     /** Goes to where that can be seen, when it is on a page that scrolls. */
     fun reveal(y: Int, height: Int) = Unit

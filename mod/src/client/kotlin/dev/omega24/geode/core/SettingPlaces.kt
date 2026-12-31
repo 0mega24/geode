@@ -37,7 +37,7 @@ object SettingPlaces {
     private const val WORD = 100
 
     private val NO_LETTERS = Regex("""\W+""")
-    private val ENDING = Regex("(ing|ed|es|s)$")
+    private val ENDING = Regex("(ing|ed|ies|es|s|y)$")
 
     /** Without their ending such words would fit too much. */
     private const val SHORT = 4

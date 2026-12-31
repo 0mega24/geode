@@ -82,12 +82,16 @@ class ScaledClicks(
     override fun over(x: Int, y: Int, width: Int, height: Int) =
         seen.containsPoint(page.mouseX, page.mouseY) && super.over(x, y, width, height)
 
-    override fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
+    override fun place(x: Int, y: Int, width: Int, height: Int): ScreenRectangle {
         val left = floor(this.x + x * scale).toInt()
         val top = floor(this.y + y * scale).toInt()
         val right = ceil(this.x + (x + width) * scale).toInt()
         val bottom = ceil(this.y + (y + height) * scale).toInt()
-        val at = ScreenRectangle(left, top, right - left, bottom - top).intersection(seen) ?: return
+        return ScreenRectangle(left, top, right - left, bottom - top)
+    }
+
+    override fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
+        val at = place(x, y, width, height).intersection(seen) ?: return
         page.spot(at.left(), at.top(), at.width(), at.height(), click)
     }
 

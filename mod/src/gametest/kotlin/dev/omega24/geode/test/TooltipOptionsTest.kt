@@ -92,16 +92,15 @@ class TooltipOptionsTest : FabricClientGameTest {
 
     /** Takes the row of the enchants, the fifth, to the second place. */
     private fun drag(context: ClientGameTestContext, name: String) {
-        val (x, first) = Fits.find(context, "Order without Alt")
-        val scale = context.computeOnClient<Int, RuntimeException> { it.window.guiScale }
+        val rows = listOf("Enchants", "Gem slots", "Boosters", "Stats").map { Fits.find(context, it) }
         context.shot("$name-before")
 
-        fun row(row: Int) = context.input.setCursorPos(x, first + (15.0 + 14 * row) * scale)
-        row(4)
+        fun go(to: Pair<Double, Double>) = context.input.setCursorPos(to.first, to.second)
+        go(rows.first())
         context.waitTicks(2)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        for (row in 4 downTo 1) {
-            row(row)
+        for (row in rows) {
+            go(row)
             context.waitTicks(2)
         }
         context.shot("$name-dragging")

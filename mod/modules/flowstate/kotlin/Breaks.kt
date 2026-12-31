@@ -2,6 +2,7 @@ package dev.omega24.geode.module.flowstate
 
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MixinEvents.BlockSaid
+import dev.omega24.geode.game.Stat
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -79,7 +80,7 @@ class Breaks(private val now: () -> Long, private val broken: (Int) -> Unit) {
         }
         val count = BLAST_DONE.find(line)?.groupValues?.get(1)
         if (count == null && !BLAST_FAILED.containsMatchIn(line)) return
-        if (count != null && now() - blastUsed < BLAST) broken(count.replace(",", "").toInt())
+        if (count != null && now() - blastUsed < BLAST) broken(Stat.number(count).toInt())
         blastUsed = NEVER
         isBlasting = false
     }

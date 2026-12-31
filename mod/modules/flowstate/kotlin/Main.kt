@@ -22,6 +22,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
 import net.minecraft.world.item.ItemStack
+import java.util.Locale
 
 /** The streak of the enchantment Flowstate: blocks, speed, time left and the best one of this profile. */
 class Main : Module() {
@@ -53,7 +54,7 @@ class Main : Module() {
             file.change { addProperty(BEST, blocks) }
             // A best that never had the full speed is no news.
             if (tells && old > Streak.FULL) {
-                Chats.tell("§dNew best Flowstate streak: §f%,d §7(%,d more)".format(blocks, blocks - old))
+                Chats.tell("§dNew best Flowstate streak: §f%,d §7(%,d more)".format(Locale.ROOT, blocks, blocks - old))
             }
         }
         packet<ClientboundSoundPacket> {
@@ -107,10 +108,10 @@ class Main : Module() {
         val blocks = streak.blocks
         val isFull = blocks >= Streak.FULL
         return listOfNotNull(
-            "§dFlowstate|" + if (time && left > 0) "%s%.1fs".format(color(left), left / 1000.0) else "",
-            "§7Streak|" + if (isFull) "§a%,d".format(blocks) else "§e$blocks§8/${Streak.FULL}",
-            "§7Mining Speed|§6+%,d".format(streak.speed(level)).takeIf { speed },
-            "§7Best|§d%,d".format(maxOf(best, blocks)).takeIf { record && maxOf(best, blocks) > 0 },
+            "§dFlowstate|" + if (time && left > 0) "%s%.1fs".format(Locale.ROOT, color(left), left / 1000.0) else "",
+            "§7Streak|" + if (isFull) "§a%,d".format(Locale.ROOT, blocks) else "§e$blocks§8/${Streak.FULL}",
+            "§7Mining Speed|§6+%,d".format(Locale.ROOT, streak.speed(level)).takeIf { speed },
+            "§7Best|§d%,d".format(Locale.ROOT, maxOf(best, blocks)).takeIf { record && maxOf(best, blocks) > 0 },
         )
     }
 

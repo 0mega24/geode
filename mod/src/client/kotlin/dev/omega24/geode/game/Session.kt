@@ -33,6 +33,8 @@ class Tally(private val idleAfter: Long = 60_000) {
 
     fun total(name: String) = totals[name] ?: 0.0
 
+    fun remove(name: String) = totals.remove(name)
+
     /** The time until the next gain does not count. */
     fun rest() {
         lastGain = 0
@@ -82,9 +84,18 @@ object Session {
         changed.send(Unit)
     }
 
+    /** Takes out all that [isWrong] says by name. False when there is none. */
+    fun remove(isWrong: (String) -> Boolean): Boolean {
+        val wrong = all.flatMap { tally -> tally.names().filter(isWrong).map { tally to it } }
+        wrong.forEach { (tally, name) -> tally.remove(name) }
+        if (wrong.isNotEmpty()) changed.send(Unit)
+        return wrong.isNotEmpty()
+    }
+
     internal fun start(scope: Scope) =
         with(scope) {
             InventoryChanges.changed.listen {
+                if (it.isMoved) return@listen
                 // What a compactor or you take out of the sacks comes back as something else, or in the inventory.
                 if (it.count > 0 || it.isTurned ||
                     it.source == Gain.ChangeSource.SACKS

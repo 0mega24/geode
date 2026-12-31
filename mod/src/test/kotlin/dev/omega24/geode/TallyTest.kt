@@ -1,9 +1,15 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.data.Amount
+import dev.omega24.geode.data.Catalog
+import dev.omega24.geode.data.Recipe
+import dev.omega24.geode.data.SkyItem
+import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.alerts.Triggers
 import dev.omega24.geode.module.rates.Collected
 import dev.omega24.geode.module.rates.Run
+import dev.omega24.geode.module.rates.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -57,5 +63,29 @@ class TallyTest {
         assertEquals(listOf("§6Maniac Miner §aready"), read("§6Maniac Miner §ais now available!"))
         assertEquals(listOf("§cPack Enforcer"), read("§c§lMINIBOSS! §cA Pack Enforcer §7spawned!"))
         assertEquals(emptyList(), read("§b[MVP] Stranger§f: Maniac Miner is now available!!"))
+    }
+
+    @Test
+    fun `a wrong line goes with all that counts into it, and the rest stays`() {
+        fun item(id: String, name: String) = id to SkyItem(id, name, emptyList(), "", 0, "")
+        val pressed = Recipe(
+            Recipe.RecipeKind.CRAFTING,
+            List(5) { Amount("MITHRIL", 32) },
+            listOf(Amount("ENCHANTED_MITHRIL")),
+        )
+        val items = mapOf(item("MITHRIL", "§fMithril"), item("ENCHANTED_MITHRIL", "§aEnchanted Mithril"))
+        val units = Units(Catalog(items, emptyMap(), listOf(pressed)))
+        val names = listOf("§fMithril", "§aEnchanted Mithril", "§fTitanium")
+
+        fun drop(typed: String, unit: String): List<String> {
+            Session.clear()
+            names.forEach { Session.items.add(it, 1.0, 1_000) }
+            Session.remove { units.isIn(it, typed, unit) }
+            return Session.items.names()
+        }
+        assertEquals(names.drop(1), drop("mithril", "received"))
+        assertEquals(listOf("§fTitanium"), drop("mithril", "raw"))
+        assertEquals(names, drop("Coal", "raw"))
+        Session.clear()
     }
 }

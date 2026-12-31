@@ -78,6 +78,8 @@ class GainsTest : FabricClientGameTest {
             val compared = run("session compare 0 0")
             check("Rubies" in compared && "§a+0%" in compared) { compared }
 
+            dropsOneLine(context)
+
             fun ghost() = listOf(
                 "summon zombie ~2 ~ ~4 {NoAI:1b,Silent:1b}",
                 "summon armor_stand ~2 ~1 ~4 {Invisible:1b,NoGravity:1b,Marker:1b,CustomNameVisible:1b," +
@@ -110,6 +112,18 @@ class GainsTest : FabricClientGameTest {
             }
         }
         listOf("strip off", "grid off", "gear off", "info off", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    private fun dropsOneLine(context: ClientGameTestContext) {
+        fun drop(
+            name: String,
+        ) = context.computeOnClient<String, RuntimeException> { Commands.run("session drop $name") }
+        check("Nothing" in drop("Coal")) { "it dropped what is not there" }
+        drop("flawless ruby")
+        context.runOnClient<RuntimeException> {
+            check(Session.items.names().isEmpty()) { "still there: ${Session.items.names()}" }
+            check(Session.coins.total("Coins") == 30_000.0) { "the coins went too" }
+        }
     }
 
     /** More items than lines: the last line says how many. With more lines the scoreboard goes down for them. */

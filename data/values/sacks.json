@@ -5,6 +5,23 @@
       "Moved 10 Wheat from your Sacks to your inventory."
     ]
   },
+  "menu": {
+    "match": "Sack",
+    "yes": [
+      "Sack of Sacks",
+      "Enchanted Agronomy Sack"
+    ],
+    "no": [
+      "Ender Chest (1/9)"
+    ]
+  },
+  "crafted": {
+    "match": "^You Supercrafted (.+?)(?: x[\\d,]+)?!$",
+    "yes": [
+      "You Supercrafted Enchanted Ender Pearl!",
+      "You Supercrafted Enchanted Mithril x3!"
+    ]
+  },
   "last_seconds": "\\(Last (\\d+)s\\.\\)",
   "stored": {
     "match": "^Stored: ([\\d,]+)/",

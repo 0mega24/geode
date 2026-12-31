@@ -1,6 +1,7 @@
 # not recorded
 # What the HUD editor can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
 click	a part	chooses it	-	0	HudEditor.kt:205
+right click	a part	all its settings on their own screen; Done leads back	-	0	HudEditor.kt
 click	the name of a part in the panel	chooses it; gray when it is hidden	-	0	HudEditor.kt:239
 drag	the chosen part	moves it; it never lies on another	-	0	HudEditor.kt:410
 drag	the chosen part with Alt	without lines that it goes to	-	0	HudEditor.kt:468

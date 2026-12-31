@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
@@ -27,7 +26,6 @@ import dev.omega24.geode.hud.show
 
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
-    override val page = SettingsPage.TRACKERS
     override val title = "Session rates"
 
     override fun Scope.start() {

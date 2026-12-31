@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
@@ -62,7 +61,6 @@ private class Hotspot(val id: Int, val at: Vec3) {
 
 /** The edge of a hotspot, the place that a radar points to, and a line to share one. */
 class Main : Module() {
-    override val page = SettingsPage.FISHING
     override val title = "Fishing hotspots"
     override val help = "The ring is green while your bobber is inside"
 

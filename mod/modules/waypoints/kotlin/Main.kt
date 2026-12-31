@@ -3,7 +3,6 @@ package dev.omega24.geode.module.waypoints
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
@@ -17,7 +16,6 @@ import net.minecraft.world.phys.HitResult
 
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
-    override val page = SettingsPage.WAYPOINTS
     override val title = "Saved waypoints"
     override val help = "/geode waypoint. Reads Skyblocker, Skytils and Coleweight"
 

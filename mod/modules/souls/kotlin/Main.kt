@@ -5,7 +5,6 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -24,7 +23,6 @@ private class Souls(val name: String, val new: String, val old: String, val reac
 
 /** The souls that you do not have yet, one after the other. Places from SkyHanni-REPO (MIT). */
 class Main : Module() {
-    override val page = SettingsPage.WAYPOINTS
     override val title = "Fairy and Enigma Souls"
     override val help = "/geode soul"
     override val onByDefault get() = false

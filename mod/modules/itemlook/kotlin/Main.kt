@@ -2,7 +2,6 @@ package dev.omega24.geode.module.itemlook
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.uuid
@@ -14,7 +13,6 @@ import net.minecraft.resources.Identifier
 
 /** Nothing of this reaches the server, and other players see your real item. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Item appearance"
     override val help = "/geode look name, dye, trim, glint, model"
 

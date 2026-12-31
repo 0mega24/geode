@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
@@ -18,7 +19,7 @@ import net.minecraft.network.chat.Component
 
 /** Your keys and short words in one list. Click a row to change it, click its keys to press new ones. */
 class KeysScreen(private val binds: Binds, private val parent: Screen?) :
-    CanvasScreen("Keys and commands"),
+    CanvasScreen("Keybinds"),
     CoversHud {
     private var scroll = 0
 
@@ -85,7 +86,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     override fun Canvas.draw() {
         at(left.toFloat(), TOP.toFloat()) { tile(WIDTH, bottom - TOP, Theme.panel) }
-        at(left + 8f, TOP + 8f, 2f) { text("Keys and commands", 0, 0) }
+        at(left + 8f, TOP + 8f, 2f) { text("Keybinds", 0, 0) }
         button("Add a key", right - 60, TOP + 7, 60, 16) {
             binds.set(binds.keys + Bind())
             open(binds.keys.lastIndex)
@@ -104,7 +105,8 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private fun Canvas.list(): Int {
         var y = LIST - scroll
         val all = Modules.all().filter { it.isOn }.flatMap { info ->
-            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { info.module.title to it }
+            val name = SettingPlaces.title(info.switch)
+            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { name to it }
         }
         ours = Keys.ours()
         field.isVisible = false

@@ -20,7 +20,7 @@ CASES = [
     ("kit-word", CORE, "// a\nval a = KitLoader\n", 2),
     ("one-name", CORE, "class A\n    private data class A(val b: Int)\n", 2),
     ("two-sizes", CORE, "at(x, 2f) { text(a) }\n", 1),
-    ("no-stripe", CORE, "fill(0, 0, 2, height)\n", 1),
+    ("no-stripe", CORE, "fill(x, y, 9, 9, Theme.accent)\nif (a) fill(x + 1, y, 1, ROW - 2, Theme.accent)\n", 2),
     ("has-setting", MAIN, "object Main\n", 1),
     ("short-groups", MAIN, MANY, 13),
     ("once", MAIN, TWICE, 2),
@@ -48,6 +48,16 @@ CASES = [
 ]
 
 
+STRIPES = ("fill(0, 0, 2, height)", "fill(x, y, x + 2, y + high, Theme.red)", "fill(x + w - 1, y, 1, h, Theme.selected)")
+NO_STRIPES = (
+    "fill(it, 0, 1, this@HudEditor.height, Theme.accent)",
+    "fill(far, start, 1, long, Theme.accent)",
+    "fill(x, y + 9, wide, 1, Theme.accent)",
+    "fill(x, y, 1, height, Theme.cardEdge)",
+    "fill(knob + 3, y + 3, 2, 2, Theme.defense)",
+)
+
+
 class RulesTest(unittest.TestCase):
     def test_a_planted_break_is_red(self):
         self.assertEqual([c[0] for c in CASES], list(rules.LIMITS))
@@ -58,6 +68,14 @@ class RulesTest(unittest.TestCase):
                 (root / file).write_text(text)
                 out = rules.check({rule: rules.scan(root)[rule]}, {rule: 0})
                 self.assertIn(f"  {file}:{line}  ", "\n".join(out))
+
+    def test_a_stripe_is_at_a_side(self):
+        for lines, count in ((STRIPES, len(STRIPES)), (NO_STRIPES, 0)):
+            with tempfile.TemporaryDirectory() as folder:
+                file = Path(folder) / CORE
+                file.parent.mkdir(parents=True)
+                file.write_text("\n".join(lines))
+                self.assertEqual(count, len(rules.scan(Path(folder))["no-stripe"]))
 
     def test_fewer_than_the_limit_is_red(self):
         self.assertIn("Lower it to 0", rules.check({"once": []}, {"once": 1})[0])

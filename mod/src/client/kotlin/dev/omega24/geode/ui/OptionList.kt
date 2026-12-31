@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.hud.Canvas
@@ -11,15 +12,17 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.darker
 import dev.omega24.geode.hud.short
+import dev.omega24.geode.ui.components.field
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
-/** The settings of one module below each other, each with the control that fits it. Two screens show them. */
-class OptionList(private val clicks: Clickable) {
+/** Settings below each other, each with the control that fits it. Two screens show them. */
+class OptionList {
     private var waitsFor: Setting<*>? = null
 
     /** The setting that you pressed a key for that it cannot have, and why. */
@@ -61,16 +64,8 @@ class OptionList(private val clicks: Clickable) {
     /** Whether a cell is open; then [field] has the keyboard. */
     val isWriting get() = edit != null
 
-    /** Whether the cell was just opened. It takes no letters where the page cuts it off, so the page has to go there. */
+    /** Whether the cell was just opened. The page has to go there. */
     private var isOpened = false
-
-    /** How far the page has to go down for the cell that you just opened, when [top] to [bottom] of it is seen. */
-    fun way(top: Int, bottom: Int): Int {
-        if (!isOpened) return 0
-        isOpened = false
-        val y = field.y - 2
-        return maxOf(y + ROW - bottom, 0) + minOf(y - top, 0)
-    }
 
     /** The list that you want to have back as it came; what you wrote goes, so it asks once more. */
     private var asks: Setting<*>? = null
@@ -81,12 +76,14 @@ class OptionList(private val clicks: Clickable) {
     val isMoving get() = held?.isMoving == true
     private val game = Minecraft.getInstance()
 
-    /** Lies over the cell that you write in. The screen has to add it. */
+    /** Stands in the cell that you write in. */
     val field = EditBox(game.font, 0, 0, 10, ROW - 3, Component.literal("Row of a list")).apply {
         setBordered(false)
         setMaxLength(LONGEST)
-        isVisible = false
     }
+
+    /** Where [field] is on the screen. */
+    private var fieldAt = ScreenRectangle.empty()
 
     private fun widthOf(kind: Kind.Choice) = kind.choices.sumOf { game.font.width(it) + 12 }
 
@@ -95,7 +92,7 @@ class OptionList(private val clicks: Clickable) {
 
     /** Whether the value goes on its own line below the name, because there is no room for both. */
     private fun isTall(setting: Setting<*>, width: Int): Boolean {
-        val room = width - game.font.width(setting.title) - APART
+        val room = width - game.font.width(SettingPlaces.title(setting)) - APART
         return when (val kind = setting.control) {
             is Kind.Text -> true
             is Kind.Choice -> (if (isLong(kind, width)) STEPPER else widthOf(kind)) > room
@@ -144,7 +141,7 @@ class OptionList(private val clicks: Clickable) {
 
     /** The name beside its switch or its Reset; in a narrow page it goes on below. */
     private fun title(setting: Setting<*>, width: Int) = game.font.split(
-        Component.literal(setting.title),
+        Component.literal(SettingPlaces.title(setting)),
         when {
             setting.control is Kind.Switch -> width - 24 - APART
             canReset(setting) -> width - RESET - APART
@@ -155,51 +152,38 @@ class OptionList(private val clicks: Clickable) {
     /** What the further lines of the name need. */
     private fun below(setting: Setting<*>, width: Int) = (title(setting, width).size - 1) * 10
 
-    /** The first of each group has its heading above it. */
-    private fun headings(settings: List<Setting<*>>) = settings.mapIndexed { i, setting ->
-        setting.group.takeIf { it.isNotEmpty() && it != settings.getOrNull(i - 1)?.group }
-    }
+    fun height(settings: List<Setting<*>>, width: Int) = settings.sumOf { height(it, width) }
 
-    fun height(settings: List<Setting<*>>, width: Int) =
-        settings.sumOf { height(it, width) } + headings(settings).count { it != null } * HEADING
+    /** Only these [settings] are on the screen now. What you did with another one ends. */
+    fun keep(settings: List<Setting<*>>) {
+        if (settings.none { it === held?.setting || inside(it).any { row -> row === held?.setting } }) held = null
+        if (settings.none { it === edit?.setting || inside(it).any { row -> row === edit?.setting } }) stopWriting()
+    }
 
     /** Only what is wholly in [seen] is there. */
     fun draw(
         canvas: Canvas,
-        module: String,
+        clicks: Clickable,
         settings: List<Setting<*>>,
         x: Int,
         top: Int,
         width: Int,
         seen: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
     ) {
-        if (settings.none { it === held?.setting }) held = null
-        if (settings.none { it === edit?.setting }) stopWriting()
-        field.isVisible = false
         var y = top
-        for ((setting, heading) in settings.zip(headings(settings))) {
-            if (heading != null) {
-                if (y in seen && y + HEADING in seen) canvas.heading(heading, x, y, width)
-                y += HEADING
-            }
+        for (setting in settings) {
             val height = height(setting, width)
             if (y in seen && y + height in seen) {
                 val below = below(setting, width)
                 val line = if (isTall(setting, width)) y + below + LINE - 2 else y
-                with(clicks) { canvas.option(module, setting, x, y, width, line, y + below + LINE) }
+                with(clicks) { canvas.option(setting, x, y, width, line, y + below + LINE) }
             }
             y += height
         }
     }
 
-    private fun Canvas.heading(text: String, x: Int, y: Int, width: Int) {
-        text(font.short(text, width), x, y + 9, Theme.title)
-        fill(x, y + 19, width, 1, Theme.cardEdge)
-    }
-
     context(clicks: Clickable)
     private fun <T : Any> Canvas.option(
-        module: String,
         setting: Setting<T>,
         x: Int,
         y: Int,
@@ -223,7 +207,7 @@ class OptionList(private val clicks: Clickable) {
             }
 
             is Kind.Fold -> {
-                fold(module, setting, kind, x, line, width)
+                fold(setting, kind, x, line, width)
             }
 
             is Kind.Choice -> {
@@ -279,7 +263,8 @@ class OptionList(private val clicks: Clickable) {
                 // The chat line has history, copy and paste already.
                 with(clicks) {
                     button(value, x, line, width, 14) {
-                        game.gui.setScreen(ChatScreen("/geode $module ${setting.name} ${setting.shown}", false))
+                        game.gui
+                            .setScreen(ChatScreen("/geode ${setting.key.replace('.', ' ')} ${setting.shown}", false))
                     }
                 }
             }
@@ -307,7 +292,7 @@ class OptionList(private val clicks: Clickable) {
 
     /** One row that opens. What is in it is bright when it is its own, and as everywhere else when it is not. */
     context(clicks: Clickable)
-    private fun Canvas.fold(module: String, setting: Setting<*>, kind: Kind.Fold, x: Int, line: Int, width: Int) {
+    private fun Canvas.fold(setting: Setting<*>, kind: Kind.Fold, x: Int, line: Int, width: Int) {
         val rows = inside(setting)
         val isOpen = rows.isNotEmpty()
         with(clicks) {
@@ -334,7 +319,7 @@ class OptionList(private val clicks: Clickable) {
         y += LINE
         for (row in rows) {
             val below = below(row, room)
-            option(module, row, left, y, room, if (isTall(row, room)) y + below + LINE - 2 else y, y + below + LINE)
+            option(row, left, y, room, if (isTall(row, room)) y + below + LINE - 2 else y, y + below + LINE)
             y += height(row, room)
         }
     }
@@ -370,10 +355,8 @@ class OptionList(private val clicks: Clickable) {
         if (own?.isMoving == true) move(own) { (clicks.mouseY - top).floorDiv(ROW) }
         items(setting).forEachIndexed { i, item ->
             val y = top + i * ROW
-            val isHeld = own?.at == i
-            val isLit = isHeld || (!isMoving && clicks.over(x, y, width, ROW - 1))
-            fill(x, y, width, ROW - 1, if (isLit) Theme.selected else Theme.slot)
-            if (isHeld) fill(x, y, 1, ROW - 1, Theme.accent)
+            val isLit = own?.at == i || (!isMoving && clicks.over(x, y, width, ROW - Space.NEAR))
+            fill(x, y, width, ROW - Space.NEAR, if (isLit) Theme.selected else Theme.slot)
             for (line in 0..2) fill(x + 4, y + 3 + 2 * line, 6, 1, if (isLit) Theme.text else Theme.dark)
             clicks.spot(x, y, width, ROW) {
                 edit = null
@@ -428,7 +411,7 @@ class OptionList(private val clicks: Clickable) {
             } else if (kind.second != null && row.isRead) {
                 second(setting, kind, i, row, end - half, y, half)
             }
-            val isOver = clicks.over(end, y, CROSS, ROW - 1)
+            val isOver = clicks.over(end, y, CROSS, ROW - Space.NEAR)
             text("x", end + 3, y + 2, if (isOver) Theme.readable(Theme.red) else Theme.quiet)
             clicks.spot(end, y, CROSS, ROW) {
                 held = null
@@ -444,7 +427,7 @@ class OptionList(private val clicks: Clickable) {
             if (isNew && edit?.let { it.setting === setting && it.at == rows } == true) {
                 return@forEachIndexed cell(setting, kind, rows, false, "", left, y, end - left, Theme.text)
             }
-            val isLit = isWaiting || clicks.over(x, y, width, ROW - 1)
+            val isLit = isWaiting || clicks.over(x, y, width, ROW - Space.NEAR)
             text("+", x + 4, y + 2, if (isLit) Theme.readable(Theme.green) else Theme.quiet)
             val words = if (isWaiting) "press a key" else name
             text(font.short(words, width - GRIP), left, y + 2, if (isLit) Theme.text else Theme.dark)
@@ -508,14 +491,12 @@ class OptionList(private val clicks: Clickable) {
         color: Int,
     ) {
         if (edit?.let { it.setting === setting && it.at == at && it.isSecond == isSecond } == true) {
-            fill(x - 2, y, width + 1, ROW - 1, Theme.meter)
-            field.x = x
-            field.y = y + 2
-            field.width = width - 2
+            fill(x - 2, y, width + 1, ROW - Space.NEAR, Theme.meter)
             field.setTextColor(Theme.text)
-            // Its letters are drawn after the page, which cuts nothing off then.
-            field.isVisible =
-                graphics.containsPointInScissor(x, y) && graphics.containsPointInScissor(x, y + ROW - 1)
+            field(field, x, y + 2, width - 2, clicks)
+            fieldAt = clicks.place(x, y + 2, width - 2, field.height)
+            if (isOpened) clicks.reveal(y, ROW)
+            isOpened = false
             return
         }
         text(font.short(value.ifEmpty { ".." }, width), x, y + 2, color)
@@ -537,7 +518,7 @@ class OptionList(private val clicks: Clickable) {
         val name = if (of is Kind.Choice && isColors(of)) color(row.second) else Component.literal(row.second)
         text(name, x + (width - font.width(name)) / 2, y + 2)
         for ((sign, by, left) in listOf(Triple("-", -1, x), Triple("+", 1, x + width - STEP))) {
-            text(sign, left + 3, y + 2, if (clicks.over(left, y, STEP, ROW - 1)) Theme.text else Theme.quiet)
+            text(sign, left + 3, y + 2, if (clicks.over(left, y, STEP, ROW - Space.NEAR)) Theme.text else Theme.quiet)
             clicks.spot(left, y, STEP, ROW) {
                 val new = when (of) {
                     is Kind.Choice -> {
@@ -582,7 +563,6 @@ class OptionList(private val clicks: Clickable) {
         waitsFor = null
         edit = cell
         isOpened = true
-        field.isVisible = true
         field.value = text
         field.moveCursorToEnd(false)
         game.gui.screen()?.focused = field
@@ -592,7 +572,6 @@ class OptionList(private val clicks: Clickable) {
     fun stopWriting(): Boolean {
         val cell = edit ?: return false
         edit = null
-        field.isVisible = false
         game.gui.screen()?.let { if (it.focused === field) it.focused = null }
         // A comma would make two rows of it.
         val text = field.value.replace(SPACES, " ").trim()
@@ -686,7 +665,7 @@ class OptionList(private val clicks: Clickable) {
 
     /** A button of the mouse can be the key; the left one is needed to click here. */
     fun mouseClicked(event: MouseButtonEvent): Boolean {
-        if (!field.isMouseOver(event.x(), event.y())) stopWriting()
+        if (!fieldAt.containsPoint(event.x().toInt(), event.y().toInt())) stopWriting()
         isKey = false
         val setting = waitsFor ?: return false
         val button = InputConstants.Type.MOUSE
@@ -705,14 +684,14 @@ class OptionList(private val clicks: Clickable) {
     }
 
     companion object {
-        const val LINE = 17
+        const val LINE = 16
 
         /** The button of a row that opens, and how far what is in it stands to the right. */
         private const val FOLD = 90
         private const val INSIDE = 2 * Space.APART
 
         /** A row of a list: its grip, what stands in it, and the cross that takes it out. */
-        private const val ROW = 13
+        private const val ROW = 14
         private const val GRIP = 14
         private const val CROSS = 12
 
@@ -721,7 +700,6 @@ class OptionList(private val clicks: Clickable) {
         private const val STEP = 12
         private const val LONGEST = 256
         private val SPACES = Regex("""[,\s]+""")
-        private const val HEADING = 23
         private const val APART = 8
         private const val STEPPER = 100
         private const val RESET = 40

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.GameEvents
@@ -40,7 +39,6 @@ object Keys {
 
 /** The tooltips of items as cards of ours. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Item tooltips"
 
     private val enchants = Enchants.load()

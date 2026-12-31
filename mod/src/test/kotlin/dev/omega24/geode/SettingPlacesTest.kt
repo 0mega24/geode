@@ -19,9 +19,13 @@ class SettingPlacesTest {
         "@keys" gives emptyList(),
         "" gives emptyList(),
     ) { line ->
-        SettingPlaces.read(listOf("# HUD | clock | Your screen", "## Bars", line)).map {
-            listOf(it.key, it.topic, it.group, it.name, it.isMore).joinToString()
-        }
+        SettingPlaces
+            .read(listOf("# HUD | clock | Your screen", "## Bars", line))
+            .flatMap { it.groups }
+            .flatMap { it.places }
+            .map {
+                listOf(it.key, it.topic, it.group, it.name, it.isMore).joinToString()
+            }
     }
 
     @Test
@@ -29,6 +33,13 @@ class SettingPlacesTest {
         val keys = SettingPlaces.all.map { it.key }
         assertEquals(emptySet(), keys.groupBy { it }.filter { it.value.size > 1 }.keys)
         assertEquals(keys.toSet(), SettingPlaces.words.filterValues(String::isNotEmpty).keys)
+    }
+
+    @Test
+    fun `a module is called as the group that it leads`() {
+        assertEquals("Bottom bar", SettingPlaces.groupOf("strip"))
+        assertEquals("HUD: Bottom bar", SettingPlaces.nameOf("strip"), "where it stands alone")
+        assertEquals(null, SettingPlaces.nameOf("itemlook"), "it stands in the group of another")
     }
 
     @Test

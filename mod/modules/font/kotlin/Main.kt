@@ -5,12 +5,10 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.FontTextureSwap
 import net.fabricmc.loader.api.FabricLoader
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Font"
     override val help = "A resource pack with letters of its own wins"
 

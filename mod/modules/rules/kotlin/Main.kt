@@ -2,7 +2,6 @@ package dev.omega24.geode.module.rules
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
@@ -12,7 +11,6 @@ import dev.omega24.geode.hud.Theme
 
 /** Your own list of what to do with a message. The idea and the options are from Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val page = SettingsPage.CHAT
     override val title = "Chat rules"
     override val help = "/geode rule add slain by > hide"
 

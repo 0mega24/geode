@@ -3,7 +3,6 @@ package dev.omega24.geode.module.slots
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Rarity
@@ -20,7 +19,6 @@ import java.util.WeakHashMap
 
 /** What stands behind and on the items in menus. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Item labels and rarity colours"
 
     private class Look(val rarity: Rarity?, val note: Note?, val text: Component?, val state: MenuItemState?)

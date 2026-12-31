@@ -3,7 +3,6 @@ package dev.omega24.geode.module.zoom
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -11,7 +10,6 @@ import dev.omega24.geode.hud.approach
 import net.minecraft.util.Util
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Zoom"
     override val help = "Scroll to zoom more"
 

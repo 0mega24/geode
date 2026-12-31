@@ -3,7 +3,6 @@ package dev.omega24.geode.module.paths
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -19,7 +18,6 @@ import net.minecraft.core.BlockPos
 
 /** The way to the place that you marked, as a line in front of you. */
 class Main : Module() {
-    override val page = SettingsPage.WAYPOINTS
     override val title = "Paths"
     override val help = "/geode go <place> or <x y z>"
 

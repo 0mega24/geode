@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
@@ -24,7 +23,6 @@ import net.minecraft.util.Util
 
 /** The Glacite Tunnels and the Mineshafts: ice on the screen while you get cold, corpses, times and pity. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Glacite and mineshafts"
 
     private val cold = Cold(Dates::now)

@@ -49,14 +49,13 @@ class SettingPlacesTest : FabricClientGameTest {
     /** The row of [key], or the name of its module while that is off and has made no settings. */
     private fun find(context: ClientGameTestContext, words: String, key: String) {
         val row = context.on {
-            SettingsScreen.module = key.substringBefore('.')
-            val info = Modules.all().first { it.module.id == SettingsScreen.module }
-            info.settings.firstOrNull { it.key == key }?.title ?: info.module.title
+            val info = Modules.all().first { it.module.id == key.substringBefore('.') }
+            SettingPlaces.title(info.settings.firstOrNull { it.key == key } ?: info.switch)
         }
         context.setScreen(::SettingsScreen)
         context.input.typeChars(words)
         context.settle()
-        check(row in Fits.all(context)) { "'$words' does not find '$row'" }
+        Fits.all(context).let { check(row in it) { "'$words' does not find '$row', only: $it" } }
     }
 
     private companion object {
@@ -73,6 +72,9 @@ class SettingPlacesTest : FabricClientGameTest {
             "streaming" to "privacy.others",
             "too much chat" to "chat.together",
             "gamma" to "light.light",
+            "keys and commands" to "keys",
+            "commands" to "wheel",
+            "recorder" to "recorder",
         )
     }
 }

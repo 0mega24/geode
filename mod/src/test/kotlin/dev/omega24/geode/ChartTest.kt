@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.chart
 import net.minecraft.world.item.ItemStack
 import org.junit.jupiter.api.TestFactory
 

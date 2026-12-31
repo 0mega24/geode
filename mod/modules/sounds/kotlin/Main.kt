@@ -2,7 +2,6 @@ package dev.omega24.geode.module.sounds
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -17,7 +16,6 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val page = SettingsPage.ALERTS
     override val title = "Sounds"
     override val help = "/geode last-sounds"
 

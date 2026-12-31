@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
@@ -28,7 +27,6 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** Fills the list of what is due, and tells you when it is time. */
 class Main : Module() {
-    override val page = SettingsPage.ALERTS
     override val title = "Timers"
     override val help = "/geode timer 30m Tea"
 

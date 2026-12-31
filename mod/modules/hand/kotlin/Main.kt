@@ -3,7 +3,6 @@ package dev.omega24.geode.module.hand
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -13,7 +12,6 @@ import dev.omega24.geode.loader.MixinCalls
 import net.minecraft.util.ARGB
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Held item"
 
     override fun Scope.start() {

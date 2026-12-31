@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -23,7 +22,6 @@ import net.minecraft.client.Minecraft
 
 /** What is in your sacks: some items on the HUD, and a screen to take out what you need. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Sacks"
     override val help = "/geode pull"
 

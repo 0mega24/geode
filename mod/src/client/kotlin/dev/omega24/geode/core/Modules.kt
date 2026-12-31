@@ -115,10 +115,10 @@ object Modules {
         module.settings = settings
         val entry = LoadedModule(module, hash)
         entry.switch =
-            settings.add(module.id, module.title, module.onByDefault, Kind.Switch) {
+            settings.add(module.id, SettingPlaces.groupOf(module.id) ?: module.title, module.onByDefault, Kind.Switch) {
                 if (it) start(entry) else stop(entry)
             }
-        Commands.add(module.id, module.title, { complete(entry, it) }) { command(entry, it) }
+        Commands.add(module.id, SettingPlaces.title(entry.switch), { complete(entry, it) }) { command(entry, it) }
         entries[module.id] = entry
         startIfOn(entry)
     }
@@ -168,7 +168,8 @@ object Modules {
         val name = line.substringBefore(' ')
         val value = line.substringAfter(' ', "").trim()
         if (line.isEmpty()) {
-            val about = listOf(entry.module.title, entry.module.help).filter { it.isNotEmpty() }.joinToString(". ")
+            val title = SettingPlaces.title(entry.switch)
+            val about = listOf(title, entry.module.help).filter { it.isNotEmpty() }.joinToString(". ")
             val state = "§f$id is currently ${colored(entry.switch.shown)}§7: $about"
             return (
                 listOf(state) +
@@ -204,12 +205,14 @@ object Modules {
     private fun <T : Any> Setting<T>.words() = kind.choices.map(kind::show)
 
     /** What the settings screen shows of a module. */
-    class Info(val module: Module, val isOn: Boolean, val error: String?, val settings: List<Setting<*>>)
+    class Info(val module: Module, val switch: Setting<*>, val error: String?, val settings: List<Setting<*>>) {
+        val isOn get() = switch.shown == "on"
+    }
 
     fun all() = entries.values.map {
         val rows = settings.of(it.module.id).filterNot { s -> s.isFolded }
         val (layout, own) = rows.partition { s -> s.isLayout }
-        Info(it.module, it.switch.value, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
+        Info(it.module, it.switch, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
     }
 
     fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }

@@ -3,7 +3,6 @@ package dev.omega24.geode.module.damage
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.decoration.ArmorStand
 
 /** Hypixel shows damage as the name of an armor stand. After CompactDamage of Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val page = SettingsPage.WORLD
     override val title = "Damage numbers"
     override val help = "12,345,678 as 12.3M"
     override val onByDefault get() = false

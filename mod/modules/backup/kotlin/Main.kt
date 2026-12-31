@@ -7,7 +7,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
 import net.minecraft.client.Minecraft
@@ -16,7 +15,6 @@ import java.time.format.DateTimeFormatter
 
 /** Keeps copies of all that you set and collected, and puts your settings in the clipboard for a friend. */
 class Main : Module() {
-    override val page = SettingsPage.SYSTEM
     override val title = "Backup and sharing"
     override val help = "Once a day. /geode share copies your settings"
 

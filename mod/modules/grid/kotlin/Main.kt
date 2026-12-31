@@ -3,7 +3,6 @@ package dev.omega24.geode.module.grid
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.LockedItems
@@ -31,7 +30,6 @@ import net.minecraft.world.item.ItemStack
 
 /** Hotbar and inventory as one floating 9x4 grid. Slots never move; items grow, swing and hop. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Hotbar and inventory"
     override val onByDefault = false
 

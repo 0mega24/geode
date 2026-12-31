@@ -3,7 +3,6 @@ package dev.omega24.geode.module.nucleus
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
@@ -28,7 +27,6 @@ import net.minecraft.world.phys.Vec3
 
 /** Works out where to go from what the tools of the Crystal Hollows tell you. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Crystal Nucleus"
     override val onByDefault get() = false
 

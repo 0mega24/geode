@@ -3,13 +3,11 @@ package dev.omega24.geode.module.theme
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 
 /** The colours of everything. What you write into `theme.json` counts more than the theme that you pick here. */
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Theme"
     override val help = "Your own go into config/geode/themes"
 

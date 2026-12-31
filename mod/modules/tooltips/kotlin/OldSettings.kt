@@ -22,6 +22,7 @@ object OldSettings {
         val size = text(new["tooltips.size"])
         if ("$size%" in Options.PERCENTS) put("size", "$size%")
         if (text(new["tooltips.layout"]) == "game") put("layout", "list")
+        if (text(new["tooltips.rarity"]) == "bar") put("rarity", "border")
         when (text(new["tooltips.scroll"])) {
             "true" -> new.remove("tooltips.scroll")
             "false" -> put("scroll", "off")

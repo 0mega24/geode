@@ -3,7 +3,6 @@ package dev.omega24.geode.module.recipes
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goals
@@ -17,7 +16,6 @@ import net.minecraft.client.gui.screens.ChatScreen
 
 /** SkyBlock items, recipes and uses in REI, and what a craft still needs. Off, REI shows vanilla again. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Recipes and crafting"
     override val help = "R recipe, U uses, C crafting helper. Open: the settings of the item list (REI)"
     override val screen get() = SkyItems.listSettings

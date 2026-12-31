@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -25,7 +24,6 @@ import java.util.Optional
 
 /** The chat in its own place, with spam as one small line and repeats counted. */
 class Main : Module() {
-    override val page = SettingsPage.CHAT
     override val title = "Chat window"
     override val help = "Right click copies a message"
 

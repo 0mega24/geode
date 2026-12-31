@@ -7,7 +7,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -54,7 +53,6 @@ import kotlin.math.sin
  * Chat of other players is left out, and [Privacy] hides who they are.
  */
 class Main : Module() {
-    override val page = SettingsPage.SYSTEM
     override val title = "Recorder"
     override val help = "Saves what the server sends, without names"
 

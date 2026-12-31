@@ -3,7 +3,6 @@ package dev.omega24.geode.module.flowstate
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -24,7 +23,6 @@ import java.util.Locale
 
 /** The streak of the enchantment Flowstate: blocks, speed, time left and the best one of this profile. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Flowstate streak"
 
     private val streak = Streak()

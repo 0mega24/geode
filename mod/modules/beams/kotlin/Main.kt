@@ -3,7 +3,6 @@ package dev.omega24.geode.module.beams
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Beam
 import dev.omega24.geode.game.Beams.beams
 import dev.omega24.geode.game.Boards
@@ -20,7 +19,6 @@ import net.minecraft.world.item.ItemStack
 
 /** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. */
 class Main : Module() {
-    override val page = SettingsPage.WORLD
     override val title = "Loot beams"
 
     override fun Scope.start() {

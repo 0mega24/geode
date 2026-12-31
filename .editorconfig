@@ -20,7 +20,3 @@ ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equa
 
 [Makefile]
 indent_style = tab
-
-# Open in the pull request of the settings screen; goes away with its merge.
-[mod/src/client/kotlin/dev/omega24/geode/ui/components/Drawing.kt]
-ktlint_standard_class-signature = disabled

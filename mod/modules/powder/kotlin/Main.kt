@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
@@ -22,7 +21,6 @@ import dev.omega24.geode.hud.show
 
 /** The powder that you get, the chests that you open and what was in them. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Powder tracker"
 
     private val chests = Chests()

@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -21,7 +20,6 @@ import kotlin.io.path.readText
 
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
-    override val page = SettingsPage.KEYS
     override val title = "Menu keys and command aliases"
     override val help = "/geode hotkey, /geode short"
     override val screen = { parent: Screen? -> KeysScreen(binds, parent) }

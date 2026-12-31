@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.ActionBar.NowAndMax
@@ -39,7 +38,6 @@ import kotlin.math.sin
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Health, Mana and skill XP"
 
     override fun Scope.start() {

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.Blaze3D
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.plainName
@@ -16,7 +15,6 @@ import java.net.URI
 
 /** Pages of the SkyBlock Wiki inside the game. */
 class Main : Module() {
-    override val page = SettingsPage.KEYS
     override val title = "Wiki"
 
     override fun Scope.start() {

@@ -3,7 +3,6 @@ package dev.omega24.geode.module.strip
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
@@ -26,7 +25,6 @@ import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Status bar"
     override val onByDefault = false
 
@@ -140,7 +138,8 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
             now < BITS_TIME -> 1 - ease(now / ROLL * look.speed)
             else -> ease((now - BITS_TIME) / ROLL * look.speed)
         }
-        graphics.enableScissor(x, LINE_HEIGHT, x + room + 1, height)
+        // It ends in the gap: in a smaller picture of the HUD the edge is rounded down, and would cut the last digit.
+        graphics.enableScissor(x, LINE_HEIGHT, x + room + APART, height)
         val step = height - LINE_HEIGHT
         if (roll < 1) currency(Icon.BITS, bits, Theme.aqua, x, TOP - (step * roll).toInt())
         if (roll > 0) currency(Icon.GEM, gems, Theme.green, x, TOP + (step * (1 - roll)).toInt())

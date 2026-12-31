@@ -76,8 +76,10 @@ fun Canvas.row(width: Int, height: Int, isLit: Boolean, state: MenuItemState? = 
     if (isLit) tile(width, height, Theme.selected, Theme.selectedTop, Theme.selectedBottom, cut = 1)
 }
 
-/** A button: quiet until the mouse comes, then it has the light of a slot. */
-fun Canvas.key(width: Int, height: Int, isLit: Boolean) = if (isLit) {
+/** A button: quiet until the mouse comes, then it has the light of a slot. A chosen one has the colour for that. */
+fun Canvas.key(width: Int, height: Int, isLit: Boolean, isChosen: Boolean = false) = if (isChosen) {
+    row(width, height, isLit, MenuItemState.CHOSEN)
+} else if (isLit) {
     tile(width, height, Theme.selected, Theme.selectedTop, Theme.selectedBottom)
 } else {
     tile(width, height, Theme.slot, CLEAR)

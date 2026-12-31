@@ -236,7 +236,7 @@ class Options {
         const val LIST = "list"
         private const val AUTO = "auto"
         val STATS = listOf("columns", "icons", "large", LIST)
-        val RARITY = listOf("border", "gradient", "bar", "off")
+        val RARITY = listOf("border", "gradient", "off")
         val LINE = listOf("dots", "tapered", "bar", "off")
         val SCROLL = listOf(Design.SOFT_BAR, "bar", "fade", "pages", "off")
 

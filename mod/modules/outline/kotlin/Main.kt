@@ -3,7 +3,6 @@ package dev.omega24.geode.module.outline
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.BlockGroupOutline
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -23,7 +22,6 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Block outline"
     override val onByDefault get() = false
 

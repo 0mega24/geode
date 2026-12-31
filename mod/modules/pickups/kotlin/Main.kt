@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.hud.Canvas
@@ -18,7 +17,6 @@ import dev.omega24.geode.hud.show
 
 /** After Skyblocker's ItemPickupWidget (LGPL-3.0): one line per item, which adds up while it stays. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Item pickups"
 
     override fun Scope.start() {

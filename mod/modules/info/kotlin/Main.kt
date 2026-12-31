@@ -3,7 +3,6 @@ package dev.omega24.geode.module.info
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -21,7 +20,6 @@ import java.util.Locale
 
 /** FPS, TPS, ping and the clock in one line. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "FPS, TPS, ping and clock"
     override val onByDefault get() = false
 

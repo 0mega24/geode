@@ -3,7 +3,6 @@ package dev.omega24.geode.module.particles
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -12,7 +11,6 @@ import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Particles"
     override val help = "Some particles show where things are"
 

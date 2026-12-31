@@ -10,12 +10,12 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 85,
-    "shared-components": 17,
+    "space-steps": 84,
+    "shared-components": 16,
     "kit-word": 0,
     "one-name": 0,
-    "two-sizes": 4,
-    "no-stripe": 1,
+    "two-sizes": 3,
+    "no-stripe": 0,
     "has-setting": 5,
     "short-groups": 5,
     "once": 5,
@@ -27,7 +27,7 @@ LIMITS = {
     "silent-catch": 5,
     "blocking": 44,
     "no-real-line": 56,
-    "untested-module": 6,
+    "untested-module": 5,
     "fixed-wait": 200,
     "own-clock": 4,
     "shortcut": 4,
@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 20,
     "own-counter": 22,
-    "inside-comment": 378,
+    "inside-comment": 377,
     "unused-name": 0,
 }
 
@@ -47,6 +47,12 @@ FOLDERS = ("engine", "core", "data", "game", "hud", "ui")
 TYPE_BODY = re.compile(r"\b(?:class|object|interface)\b[^=;]*$")
 NAMED = re.compile(
     r"^(?!.*\b(?:override|operator)\b).*?\b(?:fun|val|var|class|object) (?:<[^>]*> )?(?:[\w<>?, ]+\.)?(\w+)", re.M
+)
+
+# One or two wide, higher than that, and in a colour that says something; the grey line between two parts is fine.
+STRIPE = (
+    r"(?:fill|spot)\((?!it,|far,)[^,]+, [^,]+, (?:[12]|\w+ \+ [12]), (?![12],).*"
+    r"Theme\.(?:accent|selected|title|health|defense|mana|pink|aqua|coins|green|blue|red|purple|yellow|experience)"
 )
 
 # A type, at any depth. A companion without a name declares none.
@@ -218,7 +224,9 @@ def scan(root):
         "kit-word": list(kit_word()),
         "one-name": list(one_name()),
         "two-sizes": lines(r"\bat\([^)]*, *(?:1\.\d+|2|3)f\) \{ text"),
-        "no-stripe": lines(r"GuiMessageTag\(|(?:fill|spot)\(0, 0, [12], (?:height|h)\b"),
+        # The mark in the chat is a choice that is off. A guide of the HUD editor and the corner of a gem slot are no side.
+        "no-stripe": lines(r"GuiMessageTag\(", ("hud/ChatBox.kt",))
+        + lines(r"(?:fill|spot)\(0, 0, [12], (?:height|h)\b|" + STRIPE),
         "has-setting": [(head(m), 1, f"{m}: only on or off") for m in modules if m not in groups],
         "short-groups": [(s[12][3], s[12][4], f"{m}: {len(s)} settings") for m, s in groups.items() if len(s) > 12],
         "once": [

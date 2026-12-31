@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.vertex.VertexConsumer
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.ui.SettingsScreen
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -60,6 +61,9 @@ class Measured(game: Minecraft) {
     private val window = Area(0f, 0f, game.window.guiScaledWidth * scale, game.window.guiScaledHeight * scale)
     private val patches = mutableListOf<Patch>()
 
+    /** The small HUD in the settings is a picture: its gaps are those of the HUD, only smaller. */
+    private val picture = (game.gui.screen() as? SettingsScreen)?.picture?.area()
+
     /** The window without the strip, which has its own size: a page can be drawn smaller above it. */
     private val room = Hud.limit(game.window.guiScaledWidth, game.window.guiScaledHeight).area()
 
@@ -78,8 +82,14 @@ class Measured(game: Minecraft) {
         unit = minOf(scale, all.filter { room.holds(it.at, 1f) }.maxOfOrNull { it.letter } ?: scale)
         drawn.forEachItem { all += picture(it) }
         drawn.forEachElement({ state -> box(state)?.let { all += it } }, GuiRenderState.TraverseRange.ALL)
-        things = all.filter { it.seen.width > 0 && it.seen.height > 0 }.distinctBy { listOf(it.kind, it.at, it.words) }
+        things =
+            all
+                .filter {
+                    it.seen.width > 0 && it.seen.height > 0 && !isInPicture(it.at)
+                }.distinctBy { listOf(it.kind, it.at, it.words) }
     }
+
+    private fun isInPicture(at: Area) = picture?.holds(at, scale) == true
 
     private fun Matrix3x2fc.area(left: Float, top: Float, right: Float, bottom: Float): Area {
         val from = transformPosition(Vector2f(left, top)).mul(scale)
@@ -113,7 +123,11 @@ class Measured(game: Minecraft) {
         val clip = state.scissorArea()?.area()
         val at = quads.map { it.at }.reduce(Area::with)
         val isFlat = state.textureSetup() == TextureSetup.noTexture()
-        if (at.cut(window) == window || corners.isFading || quads.all { ARGB.alpha(it.color) == 0 }) return null
+        if (isInPicture(at) || at.cut(window) == window || corners.isFading ||
+            quads.all { ARGB.alpha(it.color) == 0 }
+        ) {
+            return null
+        }
         val isLarge = isFlat && at.width > LARGE * unit && at.height > LARGE * unit
         if (isFlat) {
             quads.filter { ARGB.alpha(it.color) > 0 }.mapTo(patches) { Patch(it.at.cut(clip), it.color, isLarge) }

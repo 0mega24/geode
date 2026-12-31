@@ -5,7 +5,6 @@ import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
@@ -47,10 +46,7 @@ class KeyClashTest : FabricClientGameTest {
 
     private fun show() {
         context.setScreen { null }
-        context.on {
-            SettingsScreen.page = SettingsPage.ITEMS
-            SettingsScreen.module = "storage"
-        }
+        context.on { SettingsScreen.show("storage.key") }
         context.setScreen(::SettingsScreen)
         context.settle()
     }
@@ -90,7 +86,8 @@ class KeyClashTest : FabricClientGameTest {
         check(saved() == "key.keyboard.l") { "it did not take L but ${saved()}" }
         Fits.all(context).let { check("Also: Advancements" in it) { "nothing about the other: $it" } }
         context.command("storage key key.keyboard.c")
-        Fits.all(context).let { check("Zoom key (Zoom)" in it) { "nothing about the zoom: $it" } }
+        val zoom = "Zoom key (World and camera: Camera and zoom)"
+        Fits.all(context).let { check(zoom in it) { "nothing about the zoom: $it" } }
         context.command("storage key reset")
         context.setScreen { null }
     }

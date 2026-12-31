@@ -2,7 +2,6 @@ package dev.omega24.geode.module.gear
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
@@ -28,7 +27,6 @@ import net.minecraft.world.item.Items
 
 /** Armor, equipment, pet and arrows above the item grid. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Armor, equipment and pet"
     override val onByDefault get() = false
 

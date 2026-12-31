@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
@@ -325,20 +324,21 @@ class EditorTest : FabricClientGameTest {
                 val layout = part.layout
                 // You drag it to its place, and Up and Down change two parts at once.
                 val shown = layout.all - layout.place - layout.row
-                val isNamed = part.title == info.module.title || info.settings.any { part.title in it.group }
+                val isNamed = part.title == info.switch.title || info.settings.any { part.title in it.group }
                 // The row "Look" has the others in it.
                 val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
                 shown.filter { it !in listed }.map { "${part.title}: ${it.title}" } +
-                    listOfNotNull("${part.title} is ${info.module.title} there".takeUnless { isNamed })
+                    listOfNotNull("${part.title} is ${info.switch.title} there".takeUnless { isNamed })
             }
         }
         check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }
         val before = context.on { it.gui.screen() }
-        for ((module, words) in listOf("grid" to "Drill fuel", "gear" to "HUD: Armor", "bars" to "Bar style")) {
-            context.on {
-                SettingsScreen.page = SettingsPage.HUD
-                SettingsScreen.module = module
-            }
+        for ((key, words) in listOf(
+            "grid.fuel" to "Drill fuel bar",
+            "gear.armorLooks" to "Appearance: armor",
+            "bars.style" to "Bar style",
+        )) {
+            context.on { SettingsScreen.show(key) }
             context.setScreen(::SettingsScreen)
             context.settle()
             Fits.find(context, words)

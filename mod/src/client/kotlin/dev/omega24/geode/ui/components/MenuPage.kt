@@ -19,6 +19,8 @@ class Rail(
     val back: PageButton? = null,
     val pages: List<PageButton> = emptyList(),
     val buttons: List<PageButton> = emptyList(),
+    /** Whether its pages have their names beside them, where there is room for that. */
+    val hasNames: Boolean = false,
 )
 
 /**
@@ -26,12 +28,17 @@ class Rail(
  * wide as its content asks for, within [widths] in pixels of the game. Without room all of it gets smaller first; then
  * the side goes below the content, and what is too high for the screen scrolls.
  *
+ * What is on [top] of the card stays while the rest scrolls. A page that [isFull] is always as high as the window lets it
+ * be, so nothing moves away from the mouse when something opens.
+ *
  * It is laid out once, and again when the window or the look changes or after [renew].
  */
 class MenuPage(
     private val rail: Rail = Rail(),
     private val widths: IntRange = 120..260,
     private val side: (StyledComponents.() -> Box)? = null,
+    private val top: (StyledComponents.() -> Box)? = null,
+    private val isFull: Boolean = false,
     private val content: StyledComponents.() -> Box,
 ) {
     /** All in pixels of the screen. [still] does not scroll, and [moving] is seen through [view]. */
@@ -74,6 +81,13 @@ class MenuPage(
         val (old, whole) = from to (whole ?: return false)
         from = (from - (by * NOTCH * whole.unit).toInt()).coerceIn(0, whole.most)
         return from != old
+    }
+
+    /** Scrolls until [top] to [bottom] of the window is seen, in pixels of the game. */
+    private fun show(top: Int, bottom: Int) {
+        val whole = whole ?: return
+        val by = maxOf(bottom * scale - whole.view.bottom(), 0) + minOf(top * scale - whole.view.top(), 0)
+        from = (from + by).coerceIn(0, whole.most)
     }
 
     /** Stays as far down as [other] was, which this one comes in place of. */
@@ -121,6 +135,9 @@ class MenuPage(
         val new = lay(font, now)
         whole = new
         laidFor = now
+        new.moving.marks
+            .firstOrNull { (it.what as? Touch)?.isWanted == true }
+            ?.let { from = it.y - FADE * new.unit }
         from = from.coerceIn(0, new.most)
         return true
     }
@@ -173,6 +190,12 @@ class MenuPage(
             if (touch.isLit) pointed = touch
             touch.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
         }
+        (mark.what as? Controls)?.let { controls ->
+            val unit = mark.scale / guiScale
+            val (x, y) = mark.x.toFloat() / guiScale to mark.y.toFloat() / guiScale
+            val inside = ScaledClicks(clicks, at, x, y, unit, ::show)
+            return at(x, y, unit) { controls.show(this, inside) }
+        }
         graphics.around(hole?.takeIf { it.overlaps(at) }) { inPixels { draw(mark) } }
     }
 
@@ -183,13 +206,15 @@ class MenuPage(
     /** The first way in which all of it has room; the last one may still be too high, and then it scrolls. */
     private fun lay(font: Font, now: For): Whole {
         val small = (HudSpace.small(1f, now.guiScale) * now.guiScale).roundToInt()
-        val ways = listOf(now.guiScale to true, small to true, small to false).map { (unit, isBeside) ->
-            lay(font, now, unit, isBeside && side != null)
+        val ways = listOf(now.guiScale to true, small to true, small to false).flatMap { (unit, isBeside) ->
+            listOfNotNull(true.takeIf { rail.hasNames }, false).map { hasNames ->
+                lay(font, now, unit, isBeside && side != null, hasNames)
+            }
         }
-        return ways.firstOrNull { (whole, fits) -> fits && whole.most == 0 }?.first ?: ways.last().first
+        return ways.firstOrNull { (whole, fits) -> fits && (isFull || whole.most == 0) }?.first ?: ways.last().first
     }
 
-    private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean): Pair<Whole, Boolean> {
+    private fun lay(font: Font, now: For, unit: Int, isBeside: Boolean, hasNames: Boolean): Pair<Whole, Boolean> {
         val tiny = (HudSpace.small(1f, now.guiScale) * now.guiScale).roundToInt()
         val pieces = StyledComponents(font.splitter, unit, minOf(unit, tiny))
         val area = Hud.limit(now.width, now.height)
@@ -198,29 +223,38 @@ class MenuPage(
         val high = area.height() * now.guiScale - 2 * margin
         val edge = Space.EDGE * unit
         val gap = Space.APART * unit
-        val left = with(rail) { pieces.rail(back, pages, buttons, high) }.takeIf { !rail.isEmpty }?.lay(room)
-        val before = left?.let { it.width + gap } ?: 0
+        val left = with(rail) { pieces.rail(back, pages, buttons, high, hasNames) }.takeIf { !rail.isEmpty }?.lay(room)
+        val before = left.with(gap)
         val about = side?.invoke(pieces)
         val right = about?.takeIf { isBeside }?.let { pieces.card(it).run { lay(minOf(need, SIDE * unit)) } }
-        val after = right?.let { it.width + gap } ?: 0
+        val after = right.with(gap)
         val most = minOf(room - before - after, widths.last * unit) - 2 * edge
         val content = pieces.content().within(most)
         val main = if (about != null && !isBeside) pieces.groups(content, about) else content
-        val wish = ((main.need + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
+        val head = top?.invoke(pieces)
+        val need = maxOf(main.need, head?.need ?: 0)
+        val wish = ((need + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
         val wide = minOf(wish, room - before - after) / unit * unit
+        val above = head?.lay(wide - 2 * edge)
+        val under = above?.let { it.low + gap } ?: 0
+        pieces.high = high - 2 * edge - under
         val laid = main.lay(wide - 2 * edge)
-        val tall = minOf(laid.low + 2 * edge, high)
+        val tall = if (isFull) high else minOf(laid.low + under + 2 * edge, high)
         val all = maxOf(tall, left?.height ?: 0, right?.height ?: 0)
         // On whole pixels of the game, or the light of the mouse would lie beside its slot.
         val x = (margin + (room - before - wide - after) / 2 + before) / unit * unit
         val y = (margin + (high - all) / 2) / unit * unit
         val still = pieces.ground(wide, tall, emptyList()).moved(x, y).marks +
+            above?.moved(x + edge, y + edge)?.marks.orEmpty() +
             left?.moved(x - before, y)?.marks.orEmpty() +
             right?.moved(x + wide + gap, y)?.marks.orEmpty()
-        val view = ScreenRectangle(x + edge, y + edge, wide - 2 * edge, tall - 2 * edge)
+        val view = ScreenRectangle(x + edge, y + edge + under, wide - 2 * edge, tall - 2 * edge - under)
         val fits = wide >= minOf(wish, maxOf(LEAST * unit, main.least + 2 * edge)) && all <= high
         return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall)) to fits
     }
+
+    /** The room that it takes beside the card. */
+    private fun FinishedLayout?.with(gap: Int) = if (this == null) 0 else width + gap
 
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty()
 

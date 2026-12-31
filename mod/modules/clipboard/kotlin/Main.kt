@@ -5,7 +5,6 @@ import com.google.gson.JsonElement
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -20,7 +19,6 @@ import net.minecraft.world.phys.EntityHitResult
 
 /** What the server really sent, for the clipboard. The parts are those of Firmament (GPL-3.0) and SkyHanni (LGPL-2.1). */
 class Main : Module() {
-    override val page = SettingsPage.SYSTEM
     override val title = "Copy game data"
     override val help = "/geode copy item, menu, tab list, sidebar, sounds, mob"
     override val onByDefault get() = false

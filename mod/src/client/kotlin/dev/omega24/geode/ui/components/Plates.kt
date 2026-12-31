@@ -8,12 +8,13 @@ import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
 
-/** A card with anything on it, [around] which it is so high. All of it is one button. */
+/** A card with anything on it, [around] which it is so high. All of it is one button, dark until the mouse comes when it [isDim]. */
 fun StyledComponents.plate(
     inside: Box,
     state: MenuItemState? = null,
     press: Press = Press(),
     around: Int = Space.APART,
+    isDim: Boolean = false,
 ): Box {
     val (side, top) = Space.APART * unit to around * unit
     return Box(inside.need + 2 * side, inside.least + 2 * side) { room ->
@@ -21,7 +22,7 @@ fun StyledComponents.plate(
         val height = (laid.low + top).whole()
         val frame = Frame(room, height, press) { width, high, isLit ->
             row(width, high, isLit, state)
-            if (state == MenuItemState.LOCKED) spot(0, 0, width, high, Theme.shade)
+            if (state == MenuItemState.LOCKED || (isDim && !isLit)) spot(0, 0, width, high, Theme.shade)
         }
         FinishedLayout(listOf(frame.mark) + laid.marks, room, height)
     }

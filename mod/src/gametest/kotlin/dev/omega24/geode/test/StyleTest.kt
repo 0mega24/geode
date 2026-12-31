@@ -288,7 +288,7 @@ class StyleTest : FabricClientGameTest {
         took("Previous Page", "the key of a set on page 1")
         open("(1/3) Armor Sets")
         // The dot of the fourth set pins it. Then it is the first one, for the key as well.
-        click(39, (slots()[40].x - slots()[39].x).toDouble() - 8, 5.0)
+        click(39, (slots()[40].x - slots()[39].x).toDouble() - 10, 6.0)
         check(carried().isEmpty()) { "the dot took ${carried()}" }
         context.input.pressKey(InputConstants.KEY_1)
         context.settle()

@@ -22,9 +22,13 @@ fun StyledComponents.plate(
         val height = (laid.low + top).whole()
         val frame = Frame(room, height, press) { width, high, isLit ->
             row(width, high, isLit, state)
-            if (state == MenuItemState.LOCKED || (isDim && !isLit)) spot(0, 0, width, high, Theme.shade)
+            if (state == MenuItemState.LOCKED) spot(0, 0, width, high, Theme.shade)
         }
-        FinishedLayout(listOf(frame.mark) + laid.marks, room, height)
+        val shade = Drawing { canvas ->
+            if (!frame.isLit) canvas.spot(1, 1, room / unit - 2, height / unit - 2, Theme.shade)
+        }
+        val over = if (isDim) listOf(Mark(shade, 0, 0, room, height, unit.toFloat())) else emptyList()
+        FinishedLayout(listOf(frame.mark) + laid.marks + over, room, height)
     }
 }
 

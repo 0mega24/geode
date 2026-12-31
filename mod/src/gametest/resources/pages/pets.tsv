@@ -1,0 +1,55 @@
+# What the pets can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	(1/2) Pets	pets
+slot	10	[Lvl 100] Mithril Golem	grid list chest	0	Pets.kt:47
+slot	11	[Lvl 100] Armadillo ✦	grid list chest	0	Pets.kt:47
+slot	12	[Lvl 100] Bal	grid list chest	0	Pets.kt:47
+slot	13	[Lvl 100] Guardian	grid list chest	0	Pets.kt:47
+slot	14	[Lvl 100] Mole	grid list chest	0	Pets.kt:47
+slot	15	[Lvl 100] Ocelot	grid list chest	0	Pets.kt:47
+slot	16	[Lvl 100] Rock	grid list chest	0	Pets.kt:47
+slot	19	[Lvl 100] Silverfish	grid list chest	0	Pets.kt:47
+slot	20	[Lvl 94] Ammonite	grid list chest	0	Pets.kt:47
+slot	21	[Lvl 90] Snail	grid list chest	0	Pets.kt:47
+slot	22	[Lvl 82] Owl	grid list chest	0	Pets.kt:47
+slot	23	[Lvl 80] Precursor Drone	grid list chest	0	Pets.kt:47
+slot	24	[Lvl 72] Reindeer	grid list chest	0	Pets.kt:47
+slot	25	[Lvl 65] Bee	grid list chest	0	Pets.kt:47
+slot	28	[Lvl 65] Grandma Wolf	grid list chest	0	Pets.kt:47
+slot	29	[Lvl 55] Copper Golem	grid list chest	0	Pets.kt:47
+slot	30	[Lvl 50] Monkey	grid list chest	0	Pets.kt:47
+slot	31	[Lvl 23] Iron Golem	grid list chest	0	Pets.kt:47
+slot	32	[Lvl 13] Squid	grid list chest	0	Pets.kt:47
+slot	33	[Lvl 10] Tarantula	grid list chest	0	Pets.kt:47
+slot	34	[Lvl 100] Frog	grid list chest	0	Pets.kt:47
+slot	37	[Lvl 100] Glacite Golem ✦	grid list chest	0	Pets.kt:47
+slot	38	[Lvl 100] Tiger	grid list chest	0	Pets.kt:47
+slot	39	[Lvl 88] Enderman	grid list chest	0	Pets.kt:47
+slot	40	[Lvl 84] Chicken	grid list chest	0	Pets.kt:47
+slot	41	[Lvl 39] Megalodon	grid list chest	0	Pets.kt:47
+slot	42	[Lvl 1] Elephant	grid list chest	0	Pets.kt:47
+slot	43	[Lvl 1] Rock	grid list chest	0	Pets.kt:47
+slot	7	Exp Sharing	grid list chest	0	Pets.kt:36
+slot	8	+28 Pet Slots	grid list chest	0	Pets.kt:36
+slot	47	Pet Score Rewards	grid list chest	0	Pets.kt:36
+slot	48	Go Back	grid list chest	0	Pets.kt:36
+slot	50	Search	grid list chest	0	Pets.kt:36
+slot	51	Pet visibility	grid list chest	0	Pets.kt:36
+slot	52	Sort	grid list chest	0	Pets.kt:36
+slot	53	Next Page	grid list chest	0	Pets.kt:36
+slot	4	Pets	chest	0	Pets.kt:93
+slot	49	Close	chest	0	Pets.kt:93
+key	1	[Lvl 100] Mithril Golem	grid list	0	Pets.kt:43
+key	2	[Lvl 100] Armadillo ✦	grid list	0	Pets.kt:43
+text	Pets	the title	grid list	0	Pets.kt:62
+text	100	the level of a pet at the top	grid list	0	Pets.kt:71
+text	94	the level of a pet	grid list	0	Pets.kt:83
+text	[Lvl 94] Ammonite	the pet that you have out	grid list	0	Pets.kt:63
+text	Ammonite	the name of a pet	list	0	Pets.kt:72
+hover	20	Ammonite	grid list	0	GeodeMenu.kt:383
+see	bar	how far the next level is	-	0	Pets.kt:73
+see	frame	the pet that you have out	-	0	Pets.kt:80
+see	gold level	the highest level	-	0	Pets.kt:82
+rail	book	as a chest, with your inventory	-	0	Pets.kt:37
+setting	pets	grid, list or chest	-	0	Main.kt:71
+key	backspace	[Lvl 94] Ammonite	grid list	0	MenuKeys.kt:57
+key	right	Next Page	grid list	0	MenuKeys.kt:58

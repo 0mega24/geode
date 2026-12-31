@@ -1,0 +1,27 @@
+# What the commissions can do. The other menus of lines are in lines.tsv. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	Commissions	claimKeys
+slot	11	Commission #1	on off	0	Lines.kt:142
+slot	12	Commission #2	on off	0	Lines.kt:142
+slot	14	Commission #3 NEW	on off	0	Lines.kt:142
+slot	15	Commission #4	on off	0	Lines.kt:142
+slot	30	Commission Milestones	on off	0	Lines.kt:254
+slot	32	Filter	on off	0	Lines.kt:254
+slot	12	Commission #2	on off	1	Lines.kt:134
+slot	14	Commission #3	on off	1	Lines.kt:134
+key	3	Commission #3	on	1	Tasks.kt:44
+key	2	Commission #2	on	1	Tasks.kt:44
+key	1	nothing	on	1	Tasks.kt:44
+text	Commissions	the title	on off	0	Lines.kt:162
+text	2 to claim	how many wait	on off	1	Lines.kt:165
+text	claim	what waits for you	on off	1	Lines.kt:31
+text	NEW	a new one	on off	0	Lines.kt:33
+click	the small window at the right end	the whole text at the side, or not (setting details)	-	0	Lines.kt:185
+hover	a line	its whole text at the side, or its tooltip beside the list	-	0	Lines.kt:169
+text	Rewards	with the setting rewards beside or both	-	0	Lines.kt:88
+text	how to do it	in the tooltip and at the side (setting tips)	-	0	Tasks.kt:48
+text	1 to 4	the key that claims it (setting claimKeys)	-	0	Lines.kt:197
+see	a bar with its number	how far it is	-	0	Lines.kt:200
+see	the frame	to claim, new, done, chosen	-	0	Lines.kt:193
+aim	the first that waits	the mouse stands on it, and on the next one after a claim	-	0	Lines.kt:134
+tell	after a claim	the reward in the chat (setting rewards)	-	0	Main.kt:172
+order	what waits for you	first	-	0	Lines.kt:259

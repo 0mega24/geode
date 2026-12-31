@@ -1,0 +1,19 @@
+# not recorded
+# What the command wheel and the list of warps can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+hold	G	the wheel; letting go sends the command of the chosen entry (setting key)	-	0	Main.kt:55
+move	the mouse	chooses an entry (setting reach)	-	0	Main.kt:39
+let go	in the middle	nothing	-	0	Main.kt:61
+stay	on an entry with three dots	the wheel of the pets, sets, loadouts or warps (setting wait)	-	0	Wheel.kt:103
+text	the name	in the middle	-	0	Wheel.kt:126
+text	the note	below: what letting go does	-	0	Wheel.kt:142
+see	a pointer	which way you moved (setting pointer)	-	0	Wheel.kt:131
+let go	on a pet, set or loadout	its menu, with a mark on its slot; the click is yours	-	0	Main.kt:148
+text	Open /pets once	while the wheel does not know them	-	0	Main.kt:115
+let go	on a warp	/warp <name>	-	0	Main.kt:128
+setting	entries	your own entries: name = command, at most 8	-	0	Main.kt:37
+setting	radius	how large it is	-	0	Main.kt:38
+command	/warp	the list of all warps	-	0	Main.kt:75
+type	some letters of a warp	what fits; Enter goes to the first	-	0	WarpScreen.kt:39
+click	a warp	/warp <name>	-	0	WarpScreen.kt:56
+hover	a warp	what it sends, or what it needs	-	0	WarpScreen.kt:58
+text	Often used	the warps that you use most	-	0	WarpScreen.kt:61

@@ -1,0 +1,54 @@
+# What the armor sets and the equipment can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	(1/3) Armor Sets	emptySets
+slot	36	Slot 1: Ready	off on	0	Sets.kt:136
+slot	37	Slot 2: Ready	off on	0	Sets.kt:136
+slot	38	Slot 3: Ready	off on	0	Sets.kt:136
+slot	39	Slot 4: Ready	off on	0	Sets.kt:136
+slot	40	Slot 5: Ready	off on	0	Sets.kt:136
+slot	41	Slot 6: Equipped	off on	0	Sets.kt:136
+slot	42	Slot 7: Ready	off on	0	Sets.kt:136
+slot	44	Slot 9: Ready	off on	0	Sets.kt:136
+slot	43	Slot 8: Empty	on	0	Sets.kt:52
+slot	48	Go Back	off on	0	Sets.kt:103
+slot	53	Next Page	off on	0	Sets.kt:103
+key	1	Slot 1: Ready	off on	0	Sets.kt:106
+key	2	Slot 2: Ready	off on	0	Sets.kt:106
+key	3	Slot 3: Ready	off on	0	Sets.kt:106
+key	4	Slot 4: Ready	off on	0	Sets.kt:106
+key	5	Slot 5: Ready	off on	0	Sets.kt:106
+key	7	Slot 7: Ready	off on	0	Sets.kt:106
+key	6	nothing	off on	0	MenuKeys.kt:56
+key	8	Slot 9: Ready	off	0	Sets.kt:106
+key	8	Slot 8: Empty	on	0	Sets.kt:106
+key	9	Slot 9: Ready	on	0	Sets.kt:106
+text	All 8	how many you have	off on	0	Sets.kt:271
+text	Edit	the editor	off on	0	Sets.kt:273
+command	Open equipment	loadouts	off on	0	Sets.kt:90
+text	Wardrobe	the title	off on	0	Sets.kt:107
+text	Divan	what the pieces of a set share	off on	0	Sets.kt:30
+text	Wise Yog	what the pieces of a set share	off on	0	Sets.kt:30
+text	1	the number of a set	off on	0	Sets.kt:166
+text	Open page 2	a page that was never open	off on	0	Sets.kt:258
+text	Empty	shows the empty sets too	off on	0	Sets.kt:94
+click	a set of another page	turns the page towards it	-	0	Sets.kt:208
+click	a set of the other kind	/loadouts (setting otherSets)	-	0	Sets.kt:208
+key	the number of a set on another page	turns the page towards it	-	0	Sets.kt:34
+click	the dot of a set	pins it, and it comes first	-	0	Sets.kt:213
+click	Pinned	only the pinned sets	-	0	Sets.kt:270
+click	All 8	all sets	-	0	Sets.kt:271
+click	Edit	the editor; again: back	-	0	Sets.kt:273
+click	+ on a set	the editor with this set open (setting pen)	-	0	Sets.kt:218
+click	Open page 2	the page that was never open	-	0	Sets.kt:258
+click	Empty	turns the setting emptySets	-	0	Sets.kt:94
+wheel	the list of equipment	more of it	-	0	Sets.kt:140
+hover	a piece on the model	its name in the headline, its tooltip when that is on	-	0	Sets.kt:179
+hover	a piece of equipment in a line	its name in the headline	-	0	Sets.kt:195
+see	the model	you in this set; it looks at the mouse	-	0	Sets.kt:170
+see	the frame	the set that you wear	-	0	Sets.kt:165
+see	a shade	a set of another page: one more click	-	0	Sets.kt:204
+see	equipment seen 5m ago	how old the other side is, after a minute	-	0	Sets.kt:154
+setting	sets	pinned or all first	-	0	Main.kt:62
+setting	otherSets	the command for the other kind	-	0	Main.kt:70
+setting	outfits	off: the chest of the server	-	0	Main.kt:60
+key	backspace	Slot 6: Equipped	off on	0	MenuKeys.kt:57
+key	right	the next page	-	0	MenuKeys.kt:58

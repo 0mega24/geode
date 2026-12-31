@@ -1,0 +1,61 @@
+# What the loadouts can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the line of the code
+# run	(1/3) Loadouts	sets
+slot	14	Powder Mining	all	0	Loadouts.kt:105
+slot	15	Gemstone Mining	all	0	Loadouts.kt:105
+slot	16	Sven	all	0	Loadouts.kt:105
+slot	23	Foraging	all	0	Loadouts.kt:105
+slot	24	Loadout 5	all	0	Loadouts.kt:105
+right	14	Powder Mining	all	0	Loadouts.kt:36
+right	15	Gemstone Mining	all	0	Loadouts.kt:36
+right	16	Sven	all	0	Loadouts.kt:36
+right	23	Foraging	all	0	Loadouts.kt:36
+right	24	Loadout 5	all	0	Loadouts.kt:36
+slot	25	Loadout 6	all	0	Loadouts.kt:109
+slot	32	Loadout 7	all	0	Loadouts.kt:109
+slot	33	Loadout 8	all	0	Loadouts.kt:109
+slot	34	Loadout 9	all	0	Loadouts.kt:109
+slot	41	Loadout 10	all	0	Loadouts.kt:109
+slot	42	Loadout 11	all	0	Loadouts.kt:109
+slot	43	Loadout 12	all	0	Loadouts.kt:109
+slot	9	Heart of the Forest Slot	all	0	Loadouts.kt:104
+slot	10	Royal Titanium Necklace	all	0	Loadouts.kt:104
+slot	11	Light Glossy Mineral Helmet ✦	all	0	Loadouts.kt:104
+slot	18	Heart of the Mountain Slot	all	0	Loadouts.kt:104
+slot	19	Royal Titanium Cloak	all	0	Loadouts.kt:104
+slot	20	✿ Light Glossy Mineral Chestplate	all	0	Loadouts.kt:104
+slot	21	[Lvl 90] Snail	all	0	Loadouts.kt:104
+slot	27	Power Stone	all	0	Loadouts.kt:104
+slot	28	Royal Titanium Belt	all	0	Loadouts.kt:104
+slot	29	✿ Light Glossy Mineral Leggings	all	0	Loadouts.kt:104
+slot	36	Stats Tuning	all	0	Loadouts.kt:104
+slot	37	Royal Titanium Gauntlet	all	0	Loadouts.kt:104
+slot	38	✿ Light Glossy Mineral Boots	all	0	Loadouts.kt:104
+slot	44	Next Page	all	0	Loadouts.kt:69
+key	1	Powder Mining	all	0	Loadouts.kt:66
+key	2	Gemstone Mining	all	0	Loadouts.kt:66
+key	3	Sven	all	0	Loadouts.kt:66
+key	4	Foraging	all	0	Loadouts.kt:66
+key	5	Loadout 5	all	0	Loadouts.kt:66
+text	Loadouts	the title	all	0	Loadouts.kt:121
+text	All 5	how many you have	all	0	Sets.kt:271
+text	Edit	the chest, to change them	all	0	Sets.kt:273
+text	Open page 2	a page that was never open	all	0	Sets.kt:258
+text	Empty	the empty ones, small	all	0	Loadouts.kt:134
+text	Powder Mining	the name	all	0	Loadouts.kt:151
+hover	9	Heart of the Forest	all	0	Loadouts.kt:93
+hover	27	Power Stone	all	0	Loadouts.kt:93
+click	the dot of a loadout	pins it	-	0	Loadouts.kt:164
+click	Pinned	only the pinned ones	-	0	Sets.kt:270
+click	Edit	the chest of the server; again: back	-	0	Sets.kt:273
+hover	a loadout	"click: wear, right click: edit" in the headline	-	0	Loadouts.kt:131
+hover	a piece, the pet or equipment on a card	its name in the headline	-	0	Loadouts.kt:175
+see	the model	you in this armor	-	0	Loadouts.kt:163
+see	four pictures at the right	the equipment	-	0	Loadouts.kt:152
+see	the picture at the left	the pet	-	0	Loadouts.kt:157
+see	pictures below the pet	HotM, HotF, power stone and tuning that it changes	-	0	Loadouts.kt:158
+see	the frame	the one that you wear	-	0	Loadouts.kt:149
+aim	after a loadout in the inventory	the mouse stands on it, or on the way to its page	-	0	Loadouts.kt:82
+see	a thin frame	the one that you asked for in the inventory	-	0	Loadouts.kt:168
+aim	after HotM or HotF loadout	the mouse stands on the slot of the tree	-	0	Loadouts.kt:86
+key	right	Next Page	-	0	MenuKeys.kt:58
+key	backspace	the one that you wear, to take it off	-	0	MenuKeys.kt:57

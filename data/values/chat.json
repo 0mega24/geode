@@ -119,6 +119,21 @@
       "You received 512 \u1805 Mithril Powder from killing a Golden Goblin!"
     ]
   },
+  "proc": {
+    "match": "^(?!WOW!|[A-Z ]+ DROP!)([A-Z][A-Z' ]*[A-Z])! (?:You (?:found|received) .+!|Your .+ doubled your .+!|\\+[\\d,]+ [\\w' ]+)$",
+    "yes": [
+      "COMPACT! You found an Enchanted Hard Stone!",
+      "PRISTINE! You found \uE010 Flawed Ruby Gemstone x11!",
+      "SERENDIPITOUS! Your Crystal Serendipity attribute doubled your rewards!",
+      "EXTRA! +1 North Star"
+    ],
+    "no": [
+      "WOW! You found a Glacite Mineshaft portal!",
+      "WORMS! Your Can of Worms contained Fish Bait x16!",
+      "RARE DROP! You found an Enchanted Book!",
+      "COMMON! +2,000 Coins gift with Somebody!"
+    ]
+  },
   "thing": {
     "match": "^(?:- )?\\+?(?:an? |([\\d,.]+)([kM]?)x? )?(?:[^\\w\\s(\\[] )?(\\S.*?)(?: x([\\d,]+))?!?$",
     "yes": [

@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
 /**
@@ -25,14 +26,14 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
     fun info(name: String) =
         info
             .map(::split)
-            .firstOrNull { it.first.plainText.trim() == name }
+            .firstOrNull { it.first.plain.trim() == name }
             ?.second
-            ?.plainText
+            ?.plain
             .orEmpty()
 
     val commissions get() =
         section("Commissions")?.lines.orEmpty().mapNotNull { line ->
-            COMMISSION.find(line.plainText)?.let {
+            COMMISSION.find(line.plain)?.let {
                 Commission(it.groupValues[1], it.groupValues[2].toFloatOrNull() ?: 100f)
             }
         }
@@ -40,7 +41,7 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
     fun skillLevel(name: String) =
         section("Skills")?.lines?.firstNotNullOfOrNull { line ->
             SKILL
-                .find(line.plainText)
+                .find(line.plain)
                 ?.takeIf { it.groupValues[1] == name }
                 ?.groupValues
                 ?.get(2)
@@ -83,8 +84,6 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
                 "Critter Safari" to 4,
             )
 
-        private val String.plainText get() = replace(CODES, "")
-
         /** Cuts `Key: value` in two. The value keeps the colour that was running. */
         fun split(line: String): Pair<String, String> {
             val colon = COLON.find(line) ?: return line.trim() to ""
@@ -105,7 +104,7 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
             var lines: MutableList<String>? = null
             var inside = false
             for (line in tab) {
-                val plain = line.plainText
+                val plain = line.plain
                 val title = plain.trim()
                 if (title == "Info" || title.isEmpty()) {
                     inside = inside || title == "Info"
@@ -119,7 +118,7 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
                     } else {
                         lines = mutableListOf()
                         val (name, value) = split(line)
-                        sections += Section(name.plainText, value, lines)
+                        sections += Section(name.plain, value, lines)
                     }
                     continue
                 }

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import java.lang.management.ManagementFactory
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.appendText
@@ -219,11 +220,11 @@ object Perf {
     }
 
     private fun minute(now: Long) {
-        val most = busiest().take(3).joinToString(" ") { "${it.name}=%.4f".format(millis(it, Cost.FRAME)) }
+        val most = busiest().take(3).joinToString(" ") { "${it.name}=%.4f".format(Locale.ROOT, millis(it, Cost.FRAME)) }
         val numbers = listOf(frames, geode).flatMap { listOf(it.millis(0.5), it.millis(0.99), it.most / 1e6) }
         val fps = minuteFrames * 1_000_000_000L / (now - minuteStart)
         val line = "${LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)},$fps," +
-            numbers.joinToString(",") { "%.3f".format(it) } + ",${heap()},$most\n"
+            numbers.joinToString(",") { "%.3f".format(Locale.ROOT, it) } + ",${heap()},$most\n"
         restart()
         CompletableFuture.runAsync { write(line) }.exceptionally {
             log.warn("perf.csv was not written", it)
@@ -258,12 +259,19 @@ object Perf {
 
     private fun busiest() = scopes().sortedByDescending(::nanos)
 
+    private const val ROW = "%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms"
+
+    private fun memory(scope: Scope, frames: Long) =
+        " §7new memory §f%.1f KB".format(Locale.ROOT, scope.meter.bytes / 1024.0 / frames)
+
     fun report(): String {
         val head = "§eGeode §f%.3f ms§7 a frame, 1 of 100 is over §f%.3f§7, most §f%.2f".format(
+            Locale.ROOT,
             geode.millis(0.5),
             geode.millis(0.99),
             geode.most / 1e6,
         ) + "\n§eGame §f%.2f ms§7 a frame, 1 of 100 is over §f%.2f§7, most §f%.1f§7, memory §f%d MB".format(
+            Locale.ROOT,
             frames.millis(0.5),
             frames.millis(0.99),
             frames.most / 1e6,
@@ -273,13 +281,15 @@ object Perf {
         val all = scopes().sumOf(::nanos).coerceAtLeast(1)
         return (
             listOf(head) + busiest().map {
-                "%-12s §f%4.1f %% §7frame §f%.4f §7tick §f%.4f §7worst §f%.2f ms".format(
+                ROW.format(
+                    Locale.ROOT,
                     it.name,
                     100.0 * nanos(it) / all,
                     millis(it, Cost.FRAME),
                     millis(it, Cost.TICK),
                     it.meter.worst / 1e6,
-                ) + if (countsMemory) " §7new memory §f%.1f KB".format(it.meter.bytes / 1024.0 / frame) else ""
+                ) +
+                    if (countsMemory) memory(it, frame) else ""
             } + works.map { (name, millis) -> "§7$name: §f$millis ms §7beside the game" }
         ).joinToString("\n")
     }

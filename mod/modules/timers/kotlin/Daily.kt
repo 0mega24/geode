@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.timers
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Due
 
@@ -7,14 +8,13 @@ import dev.omega24.geode.game.Due
 class Daily(val open: List<String>, val waiting: List<Due>) {
     companion object {
         const val KIND = "daily"
-        private val CODE = Regex("§.")
         private val LINE by HypixelValues.pattern("tab_list.daily")
 
         fun read(lines: List<String>, now: Long, old: (String) -> Due?): Daily {
             val open = mutableListOf<String>()
             val waiting = mutableListOf<Due>()
             for (line in lines) {
-                val (name, state) = LINE.matchEntire(line.replace(CODE, ""))?.destructured ?: continue
+                val (name, state) = LINE.matchEntire(line.plain)?.destructured ?: continue
                 val id = "$KIND.${name.lowercase()}"
                 val before = old(id)
                 if (state == "Available") {

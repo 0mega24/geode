@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import net.minecraft.network.chat.Component
 import java.util.IdentityHashMap
@@ -31,7 +32,7 @@ object IslandEvents {
     }
 
     fun bar(coded: String): Happening? {
-        val plain = coded.replace(CODES, "").trim()
+        val plain = coded.plain.trim()
         EVERYWHERE.find(plain)?.destructured?.let { (name, time) -> return Happening(named(name, coded), clock(time)) }
         IN_ZONE.find(plain)?.destructured?.let { (name, zone, time) ->
             return Happening(named(name, coded), clock(time), words(zone))
@@ -50,9 +51,9 @@ object IslandEvents {
 
     private fun of(name: String, ends: String?, starts: String?) = Happening(
         name,
-        ends?.replace(CODES, "").orEmpty(),
-        startsIn = starts?.replace(CODES, "").orEmpty(),
-    ).takeIf { name.isNotBlank() && !IDLE.containsMatchIn(name.replace(CODES, "")) }
+        ends?.plain.orEmpty(),
+        startsIn = starts?.plain.orEmpty(),
+    ).takeIf { name.isNotBlank() && !IDLE.containsMatchIn(name.plain) }
 
     /** The event that a line of the chat announces, and in how many seconds it starts. */
     fun announced(message: Message): Pair<String, Int>? =
@@ -61,7 +62,7 @@ object IslandEvents {
         }
 
     private operator fun TabList.Section.get(name: String) =
-        lines.map(TabList::split).firstOrNull { it.first.replace(CODES, "").trim() == name }?.second
+        lines.map(TabList::split).firstOrNull { it.first.plain.trim() == name }?.second
 
     /** [name] in the colour that it has in [coded]. */
     private fun named(name: String, coded: String): String {

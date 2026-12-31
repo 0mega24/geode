@@ -41,25 +41,13 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
     override val extra =
         listOf(PageButton(ItemStack(Items.WRITABLE_BOOK), CHEST, click = { screen.edit(true) }))
 
-    override fun StyledComponents.content() = groups(
-        headline(
-            "Pets",
-            pets
-                .firstOrNull { it.state != null }
-                ?.stack
-                ?.hoverName
-                ?.coded
-                .orEmpty(),
-        ),
-        if (isList) {
-            grid(
-                pets.map { line(it.stack, LineText(it.name, it.number, share = it.share), it.state, it.press) },
-                LISTS,
-            )
-        } else {
-            grid(pets.map { small(it) }, WIDE, Space.APART)
-        },
-    )
+    override fun StyledComponents.content() = if (isList) {
+        val lines = pets.map { line(it.stack, LineText(it.name, it.number, share = it.share), it.state, it.press) }
+        groups(headline("Pets"), grid(lines, LISTS))
+    } else {
+        val out = pets.firstOrNull { it.state != null }?.stack?.hoverName
+        groups(headline("Pets", out?.coded.orEmpty()), grid(pets.map { small(it) }, WIDE, Space.APART))
+    }
 
     private fun StyledComponents.small(pet: Pet) =
         centred(

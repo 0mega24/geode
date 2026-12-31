@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.paths
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Routes
@@ -17,8 +18,6 @@ import net.minecraft.world.level.block.state.BlockState
 
 /** Where a commission can be done: at a vein in sight, or the known place whose name stands in the commission. */
 object Work {
-    val CODES = Regex("§.")
-
     /** The Crystal Hollows are made anew each time, so its map knows no places for them. */
     val MAPS = setOf("dwarven_mines", Routes.TUNNELS)
 
@@ -112,12 +111,12 @@ object Work {
      */
     fun spots(commission: String, all: List<NamedSpot>): List<NamedSpot> {
         val fitting = all.filter { spot ->
-            val name = spot.name.replace(CODES, "")
+            val name = spot.name.plain
             name.length > 3 && "npc" !in spot.tags && " $name " in " $commission "
         }
-        val longest = fitting.maxOfOrNull { it.name.replace(CODES, "").length }
+        val longest = fitting.maxOfOrNull { it.name.plain.length }
         return fitting.filter { spot ->
-            val name = spot.name.replace(CODES, "")
+            val name = spot.name.plain
             name.length == longest && commission.startsWith("$name ") && "dev" !in spot.tags
         }
     }
@@ -179,7 +178,7 @@ object Work {
     }
 
     private fun mark(spot: NamedSpot, work: TabList.Commission?): String {
-        val name = spot.name.replace(CODES, "")
+        val name = spot.name.plain
         Waypoints.mark(name, spot.at.below(), where = Boards.place.island, untilThere = true)
         return if (work == null) "§7To §f$name§7 to claim" else "§7To §f$name §7for §f${work.name}"
     }

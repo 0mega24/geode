@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.coded
@@ -37,19 +38,18 @@ class Entry(
     }
 
     companion object {
-        private val CODES = Regex("§.")
         private val COMMISSION by HypixelValues.pattern("menus.commission")
         private val PERCENT by HypixelValues.pattern("items.percent")
 
         fun of(name: String, lore: List<String>): Entry {
-            val plain = lore.map { it.replace(CODES, "").trim() }
-            val state = MenuItemState.of(name.replace(CODES, ""), plain)
+            val plain = lore.map { it.plain.trim() }
+            val state = MenuItemState.of(name.plain, plain)
             val percent = plain.firstNotNullOfOrNull { PERCENT.find(it) }?.let { it.groupValues[1].toFloat() / 100 }
             val share = if (state == MenuItemState.CLAIM) 1f else percent
             // The name says nothing, and its first lines are the same on each one.
             val first = plain.indexOf("") + 1
             val bar = plain.indexOf("Progress").takeIf { it >= 0 } ?: lore.size
-            if (first == 0 || first >= bar || !COMMISSION.matches(name.replace(CODES, ""))) {
+            if (first == 0 || first >= bar || !COMMISSION.matches(name.plain)) {
                 return Entry(name, lore, share, state)
             }
             val from = plain.indexOf("Rewards").takeIf { it in first + 1 until bar } ?: bar

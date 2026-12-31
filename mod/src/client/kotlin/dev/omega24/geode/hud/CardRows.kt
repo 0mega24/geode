@@ -1,5 +1,7 @@
 package dev.omega24.geode.hud
 
+import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.short
 import net.minecraft.client.Minecraft
@@ -9,6 +11,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
+import java.util.Locale
 
 /** One line of a card: text at the left, a value at the right edge. Both have `§` colours. */
 class CardRow(
@@ -49,7 +52,7 @@ class CardRow(
         private fun counted(rows: List<CardRow>): List<CardRow> {
             val head = rows.firstOrNull() ?: return rows
             val all = rows.drop(1)
-            if (all.size < 2 || head.right.replace(CODES, "").isNotBlank()) return rows
+            if (all.size < 2 || head.right.plain.isNotBlank()) return rows
             if (all.map { it.left.replace(LAST, "") }.distinct().size > 1 ||
                 all.any { !LAST.containsMatchIn(it.left) }
             ) {
@@ -60,7 +63,6 @@ class CardRow(
                 open.map { CardRow(it.left.replace(LAST, ""), it.right) }
         }
 
-        private val CODES = Regex("§.")
         private val LAST = Regex(""" \d+$""")
     }
 }
@@ -82,7 +84,7 @@ object Sections {
         return groups.filter { group ->
             val counts = group
                 .filter { COUNT.containsMatchIn(it.right) }
-                .map { it.left.replace(CODES, "").trim() }
+                .map { it.left.plain.trim() }
                 .filter(String::isNotEmpty)
             val isAgain = group.size == 1 &&
                 counts.any { name -> names.any { " $name".endsWith(" $it") || " $it".endsWith(" $name") } }
@@ -122,9 +124,7 @@ object Sections {
 
     /** Something of it is on its way: a bar, `12/1000` or a time that runs. */
     private fun isBusy(section: List<CardRow>) =
-        section.any { it.meter > 0 || GOING.containsMatchIn("${it.left} ${it.right}".replace(CODES, "")) }
-
-    private val CODES = Regex("§.")
+        section.any { it.meter > 0 || GOING.containsMatchIn("${it.left} ${it.right}".plain) }
 
     // `Cliffside Veins Mithril 40%` is a commission and says nothing of your mithril.
     private val COUNT = Regex("""^(?:§.)*\d[^%]*$""")
@@ -210,8 +210,8 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         }
 
         fun brief(value: String, numbers: Regex = NUMBER) = numbers.replace(value) { match ->
-            val number = match.value.replace(",", "").toDouble()
-            if (number < 10_000) "%.1fk".format(number / 1000) else short(number)
+            val number = readNumber(match.value) ?: return@replace match.value
+            if (number < 10_000) "%.1fk".format(Locale.ROOT, number / 1000) else short(number)
         }
 
         /** Also `1,234.5`, and one right behind a colour such as `§6`. */

@@ -76,6 +76,48 @@
       " ☠ You were killed by Glacite Walker."
     ]
   },
+  "shaft_code": {
+    "match": "\\b([A-Z]{4})_([12CL])\\b",
+    "yes": [
+      "12/31/26 m12AB RUBY_C",
+      "12/31/26 m12AB LITT_L"
+    ]
+  },
+  "corpse": {
+    "match": "^\\s*(\\w+): (NOT )?LOOTED\\s*$",
+    "yes": [
+      " Lapis: NOT LOOTED",
+      " Vanguard: LOOTED"
+    ]
+  },
+  "corpse_helmet": {
+    "match": "^(?:(LAPIS_ARMOR)|(ARMOR_OF_YOG)|(MINERAL)|(VANGUARD))_HELMET$",
+    "yes": [
+      "LAPIS_ARMOR_HELMET",
+      "VANGUARD_HELMET"
+    ],
+    "no": [
+      "FIG_HELMET"
+    ]
+  },
+  "corpse_loot": {
+    "match": "^ {2}(\\w+) CORPSE LOOT! ?$",
+    "yes": [
+      "  LAPIS CORPSE LOOT! "
+    ]
+  },
+  "key_saved": {
+    "match": "^LUCKY! Your Resourceful perk saved your key from being consumed!",
+    "yes": [
+      "LUCKY! Your Resourceful perk saved your key from being consumed!"
+    ]
+  },
+  "pity": {
+    "match": "^\\s*Glacite Mineshafts: ([\\d,]+)/([\\d,]+)",
+    "yes": [
+      " Glacite Mineshafts: 124/2,000"
+    ]
+  },
   "mineshaft": "^WOW! You found a Glacite Mineshaft portal!",
   "fetchur": "^\\[NPC] Fetchur: (?:its|theyre) (.+?)\\s*$",
   "puzzler": "^\\[NPC] Puzzler: ([▲▶◀▼]{10})$"

@@ -25,6 +25,13 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import java.util.ArrayDeque
 
+/** What a tool takes or places; each kind has a switch with this [id] and [title]. */
+enum class Tool(val id: String, val title: String) {
+    PICKOBULUS("pickobulus", "Pickobulus area"),
+    AXE("logs", "Logs an axe takes"),
+    WAND("wands", "Blocks a wand places"),
+}
+
 /**
  * The blocks that one use of the tool in your hand would take or place. The shapes are from CustomItemEffects of
  * NotEnoughUpdates (LGPL-3.0), BlockZapperOverlay of Firmament (GPL-3.0) and PickobulusHelper of Skyblocker
@@ -38,31 +45,41 @@ object Reach {
     /** The ability starts a bit above your eyes; the number is from Skyblocker. */
     private const val ABOVE_EYES = 0.53625
 
-    fun blocks(player: Player, level: ClientLevel, sweep: Sweep): Collection<BlockPos> {
+    /** Only for those that [isOn] wants; nothing is read for the others. */
+    fun blocks(player: Player, level: ClientLevel, sweep: Sweep, isOn: (Tool) -> Boolean): Collection<BlockPos> {
         val stack = player.mainHandItem
         if (stack.isEmpty) return emptyList()
-        if (Ability.on(stack) == "Pickobulus") {
-            if (Ability.name == "Pickobulus" && Ability.seconds(Dates.now()) > 0) return emptyList()
-            val start = player.eyePosition.add(0.0, ABOVE_EYES, 0.0)
-            val end = start.add(player.lookAngle.scale(PICKOBULUS))
-            val hit = level.clip(ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-            return if (hit.type == HitResult.Type.BLOCK) pickobulus(level, hit.blockPos, hasOnlyOres) else emptyList()
-        }
+        if (isOn(Tool.PICKOBULUS) && Ability.on(stack) == "Pickobulus") return pickobulus(player, level)
         val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return emptyList()
-        if (hit.type != HitResult.Type.BLOCK) return emptyList()
-        if (Sweep.isAxe(stack)) {
-            val log = level.getBlockState(hit.blockPos)
-            if (!log.`is`(BlockTags.LOGS)) return emptyList()
-            val now = sweep.now(ScreenTextReader.tab, stack, player.armor)
-            if (now == null) sweep.missing()
-            return if (now == null) emptyList() else tree(level, hit.blockPos, logs(log.block, now))
-        }
-        return when (stack.skyId) {
-            "BLOCK_ZAPPER" -> if (isHome) zapper(level, hit.blockPos) else emptyList()
-            "BUILDERS_WAND" -> if (isHome) wand(level, hit.blockPos, hit.direction) else emptyList()
-            "INFINIDIRT_WAND" -> listOf(hit.blockPos.relative(hit.direction)).filter { level.getBlockState(it).isAir }
+        return when {
+            hit.type != HitResult.Type.BLOCK -> emptyList()
+            isOn(Tool.AXE) && Sweep.isAxe(stack) -> logs(player, level, hit.blockPos, sweep)
+            isOn(Tool.WAND) -> placed(stack.skyId, level, hit)
             else -> emptyList()
         }
+    }
+
+    private fun pickobulus(player: Player, level: ClientLevel): List<BlockPos> {
+        if (Ability.name == "Pickobulus" && Ability.seconds(Dates.now()) > 0) return emptyList()
+        val start = player.eyePosition.add(0.0, ABOVE_EYES, 0.0)
+        val end = start.add(player.lookAngle.scale(PICKOBULUS))
+        val hit = level.clip(ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+        return if (hit.type == HitResult.Type.BLOCK) pickobulus(level, hit.blockPos, hasOnlyOres) else emptyList()
+    }
+
+    private fun logs(player: Player, level: ClientLevel, at: BlockPos, sweep: Sweep): Collection<BlockPos> {
+        val log = level.getBlockState(at)
+        if (!log.`is`(BlockTags.LOGS)) return emptyList()
+        val now = sweep.now(ScreenTextReader.tab, player.mainHandItem, player.armor)
+        if (now == null) sweep.missing()
+        return if (now == null) emptyList() else tree(level, at, logs(log.block, now))
+    }
+
+    private fun placed(wand: String, level: ClientLevel, hit: BlockHitResult): Collection<BlockPos> = when (wand) {
+        "BLOCK_ZAPPER" -> if (isHome) zapper(level, hit.blockPos) else emptyList()
+        "BUILDERS_WAND" -> if (isHome) wand(level, hit.blockPos, hit.direction) else emptyList()
+        "INFINIDIRT_WAND" -> listOf(hit.blockPos.relative(hit.direction)).filter { level.getBlockState(it).isAir }
+        else -> emptyList()
     }
 
     /** From SweepOverlay of Skyblocker (LGPL-3.0): the Sweep that each further log needs. */

@@ -39,7 +39,7 @@ class OldDefaults(val version: String, private val values: Map<String, JsonEleme
 class Settings(
     private val path: Path,
     private val old: OldDefaults? = null,
-    private val moved: RowsOfSwitches? = null,
+    private val moved: List<MovedSettings> = emptyList(),
 ) {
     private val file = SafeFile(path)
     private var values = JsonObject()
@@ -60,7 +60,7 @@ class Settings(
         if (old != null) {
             if (isNew) values = old.start() else keep(old)
         }
-        if (moved?.move(values) == true) save()
+        if (move()) save()
     }
 
     /** A file from before is kept beside, and then holds what counted without a word in it. */
@@ -77,10 +77,13 @@ class Settings(
     /** Reads the file again. A broken file changes nothing. */
     fun load() {
         if (!read()) return
-        if (moved?.move(values) == true) save()
+        if (move()) save()
         known.values.toList().forEach { it.reload() }
         loaded.send(Unit)
     }
+
+    /** All of them take their turn; true when one found something old. */
+    private fun move() = moved.count { it.move(values) } > 0
 
     private fun read(): Boolean {
         values = file.read { JsonParser.parseString(it).asJsonObject } ?: return false
@@ -119,7 +122,7 @@ class Settings(
         if (!isRight) return false
         // From a friend, or a copy of a day before.
         values = old?.keep(new) ?: new.deepCopy()
-        moved?.move(values)
+        move()
         save()
         known.values.toList().forEach { it.reload() }
         loaded.send(Unit)

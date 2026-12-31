@@ -38,7 +38,9 @@ class Main : Module() {
         val width by setting("width", "Line width", 3, Kind.Number(1..8)) { refresh() }
         val fill by setting("fill", "Fill strength", 10, Kind.Number(0..60, 5, "%"))
         val etherwarp by switch("etherwarp", "Etherwarp target")
-        val tools by switch("tools", "Blocks a tool takes")
+        val tools = Tool.entries.associateWith { switch(it.id, it.title) }
+
+        fun isOn(tool: Tool) = tools.getValue(tool).value
         val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
         val precision by switch("precision", "Precision Mining")
         var area = BlockGroupOutline.NONE
@@ -47,10 +49,12 @@ class Main : Module() {
         val sweep = Sweep()
         GameEvents.world.listen { sweep.forget() }
         Menus.filled.listen { menu ->
+            if (!isOn(Tool.AXE)) return@listen
             val player = Minecraft.getInstance().player ?: return@listen
             sweep.menu(menu, player.mainHandItem, player.armor)
         }
         Chats.heard.listen { message ->
+            if (!isOn(Tool.AXE)) return@listen
             val player = Minecraft.getInstance().player ?: return@listen
             sweep.chat(message.plain, player.mainHandItem, player.armor)
         }
@@ -58,10 +62,11 @@ class Main : Module() {
             val player = game.player
             val level = game.level
             spot.tick(level)
-            val new = if (!tools || player == null || level == null || !Boards.place.inSkyBlock) {
+            val isAnyOn = Tool.entries.any(::isOn)
+            val new = if (!isAnyOn || player == null || level == null || !Boards.place.inSkyBlock) {
                 emptySet()
             } else {
-                Reach.blocks(player, level, sweep).toSet()
+                Reach.blocks(player, level, sweep, ::isOn).toSet()
             }
             if (new == reached || level == null) return@listen
             reached = new

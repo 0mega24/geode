@@ -827,10 +827,6 @@ object Hud {
                 MARGIN..rightTop
             }
 
-            Zone.CORNER, Zone.TOP -> {
-                MARGIN..low
-            }
-
             Zone.ALERT -> {
                 bottom / 4..low
             }
@@ -843,7 +839,7 @@ object Hud {
                 MARGIN..minOf(low, bottom - lowFloor)
             }
 
-            else -> {
+            Zone.CORNER, Zone.TOP, Zone.RIGHT, Zone.STRIP, Zone.OVER -> {
                 MARGIN..low
             }
         }

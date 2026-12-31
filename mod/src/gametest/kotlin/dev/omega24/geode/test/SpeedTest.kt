@@ -62,6 +62,7 @@ class SpeedTest : FabricClientGameTest {
      */
     private fun attempts(context: ClientGameTestContext, scene: Replay) {
         val all = ArrayList<Attempt>()
+
         fun counted() = all.filter { one -> one.without <= all.minOf { it.without } * DISTURBED }
         while (all.size < MOST_ATTEMPTS && counted().run { size < ATTEMPTS && none { it.problems.isEmpty() } }) {
             if (all.isNotEmpty()) scene.play()

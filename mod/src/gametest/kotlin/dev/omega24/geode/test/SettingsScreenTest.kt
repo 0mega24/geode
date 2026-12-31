@@ -204,7 +204,7 @@ class SettingsScreenTest : FabricClientGameTest {
             Fits.screen(context, "settings-home-$name")
             context.shot("settings-home-$name")
             for (key in listOf(
-                "scoreboard.info",
+                "scoreboard.order",
                 "bars.style",
                 "highlights.names",
                 "outline.color",
@@ -213,7 +213,7 @@ class SettingsScreenTest : FabricClientGameTest {
             )) {
                 open(key)
                 Fits.screen(context, "settings-$key-$name")
-                if (key == "scoreboard.info") context.shot("settings-topic-$name")
+                if (key == "scoreboard.order") context.shot("settings-topic-$name")
             }
             open(null)
             context.input.typeChars("health bar")

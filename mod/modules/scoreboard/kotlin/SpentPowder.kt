@@ -1,4 +1,4 @@
-package dev.omega24.geode.module.board
+package dev.omega24.geode.module.scoreboard
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.readNumber
@@ -8,13 +8,12 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
-import dev.omega24.geode.hud.BoardLines
 
 /**
  * The powder in your Heart of the Mountain, from what a reset would give back, as SkyHanni does it (LGPL-2.1,
  * HotmData).
  */
-class SpentPowder(private val file: ProfileFile = ProfileFile("powder_spent.json")) {
+class SpentPowder(private val file: ProfileFile = ProfileFile("powder_spent.json"), private val changed: () -> Unit) {
     fun start(scope: Scope) = with(scope) {
         Menus.filled.listen { menu ->
             if (menu.title != "Heart of the Mountain") return@listen
@@ -29,7 +28,7 @@ class SpentPowder(private val file: ProfileFile = ProfileFile("powder_spent.json
         val new = KINDS.associateWith { found[it]?.toLong() ?: 0 }
         if (new == KINDS.associateWith(::of)) return
         file.change { new.forEach(::addProperty) }
-        BoardLines.changed.send(Unit)
+        changed()
     }
 
     fun of(kind: String) = file.json[kind]?.asLong

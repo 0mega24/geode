@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.Perf
+import dev.omega24.geode.core.RowsOfSwitches
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
@@ -164,7 +165,7 @@ class Geode : MixinCalls {
             "0.2",
             mapOf("strip" to true, "grid" to true, "chat.adds" to false).mapValues { JsonPrimitive(it.value) },
         )
-        val settings = Settings(file, before)
+        val settings = Settings(file, before, RowsOfSwitches.BOARD)
         watcher.watch(file, settings::load)
         val theme = configDir.resolve("theme.json")
         Theme.load(theme)

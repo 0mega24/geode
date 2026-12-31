@@ -19,17 +19,18 @@ class BoardTest : FabricClientGameTest {
             fake.tab(*recorded("tab/dwarven-mines.txt").toTypedArray())
             fake.sidebar(*SIDEBAR)
             stands("Dwarven Mines", "The Mist", "Purse", "Mithril", "Commissions")
+            check("\uE098" !in Fits.all(context)) { "a sign that the font does not have" }
             context.shot("board-usual")
-            context.command("board powder available / total")
+            context.command("scoreboard amount available / total")
             stands("Mithril", "99,918 / ?")
             Replay(context, world, fake, recorded("menus.jsonl")).show("menu", "Heart of the Mountain")
             context.settle()
             context.setScreen { null }
-            context.command("board order purse, powder, skills, island, date, nonsense")
-            stands("Purse", "Mithril", "99,918 / 1,099,918", "Skills", "Dwarven Mines", "Late Winter")
+            context.command("scoreboard order purse, powder, skills, island, date, nonsense")
+            stands("Purse", "Mithril", "99.9k / 1.1M", "37.7k / 1.04M", "Skills", "Dwarven Mines", "Late Winter")
             check("The Mist" !in Fits.all(context)) { "a line that was left out is there" }
             context.shot("board-own")
-            context.command("board order reset")
+            context.command("scoreboard order reset")
             stands("Dwarven Mines", "The Mist", "Purse", "Mithril", "Commissions")
             // On the left it goes for our chat anyway.
             context.command("scoreboard column right")
@@ -52,12 +53,12 @@ class BoardTest : FabricClientGameTest {
     private fun hides(setting: String, open: () -> Unit, close: () -> Unit) {
         open()
         context.settle()
-        check(isThere()) { "the scoreboard hides without board.$setting" }
-        context.command("board $setting on")
-        waitFor(context, { "the scoreboard stays with board.$setting" }) { !isThere() }
+        check(isThere()) { "the scoreboard hides without scoreboard.$setting" }
+        context.command("scoreboard $setting on")
+        waitFor(context, { "the scoreboard stays with scoreboard.$setting" }) { !isThere() }
         close()
-        waitFor(context, { "the scoreboard did not come back after board.$setting" }) { isThere() }
-        context.command("board $setting reset")
+        waitFor(context, { "the scoreboard did not come back after scoreboard.$setting" }) { isThere() }
+        context.command("scoreboard $setting reset")
     }
 
     private fun toggle() = context.on { it.debugEntries.toggleDebugOverlay() }

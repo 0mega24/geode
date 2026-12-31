@@ -1,11 +1,11 @@
-package dev.omega24.geode.hud
+package dev.omega24.geode.module.scoreboard
 
-import dev.omega24.geode.core.Signal
+import dev.omega24.geode.core.Kind
+import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.readNumber
-import net.minecraft.client.Minecraft
 
-/** Which lines the scoreboard has, in what order and when; the module of its lines asks for it. */
+/** What the scoreboard can say. The names are what a player sees in the list and what stands in their file. */
 object BoardLines {
     const val ISLAND = "island"
     const val AREA = "area"
@@ -63,41 +63,22 @@ object BoardLines {
         "Trophy Fish",
         "Visitors",
     )
-    val KNOWN = USUAL + BLOCKS
+    val LIST = ListSetting("Add a line", known = USUAL + BLOCKS)
 
-    enum class PowderShown(val word: String) { AVAILABLE("available"), TOTAL("total"), BOTH("available / total") }
-
-    var order = USUAL
-    var powder = PowderShown.AVAILABLE
-    var hidesInChat = false
-    var hidesInDebug = false
-
-    /** How much powder of a kind is in the tree; null until that menu was open. */
-    var spent: (String) -> Long? = { null }
-
-    val changed = Signal<Unit>()
-
-    /** Asked in each frame. */
-    val isHidden get() = (hidesInChat && ChatBox.isOpen) ||
-        (hidesInDebug && Minecraft.getInstance().debugEntries.isOverlayVisible)
+    /** How much powder of a kind it says. */
+    const val AVAILABLE = "available"
+    const val TOTAL = "total"
+    const val BOTH = "available / total"
+    val AMOUNTS = Kind.Choice(listOf(AVAILABLE, TOTAL, BOTH))
 
     /** The names in [words] as we write them, each once; what nobody knows is left out. */
-    fun read(words: List<String>) =
-        words.mapNotNull { word -> KNOWN.firstOrNull { it.equals(word, ignoreCase = true) } }.distinct()
+    fun read(words: String) =
+        LIST.split(words).mapNotNull { one -> LIST.known.firstOrNull { it.equals(one, ignoreCase = true) } }.distinct()
 
-    /** [now] is what you have of the powder [kind], such as `99,918`. */
-    fun amount(kind: String, now: String): String {
-        if (powder == PowderShown.AVAILABLE) return now
-        val total = spent(kind)?.let { grouped(it + (readNumber(now)?.toLong() ?: 0)) } ?: "?"
-        return if (powder == PowderShown.TOTAL) total else "$now / $total"
-    }
-
-    fun reset() {
-        order = USUAL
-        powder = PowderShown.AVAILABLE
-        hidesInChat = false
-        hidesInDebug = false
-        spent = { null }
-        changed.send(Unit)
+    /** [now] is what you have, such as `99,918`, and [spent] what is in the tree; null when that is not known. */
+    fun amount(kind: String, now: String, spent: Long?): String {
+        if (kind == AVAILABLE) return now
+        val total = spent?.let { grouped(it + (readNumber(now)?.toLong() ?: 0)) } ?: "?"
+        return if (kind == TOTAL) total else "$now / $total"
     }
 }

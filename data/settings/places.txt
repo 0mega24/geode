@@ -7,7 +7,7 @@ barlook | barlook.fill=Fill direction | barlook.health=Health color | barlook.ma
 grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
 ## Scoreboard
-scoreboard | board=Custom scoreboard | board.order=Scoreboard lines | scoreboard.info=Weather, events and lobby | scoreboard.quests=Quests and purse | scoreboard.blocks=Island sections | scoreboard.looks=Appearance + scoreboard.merge=Combine repeated lines | scoreboard.gaps=Section spacing | scoreboard.lines=Max lines (0 = all) | board.chat=Hide while chat is open | board.debug=Hide while F3 is open | scoreboard.hidden=Hide on islands | scoreboard.least=Minimum size | scoreboard.column=Screen side | scoreboard.way=When space is limited | scoreboard.menus=Show in menus
+scoreboard | scoreboard.order=Scoreboard lines | scoreboard.looks=Appearance + scoreboard.merge=Combine repeated lines | scoreboard.gaps=Section spacing | scoreboard.lines=Max lines (0 = all) | scoreboard.chat=Hide while chat is open | scoreboard.debug=Hide while F3 is open | scoreboard.hidden=Hide on islands | scoreboard.least=Minimum size | scoreboard.column=Screen side | scoreboard.way=When space is limited | scoreboard.menus=Show in menus
 > Commissions | Powder | Slayer
 ## Bottom bar
 strip | strip.looks=Appearance | strip.experienceLooks=Appearance: level bar + strip.experienceHidden=Hide on islands: level bar | strip.experienceLeast=Minimum size: level bar
@@ -138,7 +138,7 @@ highlights | highlights.line=Mob outline | highlights.body=Mob fill | highlights
 sounds | sounds.muted=Muted and quieter sounds
 # Mining | pick | Commissions, powder, drills
 ## Commissions
-scoreboard.commissions=Commissions on scoreboard | scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission progress bars | paths.signs=Commission waypoints | highlights.tasks=Highlight commission mobs | paths.emissary=Emissary markers | menu.claimKeys=Claim with keys 1 to 4 | alerts.commission=Finished commission alert + chat.claim=Click to claim commissions | menu.tips=Commission tips | paths.goesOn=Path to next commission | paths.next=Next commission key | paths.leads=Path to nearest emissary
+scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission progress bars | paths.signs=Commission waypoints | highlights.tasks=Highlight commission mobs | paths.emissary=Emissary markers | menu.claimKeys=Claim with keys 1 to 4 | alerts.commission=Finished commission alert + chat.claim=Click to claim commissions | menu.tips=Commission tips | paths.goesOn=Path to next commission | paths.next=Next commission key | paths.leads=Path to nearest emissary
 ## Drill and pickaxe
 grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pickaxe ability alert | outline.precision=Precision Mining helper
 > Block outline
@@ -147,7 +147,7 @@ flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flow
 ## Powder tracker
 powder | powder.powder=Powder gained | powder.chests=Chests opened | powder.loot=Max loot items | powder.without=Hidden loot | powder.view=Totals or per hour | powder.keeps=Show while not mining | powder.looks=Appearance + powder.hidden=Hide on islands | powder.least=Minimum size | powder.column=Screen side | powder.way=When space is limited | powder.menus=Show in menus
 ## Powder
-chests | scoreboard.powder=Powder on scoreboard | board.powder=Powder amount on scoreboard | chests.time=Chest despawn timer | chests.lock=Highlight chest lock spot | chests.lead=Path to next expiring chest
+chests | scoreboard.amount=Powder amount on scoreboard | chests.time=Chest despawn timer | chests.lock=Highlight chest lock spot | chests.lead=Path to next expiring chest
 ## Ores and treasure
 highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in mithril | highlights.treasures=Highlight Frozen Treasure | highlights.corpses=Highlight Mineshaft corpses | highlights.corpseMarks=Keep marks on seen corpses
 ## Crystal Hollows

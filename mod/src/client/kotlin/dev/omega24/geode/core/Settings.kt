@@ -36,7 +36,11 @@ class OldDefaults(val version: String, private val values: Map<String, JsonEleme
  * All settings, in one file. A setting has one owner and one name; making the same one twice is an error.
  * The file holds only what the player set, and saving it in an editor changes the running game.
  */
-class Settings(private val path: Path, private val old: OldDefaults? = null) {
+class Settings(
+    private val path: Path,
+    private val old: OldDefaults? = null,
+    private val moved: RowsOfSwitches? = null,
+) {
     private val file = SafeFile(path)
     private var values = JsonObject()
 
@@ -52,10 +56,11 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
 
     init {
         val isNew = !path.exists()
-        load()
+        read()
         if (old != null) {
             if (isNew) values = old.start() else keep(old)
         }
+        if (moved?.move(values) == true) save()
     }
 
     /** A file from before is kept beside, and then holds what counted without a word in it. */
@@ -71,9 +76,15 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
 
     /** Reads the file again. A broken file changes nothing. */
     fun load() {
-        values = file.read { JsonParser.parseString(it).asJsonObject } ?: return
+        if (!read()) return
+        if (moved?.move(values) == true) save()
         known.values.toList().forEach { it.reload() }
         loaded.send(Unit)
+    }
+
+    private fun read(): Boolean {
+        values = file.read { JsonParser.parseString(it).asJsonObject } ?: return false
+        return true
     }
 
     /** [title] is what the settings screen calls it. */
@@ -108,6 +119,7 @@ class Settings(private val path: Path, private val old: OldDefaults? = null) {
         if (!isRight) return false
         // From a friend, or a copy of a day before.
         values = old?.keep(new) ?: new.deepCopy()
+        moved?.move(values)
         save()
         known.values.toList().forEach { it.reload() }
         loaded.send(Unit)

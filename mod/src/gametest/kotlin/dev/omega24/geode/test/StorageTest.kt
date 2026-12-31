@@ -119,11 +119,7 @@ class StorageTest : FabricClientGameTest {
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 25")
             world.server.runCommand("execute at @p run setblock ~ ~ ~2 minecraft:chest")
             chest(context, fake)
-            for ((x, half) in listOf("~-1" to "left", "~" to "right")) {
-                world.server.runCommand(
-                    "execute at @p run setblock $x ~ ~2 minecraft:chest[facing=north,type=$half] strict",
-                )
-            }
+            world.server.runCommand("execute at @p run setblock ~-1 ~ ~2 minecraft:chest[facing=north,type=left]")
             double(context)
 
             usual(context, fake)

@@ -24,22 +24,25 @@ fun wordTip(words: String) = Tip { graphics, x, y ->
     graphics.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal(words), x, y)
 }
 
-/** As high as a slot. */
-fun StyledComponents.tag(tag: Tag) = tag(tag, HIGH)
+/** All with names of one size: the one that the longest needs. */
+fun StyledComponents.alike(all: List<Tag>, isLow: Boolean = false): List<Box> {
+    val longest = all.maxOfOrNull { builder.width(Component.literal(it.name)) } ?: 0
+    return all.map { tag(it, if (isLow) LOW else HIGH, longest) }
+}
 
 /** Up to [most] stand as high as slots; more of them are lines of small text on one plate. */
 fun StyledComponents.tags(all: List<Tag>, most: Int) =
-    if (all.size <= most) rows(all.map { tag(it) }) else plate(builder.stack(all.map { tag(it, LOW) }), around = AROUND)
+    if (all.size <= most) rows(alike(all)) else plate(builder.stack(alike(all, isLow = true)), around = AROUND)
 
-/** The name is small where it has no room, and only when that is too long as well it is cut and the mouse is told. */
-private fun StyledComponents.tag(tag: Tag, high: Int) = Box(LEAST_TAG * unit) { room ->
+/** Where the [longest] name has no room all are small, and one that is too long even so is cut and the mouse is told. */
+private fun StyledComponents.tag(tag: Tag, high: Int, longest: Int) = Box(LEAST_TAG * unit) { room ->
     val isLow = high == LOW
     val side = if (isLow) LOW else PICTURE
     val edge = if (isLow) 0 else Space.NEAR
     val from = edge + side + Space.NEAR
     val free = room - (from + edge) * unit
     val ink = Ink(Component.literal(tag.name))
-    val size = if (isLow || builder.width(ink) * unit > free) small else unit
+    val size = if (isLow || longest * unit > free) small else unit
     val isCut = builder.width(ink) * size > free
     val name = if (isCut) cut(ink, free / size) else ink
     val picture = ItemPicture()

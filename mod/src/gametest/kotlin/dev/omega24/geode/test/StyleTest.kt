@@ -333,6 +333,16 @@ class StyleTest : FabricClientGameTest {
         took("Scroll Down", "the wheel")
     }
 
+    /** The [names] of one group are written in one size. */
+    private fun alike(vararg names: String) {
+        val sizes = Fits
+            .measure(context)
+            .things
+            .filter { it.words in names }
+            .associate { it.words to it.letter }
+        check(sizes.keys == names.toSet() && sizes.values.distinct().size == 1) { "one group has the sizes $sizes" }
+    }
+
     private fun bag() {
         listOf(0 to Items.DIAMOND_SWORD, 1 to Items.PRISMARINE_SHARD, 9 to Items.COMPASS, 12 to Items.TRIPWIRE_HOOK)
             .forEach { (slot, item) -> fake.give(slot, ItemStack(item)) }
@@ -341,6 +351,7 @@ class StyleTest : FabricClientGameTest {
         fake.closeMenu()
         inventory()
         Fits.screen(context, "inventory")
+        alike("Powder Mining", "Gemstone Mining", "Sven", "Foraging")
         fold()
         // The second loadout is where the crafting was, the first button below the hotbar.
         check(sentBy { click(9, 116.0, -50.0) } == listOf("loadout")) { "the second loadout sent $sent" }
@@ -373,6 +384,7 @@ class StyleTest : FabricClientGameTest {
             inventory()
             Fits.screen(context, "inventory with $look")
             context.takeScreenshot("inventory with $look")
+            if (look == "buttonNames on") alike("Craft", "Storage", "Sacks", "Pets", "Loadouts", "Skills")
             if (look.endsWith("off")) check(top() == usual) { "$look moved the slots from $usual to ${top()}" }
             context.command("menu ${look.substringBefore(' ')} reset")
         }

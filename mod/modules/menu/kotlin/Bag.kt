@@ -24,13 +24,13 @@ import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tag
 import dev.omega24.geode.ui.components.Window
+import dev.omega24.geode.ui.components.alike
 import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.hole
 import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.placed
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
-import dev.omega24.geode.ui.components.tag
 import dev.omega24.geode.ui.components.tags
 import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -168,7 +168,7 @@ class Bag(
         if (lines.isEmpty() || !style.strip.value) return null
         val all = lines.flatten()
         val buttons = if (style.hasNames()) {
-            grid(all.map { tag(it) }, NAMED)
+            grid(alike(all), NAMED)
         } else {
             slots(all.map { slot(it.stack, press = Press(wordTip(it.name), click = it.click)) }, ROW)
         }

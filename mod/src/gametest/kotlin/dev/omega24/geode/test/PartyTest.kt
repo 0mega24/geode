@@ -178,17 +178,7 @@ class PartyTest : FabricClientGameTest {
                     .literal("\nYou have a God Potion active! 5 minutes\n\nCookie Buff\nNot active! Obtain booster"),
             ),
         )
-        fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
-        run("timer 1s Tea")
-        run("timer 2h Bread")
-        context.waitTicks(45)
-        val list = run("timer")
-        val words = listOf("Refined Mithril x2", "Mithril Gourmand", "God Potion", "Bread", "Cult of the Fallen Star")
-        for (word in words) {
-            check(word in list) { "$word is not in $list" }
-        }
-        check(context.computeOnClient<Boolean, RuntimeException> { Countdowns.find("potion")!!.isTold }) { "no alert" }
-        check("Tea" !in list) { "Tea is over, but still in $list" }
+        due(context, fake)
         fake.tab(
             "§b§lInfo",
             "Area: §bCrystal Hollows",
@@ -209,7 +199,36 @@ class PartyTest : FabricClientGameTest {
         check("Bread" in run("timer")) { "the list is gone: ${run("timer")}" }
         check(context.computeOnClient<String?, RuntimeException> { ChatBox.line(0) } == line) { "told twice" }
         run("timer stop Bread")
+        run("timers next reset")
         minions(context)
+    }
+
+    /** From the chat, the tab list, the calendar and yourself, all in one list. */
+    private fun due(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.computeOnClient<String, RuntimeException> { Commands.run(line) }
+        fake.chat("§r§b⚑ The Mithril Gourmand event is active for 10 minutes!")
+        fake.chat("§r§a§lBUFF! §fYou splashed yourself with §r§bWisp's Ice-Flavored Water I§r§f!")
+        fake.chat("§r§cYou may only buy up to 640 of this item each day!§r")
+        run("timers next 6")
+        run("timer 1s Tea")
+        run("timer 2h Bread")
+        context.waitTicks(45)
+        val list = run("timer")
+        val words =
+            listOf(
+                "Refined Mithril x2",
+                "Mithril Gourmand",
+                "God Potion",
+                "Bread",
+                "Cult of the Fallen Star",
+                "Wisp",
+                "Shop limit",
+            )
+        for (word in words) {
+            check(word in list) { "$word is not in $list" }
+        }
+        check(context.computeOnClient<Boolean, RuntimeException> { Countdowns.find("potion")!!.isTold }) { "no alert" }
+        check("Tea" !in list) { "Tea is over, but still in $list" }
     }
 
     /** Two that fill up, one after the other: one message with both, and the first one is gone. */

@@ -1,4 +1,109 @@
 {
   "cake": "^(?:Big )?Yum! You (?:refresh|gain) .+ for 48 hours!",
-  "festival": "^\\W*The (.+) (?:festival|event) is active for (\\d+) minutes!"
+  "festival": "^\\W*The (.+) (?:festival|event) is active for (\\d+) minutes!",
+  "effect": {
+    "match": "^\\s*(Smoldering Polarization|Mushed Glowy Tonic|Wisp's Ice-Flavored Water|King's Scent|Great Spook|Douce Pluie de Stinky Cheese|Harvest Harbinger|Pest Repellent|Curse of Greed|Cold Resistance|Powder Pumpkin|Filet O' Fortune|Chilled Pristine Potato|Fiesta Flask|Scatha-in-a-Bottle|Zombie Brain Mixin|Spider Egg Mixin|Wolf Fur Mixin|End Portal Fumes|Gabagoey|Glowing Mush Mixin|Hot Chocolate Mixin|Celestial Mason Jar|Hotspot Tonic|Melon Juice Mixin|Deepterror|(?:Prime |Exalted )?Lushlilac Bonbon|Oceandy|Candycomb|Brine Tonic)(?: [IVXLC]+)?:? +((?:\\d+[dhms] ?)+)\\s*$",
+    "yes": [
+      " Smoldering Polarization I: 58s",
+      "     Mushed Glowy Tonic I 43m",
+      "Wisp's Ice-Flavored Water I 10m",
+      " Prime Lushlilac Bonbon: 17h 58m"
+    ],
+    "no": [
+      "God Potion: 4d",
+      " Speed VIII: 40m"
+    ]
+  },
+  "polar_bear": {
+    "match": "^You ate a Re-heated Gummy Polar Bear!",
+    "yes": [
+      "You ate a Re-heated Gummy Polar Bear!"
+    ]
+  },
+  "glowy_tonic": {
+    "match": "^BUFF! You have gained Mushed Glowy Tonic ",
+    "yes": [
+      "BUFF! You have gained Mushed Glowy Tonic I! Press TAB or type /effects to view your active effects!"
+    ]
+  },
+  "wisp_water": {
+    "match": "^BUFF! You splashed yourself with Wisp's Ice-Flavored Water ",
+    "yes": [
+      "BUFF! You splashed yourself with Wisp's Ice-Flavored Water I!"
+    ]
+  },
+  "kings_scent": {
+    "match": "^\\[NPC] King Yolkar: This egg will help me stomach my pain\\.",
+    "yes": [
+      "[NPC] King Yolkar: This egg will help me stomach my pain."
+    ]
+  },
+  "scent_gone": {
+    "match": "^The Goblin King's foul stench has dissipated!",
+    "yes": [
+      "The Goblin King's foul stench has dissipated!"
+    ]
+  },
+  "great_spook": {
+    "match": "^You consumed a Great Spook Potion!",
+    "yes": [
+      "You consumed a Great Spook Potion!"
+    ]
+  },
+  "stinky_cheese": {
+    "match": "^BUFF! You have gained Douce Pluie de Stinky Cheese ",
+    "yes": [
+      "BUFF! You have gained Douce Pluie de Stinky Cheese I!"
+    ]
+  },
+  "harbinger": {
+    "match": "^BUFF! You have gained Harvest Harbinger ",
+    "yes": [
+      "BUFF! You have gained Harvest Harbinger V!"
+    ]
+  },
+  "repellent": {
+    "match": "^YUM! .*Pests will now spawn \\dx less while you break crops for the next 60m!",
+    "yes": [
+      "YUM! Pests will now spawn 4x less while you break crops for the next 60m!"
+    ]
+  },
+  "effects_cleared": {
+    "match": "^You cleared all of your active effects!",
+    "yes": [
+      "You cleared all of your active effects!"
+    ]
+  },
+  "fetchur": {
+    "match": "^\\[NPC] Fetchur: (?:thanks thats probably what i needed|come back another time, maybe tmrw)$",
+    "yes": [
+      "[NPC] Fetchur: thanks thats probably what i needed",
+      "[NPC] Fetchur: come back another time, maybe tmrw"
+    ]
+  },
+  "puzzler": {
+    "match": "^Puzzler gave you .+ for solving the puzzle!$",
+    "yes": [
+      "Puzzler gave you 1,000 Mithril Powder for solving the puzzle!"
+    ]
+  },
+  "mithril": {
+    "match": "^\\W*You've earned .+ Mithril Powder from mining your first Mithril Ore of the day!$",
+    "yes": [
+      "᠅ You've earned 500 Mithril Powder from mining your first Mithril Ore of the day!"
+    ]
+  },
+  "gemstone": {
+    "match": "^\\W*You've earned .+ Gemstone Powder from mining your first Gemstone of the day!$",
+    "yes": [
+      "᠅ You've earned 500 Gemstone Powder from mining your first Gemstone of the day!"
+    ]
+  },
+  "shop_limit": {
+    "match": "^You may only buy up to [\\d,]+ of this item each day!$",
+    "yes": [
+      "You may only buy up to 640 of this item each day!",
+      "You may only buy up to 6,400 of this item each day!"
+    ]
+  }
 }

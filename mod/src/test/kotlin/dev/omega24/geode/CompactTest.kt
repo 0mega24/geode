@@ -137,6 +137,34 @@ class CompactTest {
         assertEquals(listOf(null, null, null), read(*first.toTypedArray(), *gift).takeLast(3))
     }
 
+    /** From the tests of CrystalNucleusApi and CrystalNucleusChatFilter in SkyHanni (LGPL-2.1). */
+    @TestFactory
+    fun `a crystal and the bundle of the Nucleus are one line`() = table(
+        Case(
+            "the bundle of the Nucleus",
+            listOf(
+                divider,
+                "  §r§5§lCRYSTAL NUCLEUS LOOT BUNDLE",
+                "  §r§a§lREWARDS",
+                "    §r§5Jungle Key",
+                "    §r§dGemstone Powder §8x4,000",
+                divider,
+            ),
+            List(5) { HIDE } + "§5Nucleus bundle§8: §5Jungle Key§8, §fGem Powder §7x4,000",
+        ),
+        Case(
+            "a crystal",
+            listOf(
+                "§5§l" + "▬".repeat(64),
+                "§f                       §r§5§l✦ CRYSTAL FOUND §r§7(1§r§7/5§r§7)",
+                "§f                              §r§5Amethyst Crystal",
+                "§5§l" + "▬".repeat(64),
+                "  §r§dKeep exploring the §r§5Crystal Hollows §r§dto find the rest!",
+            ),
+            listOf(HIDE, HIDE, "§5Crystal found§8: §5Amethyst Crystal §8- §71 of 5", HIDE, HIDE),
+        ),
+    ) { lines -> read(*lines.toTypedArray()) }
+
     /** Whole blocks as Hypixel sends them, with their empty lines; the numbers are made up. */
     @TestFactory
     fun `one chest is one, and other rewards stay`() = table(

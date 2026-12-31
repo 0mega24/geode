@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.HypixelValues
 
 /**
@@ -16,7 +17,7 @@ class SackMoves {
     }
 
     fun chat(line: String, now: Long) {
-        CRAFTED.matchEntire(line)?.let { crafted[it.groupValues[1]] = now }
+        CRAFTED.matchEntire(line)?.let { crafted[it.groupValues[1].withoutSign] = now }
     }
 
     /** Marks them in the [gains] of one message. [parts] says by name what a thing is crafted from. */

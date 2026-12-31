@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import dev.omega24.geode.core.plain
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.game.Rarity
 import java.nio.file.Path
 import java.util.zip.ZipFile
@@ -104,7 +105,7 @@ class Catalog(
         return usesOf(id)
             .filter { it.kind == Recipe.RecipeKind.CRAFTING && it.inputs.all { part -> part == null || part.id == id } }
             .flatMap { it.outputs }
-            .mapNotNull { items[it.id]?.name?.plain }
+            .mapNotNull { items[it.id]?.name?.plain?.withoutSign }
     }
 
     /** The names of all that [name] is crafted from. */
@@ -113,7 +114,7 @@ class Catalog(
         .orEmpty()
         .filter { it.kind == Recipe.RecipeKind.CRAFTING }
         .flatMap { it.inputs.filterNotNull() }
-        .mapNotNull { items[it.id]?.name?.plain }
+        .mapNotNull { items[it.id]?.name?.plain?.withoutSign }
         .toSet()
 
     /** Enchanted items and gems are made of many of one thing; a pickaxe or a block is not. */
@@ -129,12 +130,13 @@ class Catalog(
 
     private val names by lazy {
         items.values.filter { !it.isBeing }.associate {
-            it.name.plain.replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
+            it.name.plain.withoutSign
+                .replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
         }
     }
 
     /** Null for a name that no item has. */
-    fun idOf(name: String) = names[name.plain.trim()]
+    fun idOf(name: String) = names[name.plain.trim().withoutSign]
 
     private val people by lazy {
         items.values.filter { it.id.endsWith("_NPC") }.associate {

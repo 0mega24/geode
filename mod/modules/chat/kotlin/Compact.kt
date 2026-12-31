@@ -22,7 +22,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     STASH("Stash"),
     CLAIMS("Rewards to claim"),
     SACKS("Sacks"),
-    CHESTS("Treasure chests and tree gifts"),
+    CHESTS("Treasure chests, tree gifts and the Nucleus"),
     COMPACTOR("Compactor"),
     COMBO("Kill combos"),
     COMMISSIONS("Finished commissions"),
@@ -76,12 +76,15 @@ class Compact(
     data class End(val line: ChatLine?) : Result
 
     /** [small] makes the small line; null when another message of the same topic says it already. */
-    private class Rule(val topic: Topic, pattern: String, val small: (MatchResult, String) -> Result?) {
-        val pattern = Regex(pattern)
+    private class Rule(val topic: Topic, key: String, val small: (MatchResult, String) -> Result?) {
+        private val patterns by HypixelValues.patterns("chat.$key")
+
+        fun find(plain: String) = patterns.firstNotNullOfOrNull { it.find(plain) }
     }
 
     private val buffs = Buffs()
     private val loot = Loot()
+    private val crystals = Crystals()
     private val ending = Ending()
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
@@ -89,7 +92,8 @@ class Compact(
         event(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
-            loot.read(coded, adds(), hover)?.let { return if (chests == Show.HIDDEN) Hide else it }
+            val found = crystals.read(coded) ?: loot.read(coded, adds(), hover)
+            if (found != null) return if (chests == Show.HIDDEN) Hide else found
         }
         val plain = coded.plain.trim()
         commission(plain)?.let { return it }
@@ -97,7 +101,7 @@ class Compact(
         if (BUFF_CHANGED in plain || BUFF in plain) return buff(plain)
         if (plain.isEmpty()) return if (wanted(Topic.LINES) == Show.FULL) null else Hide
         for (rule in RULES) {
-            val found = rule.pattern.find(plain) ?: continue
+            val found = rule.find(plain) ?: continue
             return when (wanted(rule.topic)) {
                 Show.FULL -> null
                 Show.HIDDEN -> Hide
@@ -171,12 +175,12 @@ class Compact(
         private val SAME = { _: MatchResult, coded: String -> Short(coded.trim().replace("§l", "")) }
         private val NOTHING = { _: MatchResult, _: String -> null }
 
-        private fun same(topic: Topic, vararg patterns: String) = patterns.map { Rule(topic, it, SAME) }
+        private fun same(topic: Topic, key: String) = Rule(topic, key, SAME)
 
-        private fun gone(topic: Topic, vararg patterns: String) = patterns.map { Rule(topic, it, NOTHING) }
+        private fun gone(topic: Topic, key: String) = Rule(topic, key, NOTHING)
 
-        private fun own(topic: Topic, pattern: String, line: (String) -> ChatLine) =
-            listOf(Rule(topic, pattern) { found, _ -> Own(line(found.groupValues.getOrElse(1) { "" })) })
+        private fun own(topic: Topic, key: String, line: (String) -> ChatLine) =
+            Rule(topic, key) { found, _ -> Own(line(found.groupValues.getOrElse(1) { "" })) }
 
         /** Something that waits for you, and the click that is on the whole line. */
         private fun toDo(head: String, what: String, click: String) =
@@ -189,76 +193,42 @@ class Compact(
             return Own(ChatLine(About.WARNING, "Fire sale", things, notes = listOf("§7$left", "§bwarp")))
         }
 
-        /** The first that fits counts. A line of a person never starts like one of these. */
-        private val RULES =
-            listOf(
-                Rule(Topic.STASH, """^You have ([\d,]+ (material|item)s?) stashed away!$""") { found, _ ->
-                    val (what, kind) = found.destructured
-                    Own(toDo("Stash", what, "pick up"), "stash $kind")
-                },
-                Rule(
-                    Topic.STASH,
-                    """^One or more items didn't fit in your inventory and were added to your (\w+) stash!""",
-                ) { found, _ ->
-                    Own(
-                        toDo("Inventory full", "sent to the ${found.groupValues[1]} stash", "pick up"),
-                        "inventory full",
-                    )
-                },
-            ) +
-                gone(
-                    Topic.STASH,
-                    """^\(This totals [\d,]+ types? of (?:material|item)s? stashed!\)$""",
-                    """^>>> CLICK HERE to pick (?:them|it) up! <<<$""",
-                ) +
-                own(Topic.CLAIMS, """^You have ([\d,]+) pending Bestiary Milestones? to be claimed!$""") {
-                    toDo("Bestiary", "$it milestones", "claim")
-                } +
-                own(Topic.CLAIMS, """^You have ([\d,]+) unclaimed deliver(?:y|ies)!""") {
-                    toDo("Jerry", "$it deliveries", "claim")
-                } +
-                gone(Topic.CLAIMS, """^>>> CLICK HERE to claim (?:them|it)! <<<$""") +
-                same(
-                    Topic.CLAIMS,
-                    """^You have [\d,]+ unclaimed """,
-                    """^Click here to view (?:it|them)!$""",
-                    """^You have unspent Tokens of the """,
-                ) +
-                same(Topic.SACKS, """^\[Sacks]""") +
-                same(Topic.COMPACTOR, """^COMPACT! """) +
-                same(Topic.COMBO, """^\+\d+ Kill Combo""", """^Your Kill Combo has expired!""") +
-                same(Topic.EXP, """^You earned [\d,]+ (?:Event EXP|GEXP)""") +
-                same(Topic.PETS, """^Autopet equipped your """) +
-                // Three messages with one more RING each; the same text makes them one line with a count.
-                listOf(Rule(Topic.PHONE, """^✆ RING""") { _, _ -> Short("§e✆ Ringing") }) +
-                same(Topic.NPC, """^\[NPC] """) +
-                same(Topic.DEATHS, """^☠ (?!SLAYER)""") +
-                same(Topic.LOBBY, """^(?:>+ )?\S+(?: \S+)? (?:slid into|joined) the lobby!""") +
-                same(
-                    Topic.ERRORS,
-                    """^There are blocks in the way!$""",
-                    """^This ability is on cooldown for """,
-                    """^(?:Command Failed: )?This command is on cooldown""",
-                    """^This menu has been throttled! Please slow down""",
-                    """^No \w+ Slayer Boss found!$""",
-                ) +
-                own(Topic.WARNINGS, """You should NEVER enter your Microsoft account""") {
-                    ChatLine(About.WARNING, "Hypixel warns", listOf(Thing("log in to Microsoft only on its own site")))
-                } +
-                Rule(Topic.SALES, "FIRE SALE") { _, coded -> sale(coded) } +
-                same(
-                    Topic.ADS,
-                    """^[A-Z][A-Z' ]+! (?:Temporarily earn|Earn) .+ (?:experience|XP|coins)""",
-                    """^Welcome to Hypixel SkyBlock!$""",
-                    """^Latest update: """,
-                ) +
-                same(
-                    Topic.TRAVEL,
-                    """^(?:Warping|Finding player|Sending a visit request)\.\.\.$""",
-                    """^(?:Sending to server|Request join for (?:Dungeon )?Hub) .+""",
-                    """^Warping you to your SkyBlock island\.\.\.$""",
-                ) +
-                same(Topic.PROFILE, """^You are playing on profile: """, """^Profile ID: """) +
-                gone(Topic.LINES, """^[▬-]{20,}$""")
+        /**
+         * The first that fits counts. A line of a person never starts like one of these. A phone sends three messages with
+         * one more RING each; the same text makes them one line with a count.
+         */
+        private val RULES = listOf(
+            Rule(Topic.STASH, "stashed") { found, _ ->
+                val (what, kind) = found.destructured
+                Own(toDo("Stash", what, "pick up"), "stash $kind")
+            },
+            Rule(Topic.STASH, "to_stash") { found, _ ->
+                Own(toDo("Inventory full", "sent to the ${found.groupValues[1]} stash", "pick up"), "inventory full")
+            },
+            gone(Topic.STASH, "stash_rest"),
+            own(Topic.CLAIMS, "milestones") { toDo("Bestiary", "$it milestones", "claim") },
+            own(Topic.CLAIMS, "deliveries") { toDo("Jerry", "$it deliveries", "claim") },
+            gone(Topic.CLAIMS, "claim_click"),
+            same(Topic.CLAIMS, "claims"),
+            same(Topic.SACKS, "sacks"),
+            same(Topic.COMPACTOR, "compactor"),
+            same(Topic.COMBO, "combo"),
+            same(Topic.EXP, "event_xp"),
+            same(Topic.PETS, "autopet"),
+            Rule(Topic.PHONE, "ring") { _, _ -> Short("§e✆ Ringing") },
+            same(Topic.NPC, "npc"),
+            same(Topic.DEATHS, "death"),
+            same(Topic.LOBBY, "joined"),
+            same(Topic.ERRORS, "errors"),
+            own(Topic.WARNINGS, "safety") {
+                ChatLine(About.WARNING, "Hypixel warns", listOf(Thing("log in to Microsoft only on its own site")))
+            },
+            Rule(Topic.SALES, "fire_sale") { _, coded -> sale(coded) },
+            same(Topic.ADS, "ads"),
+            same(Topic.TRAVEL, "travel"),
+            same(Topic.PROFILE, "profile"),
+            gone(Topic.CHESTS, "crystals_left"),
+            gone(Topic.LINES, "divider"),
+        )
     }
 }

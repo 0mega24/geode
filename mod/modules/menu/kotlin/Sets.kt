@@ -6,16 +6,51 @@ import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Times
-import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.back
-import dev.omega24.geode.hud.row
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Picture
+import dev.omega24.geode.ui.components.Placed
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.Tip
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.figure
+import dev.omega24.geode.ui.components.itemTip
+import dev.omega24.geode.ui.components.link
+import dev.omega24.geode.ui.components.middle
+import dev.omega24.geode.ui.components.oneOf
+import dev.omega24.geode.ui.components.pin
+import dev.omega24.geode.ui.components.placed
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.slot
+import dev.omega24.geode.ui.components.slots
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
-import kotlin.math.max
+
+/** A set as you saw it last. Its [number] counts through all pages. */
+class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<ItemStack>) {
+    val number = (page - 1) * Sets.COLUMNS + column + 1
+    val isEmpty = items.all { it.isEmpty }
+    val names get() = items.filter { !it.isEmpty }.map { it.hoverName.string }
+
+    companion object {
+        /** All that you ever saw: the armor first. */
+        fun all(outfits: Outfits) = listOf(Outfits.ARMOR, Outfits.EQUIPMENT).flatMap { kind ->
+            outfits.pages(kind).toSortedMap().flatMap { (page, items) ->
+                List(Sets.COLUMNS) { column ->
+                    SeenSet(
+                        kind,
+                        page,
+                        column,
+                        List(4) { items.getOrElse(column + Sets.COLUMNS * it) { ItemStack.EMPTY } },
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * The wardrobe while you use it: you in each set, your equipment beside it, and a click wears one. Only one side is
@@ -23,74 +58,50 @@ import kotlin.math.max
  * (LGPL-2.1) and SkyCubed (MIT).
  */
 class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val kind: String, private val page: Int) :
-    Plan(screen) {
-        private inner class Card(val kind: String, val page: Int, val column: Int, val items: List<ItemStack>) {
-            val isHere = page == this@Sets.page && kind == this@Sets.kind
-            val number = (page - 1) * COLUMNS + column + 1
-            val isPinned = pins.isPinned(kind, number)
-            val name = pins.name(kind, number) ?: Pins.name(items)
-            val state = if (isHere) {
-                MenuItemState.of(screen.stack(STATUS + column)).takeIf {
-                    it == MenuItemState.CHOSEN
-                }
-            } else {
-                null
-            }
-
-            /** The click that wears it, or the one that comes before that. */
-            val slot get() = if (isHere) {
-                STATUS + column
-            } else if (page > this@Sets.page) {
-                NEXT
-            } else {
-                BEFORE
-            }
-            val doll = if (kind == Outfits.ARMOR) doll(items) else null
-            val pictures = if (doll == null) items.map { ItemPicture() } else emptyList()
-            lateinit var tile: Tile
-        }
-
+    PagePlan(screen) {
         private val style = screen.style
         private val pins = style.pins
-        private val all = listOf(Outfits.ARMOR, Outfits.EQUIPMENT).flatMap { kind ->
-            outfits.pages(kind).toSortedMap().flatMap { (page, items) ->
-                List(COLUMNS) { column -> List(4) { items.getOrElse(column + COLUMNS * it) { ItemStack.EMPTY } } }
-                    .mapIndexed { column, set -> Card(kind, page, column, set) }
-                    .filter { card -> style.empty.value || card.items.any { !it.isEmpty } }
-            }
-        }
-        private val hasPins = all.any { it.isPinned && it.kind == kind }
+        private val all = SeenSet.all(outfits)
+        private val filled = all.filter { it.kind == kind && !it.isEmpty }
+        private val hasPins = all.any { it.kind == kind && it.isPinned() && it.isWanted() }
         private val isShort = style.view.value == PINNED && hasPins
-        private val shown = all.filter { card ->
-            !isShort || card.isPinned || (card.kind != kind && all.none { it.isPinned && it.kind == card.kind })
+        private val shown = all.filter { set ->
+            val isOther = set.kind != kind && all.none { it.kind == set.kind && it.isPinned() }
+            set.isWanted() && (!isShort || set.isPinned() || isOther)
         }
+        private val models = shown.filter { it.kind == Outfits.ARMOR }
         private val lines = shown.filter { it.kind == Outfits.EQUIPMENT }
-        private val linesWidth = if (lines.isEmpty()) 0 else LINE + GAP
-        private val room = screen.height - 2 * Hud.STRIP_HEIGHT - TOP - PAD
-        private val roomWidth = screen.width - RAIL - 2 * PAD - linesWidth
-        private val most = roomWidth / (LEAST + GAP)
+        private val size = ModelSize(models.size, lines.size)
+        private val title = if (lines.isEmpty() || models.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
 
-        /** With very many sets those of other pages are left to the page buttons. */
-        private val dolls = shown.filter { it.kind == Outfits.ARMOR }.let { sets ->
-            val rows = (sets.size + most - 1) / max(most, 1)
-            if (rows * LOW <= room) sets else sets.filter { it.page == if (kind == Outfits.ARMOR) page else 1 }
+        /** What can stand beside the title: how old the other side is, and the name of the piece under the mouse. */
+        private val notes = listOf(age(outfits)) + shown.flatMap { it.names }.distinct()
+
+        /** Which of them does now. A piece says so in each picture that it is under the mouse. */
+        private var told = 0
+        private val tabs = missing(outfits) + tabs(style, screen, kind, filled.size, hasPins, isShort)
+        override val order = (if (kind == Outfits.ARMOR) models else lines).map { slot(it) }
+        override val away = listOf(BACK, BEFORE, NEXT)
+        override val widths get() = 160..600
+
+        /** The dye of a set says only that a click wears it. */
+        override val tip get() = if (screen.hovered?.index in STATUS until BEFORE) ItemStack.EMPTY else super.tip
+
+        private fun SeenSet.isPinned() = pins.isPinned(kind, number)
+
+        private fun SeenSet.isWanted() = style.empty.value || !isEmpty
+
+        private fun SeenSet.isHere() = page == this@Sets.page && kind == this@Sets.kind
+
+        /** The click that wears it, or the one that comes before that. */
+        private fun slot(set: SeenSet) = when {
+            set.isHere() -> STATUS + set.column
+            set.page > page -> NEXT
+            else -> BEFORE
         }
-        private val beside = minOf(lines.size, room / PITCH) * PITCH
-
-        /** Beside a tall list the models stand in more rows, so each is wider and its name fits. */
-        private val columns = ((dolls.size - 1) / (beside / (LOW + GAP)).coerceAtLeast(1) + 1)
-            .coerceIn(1, most.coerceAtLeast(1))
-        private val highest get() = if (isShort) TALL else HIGH
-        private val rows = (dolls.size + columns - 1) / columns
-        private val cardWidth = (roomWidth / columns - GAP).coerceAtMost(if (isShort || beside > 0) LARGE else WIDE)
-        private val cardHeight = if (rows == 0) 0 else (room / rows - GAP).coerceAtMost(highest)
-        private val dollsWidth = if (dolls.isEmpty()) 0 else columns * (cardWidth + GAP)
-        private val fitting = room / PITCH
-        private var first = 0
-        private var pointed: ItemStack? = null
 
         /** What was never open is not known, so there is a button that leads to it. */
-        private val missing = buildList {
+        private fun missing(outfits: Outfits) = buildList {
             val other = if (kind == Outfits.ARMOR) Outfits.EQUIPMENT else Outfits.ARMOR
             turn(screen, outfits, kind, page)?.let(::add)
             if (outfits.pages(other).isEmpty()) {
@@ -105,122 +116,97 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
                 )
             }
         }
-        private val age = outfits.age(if (kind == Outfits.ARMOR) Outfits.EQUIPMENT else Outfits.ARMOR)
 
-        override val buttons = listOf(BACK, BEFORE, NEXT)
-        override val isWhole get() = true
-        override val tip get() = pointed?.takeIf { MenuTips.hasSet() } ?: ItemStack.EMPTY
-        override val order get() = (if (kind == Outfits.ARMOR) dolls else lines).map { it.slot }
-        private val title = if (lines.isEmpty() || dolls.isEmpty()) TITLES.getValue(kind) else "Armor and equipment"
-        private val right = missing +
-            tabs(
-                style,
-                screen,
-                kind,
-                all.count { card -> card.kind == kind && card.items.any { !it.isEmpty } },
-                hasPins,
-                isShort,
+        private fun age(outfits: Outfits): String {
+            val (other, name) = if (kind ==
+                Outfits.ARMOR
+            ) {
+                Outfits.EQUIPMENT to "equipment"
+            } else {
+                Outfits.ARMOR to "armor"
+            }
+            val age = outfits.age(other)?.takeIf { it > OLD && lines.isNotEmpty() && models.isNotEmpty() } ?: return ""
+            return "$name seen ${Times.write(age).substringBefore(' ')} ago"
+        }
+
+        override fun StyledComponents.content(): Box {
+            val parts = listOfNotNull(
+                models.takeIf { it.isNotEmpty() }?.let { all -> middle(grid(all.map { model(it) }, size.columns)) },
+                lines.takeIf { it.isNotEmpty() }?.let { all -> rows(all.map { line(it) }) },
             )
-        private val used = right.sumOf { screen.font.width(it.text) + 12 }
-        override val width = max(2 * PAD + dollsWidth + linesWidth - GAP, 2 * PAD + screen.font.width(title) + 6 + used)
-        override val height = TOP + max(rows * (cardHeight + GAP), minOf(lines.size, fitting) * PITCH) + PAD - GAP
-
-        private fun inSight() = dolls + lines.drop(first).take(fitting)
-
-        override fun place(move: (Int, Int, Int) -> Unit) {
-            dolls.forEachIndexed { i, card ->
-                val x = PAD + i % columns * (cardWidth + GAP)
-                val y = TOP + i / columns * (cardHeight + GAP)
-                card.tile = Tile(x, y, x, y, cardWidth, cardHeight)
-            }
-            lines.drop(first).take(fitting).forEachIndexed { i, card ->
-                val (x, y) = PAD + dollsWidth to TOP + i * PITCH
-                card.tile = Tile(x, y, x, y, LINE, PITCH - GAP)
-            }
-            for (card in inSight()) {
-                if (!card.isHere) continue
-                tiles += card.tile
-                move(STATUS + card.column, card.tile.x, card.tile.y)
-            }
+            return if (parts.isEmpty()) head() else groups(head(), columns(*parts.toTypedArray()))
         }
 
-        override fun scroll(by: Int): Boolean {
-            val new = (first + by).coerceIn(0, max(lines.size - fitting, 0))
-            return (new != first).also { first = new }
+        /** The buttons stand below the title where there is no room beside it. */
+        private fun StyledComponents.head(): Box {
+            val buttons = tabs.map { button(it.text, it.isOn, click = it.click) }
+            val note = oneOf(notes.map { row("§8$it") }) { told.also { told = 0 } }.modest
+            val words = pictured(row(title), note)
+            return headline(words, beside(*buttons.toTypedArray())).or(groups(headline(title), flow(buttons)))
         }
 
-        override fun Canvas.draw() {
-            pointed = null
-            back(width, height)
-            text(title, PAD, PAD)
-            inSight().forEach { card -> if (card.doll == null) line(card) else model(card) }
-            val left = PAD + font.width(title) + 6
-            tabs(screen, width - PAD, right)
-            val note =
-                pointed?.hoverName?.string
-                    ?: age?.takeIf { it > OLD && lines.isNotEmpty() && dolls.isNotEmpty() }?.let {
-                        (if (kind == Outfits.ARMOR) "equipment" else "armor") +
-                            " seen ${Times.write(it).substringBefore(' ')} ago"
-                    }
-            if (note != null) fitted(note, left, PAD, width - PAD - used - left, Theme.dark)
-        }
-
-        private fun Canvas.model(card: Card) {
-            val (x, y) = card.tile.x to card.tile.y
-            val isOver = screen.isOver(card.tile)
-            at(x.toFloat(), y.toFloat()) {
-                row(cardWidth, cardHeight, isOver, card.state)
-                text("${card.number}", 4, 4, Theme.quiet)
-                val color = if (isOver || card.state != null) Theme.text else Theme.quiet
-                fitted(card.name, 3, cardHeight - 12, cardWidth - 6, color, isCentered = true)
+        private fun StyledComponents.model(set: SeenSet): Box {
+            val doll = doll(set.items)
+            val figure = figure(size.wide, size.high, set.items.map(::tip)) { graphics, at ->
+                doll?.draw(graphics, at, screen.mouseX, screen.mouseY)
             }
-            card.doll?.draw(
-                graphics,
-                ScreenRectangle(screen.left + x + 2, screen.top + y + 4, cardWidth - 4, cardHeight - 17),
-                screen.mouseX,
-                screen.mouseY,
-            )
-            val piece = ((screen.mouseY - screen.top - y - 6) * 4 / (cardHeight - 17)).coerceIn(0, 3)
-            more(card, isOver, card.items[piece])
+            return card(set, rows(ends(row("§7${set.number}"), signs(set)), centred(figure), centred(name(set))))
         }
 
-        private fun Canvas.line(card: Card) {
-            val (x, y) = card.tile.x to card.tile.y
-            val isOver = screen.isOver(card.tile)
-            at(x.toFloat(), y.toFloat()) {
-                row(LINE, PITCH - GAP, isOver, card.state)
-                val color = if (isOver || card.state != null) Theme.text else Theme.quiet
-                fitted(card.name, 5, 6, ITEMS - 8, color)
-                card.pictures.forEachIndexed { i, picture ->
-                    if (card.items[i].isEmpty) return@forEachIndexed
-                    picture.draw(graphics, card.items[i], ITEMS + i * 17, 2)
-                }
-            }
-            more(card, isOver, card.items.getOrNull((screen.mouseX - screen.left - x - ITEMS) / 17))
+        private fun StyledComponents.line(set: SeenSet): Box {
+            val name = placed(NAME, listOf(Placed(0, 0, NAME, name(set))))
+            val pieces = slots(set.items.map { slot(it, press = Press(tip(it))) }, set.items.size)
+            return card(set, beside(name, pieces, signs(set)))
         }
 
-        private fun Canvas.more(card: Card, isOver: Boolean, item: ItemStack?) {
-            val tile = card.tile
-            // What is elsewhere is there, but it takes one more click.
-            if (!card.isHere) {
-                if (!isOver) {
-                    at(tile.x.toFloat(), tile.y.toFloat()) {
-                        fill(1, 1, tile.width - 2, tile.height - 2, Theme.shade)
-                    }
-                }
-                screen.spot(screen.left + tile.x, screen.top + tile.y, tile.width, tile.height) {
-                    if (card.kind == kind) Menus.click(card.slot) else Chats.send(style.otherSets())
-                }
+        /** What is elsewhere is there, but it is darker and takes one more click. */
+        private fun StyledComponents.card(set: SeenSet, inside: Box): Box {
+            val press = if (set.isHere()) {
+                Press(slot = slot(set))
+            } else {
+                Press { if (set.kind == kind) Menus.click(slot(set)) else Chats.send(style.otherSets()) }
             }
-            if (isOver) pointed = item?.takeIf { !it.isEmpty }
-            val x = tile.x + tile.width - PIN - if (card.doll == null) 4 * 17 + 2 else 0
-            pin(screen, x, tile.y, card.isPinned, isOver) {
-                pins.turn(card.kind, card.number)
+            return plate(inside, state(set), press, Space.NEAR, isDim = !set.isHere())
+        }
+
+        private fun state(set: SeenSet) =
+            MenuItemState.CHOSEN.takeIf { set.isHere() && MenuItemState.of(screen.stack(slot(set))) == it }
+
+        private fun StyledComponents.name(set: SeenSet): Box {
+            val name =
+                (if (state(set) == null) "§7" else "§f") + (pins.name(set.kind, set.number) ?: Pins.name(set.items))
+            // A small one is as high as the others, or the cards of a row would end at different places.
+            return beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest
+        }
+
+        private fun StyledComponents.signs(set: SeenSet): Box {
+            val pin = pin(set.isPinned()) {
+                pins.turn(set.kind, set.number)
                 screen.changed()
             }
-            if (style.hasPen() && isOver && card.isHere) {
-                sign(screen, "+", x - PIN - 1, tile.y + 1) { screen.edit(true, card.column) }
+            if (!style.hasPen() || !set.isHere()) return pin
+            return beside(link("+") { screen.edit(true, set.column) }, pin)
+        }
+
+        private fun tip(stack: ItemStack): Tip? {
+            if (stack.isEmpty) return null
+            val note = notes.indexOf(stack.hoverName.string)
+            return Tip { graphics, x, y ->
+                told = note
+                if (MenuTips.hasSet()) itemTip(stack).show(graphics, x, y)
             }
+        }
+
+        /** Models as large as the window has room for. Beside a tall list they stand in more rows, so each is wider. */
+        private inner class ModelSize(models: Int, lines: Int) {
+            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - TOP - PAD
+            private val free = screen.width - AROUND - if (lines == 0) 0 else LINE + Space.APART
+            private val most = (free / (LEAST + EDGES + GAP)).coerceAtLeast(1)
+            private val beside = minOf(lines, room / PITCH) * PITCH / (LOW + WORDS + GAP)
+            val columns = ((models - 1) / beside.coerceAtLeast(1) + 1).coerceIn(1, most)
+            private val rows = ((models + columns - 1) / columns).coerceAtLeast(1)
+            val wide = (free / columns - GAP - EDGES).coerceIn(LEAST, if (isShort || lines > 0) LARGE else WIDE)
+            val high = (room / rows - GAP - WORDS).coerceIn(LOW, if (isShort) TALL else HIGH)
         }
 
         companion object {
@@ -232,18 +218,26 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             const val NEXT = 53
             const val PAD = 7
             const val TOP = 20
-            private const val GAP = 2
             private const val OLD = 60_000L
-            private const val RAIL = 32
-            private const val LEAST = 46
-            private const val WIDE = 64
-            private const val LARGE = 76
-            private const val HIGH = 92
-            private const val TALL = 112
-            private const val LOW = 54
+
+            /** What is beside the models: the buttons at the left, and the edges. */
+            private const val AROUND = 46
+            private const val GAP = Space.NEAR
+
+            /** A model, and the text and the edges of its card. */
+            private const val LEAST = 38
+            private const val WIDE = 56
+            private const val LARGE = 68
+            private const val LOW = 28
+            private const val HIGH = 64
+            private const val TALL = 84
+            private const val EDGES = 2 * Space.APART
+            private const val WORDS = 28
+
+            /** The name of equipment, and its line. */
+            private const val NAME = 58
             private const val LINE = 146
-            private const val ITEMS = LINE - 4 * 17 - 3
-            private const val PITCH = 22
+            private const val PITCH = Picture.SIDE + 2 * Space.NEAR
             private val PAGES by HypixelValues.pattern("menus.pages")
             val TITLES = mapOf(
                 Outfits.ARMOR to "Wardrobe",

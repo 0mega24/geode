@@ -5,7 +5,6 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -21,7 +20,6 @@ import net.minecraft.client.Minecraft
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Menus"
 
     override fun Scope.start() {

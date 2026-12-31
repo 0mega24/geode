@@ -136,21 +136,35 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun listChanged() {
         val isOn = changed == null
         leaveSearch()
-        changed = SettingPlaces.all.map { it.key }.filter { setting(it)?.isChanged == true }.takeIf { isOn }
+        changed = SettingPlaces.all
+            .map { it.key }
+            .filter { setting(it)?.isChanged == true }
+            .takeIf { isOn }
         renew(isElsewhere = true)
     }
 
     private fun StyledComponents.home() = view(
         text("§7Click what you want to change", isSmall = true),
         Window(::hud),
-        grid(SettingPlaces.topics.map { line(icon(it), it.title, note = it.about, isBelow = true) { go(it) } }, TILES),
+        tiles(),
     )
+
+    /** What is in each topic stands there too, unless that would leave room for only two beside each other. */
+    private fun StyledComponents.tiles(): Box {
+        fun all(hasNotes: Boolean) = SettingPlaces.topics.map { topic ->
+            line(icon(topic), topic.title, note = topic.about.takeIf { hasNotes }.orEmpty(), isBelow = hasNotes) {
+                go(topic)
+            }
+        }
+        return Box(grid(all(true), TILES - 1).need) { grid(all(true), TILES).lay(it) }.or(grid(all(false), TILES))
+    }
 
     /** The largest place in the middle of [hole] with the shape of the window. */
     private fun screen(hole: ScreenRectangle): ScreenRectangle {
         val scale = minOf(hole.width() / width.toFloat(), hole.height() / height.toFloat())
         val (wide, high) = (width * scale).toInt() to (height * scale).toInt()
-        return ScreenRectangle(hole.left() + (hole.width() - wide) / 2, hole.top() + (hole.height() - high) / 2, wide, high)
+        val (left, top) = hole.left() + (hole.width() - wide) / 2 to hole.top() + (hole.height() - high) / 2
+        return ScreenRectangle(left, top, wide, high)
     }
 
     /** The real HUD, only smaller. A click on a part leads to its settings. */
@@ -244,7 +258,11 @@ class SettingsScreen(private val parent: Screen? = null) :
     /** What the name of a module does not say, and why it does nothing. */
     private fun StyledComponents.about(info: Modules.Info?, group: SettingGroup) = listOfNotNull(
         info?.error?.let { "§cIt stopped: $it" },
-        info?.module?.help?.takeIf { it.isNotEmpty() }?.let { "§7$it" },
+        info
+            ?.module
+            ?.help
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { "§7$it" },
         "§8Switch it on for ${named(group.places).joinToString()}".takeIf { info?.isOn == false },
     ).map { text(it, isSmall = true) }
 
@@ -289,7 +307,8 @@ class SettingsScreen(private val parent: Screen? = null) :
         if (rows.isEmpty()) return emptyList()
         val isOpen = group in openMore
         val names = places.mapNotNull(::title).distinct()
-        val head = fold("More", if (isOpen) emptyList() else names, null) { if (!openMore.remove(group)) openMore += group }
+        val head =
+            fold("More", if (isOpen) emptyList() else names, null) { if (!openMore.remove(group)) openMore += group }
         return listOf(head) + if (isOpen) rows else emptyList()
     }
 
@@ -300,10 +319,10 @@ class SettingsScreen(private val parent: Screen? = null) :
         return listOf(flow(listOf(text("§8See also", isSmall = true)) + links))
     }
 
-    private fun StyledComponents.results(title: String, keys: List<String>, isBack: Boolean = false) =
-        groups(text(title), rows(keys.mapNotNull { key -> setting(key)?.let { key to it } }.distinctBy { it.second }.map {
-            (key, setting) -> plate(result(key, setting, isBack))
-        }))
+    private fun StyledComponents.results(title: String, keys: List<String>, isBack: Boolean = false): Box {
+        val settings = keys.mapNotNull { key -> setting(key)?.let { key to it } }.distinctBy { it.second }
+        return groups(text(title), rows(settings.map { plate(result(it.first, it.second, isBack)) }))
+    }
 
     private fun StyledComponents.changes(keys: List<String>) =
         results(if (keys.isEmpty()) "Nothing is changed" else "Changed by you", keys, isBack = true)
@@ -391,7 +410,7 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     companion object {
         /** In pixels of the game. */
-        private val HOME = 300..600
+        private val HOME = 600..600
         private val LIST = 380..400
 
         private const val TILES = 4

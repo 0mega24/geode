@@ -2,7 +2,6 @@ package dev.omega24.geode.module.boss
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.IslandEvents
 import dev.omega24.geode.game.Mobs.mobs
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
@@ -23,7 +22,6 @@ import dev.omega24.geode.core.Kind as SettingKind
 
 /** Boss bars as a name over a thin line. Hypixel also uses them for events, where the line says nothing. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Boss bar"
 
     override fun Scope.start() {

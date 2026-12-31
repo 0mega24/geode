@@ -316,7 +316,11 @@ class EditorTest : FabricClientGameTest {
         }
         check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }
         val before = context.on { it.gui.screen() }
-        for ((key, words) in listOf("grid.fuel" to "Fuel bar on the drill", "gear.armorLooks" to "Look: armor", "bars.style" to "Bar style")) {
+        for ((key, words) in listOf(
+            "grid.fuel" to "Fuel bar on the drill",
+            "gear.armorLooks" to "Look: armor",
+            "bars.style" to "Bar style",
+        )) {
             context.on { SettingsScreen.show(key) }
             context.setScreen(::SettingsScreen)
             context.settle()

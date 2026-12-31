@@ -98,14 +98,15 @@ object SettingPlaces {
      */
     fun read(lines: List<String>): List<SettingTopic> {
         val topics = mutableListOf<SettingTopic>()
+
+        fun group() = topics.last().groups.last()
         for (line in lines.filter(String::isNotBlank)) {
-            val groups = topics.lastOrNull()?.groups
             when {
-                line.startsWith("## ") -> groups!! += SettingGroup(line.removePrefix("## ").trim())
+                line.startsWith("## ") -> topics.last().groups += SettingGroup(line.removePrefix("## ").trim())
                 line.startsWith("# ") -> topics += topic(line.removePrefix("# ").split('|').map(String::trim))
-                line.startsWith(">") -> groups!!.last().links += line.drop(1).split(" | ").map(String::trim)
-                line.startsWith("@") -> groups!!.last().hasKeys = true
-                else -> groups!!.last().places += row(line, topics.last().title, groups.last().title)
+                line.startsWith(">") -> group().links += line.drop(1).split(" | ").map(String::trim)
+                line.startsWith("@") -> group().hasKeys = true
+                else -> group().places += row(line, topics.last().title, group().title)
             }
         }
         return topics

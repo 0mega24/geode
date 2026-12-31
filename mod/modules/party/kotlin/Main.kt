@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Channel
 import dev.omega24.geode.game.Chats
@@ -25,7 +24,6 @@ import net.minecraft.world.phys.HitResult
 
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
-    override val page = SettingsPage.CHAT
     override val title = "Party and shared waypoints"
     override val help = "/geode coords, /geode ping"
 

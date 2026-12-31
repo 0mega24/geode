@@ -3,7 +3,6 @@ package dev.omega24.geode.module.info
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -20,7 +19,6 @@ import java.time.format.DateTimeFormatter
 
 /** FPS, TPS, ping and the clock in one line. TPS is measured as in Odin (BSD-3): by the time between time packets. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "FPS, TPS, ping and clock"
     override val onByDefault get() = false
 

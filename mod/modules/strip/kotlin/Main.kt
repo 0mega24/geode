@@ -3,7 +3,6 @@ package dev.omega24.geode.module.strip
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
@@ -26,7 +25,6 @@ import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Status bar"
     override val onByDefault = false
 

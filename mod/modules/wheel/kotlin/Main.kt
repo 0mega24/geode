@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.pairs
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -26,7 +25,6 @@ import net.minecraft.world.item.Items
 
 /** Hold the key, move the mouse a little, let go: that is one press and sends one command. */
 class Main : Module() {
-    override val page = SettingsPage.KEYS
     override val title = "Command wheel"
 
     private val memory = Memory()

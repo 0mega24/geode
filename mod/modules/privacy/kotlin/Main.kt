@@ -3,7 +3,6 @@ package dev.omega24.geode.module.privacy
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.PlayerChat
@@ -16,7 +15,6 @@ import net.minecraft.client.Minecraft
 
 /** For streams and pictures. The idea of doing it where text is drawn is from Odin (BSD-3) and NoFrills (GPL-3.0). */
 class Main : Module() {
-    override val page = SettingsPage.SYSTEM
     override val title = "Streamer mode"
     override val onByDefault get() = false
 

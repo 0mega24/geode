@@ -2,7 +2,6 @@ package dev.omega24.geode.module.puzzles
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -16,7 +15,6 @@ import net.minecraft.world.phys.Vec3
 
 /** What the two riddles of the Dwarven Mines mean. You bring the item and hit the block. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Fetchur and Puzzler"
 
     override fun Scope.start() {

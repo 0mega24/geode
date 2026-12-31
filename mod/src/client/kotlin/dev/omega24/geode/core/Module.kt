@@ -2,27 +2,6 @@ package dev.omega24.geode.core
 
 import net.minecraft.client.gui.screens.Screen
 
-/** Where a module stands in the settings. */
-enum class SettingsPage(val title: String) {
-    HUD("HUD"),
-    LOOK("Video"),
-    WORLD("World"),
-    ITEMS("Items and menus"),
-    CHAT("Chat"),
-    KEYS("Keys and commands"),
-    ALERTS("Alerts and timers"),
-    TRACKERS("Goals and trackers"),
-    WAYPOINTS("Waypoints"),
-    MINING("Mining"),
-    FARMING("Farming"),
-    FISHING("Fishing"),
-    FOREST("Foraging and hunting"),
-    COMBAT("Combat"),
-    DUNGEONS("Dungeons"),
-    RIFT("Events and Rift"),
-    SYSTEM("System"),
-}
-
 /**
  * One part of Geode that can come and go while the game runs. It lives in its own jar, in the class
  * `dev.omega24.geode.module.<id>.Main`, and may use the core but not another module.
@@ -34,8 +13,6 @@ abstract class Module {
         internal set
     lateinit var settings: Settings
         internal set
-
-    abstract val page: SettingsPage
 
     /** The name in the settings. */
     abstract val title: String

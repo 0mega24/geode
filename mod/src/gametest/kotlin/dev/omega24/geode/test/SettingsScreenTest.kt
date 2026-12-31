@@ -107,7 +107,11 @@ class SettingsScreenTest : FabricClientGameTest {
         }
     }
 
-    private fun titleOf(key: String) = Modules.all().flatMap { it.settings }.first { it.key == key }.title
+    private fun titleOf(key: String) = Modules
+        .all()
+        .flatMap { it.settings }
+        .first { it.key == key }
+        .title
 
     /** You type at once, and the way to where it stands is a click. */
     private fun search() {
@@ -188,7 +192,14 @@ class SettingsScreenTest : FabricClientGameTest {
             open(null)
             Fits.screen(context, "settings-home-$name")
             context.shot("settings-home-$name")
-            for (key in listOf("scoreboard.info", "bars.style", "highlights.names", "outline.color", "chat.lines", "paths.width")) {
+            for (key in listOf(
+                "scoreboard.info",
+                "bars.style",
+                "highlights.names",
+                "outline.color",
+                "chat.lines",
+                "paths.width",
+            )) {
                 open(key)
                 Fits.screen(context, "settings-$key-$name")
                 if (key == "scoreboard.info") context.shot("settings-topic-$name")

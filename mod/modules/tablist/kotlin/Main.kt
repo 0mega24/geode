@@ -2,7 +2,6 @@ package dev.omega24.geode.module.tablist
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -31,7 +30,6 @@ import java.util.Locale
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Tab list"
 
     override fun Scope.start() {

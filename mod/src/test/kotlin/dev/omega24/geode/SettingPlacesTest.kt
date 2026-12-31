@@ -19,9 +19,13 @@ class SettingPlacesTest {
         "@keys" gives emptyList(),
         "" gives emptyList(),
     ) { line ->
-        SettingPlaces.read(listOf("# HUD | clock | Your screen", "## Bars", line)).flatMap { it.groups }.flatMap { it.places }.map {
-            listOf(it.key, it.topic, it.group, it.name, it.isMore).joinToString()
-        }
+        SettingPlaces
+            .read(listOf("# HUD | clock | Your screen", "## Bars", line))
+            .flatMap { it.groups }
+            .flatMap { it.places }
+            .map {
+                listOf(it.key, it.topic, it.group, it.name, it.isMore).joinToString()
+            }
     }
 
     @Test

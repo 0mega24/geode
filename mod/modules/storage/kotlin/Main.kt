@@ -3,7 +3,6 @@ package dev.omega24.geode.module.storage
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.Calculator
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -16,7 +15,6 @@ import net.minecraft.client.Minecraft
 
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Storage"
     override val help = "Right click a name to change it"
 

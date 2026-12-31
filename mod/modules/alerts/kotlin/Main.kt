@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
@@ -28,7 +27,6 @@ import kotlin.math.ceil
 
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
-    override val page = SettingsPage.ALERTS
     override val title = "Alerts"
     override val help = "Big: title and sound. Small: card at the top right"
 

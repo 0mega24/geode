@@ -135,7 +135,9 @@ class MenuPage(
         val new = lay(font, now)
         whole = new
         laidFor = now
-        new.moving.marks.firstOrNull { (it.what as? Touch)?.isWanted == true }?.let { from = it.y }
+        new.moving.marks
+            .firstOrNull { (it.what as? Touch)?.isWanted == true }
+            ?.let { from = it.y - FADE * new.unit }
         from = from.coerceIn(0, new.most)
         return true
     }
@@ -230,7 +232,8 @@ class MenuPage(
         val content = pieces.content().within(most)
         val main = if (about != null && !isBeside) pieces.groups(content, about) else content
         val head = top?.invoke(pieces)
-        val wish = ((maxOf(main.need, head?.need ?: 0) + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
+        val need = maxOf(main.need, head?.need ?: 0)
+        val wish = ((need + unit - 1) / unit * unit + 2 * edge).coerceIn(widths.first * unit, widths.last * unit)
         val wide = minOf(wish, room - before - after) / unit * unit
         val above = head?.lay(wide - 2 * edge)
         val under = above?.let { it.low + gap } ?: 0

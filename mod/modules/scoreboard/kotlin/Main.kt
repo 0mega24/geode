@@ -2,7 +2,6 @@ package dev.omega24.geode.module.scoreboard
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
@@ -21,7 +20,6 @@ import dev.omega24.geode.core.Kind as SettingKind
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Scoreboard"
 
     override fun Scope.start() {

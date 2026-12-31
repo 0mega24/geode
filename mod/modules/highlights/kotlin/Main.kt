@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Commissions
@@ -29,7 +28,6 @@ import net.minecraft.world.phys.Vec3
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
-    override val page = SettingsPage.WORLD
     override val title = "Highlights"
     override val onByDefault get() = false
 

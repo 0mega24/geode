@@ -3,7 +3,6 @@ package dev.omega24.geode.module.links
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.ChatBox
@@ -20,7 +19,6 @@ import java.util.Optional
 
 /** Links that you can click, and the picture behind one. After ChatLinks of Firmament (GPL-3.0). */
 class Main : Module() {
-    override val page = SettingsPage.CHAT
     override val title = "Links and pictures"
     override val help = "Picture hosts see your IP address"
 

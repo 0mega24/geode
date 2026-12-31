@@ -3,13 +3,11 @@ package dev.omega24.geode.module.names
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Name tags and player size"
     override val onByDefault get() = false
 

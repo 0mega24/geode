@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -12,7 +11,6 @@ import dev.omega24.geode.game.WorldRenderTweaks.look
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val page = SettingsPage.LOOK
     override val title = "Light and visibility"
     override val onByDefault get() = false
 

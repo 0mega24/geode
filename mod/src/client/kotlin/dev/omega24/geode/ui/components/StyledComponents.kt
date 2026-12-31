@@ -141,17 +141,18 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         val gap = Space.NEAR * unit
         val fixed = (before + after).sumOf { it.need + gap }
         return Box(fixed + LEAST_FIELD * unit) { room ->
-            across(before + middle + after, before.map { it.need } + (room - fixed) + after.map { it.need }, gap).lay(room)
+            val wide = before.map { it.need } + (room - fixed) + after.map { it.need }
+            across(before + middle + after, wide, gap).lay(room)
         }
     }
 
     /** A hole over the whole width, as high as what is [above] and [below] it leaves of the page. */
     fun view(above: Box, window: Window, below: Box) = Box(maxOf(above.need, below.need), below.least) { room ->
-        fun around(height: Int) = groups(
-            above,
-            Box { FinishedLayout(listOf(Mark(window, 0, 0, room, height, unit.toFloat())), room, height) },
-            below,
-        ).lay(room)
+        // The edge of a hole is outside of it.
+        fun hole(height: Int) = Mark(window, unit, unit, room - 2 * unit, height - 2 * unit, unit.toFloat())
+
+        fun around(height: Int) =
+            groups(above.whole(), Box { FinishedLayout(listOf(hole(height)), room, height) }, below).lay(room)
         around(maxOf(high - around(0).low, LEAST_VIEW * unit) / unit * unit)
     }
 
@@ -159,8 +160,8 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     private fun names(names: List<String>): Box {
         fun words(count: Int): Box {
             val rest = names.size - count
-            val all = names.take(count).joinToString(", ") + if (rest > 0) " and $rest more" else ""
-            return row("§7$all", isSmall = true)
+            val end = if (rest > 0) " and $rest more" else ""
+            return row("§7${names.take(count).joinToString()}$end", isSmall = true)
         }
         return Box(words(names.size).need) { room ->
             val count = (names.size downTo 1).firstOrNull { words(it).need <= room } ?: 1
@@ -206,7 +207,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
     ): Box {
         val name = row(if (isOn == false) "§7$title" else title)
         val words = if (inside.isEmpty()) name else rows(name, names(inside))
-        val all = plate(if (isOn == null) words else atEdge(words, switch(isOn, turn)), around = Space.APART, click = click)
+        val all = plate(if (isOn == null) words else atEdge(words, switch(isOn, turn)), click = click)
         return Box(all.need, all.least) { room ->
             all.lay(room).also { (it.marks.first().what as Touch).isWanted = isWanted }
         }
@@ -216,8 +217,8 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         val left = words.lay(room - end.need)
         val right = end.lay(room)
         val low = maxOf(left.low, right.low)
-        val marks = left.moved(0, (low - left.low) / 2).marks + right.moved(room - end.need, (low - right.low) / 2).marks
-        FinishedLayout(marks, room, low)
+        val atRight = right.moved(room - end.need, (low - right.low) / 2)
+        FinishedLayout(left.moved(0, (low - left.low) / 2).marks + atRight.marks, room, low)
     }
 
     private fun switch(isOn: Boolean, turn: () -> Unit): Box {
@@ -248,6 +249,11 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
                 .groups(lines.map { line -> across(line, shares(line, room - gap * (line.size - 1)), gap) }, gap)
                 .lay(room)
         }
+    }
+
+    /** Ends on a pixel of the game, as a hole has to start on one. */
+    private fun Box.whole() = Box(need, least) { room ->
+        lay(room).run { FinishedLayout(marks, width, height, maxOf(low, bottom).whole(), rows) }
     }
 
     /** Rounded up to pixels of the game. */
@@ -415,7 +421,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         val (side, top) = Space.APART * unit to around * unit
         return Box(inside.need + 2 * side, inside.least + 2 * side) { room ->
             val laid = inside.lay(room - 2 * side).moved(side, top)
-            val height = laid.low + top
+            val height = (laid.low + top).whole()
             val frame = Frame(room, height, tip, click, slot) { width, high, isLit ->
                 row(width, high, isLit, state)
                 if (state == MenuItemState.LOCKED) spot(0, 0, width, high, Theme.shade)
@@ -639,7 +645,7 @@ class StyledComponents(private val font: StringSplitter, private val unit: Int, 
         private const val MAIN = 20
         private const val SWITCH = 20
         private const val LEAST_FIELD = 60
-        private const val LEAST_VIEW = 60
+        private const val LEAST_VIEW = 66
 
         /** How wide a name on a chart may be that is as wide as it asks for, and how high a thing with its name is. */
         private const val NAME = 66

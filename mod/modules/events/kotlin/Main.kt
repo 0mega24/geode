@@ -3,7 +3,6 @@ package dev.omega24.geode.module.events
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -22,7 +21,6 @@ import net.minecraft.client.Minecraft
 
 /** The event of the island and the next one, in place of boss bars and lines of the scoreboard. */
 class Main : Module() {
-    override val page = SettingsPage.HUD
     override val title = "Island events"
 
     private var next: String? = null

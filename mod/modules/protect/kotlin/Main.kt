@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -22,7 +21,6 @@ import net.minecraft.world.item.ItemStack
 
 /** Keeps items from being dropped, sold, salvaged or traded. The menus are those of Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val page = SettingsPage.ITEMS
     override val title = "Item and slot lock"
     override val help = "Locked items cannot be dropped, sold or traded"
 

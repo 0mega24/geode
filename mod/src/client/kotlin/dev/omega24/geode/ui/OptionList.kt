@@ -263,7 +263,8 @@ class OptionList {
                 // The chat line has history, copy and paste already.
                 with(clicks) {
                     button(value, x, line, width, 14) {
-                        game.gui.setScreen(ChatScreen("/geode ${setting.key.replace('.', ' ')} ${setting.shown}", false))
+                        game.gui
+                            .setScreen(ChatScreen("/geode ${setting.key.replace('.', ' ')} ${setting.shown}", false))
                     }
                 }
             }

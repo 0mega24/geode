@@ -3,7 +3,6 @@ package dev.omega24.geode.module.chests
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Waypoint
@@ -16,7 +15,6 @@ import net.minecraft.world.phys.Vec3
 
 /** The treasure chests that you dig out in the Crystal Hollows, with the time until each one is gone. */
 class Main : Module() {
-    override val page = SettingsPage.MINING
     override val title = "Powder chests"
     override val onByDefault get() = false
 

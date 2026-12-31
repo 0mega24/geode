@@ -106,7 +106,11 @@ fun Canvas.field(box: EditBox, x: Int, y: Int, width: Int, clicks: Clickable) {
     box.width = width
     box.extractRenderState(graphics, clicks.mouseX, clicks.mouseY, 0f)
     clicks.spot(x, y, width, box.height) {
-        Minecraft.getInstance().gui.screen()?.focused = box
+        Minecraft
+            .getInstance()
+            .gui
+            .screen()
+            ?.focused = box
         val press = MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
         box.onClick(MouseButtonEvent(clicks.mouseX.toDouble(), clicks.mouseY.toDouble(), press), false)
     }

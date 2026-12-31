@@ -57,8 +57,8 @@ fun StyledComponents.line(
     }
     val main = if (text.share == null) words else rows(words, thin(text.share, MenuTheme.color(state) ?: Theme.accent))
     val high = if (text.isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
-    val inside = if (stack == null) main else pictured(picture(stack, high), main)
-    return plate(inside, state, press, Space.NEAR)
+    if (stack == null) return plate(main, state, press)
+    return plate(pictured(picture(stack, high), main), state, press, Space.NEAR)
 }
 
 /** In the middle of what is at least so [high]. */

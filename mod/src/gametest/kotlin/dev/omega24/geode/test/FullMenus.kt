@@ -8,19 +8,22 @@ import net.minecraft.world.item.Items
 object FullMenus {
     val all by lazy { mapOf("(1/1) Pets" to pets(), "Cow Minion XI" to minion(), "Your Skills" to skills()) }
 
-    private val PETS = listOf("Bal", "Mithril Golem", "Precursor Drone", "Baby Yeti", "Ender Dragon", "Flying Fish")
+    private const val NAMES =
+        "Bal,Mithril Golem,Precursor Drone,Baby Yeti,Ender Dragon,Flying Fish,Rock,Snail,Silverfish,Armadillo," +
+            "Mole,Ammonite,Owl,Reindeer,Bee,Grandma Wolf,Monkey,Squid,Tarantula,Frog," +
+            "Tiger,Enderman,Chicken,Megalodon,Elephant,Ocelot,Guardian,Black Cat"
+    private val PETS = NAMES.split(",")
     private val RARITIES = listOf("LEGENDARY", "EPIC", "RARE", "MYTHIC")
-    private const val ON_PAGE = 28
     private const val WIDE = 7
 
     /** The slots of a chest without its edge. */
     private fun inner(i: Int) = 10 + i / WIDE * 9 + i % WIDE
 
-    private fun pets() = (0 until ON_PAGE).associate { i ->
+    private fun pets() = PETS.indices.associate { i ->
         val level = maxOf(1, 100 - i * 4)
         val way = if (level == 100) "§b§lMAX LEVEL" else "§7Progress to Level ${level + 1}: §e${i * 3}.5%"
         val click = if (i == 2) "§cClick to despawn!" else "§eLeft-click to summon!"
-        val name = "§7[Lvl $level] §6${PETS[i % PETS.size]}"
+        val name = "§7[Lvl $level] §6${PETS[i]}"
         inner(i) to item(Items.BONE, "PET", name, way, "", click, "", "§6§l${RARITIES[i % RARITIES.size]}")
     } + (48 to item(Items.ARROW, "", "§aGo Back"))
 

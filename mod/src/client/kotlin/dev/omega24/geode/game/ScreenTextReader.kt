@@ -17,6 +17,14 @@ object ScreenTextReader {
     var sidebar = emptyList<SidebarLine>()
         private set
 
+    /** Your coins as the sidebar last had them: while you gather, Hypixel puts powder or whispers in their place. */
+    var purse: String? = null
+        private set
+
+    /** The same for your bits. */
+    var bits: String? = null
+        private set
+
     /** The tab list in its parts, read again each time it changes. */
     var tab = TabList.EMPTY
         private set
@@ -60,6 +68,8 @@ object ScreenTextReader {
             Boards.sidebarChanged.listen { lines ->
                 lines.forEach { privacy.learn(it.plain) }
                 sidebar = SidebarLine.read(lines.map { it.coded })
+                purse = value(SidebarLine.SidebarLineKind.PURSE) ?: purse
+                bits = value(SidebarLine.SidebarLineKind.BITS) ?: bits
                 sidebarRead.send(sidebar)
             }
             // The place is known only after the sidebar was read, and outside SkyBlock all lines are strange.
@@ -79,6 +89,8 @@ object ScreenTextReader {
             if (overlay) actionBar(message) else message
         }
     }
+
+    private fun value(kind: SidebarLine.SidebarLineKind) = sidebar.firstOrNull { it.kind == kind }?.value
 
     /** The server sends it again only when it changes. */
     var last: Component? = null

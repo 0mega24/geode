@@ -14,6 +14,7 @@ class SettingPlacesTest {
             listOf("a.b, HUD, Bars, , false", "a.c, HUD, Bars, C, true", "a.d, HUD, Bars, , true"),
         "a.b=Edit as + | a.c" gives listOf("a.b, HUD, Bars, Edit as +, false", "a.c, HUD, Bars, , false"),
         "a.b=Lines (0 = all)" gives listOf("a.b, HUD, Bars, Lines (0 = all), false"),
+        "bars | bars.style" gives listOf("bars, HUD, Bars, , false", "bars.style, HUD, Bars, , false"),
         "> Commissions | Powder" gives emptyList(),
         "@keys" gives emptyList(),
         "" gives emptyList(),
@@ -24,10 +25,18 @@ class SettingPlacesTest {
     }
 
     @Test
-    fun `no setting has two places, and each word belongs to one that has a place`() {
+    fun `no setting has two places, and each one has words of a player`() {
         val keys = SettingPlaces.all.map { it.key }
         assertEquals(emptySet(), keys.groupBy { it }.filter { it.value.size > 1 }.keys)
-        assertEquals(emptySet(), SettingPlaces.words.keys - keys.toSet())
+        assertEquals(keys.toSet(), SettingPlaces.words.filterValues(String::isNotEmpty).keys)
+    }
+
+    @Test
+    fun `each link names a group`() {
+        val lines = checkNotNull(javaClass.getResource("/geode-settings/places.txt")).readText().lines()
+        val groups = lines.filter { it.startsWith("## ") }.map { it.removePrefix("## ") }.toSet()
+        val links = lines.filter { it.startsWith("> ") }.flatMap { it.removePrefix("> ").split(" | ") }.toSet()
+        assertEquals(emptySet(), links - groups)
     }
 
     @Test

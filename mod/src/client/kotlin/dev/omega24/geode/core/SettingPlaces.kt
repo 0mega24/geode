@@ -1,6 +1,9 @@
 package dev.omega24.geode.core
 
-/** Where a player finds a setting. [isMore]: only behind More. [name] is empty when it keeps the one of its module. */
+/**
+ * Where a player finds a setting. A [key] without a dot is the switch of that module. [isMore]: only behind More.
+ * [name] is empty when it keeps the one of its module.
+ */
 class SettingPlace(val key: String, val topic: String, val group: String, val isMore: Boolean, val name: String)
 
 /**
@@ -10,6 +13,20 @@ class SettingPlace(val key: String, val topic: String, val group: String, val is
 object SettingPlaces {
     /** A name may have a plus too, so the one before More is known by the key behind it. */
     private val MORE = Regex("""\s\+\s(?=\w+\.\w)""")
+
+    /** How many rows a search shows. */
+    private const val BEST = 8
+
+    /** One word more counts more than any place where the others stand. */
+    private const val WORD = 100
+
+    private val NO_LETTERS = Regex("""\W+""")
+    private val ENDING = Regex("(ing|ed|es|s)$")
+
+    /** Without their ending such words would fit too much. */
+    private const val SHORT = 4
+    private val SMALL =
+        "a an the my of to in on for is it i me and with when that this be".split(' ').toSet()
 
     /** All places in their order. */
     val all: List<SettingPlace> by lazy { read(file("places")) }
@@ -21,15 +38,35 @@ object SettingPlaces {
         }
     }
 
-    private val found by lazy {
-        all.associate { it.key to listOf(it.name, it.group, it.topic, words[it.key].orEmpty()).joinToString(" ") }
+    /** What the search knows of a setting without its module: the new name, the words, and where it stands. */
+    private class Known(val key: String, val name: List<String>, val words: List<String>, val group: List<String>)
+
+    private val known by lazy {
+        all.map { Known(it.key, split(it.name), split(words[it.key].orEmpty()), split("${it.group} ${it.topic}")) }
     }
 
-    /** All that a search finds the setting [key] by, beside what its module calls it. */
-    fun search(key: String) = found[key].orEmpty()
+    /**
+     * The keys that fit [text] best, the best one first. Any word of it counts, from the start of a word: most words
+     * first, then a name before other words before a group. [titles] is what the modules call their settings; one that
+     * is off has made none, and is found by the rest.
+     */
+    fun search(text: String, titles: Map<String, String>): List<String> {
+        val asked = split(text).filter { it !in SMALL }.map { if (it.length > SHORT) it.replace(ENDING, "") else it }
+        return known
+            .map { it.key to score(asked, listOf(it.group, it.words, it.name + split(titles[it.key].orEmpty()))) }
+            .filter { (_, score) -> score > 0 }
+            .sortedByDescending { (_, score) -> score }
+            .take(BEST)
+            .map { (key) -> key }
+    }
 
-    /** The same for each setting of [module], also while it is off and has made none. */
-    fun searchAll(module: String) = found.filterKeys { it.startsWith("$module.") }.values
+    /** [places] has the one that counts most last. */
+    private fun score(asked: List<String>, places: List<List<String>>) = asked.sumOf { word ->
+        val at = places.indexOfLast { place -> place.any { it.startsWith(word) } }
+        if (at < 0) 0 else WORD + at
+    }
+
+    private fun split(text: String) = text.lowercase().split(NO_LETTERS).filter(String::isNotEmpty)
 
     /**
      * `# Topic | icon | what is in it`, `## Group`, and settings with `|` between them. `> Group` names a group that

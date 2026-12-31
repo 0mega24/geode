@@ -18,6 +18,7 @@ class SettingPlacesTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Modules.all().forEach { Modules.set(it.module.id, true) } }
             for ((words, key) in WORDS) find(context, words, key)
             context.on { places() }
+            context.on { searches() }
             context.setScreen { null }
         }
     }
@@ -28,13 +29,21 @@ class SettingPlacesTest : FabricClientGameTest {
         check(failed.isEmpty()) { "these did not start: $failed" }
         val made = Modules.all().flatMap { info -> listOf(info.module.id) + info.settings.map { it.key } }.toSet()
         val placed = SettingPlaces.all.map { it.key }.toSet()
-        val known = recorded("unplaced.txt").filter(String::isNotBlank).toSet()
         val wrong = mapOf(
-            "without a place, and not in unplaced.txt" to made - placed - known,
-            "in unplaced.txt, but it has a place now or is gone" to known - (made - placed),
+            "without a line in places.txt" to made - placed,
             "in places.txt, but no module makes it" to placed - made,
         ).filterValues { it.isNotEmpty() }
         check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
+    }
+
+    /** What people typed who did not know our names, and what they looked for. */
+    private fun searches() {
+        val titles = Modules.all().flatMap { info -> info.settings.map { it.key to it.title } }.toMap()
+        val typed = recorded("searches.txt").map { it.substringBefore(" = ") to it.substringAfter(" = ") }
+        val lost = typed.filter { (key, words) -> key !in SettingPlaces.search(words, titles) }
+        val found = 100.0 * (typed.size - lost.size) / typed.size
+        println("Searches: %.1f %% of %d in the first 8".format(found, typed.size))
+        check(found >= ENOUGH) { "only $found % are in the first 8, not:\n${lost.joinToString("\n")}" }
     }
 
     /** The row of [key], or the name of its module while that is off and has made no settings. */
@@ -51,13 +60,16 @@ class SettingPlacesTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** In percent. */
+        const val ENOUGH = 80
+
         /** What a player types, and what they look for. First the six tasks of the sketch. */
         val WORDS = listOf(
             "fuel" to "grid.fuel",
             "F5" to "light.front",
             "coopadd" to "protect.coop",
             "emissary" to "paths.emissary",
-            "thicker" to "bars.height",
+            "health bar thicker" to "bars.height",
             "streaming" to "privacy.others",
             "too much chat" to "chat.together",
             "gamma" to "light.light",

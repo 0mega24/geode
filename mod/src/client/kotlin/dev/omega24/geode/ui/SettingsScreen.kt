@@ -37,6 +37,9 @@ class SettingsScreen :
     private var onlyChanged = false
     private var moved = 0L
 
+    private var asked = "" to emptyMap<String, String>()
+    private var best = emptyList<String>()
+
     /** How high the settings of the module are. */
     private var long = 0
 
@@ -85,7 +88,11 @@ class SettingsScreen :
         pages()
         for (x in listOf(listX - 7, optionX - 8)) fill(x, TOP, 1, bottom - TOP - 6, Theme.cardEdge)
 
-        val found = Modules.all().mapNotNull(::find)
+        val modules = Modules.all()
+        val best = best(modules)
+        val found = modules.mapNotNull { find(it, best) }.sortedBy { (info) ->
+            best.map { it.substringBefore('.') }.indexOf(info.module.id).let { if (it < 0) best.size else it }
+        }
         val chosen = found.firstOrNull { it.first.module.id == module }
             ?: found.firstOrNull { it.first.isOn }
             ?: found.firstOrNull()
@@ -137,8 +144,20 @@ class SettingsScreen :
         text(font.short(Stats.version, side - 14), left + 10, bottom - 13, Theme.dark)
     }
 
-    /** With all settings when the module itself is meant, else only with those that fit. */
-    private fun find(info: Modules.Info): Pair<Modules.Info, List<Setting<*>>>? {
+    /** The keys that fit what you typed. They stay until you type more or a module comes with new settings. */
+    private fun best(modules: List<Modules.Info>): List<String> {
+        val titles = modules
+            .flatMap { info -> listOf(info.module.id to info.module.title) + info.settings.map { it.key to it.title } }
+            .toMap()
+        if (asked != search.value to titles) {
+            asked = search.value to titles
+            best = SettingPlaces.search(search.value, titles)
+        }
+        return best
+    }
+
+    /** With all settings when the module itself is meant, else only with the [best] and those that have your words. */
+    private fun find(info: Modules.Info, best: List<String>): Pair<Modules.Info, List<Setting<*>>>? {
         if (!isSearch) return info.takeIf { it.module.page == page }?.let { it to it.settings }
         val words = search.value.trim().split(' ')
 
@@ -146,11 +165,12 @@ class SettingsScreen :
         val own = arrayOf(info.module.id, info.module.title, info.module.help)
         val isMeant = fits(*own)
         val settings = info.settings.filter {
-            (isMeant || fits(*own, it.title, it.name, it.group, SettingPlaces.search(it.key))) &&
-                (!onlyChanged || it.isChanged)
+            (isMeant || it.key in best || fits(*own, it.title, it.name, it.group)) && (!onlyChanged || it.isChanged)
         }
-        val isOff = !info.isOn && SettingPlaces.searchAll(info.module.id).any { fits(*own, it) }
-        return (info to settings).takeIf { settings.isNotEmpty() || ((isMeant || isOff) && !onlyChanged) }
+        if (onlyChanged || settings.isNotEmpty()) return (info to settings).takeIf { settings.isNotEmpty() }
+        // Its switch is meant, or a setting that comes when it is on.
+        val isListed = isMeant || best.any { it.substringBefore('.') == info.module.id }
+        return (info to info.settings).takeIf { isListed }
     }
 
     private fun Canvas.list(found: List<Modules.Info>, chosen: Modules.Info?) {

@@ -292,7 +292,9 @@ class MinesTest : FabricClientGameTest {
         listOf("rates view total", "rates shown on").forEach(context::command)
         waitFor(context, { "no rates" }) { "rates" in Hud.drawn.keys.map { it.name } }
         check(says(false)) { "powder stands on two cards" }
-        context.command("powder off")
+        context.command("powder powder off")
+        check(says(true)) { "the card leaves the powder out, and so do the rates" }
+        listOf("powder powder reset", "powder off").forEach(context::command)
         waitFor(context, { "the rates lost the powder" }) { "powder" !in Hud.drawn.keys.map { it.name } }
         check(says(true)) { "no card has the powder: ${Fits.all(context)}" }
         listOf("rates shown off", "rates view reset", "powder on").forEach(context::command)

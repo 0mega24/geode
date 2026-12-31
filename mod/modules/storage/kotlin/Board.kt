@@ -30,6 +30,7 @@ import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
@@ -49,9 +50,6 @@ class View(
 ) {
     var scroll = 0
     var search = ""
-
-    /** The menu that you want to see as Hypixel made it. */
-    var plain = -1
 
     /** The page that you asked for, until it is open or the server lets you wait too long. */
     var asked: Asked? = null
@@ -88,15 +86,14 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
  * middle, and the search is on the line at the bottom.
  * [live] is the page that the server has open; its slots are left to the menu, right where the page stands. When you ask
  * for another one, that one has the frame at once, and no page has slots until the server has opened it.
- * [usual] leaves the board for the menu of Hypixel; null when there is no menu. [held] is the item on
- * the mouse.
+ * With [hasMenu] a menu of Hypixel is open. [held] is the item on the mouse.
  */
 class Board(
     private val view: View,
     private val clicks: Clicks,
     private val screen: Screen,
     private val live: Pair<Shelf.StorageKind, Int>?,
-    private val usual: (() -> Unit)?,
+    private val hasMenu: Boolean,
     private val held: () -> ItemStack,
 ) : Clickable by clicks {
     /** Equal for two stacks that go into one slot. */
@@ -546,15 +543,14 @@ class Board(
 
     private fun wide(words: String) = font.width(words) + 10
 
-    private fun buttonsWidth() = (if (usual == null) 0 else wide(USUAL) + BETWEEN) +
-        if (Layouts.names.isEmpty()) 0 else wide(ARRANGE) + BETWEEN
+    private fun buttonsWidth() = if (Layouts.names.isEmpty()) 0 else wide(ARRANGE) + BETWEEN
 
     // shortcut: one line, so about eight layouts of your own; let it scroll when somebody has more.
     private fun Canvas.tabs() {
         val all = allTabs()
         // Three digits, so the tabs do not move with each letter that you type.
         val count = if (isLooking) font.width(" 000") else 0
-        val space = screen.width - 2 * MARGIN - TAB - if (isOnTop) buttonsWidth() else 0
+        val space = screen.width - MARGIN - TABS - TAB - if (isOnTop) buttonsWidth() else 0
 
         fun title(tab: Tab, titles: Map<Shelf.StorageKind, String>) =
             tab.layout ?: tab.kind?.let(titles::getValue) ?: ALL
@@ -565,7 +561,7 @@ class Board(
         // Only names of your own are cut, each to the same share of what is left.
         val (own, fixed) = all.partition { it.layout != null }
         val share = if (length(titles) <= space) Int.MAX_VALUE else (space - length(titles, fixed)) / own.size - BETWEEN
-        var x = MARGIN
+        var x = TABS
         tabs = all.map { one ->
             val width = wide(title(one, titles)) + count
             val place = TabPlace(one, x, if (one.layout == null) width else minOf(width, share))
@@ -599,15 +595,9 @@ class Board(
     }
 
     private fun Canvas.buttons() {
-        var x = screen.width - MARGIN
-        val y = if (isOnTop) MARGIN else line + 2
-        usual?.let {
-            x -= wide(USUAL)
-            button(USUAL, x, y, wide(USUAL), TAB, click = it)
-            x -= BETWEEN
-        }
         if (tab.layout == null) return
-        x -= wide(ARRANGE)
+        val x = screen.width - MARGIN - wide(ARRANGE)
+        val y = if (isOnTop) MARGIN else line + 2
         button(if (isArranging) "Done" else ARRANGE, x, y, wide(ARRANGE), TAB, isArranging) {
             if (isArranging) {
                 choose(tab)
@@ -772,7 +762,7 @@ class Board(
             tile(Room.OWN_WIDTH, Room.OWN_HEIGHT)
             OWN.draw(graphics)
         }
-        if (usual != null) return
+        if (hasMenu) return
         val inventory = Minecraft.getInstance().player?.inventory ?: return
         for (i in 0 until OWN_SLOTS) {
             val stack = inventory.getItem(if (i < OWN_SLOTS - 9) i + 9 else i - (OWN_SLOTS - 9))
@@ -881,10 +871,13 @@ class Board(
         private const val FIELD = Room.OWN_WIDTH
         private const val HINT = "Search or sum, Ctrl+F"
         private const val ALL = "All"
-        private const val USUAL = "Usual view"
         private const val ARRANGE = "Arrange"
         private const val UNKNOWN = "not opened"
         private const val TAB = 14
+
+        /** Before the tabs is the button to the menu of Hypixel. */
+        private const val TABS = MARGIN + TAB + BETWEEN
+        val SPARE = ScreenRectangle(MARGIN, MARGIN, TAB, TAB)
         private const val MORE = 24
         private const val LONGEST = 16
         private const val OWN_SLOTS = 36

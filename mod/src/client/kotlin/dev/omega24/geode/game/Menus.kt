@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.loader.SwappableListener
@@ -39,7 +38,7 @@ class SlotView(
 )
 
 /** A menu that shows by itself which slot the mouse is on. */
-interface OwnSlots : dev.omega24.geode.loader.OwnScreen {
+interface OwnSlots : StandsFor {
     val pad: Int get() = 0
 
     /** Whether it needs the room at its sides, so that the item list has to go. */
@@ -127,7 +126,7 @@ object Menus {
     }
 
     fun hasList(screen: AbstractContainerScreen<*>) =
-        (screen as? OwnSlots)?.isWide != true && (!isActive || needsList(screen.title.plain))
+        (screen as? OwnSlots)?.isWide != true && (!Boards.place.inSkyBlock || needsList(screen.title.plain))
 
     private var bags = emptyList<(LocalPlayer) -> Screen?>()
 
@@ -139,16 +138,27 @@ object Menus {
 
     /** Called with each screen that is about to open. */
     fun dress(screen: Screen?): Screen? {
-        if (isActive && screen?.javaClass == InventoryScreen::class.java) {
-            val player = Minecraft.getInstance().player?.takeIf { !it.hasInfiniteMaterials() } ?: return screen
-            return bags.firstNotNullOfOrNull { it(player) } ?: screen
-        }
-        if (skins.isEmpty() || !isActive || screen?.javaClass != ContainerScreen::class.java) return screen
-        val inventory = Minecraft.getInstance().player?.inventory ?: return screen
+        if (screen == null) OriginalMenu.closed()
+        if (screen == null || OriginalMenu.isWanted || !Boards.place.inSkyBlock) return screen
+        val player = Minecraft.getInstance().player ?: return screen
         return try {
-            skins.firstNotNullOfOrNull { it((screen as ContainerScreen).menu, inventory, screen.title) } ?: screen
+            when (screen.javaClass) {
+                InventoryScreen::class.java -> {
+                    if (player.hasInfiniteMaterials()) null else bags.firstNotNullOfOrNull { it(player) }
+                }
+
+                ContainerScreen::class.java -> {
+                    skins.firstNotNullOfOrNull {
+                        it((screen as ContainerScreen).menu, player.inventory, screen.title)
+                    }
+                }
+
+                else -> {
+                    null
+                }
+            } ?: screen
         } catch (e: RuntimeException) {
-            log.error("The menu {} stays as it is", screen.title.string, e)
+            OriginalMenu.broke(screen.title.string, e)
             screen
         }
     }
@@ -188,7 +198,8 @@ object Menus {
 
     private const val CURSOR_MS = 2000
 
-    private val isActive get() = Boards.place.inSkyBlock
+    /** Nothing of ours is on the original menus. */
+    private val isActive get() = Boards.place.inSkyBlock && !OriginalMenu.isShown
 
     internal fun start() =
         SwappableListener.of(ItemTooltipCallback.EVENT).register { stack, _, _, lines ->

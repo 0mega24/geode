@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.SafeFile
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 import java.nio.file.Path
 
 /** A place of your own. [color] is `RRGGBB`; null means the colour of its group. */
@@ -20,6 +21,13 @@ data class Group(
     val shown: Boolean = true,
     val points: List<Point> = emptyList(),
 ) {
+    /** The place whose turn it is after you were [at]. One that you jumped over is behind you once you reach the next. */
+    fun turn(now: Int, at: Vec3, arrive: Double): Int {
+        if (points.isEmpty()) return 0
+        val reached = (0..1).lastOrNull { points[(now + it) % points.size].at.closerToCenterThan(at, arrive) }
+        return (now + if (reached == null) 0 else reached + 1) % points.size
+    }
+
     companion object {
         const val AQUA = 0x7FE8FF
     }

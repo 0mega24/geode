@@ -3,6 +3,7 @@ package dev.omega24.geode.module.outline
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.VisibleBlocks
 import dev.omega24.geode.game.skyId
@@ -17,6 +18,8 @@ import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.StainedGlassBlock
+import net.minecraft.world.level.block.StainedGlassPaneBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
@@ -43,7 +46,7 @@ object Reach {
             val start = player.eyePosition.add(0.0, ABOVE_EYES, 0.0)
             val end = start.add(player.lookAngle.scale(PICKOBULUS))
             val hit = level.clip(ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-            return if (hit.type == HitResult.Type.BLOCK) pickobulus(level, hit.blockPos) else emptyList()
+            return if (hit.type == HitResult.Type.BLOCK) pickobulus(level, hit.blockPos, hasOnlyOres) else emptyList()
         }
         val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return emptyList()
         if (hit.type != HitResult.Type.BLOCK) return emptyList()
@@ -98,18 +101,25 @@ object Reach {
         }.map { it.relative(side) }
     }
 
+    /** In the old mines only what you can mine there breaks; the Crystal Hollows and the tunnels lose all of it. */
+    private val hasOnlyOres get() = Boards.place.island in OLD_MINES && Routes.map != Routes.TUNNELS
+
     /** Six by six by six, but only what touches air. */
-    fun pickobulus(level: BlockGetter, middle: BlockPos): List<BlockPos> = BlockPos
+    fun pickobulus(level: BlockGetter, middle: BlockPos, onlyOres: Boolean): List<BlockPos> = BlockPos
         .betweenClosed(middle.offset(-3, -3, -3), middle.offset(2, 2, 2))
         // The game hands out one and the same object for all of them.
         .map { it.immutable() }
         .filter { pos ->
             val state = level.getBlockState(pos)
-            breaks(state) && Direction.entries.any { level.getBlockState(pos.relative(it)).isAir }
+            breaks(state) && (!onlyOres || isOre(state)) &&
+                Direction.entries.any { level.getBlockState(pos.relative(it)).isAir }
         }
 
     private fun breaks(state: BlockState) = !state.isAir && state.block !== Blocks.BEDROCK &&
         state.fluidState.isEmpty && !VisibleBlocks.isStuck(state)
+
+    fun isOre(state: BlockState) = state.block in ORES || state.block is StainedGlassBlock ||
+        state.block is StainedGlassPaneBlock
 
     private fun flood(
         start: BlockPos,
@@ -135,6 +145,21 @@ object Reach {
         return found
     }
 
+    private val OLD_MINES = setOf("Golemforge", "Deep Caverns", "Dwarven Mines")
+
+    /** From PickobulusHelper of Skyblocker (LGPL-3.0). */
+    private val ORES by lazy {
+        setOf(
+            *arrayOf(Blocks.STONE, Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.GLOWSTONE, Blocks.OBSIDIAN),
+            *arrayOf(Blocks.END_STONE, Blocks.POLISHED_DIORITE, Blocks.PRISMARINE, Blocks.PRISMARINE_BRICKS),
+            *arrayOf(Blocks.DARK_PRISMARINE, Blocks.DYED_TERRACOTTA.cyan(), Blocks.WOOL.lightBlue()),
+            *arrayOf(Blocks.WOOL.gray(), Blocks.RAW_COPPER_BLOCK, Blocks.RAW_IRON_BLOCK, Blocks.RAW_GOLD_BLOCK),
+            *arrayOf(Blocks.LAPIS_BLOCK, Blocks.GOLD_BLOCK, Blocks.IRON_BLOCK, Blocks.DIAMOND_BLOCK),
+            *arrayOf(Blocks.EMERALD_BLOCK, Blocks.REDSTONE_BLOCK, Blocks.COAL_BLOCK, Blocks.QUARTZ_BLOCK),
+            *arrayOf(Blocks.COPPER_ORE, Blocks.GOLD_ORE, Blocks.IRON_ORE, Blocks.COAL_ORE, Blocks.LAPIS_ORE),
+            *arrayOf(Blocks.REDSTONE_ORE, Blocks.DIAMOND_ORE, Blocks.EMERALD_ORE, Blocks.NETHER_QUARTZ_ORE),
+        )
+    }
     private const val MOST_SOFT = 36
     private val HELIX_LOGS by lazy {
         setOf(

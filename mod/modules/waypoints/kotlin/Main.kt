@@ -69,9 +69,17 @@ class Main : Module() {
 
     private fun step(group: Group, arrive: Int) {
         val at = Minecraft.getInstance().player?.position() ?: return
-        val turn = (turns[group.name] ?: 0) % group.points.size.coerceAtLeast(1)
-        val point = group.points.getOrNull(turn) ?: return
-        if (point.at.closerToCenterThan(at, arrive.toDouble())) turns[group.name] = (turn + 1) % group.points.size
+        turns[group.name] = group.turn(turns[group.name] ?: 0, at, arrive.toDouble())
+    }
+
+    /** Without a name it is the group in order that you see. */
+    private fun move(name: String, to: (Int) -> Int): String {
+        val all = here.filter { it.ordered && it.shown && it.points.isNotEmpty() }
+        val group = if (name.isEmpty()) all.firstOrNull() else all.firstOrNull { it.name.equals(name, true) }
+        if (group == null) return "§cNo group in order ${name.ifEmpty { "is shown" }} here"
+        val turn = Math.floorMod(to(turns[group.name] ?: 0), group.points.size)
+        turns[group.name] = turn
+        return "§f${group.name}§7: to §f${group.points[turn].name}§7, ${turn + 1} of ${group.points.size}"
     }
 
     private fun sees(game: Minecraft, waypoint: Waypoint): Boolean {
@@ -95,11 +103,27 @@ class Main : Module() {
             .map { it.drop(start.length).substringBefore(' ') }
             .distinct()
         return when (typed.firstOrNull()) {
-            null -> WORDS
-            "remove", "go" -> words(here.flatMap { it.points }.map { it.name })
-            "color" -> words(here.map { it.name }) + COLORS.keys
-            "group", "show", "hide", "delete", "order", "export" -> words(here.map { it.name })
-            else -> emptyList()
+            null -> {
+                WORDS
+            }
+
+            "remove", "go" -> {
+                words(here.flatMap { it.points }.map { it.name })
+            }
+
+            "color" -> {
+                words(here.map { it.name }) + COLORS.keys
+            }
+
+            "group", "show", "hide", "delete", "order", "export", "next", "back", "restart" -> {
+                words(
+                    here.map { it.name },
+                )
+            }
+
+            else -> {
+                emptyList()
+            }
         }
     }
 
@@ -115,6 +139,9 @@ class Main : Module() {
             "show" -> change(rest) { it.copy(shown = true) }
             "hide" -> change(rest) { it.copy(shown = false) }
             "order" -> change(rest) { it.copy(ordered = !it.ordered) }
+            "next" -> move(rest) { it + 1 }
+            "back" -> move(rest) { it - 1 }
+            "restart" -> move(rest) { 0 }
             "color" -> color(rest)
             "delete" -> delete(rest)
             "import" -> import()
@@ -200,8 +227,10 @@ class Main : Module() {
     }
 
     private fun import(): String {
+        val text = Minecraft.getInstance().keyboardHandler.clipboard
+        if (Formats.isNewSkytils(text)) return "§cGeode cannot read the newer format of Skytils, V2"
         val new = try {
-            Formats.read(Minecraft.getInstance().keyboardHandler.clipboard, island)
+            Formats.read(text, island)
         } catch (e: Exception) {
             log.info("The clipboard has no waypoints: {}", e.message)
             return "§cNo waypoints in your clipboard. §7Copy the text of Skyblocker, Skytils or Coleweight first"
@@ -241,6 +270,9 @@ class Main : Module() {
             "show",
             "hide",
             "order",
+            "next",
+            "back",
+            "restart",
             "color",
             "delete",
             "import",

@@ -8,6 +8,7 @@
     "BlocksMixin",
     "BodyMixin",
     "BossBarsAccessor",
+    "BrokenPageMixin",
     "CameraMixin",
     "ChatAccessor",
     "ChatMixin",

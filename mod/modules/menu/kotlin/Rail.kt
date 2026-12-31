@@ -4,6 +4,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.key
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -21,12 +22,16 @@ class Rail(private val screen: GeodeMenu, slots: List<Int>, private val own: Own
         listOfNotNull(own?.let { Button(null, it.icon) })
     private val perColumn = maxOf(MOST, (height - TOP) / PITCH)
 
+    /** The first place is free for the button to the menu of the server. */
+    val spare get() = ScreenRectangle(screen.left - PITCH - 1, screen.top + TOP, SIZE, SIZE)
+
     /** How much room it takes beside the card. */
-    val width = (buttons.size + perColumn - 1) / perColumn * PITCH + 2
+    val width = (buttons.size + perColumn) / perColumn * PITCH + 2
 
     private fun Button.isButton() = !stack.isEmpty && !Outfits.isPane(stack) && !GeodeMenu.isFiller(stack)
 
-    fun place(tiles: MutableList<Tile>, move: (Int, Int, Int) -> Unit) = buttons.forEachIndexed { i, button ->
+    fun place(tiles: MutableList<Tile>, move: (Int, Int, Int) -> Unit) = buttons.forEachIndexed { index, button ->
+        val i = index + 1
         val x = -PITCH * (1 + i / perColumn) - 1
         val y = TOP + i % perColumn * PITCH
         button.tile = Tile(x, y, x, y, SIZE, SIZE)

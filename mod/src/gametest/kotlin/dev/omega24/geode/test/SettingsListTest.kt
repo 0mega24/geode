@@ -5,9 +5,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.SettingsPage
 import dev.omega24.geode.core.configDir
+import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.resources.sounds.SoundInstance
+import net.minecraft.client.sounds.SoundEventListener
 import kotlin.io.path.readText
 
 /** Settings that hold a list, and names of colours, in the window of the player and in a small one. */
@@ -17,6 +22,7 @@ class SettingsListTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
+            sounds(context, world)
             fill(context)
             editing(context)
             fill(context)
@@ -28,6 +34,33 @@ class SettingsListTest : FabricClientGameTest {
             context.setScreen { null }
             Fits.checkScreens()
         }
+    }
+
+    /** One that you mute is still told to others, and the list of the last ones says what made it. */
+    private fun sounds(context: ClientGameTestContext, world: TestSingleplayerContext) {
+        val name = "block.note_block.pling"
+        val heard = ArrayList<SoundInstance>()
+        val ear = SoundEventListener { sound, _, _ -> if (sound.identifier.path == name) heard += sound }
+        context.on { it.soundManager.addListener(ear) }
+        context.command("sounds on")
+
+        fun volume(percent: Int): Float {
+            context.command("volume $name $percent")
+            context.on { heard.clear() }
+            world.server.runCommand("execute at @p run setblock ~ ~-1 ~ minecraft:note_block")
+            world.server.runCommand("execute at @p run playsound minecraft:$name master @p ~ ~-1 ~")
+            waitFor(context, { "at $percent % nobody hears of it" }) { heard.isNotEmpty() }
+            return context.on { WorldRenderTweaks.loudness(heard.first()) }
+        }
+        val volumes = listOf(0, 30, 200, 100).map(::volume)
+        check(volumes == listOf(0f, .3f, 2f, 1f)) { "it plays at $volumes" }
+        check(name !in context.command("sounds muted")) { "100 % still has a row" }
+        context.command("last-sounds")
+        waitFor(context, { "no list of sounds" }) {
+            (0..12).any { ChatBox.line(it).orEmpty().startsWith("$name Note Block [mute]") }
+        }
+        context.takeScreenshot("last-sounds")
+        context.on { it.soundManager.removeListener(ear) }
     }
 
     private fun fill(context: ClientGameTestContext) = context.runOnClient<RuntimeException> {

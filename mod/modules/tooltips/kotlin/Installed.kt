@@ -2,6 +2,7 @@ package dev.omega24.geode.module.tooltips
 
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.log
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
 
@@ -18,7 +19,7 @@ class Installed(private val data: CompoundTag) {
         return slots.map { slot ->
             if (slot.startsWith("§8")) return@map null
             Boosters.item(slot)?.let { return@map it }
-            val type = plain(slot).getOrNull(1)?.let(Signs::gem)
+            val type = slot.plain.getOrNull(1)?.let(Signs::gem)
             val key = left.find { it.substringBefore('_') == type } ?: left.find { gems.contains("${it}_gem") }
             left.remove(key ?: return@map null)
             val quality = gems.getString(key).orElse(null) ?: gems.getCompoundOrEmpty(key).getStringOr("quality", "")

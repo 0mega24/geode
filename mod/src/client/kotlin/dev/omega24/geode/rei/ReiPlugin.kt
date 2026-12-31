@@ -2,6 +2,7 @@ package dev.omega24.geode.rei
 
 import dev.architectury.event.EventResult
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
@@ -108,7 +109,7 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
         val catalog = catalog ?: return
         registry.removeEntryIf { true }
         val order =
-            compareBy<SkyItem> { it.isBeing }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name.replace(CODES, "") }
+            compareBy<SkyItem> { it.isBeing }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name.plain }
         registry.addEntries(
             catalog.items.values
                 .sortedWith(order)
@@ -188,7 +189,6 @@ class ReiPlugin(scope: Scope) : REIClientPlugin {
     }
 
     private companion object {
-        val CODES = Regex("§.")
         val NOT_IN_PATH = Regex("[^a-z0-9/._-]")
 
         fun entry(id: String): EntryStack<ItemStack> = EntryStacks.of(SkyItems.stack(id))

@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.Stat
@@ -76,7 +77,7 @@ private class Left(
     val isPet: Boolean = false,
 ) {
     val head = lines[0]
-    val text = plain(head)
+    val text = head.plain
 }
 
 /** A line that [fits] is of this [section], and so are those below it, as many as it [takes]. */
@@ -139,7 +140,7 @@ class Reader(private val enchants: Enchants) {
     fun read(lines: List<String>, own: Set<String>, isItem: Boolean, isPet: Boolean): List<Block> {
         if (lines.isEmpty()) return emptyList()
         val out = mutableListOf(Block(Section.NAME, lines.take(1)))
-        val games = lines.drop(1).takeWhile { plain(it) in own }
+        val games = lines.drop(1).takeWhile { it.plain in own }
         if (games.isNotEmpty()) out += Block(Section.ENCHANTS, games, isApart = false)
         var table = if (isItem) kinds else button
         var before: Section? = null
@@ -147,7 +148,7 @@ class Reader(private val enchants: Enchants) {
         var isTop = true
         var left = lines.drop(1 + games.size)
         while (left.isNotEmpty()) {
-            val paragraph = left.takeWhile { plain(it).isNotBlank() }
+            val paragraph = left.takeWhile { it.plain.isNotBlank() }
             if (paragraph.isEmpty()) {
                 left = left.drop(1)
                 before = null
@@ -186,11 +187,11 @@ class Reader(private val enchants: Enchants) {
     private fun isAny(line: String, sections: Set<Section>) =
         Left(listOf(line)).let { left -> kinds.any { it.section in sections && it.fits(left) } }
 
-    private fun isEnd(line: String) = plain(line).trim().last() in ".!?)"
+    private fun isEnd(line: String) = line.plain.trim().last() in ".!?)"
 
-    private fun isSkin(line: String) = line.startsWith("§8") && SKIN.matches(plain(line))
+    private fun isSkin(line: String) = line.startsWith("§8") && SKIN.matches(line.plain)
 
-    private fun isTier(lines: List<String>) = lines.isNotEmpty() && lines.none { plain(it).last() in ".!:" }
+    private fun isTier(lines: List<String>) = lines.isNotEmpty() && lines.none { it.plain.last() in ".!:" }
 
     private fun isRarity(text: String) =
         Rarity.read(text) != null && text.removeSurrounding("a ", " a").none(Char::isLowerCase)

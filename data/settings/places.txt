@@ -146,6 +146,8 @@ chests | scoreboard.powder=Powder on scoreboard | chests.time=Chest despawn time
 highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in mithril | highlights.treasures=Highlight Frozen Treasure | highlights.corpses=Highlight Mineshaft corpses
 ## Crystal Hollows
 nucleus | nucleus.detector=Metal Detector solver | nucleus.compass=Wishing Compass solver | highlights.automatons=Highlight Automatons | alerts.worm=Worm and Scatha alert | alerts.wormAgain=Worm cooldown alert
+## Glacite and mineshafts
+glacite | glacite.ice=Frost overlay | glacite.from=Frost overlay starts at | glacite.cold=Cold alert | glacite.limit=Cold alert starts at + glacite.most=Max frost opacity
 ## Dwarven Mines and mining events
 alerts.event=Mining event start alert | timers.mining=Mining event end alert | timers.seconds=Warn before event ends | alerts.raffle=Raffle closing alert | alerts.goblin=Golden Goblin alert | alerts.mineshaft=Glacite Mineshaft alert
 ## Forge
@@ -191,7 +193,7 @@ timers.own=Custom timer alert
 ## Goals
 goal | goal.time=Time left | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
 ## Items per hour
-rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
+rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls

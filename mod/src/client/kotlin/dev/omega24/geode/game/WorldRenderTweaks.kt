@@ -10,9 +10,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
+import net.minecraft.util.ARGB
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
@@ -118,6 +121,9 @@ object WorldRenderTweaks {
     /** How dark the world is under the HUD, from 0 to 1. */
     var worldDim: () -> Float = NO_LIGHT
 
+    /** How much ice is on the edges of the screen, from 0 to 1. */
+    var ice: () -> Float = NO_LIGHT
+
     /** How dark the world is behind a menu; negative for that of the game. */
     var menuDim: () -> Float = NONE
 
@@ -141,6 +147,18 @@ object WorldRenderTweaks {
         val dark = if (Boards.place.inSkyBlock) worldDim() else 0f
         if (dark > 0) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (dark * 255).toInt() shl 24)
     }
+
+    /** What the game draws for powder snow, under the HUD. */
+    internal fun freeze(graphics: GuiGraphicsExtractor) {
+        val ice = if (Boards.place.inSkyBlock) ice().coerceIn(0f, 1f) else 0f
+        if (ice == 0f) return
+        val width = graphics.guiWidth()
+        val height = graphics.guiHeight()
+        val white = ARGB.white(ice)
+        graphics.blit(RenderPipelines.GUI_TEXTURED, ICE, 0, 0, 0f, 0f, width, height, width, height, white)
+    }
+
+    private val ICE = Identifier.withDefaultNamespace("textures/misc/powder_snow_outline.png")
 
     /** Sets a value for as long as the module runs. A mistake in it stops the module, not the game. */
     fun <T> Scope.look(property: KMutableProperty0<T>, value: T) {

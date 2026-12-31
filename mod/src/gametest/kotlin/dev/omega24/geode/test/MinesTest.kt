@@ -48,6 +48,7 @@ class MinesTest : FabricClientGameTest {
             dig()
             flowstate()
             powder()
+            cold()
             listOf("highlights off", "outline off").forEach(context::command)
         }
     }
@@ -292,7 +293,9 @@ class MinesTest : FabricClientGameTest {
         listOf("rates view total", "rates shown on").forEach(context::command)
         waitFor(context, { "no rates" }) { "rates" in Hud.drawn.keys.map { it.name } }
         check(says(false)) { "powder stands on two cards" }
-        context.command("powder off")
+        context.command("powder powder off")
+        check(says(true)) { "the card leaves the powder out, and so do the rates" }
+        listOf("powder powder reset", "powder off").forEach(context::command)
         waitFor(context, { "the rates lost the powder" }) { "powder" !in Hud.drawn.keys.map { it.name } }
         check(says(true)) { "no card has the powder: ${Fits.all(context)}" }
         listOf("rates shown off", "rates view reset", "powder on").forEach(context::command)
@@ -300,6 +303,25 @@ class MinesTest : FabricClientGameTest {
 
     /** The rates are read once a second. */
     private fun says(wanted: Boolean) = (1..20).any { ("Gemstone powd" in Fits.all(context)) == wanted }
+
+    /** Ice from 25 on, an alert at 50, and a campfire takes all of it away. */
+    private fun cold() {
+        fun ice() = context.on { WorldRenderTweaks.ice() }
+
+        fun sidebar(cold: Int) = fake.sidebar(" §7⏣ §bGlacite Tunnels", PURSE, BITS, "Cold: §b-$cold❄")
+        fake.tab("Area: §bDwarven Mines")
+        listOf("glacite on", "alerts on").forEach(context::command)
+        sidebar(20)
+        context.settle()
+        check(ice() == 0f) { "ice at 20: ${ice()}" }
+        sidebar(85)
+        waitFor(context, { "no ice at 85: ${ice()}" }) { WorldRenderTweaks.ice() > 0.75f }
+        waitFor(context, { "no alert" }) { "alerts" in Hud.drawn.keys.map { it.name } }
+        context.takeScreenshot("cold")
+        fake.chat("§6The warmth of the campfire reduced your §r§b❄ Cold §r§6to §r§a0§r§6!")
+        waitFor(context, { "the ice stays: ${ice()}" }) { WorldRenderTweaks.ice() == 0f }
+        context.command("glacite off")
+    }
 
     private fun look(down: Int) {
         world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 $down")

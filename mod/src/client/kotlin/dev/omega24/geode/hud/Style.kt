@@ -10,11 +10,13 @@ import dev.omega24.geode.hud.Style.CARD
 import dev.omega24.geode.hud.Style.CLOCK
 import dev.omega24.geode.hud.Style.CORNERS
 import dev.omega24.geode.hud.Style.EDGE
+import dev.omega24.geode.hud.Style.MINUTES
 import dev.omega24.geode.hud.Style.MOTION
 import dev.omega24.geode.hud.Style.NUMBERS
 import dev.omega24.geode.hud.Style.SHADOW
 import dev.omega24.geode.hud.Style.SIZE
 import dev.omega24.geode.hud.Style.SOLID
+import dev.omega24.geode.hud.Style.VALUES
 import net.minecraft.util.ARGB
 import java.util.Locale
 import dev.omega24.geode.game.short as shortNumber
@@ -44,6 +46,11 @@ fun interface StyleLevel {
  * this part, this part on this island. Each keeps only what it has different.
  */
 object Style {
+    /** Where a value stands in a row of a card. */
+    private const val EDGE_WORD = "at the edge"
+    const val BESIDE = "behind the name"
+    const val BEFORE = "before the name"
+
     val SIZE = Trait("size", "Size", Kind.Choice(listOf("small", "normal", "large"))) { "normal" }
     val CARD = Trait("card", "Card behind it", Kind.Switch) { true }
     val SOLID = Trait("solid", "How solid the card is", Kind.Number(0..100, 5, "%")) { 100 }
@@ -52,11 +59,13 @@ object Style {
     val SHADOW = Trait("shadow", "Text shadow", Kind.Switch) { Theme.hasShadow }
     val NUMBERS = Trait("numbers", "Numbers", Kind.Choice(listOf("full", "short"))) { "full" }
     val CLOCK = Trait("hours", "Clock", Kind.Choice(listOf("24 h", "12 h"))) { "24 h" }
+    val MINUTES = Trait("minutes", "SkyBlock minutes", Kind.Choice(listOf("every ten", "each"))) { "every ten" }
+    val VALUES = Trait("values", "Values in lists", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
     val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
-    val ALL = listOf(SIZE, CARD, SOLID, EDGE, CORNERS, SHADOW, NUMBERS, CLOCK, MOTION)
+    val ALL = listOf(SIZE, CARD, SOLID, EDGE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
 
     /** What only some parts have. One that has it says so in [HudPart.comes]. */
-    private val SOME = listOf(NUMBERS, CLOCK)
+    private val SOME = listOf(NUMBERS, CLOCK, MINUTES, VALUES)
 
     /** Those that make a difference for a part that [comes] this way. */
     fun of(comes: Map<Trait<*>, String>) = ALL.filter { it !in SOME || it in comes }
@@ -196,6 +205,8 @@ class PartStyle(looks: Looks) {
     val hasShadow = looks.of(SHADOW)
     val isShort = looks.of(NUMBERS) == "short"
     val isHalfDay = looks.of(CLOCK) == "12 h"
+    val hasEachMinute = looks.of(MINUTES) == "each"
+    val values = looks.of(VALUES)
     val speed = SPEEDS.getValue(looks.of(MOTION))
 
     /** [color] as the ground of a card. */

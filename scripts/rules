@@ -49,7 +49,7 @@ NAMED = re.compile(
     r"^(?!.*\b(?:override|operator)\b).*?\b(?:fun|val|var|class|object) (?:<[^>]*> )?(?:[\w<>?, ]+\.)?(\w+)", re.M
 )
 
-# One or two wide, higher than that, and in a colour that says something: a card's edge and a scroll bar are grey.
+# One or two wide, higher than that, and in a colour that says something; the grey line between two parts is fine.
 STRIPE = (
     r"(?:fill|spot)\((?!it,|far,)[^,]+, [^,]+, (?:[12]|\w+ \+ [12]), (?![12],).*"
     r"Theme\.(?:accent|selected|title|health|defense|mana|pink|aqua|coins|green|blue|red|purple|yellow|experience)"

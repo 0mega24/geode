@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.core.readCount
+import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
@@ -31,7 +32,7 @@ data class Gain(
 ) {
     enum class ChangeSource { INVENTORY, SACKS, SHARDS }
 
-    val plainName get() = name.plain
+    val plainName get() = name.plain.withoutSign
 }
 
 /**

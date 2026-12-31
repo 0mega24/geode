@@ -107,7 +107,19 @@ tasks.named<ProcessResources>("processClientResources") {
 
 // Each folder in modules/ becomes its own jar. The game can load, swap and drop these while it runs;
 // the release jar carries them inside.
-val moduleJars = file("modules").listFiles()!!.filter { it.isDirectory }.sorted().map { folder ->
+val moduleFolders = file("modules").listFiles()!!.filter { it.isDirectory }.sorted()
+
+// A game loads all jars that it finds there, also that of a module that is gone or belongs to another branch.
+val dropOldModules by tasks.registering(Delete::class) {
+    delete(
+        fileTree(layout.buildDirectory.dir("modules")) {
+            include("*.jar")
+            exclude(moduleFolders.map { "${it.name}.jar" })
+        },
+    )
+}
+
+val moduleJars = moduleFolders.map { folder ->
     val set = sourceSets.create("module-${folder.name}") {
         kotlin.setSrcDirs(listOf(folder.resolve("kotlin")))
         java.setSrcDirs(emptyList<File>())
@@ -119,6 +131,7 @@ val moduleJars = file("modules").listFiles()!!.filter { it.isDirectory }.sorted(
         runtimeClasspath += set.output
     }
     tasks.register<Jar>("${folder.name}Jar") {
+        dependsOn(dropOldModules)
         archiveBaseName = folder.name
         archiveVersion = ""
         destinationDirectory = layout.buildDirectory.dir("modules")

@@ -44,6 +44,15 @@ class Pins {
             },
         )
 
+        /** [name] with fewer and fewer of its words, as long as it can not be taken for another one of [all]. */
+        fun shorter(name: String, all: List<String>): List<String> {
+            val words = name.split(' ')
+            val others = all.filter { it != name }
+            return (words.size - 1 downTo 1).map { words.take(it).joinToString(" ") }.takeWhile { short ->
+                others.none { "$it ".startsWith("$short ") }
+            }
+        }
+
         /** What the names of the pieces share: `Divan` for a helmet and boots of Divan. The reforge is left out. */
         fun common(pieces: List<Pair<String, String>>): String {
             val all = pieces.map { (name, reforge) ->

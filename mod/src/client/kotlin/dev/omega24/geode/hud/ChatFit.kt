@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 /**
  * Hypixel puts spaces before a text in the middle, and letters in a divider, for the full width of the chat and the font
  * of the game. This makes them right for the [room] that a line has here, with the [width] of the letters of now.
+ * A letter without any width stays as often as it is there, since no number of them fills the room.
  */
 fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
     val whole = text.string
@@ -25,8 +26,9 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
             row.isDivider(run) -> room
             else -> null
         }
-        if (free != null) {
-            val fitting = (free * letters / wide(from, from + letters)).coerceAtLeast(0)
+        val now = if (free == null) 0 else wide(from, from + letters)
+        if (free != null && now > 0) {
+            val fitting = (free * letters / now).coerceAtLeast(0)
             if (fitting != letters) parts[from until from + letters] = row.substring(run).take(1).repeat(fitting)
         }
         start = end + 1

@@ -62,3 +62,39 @@ func TestSentTwiceCountsOnce(t *testing.T) {
 		t.Fatal(days)
 	}
 }
+
+func TestAnswerNamesItsProfile(t *testing.T) {
+	var got struct{ Profile string }
+	call(t, server(t), "POST", "/v1/events", batch(), &got)
+	if got.Profile != "Apple" {
+		t.Fatalf("profile = %q", got.Profile)
+	}
+}
+
+// A session in the same place without the item counts as none of it.
+func TestRatesCountSessionsWithout(t *testing.T) {
+	h := server(t)
+	now := time.Now().UnixMilli()
+	n := 0
+	var events []string
+	event := func(session, kind, data string) {
+		n++
+		events = append(events, fmt.Sprintf(`{"id":"00000000-0000-4000-8000-%012d","session":"00000000-0000-4000-9000-%012s",
+"at":%d,"profile":"Apple","kind":"%s","data":%s}`, n, session, now, kind, data))
+	}
+	for _, session := range []string{"1", "2", "3"} {
+		for range 6 {
+			event(session, "state", `{"area":"Barn"}`)
+		}
+	}
+	event("1", "gain", `{"what":"item","name":"Leather","area":"Barn","count":60}`)
+	call(t, h, "POST", "/v1/events", `{"schema":1,"events":[`+strings.Join(events, ",")+`]}`, nil)
+	var got []struct {
+		Sessions    int
+		Median, Low float64
+	}
+	call(t, h, "GET", "/v1/patterns", "", &got)
+	if len(got) != 1 || got[0].Sessions != 3 || got[0].Median != 0 || got[0].Low != 0 {
+		t.Fatalf("%+v", got)
+	}
+}

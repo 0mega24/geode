@@ -5,6 +5,31 @@
       "CITRINE GEMSTONE COLLECTOR Commission Complete! Visit the King to claim your rewards!"
     ]
   },
+  "goblins": {
+    "match": "^(?:Goblin(?: Flamethrower)?|Knifethrower|Fireslinger|Creeperlobber|Murderlover)$",
+    "yes": [
+      "Goblin",
+      "Knifethrower"
+    ],
+    "no": [
+      "Golden Goblin",
+      "Diamond Goblin"
+    ]
+  },
+  "elusive_goblins": {
+    "match": "^(?:Golden|Diamond) Goblin$",
+    "yes": [
+      "Golden Goblin",
+      "Diamond Goblin"
+    ]
+  },
+  "treasurites": {
+    "match": "^(?:Grunt|Executive \\w+)$",
+    "yes": [
+      "Grunt",
+      "Executive Viper"
+    ]
+  },
   "worm": "^You hear the sound of something approaching",
   "golden_goblin": "^A Golden Goblin has spawned!$",
   "event_starts": {

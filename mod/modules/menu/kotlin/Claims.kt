@@ -13,7 +13,7 @@ class Claims {
     private var entry: Entry? = null
 
     fun used(use: SlotUse) {
-        if (use.menu != MENU || State.of(use.stack) != State.CLAIM) return
+        if (use.menu != Tasks.MENU || State.of(use.stack) != State.CLAIM) return
         slot = use.slot?.index ?: return
         entry = Entry.of(use.stack)
     }
@@ -22,9 +22,9 @@ class Claims {
         val claimed = entry ?: return null
         val now = menu.slots.getOrNull(slot)
         // Until the server answers, the slot is empty or as it was.
-        if (menu.title == MENU && (now == null || now.isEmpty || State.of(now) == State.CLAIM)) return null
+        if (menu.title == Tasks.MENU && (now == null || now.isEmpty || State.of(now) == State.CLAIM)) return null
         entry = null
-        if (menu.title != MENU) return null
+        if (menu.title != Tasks.MENU) return null
         return ChatLine(
             About.COMMISSION,
             claimed.title.replace(CODE, "").trim(),
@@ -33,7 +33,6 @@ class Claims {
     }
 
     private companion object {
-        const val MENU = "Commissions"
         val CODE = Regex("§.")
     }
 }

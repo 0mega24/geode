@@ -55,6 +55,33 @@ func auctionID(root compound) (string, int64) {
 	return strings.ReplaceAll(id, ":", "-"), count
 }
 
+// added are the marks of what a buyer paid on top of the plain item. Compared with SkyBlockItemModifierUtils of
+// SkyHanni (LGPL-2.1). A reforge and enchantments are left out: many items drop with them.
+var added = []string{
+	"rarity_upgrades", "upgrade_level", "dungeon_item_level", "hot_potato_count", "art_of_war_count", "gems",
+	"ability_scroll", "power_ability_scroll", "skin", "wet_book_count", "farming_for_dummies_count",
+	"levelable_overclocks", "polarvoid", "bookworm_books", "mithril_infusion", "tuned_transmission",
+	"mana_disintegrator_count", "talisman_enrichment", "dye_item", "jalapeno_count", "ethermerge",
+	"wood_singularity_count", "divan_powder_coating", "stats_book", "artOfPeaceApplied",
+	"drill_part_upgrade_module", "drill_part_engine", "drill_part_fuel_tank",
+}
+
+func upgraded(root compound) bool {
+	list, _ := root["i"].([]any)
+	if len(list) == 0 {
+		return false
+	}
+	item, _ := list[0].(compound)
+	tag, _ := item["tag"].(compound)
+	extra, _ := tag["ExtraAttributes"].(compound)
+	if slices.ContainsFunc(added, func(mark string) bool { _, ok := extra[mark]; return ok }) {
+		return true
+	}
+	info, _ := extra["petInfo"].(string)
+	var pet struct{ HeldItem, Skin string }
+	return json.Unmarshal([]byte(info), &pet) == nil && (pet.HeldItem != "" || pet.Skin != "")
+}
+
 // single names an item after the only thing in it. A book with two enchantments says nothing about one of them.
 func single(extra compound, key, end string) string {
 	inside, _ := extra[key].(compound)

@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Bodies
 import dev.omega24.geode.game.Brush
+import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.Incoming
 import dev.omega24.geode.game.Look.RAINBOW
 import dev.omega24.geode.game.Look.glow
@@ -43,6 +44,7 @@ class Main : Module() {
         val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
         val keys by setting("keys", "Wither and blood keys", "red", COLOR)
         val automatons by setting("automatons", "Automatons", "yellow", COLOR)
+        val tasks by setting("tasks", "Mobs of your commissions", "green", COLOR)
         val titanium by setting("titanium", "Titanium", "off", COLOR)
         val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
         val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
@@ -85,7 +87,9 @@ class Main : Module() {
         }
         mobs {
             lit.clear()
+            val open = if (tasks == "off") emptyList() else Commissions.open()
             for (mob in Mobs.all) {
+                if (open.any { Tasks.isFor(it.name, mob.name) }) add(mob.entity, tasks)
                 if (mob.name in MINIBOSSES) add(mob.entity, mini)
                 if ("✯" in mob.text) add(mob.entity, starred)
                 // Last, because what you wrote yourself counts most.

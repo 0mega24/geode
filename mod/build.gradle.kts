@@ -96,6 +96,7 @@ dependencies {
 tasks.named<ProcessResources>("processClientResources") {
     from("../data/values") { into("geode-values") }
     from("../data/themes") { into("geode-themes") }
+    from("../server/schema/facts.json") { into("geode-together") }
 }
 
 // Each folder in modules/ becomes its own jar. The game can load, swap and drop these while it runs;
@@ -163,7 +164,10 @@ tasks.withType<ProcessResources>().configureEach {
     filesMatching(listOf("fabric.mod.json", "geode-build")) { expand(values) }
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir("../server/schema")
+}
 
 tasks.jar {
     from("../LICENSE")

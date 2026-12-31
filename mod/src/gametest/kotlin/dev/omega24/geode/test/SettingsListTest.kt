@@ -63,6 +63,13 @@ class SettingsListTest : FabricClientGameTest {
             context.settle()
         }
 
+        /** To the end of a long page. */
+        fun end() {
+            context.input.setCursorPos(1400.0, 600.0)
+            context.input.scroll(-100.0)
+            context.settle()
+        }
+
         fun saved(key: String, value: String) {
             val now = JsonParser.parseString(configDir.resolve("settings.json").readText()).asJsonObject[key]?.asString
             check(now == value) { "$key is $now and not $value" }
@@ -70,6 +77,7 @@ class SettingsListTest : FabricClientGameTest {
         context.window(1920, 1056, 3)
 
         show("highlights names What?! is this, ghost #FF88CC", Page.WORLD)
+        end()
         click("Add a mob")
         Fits.screen(context, "list-writing")
         type("zealot")
@@ -77,6 +85,7 @@ class SettingsListTest : FabricClientGameTest {
         click("zealot")
         type(" old, one")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
+        end()
         // The window ends in the middle of the row: the page goes there, or it would take no letters.
         val (_, middle) = Fits.find(context, "Add a mob")
         context.input.resizeWindow(1920, middle.toInt() + 3 * BELOW)
@@ -118,9 +127,7 @@ class SettingsListTest : FabricClientGameTest {
         saved("keys.picks", "1 b")
 
         show("menu jumps Pets, Nothing", Page.ITEMS)
-        context.input.setCursorPos(1400.0, 600.0)
-        context.input.scroll(-100.0)
-        context.settle()
+        end()
         click("Storage")
         saved("menu.jumps", "Pets, Nothing, Storage")
         context.runOnClient<RuntimeException> { Commands.run("menu jumps reset") }

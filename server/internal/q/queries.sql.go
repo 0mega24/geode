@@ -243,6 +243,17 @@ func (q *Queries) Days(ctx context.Context) ([]DaysRow, error) {
 	return items, nil
 }
 
+const dropOldEvents = `-- name: DropOldEvents :exec
+DELETE FROM events
+WHERE at < now() - interval '90 days' OR (kind IN ('stock', 'goals') AND at < now() - interval '2 days')
+`
+
+// Stock and goals are large and only the newest counts, which has a table of its own.
+func (q *Queries) DropOldEvents(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, dropOldEvents)
+	return err
+}
+
 const dropOldHours = `-- name: DropOldHours :exec
 DELETE FROM price_hours WHERE hour < now() - interval '180 days'
 `
@@ -263,6 +274,15 @@ type EndSessionParams struct {
 
 func (q *Queries) EndSession(ctx context.Context, arg EndSessionParams) error {
 	_, err := q.db.Exec(ctx, endSession, arg.At, arg.ID)
+	return err
+}
+
+const endToken = `-- name: EndToken :exec
+DELETE FROM tokens WHERE account = $1::text::uuid
+`
+
+func (q *Queries) EndToken(ctx context.Context, account string) error {
+	_, err := q.db.Exec(ctx, endToken, account)
 	return err
 }
 
@@ -303,9 +323,11 @@ func (q *Queries) IsOn(ctx context.Context) (bool, error) {
 
 const keepHour = `-- name: KeepHour :exec
 INSERT INTO price_hours (item, hour, buy, sell, bin)
-SELECT item, date_trunc('hour', now()), buy, sell, bin FROM prices
-WHERE updated_at > now() - interval '1 hour' AND (buy IS NOT NULL OR sell IS NOT NULL OR bin IS NOT NULL)
+SELECT item, date_trunc('hour', now()), CASE WHEN gone_at IS NULL THEN buy END,
+  CASE WHEN gone_at IS NULL THEN sell END, bin
+FROM prices WHERE bin IS NOT NULL OR (gone_at IS NULL AND (buy IS NOT NULL OR sell IS NOT NULL))
 ON CONFLICT (item, hour) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, bin = excluded.bin
+WHERE (price_hours.buy, price_hours.sell, price_hours.bin) IS DISTINCT FROM (excluded.buy, excluded.sell, excluded.bin)
 `
 
 func (q *Queries) KeepHour(ctx context.Context) error {
@@ -435,12 +457,24 @@ func (q *Queries) LiveRates(ctx context.Context) ([]LiveRatesRow, error) {
 	return items, nil
 }
 
+const markGone = `-- name: MarkGone :exec
+UPDATE prices SET gone_at = now()
+WHERE gone_at IS NULL AND (buy IS NOT NULL OR sell IS NOT NULL) AND NOT item = ANY ($1::text[])
+`
+
+// The old price stays, with the time since when nobody offers the item.
+func (q *Queries) MarkGone(ctx context.Context, items []string) error {
+	_, err := q.db.Exec(ctx, markGone, items)
+	return err
+}
+
 const patterns = `-- name: Patterns :many
 SELECT profile, what, name, area, count(*)::integer AS sessions,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY per_hour)::double precision AS median,
        min(per_hour)::double precision AS low, max(per_hour)::double precision AS high
 FROM v_rates WHERE started_at > now() - interval '90 days'
 GROUP BY profile, what, name, area
+HAVING max(per_hour) > 0
 ORDER BY count(*) DESC, name, median DESC LIMIT 200
 `
 
@@ -527,15 +561,16 @@ func (q *Queries) PriceHistory(ctx context.Context, arg PriceHistoryParams) ([]P
 }
 
 const prices = `-- name: Prices :many
-SELECT item, buy, sell, bin, npc FROM prices ORDER BY item
+SELECT item, buy, sell, bin, npc, gone_at FROM prices ORDER BY item
 `
 
 type PricesRow struct {
-	Item string   `json:"item"`
-	Buy  *float64 `json:"buy"`
-	Sell *float64 `json:"sell"`
-	Bin  *float64 `json:"bin"`
-	Npc  *float64 `json:"npc"`
+	Item   string     `json:"item"`
+	Buy    *float64   `json:"buy"`
+	Sell   *float64   `json:"sell"`
+	Bin    *float64   `json:"bin"`
+	Npc    *float64   `json:"npc"`
+	GoneAt *time.Time `json:"gone_at"`
 }
 
 func (q *Queries) Prices(ctx context.Context) ([]PricesRow, error) {
@@ -553,6 +588,7 @@ func (q *Queries) Prices(ctx context.Context) ([]PricesRow, error) {
 			&i.Sell,
 			&i.Bin,
 			&i.Npc,
+			&i.GoneAt,
 		); err != nil {
 			return nil, err
 		}
@@ -626,7 +662,8 @@ INSERT INTO prices (item, buy, sell, updated_at)
 SELECT item, nullif(buy, 0), nullif(sell, 0), now()
 FROM (SELECT unnest($1::text[]) AS item, unnest($2::double precision[]) AS buy,
   unnest($3::double precision[]) AS sell) AS t
-ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now()
+ON CONFLICT (item) DO UPDATE SET buy = excluded.buy, sell = excluded.sell, updated_at = now(), gone_at = NULL
+WHERE (prices.buy, prices.sell, prices.gone_at) IS DISTINCT FROM (excluded.buy, excluded.sell, NULL)
 `
 
 type SetBazaarParams struct {
@@ -646,6 +683,7 @@ INSERT INTO prices (item, bin, updated_at)
 SELECT item, bin, now()
 FROM (SELECT unnest($1::text[]) AS item, unnest($2::double precision[]) AS bin) AS t
 ON CONFLICT (item) DO UPDATE SET bin = excluded.bin, updated_at = now()
+WHERE prices.bin IS DISTINCT FROM excluded.bin
 `
 
 type SetBinsParams struct {
@@ -680,6 +718,7 @@ SELECT item, name, nullif(npc, 0), now()
 FROM (SELECT unnest($1::text[]) AS item, unnest($2::text[]) AS name,
   unnest($3::double precision[]) AS npc) AS t
 ON CONFLICT (item) DO UPDATE SET name = excluded.name, npc = excluded.npc
+WHERE (prices.name, prices.npc) IS DISTINCT FROM (excluded.name, excluded.npc)
 `
 
 type SetItemsParams struct {
@@ -729,6 +768,23 @@ type SetStockParams struct {
 
 func (q *Queries) SetStock(ctx context.Context, arg SetStockParams) error {
 	_, err := q.db.Exec(ctx, setStock, arg.Profile, arg.At, arg.Items)
+	return err
+}
+
+const setToken = `-- name: SetToken :exec
+INSERT INTO tokens (account, hash, until) VALUES ($1::text::uuid, $2, $3)
+ON CONFLICT (account) DO UPDATE SET hash = excluded.hash, until = excluded.until
+`
+
+type SetTokenParams struct {
+	Account string    `json:"account"`
+	Hash    []byte    `json:"hash"`
+	Until   time.Time `json:"until"`
+}
+
+// One token for each account: a new sign-in ends the old one.
+func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) error {
+	_, err := q.db.Exec(ctx, setToken, arg.Account, arg.Hash, arg.Until)
 	return err
 }
 
@@ -810,4 +866,27 @@ func (q *Queries) Suggestions(ctx context.Context) ([]Suggestion, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const thinHours = `-- name: ThinHours :exec
+DELETE FROM price_hours p
+WHERE p.hour < date_trunc('day', now() - interval '14 days') AND EXISTS (
+  SELECT FROM price_hours f WHERE f.item = p.item AND f.hour < p.hour AND f.hour >= date_trunc('day', p.hour))
+`
+
+// The point of a day is its first hour that has one.
+func (q *Queries) ThinHours(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, thinHours)
+	return err
+}
+
+const tokenAccount = `-- name: TokenAccount :one
+SELECT account::text FROM tokens WHERE hash = $1 AND until > now()
+`
+
+func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (string, error) {
+	row := q.db.QueryRow(ctx, tokenAccount, hash)
+	var account string
+	err := row.Scan(&account)
+	return account, err
 }

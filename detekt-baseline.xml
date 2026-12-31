@@ -45,7 +45,6 @@
     <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$private fun Canvas.outline(part: HudPart)</ID>
     <ID>CyclomaticComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
-    <ID>CyclomaticComplexMethod:Main.kt$Board$private fun read(): List&lt;CardRow&gt;</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun mobs(game: Minecraft)</ID>
@@ -56,7 +55,6 @@
     <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
     <ID>CyclomaticComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
     <ID>CyclomaticComplexMethod:Raw.kt$RawServer$private fun play()</ID>
-    <ID>CyclomaticComplexMethod:Reach.kt$Reach$fun blocks(player: Player, level: ClientLevel, sweep: Sweep): Collection&lt;BlockPos&gt;</ID>
     <ID>CyclomaticComplexMethod:Routes.kt$Routes$fun find(steps: Pathfinder, graph: Graph?, from: Vec3, to: BlockPos, ahead: Int): Route?</ID>
     <ID>CyclomaticComplexMethod:SegmentTest.kt$SegmentTest.Seen$fun look()</ID>
     <ID>CyclomaticComplexMethod:Smooth.kt$Smooth$fun draw(plain: IntArray, width: Int, height: Int): IntArray</ID>

@@ -33,6 +33,27 @@ class MenuTextTest {
     )
 
     @TestFactory
+    fun `the name of a set loses words while it is the only one with that name`() = table(
+        "Light Young Dragon" gives listOf("Light Young", "Light"),
+        "Fierce Unstable Dragon" gives listOf("Fierce Unstable"),
+        "Fierce Mastiff" gives emptyList(),
+        "Glossy Mineral" gives emptyList(),
+        "Divan" gives emptyList(),
+    ) { name ->
+        Pins.shorter(
+            name,
+            listOf(
+                "Light Young Dragon",
+                "Fierce Unstable Dragon",
+                "Fierce Mastiff",
+                "Glossy Mineral",
+                "Glossy",
+                "Divan",
+            ),
+        )
+    }
+
+    @TestFactory
     fun `the price of an offer is read`() = table(
         listOf("COMMON", "", "Cost", "8 Coins", "", "Click to trade!") gives "8",
         listOf("Cost", "25,000 Coins", "", "Click to trade!") gives "25k",

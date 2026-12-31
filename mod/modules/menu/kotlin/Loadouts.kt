@@ -98,7 +98,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
 
     override fun StyledComponents.content(): Box {
         val worn = list("You wear", listOf(live(WORN, WORN_WIDE) { it % ROW == WORN_WIDE - 1 && it != PET }))
-        val sets = if (cards.isEmpty()) emptyList() else listOf(grid(cards.map { card(it) }, MOST))
+        val sets = if (cards.isEmpty()) emptyList() else listOf(grid(cards.map { card(it) }, minOf(cards.size, MOST)))
         val rest = if (empty.isEmpty()) emptyList() else listOf(list("Empty", listOf(numbers())))
         return groups(
             headline("Loadouts", HINT),
@@ -131,7 +131,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     companion object {
         private const val WIDE = 50
         private const val HIGH = 72
-        private const val MOST = 5
+        private const val MOST = 4
         private const val ROW = 9
         private const val WORN_WIDE = 4
         private const val PET = 21

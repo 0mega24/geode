@@ -126,7 +126,7 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
             val more = if (spare <
                 wish
             ) {
-                spare * (box.need - box.least) / wish
+                spare * (box.need - box.least) / maxOf(1, wish)
             } else {
                 box.need - box.least + (spare - wish) / line.size
             }

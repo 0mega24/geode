@@ -36,6 +36,8 @@ QUIET = GAMES / "quiet"
 CARDS = ("10de:2782", "10de:2d05")
 # Half of the heap that the player has, and the collector that needs the least beside it.
 MEMORY = ("-Xmx1G", "-XX:-UseZGC", "-XX:+UseG1GC")
+# In the environment of a game and of all that it starts, also of what has a session of its own as gamescope does.
+MARK = "GEODE_GAME"
 # What one game takes after some use, and what must stay free for the person at the PC.
 NEEDS_MB = 3000
 FREE_MB = 8000
@@ -81,6 +83,37 @@ def processes():
             continue
         if stat[0] != "Z":
             yield int(folder.name), int(stat[3]), stat[19], words
+
+
+def marked():
+    """Number and mark of every process of a game."""
+    for file in Path("/proc").glob("[0-9]*/environ"):
+        try:
+            found = re.search(rf"(?:^|\0){MARK}=([^\0]*)".encode(), file.read_bytes())
+        except OSError:
+            continue
+        if found:
+            yield int(file.parent.name), found[1].decode()
+
+
+def new_mark(folder):
+    """Also the next game in this folder has another one."""
+    return f"{folder} {time.time_ns()}"
+
+
+def end_strays(is_lost):
+    """Ends what is left of games that nobody looks after any more: those with a mark that [is_lost]."""
+    for pid, mark in marked():
+        if is_lost(mark):
+            print(f"{pid} is left of a game that is gone: {mark}", file=sys.stderr)
+            kill(pid, signal.SIGKILL)
+
+
+def kill(pid, number):
+    try:
+        os.kill(pid, number)
+    except ProcessLookupError:
+        pass
 
 
 def plays(all_processes):
@@ -144,19 +177,18 @@ class Game:
         return Lock(self.folder / "lock", wait)
 
     def members(self):
-        """Its processes, also when the first one ended before the others. The system gives the number of a session to
-        nobody else while one of them lives; a first process with another start belongs to somebody else."""
+        """Its processes: those with its mark, and those of its session, as one may have cleared its environment. The
+        system gives the number of a session to nobody else while one of them lives; a first process with another start
+        belongs to somebody else."""
         state, found = self.state, list(processes())
-        if any(pid == state["pid"] and start != state["start"] for pid, _, start, _ in found):
-            return []
-        return [pid for pid, session, _, _ in found if state["pid"] and session == state["pid"]]
+        mine = {pid for pid, mark in marked() if mark == state.get("mark")} & {pid for pid, *_ in found}
+        if not any(pid == state["pid"] and start != state["start"] for pid, _, start, _ in found):
+            mine |= {pid for pid, session, _, _ in found if state["pid"] and session == state["pid"]}
+        return sorted(mine)
 
     def signal(self, number):
         for pid in self.members():
-            try:
-                os.kill(pid, number)
-            except ProcessLookupError:
-                pass
+            kill(pid, number)
 
     def owner(self):
         state = self.state
@@ -292,7 +324,10 @@ def start(game, space, configs=None):
         "GEODE_GPU": card,
         "LD_LIBRARY_PATH": (base / "game-libs").read_text(),
         "MALLOC_ARENA_MAX": "2",
+        MARK: new_mark(game.folder),
     }
+    # Before it starts, or the watch would take it for one that is left.
+    game.set(mark=env[MARK])
     with (game.folder / "game.log").open("w") as log:
         call = ["nice", "-n", "19", str(HERE / "scripts/headless"), "infinity", *ALONE, java, *words]
         first = subprocess.Popen(
@@ -393,7 +428,15 @@ def watch():
         while is_first and any(it.members() for it in games()):
             for game in games():
                 look_after(game)
+            end_replaced()
             time.sleep(1)
+
+
+def end_replaced():
+    """Ends the games whose folder is gone or has another game now: they would answer for that one."""
+    # First the processes: a game that starts meanwhile is in neither list, or in both.
+    lost = {mark for _, mark in marked() if mark.startswith(f"{GAMES}/")} - {it.state.get("mark") for it in games()}
+    end_strays(lost.__contains__)
 
 
 def start_watch():
@@ -415,6 +458,7 @@ def up(count):
     opened = []
     with Lock(GAMES / "up.lock"):
         gradle(HERE, *CODE)
+        end_replaced()
         in_use = {it.name for it in games() if it.members() or it.owner()}
         names = (f"g{n}" for n in range(1, 100) if f"g{n}" not in in_use)
         for _ in range(int(count)):

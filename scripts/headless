@@ -43,9 +43,29 @@ export ALSOFT_DRIVERS=null
 export ALSOFT_CONF="${BASH_SOURCE[0]%/*}/alsoft.conf"
 # gamescope always ends with 0, so the command leaves its own status here.
 status=$(mktemp)
-trap 'rm -f "$status" "${quiet:-}"' EXIT
+# All that the command starts has this mark, also what gamescope puts into a group of its own. Who gave one ends the game.
+[ -n "${GEODE_GAME:-}" ] || own="headless-$$ $(date +%s%N)"
+# shellcheck disable=SC2329 # the trap calls it
+left() { env -u GEODE_GAME grep -lzxF "GEODE_GAME=$own" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3; }
+# shellcheck disable=SC2329 # the trap calls it
+finish() {
+  rm -f "$status" "${quiet:-}"
+  [ -n "${own:-}" ] || return 0
+  for signal in TERM KILL; do
+    mapfile -t pids < <(left)
+    [ ${#pids[@]} -eq 0 ] || kill -"$signal" "${pids[@]}" 2>/dev/null || true
+    for _ in {1..50}; do
+      [ -n "$(left)" ] || return 0
+      sleep 0.1
+    done
+  done
+}
+trap finish EXIT
+trap 'exit 143' TERM INT HUP
 # shellcheck disable=SC2016 # the inner bash expands it
-timeout --kill-after=15 "$limit" gamescope --backend headless -W "${SCREEN_W:-1920}" -H "${SCREEN_H:-1080}" -r 0 \
+GEODE_GAME=${GEODE_GAME:-$own} timeout --kill-after=15 "$limit" gamescope --backend headless -W "${SCREEN_W:-1920}" -H "${SCREEN_H:-1080}" -r 0 \
   --prefer-vk-device "$card" -- \
-  bash -c 'out=$1; shift; code=0; "$@" || code=$?; echo "$code" >"$out"' _ "$status" "$@" || exit
+  bash -c 'out=$1; shift; code=0; "$@" || code=$?; echo "$code" >"$out"' _ "$status" "$@" <&0 &
+# In the background, or a signal would wait until the game ends by itself.
+wait $! || exit
 exit "$(cat "$status")"

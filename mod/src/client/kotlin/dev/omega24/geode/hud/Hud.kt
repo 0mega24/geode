@@ -605,12 +605,10 @@ object Hud {
         menu = now
     }
 
-    private fun headline(menu: ScreenRectangle, part: ScreenRectangle) = ScreenRectangle(
-        menu.left() + (menu.width() - part.width()) / 2,
-        menu.top() + Space.EDGE,
-        part.width(),
-        part.height(),
-    )
+    /** Where a call goes for which there is no room: into the headline of the open menu. */
+    internal fun headline(part: ScreenRectangle) = menu?.run {
+        ScreenRectangle(left() + (width() - part.width()) / 2, top() + Space.EDGE, part.width(), part.height())
+    } ?: part
 
     /** Whether all still stands where it stood; asked for in each frame, so nothing new is made while it does. */
     private fun stand(canvas: Canvas, inMenu: Boolean, covered: Boolean) {
@@ -945,7 +943,6 @@ object Hud {
             if (menu == null) taken.values else taken.values + menu,
             { width -> across(zone, width, canvas) },
             { zone != Zone.MIDDLE || it.part.kind == PartKind.PASSING || leavesChat(canvas, it) },
-            { if (menu == null) it else headline(menu, it) },
         )
         val shown = entries.filter { !it.isNested && (it.isShown || it.isSample) }
         // The chat goes by the middle, also when only a part of the strip has changed.

@@ -74,9 +74,23 @@ class CraftTest : FabricClientGameTest {
             context.settle()
             click("100 in sacks")
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
+            vault(fake)
             context.command("goals remove Aspect of the End")
             Fits.checkScreens()
         }
+    }
+
+    /** What lies in the vault is yours, but Supercraft does not take it from there. */
+    private fun vault(fake: FakeSkyBlock) {
+        fun places() = Owned.places(EYE).filterNot { it.isAtHand || it.isChest }.map { "${it.name} ${it.count}" }
+        fake.menu("Personal Vault", mapOf(10 to eyes(3), 12 to eyes(2)))
+        waitFor(context, { "the vault has ${places()}" }) { places() == listOf("Vault 5") }
+        fake.closeMenu()
+        open("craft 3 Aspect of the End")
+        context.takeScreenshot("craft-vault")
+        fake.menu("Personal Vault", mapOf(12 to eyes(2)))
+        waitFor(context, { "the vault still has ${places()}" }) { places() == listOf("Vault 2") }
+        fake.closeMenu()
     }
 
     /** Opens a real chest with twenty eyes in it, as you would on your island. */

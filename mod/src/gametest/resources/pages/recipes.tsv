@@ -11,8 +11,8 @@ hover	a part	its tooltip	-	0	CraftScreen.kt:198
 click	Craft 64 more	the same page for this part; Escape comes back	-	0	CraftScreen.kt:206
 click	Mark the chest	marks it on your island, and closes the page	-	0	CraftScreen.kt:212
 text	12 missing, enough	red, green	-	0	CraftScreen.kt:219
-text	Supercraft can finish 3 now.	what is possible now, or with your island chests	-	0	CraftScreen.kt:95
-text	Fetch <item> from your island chest first.	what is in the way	-	0	CraftScreen.kt:99
+text	Supercraft can finish 3 now.	what is possible now, or with your chests and bags	-	0	CraftScreen.kt:95
+text	Fetch <item> first, from: Island chest.	what is in the way	-	0	CraftScreen.kt:99
 click	Open the recipe	the recipe on the server	-	0	CraftScreen.kt:231
 click	Warp home for the chest	is	-	0	CraftScreen.kt:233
 click	Add to my goals	a goal; it says so when it is one already	-	0	CraftScreen.kt:236

@@ -241,10 +241,11 @@ class StyleTest : FabricClientGameTest {
         open(TASKS, back = 1)
         // The mouse rests on the second, and the game would send that slot for each number.
         waitFor(context, { "the mouse is on ${pointed()}" }) { pointed() == 12 }
-        val first = context.on { slots()[11].item.plainName }
+        fun names() = context.on { slots().take(16).map { it.item.plainName } }
+        val before = names()
         press(InputConstants.KEY_1)
         check(carried() == "") { "a key took '${carried()}', which is not done" }
-        check(context.on { slots()[11].item.plainName } == first) { "a key moved the first" }
+        check(names() == before) { "a key for what is not done changed the menu to ${names()}" }
         press(InputConstants.KEY_3)
         check(carried() == "Commission #3") { "3 took '${carried()}'" }
         press(InputConstants.KEY_3)

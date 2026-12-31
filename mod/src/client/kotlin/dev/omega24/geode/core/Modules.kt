@@ -170,8 +170,12 @@ object Modules {
         if (line.isEmpty()) {
             val about = listOf(entry.module.title, entry.module.help).filter { it.isNotEmpty() }.joinToString(". ")
             val state = "§f$id is currently ${colored(entry.switch.shown)}§7: $about"
-            return (listOf(state) + settings.of(id).filter { !it.isFolded || it.isChanged }.map { "§7  ${it.name} §f${it.shown} §8${it.title}" })
-                .joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
+            return (
+                listOf(state) +
+                    settings.of(id).filter { !it.isFolded || it.isChanged }.map {
+                        "§7  ${it.name} §f${it.shown} §8${it.title}"
+                    }
+            ).joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
         }
         Kind.Switch.parse(line)?.let { on ->
             switch(entry, on)

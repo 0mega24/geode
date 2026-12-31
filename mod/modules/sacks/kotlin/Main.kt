@@ -76,6 +76,7 @@ internal object Favourites {
 
 private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2) {
     override val comes get() = super.comes + (Style.NUMBERS to "short")
+
     private class Change(val count: Long, val until: Long)
 
     override var lines = emptyList<Row>()
@@ -96,7 +97,7 @@ private class Card(private val low: () -> Int) : ListPart("sacks", Zone.NOTES, 2
                 last[id] = count
             }
             val change = changes[id]?.takeIf { it.until > now }?.let {
-                if (it.count > 0) "§a+${look.number(it.count.toDouble())} " else "§c${look.number(it.count.toDouble())} "
+                "${if (it.count > 0) "§a+" else "§c"}${look.number(it.count.toDouble())} "
             }
             val color = if (count != null && count < low()) "§c" else "§f"
             val stack = SkyItems.stack(id)

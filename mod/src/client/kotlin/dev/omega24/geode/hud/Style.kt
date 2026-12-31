@@ -58,7 +58,7 @@ object Style {
     private val SOME = listOf(NUMBERS, CLOCK)
 
     /** Those that make a difference for a part that [comes] this way. */
-    fun of(comes: Map<Trait<*>, Any>) = ALL.filter { it !in SOME || it in comes }
+    fun of(comes: Map<Trait<*>, String>) = ALL.filter { it !in SOME || it in comes }
 
     /** Goes up when any step of the order says something new. */
     var version = 0
@@ -70,7 +70,7 @@ object Style {
 
     /** Menus have a level of their own, as a kind of part has. */
     private var menus: Level = NOTHING
-    private val menuLook = Looks(mapOf(SOLID to 65)) { listOf(menus, everywhere, theme) }
+    private val menuLook = Looks(mapOf(SOLID to "65")) { listOf(menus, everywhere, theme) }
     val menu: Look get() = menuLook.now()
 
     /** The steps below a part, the one that counts most first. */
@@ -164,7 +164,7 @@ internal fun <T : Any> Trait<T>.setting(
 }
 
 /** Works out what counts for one thing. [levels] has the step that counts most first. */
-class Looks(private val comes: Map<Trait<*>, Any>, private val levels: () -> List<Level>) {
+class Looks(private val comes: Map<Trait<*>, String>, private val levels: () -> List<Level>) {
     private var version = -1
     private var look: Look? = null
 
@@ -176,13 +176,12 @@ class Looks(private val comes: Map<Trait<*>, Any>, private val levels: () -> Lis
     }
 
     fun <T : Any> of(trait: Trait<T>): T {
-        for (level in levels()) {
-            val said = level.says(trait.id) ?: continue
+        for (said in levels().map { it.says(trait.id) } + comes[trait]) {
+            if (said == null) continue
             trait.kind.parse(said)?.let { return it }
             log.warn("{} does not fit the look {}", said, trait.id)
         }
-        @Suppress("UNCHECKED_CAST")
-        return comes[trait] as T? ?: trait.shipped()
+        return trait.shipped()
     }
 }
 

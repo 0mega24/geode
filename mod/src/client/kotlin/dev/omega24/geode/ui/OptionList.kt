@@ -117,10 +117,10 @@ class OptionList(private val clicks: Clickable) {
     private fun inside(setting: Setting<*>): List<Setting<*>> {
         val fold = setting.kind as? Kind.Fold ?: return emptyList()
         if (setting.key != open) return emptyList()
-        return if (isHere(fold)) fold.on!!(Boards.place.island) else fold.all
+        return here(fold)?.invoke(Boards.place.island) ?: fold.all
     }
 
-    private fun isHere(fold: Kind.Fold) = isHereOnly && fold.on != null && Boards.place.island.isNotEmpty()
+    private fun here(fold: Kind.Fold) = fold.on?.takeIf { isHereOnly && Boards.place.island.isNotEmpty() }
 
     private fun height(setting: Setting<*>, width: Int): Int = when (val kind = setting.kind) {
         is Kind.Fold -> {
@@ -129,9 +129,17 @@ class OptionList(private val clicks: Clickable) {
             head + if (rows.isEmpty()) 0 else LINE + rows.sumOf { height(it, width - INSIDE) }
         }
 
-        is Kind.Order -> LINE + kind.items.size * ROW + 3
-        is Rows -> LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3
-        else -> if (isTall(setting, width)) 2 * LINE else LINE
+        is Kind.Order -> {
+            LINE + kind.items.size * ROW + 3
+        }
+
+        is Rows -> {
+            LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3
+        }
+
+        else -> {
+            if (isTall(setting, width)) 2 * LINE else LINE
+        }
     } + below(setting, width) + notes(setting, width).size * 10
 
     /** The name beside its switch or its Reset; in a narrow page it goes on below. */
@@ -219,21 +227,7 @@ class OptionList(private val clicks: Clickable) {
             }
 
             is Kind.Choice -> {
-                if (isLong(kind, width)) {
-                    val shown = if (isColors(kind)) color(now) else plain(now)
-                    return stepper(right, line, shown) { by ->
-                        setting.set(kind.choices[(kind.choices.indexOf(now) + by).mod(kind.choices.size)])
-                    }
-                }
-                var left = right
-                for (choice in kind.choices.asReversed()) {
-                    val wide = font.width(choice) + 10
-                    left -= wide
-                    with(clicks) {
-                        button(choice, left, line + 1, wide, 14, now == choice) { setting.set(choice) }
-                    }
-                    left -= 2
-                }
+                choice(setting, kind, x, line, width)
             }
 
             is Kind.Number -> {
@@ -292,6 +286,25 @@ class OptionList(private val clicks: Clickable) {
         }
     }
 
+    /** All choices side by side, or one of them with steps to the next where there is no room for all. */
+    context(clicks: Clickable)
+    private fun Canvas.choice(setting: Setting<*>, kind: Kind.Choice, x: Int, line: Int, width: Int) {
+        val now = setting.now()
+        if (isLong(kind, width)) {
+            val shown = if (isColors(kind)) color(now) else plain(now)
+            return stepper(x + width, line, shown) { by ->
+                setting.set(kind.choices[(kind.choices.indexOf(now) + by).mod(kind.choices.size)])
+            }
+        }
+        var left = x + width
+        for (choice in kind.choices.asReversed()) {
+            val wide = font.width(choice) + 10
+            left -= wide
+            with(clicks) { button(choice, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
+            left -= 2
+        }
+    }
+
     /** One row that opens. What is in it is bright when it is its own, and as everywhere else when it is not. */
     context(clicks: Clickable)
     private fun Canvas.fold(module: String, setting: Setting<*>, kind: Kind.Fold, x: Int, line: Int, width: Int) {
@@ -310,10 +323,12 @@ class OptionList(private val clicks: Clickable) {
         val island = Boards.place.island
         var y = line + LINE
         with(clicks) {
-            button("As everywhere", left, y + 1, half, 14, rows.none { it.isChanged }) { rows.forEach { it.set("reset") } }
+            button("As everywhere", left, y + 1, half, 14, rows.none { it.isChanged }) {
+                rows.forEach { it.set("reset") }
+            }
             if (kind.on != null && island.isNotEmpty()) {
                 val name = font.short("Only: $island", half - 8)
-                button(name, left + half + Space.NEAR, y + 1, half, 14, isHere(kind)) { isHereOnly = !isHereOnly }
+                button(name, left + half + Space.NEAR, y + 1, half, 14, here(kind) != null) { isHereOnly = !isHereOnly }
             }
         }
         y += LINE

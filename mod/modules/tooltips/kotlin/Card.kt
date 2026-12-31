@@ -8,8 +8,11 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.kit.Ink
 import dev.omega24.geode.ui.kit.Kit
 import dev.omega24.geode.ui.kit.draw
+import dev.omega24.geode.ui.kit.fades
+import dev.omega24.geode.ui.kit.scrollBar
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
 
 /** Draws a [Layout]. */
@@ -83,29 +86,18 @@ class Card(private val layout: Layout, private val frame: Frame) {
     /** Says that there is more, and where. */
     private fun Canvas.scrolled(from: Int, at: Int, most: Int) {
         val style = options.scrollStyle
-        if (style == "fade" || style == Design.SOFT_BAR) fade(from > 0, at < most)
-        if (style == "bar" || style == Design.SOFT_BAR) bar(from)
+        if (style == "fade" || style == Design.SOFT_BAR) {
+            fades(ScreenRectangle(unit, pad, width - 2 * unit, layout.view), FADE * unit, from > 0, at < most, ground)
+        }
+        if (style == "bar" || style == Design.SOFT_BAR) {
+            scrollBar(width - pad / 2 - unit, pad, layout.view, layout.content, from, unit)
+        }
         if (style == "fade" && from > 0) arrow(UP, pad)
         if (style == "fade" && at < most) arrow(DOWN, pad + layout.view - DOWN.height * unit)
         if (style == "pages") {
             val text = ink("§7${at + 1}§8/${layout.pages.size}")
             foot(text, width - pad - font.width(text.text) * layout.small)
         }
-    }
-
-    private fun Canvas.bar(from: Int) {
-        val view = layout.view
-        val x = width - pad / 2 - unit
-        val long = maxOf(view * view / layout.content, 4 * unit)
-        fill(x, pad, unit, view, Theme.meter)
-        fill(x, pad + (view - long) * from / maxOf(1, layout.content - view), unit, long, Theme.accent)
-    }
-
-    /** Where the text is cut off it goes into the ground. */
-    private fun Canvas.fade(isAbove: Boolean, isBelow: Boolean) {
-        val (top, end, high) = Triple(pad, pad + layout.view, FADE * unit)
-        if (isAbove) graphics.fillGradient(unit, top, width - unit, top + high, ground, ARGB.color(0, ground))
-        if (isBelow) graphics.fillGradient(unit, end - high, width - unit, end, ARGB.color(0, ground), ground)
     }
 
     private fun Canvas.arrow(icon: Icon, y: Int) =

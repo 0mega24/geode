@@ -23,6 +23,7 @@ class Row(
         const val LINE = 11
         val SPACE = Row("", height = 6)
         private val STATE = Regex("""^(.+?) (?:§.)*\[((?:§.)*)([A-Z ]+)(?:§.)*]$""")
+
         fun brief(value: String, numbers: Regex = NUMBER) = numbers.replace(value) { match ->
             val number = match.value.replace(",", "").toDouble()
             if (number < 10_000) "%.1fk".format(number / 1000) else short(number)
@@ -246,7 +247,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     final override val kind get() = PartKind.LIST
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, Any>(Style.NUMBERS to "full")
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
     override val hasForms get() = true
     private val way get() = layout.way?.value
     override val forms: Int get() {

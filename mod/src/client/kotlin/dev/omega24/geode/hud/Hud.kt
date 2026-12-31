@@ -82,7 +82,7 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     open val hasCard get() = false
 
     /** How it looks as Geode comes, where that is not as everywhere. Numbers and a clock stand here when it has some. */
-    open val comes: Map<Trait<*>, Any> get() = if (hasCard) emptyMap() else TEXT
+    open val comes: Map<Trait<*>, String> get() = if (hasCard) emptyMap() else TEXT
 
     /** How it looks now. */
     val look: Look get() = if (::layout.isInitialized) layout.look else first
@@ -156,7 +156,7 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     abstract fun Canvas.draw()
 
     protected companion object {
-        val TEXT = mapOf<Trait<*>, Any>(Style.CARD to false)
+        val TEXT = mapOf<Trait<*>, String>(Style.CARD to "off")
     }
 }
 

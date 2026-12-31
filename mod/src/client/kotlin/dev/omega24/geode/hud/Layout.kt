@@ -19,13 +19,15 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val looks: Looks = Looks(part.comes) { listOf(Level(::onIsland), own) + Style.below(part.kind) }
 
     /** What the part has different on every island, and on some of them. */
-    private val rows: List<Setting<String>> = traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
+    private val rows: List<Setting<String>> =
+        traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
     private val own: Level = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
     val card = rows[traits.indexOf(Style.CARD)]
     val size = rows[traits.indexOf(Style.SIZE)]
-    private val fold = Style.fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
+    private val fold = Style
+        .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
         .also { it.isLayout = true }
 
     /** How it gives way when there is no room. A kind with only one way has no choice. */
@@ -84,17 +86,21 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     /** The same rows for one [island]; what they say counts more than all else. */
     fun on(island: String) = islands.getOrPut(island) {
         rows.zip(traits) { row, trait ->
-            settings.add("${row.key}@${word(island)}", row.title, "", Kind.Own(trait.kind) { row.now() }) { restyle() }.also {
-                it.isFolded = true
-                scope.onStop(it::forget)
-            }
+            settings
+                .add("${row.key}@${word(island)}", row.title, "", Kind.Own(trait.kind) { row.now() }) { restyle() }
+                .also {
+                    it.isFolded = true
+                    scope.onStop(it::forget)
+                }
         }
     }
 
     private fun onIsland(id: String): String? {
         val island = Boards.place.island
         if (island.isEmpty() || (island !in islands && !settings.isFor(word(island)))) return null
-        return on(island).firstOrNull { it.name.substringBefore('@') == Style.name(prefix, id) }?.value?.ifEmpty { null }
+        return on(island).firstOrNull { it.name.substringBefore('@') == Style.name(prefix, id) }?.value?.ifEmpty {
+            null
+        }
     }
 
     /** You type the key behind the name of the module, where a space would end it. */
@@ -127,7 +133,8 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
         }
 
     private fun <T : Any> add(name: String, title: String, default: T, kind: Kind<T>): Setting<T> {
-        val setting = settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { Hud.changed(part) }
+        val setting =
+            settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { Hud.changed(part) }
         setting.isLayout = true
         scope.onStop(setting::forget)
         return setting

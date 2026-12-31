@@ -222,7 +222,9 @@ object Theme {
         own = read(file.readText(), "$file") ?: return
         themes = file.resolveSibling("themes").createDirectories()
         paint()
-        (own.keySet() - colors.map { it.name }.toSet() - LOOK).forEach { log.warn("The theme has no colour called {}", it) }
+        (own.keySet() - colors.map { it.name }.toSet() - LOOK).forEach {
+            log.warn("The theme has no colour called {}", it)
+        }
     }
 
     private fun read(text: String, name: String) = try {

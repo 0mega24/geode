@@ -57,7 +57,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override val width get() = 0
     override val height get() = Hud.STRIP_HEIGHT
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, Any>(Style.NUMBERS to "full", Style.CLOCK to "12 h")
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full", Style.CLOCK to "12 h")
 
     override val visible get() = purse.isNotEmpty() || time.isNotEmpty()
 

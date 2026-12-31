@@ -283,6 +283,7 @@ class Setting<T : Any> internal constructor(
 
     /** What counts now, when this one leaves it to others. */
     fun now() = (kind as? Kind.Own<*>)?.now?.invoke() ?: shown
+
     val isChanged: Boolean get() = (kind as? Kind.Fold)?.all?.any { it.isChanged } ?: (current != default)
 
     operator fun getValue(self: Any?, property: KProperty<*>) = current

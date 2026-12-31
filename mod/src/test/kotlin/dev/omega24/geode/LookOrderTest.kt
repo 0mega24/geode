@@ -2,6 +2,8 @@ package dev.omega24.geode
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Place
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout
@@ -54,7 +56,17 @@ class LookOrderTest {
         Theme.use("test")
     }
 
-    private data class Told(val theme: Int?, val settings: String)
+    private data class Told(val theme: Int?, val settings: String, val island: String = "")
+
+    /** Only the sidebar and the tab list of a server say where you are. */
+    private fun stand(island: String) =
+        Boards::class.java
+            .getDeclaredField("place")
+            .apply { isAccessible = true }
+            .set(Boards, Place(island = island))
+
+    @AfterEach
+    fun leave() = stand("")
 
     @TestFactory
     fun `the last one that says something wins`() = table(
@@ -66,8 +78,11 @@ class LookOrderTest {
         Case("the part", Told(2, """{"theme.corners": 1, "theme.listCorners": 0, "lines.corners": 2}"""), 2),
         Case("the part, as Geode comes", Told(2, """{"theme.corners": 1, "lines.corners": 3}"""), 3),
         Case("what nobody can read", Told(2, """{"lines.corners": "round"}"""), 2),
+        Case("the part here", Told(2, """{"lines.corners": 0, "lines.corners@The_Park": 1}""", "The Park"), 1),
+        Case("the part on another island", Told(2, """{"lines.corners": 0, "lines.corners@Hub": 1}""", "The Park"), 0),
         Case("an island where you are not", Told(null, """{"lines.corners@Hub": 1}"""), 3),
-    ) { (theme, settings) ->
+    ) { (theme, settings, island) ->
+        stand(island)
         theme(theme)
         layout(settings(settings)).look.corners
     }

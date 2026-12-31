@@ -81,7 +81,7 @@ class Main : Module() {
 private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLook) : HudPart("bars", Zone.MIDDLE, 0) {
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, Any>(Style.NUMBERS to "full")
+    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
     private val side get() = if (card) SIDE else 0
     override val width get() = maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE) + 2 * side
 
@@ -210,7 +210,10 @@ private class Bars(private val hasIcons: () -> Boolean, private val shape: BarLo
             shape.draw(this, 0, line, width, parts)
             if (shape.number() == "off") return@at
             val from = if (hasIcon()) ICON else 0
-            if (hasIcon()) icon.draw(this, if (shape.isInside) 2 else 0, words, if (shape.isInside) Theme.text else shade)
+            if (hasIcon()) {
+                icon
+                    .draw(this, if (shape.isInside) 2 else 0, words, if (shape.isInside) Theme.text else shade)
+            }
             if (shape.isInside) {
                 // White on the colour of the bar; low health still beats.
                 text(text, from + (width - from - font.width(text)) / 2, words, if (beat > 0) shade else Theme.text)
@@ -270,7 +273,9 @@ private class Extras(
     private var widest = 0
 
     fun read(bar: ActionBar) {
-        bar.vitality?.let { vitality.show("${look.number(it.now.toLong())}/${look.number(it.max.toLong())}", BAR_TICKS) }
+        bar.vitality?.let {
+            vitality.show("${look.number(it.now.toLong())}/${look.number(it.max.toLong())}", BAR_TICKS)
+        }
         bar.pressure?.let { pressure.show("$it%", BAR_TICKS) }
         measure()
     }

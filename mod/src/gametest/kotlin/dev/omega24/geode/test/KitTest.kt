@@ -1,0 +1,128 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.game.State
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.kit.Page
+import dev.omega24.geode.ui.kit.Pieces
+import dev.omega24.geode.ui.kit.Press
+import dev.omega24.geode.ui.kit.Rail
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+
+/** Each piece of the kit in each state on one page: all of it can be read and pressed in a normal and in a tight window. */
+class KitTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted(context)) return
+        context.worldBuilder().create().use { world ->
+            FakeSkyBlock(context, world).sidebar(" §7⏣ §bVillage", PURSE, BITS)
+            context.command("strip on")
+            for ((width, height, scale) in SIZES) {
+                context.window(width, height, scale)
+                val name = "kit-${width / scale}x${height / scale}"
+                val screen = context.on { game -> AllPieces().also { game.gui.setScreen(it) } }
+                Fits.screen(context, name)
+                Fits.find(context, "A line").let { (x, y) -> context.input.setCursorPos(x, y) }
+                context.settle()
+                context.shot(name)
+                presses(context, screen, name)
+                context.on { screen.page.wheel(-FAR) }
+                context.shot("$name-end")
+                presses(context, screen, name)
+                check(screen.pressed.keys.containsAll(ALL)) { "$name: nothing presses ${ALL - screen.pressed.keys}" }
+            }
+            context.command("menu card off")
+            context.shot("kit-no-card")
+            context.command("menu card reset")
+            context.setScreen { null }
+            Fits.checkScreens()
+        }
+    }
+
+    /** Presses each place that is in sight twice; both have to arrive at the piece that is lit there. */
+    private fun presses(context: ClientGameTestContext, screen: AllPieces, name: String) {
+        for (y in STEP until screen.height step STEP) {
+            for (x in STEP until screen.width step STEP) {
+                val before = context.on { screen.pressed.values.sum() }
+                val isThere = context.on { screen.presses(x, y) && screen.presses(x, y) }
+                val new = context.on { screen.pressed.values.sum() } - before
+                check(new == if (isThere) 2 else 0) { "$name: $x $y was pressed twice and answered $new times" }
+            }
+        }
+    }
+
+    private class AllPieces : CanvasScreen("Kit") {
+        val pressed = HashMap<String, Int>()
+
+        private fun press(name: String): () -> Unit = { pressed.merge(name, 1, Int::plus) }
+
+        /** As the mouse does it, without the sound. */
+        fun presses(x: Int, y: Int) = clicks.has(x, y) && clicks.click(x, y)
+
+        private fun press(item: Item, name: String, isChosen: Boolean = false) =
+            Press(ItemStack(item), name, isChosen, press(name))
+
+        val page = Page(
+            Rail(
+                press(Items.ARROW, "back"),
+                listOf(press(Items.MAP, "page 1", isChosen = true), press(Items.MAP, "page 2")),
+                listOf(press(Items.HOPPER, "sort"), press(Items.BARRIER, "close")),
+            ),
+            side = {
+                val lines = listOf("§7What a thing says about itself, in the size that you read second.", "", "§eClick")
+                details(ItemStack(Items.DIAMOND_PICKAXE), "§6Details of a thing", lines)
+            },
+        ) { all() }
+
+        override fun Canvas.draw() = page.draw(this, clicks)
+
+        private fun Pieces.all() = groups(
+            headline("§eEach piece in each state", "§6123,456,789"),
+            slots(slots(), WIDE),
+            rows(
+                line(ItemStack(Items.IRON_SWORD), "A line", "§b42", click = press("line")),
+                line(ItemStack(Items.WHEAT), "With a bar below", "§f62%", 0.62f, click = press("bar line")),
+                line(ItemStack(Items.CHEST), "To claim", "§6123,456,789", 1f, State.CLAIM, click = press("claim line")),
+                line(
+                    ItemStack(Items.BOOK),
+                    "Chosen, with a name that is much too long for it",
+                    "§bon",
+                    null,
+                    State.CHOSEN,
+                ),
+                line(ItemStack(Items.IRON_BARS), "Locked", "§cSkill 40", null, State.LOCKED),
+            ),
+            rows(bar(0.35f, "§f35 of 100"), bar(1f, "§afull")),
+            beside(
+                button("Button", click = press("button")),
+                button("Chosen", isChosen = true, click = press("chosen")),
+                button("Main", isMain = true, click = press("main")),
+            ),
+            rows(
+                text("Normal text goes on in the next row when there is no room."),
+                text("§7And small.", isSmall = true),
+            ),
+        )
+
+        private fun Pieces.slots() =
+            listOf(slot(ItemStack.EMPTY), slot(ItemStack(Items.COAL, 64), click = press("slot"))) +
+                State.entries.map { slot(ItemStack(Items.PAPER), it, click = press("slot $it")) } +
+                slot(ItemStack(Items.NETHER_STAR), isPinned = true) +
+                Rarity.entries.map { slot(ItemStack(Items.DIAMOND_SWORD), rarity = it) }
+    }
+
+    private companion object {
+        val SIZES = listOf(Triple(1920, 1056, 3), Triple(1920, 1056, 4))
+        val ALL =
+            ("back,page 1,page 2,sort,close,slot,slot CLAIM,line,bar line,claim line,button,chosen,main")
+                .split(",")
+                .toSet()
+        const val WIDE = 9
+        const val STEP = 6
+        const val FAR = 1000.0
+    }
+}

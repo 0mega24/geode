@@ -88,15 +88,14 @@ def idle_card():
     """The graphics card with the least to do in a second, None when there is none. Its load jumps, so three looks."""
     if not shutil.which("nvidia-smi"):
         return None
-    ask = ["nvidia-smi", "--query-gpu=pci.device_id,utilization.gpu", "--format=csv,noheader,nounits"]
-    load = {}
+    ask = ["nvidia-smi", "--query-gpu=pci.device_id,utilization.gpu,memory.used", "--format=csv,noheader,nounits"]
+    cards = {}
     for _ in range(3):
         for line in subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines():
-            number, _, busy = line.removeprefix("0x").partition(", ")
-            if busy.isdigit():
-                load[number] = load.get(number, 0) + int(busy)
+            number, busy, memory = line.removeprefix("0x").split(", ")
+            cards[number] = (cards.get(number, (0, 0))[0] + int(busy), int(memory))
         time.sleep(0.4)
-    number = min(load, key=load.get, default="")
+    number = min(cards, key=cards.get, default="")
     return f"{number[4:]}:{number[:4]}".lower() if number else None
 
 

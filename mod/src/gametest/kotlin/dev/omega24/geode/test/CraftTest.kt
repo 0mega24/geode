@@ -17,12 +17,12 @@ import net.minecraft.world.item.Items
 /** From "what does it need" over a goal to taking the parts out of the sacks, with one command for each click. */
 class CraftTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
+    private val sent = ArrayList<String>()
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         this.context = context
         writeItemData()
-        val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
@@ -46,10 +46,7 @@ class CraftTest : FabricClientGameTest {
             click("Add to my goals")
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
 
-            context.takeScreenshot("craft with its button")
-            sent.clear()
-            context.pressOriginal()
-            check(sent == listOf("craft")) { "the button to the original menu sent $sent" }
+            original()
 
             open("pull")
             sent.clear()
@@ -111,6 +108,13 @@ class CraftTest : FabricClientGameTest {
         waitFor(context, { "the chest is not remembered" }) { StorageContents.shelves.any { it.at != null } }
         context.setScreen { null }
         context.settle()
+    }
+
+    private fun original() {
+        context.takeScreenshot("craft with its button")
+        sent.clear()
+        context.pressOriginal()
+        check(sent == listOf("craft")) { "the button to the original menu sent $sent" }
     }
 
     private fun open(line: String) {

@@ -300,6 +300,10 @@ public interface MixinCalls {
         return lines;
     }
 
+    default boolean chatHasMenu() {
+        return false;
+    }
+
     default int chatKept(int most) {
         return most;
     }

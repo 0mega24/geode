@@ -19,6 +19,12 @@ public interface MenuSizeAccessor {
     @Accessor("imageHeight")
     void geode$height(int height);
 
+    @Accessor("imageWidth")
+    int geode$width();
+
+    @Accessor("imageHeight")
+    int geode$height();
+
     @Accessor("leftPos")
     int geode$left();
 

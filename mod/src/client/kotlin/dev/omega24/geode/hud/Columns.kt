@@ -199,7 +199,7 @@ internal class Column(private val zone: Zone) {
                 HudPositions.clear(want, false, y, span.last, least, others)
                     // The middle of the screen has room on both sides.
                     ?: if (zone == Zone.ALERT) HudPositions.clear(want, true, Hud.MARGIN, y, least, others) else null
-            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }
+            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(Hud::headline)
             if (at != null) {
                 others += at
                 y = if (isUpward) at.top() - GAP else at.bottom() + GAP

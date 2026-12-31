@@ -169,6 +169,9 @@ object Boards {
 /** The text without colours, also without the old `§` codes that Hypixel still puts inside it. */
 val Component.plain: String get() = string.plain
 
+/** A picture or a head in a line is one letter for the game, which is nothing to copy. */
+fun String.withoutPictures() = replace("\uFFFC", "").trim()
+
 /** The text with a `§` code at each change of colour, whether it came as a code or as a style. */
 val Component.coded: String get() {
     val out = StringBuilder()

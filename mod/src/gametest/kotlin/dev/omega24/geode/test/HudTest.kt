@@ -3,12 +3,16 @@ package dev.omega24.geode.test
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.HotReloader
+import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -33,6 +37,7 @@ class HudTest : FabricClientGameTest {
             shows("in the Crystal Hollows")
             islands()
             recording()
+            notices()
             extras()
             events()
             bars()
@@ -149,6 +154,39 @@ class HudTest : FabricClientGameTest {
         context.window(1920, 1056, 3)
     }
 
+    /** A notice stands beside an open menu or waits until it is closed; what calls you now is one line in its headline. */
+    private fun notices() {
+        val slots = (0 until 54).associateWith { ItemStack(Items.EMERALD, 64) }
+        val sizes = SIZES + ("4" to Triple(2576, 1415, 4)) + ("narrow" to Triple(1280, 1056, 4))
+        for ((name, window) in sizes) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            fake.menu("Your Bags", slots)
+            context.on {
+                Alerts.raise("§eA goblin raid starts in 20 seconds, $name", Weight.SMALL)
+                Alerts.raise("§cYour pickaxe ability is ready, $name", Weight.BIG)
+            }
+            context.settle()
+            val (menu, drawn) = context.on { game ->
+                val screen = game.gui.screen() as MenuSizeAccessor
+                val menu = with(screen) {
+                    ScreenRectangle(`geode$left`(), `geode$top`(), `geode$width`(), `geode$height`())
+                }
+                menu to Hud.drawn.mapKeys { it.key.name }
+            }
+            context.shot("notices-$name")
+            val note = drawn["notes"]
+            check(note == null || !note.overlaps(menu)) { "$name: the notice $note lies on the menu $menu" }
+            val call = checkNotNull(drawn["alerts"]) { "$name: the alert is not there" }
+            val isLine = call.height() <= LINE && call.bottom() <= menu.top() + HEADLINE
+            check(!call.overlaps(menu) || isLine) { "$name: the alert $call lies on the menu $menu" }
+            fake.closeMenu()
+            waitFor(context, { "$name: the notice is lost" }) { Hud.drawn.keys.any { it.name == "notes" } }
+            waitFor(context, { "$name: the notice stays" }) { Hud.drawn.keys.none { it.name == "notes" } }
+        }
+        context.window(1920, 1056, 3)
+    }
+
     /** What only shows when it matters, and the equipment, which only a menu tells. */
     private fun extras() {
         context.command("gear on")
@@ -203,6 +241,23 @@ class HudTest : FabricClientGameTest {
         context.settle()
         shows("with overflow mana and healing")
         context.shot("bars-overflow")
+        context.command("bars more effective health, damage reduction, true defense, health change")
+        fake.actionBar("§c1,605/1,705\uE010     §a270\uE008     §f25\uE027     §b548/548\uE003")
+        context.settle()
+
+        fun width() = context.on { _ ->
+            Hud.drawn.entries
+                .firstOrNull { it.key.name == "extras" }
+                ?.value
+                ?.width() ?: 0
+        }
+        val before = width()
+        fake.actionBar("§c1,234/1,705\uE010     §a270\uE008     §f25\uE027     §b548/548\uE003")
+        waitFor(context, { "no change of the health beside $before" }) { width() > before }
+        shows("with all numbers")
+        context.shot("bars-numbers")
+        check(context.on { "\uE027" !in "${ScreenTextReader.left?.string}" }) { "true defense stands there twice" }
+        context.command("bars more reset")
         fake.tab("§b§lInfo", "Area: §bThe Rift")
         fake.actionBar("§771m31sф Left     §7⏣ §dWizard Tower     §b209/209✎ Mana")
         context.settle()
@@ -250,6 +305,9 @@ class HudTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** One line of text with its edge, and how far down the headline of a menu goes. */
+        const val LINE = 12
+        const val HEADLINE = 20
         val TAB = arrayOf(
             "§b§lPlayers §f(19)",
             "§b§lInfo",

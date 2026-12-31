@@ -206,6 +206,47 @@
       "Sweep Details: 34,442.2∮ Sweep"
     ]
   },
+  "prompt_command": {
+    "match": "^/(?:(?:chatprompt|selectnpcoption) |cb [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$)",
+    "yes": [
+      "/selectnpcoption carnival_pirateman r_2_1",
+      "/cb 01234567-89ab-cdef-0123-456789abcdef"
+    ],
+    "no": [
+      "/viewprofile 01234567-89ab-cdef-0123-456789abcdef"
+    ]
+  },
+  "prompt_custom": {
+    "match": "^skyblock:dialogue_response$",
+    "yes": [
+      "skyblock:dialogue_response"
+    ]
+  },
+  "prompt_no": {
+    "match": "(?i)^\\[no\\b",
+    "yes": [
+      "[NO]"
+    ],
+    "no": [
+      "[YES]"
+    ]
+  },
+  "prompt_not": {
+    "match": "RNG Meter",
+    "yes": [
+      "RNG Meter - 12,345 Stored XP"
+    ]
+  },
+  "prompt_yes": {
+    "match": "^\\[(?:Aye sure do!|You guessed it!|Sure thing, partner!|Yes|YES)]$",
+    "yes": [
+      "[Aye sure do!]",
+      "[YES]"
+    ],
+    "no": [
+      "[NO]"
+    ]
+  },
   "said": {
     "match": "^(?:(Party|P|Guild|G|Officer|O|Co-op|From|To) (?:> )?)?(\\[\\d{1,3}] )?(?:[^\\w\\s\\[] )?(\\[(?:{words.ranks})\\+*] )?(\\w{3,16})(?: \\[[^]]{1,8}]| [^\\w\\s])?: (.+)$",
     "yes": [

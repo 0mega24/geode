@@ -9,9 +9,10 @@ slot	12	Fill Inventory	on	0	Stash.kt:47
 slot	14	Insert Into Sacks	on	0	Stash.kt:44
 text	Stash	the title	on	0	Stash.kt:52
 text	Take what fits	slot 12	on	0	Stash.kt:58
+text	Put into sacks	slot 14, dark when nothing goes there	on	0	Stash.kt:64
 text	36 free slots in your inventory	how much fits	on	0	Stash.kt:61
-text	5 items	how many in all	-	0	Stash.kt:54
-text	x326	how many of a kind; the same things are one	-	0	Stash.kt:68
+text	1,001,128 items	how many in all	on	0	Stash.kt:54
+text	x326	how many of a kind; the same things are one	on	0	Stash.kt:68
 see	a grid with short numbers	with many kinds	-	0	Stash.kt:73
 text	Your inventory is full	red, when nothing fits	-	0	Stash.kt:61
 rail	the pages of the stash	at the left	-	0	Stash.kt:100

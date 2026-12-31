@@ -249,7 +249,6 @@ class GeodeMenu(
                 if (style.hasOutfits()) Sets.of(this, style.outfits) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
-                if (style.hasStash()) Stash.of(this) else null,
             )
         ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
         // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
@@ -269,6 +268,7 @@ class GeodeMenu(
         if (isEditing) null else Pets.of(this),
         if (style.hasOutfits() && !isEditing) Loadouts.of(this, style.outfits) else null,
         if (style.hasMinions()) Minion.of(this) else null,
+        if (style.hasStash()) Stash.of(this) else null,
         if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
     ).firstOrNull()
 

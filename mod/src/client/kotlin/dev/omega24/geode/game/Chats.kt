@@ -17,8 +17,11 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ClientSuggestionProvider
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket
 
 /** One chat line that arrives. Whoever listens may hide it or show something else in its place. */
@@ -46,6 +49,9 @@ object Chats {
     /** A command on its way to the server. */
     val commanding = Signal<Command>()
 
+    /** The last thing that happens to a line of the server, with the name of the person who wrote it. */
+    var finish: (Component, String?) -> Component = { line, _ -> line }
+
     private var last: Message? = null
     private var lastSent = 0L
 
@@ -68,7 +74,9 @@ object Chats {
         SwappableListener.of(ClientSendMessageEvents.MODIFY_COMMAND).register { line -> rewrite(line) }
         SwappableListener.of(ClientReceiveMessageEvents.MODIFY_GAME).register { text, isOverlay ->
             val message = last?.takeIf { !isOverlay && it.text === text } ?: return@register text
-            ChatBox.wrote(message.shown, ChatSource.of(message.plain), PlayerChat.read(message.plain) != null)
+            val name = PlayerChat.read(message.plain)?.name
+            message.shown = finish(message.shown, name)
+            ChatBox.wrote(message.shown, ChatSource.of(message.plain), name)
             message.shown
         }
     }
@@ -176,7 +184,29 @@ object Chats {
      * Sends [line], as a command when it starts with `/`. It needs a [OneActionPerPress]: one key or click is one line.
      * Faster than a person could do it, nothing is sent. Nothing else in Geode may send.
      */
-    fun send(line: String): Boolean {
+    fun send(line: String) = send(line) { connection ->
+        KeepMenuUntilLoaded.asked()
+        if (line.startsWith("/")) connection.sendCommand(line.substring(1)) else connection.sendChat(line)
+    }
+
+    /** Does what a click on a piece of a line would do, under the same rule as [send]. */
+    fun answer(click: ClickEvent) = when (click) {
+        is ClickEvent.RunCommand -> {
+            send("/" + click.command.removePrefix("/"))
+        }
+
+        is ClickEvent.Custom -> {
+            send(click.id.toString()) {
+                it.send(ServerboundCustomClickActionPacket(click.id, click.payload))
+            }
+        }
+
+        else -> {
+            false
+        }
+    }
+
+    private fun send(line: String, how: (ClientPacketListener) -> Unit): Boolean {
         val connection = Minecraft.getInstance().player?.connection ?: return false
         if (!OneActionPerPress.take()) {
             check(!FabricLoader.getInstance().isDevelopmentEnvironment) { "nobody pressed a key for: $line" }
@@ -189,8 +219,7 @@ object Chats {
             return false
         }
         lastSent = now
-        KeepMenuUntilLoaded.asked()
-        if (line.startsWith("/")) connection.sendCommand(line.substring(1)) else connection.sendChat(line)
+        how(connection)
         return true
     }
 

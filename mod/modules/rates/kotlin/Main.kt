@@ -39,6 +39,7 @@ class Main : Module() {
         val levels = switch("levels", "Time to next collection level") { rates.read() }
         val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
         val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
+        val procs = setting("procs", "Procs at most", 3, Kind.Number(0..8)) { rates.read() }
         val next by setting("next", "Next view key", "key.keyboard.u", Kind.Key)
         rates = Rates(
             object : Options {
@@ -46,6 +47,7 @@ class Main : Module() {
                 override val view by view
                 override val coins by coins
                 override val kills by kills
+                override val procs by procs
                 override val unit by unit
                 override val levels by levels
                 override val isShown by shown
@@ -218,6 +220,7 @@ private interface Options {
     val view: String
     val coins: String
     val kills: Int
+    val procs: Int
     val unit: String
     val levels: Boolean
     val isShown: Boolean
@@ -261,6 +264,8 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         }
         val kills = Session.kills
         for (name in kills.names().take(options.kills)) add("§7$name", kills, kills.total(name), "§c")
+        val procs = Session.procs
+        for (name in procs.names().take(options.procs)) add("§7$name", procs, procs.total(name), "§e")
         if (lines.isEmpty()) return
         val head = CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + time(all.maxOf { it.busy }))
         val shown = listOf(head) + lines

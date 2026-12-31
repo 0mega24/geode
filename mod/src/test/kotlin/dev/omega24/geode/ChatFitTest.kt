@@ -7,11 +7,11 @@ import org.junit.jupiter.api.TestFactory
 
 /** Text in the middle and dividers of Hypixel, for a chat that is as wide as it is. */
 class ChatFitTest {
-    /** Each letter is one wide, and a bold one two; codes have no width. */
+    /** Each letter is one wide, and a bold one two; codes and `=` have no width. */
     private fun width(text: Component): Int {
         val bold = Regex("§l").find(text.string)?.range?.first ?: Int.MAX_VALUE
         return text.string.indices.sumOf { i ->
-            val isCode = text.string[i] == '§' || text.string.getOrNull(i - 1) == '§'
+            val isCode = text.string[i] == '§' || text.string.getOrNull(i - 1) == '§' || text.string[i] == '='
             if (isCode) {
                 0
             } else if (i > bold) {
@@ -34,6 +34,7 @@ class ChatFitTest {
         Case("a shorter divider", "▬".repeat(64) to 46, "▬".repeat(46)),
         Case("a bold divider", "§5§l" + "▬".repeat(64) to 46, "§5§l" + "▬".repeat(23)),
         Case("a few dashes", "-----" to 46, "-----"),
+        Case("a divider without any width", "=".repeat(20) to 46, "=".repeat(20)),
         Case("words between dashes", "-".repeat(20) + " x" to 46, "-".repeat(20) + " x"),
         Case(
             "all in one message",

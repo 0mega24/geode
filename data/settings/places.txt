@@ -146,6 +146,8 @@ chests | scoreboard.powder=On the scoreboard | chests.time | chests.lead
 highlights.titanium | highlights.carpets | highlights.treasures | highlights.corpses
 ## Crystal Hollows
 nucleus | nucleus.detector | nucleus.compass | highlights.automatons | alerts.worm | alerts.wormAgain
+## Glacite and mineshafts
+glacite | glacite.ice | glacite.from | glacite.cold | glacite.limit + glacite.most
 ## Dwarven Mines and events
 alerts.event=Mining event starts | timers.mining | timers.seconds=Warn before it ends | alerts.raffle | alerts.goblin | alerts.mineshaft
 ## Forge

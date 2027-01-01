@@ -5,6 +5,7 @@
   "client": [
     "GizmosMixin",
     "PaintMixin",
+    "PointerMixin",
     "SectionsAccessor",
     "StillMixin"
   ],

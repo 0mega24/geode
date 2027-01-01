@@ -348,14 +348,19 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
             }
     }
 
-    /** The small HUD starts on a whole pixel, so less than one is left over below a small text. */
-    private fun isPicture(one: Thing) = picture != null && one.kind == Kind.BOX && one.at.holds(picture, unit)
+    /** The small HUD and slots that are drawn smaller start on a whole pixel: less than one is left over above them. */
+    private fun isOnWhole(one: Thing) = one.kind == Kind.BOX && (
+        (picture != null && one.at.holds(picture, unit)) ||
+            things.any {
+                it.kind == Kind.PICTURE && it.at.height < SIDE * unit - TINY && one.at.holds(it.at, TINY)
+            }
+    )
 
     /** What stands on whole pixels beside what does not. */
     private fun isRounded(last: Thing, first: Thing, gap: Float): Boolean {
         val over = STEPS.map { gap - it * unit }
         return (isWindow(last, first) && over.any { it in -scale + TINY..0f }) ||
-            (isPicture(first) && over.any { it in 0f..unit - TINY })
+            (isOnWhole(first) && over.any { it in 0f..unit - TINY })
     }
 
     /** The own inventory has its slots where the game has them. Only from a slot to a slot. */

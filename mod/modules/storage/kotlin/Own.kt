@@ -50,7 +50,7 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
         search.ideas.take((Room.OWN_HEIGHT - LINE - 3) / IDEA).forEachIndexed { i, one ->
             val top = room.top + 2 + LINE + i * IDEA
             idea(one, x + 3, top, width - 6)
-            spot(x + 3, top, width - 6, IDEA - 1) {
+            spot(x + 3, top, width - 6, IDEA - BETWEEN) {
                 search.turn(one)
                 turned()
             }
@@ -58,8 +58,8 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
     }
 
     private fun Canvas.idea(one: Idea, x: Int, y: Int, width: Int) {
-        val isOver = over(x, y, width, IDEA - 1)
-        spot(x, y, width, IDEA - 1, if (one === search.idea || isOver) Theme.cardEdge else Theme.slot)
+        val isOver = over(x, y, width, IDEA - BETWEEN)
+        spot(x, y, width, IDEA - BETWEEN, if (one === search.idea || isOver) Theme.cardEdge else Theme.slot)
         search.icon(one)?.let { graphics.item(it, x + 2, y + 2) }
         text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
         text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)

@@ -27,8 +27,8 @@ private object Parts {
         "HUD editor: islands" to listOf("When", "Choose"),
     )
     val SCREENS =
-        listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part", "Session items") +
-            "Wiki" + EDITOR.keys
+        listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Sort ideas", "Menu of a part") +
+            listOf("Session items", "Wiki") + EDITOR.keys
     val MENUS = listOf("(1/3) Armor Sets", "(1/3) Loadouts", "Commissions", "Heart of the Mountain", "View Stash") +
         listOf("Cow Minion X", "Cow Minion XI", "Your Skills", "Lumber Merchant", "Accessory Bag Thaumaturgy") +
         "Anvil"
@@ -159,7 +159,7 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
             if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
             if (page in Parts.editors) edit()
             close()
-            context.command("scoreboard column reset")
+            listOf("scoreboard column", "storage ideas").forEach { context.command("$it reset") }
         }
     }
 
@@ -231,7 +231,15 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
         }
 
         "Storage" -> {
-            fake.menu("Ender Chest (1/9)", (9..40).associateWith { ItemStack(Items.DIAMOND, it) })
+            storage()
+        }
+
+        "Sort ideas" -> {
+            context.command("storage ideas on")
+            // One in another place is an idea too.
+            fake.menu("Ender Chest (2/9)", mapOf(9 to ItemStack(Items.DIAMOND)))
+            context.settle()
+            storage()
         }
 
         else -> {
@@ -241,6 +249,9 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
         }
     }
+
+    private fun storage() =
+        fake.menu("Ender Chest (1/9)", (9..40).associateWith { ItemStack(Items.DIAMOND, it) })
 
     /** What the look of a menu is called in the settings. */
     private fun setting(menu: String) = when {

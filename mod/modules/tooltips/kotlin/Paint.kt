@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Theme
@@ -126,8 +127,9 @@ object Paint {
 }
 
 /** The text of a card for [coded], which stays as it is unless a rainbow runs through it. */
-fun ink(coded: String, chroma: Chroma = Chroma.ALL): Ink =
-    if (Chroma.CODE in coded) MovingInk(coded, chroma) else SignedInk(Paint.text(coded))
+fun ink(coded: String, chroma: Chroma = Chroma.ALL): Ink = RomanLevels.inNumbers(coded).let { text ->
+    if (Chroma.CODE in text) MovingInk(text, chroma) else SignedInk(Paint.text(text))
+}
 
 /** A text with our signs in it. */
 open class SignedInk(text: Component) : Ink(text) {

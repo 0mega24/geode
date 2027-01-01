@@ -11,6 +11,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -18,6 +19,7 @@ import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
 class Main : Module() {
@@ -38,6 +40,9 @@ class Main : Module() {
         val look by switch("look", "Menus as cards")
         Style.menus(this, settings)
         val panes by switch("panes", "Hide glass panes")
+        val numbers = setting("numbers", "Roman numerals as numbers", true, Kind.Switch) { RomanLevels.isNumber = it }
+        RomanLevels.isNumber = numbers.value
+        onStop { RomanLevels.isNumber = false }
         val sky by setting(
             "skyLook",
             "SkyBlock menu",
@@ -75,7 +80,7 @@ class Main : Module() {
             "grid",
             Kind.Choice(listOf("grid", "list", "chest")),
         )
-        val petLevel = setting("petLevel", "Level of a pet in the menu past its highest", PetInfo.TRUE, PetInfo.LEVEL)
+        val petLevel = setting("petLevel", "Level of a pet or skill past its highest", PetInfo.TRUE, PetInfo.LEVEL)
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
         val perks by setting(
             "perks",
@@ -168,6 +173,9 @@ class Main : Module() {
         ScreenTextReader.tabRead.listen(SeenStats::read)
         Menus.key.listen { if (claimKeys) Tasks.press(it) }
         Menus.tooltip.listen { tip ->
+            if (Menus.title == PastSkill.MENU && tip.lines.isNotEmpty()) {
+                PastSkill.of(tip.stack, petLevel.value)?.let { tip.lines[0] = Component.literal(it.title(petLevel.value)) }
+            }
             if (tips && Menus.title == Tasks.MENU) Tasks.tip(tip.stack)?.let { tip.lines += Theme.paint("§b$it") }
         }
         val claims = Claims()

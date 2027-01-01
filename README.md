@@ -26,8 +26,18 @@ Early work. What runs now:
 - **Sessions**: `/geode session` keeps what you got each time; `name`, `pause` and `new` it, and `compare 1 2` puts two
   side by side by the hour.
 - **Chance**: `/geode chance 1/500 300 mf 150` tells how likely a drop is by now, and the tries for 50%, 90% and 95%.
-- **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from Skyblocker,
-  Skytils or Coleweight and use `/geode waypoint import`; `export` puts yours in the clipboard.
+- **Waypoints**: `/geode waypoint add Forge` keeps where you stand, in groups with colours. Copy a list from another mod, or
+  coordinates from the chat, and click Paste in `/geode waypoint`: Geode finds out which form it is.
+
+  | Mod | Paste from it | Copy for it |
+  | --- | --- | --- |
+  | Skyblocker | yes, both forms | yes |
+  | Skytils | yes, V1 | yes, V1 |
+  | SkyHanni, Coleweight | yes | yes, one group, places are numbered |
+  | Firmament | yes, also from where you stand | yes, one group, without names and colours |
+  | Odin | yes | yes |
+  | Soopy, Skysoft | yes | no |
+  | waypointer | what it exports for another mod, not its own text | yes: it reads all of these |
 - **HUD extras**: vitality, air, pressure and speed when they matter, your equipment (`/geode gear on`), and the song
   that Spotify plays (`/geode music on`, Linux with `playerctl`).
 - **Goals and sacks**: `/geode goals add 80 Flawless Ruby` counts all that you own. `/geode pull` takes the parts
@@ -52,7 +62,9 @@ Early work. What runs now:
   eyes and lets you see far in water and lava.
 - **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
   one that is gone first if you like.
-- **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.
+- **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead. It
+  marks the temple, the city and the others when you come in, when you see who stands there, and when somebody writes
+  where they are; those have a question mark until you were there. Nothing behind a wall counts.
 - **Kills**: the mob you kill most, per hour, and `/geode kills` for all of them.
 - **Rates in your unit**: `/geode rates unit raw` counts 5 enchanted diamonds as 800; `enchanted` and `coins` work too. A
   collection in your tab list tells how long it is to the next level. `/geode times` says where the session went.

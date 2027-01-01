@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.souls
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
@@ -10,15 +9,14 @@ import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.GameEvents
-import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
@@ -31,8 +29,9 @@ class Main : Module() {
     override val title = "Fairy and Enigma Souls"
     override val help = "/geode soul"
     override val onByDefault get() = false
+    override val screen: (Screen?) -> Screen get() = { SoulsScreen(counts, enigmas.size, it) }
 
-    private val file = ProfileFile("souls.json")
+    private val counts = SoulCounts()
     private val skipped = mutableSetOf<String>()
     private var missing = emptyList<NamedSpot>()
     private var goal: Waypoint? = null
@@ -62,17 +61,17 @@ class Main : Module() {
 
     private val NamedSpot.key get() = "${at.x} ${at.y} ${at.z}"
 
-    private fun found(): Set<String> = file.json[Routes.map ?: return emptySet()]?.asJsonArray.orEmpty()
-
-    private fun JsonArray?.orEmpty() = this?.map { it.asString }?.toSet() ?: emptySet()
+    private fun found(): Set<String> = counts.of(Routes.map ?: return emptySet())
 
     override fun Scope.start() {
         val near by setting("near", "Mark souls closer than", 48, Kind.Number(0..128, 16, " blocks"))
         val leads by switch("leads", "Path to the next soul")
         var ticks = 0
 
-        command("soul", "how many you have here; next, skip or reset", { if (it.isEmpty()) WORDS else emptyList() }) {
+        val help = "how many you have here; all islands, next, skip or reset"
+        command("soul", help, { if (it.isEmpty()) WORDS else emptyList() }) {
             when (it) {
+                "all" -> open()
                 "next" -> next(true)
                 "skip" -> skip()
                 "reset" -> reset()
@@ -91,14 +90,14 @@ class Main : Module() {
             }
             if (++ticks % 10 != 0) return@listen
             val done = found()
-            missing = if (ALL in done) emptyList() else all().filter { it.key !in done }
+            missing = if (SoulCounts.ALL in done) emptyList() else all().filter { it.key !in done }
             // You ended the way yourself, so it stays away until you ask for the next.
             if (goal != null && Waypoints.goal == null && missing.any { it.at == goal?.at }) isPaused = true
             if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null) next(false)
         }
         Chats.heard.listen { message ->
             val line = message.plain.trim()
-            if (line == souls.new || line == souls.old) take()
+            if (line == souls.new || line == souls.old) take(line == souls.new)
         }
         waypoints {
             val here = Minecraft.getInstance().player?.position() ?: return@waypoints emptyList()
@@ -143,33 +142,33 @@ class Main : Module() {
     /** A guide menu tells what you had before Geode. */
     private fun read(menu: FilledMenu) {
         val entries = Guide.entries(menu)
-        for (map in Guide.complete(menu.title, entries).mapNotNull { Routes.fileOf(Location(it)) }) {
-            save(map, file.json[map]?.asJsonArray.orEmpty() + ALL)
-        }
+        for (found in Guide.fairies(menu.title, entries)) counts.read(found.island, found.have, found.most)
         val known = Guide.enigmas(menu.title, entries).ifEmpty { return }
         val (have, missing) = enigmas.filter { it.name in known }.partition { known.getValue(it.name) }
-        save(RIFT, file.json[RIFT]?.asJsonArray.orEmpty() + have.map { it.key } - missing.map { it.key }.toSet())
+        counts.save(RIFT, counts.of(RIFT) + have.map { it.key } - missing.map { it.key }.toSet())
     }
 
-    private fun save(map: String, keys: Set<String>) {
-        if (keys == file.json[map]?.asJsonArray.orEmpty()) return
-        file.change { add(map, JsonArray().apply { keys.forEach(::add) }) }
+    /** After a command the chat closes first, and would take the page with it. */
+    private fun open(): String {
+        val game = Minecraft.getInstance()
+        game.schedule { game.gui.setScreen(screen(null)) }
+        return ""
     }
 
     /** Both lines come when you click one, so a soul from before Geode is known after one click too. */
-    private fun take() {
+    private fun take(isNew: Boolean) {
         val here = clicked?.takeIf { Dates.now() - it.second < ANSWER }?.first
             ?: Minecraft.getInstance().player?.position() ?: return
         val map = Routes.map ?: return
         val soul = all().minByOrNull { it.at.distToCenterSqr(here) } ?: return
         if (!soul.at.closerToCenterThan(here, souls.reach)) return
-        save(map, found() + soul.key)
+        counts.take(map, soul.key, isNew)
         missing = missing.filter { it !== soul }
         if (Waypoints.goal?.at == soul.at) Waypoints.clear()
     }
 
     private fun reset(): String {
-        file.change { remove(Routes.map ?: return@change) }
+        Routes.map?.let(counts::forget)
         return "§7All souls of this island count as missing"
     }
 
@@ -183,9 +182,6 @@ class Main : Module() {
     private companion object {
         const val TAG = "fairy_soul"
         const val RIFT = "the_rift"
-
-        /** Stands among the places of a map on which none is missing. */
-        const val ALL = "all"
         const val ANSWER = 3_000L
         val FAIRY = Souls(
             "Fairy Soul",
@@ -201,6 +197,6 @@ class Main : Module() {
             "You have already found that Enigma Soul!",
             8.0,
         )
-        val WORDS = listOf("next", "skip", "reset")
+        val WORDS = listOf("all", "next", "skip", "reset")
     }
 }

@@ -156,6 +156,17 @@ object Modules {
         entry.scope = null
     }
 
+    /** Runs [work] while only [one] of them runs, so no other has in its memory what stood in a file before. */
+    fun <T> pausedFor(one: String, work: () -> T): T {
+        val others = entries.filter { it.key != one && it.value.scope != null }.values
+        others.forEach(::stop)
+        try {
+            return work()
+        } finally {
+            others.forEach(::start)
+        }
+    }
+
     private fun switch(entry: LoadedModule, on: Boolean) {
         entry.switch.set(Kind.Switch.show(on))
         // The switch may be on already while the module stopped because of an error.

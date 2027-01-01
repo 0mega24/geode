@@ -269,8 +269,8 @@ class MenuPage(
         val wide = minOf(wish, room - before - after) / unit * unit
         val above = head?.lay(wide - 2 * edge)
         val below = foot?.lay(wide - 2 * edge)
-        val under = above?.let { it.low + gap } ?: 0
-        val around = under + (below?.let { it.low + gap } ?: 0) + 2 * edge
+        val under = above.high(gap)
+        val around = under + below.high(gap) + 2 * edge
         pieces.high = high - around
         val laid = main.lay(wide - 2 * edge)
         val tall = if (fit.isFull) high else minOf(laid.low + around, high)
@@ -281,14 +281,12 @@ class MenuPage(
         val ground = pieces
             .ground(wide, tall, emptyList())
             .takeIf { fit.hasGround }
-            ?.moved(x, y)
-            ?.marks
-            .orEmpty()
+            .at(x, y)
         val still = ground +
-            above?.moved(x + edge, y + edge)?.marks.orEmpty() +
-            below?.let { it.moved(x + edge, y + tall - edge - it.low).marks }.orEmpty() +
-            left?.moved(x - before, y)?.marks.orEmpty() +
-            right?.moved(x + wide + gap, y)?.marks.orEmpty()
+            above.at(x + edge, y + edge) +
+            below.at(x + edge, y + tall - edge - below.high(0)) +
+            left.at(x - before, y) +
+            right.at(x + wide + gap, y)
         val view = ScreenRectangle(x + edge, y + edge + under, wide - 2 * edge, tall - around)
         val fits = wide >= minOf(wish, maxOf(LEAST * unit, main.least + 2 * edge)) && all <= high
         return Whole(unit, still, laid, view, ScreenRectangle(x, y, wide, tall), right != null) to fits
@@ -296,6 +294,11 @@ class MenuPage(
 
     /** The room that it takes beside the card. */
     private fun FinishedLayout?.with(gap: Int) = if (this == null) 0 else width + gap
+
+    /** The same above or below what scrolls. */
+    private fun FinishedLayout?.high(gap: Int) = if (this == null) 0 else low + gap
+
+    private fun FinishedLayout?.at(x: Int, y: Int) = this?.moved(x, y)?.marks.orEmpty()
 
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty() && !hasSpare
 

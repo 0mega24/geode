@@ -124,6 +124,16 @@ class CraftTest : FabricClientGameTest {
             val faults = Fits.measure(context).faults()
             check(faults.isEmpty()) { "the craft page in $width x $height: $faults" }
         }
+        // More lines than there is room for.
+        context.window(960, 240, 3)
+        open("craft 1 Titanium Drill DR-X655")
+        context.on { it.gui.toastManager().clear() }
+        context.takeScreenshot("craft many")
+        check("Add to my goals" in Fits.all(context)) { "no foot below many lines" }
+        val before = Fits.all(context)
+        context.input.scroll(-3.0)
+        context.settle()
+        check(Fits.all(context) != before) { "the wheel moves nothing" }
         context.window(2576, 1415, 4)
         open("craft 2 Aspect of the End")
     }

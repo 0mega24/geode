@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.recipes
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.Catalog
@@ -68,7 +69,7 @@ class CraftScreen(
             places.filter { it.isAtHand }.sumOf { it.count } < need.wanted
         val where = places
             .sortedByDescending { needsFetch && !it.isAtHand }
-            .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${"%,d".format(it.count)}" }
+            .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${grouped(it.count)}" }
     }
 
     private val crafts = MissingIngredients(catalog, Owned::count)
@@ -122,9 +123,9 @@ class CraftScreen(
             used.have - used.wanted < goal.amount
         }
         notes = buildList {
-            add("${if (isForge) "The forge" else "Supercraft"} can finish ${"%,d".format(most)} now.")
+            add("${if (isForge) "The forge" else "Supercraft"} can finish ${grouped(most)} now.")
             if (all > most) {
-                add("§eWith what is in your chests and bags it can finish ${"%,d".format(all)}.")
+                add("§eWith what is in your chests and bags it can finish ${grouped(all)}.")
             } else if (fetch.isNotEmpty()) {
                 val from = fetch
                     .flatMap { it.places }
@@ -160,23 +161,23 @@ class CraftScreen(
         val purse = ScreenTextReader.purse?.let(::readNumber)
         val color = if (purse != null && purse < coins) "§c" else "§6"
         val price = if (coins > 0) " for $color${short(coins.toDouble())} coins" else ""
-        val what = "§7${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}$price"
+        val what = "§7${if (isForge) "Forge" else "Craft"} ${grouped(amount)}$price"
         val stack = SkyItems.stack(id)
         val words = groups(row(catalog.items[id]?.name ?: id), row(what))
         return headline(
             bare(pictured(picture(stack), words), Press(itemTip(stack))),
             beside(
                 button("-") { change(amount - 1) },
-                wide(centred(row("%,d".format(amount))), NUMBER),
+                wide(centred(row(grouped(amount))), NUMBER),
                 button("+") { change(amount + 1) },
-                button("Most I can: ${"%,d".format(most)}") { change(most) },
+                button("Most I can: ${grouped(most)}") { change(most) },
             ),
         )
     }
 
     private fun StyledComponents.lines(all: List<Line>): Box = rows(
         all.flatMap { line ->
-            val more = "§eFor ${"%,d".format(line.need.missing)} more ${line.name}"
+            val more = "§eFor ${grouped(line.need.missing)} more ${line.name}"
             val below = if (line.parts.isEmpty()) null else rows(row(more), lines(line.parts)).indented(gap().need)
             listOfNotNull(line(line), below)
         },

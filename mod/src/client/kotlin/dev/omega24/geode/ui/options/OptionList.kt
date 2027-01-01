@@ -152,6 +152,3 @@ class OptionList {
         private const val APART = 8
     }
 }
-
-/** What you set it with: also for one that can leave it to others. */
-internal val Setting<*>.control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind

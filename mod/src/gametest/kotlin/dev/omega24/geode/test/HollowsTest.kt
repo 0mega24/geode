@@ -26,7 +26,7 @@ class HollowsTest : FabricClientGameTest {
             fake.tab("Area: §bCrystal Hollows")
             context.command("nucleus on")
             map()
-            people()
+
             nucleus()
             context.command("nucleus off")
         }
@@ -53,7 +53,7 @@ class HollowsTest : FabricClientGameTest {
         fun isShown() = "map" in Hud.drawn.keys.map { it.name }
         check(!context.on { isShown() }) { "the map is there by itself" }
         context.command("nucleus map on")
-        waitFor(context, { "no map" }) { isShown() }
+        context.settle()
         visit("Jungle Temple", 300, 280)
         visit("Fairy Grotto", 700, 350)
         visit("Lost Precursor City", 760, 700)

@@ -1,3 +1,13 @@
 {
-  "amount": "^([\\d,]+)x? (.+)$"
+  "amount": {
+    "match": "^([\\d,.]+[kmbKMB]?)x? (.+)$",
+    "yes": [
+      "80 Flawless Ruby",
+      "2x Enchanted Lapis",
+      "5m coins"
+    ],
+    "no": [
+      "Talk to Jax"
+    ]
+  }
 }

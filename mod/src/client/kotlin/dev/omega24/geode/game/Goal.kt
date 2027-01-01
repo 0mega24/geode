@@ -1,0 +1,47 @@
+package dev.omega24.geode.game
+
+import com.google.gson.JsonObject
+import dev.omega24.geode.core.grouped
+
+/** What a goal counts. Its name tells it, so a goal from before there were kinds has one too. */
+enum class GoalKind(vararg val names: String) {
+    ITEM,
+    COINS("Coins"),
+    POWDER(*listOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }.toTypedArray()),
+    COMMISSIONS("Commissions"),
+    NOTE,
+    ;
+
+    companion object {
+        fun of(name: String, amount: Long) =
+            if (amount == 0L) NOTE else entries.firstOrNull { it.has(name) } ?: ITEM
+
+        private fun GoalKind.has(name: String) = names.any { it.equals(name, ignoreCase = true) }
+    }
+}
+
+/**
+ * So many of something, by its name. An [amount] of 0 is a text that is only shown. [got] is what came since you made
+ * the goal; null counts all that you have. Once [isReached] it stays so, whatever you spend.
+ */
+data class Goal(val item: String, val amount: Long, val got: Double? = null, val isReached: Boolean = false) {
+    val kind get() = GoalKind.of(item, amount)
+
+    override fun toString() = if (amount == 0L) item else "${grouped(amount)} $item"
+
+    fun json() = JsonObject().apply {
+        addProperty("item", item)
+        addProperty("amount", amount)
+        got?.let { addProperty("got", it) }
+        if (isReached) addProperty("reached", true)
+    }
+
+    companion object {
+        fun read(json: JsonObject) = Goal(
+            json["item"].asString,
+            json["amount"].asLong,
+            json["got"]?.asDouble,
+            json["reached"]?.asBoolean == true,
+        )
+    }
+}

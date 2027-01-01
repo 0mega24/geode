@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Signal
 import dev.omega24.geode.data.HypixelValues
 
 /** Your commissions that are not done. The chat tells it up to three seconds before the tab list does. */
@@ -9,6 +10,9 @@ object Commissions {
 
     /** What the chat called done, and how far the tab list had it then. */
     private val done = HashMap<String, Float>()
+
+    /** The name of each, as the chat writes it. */
+    val completed = Signal<String>()
 
     fun open(tab: TabList = ScreenTextReader.tab) =
         tab.commissions.filter { it.percent < 100 && it.name.lowercase() !in done }
@@ -20,11 +24,9 @@ object Commissions {
     }
 
     fun heard(line: String, tab: TabList) {
-        val name = DONE
-            .find(line)
-            ?.groupValues
-            ?.get(1)
-            ?.lowercase() ?: return
+        val said = DONE.find(line)?.groupValues?.get(1) ?: return
+        completed.send(said)
+        val name = said.lowercase()
         done[name] = tab.commissions.firstOrNull { it.name.lowercase() == name }?.percent ?: return
     }
 

@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.WornEquipment
+import dev.omega24.geode.hud.ScrollingText
 import dev.omega24.geode.module.boss.Slayer
 import dev.omega24.geode.module.damage.Splash
 import dev.omega24.geode.module.music.Song
@@ -44,4 +45,17 @@ class HudReadTest {
         "§71,234§d✷" gives "1,234✷",
         "§aGoblin §c1,200❤" gives null,
     ) { Splash.shorten(it)?.replace(Regex("§."), "") }
+
+    /** 50 pixels too long: it waits, goes there, waits and comes back. */
+    @TestFactory
+    fun `a long line scrolls to its end and back`() = table(
+        0L gives 0f,
+        1500L gives 0f,
+        2500L gives 25f,
+        3500L gives 50f,
+        5000L gives 50f,
+        6000L gives 25f,
+        7000L gives 0f,
+        9500L gives 25f,
+    ) { ScrollingText.gone(50, it) }
 }

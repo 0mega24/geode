@@ -180,6 +180,11 @@ class GainsTest : FabricClientGameTest {
         fake.chat("§6§lCHARM! §7You charmed the §fSlug §7and received §b2 §fKeeled Slug Shards§7!")
         waitFor(context, { "no shard" }) { Hud.drawn.keys.any { it.name == "pickups" } }
         context.takeScreenshot("shard-and-alert")
+        fake.chat("§b§lFROZEN TREASURE! §fYou found §9Glacite Jewel§f!")
+        fake.chat("§d§lPRISTINE! §fYou found §5\uE010 Flawless Jade Gemstone§f!")
+        check(Fits.says(context, "PRISTINE! Flawless Jade")) { "no alert for a rare find: ${Fits.all(context)}" }
+        check("TREASURE! Glacite Jewel" !in Fits.all(context)) { "an alert for what is not rare enough" }
+        context.takeScreenshot("rare-find")
     }
 
     /**
@@ -259,7 +264,11 @@ class GainsTest : FabricClientGameTest {
         waitForNone()
         fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
         waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
+        check(Fits.says(context, "Rapid Juju Shortbow ✪✪✪ +1")) { "a long name does not scroll: ${Fits.all(context)}" }
         context.takeScreenshot("pickups-reforged")
+        context.command("theme motion off")
+        check(Fits.says(context, "Rapid Juju Shortbow .. +1")) { "it moves with movement off: ${Fits.all(context)}" }
+        context.command("theme motion reset")
         listOf("pickups losses reset", "rates shown on").forEach(context::command)
     }
 

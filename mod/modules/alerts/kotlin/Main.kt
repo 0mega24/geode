@@ -34,7 +34,6 @@ import net.minecraft.network.chat.Style as TextStyle
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
     override val title = "Alerts"
-    override val help = "Big: title and sound. Small: card at the top right"
 
     override fun Scope.start() {
         val sound by switch("sound", "Sound")
@@ -70,6 +69,9 @@ class Main : Module() {
         orbs { Weight.of(orb) }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        val least by setting("rareFind", "Rare finds from rarity", "epic", RareFinds.LEAST)
+        val drops = weights.entries.first { it.key.key == "rareDrop" }.value
+        val finds = RareFinds()
         val banner = Banner { seconds * 1000L }
         val notes = Notes { seconds * 1000L }
         Alerts.raised.listen {
@@ -81,6 +83,7 @@ class Main : Module() {
                 worm =
                     Dates.now()
             }
+            finds.read(message, least).forEach { Alerts.raise(it, Weight.of(drops.value)) }
             for ((trigger, setting) in weights) {
                 val weight = Weight.of(setting.value)
                 if (weight != Weight.OFF) {

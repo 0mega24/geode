@@ -22,7 +22,6 @@ import net.minecraft.world.entity.projectile.FishingHook
 /** After HidePlayers and RenderOptimizer of Odin (BSD-3-Clause). Hidden things are still there and can be hit. */
 class Main : Module() {
     override val title = "Hide mobs and players"
-    override val help = "Who is in your co-op is known once you join SkyBlock with this on"
     override val onByDefault get() = false
 
     override fun Scope.start() {

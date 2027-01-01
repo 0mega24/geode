@@ -26,8 +26,16 @@ enum class Weight {
     }
 }
 
-/** Something you should know now. The alerts module decides how it looks and sounds; without it there is silence. */
-data class Alert(val text: String, val weight: Weight = Weight.BIG)
+/**
+ * Something you should know now. The alerts module decides how it looks and sounds; without it there is silence.
+ * The next one [about] the same thing takes its place. With [isWhole] a long text has more rows and not smaller letters.
+ */
+data class Alert(
+    val text: String,
+    val weight: Weight = Weight.BIG,
+    val about: String = text,
+    val isWhole: Boolean = false,
+)
 
 object Alerts {
     val raised = Signal<Alert>()
@@ -35,6 +43,9 @@ object Alerts {
     fun raise(coded: String, weight: Weight = Weight.BIG) {
         if (weight != Weight.OFF) raised.send(Alert(coded, weight))
     }
+
+    /** What would be a line in the chat, as a small one. */
+    fun toast(coded: String, about: String) = raised.send(Alert(coded, Weight.SMALL, about, isWhole = true))
 
     fun ding(pitch: Float = 1f) =
         Minecraft

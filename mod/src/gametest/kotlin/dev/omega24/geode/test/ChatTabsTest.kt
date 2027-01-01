@@ -20,6 +20,8 @@ class ChatTabsTest : FabricClientGameTest {
         fun lines() = context.on { ChatBox.all.indices.mapNotNull(ChatBox::line) }.distinct()
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
+            // The events of SkyBlock go by the real clock, and one that is near is a line in the chat.
+            context.command("timers off")
             context.window(2576, 1415, 4)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             waitFor(context, { "not on SkyBlock" }) { context.on { ChatBox.isOurs } }
@@ -44,6 +46,7 @@ class ChatTabsTest : FabricClientGameTest {
             context.command("rules tabs reset")
             check(context.on { OpenTabs.all } == ChatTab.entries) { "a tab is left" }
             words(context, fake)
+            context.command("timers on")
         }
     }
 

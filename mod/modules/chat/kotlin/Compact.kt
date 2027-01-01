@@ -48,7 +48,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     ERRORS("Errors and cooldowns"),
     WARNINGS("Safety warnings"),
     SALES("Fire sales"),
-    ADS("Ads", Show.HIDDEN),
+    ADS("Ads and Watchdog news", Show.HIDDEN),
     TRAVEL("Warps and servers", Show.HIDDEN),
     PROFILE("Profile", Show.HIDDEN),
     LINES("Divider lines", Show.HIDDEN),
@@ -79,6 +79,9 @@ class Compact(
     /** A line of ours in its place. With a [key] it takes the place of the one before about the same fact. */
     data class Own(val line: ChatLine, val key: String? = null) : Result
 
+    /** Something to know about the line with this [key]: it goes to what shows when you point at it. */
+    data class More(val text: String, val key: String) : Result
+
     /** All that came of one kind. With [isAgain] it takes the place of the line about [key] before. */
     data class Sum(val line: ChatLine, val key: String, val isAgain: Boolean) : Result
 
@@ -98,6 +101,7 @@ class Compact(
         this is Own -> line.onCard().let { Toast(it, key ?: it) }
         this is Sum -> Toast(line.onCard(), key)
         this is End -> copy(isToast = true)
+        this is More -> Hide
         else -> this
     }
 
@@ -272,6 +276,13 @@ class Compact(
             gone(Topic.STASH, "stash_rest"),
             own(Topic.CLAIMS, "milestones") { toDo("Bestiary", "$it milestones", "claim") },
             own(Topic.CLAIMS, "deliveries") { toDo("Jerry", "$it deliveries", "claim") },
+            Rule(Topic.CLAIMS, "unclaimed") { found, _ ->
+                val (count, what) = found.destructured
+                Own(toDo("Unclaimed $what", count, "claim"), "unclaimed ${what.removeSuffix("s")}")
+            },
+            Rule(Topic.CLAIMS, "unclaimed_ends") { found, _ ->
+                More("§c${found.value}", "unclaimed ${found.groupValues[1].lowercase()}")
+            },
             gone(Topic.CLAIMS, "claim_click"),
             same(Topic.CLAIMS, "claims"),
             same(Topic.SACKS, "sacks"),

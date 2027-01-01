@@ -31,6 +31,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatTabsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ToastTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ChatWrapTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.MixedChatTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GroundTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ComponentsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MeasureScreensTest" },

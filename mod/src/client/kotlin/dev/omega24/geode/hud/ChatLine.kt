@@ -4,6 +4,7 @@ import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.Message
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -161,19 +162,31 @@ object ChatLines {
 
     var look = ChatLineStyle.PLAIN
     var together = Together.FITS
-    private val said = HashMap<String, Component>()
+    private val said = HashMap<String, Message>()
 
     /** What the lines about one commission go by, from the day that it is done until you have its rewards. */
     fun commission(title: String) = "commission ${title.lowercase()}"
 
-    /** Such a line has numbers of its own, and no one needs to read it again. */
-    fun isOurs(text: Component) = said.values.any { it === text }
+    /**
+     * Whether [message] is one of these lines: it has numbers of its own, and no one needs to read it again. Heads, hovers
+     * and rules of the user change it on its way, so from now on [message] tells how it stands in the chat.
+     */
+    fun takes(message: Message): Boolean {
+        val key = said.entries.find { it.value.text === message.text }?.key ?: return false
+        said[key] = message
+        return true
+    }
 
     /** Notes that [text] is the line about [key]; the one before goes. */
-    fun put(key: String, text: Component) {
+    fun put(key: String, text: Component) = put(key, Message(text))
+
+    fun put(key: String, message: Message) {
         drop(key)
-        said[key] = text
+        said[key] = message
     }
+
+    /** The line about [key] as it stands in the chat. */
+    fun line(key: String) = said[key]?.shown
 
     /** A line of Hypixel that was held back, as it came. The rest of Geode has read it already. */
     fun back(text: Component) = Minecraft
@@ -182,7 +195,7 @@ object ChatLines {
         .addServerSystemMessage(text)
 
     fun drop(key: String) {
-        said.remove(key)?.let(ChatBox::remove)
+        said.remove(key)?.let { ChatBox.remove(it.shown) }
     }
 
     /** The line about [key] stays for good, and the next one stands beside it. */

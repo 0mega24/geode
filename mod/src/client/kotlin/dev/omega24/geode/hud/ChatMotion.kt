@@ -35,8 +35,8 @@ object ChatMotion {
         return -(ChatBox.wide + AROUND) * maxOf(ChatBox.came(line)?.let(::left) ?: 0f, if (wasGone) opens else 0f)
     }
 
-    /** How far below its place the line stands that you write. */
-    fun input() = if (speed != null && ChatBox.isOurs) INPUT * left(opened) else 0f
+    /** How far below its place the line stands that you write; on the bottom line it would come up through that. */
+    fun input() = if (speed != null && ChatBox.isOurs && ChatInput.floor == 0) INPUT * left(opened) else 0f
 
     private const val LENGTH_MS = 200f
 

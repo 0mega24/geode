@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -9,7 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.world.item.Items
 
-/** The Crystal Hollows: what a run gave, the compass, and the map with the places where you were. */
+/** The Crystal Hollows: what a run gave, the compass, and the map with the places where you were and that you know of. */
 class HollowsTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var world: TestSingleplayerContext
@@ -25,6 +26,7 @@ class HollowsTest : FabricClientGameTest {
             fake.tab("Area: §bCrystal Hollows")
             context.command("nucleus on")
             map()
+            people()
             nucleus()
             context.command("nucleus off")
         }
@@ -60,6 +62,25 @@ class HollowsTest : FabricClientGameTest {
         val names = listOf("Jungle Temple", "Fairy Grotto", "Lost Precursor City")
         waitFor(context, { "signs ${Waypoints.names}" }) { Waypoints.names == names }
         context.takeScreenshot("map")
+    }
+
+    /** A wall hides who stands behind it, also when the name shines through. */
+    private fun people() {
+        go(300, 320)
+        val at = "execute at @p run"
+        world.server.runCommand("$at fill ~-4 99 ~-4 ~4 99 ~14 stone")
+        world.server.runCommand("$at fill ~-4 100 ~5 ~4 105 ~5 stone")
+        go(300, 320)
+        val who = "{CustomName:\"[NPC] Odawa\",CustomNameVisible:1b,NoGravity:1b}"
+        world.server.runCommand("$at summon armor_stand ~ 100 ~10 $who")
+        fake.chat("§9Party §8> §a[VIP] Friend§f: Mines of Divan: 700 90 380")
+        waitFor(context, { "no place from the party: ${Waypoints.names}" }) { "Mines of Divan?" in Waypoints.names }
+        waitFor(context, { "nobody is behind the wall" }) { Mobs.stands.any { "Odawa" in it.second } }
+        context.settle()
+        check("Odawa" !in Waypoints.names) { "seen through a wall" }
+        world.server.runCommand("$at fill ~-4 100 ~5 ~4 105 ~5 air")
+        waitFor(context, { "not seen: ${Waypoints.names}" }) { "Odawa" in Waypoints.names }
+        context.takeScreenshot("people")
         context.command("nucleus map reset")
     }
 

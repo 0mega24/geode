@@ -40,6 +40,7 @@ import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.OriginalMenu
+import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.PetInfo
@@ -189,6 +190,7 @@ class Geode : MixinCalls {
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
+        OwnPet.start(core, settings)
         PartMenu.start()
         ChatButtons.start()
         TabWriter.start()
@@ -496,5 +498,8 @@ class Geode : MixinCalls {
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 
-    override fun body(entity: Entity, state: EntityRenderState) = TintedMobs.extract(entity, state)
+    override fun body(entity: Entity, state: EntityRenderState) {
+        TintedMobs.extract(entity, state)
+        OwnPet.show(entity, state)
+    }
 }

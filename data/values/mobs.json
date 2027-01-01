@@ -1,5 +1,15 @@
 {
   "around_name": "^(?:﴾ )?\\[Lv\\d+]\\s*|[✯☠⚔♨☮✰⊙♣⛨\\ue000-\\uf8ff]+|(?: [\\d.,]+[kMB]?/?[\\d.,]*[kMB]?❤.*| [\\d.,]+ Hits?.*)$",
+  "pet": {
+    "match": "^\\[Lv(\\d+)] [^\\d❤/]+$",
+    "yes": [
+      "[Lv100] Bal",
+      "[Lv100] Armadillo ✦"
+    ],
+    "no": [
+      "[Lv55] Star Sentry 10/10❤"
+    ]
+  },
   "starred": {
     "match": "✯ .*\\d[kMB]?❤$",
     "yes": [
@@ -8,6 +18,21 @@
     ],
     "no": [
       "✯3470472✯"
+    ]
+  },
+  "hollows_tag": {
+    "match": "^(?:\\[(?:NPC|Lv\\d+)] )?[^\\w\\[]*(Keeper of (?:Diamond|Lapis|Emerald|Gold)|Kalhuiki Door Guardian|Goblin Queen|Professor Robot|Golden Dragon|Boss Corleone|King Yolkar|Odawa|Key Guardian|Xalx|Bal)(?: .*❤.*)?$",
+    "yes": [
+      "Keeper of Gold",
+      "[NPC] Odawa",
+      "[Lv200] Boss Corleone 1M/1M❤",
+      "[Lv100] ✯ Key Guardian 100,000❤"
+    ],
+    "no": [
+      "[Lvl 100] Golden Dragon",
+      "[Lvl 100] Somebody's Golden Dragon",
+      "Keeper of Secrets",
+      "Goblin Queen's Den"
     ]
   },
   "health": {

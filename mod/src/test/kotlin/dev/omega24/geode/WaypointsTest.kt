@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Sign
+import dev.omega24.geode.module.waypoints.Form
 import dev.omega24.geode.module.waypoints.Formats
 import dev.omega24.geode.module.waypoints.Group
 import dev.omega24.geode.module.waypoints.Groups
@@ -27,47 +28,122 @@ class WaypointsTest {
 
     @Test
     fun `what is exported comes back the same, and so does the file`() {
-        assertEquals(groups, Formats.read(Formats.write(groups), "The End"))
+        assertEquals(groups, read(Form.SKYBLOCKER.write(groups), "The End").groups)
         assertEquals(groups, Groups.read(Groups.write(groups)))
     }
 
-    /** The text, on the island where you are. */
+    private fun read(text: String, island: String) = Formats.read(text, Formats.Here(island, BlockPos(100, 70, -100)))
+
+    /** What each mod keeps of a route: Firmament has no names and colours, and SkyHanni counts. */
+    @TestFactory
+    fun `what is written for another mod is read as its own`() = table(
+        Case("Skyblocker", Form.SKYBLOCKER, "Skyblocker, $MINE"),
+        Case("Skytils", Form.SKYTILS, "Skytils, ${MINE.replace(" ordered", "")}"),
+        Case("SkyHanni", Form.SKYHANNI, "SkyHanni or Coleweight, ${MINE.replace("Ruby", "1")}"),
+        Case("Firmament", Form.FIRMAMENT, "Firmament, Dwarven Mines ordered: 1 at -5, 100, 30"),
+        Case("Odin", Form.ODIN, "Odin, ${MINE.replace(" ordered", "")}"),
+    ) { form -> read(form.write(groups.take(1)), "Dwarven Mines").show() }
+
+    /** The text, on the island where you are. Each has the form of a real one of that mod, with places of our own. */
     @TestFactory
     fun `texts of other mods are read`() = table(
-        Case("Skytils", pack(SKYTILS) to "Hub", CAT),
-        Case("Skytils with its name", "<Skytils-Waypoint-Data>(V1):" + pack(SKYTILS) to "Hub", CAT),
+        Case("Skytils", pack(SKYTILS) to "Hub", "Skytils, $CAT"),
+        Case("Skytils with its name", "<Skytils-Waypoint-Data>(V1):" + pack(SKYTILS) to "Hub", "Skytils, $CAT"),
         Case(
             "Coleweight",
             """[{"x":64,"y":78,"z":28,"r":0,"g":1,"b":0,"options":{"name":"1"}},
             {"x":6,"y":7,"z":8,"r":0,"g":1,"b":0}]""" to "Crystal Hollows",
-            "Crystal Hollows ordered #00FF00: 1 at 64, 78, 28; 2 at 6, 7, 8",
+            "SkyHanni or Coleweight, Crystal Hollows ordered #00FF00: 1 at 64, 78, 28; 2 at 6, 7, 8",
         ),
         Case(
-            "Skyblocker",
+            "a route of Soopy with a gap",
+            """[{"x":null,"y":null,"z":null,"options":{"name":"1"}},{"x":6,"y":7,"z":8,"options":{"name":"2"}}]""" to
+                "Hub",
+            "SkyHanni or Coleweight, Hub ordered: 2 at 6, 7, 8",
+        ),
+        Case(
+            "Skyblocker, old form",
             "[Skyblocker::OrderedWaypoints::v1]" + pack(
                 """{"flower":{"name":"flower","enabled":true,"waypoints":[
                 {"pos":[46,169,44],"colorComponents":[]}]}}""",
             ) to "The Park",
-            "The Park ordered: 1 at 46, 169, 44",
+            "Skyblocker, The Park ordered: 1 at 46, 169, 44",
         ),
-        Case("in a fence, with colours", "§7```json\n$PLAIN\n```" to "Hub", ONE),
-        Case("with a sentence around it", "[MVP+] try this: $PLAIN have fun" to "Hub", ONE),
+    ) { (text, island) -> read(text, island).show() }
+
+    @TestFactory
+    fun `files and lists of other mods are read`() = table(
+        Case(
+            "Skyblocker, its file",
+            """[{"name":"Route","island":"foraging_1","waypoints":[{"pos":[30,80,40],"name":{"text":"First"},
+            "colorComponents":[1.0,0.5,0.0],"alpha":0.75,"shouldRender":true}],"ordered":true}]""" to "Hub",
+            "Skyblocker, The Park ordered #FF8000: First at 30, 80, 40",
+        ),
+        Case(
+            "Firmament",
+            pack("""FIRM_WAYPOINTS/{"label":"Way","id":"way","waypoints":[{"x":1,"y":64,"z":2}],"isOrdered":true}""") to
+                "Hub",
+            "Firmament, Hub ordered: 1 at 1, 64, 2",
+        ),
+        Case(
+            "Firmament, from where you stand",
+            pack(
+                """FIRM_WAYPOINTS/{"label":"Way","id":"way","isRelativeTo":"the chest",
+                "waypoints":[{"x":1,"y":2,"z":3}],"isOrdered":false}""",
+            ) to "Hub",
+            "Firmament, Hub: 1 at 101, 72, -97",
+        ),
+        Case(
+            "Odin",
+            """[{"area":"ISLAND_DwarvenMines","blockPos":{"x":12.0,"y":140.0,"z":-48.0},
+            "endPos":{"x":13.0,"y":141.0,"z":-47.0},"label":"§bStart","color":"#55FFFFFF","trigger":"VISUAL"},
+            {"area":"F7_STORM","blockPos":{"x":70.0,"y":220.0,"z":30.0},"endPos":{"x":74.0,"y":224.0,"z":36.0},
+            "label":"","color":"#FF5555FF","trigger":"PROXIMITY","radius":2.5,"enabled":false}]""" to "Hub",
+            "Odin, Dwarven Mines #55FFFF: Start at 12, 140, -48 / F7_STORM #FF5555: 1 at 72, 220, 33",
+        ),
+        Case(
+            "Soopy",
+            SOOPY to "The End",
+            "Soopy, Crystal Hollows #FE7E00: Vein at 46, 169, -44 / Hub #007EFE: b2 at -7, 70, 9",
+        ),
+        Case(
+            "Skysoft",
+            "SKYSOFT:" + pack(
+                """{"formatVersion":1,"type":"waypoints","schemaVersion":2,"payload":"{\"version\":2,\"groups\":
+                [{\"name\":\"Way\",\"island\":\"the_farming_islands\",\"route\":true,
+                \"points\":[{\"name\":\"a\",\"x\":1,\"y\":2,\"z\":3,\"color\":255}]}]}"}""".replace("\n", ""),
+            ) to "Hub",
+            "Skysoft, The Farming Islands ordered #0000FF: a at 1, 2, 3",
+        ),
+        Case(
+            "coordinates, a line for each",
+            "x: 1, y: 70, z: -3 | Mines of Divan\nno place\nRuby 12 71 4\n(5, 72, 6)" to "Hub",
+            "the coordinates, Hub: Mines of Divan at 1, 70, -3; Ruby at 12, 71, 4; 3 at 5, 72, 6",
+        ),
+    ) { (text, island) -> read(text, island).show() }
+
+    @TestFactory
+    fun `what a copy from a chat has around it does no harm`() = table(
+        Case("in a fence, with colours", "§7```json\n$PLAIN\n```" to "Hub", "Skytils, $ONE"),
+        Case("with a sentence around it", "[MVP+] try this: $PLAIN have fun" to "Hub", "Skytils, $ONE"),
         Case(
             "in lines",
             "Mine:\n<Skytils-Waypoint-Data>(V1):\n" + pack(SKYTILS).chunked(40).joinToString("\n") + "\n```" to "Hub",
-            CAT,
+            "Skytils, $CAT",
         ),
         Case(
             "an island that we do not know",
             SKYTILS.replace("mining_3", "kuudra") to "Hub",
-            CAT.replace("Dwarven Mines", "kuudra"),
+            "Skytils, ${CAT.replace("Dwarven Mines", "kuudra")}",
         ),
         Case(
             "an island without a name",
             SKYTILS.replace("mining_3", "unknown") to "Hub",
-            CAT.replace("Dwarven Mines", "Hub"),
+            "Skytils, ${CAT.replace("Dwarven Mines", "Hub")}",
         ),
-    ) { (text, island) -> Formats.read(text, island).single().show() }
+    ) { (text, island) -> read(text, island).show() }
+
+    private fun Formats.Found.show() = "$form, " + groups.joinToString(" / ") { it.show() }
 
     private fun Group.show(): String {
         val hue = if (color == Group("", "").color) "" else " #%06X".format(color)
@@ -91,9 +167,24 @@ class WaypointsTest {
 
     @TestFactory
     fun `other text is refused`() = each(
-        listOf("", "hello there", "[]", "{}", """[{"x":1}]""", pack("no json"), "[Skyblocker-Waypoint-Data-V1]xx"),
+        listOf(
+            "",
+            "hello there",
+            "I have 3 of 12",
+            "[]",
+            "{}",
+            """[{"x":1}]""",
+            pack("no json"),
+            "[Skyblocker-Waypoint-Data-V1]xx",
+        ),
         { it.ifEmpty { "nothing" } },
-    ) { bad -> runCatching { Formats.read(bad, "Hub") }.getOrNull()?.toString() }
+    ) { bad -> runCatching { read(bad, "Hub") }.getOrNull()?.show() }
+
+    @Test
+    fun `the packed text of Skytils says what to do`() {
+        val answer = runCatching { read("<Skytils-Waypoint-Data>(V2):ocgHAOA4", "Hub") }.exceptionOrNull()?.message
+        check(answer.orEmpty().startsWith("Skytils V2 is not read yet")) { "$answer" }
+    }
 
     @Test
     fun `the nearer text wins, and none lies under the HUD`() {
@@ -139,6 +230,10 @@ class WaypointsTest {
             {"name":"§aone","x":0.5,"y":1,"z":-0.5,"enabled":true,"color":-872382209},{"name":2,"x":1,"y":2,"z":3}]}]}"""
         const val PLAIN = """[{"x":1,"y":2,"z":3,"name":"a"}]"""
         const val ONE = "Hub: a at 1, 2, 3"
+        const val MINE = "Dwarven Mines ordered #8EF08E: Ruby at -5, 100, 30"
+        const val SOOPY =
+            "AQAAAAIAAmExQjgAAEMpAADCMAAAfz8AAA9DcnlzdGFsIEhvbGxvd3MAB8KnYVZlaW4AAmIywOAAAEKMAABBEAAAAD" +
+                "9/AANIdWIAAA=="
         const val CAT = "Dwarven Mines: one at 0, 1, -1 #0080FF; 2 at 1, 2, 3"
     }
 }

@@ -29,7 +29,7 @@ gear.arrows=Arrows left | gear.quiverLooks=Appearance + gear.quiverHidden=Hide o
 ## Item pickup log
 pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.have=Total you have now | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
 ## Island events
-events | events.zone=Event location | events.looks=Appearance + events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
+events | events.zone=Event location | events.looks=Appearance + events.without=Hidden lines | events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
 > Calendar events
 ## FPS, TPS, ping and clock
 info | info.fps=FPS | info.tps=TPS | info.ping=Ping | info.clock=Clock | info.day=World age (days) | info.looks=Appearance + info.hidden=Hide on islands | info.least=Minimum size | info.column=Screen side
@@ -40,7 +40,7 @@ music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Mini
 ## On-screen alerts
 > Alert style and sound
 ## HUD editor
-editor | editor.snap=Snap to guide lines | editor.grid=Grid | editor.samples=Sample values in empty elements | editor.ground=Preview background | editor.blur=Blur the world | editor.keys=Show shortcuts
+editor | editor.snap=Snap to guide lines | editor.grid=Grid | editor.samples=Sample values in empty elements | editor.ground=Preview background | editor.blur=Blur the world | editor.keys=Show shortcuts | editor.menu=Right-click menu for elements | editor.over=Edit HUD over a menu key
 # Appearance | palette | Colors, font and menu size
 ## Theme
 theme | theme.colors=Color theme | theme.accent=Accent color
@@ -72,7 +72,7 @@ menu.outfits=Geode style | menu.sets=Loadouts shown first | menu.emptySets=Empty
 ## Ender Chest and backpacks
 storage | storage.menus=Geode style | storage.key=Storage key | storage.all=Show all pages tab | storage.pages=Page size | storage.lore=Search item lore | storage.ideas=Sorting suggestions + storage.barLooks=Appearance
 ## Sacks
-sacks | sacks.key=Sacks key | sacks.low=Low sack warning below | sacks.next=Take next goal item key | sacks.looks=Appearance + sacks.hidden=Hide on islands | sacks.least=Minimum size | sacks.column=Screen side | sacks.way=When space is limited | sacks.menus=Show in menus
+sacks | sacks.key=Sacks key | sacks.low=Low sack warning below | sacks.next=Take next goal item key | sacks.looks=Appearance + sacks.without=Hidden lines | sacks.hidden=Hide on islands | sacks.least=Minimum size | sacks.column=Screen side | sacks.way=When space is limited | sacks.menus=Show in menus
 ## Recipes and item list
 recipes | recipes.key=Crafting helper key | recipes.table=Supercraft and recipe book buttons | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
 # Items | sword | Rarity, item locks, wiki
@@ -151,9 +151,9 @@ scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission 
 grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pickaxe ability alert | outline.precision=Precision Mining helper
 > Block outline
 ## Flowstate
-flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flowstate.best=Best streak | flowstate.tell=New best streak message | flowstate.idle=Show while not mining | flowstate.looks=Appearance + flowstate.hidden=Hide on islands | flowstate.least=Minimum size | flowstate.column=Screen side | flowstate.way=When space is limited | flowstate.menus=Show in menus
+flowstate | flowstate.time=Time left | flowstate.speed=Mining Speed bonus | flowstate.best=Best streak | flowstate.tell=New best streak message | flowstate.idle=Show while not mining | flowstate.looks=Appearance + flowstate.without=Hidden lines | flowstate.hidden=Hide on islands | flowstate.least=Minimum size | flowstate.column=Screen side | flowstate.way=When space is limited | flowstate.menus=Show in menus
 ## Powder tracker
-powder | powder.powder=Powder gained | powder.chests=Chests opened | powder.loot=Max loot items | powder.without=Hidden loot | powder.view=Totals or per hour | powder.keeps=Show while not mining | powder.looks=Appearance + powder.hidden=Hide on islands | powder.least=Minimum size | powder.column=Screen side | powder.way=When space is limited | powder.menus=Show in menus
+powder | powder.powder=Powder gained | powder.chests=Chests opened | powder.loot=Max loot items | powder.sort=Sort loot by | powder.view=Totals or per hour | powder.keeps=Show while not mining | powder.looks=Appearance + powder.without=Hidden lines | powder.hidden=Hide on islands | powder.least=Minimum size | powder.column=Screen side | powder.way=When space is limited | powder.menus=Show in menus
 ## Powder
 chests | scoreboard.amount=Powder amount on scoreboard | chests.time=Chest despawn timer | chests.lock=Highlight chest lock spot | chests.lead=Path to next expiring chest
 ## Ores and treasure
@@ -161,7 +161,7 @@ highlights.titanium=Highlight Titanium | highlights.carpets=Highlight carpets in
 ## Crystal Hollows
 nucleus | nucleus.map=Crystal Hollows map | nucleus.places=Signs at found places | nucleus.detector=Metal Detector solver | nucleus.compass=Wishing Compass solver | nucleus.tips=Wishing Compass tips | highlights.automatons=Highlight Automatons | alerts.worm=Worm and Scatha alert | alerts.wormAgain=Worm cooldown alert | nucleus.mapLooks=Appearance: map + nucleus.mapHidden=Hide on islands: map | nucleus.mapLeast=Minimum size: map | nucleus.mapColumn=Screen side: map | nucleus.mapMenus=Show in menus: map
 ## Glacite and mineshafts
-glacite | glacite.corpses=Corpses opened | glacite.time=Cave-in timer and time inside | glacite.frozen=Time until frozen | glacite.pity=Mineshaft pity | glacite.entry=Mineshaft type alert | glacite.caveSoon=Cave-in alert | glacite.cold=Cold alert | glacite.limit=Cold alert starts at | glacite.ice=Frost overlay | glacite.looks=Appearance + glacite.from=Frost overlay starts at | glacite.most=Max frost opacity | glacite.hidden=Hide on islands | glacite.least=Minimum size | glacite.column=Screen side | glacite.way=When space is limited | glacite.menus=Show in menus
+glacite | glacite.corpses=Corpses opened | glacite.time=Cave-in timer and time inside | glacite.frozen=Time until frozen | glacite.pity=Mineshaft pity | glacite.entry=Mineshaft type alert | glacite.caveSoon=Cave-in alert | glacite.cold=Cold alert | glacite.limit=Cold alert starts at | glacite.ice=Frost overlay | glacite.looks=Appearance + glacite.from=Frost overlay starts at | glacite.most=Max frost opacity | glacite.without=Hidden lines | glacite.hidden=Hide on islands | glacite.least=Minimum size | glacite.column=Screen side | glacite.way=When space is limited | glacite.menus=Show in menus
 ## Dwarven Mines and mining events
 alerts.event=Mining event start alert | timers.mining=Mining event end alert | timers.seconds=Warn before event ends | alerts.raffle=Raffle closing alert | alerts.goblin=Golden Goblin alert | alerts.mineshaft=Glacite Mineshaft alert
 ## Forge
@@ -194,7 +194,7 @@ alerts | alerts.sound=Alert sound | alerts.seconds=Alert duration | alerts.title
 ## Minions
 timers.minions=Minion check alert | timers.upgrade=Minion upgrade alert | timers.hours=Minion check interval | timers.fill=Minion counts as full at | timers.full=Full minion alert
 ## Reminders
-timers | timers.cakes=Century Cake alert | timers.buffs=God Potion and Booster Cookie alert | timers.effects=Other potion effects alert | timers.daily=Daily quest alert | timers.next=Max upcoming timers (0 = none) | alerts.stash=Full inventory alert | alerts.expresso=Don Expresso alert | timers.looks=Appearance + timers.hidden=Hide on islands | timers.least=Minimum size | timers.column=Screen side | timers.way=When space is limited
+timers | timers.cakes=Century Cake alert | timers.buffs=God Potion and Booster Cookie alert | timers.effects=Other potion effects alert | timers.daily=Daily quest alert | timers.next=Max upcoming timers (0 = none) | alerts.stash=Full inventory alert | alerts.expresso=Don Expresso alert | timers.looks=Appearance + timers.without=Hidden lines | timers.hidden=Hide on islands | timers.least=Minimum size | timers.column=Screen side | timers.way=When space is limited
 > Arrows
 ## Calendar events
 events.season=Current calendar event | events.soon=Upcoming events | timers.minutes=Warn before event starts | alerts.firesale=Fire sale alert | timers.darkAuction=Dark Auction alert | timers.jacob=Jacob's Farming Contest alert | timers.zoo=Traveling Zoo alert | timers.cult=Cult of the Fallen Star alert | timers.spooky=Spooky Festival alert | timers.jerry=Season of Jerry alert + timers.workshop=Jerry's Workshop alert | timers.newYear=New Year Celebration alert
@@ -207,7 +207,7 @@ timers.own=Custom timer alert
 ## Goals
 goal | goal.time=Time left | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
 ## Items per hour
-rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.recent=Max recent drops | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
+rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.recent=Max recent drops | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.without=Hidden lines | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls

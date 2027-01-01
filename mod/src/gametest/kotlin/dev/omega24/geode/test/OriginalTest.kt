@@ -8,10 +8,12 @@ import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.redraw
 import dev.omega24.geode.ui.OriginalButton
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -80,6 +82,7 @@ class OriginalTest : FabricClientGameTest {
         val size = context.on { it.window.run { "${guiScaledWidth}x$guiScaledHeight" } }
         shot("$name $size ours")
         hints(name, "Vanilla menu")
+        check(hearts() == 0) { "$name: the hearts of the game are drawn under our page" }
         fake.carry(ItemStack(Items.COMPASS))
         waitFor(context, { "$name: nothing on the mouse" }) { mouse() == Items.COMPASS }
         press()
@@ -93,12 +96,28 @@ class OriginalTest : FabricClientGameTest {
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
         hints(name, "Back to Geode")
+        check(hearts() > 0) { "$name: the hearts are not there on the original" }
         press()
         val back = context.on { screen() }
         check(back is StandsFor) { "$name: no way back from $back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
         close()
+    }
+
+    /** How often the game draws the hearts in a moment. */
+    private fun hearts(): Int {
+        var count = 0
+        val scope = Scope("hearts")
+        context.on {
+            scope.redraw(VanillaHudElements.HEALTH_BAR) { _, draw ->
+                count++
+                draw.run()
+            }
+        }
+        context.settle()
+        context.on { scope.stop() }
+        return count
     }
 
     /** It holds for the next menu, until you close it. Nothing of ours is on it. */

@@ -77,7 +77,7 @@ class CraftTest : FabricClientGameTest {
             context.settle()
             click("100 in sacks")
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
-            sacks()
+            sacks(fake)
             vault(fake)
             open("craft 3 Travel Scroll to the Dwarven Forge")
             Fits.find(context, "Forge 3 for 75k coins")
@@ -88,7 +88,7 @@ class CraftTest : FabricClientGameTest {
     }
 
     /** Each way to choose the items and the number, in each window without a fault. */
-    private fun sacks() {
+    private fun sacks(fake: FakeSkyBlock) {
         for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
             context.window(width, height, 3)
             for ((name, line) in listOf("goal" to "pull", "search" to "pull eye")) {
@@ -117,6 +117,11 @@ class CraftTest : FabricClientGameTest {
         Fits.find(context, "100 in sacks")
         context.takeScreenshot("pull favourites")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        // Enough of it is with you, and the number still says so.
+        fake.give(0, item(Items.DIAMOND, "ENCHANTED_DIAMOND", "§aEnchanted Diamond").copyWithCount(2))
+        open("pull")
+        for (words in listOf("2/2", "done")) Fits.find(context, words)
+        context.takeScreenshot("pull done")
     }
 
     /** What lies in the vault is yours, but Supercraft does not take it from there. */

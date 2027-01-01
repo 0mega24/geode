@@ -245,15 +245,15 @@ internal class PullScreen(search: String) :
         } else {
             "§8"
         }
-        val have = if (isDone) {
+        val reached = if (isDone) {
             "§a"
+        } else if (wish.wanted > 0) {
+            "§e"
         } else {
-            if (wish.wanted > 0) {
-                "§e"
-            } else {
-                "§7"
-            } + short(wish.here.toDouble()) + if (wish.wanted > 0) "/${short(wish.wanted.toDouble())}" else ""
+            "§7"
         }
+        val goal = if (wish.wanted > 0) "/${short(wish.wanted.toDouble())}" else ""
+        val have = "$reached${short(wish.here.toDouble())}$goal"
         val stored = when {
             isDone -> "done"
             wish.stored == 0L -> "none left"

@@ -76,12 +76,13 @@ class Pickups(
     private fun read(line: Lines.Line): Pickup {
         if (line.name == Purse.COINS) return Pickup(line.name, line.count, COINS, isSacked = false, isTold = false)
         val catalog = SkyItems.catalog
-        val item = catalog?.let { it.idOf(line.name) ?: it.shard(line.name) }?.let { catalog.items[it] }
-        val name = item?.name?.takeIf { line.name.startsWith("§f") } ?: line.name
+        val known = catalog?.let { it.idOf(line.name) ?: it.shard(line.name) }?.let { catalog.items[it] }
+        val item = known ?: line.stack?.let { catalog?.items?.get(SkyItems.id(it)) }
+        val name = known?.name?.takeIf { line.name.startsWith("§f") } ?: line.name
         return Pickup(
             name.withoutSign.removeSuffix(" Gemstone"),
             line.count,
-            item?.let { SkyItems.stack(it.id) } ?: SkyItems.named(line.name, 1),
+            line.stack?.copyWithCount(1) ?: item?.let { SkyItems.stack(it.id) } ?: SkyItems.named(line.name, 1),
             line.isSacked,
             item?.rarity?.let { it >= Rarity.RARE } ?: true,
             item?.takeIf { hasTotal() }?.let { Owned.count(it.id) },

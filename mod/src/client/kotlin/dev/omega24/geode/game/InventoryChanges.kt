@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items
 /**
  * Items that came or went. [name] has `§` colours; [count] is negative for a loss. One that [isTurned] is not lost:
  * a compactor made another gain of it. One that [isMoved] was yours before: you put it in or took it out, or crafted it.
+ * [stack] is the item itself where it is known: its name may have a reforge or stars that no list of items has.
  */
 data class Gain(
     val name: String,
@@ -29,6 +30,7 @@ data class Gain(
     val source: ChangeSource,
     val isTurned: Boolean = false,
     val isMoved: Boolean = false,
+    val stack: ItemStack? = null,
 ) {
     enum class ChangeSource { INVENTORY, SACKS, SHARDS }
 
@@ -43,6 +45,7 @@ object InventoryChanges {
     val changed = Signal<Gain>()
 
     private var before: Map<String, Int>? = null
+    private var stacks = emptyMap<String, ItemStack>()
     private var isDirty = false
     private var quietTicks = 0
     private val sackMoves = SackMoves()
@@ -83,14 +86,21 @@ object InventoryChanges {
         if (before != null && !isDirty) return
         isDirty = false
         val now = HashMap<String, Int>()
+        val seen = HashMap<String, ItemStack>()
         val inventory = game.player?.inventory ?: return
         for (slot in 0 until 36) {
             val stack = inventory.getItem(slot)
             // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
-            if (slot != 8 && !stack.isEmpty) now.merge(name(stack), stack.count, Int::plus)
+            if (slot == 8 || stack.isEmpty) continue
+            val name = name(stack)
+            now.merge(name, stack.count, Int::plus)
+            seen[name] = stack
         }
-        before?.let { tell(compare(it, now)) }
+        before?.let { old ->
+            tell(compare(old, now).map { it.copy(stack = (seen[it.name] ?: stacks[it.name])?.copy()) })
+        }
         before = now
+        stacks = seen
     }
 
     /** All books have one name; what is in one stands in its lore. */

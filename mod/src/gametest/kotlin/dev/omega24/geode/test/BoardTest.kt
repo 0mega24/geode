@@ -50,6 +50,9 @@ class BoardTest : FabricClientGameTest {
             context.settle()
             context.setScreen { null }
             extras(fake)
+            pet(fake)
+            fake.tab(*recorded("tab/dwarven-mines.txt").toTypedArray())
+            fake.sidebar(*SIDEBAR)
             // On the left it goes for our chat anyway.
             context.command("scoreboard column right")
             clicks(fake)
@@ -225,6 +228,31 @@ class BoardTest : FabricClientGameTest {
         val (x, y) = Fits.find(context, words)
         context.input.setCursorPos(x, y)
         context.settle()
+    }
+
+    /** It stands once: above the item grid with its level, or on the scoreboard where that does not show it. */
+    private fun pet(fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
+
+        fun tab(level: String, xp: String) =
+            fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl $level] §6Bal", " $xp", "")
+        tab("100", "§b§lMAX LEVEL")
+        context.command("gear on")
+        for (style in listOf("gear pet on", "gear petHidden everywhere", "gear pet off")) {
+            context.command(style)
+            context.settle()
+            val isOnBoard = style != "gear pet on"
+            check(Fits.says(context, "Pet level 100", wanted = isOnBoard)) { "$style: ${Fits.all(context)}" }
+            check(Fits.says(context, if (isOnBoard) "Bal max" else "Bal level 100 max")) {
+                "$style: ${Fits.all(context)}"
+            }
+            context.shot("board-pet-${style.substringAfter(' ').replace(' ', '-')}")
+            context.command("gear petHidden reset")
+        }
+        context.command("gear pet reset")
+        tab("43", "§e12,345§6/§e20k XP §6(61.7%)")
+        check(Fits.says(context, "Bal level 43 12,345/20k XP (61.7%)")) { Fits.all(context) }
+        context.command("gear off")
     }
 
     /** All of [words] are drawn, one below the other. */

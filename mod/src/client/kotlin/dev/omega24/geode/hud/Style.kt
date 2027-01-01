@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Style.CORNERS
 import dev.omega24.geode.hud.Style.EDGE
 import dev.omega24.geode.hud.Style.FADE
 import dev.omega24.geode.hud.Style.GROUND
+import dev.omega24.geode.hud.Style.HAND
 import dev.omega24.geode.hud.Style.INK
 import dev.omega24.geode.hud.Style.MINUTES
 import dev.omega24.geode.hud.Style.MOTION
@@ -79,10 +80,23 @@ object Style {
     val WIDE = Trait("wide", "Width", Kind.Number(60..200, 10, "%")) { 100 }
     val TALL = Trait("tall", "Line height", Kind.Number(80..200, 10, "%")) { 100 }
 
+    private val BEHIND_CHAT = Trait("behindChat", "Hide behind chat", Kind.Switch) { false }
+    private val BEHIND_TAB = Trait("behindTab", "Hide behind tab list", Kind.Switch) { false }
+    private val BEHIND_DEBUG = Trait("behindF3", "Hide behind F3", Kind.Switch) { false }
+
+    /** What can be open in front of a part, each with its word in the Move HUD screen. */
+    val BEHIND = mapOf(BEHIND_CHAT to "Chat", BEHIND_TAB to "Tab list", BEHIND_DEBUG to "F3")
+
+    /** Names with commas between, or [Behind.ANY]. */
+    val HAND = Trait("hand", "Only with item in hand", Kind.Text) { Behind.ANY }
+
+    /** All that says when a part is away. */
+    internal val AWAY = BEHIND.keys + HAND
+
     /** Only parts have these, and kinds of them. What counts for all of the HUD and for menus is the theme. */
-    private val OWN = listOf(GROUND, INK, WIDE, TALL)
+    private val OWN = listOf(GROUND, INK, WIDE, TALL, HAND)
     val ALL = listOf(SIZE, CARD) + OWN +
-        listOf(SOLID, EDGE, FADE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
+        listOf(SOLID, EDGE, FADE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION) + BEHIND.keys
 
     /** What only some parts have. One that has it says so in [HudPart.comes]. */
     private val SOME = listOf(NUMBERS, CLOCK, MINUTES, VALUES, WIDE, TALL)
@@ -144,7 +158,8 @@ object Style {
 
     /** What menus have different. */
     fun menus(scope: Scope, settings: Settings) {
-        val rows = (of(emptyMap()) - SIZE - OWN).map { it.setting(scope, settings, scope.name, "", menuLook) }
+        val rows =
+            (of(emptyMap()) - SIZE - OWN - BEHIND.keys).map { it.setting(scope, settings, scope.name, "", menuLook) }
         menus = level(rows, "")
         fold(scope, settings, "${scope.name}.looks", "Look", rows)
         version++
@@ -238,6 +253,16 @@ class PartStyle(looks: Looks) {
     val wide = looks.of(WIDE) / 100f
     val tall = looks.of(TALL) / 100f
     val speed = SPEEDS.getValue(looks.of(MOTION))
+
+    /** What takes it away while that is open, and with which items it shows; none for all. */
+    internal val behind = Style.BEHIND.keys.foldIndexed(0) { i, all, one -> all + if (looks.of(one)) 1 shl i else 0 }
+    internal val held = looks
+        .of(HAND)
+        .takeIf { it != Behind.ANY }
+        .orEmpty()
+        .split(',')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
 
     /** [color] as the ground of a card. */
     fun fill(color: Int) = ARGB.color((ARGB.alpha(color) * solid).toInt(), color)

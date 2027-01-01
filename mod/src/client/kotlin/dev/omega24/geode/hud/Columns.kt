@@ -46,7 +46,7 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
     val last get() = steps.size - 1
 
     fun look(canShow: Boolean, guiScale: Int) {
-        isShown = canShow && part.visible
+        isShown = canShow && !Behind.hides(part) && part.visible
         isSample = canShow && !isShown && Hud.sample(part)
         if (isShown) measure(guiScale)
         sample = if (isSample) Samples.card(part) else null

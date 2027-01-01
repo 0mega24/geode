@@ -38,7 +38,7 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 15,
     "own-counter": 22,
-    "inside-comment": 355,
+    "inside-comment": 354,
     "unused-name": 0,
 }
 

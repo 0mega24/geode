@@ -200,6 +200,9 @@ object Theme {
     /** One of [names] in place of what the theme has for it. */
     var accentName = ""
     val selected get() = selectedColor.argb
+
+    /** The ground of a slot, also of an empty one: lighter than a dark card, or it would be gone over dark ground. */
+    val cell get() = selected
     val selectedTop get() = selectedTopColor.argb
     val selectedBottom get() = selectedBottomColor.argb
     val shade get() = shadeColor.argb

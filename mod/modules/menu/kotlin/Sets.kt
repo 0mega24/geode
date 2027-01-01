@@ -53,6 +53,15 @@ class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<
 }
 
 /**
+ * A small one is as high as the others, or the cards of a row would end at different places. One that is too long loses
+ * whole words while it is still the only one of [all] with that name, and else ends with dots.
+ */
+fun StyledComponents.setName(name: String, all: List<String>, color: String): Box {
+    val small = (listOf(name) + Pins.shorter(name, all) + name).map { row(color + it, isSmall = true) }
+    return beside(row(""), row(color + name).or(small.reduceRight(Box::or)).modest).modest
+}
+
+/**
  * The wardrobe while you use it: you in each set, your equipment beside it, and a click wears one. Only one side is
  * the open menu, and of that only one page; the rest is what you saw last and takes one more click. After SkyHanni
  * (LGPL-2.1) and SkyCubed (MIT).
@@ -181,16 +190,8 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun state(set: SeenSet) =
             MenuItemState.CHOSEN.takeIf { set.isHere() && MenuItemState.of(screen.stack(slot(set))) == it }
 
-        /**
-         * A small one is as high as the others, or the cards of a row would end at different places. One that is too
-         * long loses whole words while it is still the only one with that name, and else ends with dots.
-         */
-        private fun StyledComponents.name(set: SeenSet): Box {
-            val color = if (state(set) == null) "§7" else "§f"
-            val name = set.name()
-            val small = (listOf(name) + Pins.shorter(name, names) + name).map { row(color + it, isSmall = true) }
-            return beside(row(""), row(color + name).or(small.reduceRight(Box::or)).modest).modest
-        }
+        private fun StyledComponents.name(set: SeenSet) =
+            setName(set.name(), names, if (state(set) == null) "§7" else "§f")
 
         private fun StyledComponents.signs(set: SeenSet): Box {
             val pin = pin(set.isPinned()) {
@@ -212,7 +213,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
 
         /** Models as large as the window has room for. Beside a tall list they stand in more rows, so each is wider. */
         private inner class ModelSize(models: Int, lines: Int) {
-            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - HEAD - PAD
+            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - HEAD - Space.EDGE
             private val free = screen.width - AROUND - if (lines == 0) 0 else LINE + Space.APART
             private val most = (free / (LEAST + EDGES + GAP)).coerceAtLeast(1)
             private val beside = minOf(lines, room / PITCH) * PITCH / (LOW + WORDS + GAP)
@@ -229,8 +230,6 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             const val BEFORE = 45
             const val BACK = 48
             const val NEXT = 53
-            const val PAD = 7
-            const val TOP = 20
             val SIDES = listOf(Outfits.ARMOR, Outfits.EQUIPMENT)
             private const val OLD = 60_000L
 

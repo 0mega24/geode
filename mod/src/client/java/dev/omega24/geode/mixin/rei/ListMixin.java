@@ -23,11 +23,21 @@ abstract class ListMixin {
     @Shadow
     public abstract Rectangle getBounds();
 
-    /** REI has the field at the very bottom, where our strip is. */
+    /**
+     * REI has the field at the very bottom, where our strip is, and nearer to one side of the card
+     * than to the other.
+     */
     @ModifyReturnValue(method = "getSearchFieldArea", at = @At("RETURN"))
     private Rectangle geode$field(Rectangle at) {
-        if (REIRuntime.getInstance().getContextualSearchFieldLocation()
-                != SearchFieldLocation.TOP_SIDE) at.y -= HotReloader.mixinCalls.listBottom();
+        SearchFieldLocation place = REIRuntime.getInstance().getContextualSearchFieldLocation();
+        if (place == SearchFieldLocation.TOP_SIDE) return at;
+        at.y -= HotReloader.mixinCalls.listBottom();
+        int gap = HotReloader.mixinCalls.listGap();
+        if (gap == 0 || place != SearchFieldLocation.BOTTOM_SIDE) return at;
+        Rectangle card = getBounds();
+        at.y -= gap - (at.x - card.x);
+        at.x = card.x + gap;
+        at.width = card.width - 2 * gap;
         return at;
     }
 

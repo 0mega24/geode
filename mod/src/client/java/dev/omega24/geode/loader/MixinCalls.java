@@ -106,6 +106,13 @@ public interface MixinCalls {
         return 0;
     }
 
+    /**
+     * From the edge of the card to the search field at its bottom; 0 leaves it where REI has it.
+     */
+    default int listGap() {
+        return 0;
+    }
+
     default long itemKey(ItemStack stack) {
         return 0;
     }

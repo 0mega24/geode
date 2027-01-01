@@ -610,7 +610,7 @@ object Hud {
         val now = Util.getNanos()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
-        GameHud.pulse?.step(seconds)
+        GameHud.pulse?.step(seconds, Minecraft.getInstance().window.guiScale)
         leftBottom = 0
         lowBottom = if (hasFloor) STRIP_HEIGHT else MARGIN
         rightTop = graphics.guiHeight() - STRIP_HEIGHT

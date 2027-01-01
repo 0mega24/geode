@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import net.minecraft.util.ARGB
+import kotlin.math.roundToInt
 
 /** What shows your items gets a color for a moment, and shakes when [shakes], after a change of your health or mana. */
 class Pulse(private val shakes: Boolean) {
@@ -18,8 +19,12 @@ class Pulse(private val shakes: Boolean) {
     /** What it shows now, if anything. */
     val shown get() = change.takeIf { light > 0 }
 
-    /** How far it is to the right now. */
-    val right get() = sway.value
+    /**
+     * How far it is to the right now, in whole pixels of the screen: what stands between two of them is drawn anew in
+     * each frame.
+     */
+    var right = 0f
+        private set
 
     /** [share] is how much of all your health or mana it was. */
     fun start(change: Change, share: Float) {
@@ -29,9 +34,9 @@ class Pulse(private val shakes: Boolean) {
         if (shakes && change == Change.DAMAGE) sway.speed = PUSH * (1 + share.coerceAtMost(1f))
     }
 
-    fun step(seconds: Float) {
+    fun step(seconds: Float, guiScale: Int) {
         light = (light - seconds / FADE).coerceAtLeast(0f)
-        sway.step(0f, seconds)
+        right = (sway.step(0f, seconds) * guiScale).roundToInt() / guiScale.toFloat()
     }
 
     /** Over what shows the items, which starts at 0,0. */

@@ -69,8 +69,14 @@ class BlurTest : FabricClientGameTest {
 
     private fun comes(context: ClientGameTestContext, world: TestSingleplayerContext) {
         check(blur(context) == STRENGTH) { "no blur before it comes" }
-        val tag = "{NoGravity:1b,CustomNameVisible:1b,CustomName:\"[Lv55] Zealot 12k/13k❤\",Tags:[\"foe\"]}"
-        world.server.runCommand("execute at @p run summon armor_stand ~ ~ ~9 $tag")
+
+        fun summon(tag: String) = world.server.runCommand(
+            "execute at @p run summon armor_stand ~ ~ ~9 " +
+                "{NoGravity:1b,CustomNameVisible:1b,CustomName:\"$tag\",Tags:[\"foe\"]}",
+        )
+        summon("[Lv100] Bal")
+        check(blur(context) == STRENGTH) { "a pet counts as a monster" }
+        summon("[Lv55] Zealot 12k/13k❤")
         waitFor(context, { "still blurred beside a monster" }) { now(context) == null }
         world.server.runCommand("kill @e[tag=foe]")
     }

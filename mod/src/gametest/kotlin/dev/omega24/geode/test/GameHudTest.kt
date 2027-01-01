@@ -121,6 +121,8 @@ class GameHudTest : FabricClientGameTest {
                     val (right, low) = context.on { it.window.guiScaledWidth to it.window.guiScaledHeight }
                     check(grid.left() >= 0 && grid.right() <= right && grid.bottom() <= low) { "$where: it is $grid" }
                     for ((other, at) in parts - "grid") check(!at.overlaps(grid)) { "$where: $other is on it: $at" }
+                    val hearts = context.on { GameHud.hearts(right, low) }
+                    check(hearts?.overlaps(grid) != true) { "$where: the hearts are on it: $hearts, it is $grid" }
                     context.takeScreenshot("grid-$rows-$name-$strip")
                 }
             }

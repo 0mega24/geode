@@ -116,7 +116,7 @@ object GameHud {
     }
 
     /** The hearts of the game, which stand there also without its hotbar; null while they do not show. */
-    internal fun hearts(width: Int, height: Int): ScreenRectangle? {
+    fun hearts(width: Int, height: Int): ScreenRectangle? {
         if (!hasHearts) return null
         val high = HEARTS + rise
         return ScreenRectangle((width - WIDE) / 2, height - high, WIDE, high)

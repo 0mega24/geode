@@ -205,11 +205,11 @@ object Modules {
         }
     }
 
-    private fun <T : Any> Setting<T>.words() = if (kind is Kind.Switch) SWITCH else kind.choices.map(kind::show)
+    private fun <T : Any> Setting<T>.words() = if (control is Kind.Switch) SWITCH else kind.choices.map(kind::show)
 
     /** What [word] says for a switch: `toggle` is the other one of on and off. */
     private fun Setting<*>.turned(word: String) =
-        if (word == TOGGLE && kind is Kind.Switch) Kind.Switch.show(shown != "on") else word
+        if (word == TOGGLE && control is Kind.Switch) Kind.Switch.show(now() != "on") else word
 
     /** What the settings screen shows of a module. */
     class Info(val module: Module, val switch: Setting<*>, val error: String?, val settings: List<Setting<*>>) {

@@ -11,6 +11,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
         if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             for ((width, height) in listOf(1920 to 1053, 1440 to 792)) {
                 context.window(width, height, 3)
                 powers(context, fake, "${width / 3}x${height / 3}")

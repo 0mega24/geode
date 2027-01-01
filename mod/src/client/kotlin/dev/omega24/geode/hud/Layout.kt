@@ -15,7 +15,8 @@ import dev.omega24.geode.core.ListSetting as RowsKind
 class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
-    private val traits = Style.of(part.comes)
+    /** What covers the screen is itself what the others go away for. */
+    private val traits = Style.of(part.comes).let { if (part.home == Zone.OVER) it - Style.BEHIND.keys - Style.HAND else it }
     private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + Style.below(part.kind) }
 
     /** What the part has different on every island, and on some of them. */
@@ -24,8 +25,8 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
-    val card = rows[traits.indexOf(Style.CARD)]
-    val size = rows[traits.indexOf(Style.SIZE)]
+    val card = of(Style.CARD)
+    val size = of(Style.SIZE)
     private val fold = Style
         .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
         .also { it.isLayout = true }
@@ -50,12 +51,51 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     val place: Setting<String> = add("place", "Place on the screen, empty for its column", "", Kind.Text)
     private var read = "" to null as HudPosition?
     val free: HudPosition? get() {
-        val text = place.value
+        val text = standing
         if (text != read.first) {
             read = text to HudPosition.read(text)
             if (read.second == null && text.isNotEmpty()) log.warn("{} is no place: {}", place.key, text)
         }
         return read.second
+    }
+
+    /** The places that it has on one island only, as far as somebody asked for them. Empty for the usual one. */
+    private val places = HashMap<String, Setting<String>>()
+    private var at: String? = null
+    private var here: Setting<String>? = null
+
+    /** The place of its own on this island, when it has one. */
+    private val own: Setting<String>? get() {
+        val island = Boards.place.island
+        if (island != at) {
+            at = island
+            here = if (island.isNotEmpty() && settings.isFor(word(island))) on(place, island) else places[island]
+        }
+        return here?.takeIf { it.value.isNotEmpty() }
+    }
+    val hasOwnPlace get() = own != null
+
+    /** As [place] has it, for where you are. */
+    private val standing get() = own?.value?.let { if (it == COLUMN) "" else it } ?: place.value
+
+    /** Puts it at [text], or into its column when that is empty: here only when it has a place of its own here. */
+    fun stand(text: String) {
+        own?.set(text.ifEmpty { COLUMN }) ?: place.set(text)
+    }
+
+    /** Whether it stands on [island] where it stands here. */
+    fun isAlike(island: String) = placeOn(island).value == standing.ifEmpty { COLUMN }
+
+    /** Gives it the place on [island] that it has here; without [isOwn] the usual one. */
+    fun copy(island: String, isOwn: Boolean) {
+        placeOn(island).set(if (isOwn) standing.ifEmpty { COLUMN } else "")
+    }
+
+    private fun placeOn(island: String) = on(place, island)
+
+    /** The file, or the island, is another one. */
+    internal fun forget() {
+        at = null
     }
     val menus =
         if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
@@ -81,7 +121,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     }
 
     val all: List<Setting<*>> get() = rows + islands.values.flatten() +
-        listOfNotNull(way, least, column, row, place, menus, hidden)
+        listOfNotNull(way, least, column, row, place, menus, hidden) + ownPlaces()
 
     /** The same rows for one [island]; what they say counts more than all else. */
     fun on(island: String) = islands.getOrPut(island) {

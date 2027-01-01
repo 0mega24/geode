@@ -552,7 +552,10 @@ object Hud {
 
     /** The look of all of them may be another one. */
     internal fun changed() {
-        parts.values.flatten().forEach { it.forget() }
+        parts.values.flatten().forEach {
+            it.forget()
+            it.part.layout.forget()
+        }
         put(parts.values.flatten())
     }
 
@@ -622,6 +625,7 @@ object Hud {
         isMoved = laid.isEmpty()
         menu(game.gui.screen() as? MenuSizeAccessor)
         stand(canvas, inMenu, covered)
+        Behind.read(game)
         if (!inMenu && !covered) placed(canvas)
         isStripHidden = parts[Zone.OVER]?.any { it.part.hidesStrip && it.part.visible } == true
         // The strip comes first, because others ask it for room.

@@ -41,6 +41,9 @@ class ToastTest : FabricClientGameTest {
         for (words in listOf("Contest rewards", "Shyworm Shard", "Stash")) check(words in seen) { "no $words: $seen" }
         check(lines().none { "stashed" in it || "CAPTURE" in it || "Contest" in it }) { "in the chat too: ${lines()}" }
         context.takeScreenshot("chat-toasts")
+        val said = listOf(stash, catch, "§f                 §7You have §33,122 §7materials stashed away!") + claim
+        var tick = 0
+        context.film("toasts", 9.0) { said.getOrNull(tick++ / 20)?.takeIf { tick % 20 == 1 }?.let(fake::chat) }
         context.command("alerts off")
         fake.chat(catch)
         waitFor(context, { "without alerts it is lost: ${lines().take(4)}" }) { lines().any { "Shyworm Shard" in it } }

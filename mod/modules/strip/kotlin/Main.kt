@@ -13,6 +13,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
@@ -198,7 +199,9 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
         const val SIDE = 7
         const val TOP = 6
         const val APART = 10
-        const val ICON = 10
+
+        /** A sign is 7 wide. */
+        const val ICON = 7 + Space.APART
         const val LINE_HEIGHT = 2
         const val CYCLE = 12_000L
         const val BITS_TIME = 9_000L

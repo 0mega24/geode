@@ -150,7 +150,7 @@ class GeodeMenu(
     /** The server takes most clicks back; until then the item hangs on the mouse and the menu has a hole. */
     private var isWaiting = false
 
-    override val isWide get() = plan is SkyMenu || plan is Shop ||
+    override val isWide get() = plan is SkyMenu ||
         plan.card.let { it != null && width - it.right() < LIST }
     val text get() = font
     val guiScale get() = minecraft.window.guiScale
@@ -245,7 +245,6 @@ class GeodeMenu(
         if (old != null) page?.follow(old)
         val found = page ?: (
             listOfNotNull(
-                if (style.hasShops()) Shop.of(this) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
             )
@@ -263,6 +262,7 @@ class GeodeMenu(
     }
 
     private fun page() = listOfNotNull(
+        if (style.hasShops()) Shop.of(this) else null,
         if (style.hasLists()) Lines.of(this) else null,
         if (isEditing) null else Pets.of(this),
         when {

@@ -166,6 +166,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** Whether it shows what you hold. The game writes the name of that above it. */
     open val holdsItems get() = false
 
+    /** Whether it says your level and its XP. While it shows, nothing else of the HUD does. */
+    open val saysLevel get() = false
+
     /** Whether it stands on the status bar, so that nothing of that may show. */
     open val hidesStrip get() = false
 
@@ -503,7 +506,18 @@ object Hud {
     }
 
     fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
-        ((vanilla in hidden && !isOnHotbar(vanilla)) || (vanilla == VanillaHudElements.CROSSHAIR && isCovered()))
+        (
+            (vanilla in hidden && !isOnHotbar(vanilla)) || isSaid(vanilla) ||
+                (vanilla == VanillaHudElements.CROSSHAIR && isCovered())
+        )
+
+    /** Whether a part of the last frame says your level. */
+    var hasLevel = false
+        private set
+
+    /** On a horse the XP bar of the game is that of the jump, which nothing else says. */
+    private fun isSaid(vanilla: Identifier) = hasLevel && vanilla in EXPERIENCE &&
+        (vanilla == VanillaHudElements.EXPERIENCE_LEVEL || Minecraft.getInstance().player?.jumpableVehicle() == null)
 
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */
     private fun isOnHotbar(vanilla: Identifier) = vanilla in EXPERIENCE && hasHotbar && !hasStrip
@@ -624,6 +638,7 @@ object Hud {
         leftBottom = 0
         lowBottom = if (hasFloor) STRIP_HEIGHT else MARGIN
         rightTop = graphics.guiHeight() - STRIP_HEIGHT
+        hasLevel = drawn.keys.any { it.saysLevel }
         drawn.clear()
         taken.clear()
         if (!Boards.place.inSkyBlock || parts.isEmpty()) return
@@ -686,10 +701,15 @@ object Hud {
         ScreenRectangle(left() + (width() - part.width()) / 2, top() + Space.EDGE, part.width(), part.height())
     } ?: part
 
+    /** Each of these makes other room, so it has a bit of its own. */
+    private fun opened(inMenu: Boolean, covered: Boolean) =
+        (if (inMenu) 1 else 0) + (if (covered) 2 else 0) + (if (ChatBox.isOpen) 4 else 0) +
+            (if (ChatBox.isTall) 8 else 0) + (if (ChatBox.isOurs) 16 else 0) + (if (hasHotbar) 32 else 0) +
+            (if (hasLevel) 64 else 0)
+
     /** Whether all still stands where it stood; asked for in each frame, so nothing new is made while it does. */
     private fun stand(canvas: Canvas, inMenu: Boolean, covered: Boolean) {
-        val now = (if (inMenu) 1 else 0) + (if (covered) 2 else 0) + (if (ChatBox.isOpen) 4 else 0) +
-            (if (ChatBox.isTall) 8 else 0) + (if (ChatBox.isOurs) 16 else 0) + (if (hasHotbar) 32 else 0)
+        val now = opened(inMenu, covered)
         if (now != open) isMoved = true
         open = now
         val (width, height) = canvas.graphics.guiWidth() to canvas.graphics.guiHeight()

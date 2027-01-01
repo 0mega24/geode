@@ -98,6 +98,7 @@ class Bars(
     private val line get() = if (shape.number() == "above") LINE else (high - shape.thick) / 2
     private val words get() = if (shape.number() == "above") TEXT else (high - 7) / 2
     override val inStrip get() = piece == null
+    override val saysLevel get() = isPanel
     override val weight get() = Weight.BIG
     override val visible get() = when {
         piece == null -> health.amount != null

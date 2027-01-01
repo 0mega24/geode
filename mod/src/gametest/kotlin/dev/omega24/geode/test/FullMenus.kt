@@ -96,7 +96,7 @@ object FullMenus {
         .mapIndexed { i, name ->
             val isChosen = i == 0
             inner(i) to item(
-                if (isChosen) Items.LIME_STAINED_GLASS_PANE else Items.BONE,
+                if (isChosen) Items.STAINED_GLASS_PANE.lime() else Items.BONE,
                 "",
                 "§a$name",
                 "§8Combat Stone",

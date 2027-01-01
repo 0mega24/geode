@@ -41,7 +41,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
         context.takeScreenshot("anvil $size")
         Fits.screen(context, "the anvil in a window of $size")
         val words = Fits.all(context)
-        check("42 Exp Levels of $LEVELS" in words && "+ Sharpness VI" in words) { "not what it costs and gives: $words" }
+        check("42 Exp Levels of $LEVELS" in words && "+ Sharpness VI" in words) { "not the cost or the news: $words" }
         context.hover(SACRIFICE)
         context.settle()
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)

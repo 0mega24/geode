@@ -114,7 +114,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     }
 
     override fun Canvas.draw() {
-        val right = graphics.guiWidth()
+        val right = screenWidth
         if (card) fill(0, 0, right, height, look.fill(Theme.strip))
         if (!Hud.hasLevel) experience(right)
         var x = SIDE

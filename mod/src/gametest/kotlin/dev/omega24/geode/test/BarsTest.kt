@@ -1,7 +1,10 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 
@@ -10,7 +13,7 @@ class BarsTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
-            context.window(1920, 1056, 3)
+            context.window(1920, 1056, SCALE)
             // The same light in every run, so that two pictures can be compared.
             listOf("gamerule advance_time false", "time set noon").forEach(world.server::runCommand)
             val fake = FakeSkyBlock(context, world)
@@ -51,6 +54,10 @@ class BarsTest : FabricClientGameTest {
             run("bars number off")
             shows("no-numbers", "health", "defense", "mana")
             run("bars number above")
+            listOf("strip off", "grid off", "bars together bar and number").forEach(::run)
+            say()
+            rows(context)
+            listOf("strip on", "grid on", "bars together nothing").forEach(::run)
             // Where somebody could want them: around the middle of the screen.
             run("bars healthPlace middle middle -0.1 0.1")
             run("bars healthNumberPlace middle middle -0.1 0.06")
@@ -63,7 +70,54 @@ class BarsTest : FabricClientGameTest {
         }
     }
 
+    /** In Move HUD they go beside the hotbar and above it, each dropped near its place, and lines pull it there. */
+    private fun rows(context: ClientGameTestContext) {
+        fun place(name: String) = context.on {
+            Hud.drawn.entries
+                .first { it.key.name == name }
+                .value
+        }
+
+        /** Moves the part so that its corner would be at [x], [y]. */
+        fun drag(name: String, x: Int, y: Int) {
+            // A panel for the part that you moved would lie on the next one.
+            context.setScreen { HudEditor(null) }
+            context.settle()
+            val from = place(name)
+            val grip = (from.left() + 5.5) * SCALE to (from.top() + from.height() / 2 + 0.5) * SCALE
+            context.input.setCursorPos(grip.first, grip.second)
+            context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            for (step in 1..STEPS) {
+                context.input.setCursorPos(
+                    grip.first + step * (x - from.left()) * SCALE / STEPS.toDouble(),
+                    grip.second + step * (y - from.top()) * SCALE / STEPS.toDouble(),
+                )
+                context.waitTick()
+            }
+            context.takeScreenshot("bars-drag-$name")
+            context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+        }
+        val hotbar = place("hotbar")
+        val (bar, mana) = place("health") to place("mana")
+        drag("health", hotbar.left() - bar.width() - Space.APART - OFF, hotbar.bottom() - bar.height() - OFF)
+        drag("mana", hotbar.right() + Space.APART + OFF, hotbar.bottom() - mana.height() - OFF)
+        context.setScreen { null }
+        context.settle()
+        context.takeScreenshot("bars-rows")
+        val (left, right) = place("health") to place("mana")
+        check(left.bottom() == right.bottom() && left.top() > hotbar.top()) { "not in a row: $left, $right" }
+        check(hotbar.left() - left.right() == Space.APART && right.left() - hotbar.right() == Space.APART) {
+            "not beside the hotbar at $hotbar: $left, $right"
+        }
+    }
+
     private companion object {
+        const val SCALE = 3
+        const val STEPS = 20
+
+        /** So near that the lines still pull. */
+        const val OFF = 2
         val ALL = listOf("bars", "health", "defense", "mana", "healthNumber", "manaNumber")
     }
 }

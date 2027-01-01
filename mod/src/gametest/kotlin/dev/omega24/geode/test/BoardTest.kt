@@ -261,8 +261,8 @@ class BoardTest : FabricClientGameTest {
     private fun pet(fake: FakeSkyBlock) {
         fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
 
-        fun tab(level: String, xp: String) =
-            fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl $level] §6Bal", " $xp", "")
+        fun tab(level: String, xp: String, name: String = "Bal") =
+            fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl $level] §6$name", " $xp", "")
         tab("100", "§b§lMAX LEVEL")
         context.command("gear on")
         for (style in listOf("gear pet on", "gear petHidden everywhere", "gear pet off")) {
@@ -279,6 +279,8 @@ class BoardTest : FabricClientGameTest {
         context.command("gear pet reset")
         tab("43", "§e12,345§6/§e20k XP §6(61.7%)")
         check(Fits.says(context, "Bal level 43 12,345/20k XP (61.7%)")) { Fits.all(context) }
+        tab("200", "§b§lMAX LEVEL", "Golden Dragon")
+        check(Fits.says(context, "Golden Dragon level 200 max")) { "a long name: ${Fits.all(context)}" }
         context.command("gear off")
     }
 

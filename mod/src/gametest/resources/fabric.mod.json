@@ -38,6 +38,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MeasureMenusTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MeasureLooksTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PagesTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathPictures" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.NameTagTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.BarsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GainsTest" },

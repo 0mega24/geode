@@ -8,6 +8,7 @@ import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.Minecraft
 import net.minecraft.world.item.Items
 
 /** The Crystal Hollows: what a run gave, the compass, and the map with the places where you were and that you know of. */
@@ -71,6 +72,10 @@ class HollowsTest : FabricClientGameTest {
         world.server.runCommand("$at fill ~-4 99 ~-4 ~4 99 ~14 stone")
         world.server.runCommand("$at fill ~-4 100 ~5 ~4 105 ~5 stone")
         go(300, 320)
+        waitFor(context, { "no wall" }) {
+            val game = Minecraft.getInstance()
+            !game.level!!.getBlockState(game.player!!.blockPosition().offset(0, 1, 5)).isAir
+        }
         val who = "{CustomName:\"[NPC] Odawa\",CustomNameVisible:1b,NoGravity:1b}"
         world.server.runCommand("$at summon armor_stand ~ 100 ~10 $who")
         fake.chat("§9Party §8> §a[VIP] Friend§f: Mines of Divan: 700 90 380")

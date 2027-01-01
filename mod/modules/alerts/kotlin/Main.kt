@@ -161,6 +161,7 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     private class Note(val about: String, val since: Long) {
         var end = 0L
         var slide = 1f
+        var top = 0f
         var text: Component = Component.empty()
         var rows = emptyList<FormattedCharSequence>()
         val height get() = HEIGHT + maxOf(0, rows.size - 1) * CardRow.LINE
@@ -168,13 +169,17 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
 
     private val notes = mutableListOf<Note>()
 
+    /** Where the last card ends, and the gap below it. It goes up softly, and with it what stands below this part. */
+    private var bottom = 0f
+
     override val comes get() = mapOf<Trait<*>, String>(Style.WIDE to "100")
     override val width get() = wide(CardRows.CARD) + 12
-    override val height get() = notes.sumOf { it.height + Space.NEAR + 1 } - Space.NEAR - 1
+    override val height get() = ceil(bottom).toInt() - GAP
     override val visible: Boolean get() {
         val now = Dates.now()
         notes.removeIf { if (it.end == 0L) now - it.since > OLD else it.end < now && it.slide > 0.98f }
-        return notes.isNotEmpty()
+        if (notes.isEmpty() && bottom < GAP + 1) bottom = 0f
+        return bottom > 0
     }
 
     fun add(alert: Alert) {
@@ -185,7 +190,11 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
         note.text = text
         note.rows = if (alert.isWhole) rows(text) else emptyList()
         if (notes.size > MOST) notes.removeFirst()
+        bottom = maxOf(bottom, notes.sumOf { it.height + GAP }.toFloat())
     }
+
+    /** Up it glides, but down it goes at once: there is a new card, which needs the room. */
+    private fun Canvas.glide(from: Float, to: Int) = maxOf(to.toFloat(), approach(from, to.toFloat(), seconds, 12f))
 
     /** What has no room in the last row is cut there. */
     private fun rows(text: Component): List<FormattedCharSequence> {
@@ -198,22 +207,27 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
 
     override fun Canvas.draw() {
         val now = Dates.now()
-        var y = 0f
+        var y = 0
+        var free = 0f
         for (note in notes) {
+            note.top = maxOf(free, glide(note.top, y))
+            free = note.top + note.height + GAP
             if (note.end == 0L) note.end = now + lifetime()
             note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
-            at(note.slide * (width + 8), y) {
+            at(note.slide * (width + 8), note.top) {
                 if (card) tile(width, note.height)
                 note.rows.forEachIndexed { i, row -> text(row, 6, (HEIGHT - 8) / 2 + i * CardRow.LINE) }
                 val size = minOf(1f, (width - 12f) / font.width(note.text))
                 if (note.rows.isEmpty()) at(6f, (HEIGHT - 8 * size) / 2, size) { text(note.text, 0, 0) }
             }
-            y += note.height + Space.NEAR + 1
+            y += note.height + GAP
         }
+        bottom = maxOf(free, glide(bottom, y))
     }
 
     private companion object {
         const val HEIGHT = 18
+        const val GAP = Space.NEAR + 1
         const val MOST = 4
         const val ROWS = 4
 

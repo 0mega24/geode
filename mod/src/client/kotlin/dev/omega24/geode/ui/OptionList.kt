@@ -173,7 +173,14 @@ class OptionList {
         if (settings.none { it === edit?.setting || inside(it).any { row -> row === edit?.setting } }) stopWriting()
     }
 
-    /** Only what is wholly in [seen] is there. */
+    /** Whether it is in [seen] as a whole. One that is higher than that never is, so a piece of it is enough. */
+    private fun isSeen(y: Int, height: Int, seen: IntRange) = if (height > seen.last - seen.first) {
+        y < seen.last && y + height > seen.first
+    } else {
+        y in seen && y + height in seen
+    }
+
+    /** With [SeenClicks] only what has room in what they see is there. */
     fun draw(
         canvas: Canvas,
         clicks: Clickable,
@@ -181,12 +188,12 @@ class OptionList {
         x: Int,
         top: Int,
         width: Int,
-        seen: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
     ) {
+        val seen = (clicks as? SeenClicks)?.seen
         var y = top
         for (setting in settings) {
             val height = height(setting, width)
-            if (y in seen && y + height in seen) {
+            if (seen == null || isSeen(y, height, seen)) {
                 val below = below(setting, width)
                 val line = if (isTall(setting, width)) y + below + LINE - 2 else y
                 with(clicks) { canvas.option(setting, x, y, width, line, y + below + LINE) }

@@ -14,6 +14,7 @@ import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.short
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
@@ -220,7 +221,10 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
         options.keep(settings)
-        options.draw(this, clicks, settings, x, top - scroll, width, top - 1..top + room + 1)
+        val seen = top - 1..top + room + 1
+        graphics.clip(ScreenRectangle(panelX, top - 1, WIDTH, room + 2)) {
+            options.draw(this, SeenClicks(clicks, seen), settings, x, top - scroll, width)
+        }
         // How far down you are, when it is longer than the panel.
         if (height > room) {
             fill(x + width + Space.APART, top + 1, 1, room, Theme.meter)

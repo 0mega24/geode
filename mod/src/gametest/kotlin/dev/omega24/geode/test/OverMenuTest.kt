@@ -185,6 +185,7 @@ class OverMenuTest : FabricClientGameTest {
         click("Move HUD")
         waitFor(context, { "no HUD editor: ${screen()}" }) { screen() is HudEditor }
         says("Scoreboard")
+        says("Scoreboard lines")
         context.shot("over-menu-editor")
         back()
         context.command("editor over key.keyboard.j")

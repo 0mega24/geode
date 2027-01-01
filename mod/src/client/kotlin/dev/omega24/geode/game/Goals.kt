@@ -194,41 +194,30 @@ object Goals {
     }
 
     /**
-     * Counts for all goals as long as [scope] lives. [reached] hears of each goal once, but not while you [write] its
-     * number.
+     * Counts for all goals as long as [scope] lives, but not while you [write] the number of one. What you carry changes
+     * without a word, so it looks once a second, and then [looked] gets the goals that are reached now; each of them once.
      */
-    fun follow(scope: Scope, write: () -> Boolean, reached: (Goal) -> Unit) = with(scope) {
+    fun follow(scope: Scope, write: () -> Boolean, looked: (List<Goal>) -> Unit) = with(scope) {
         val items = Tally()
         var done = 0
-        var isDirty = true
         var next = 0L
         ScreenTextReader.sidebarRead.listen { see() }
         ScreenTextReader.tabRead.listen { see() }
-        Session.changed.listen { isDirty = true }
-        changed.listen { isDirty = true }
-        SkyItems.changed.listen { isDirty = true }
-        Session.gained.listen {
-            if (it.kind == "item") items.add(it.name, it.amount, 0)
-            isDirty = true
-        }
-        Commissions.completed.listen {
-            done++
-            isDirty = true
-        }
+        Session.gained.listen { if (it.kind == "item") items.add(it.name, it.amount, 0) }
+        Commissions.completed.listen { done++ }
         GameEvents.tick.listen {
             val now = Dates.now()
-            if (!isDirty || now < next || write()) return@listen
+            if (now < next || write()) return@listen
             next = now + OFTEN
-            count(items, done).forEach(reached)
+            looked(count(items, done))
             items.clear()
             done = 0
-            isDirty = false
         }
     }
 
     /** Returns those that are reached now. */
     private fun count(items: Tally, done: Int): List<Goal> {
-        val old = all
+        val old = all.ifEmpty { return emptyList() }
         val catalog = SkyItems.catalog
         val new = old.map { goal ->
             val named = if (catalog == null) goal else named(goal, catalog)

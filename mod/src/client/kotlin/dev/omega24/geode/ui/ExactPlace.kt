@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
-import net.minecraft.util.ARGB
 import kotlin.math.roundToInt
 
 /** Where a part stands, as numbers that you can type: from which point of the screen, and how far in from there. */
@@ -61,7 +60,7 @@ class ExactPlace(private val write: (HudPosition) -> Unit) {
     private fun Canvas.screen(x: Int, y: Int, side: Side, level: Side, isChosen: Boolean) {
         val (width, height) = CELL - 2 * INNER to LOW - 2 * INNER
         fill(x, y, width, height, Theme.quiet)
-        fill(x + 1, y + 1, width - 2, height - 2, ARGB.opaque(Theme.panel))
+        fill(x + 1, y + 1, width - 2, height - 2, Theme.ground)
         val (across, down) = side.start(width - 2, PART_WIDTH) to level.start(height - 2, PART_HEIGHT)
         val color = if (isChosen) Theme.title else Theme.text
         fill(x + 1 + across, y + 1 + down, PART_WIDTH, PART_HEIGHT, color)

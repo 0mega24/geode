@@ -21,7 +21,6 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.util.ARGB
 import kotlin.math.sign
 
 /**
@@ -139,7 +138,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
         val top = panelY
         Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
-        at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, ARGB.opaque(Theme.panel)) }
+        at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.ground) }
         spot(panelX, top, panelWidth, HEIGHT) {}
         when {
             part == null -> all(top)

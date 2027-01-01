@@ -4,6 +4,7 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -74,6 +75,9 @@ class OpenChatTest : FabricClientGameTest {
             check(seen.none { gone in it }) { "still there: $gone in $seen" }
         }
         check(seen.count { "slid into the lobby" in it } == 2) { "the lobby: $seen" }
+        val marked =
+            context.on { game -> (game.gui.hud.chat as ChatAccessor).`geode$all`().filter { it.tag() != null } }
+        check(marked.isEmpty()) { "a gray line before $marked" }
         for ((head, click) in CLICKS) {
             val line = context.on { ChatBox.all.single { head in it.string } }
             check(line.style.clickEvent == ClickEvent.RunCommand(click)) { "$head clicks ${line.style.clickEvent}" }
@@ -110,9 +114,15 @@ class OpenChatTest : FabricClientGameTest {
             val hearts = ScreenRectangle(width / 2 - 91, height - 39, 81, 9).takeIf { GameHud.hasHearts }
             val others =
                 Hud.drawn.entries.associate { it.key.name to it.value } + ("hotbar" to hotbar) + ("hearts" to hearts)
+            val (low, high) = ChatBox.bottom() to ChatBox.height(MOST)
+            val chat = mapOf(
+                "the line that you write" to input,
+                "the tabs" to ScreenRectangle(0, height - low, screen.width, input.top() - height + low),
+                "the lines" to ScreenRectangle(0, height - low - high, ChatBox.right, high),
+            )
             for ((name, at) in others) {
-                check(at == null || !at.overlaps(input)) {
-                    "$where: $input lies on $name at $at"
+                for ((what, own) in chat) {
+                    check(at == null || !at.overlaps(own)) { "$where: $what at $own on $name at $at" }
                 }
             }
             check(input.width() >= LEAST) { "$where: no room to write in $input" }

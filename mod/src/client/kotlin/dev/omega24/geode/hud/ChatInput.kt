@@ -1,5 +1,7 @@
 package dev.omega24.geode.hud
 
+import net.minecraft.client.gui.navigation.ScreenRectangle
+
 /**
  * Where the line that you write stands: on the bottom line, and beside what else is at the bottom. Nothing of the HUD
  * moves when you open the chat.
@@ -18,15 +20,30 @@ object ChatInput {
         right = Int.MAX_VALUE
     }
 
-    /** Looked at in each frame, also while the chat is closed: it must not jump in the first one that it is open. */
+    /**
+     * Looked at in each frame, also while the chat is closed: it must not jump in the first one that it is open. What
+     * leaves too little room beside it is below it.
+     */
     internal fun look(height: Int) {
         floor = maxOf(if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0, ChatRoom.lowFloor)
-        var end = ChatRoom.right
-        for ((part, at) in Hud.taken) {
-            val isBeside = at.bottom() > height - floor - HIGH && at.top() < height - floor
-            if (isBeside && !isUnderChat(part, at.left())) end = minOf(end, at.left() - HudPositions.GAP)
+        do {
+            val before = floor
+            right = ChatRoom.right
+            for ((part, at) in Hud.drawn) if (isBeside(part, at, height)) giveWay(at, height)
+        } while (floor != before)
+    }
+
+    private fun isBeside(part: HudPart, at: ScreenRectangle, height: Int) =
+        at.bottom() > height - floor - HIGH && at.top() < height - floor &&
+            part.zone != Zone.OVER && !isUnderChat(part, at.left())
+
+    private fun giveWay(at: ScreenRectangle, height: Int) {
+        val end = at.left() - HudPositions.GAP
+        if (end < ChatRoom.ENOUGH_WIDE) {
+            floor = height - at.top() + HudPositions.GAP
+        } else {
+            right = minOf(right, end)
         }
-        right = maxOf(end, ChatRoom.ENOUGH_WIDE)
     }
 
     /** What gives its room to the open chat. */

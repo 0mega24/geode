@@ -22,6 +22,9 @@ object ChatBox {
     private var owners = 0
 
     val isOurs get() = owners > 0 && Boards.place.inSkyBlock
+
+    /** Whether a message that comes now will stand here, also before the place is known. */
+    val takesMessages get() = owners > 0 && Boards.isChatOfSkyBlock
     private val game get() = Minecraft.getInstance()
     private val chat get() = game.gui.hud.chat
     private val lines get() = chat as ChatAccessor

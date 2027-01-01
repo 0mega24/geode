@@ -41,10 +41,15 @@ class SpeedTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             val scene = Replay(context, world, fake, recorded("busy.jsonl"))
-            scene.play()
-            // The compiler of Java settles in the first of the attempts below.
-            world.connection.waitForChunksRender()
-            attempts(context, scene)
+            // Who played before it was off at the start has the recorder on. The last round is the one for speed.csv.
+            for (recorder in listOf("on", "off")) {
+                context.command("recorder $recorder")
+                scene.play()
+                // The compiler of Java settles in the first of the attempts below.
+                world.connection.waitForChunksRender()
+                println("ROUND with the recorder $recorder")
+                attempts(context, scene)
+            }
             Replay(context, world, fake, recorded("menus.jsonl")).show("menu", "SkyBlock Menu")
             speed(context, "SKYBLOCK MENU", 0.6)
         }

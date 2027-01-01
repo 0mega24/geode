@@ -12,7 +12,6 @@ import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.RomanLevels
-import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatLine
@@ -103,7 +102,7 @@ class Main : Module() {
         Chats.heard.listen { message ->
             if (ChatLines.takes(message)) return@listen
             // It has to hear each one, because some messages belong together.
-            val result = reader.read(message.coded) { hover(message.text) }
+            val result = reader.read(message.coded) { message.hover }
             if (result != null) apply(message, result)
             if (PlayerChat.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
@@ -220,11 +219,6 @@ class Main : Module() {
         message.shown = line ?: message.text
         if (result.isNext) held += message.text
     }
-
-    private fun hover(text: Component) = text
-        .visit({ style, _ -> Optional.ofNullable((style.hoverEvent as? HoverEvent.ShowText)?.value()) }, Style.EMPTY)
-        .map { it.coded }
-        .orElse(null)
 
     private fun put(sum: Compact.Sum, message: Message) {
         if (!sum.isAgain) ChatLines.close(sum.key)

@@ -17,6 +17,9 @@ class Canvas(
     /** Whatever is drawn without a word about its look has this one. */
     var look = Style.menu
 
+    /** As long as what goes over all of the screen; less in a small picture of it. */
+    var screenWidth = graphics.guiWidth()
+
     /** The same for all that moves: more when you want it fast, and enough for all of the way when it is off. */
     val seconds get() = frameSeconds * look.speed
 

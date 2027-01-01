@@ -318,6 +318,9 @@ class Setting<T : Any> internal constructor(
 
     val shown get() = kind.show(current)
 
+    /** What you set it with: also for one that can leave it to others. */
+    internal val control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
+
     /** What counts now, when this one leaves it to others. */
     fun now() = (kind as? Kind.Own<*>)?.now?.invoke() ?: shown
 

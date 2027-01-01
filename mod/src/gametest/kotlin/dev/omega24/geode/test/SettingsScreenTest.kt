@@ -11,6 +11,7 @@ import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -35,6 +36,7 @@ class SettingsScreenTest : FabricClientGameTest {
             changed()
             editor()
             pictures()
+            previews(world)
             context.setScreen { null }
             Fits.checkScreens()
         }
@@ -163,6 +165,21 @@ class SettingsScreenTest : FabricClientGameTest {
         Fits.screen(context, "settings-look-island")
     }
 
+    /** The picture of a group has all of its parts, also a bar that goes over the whole screen. */
+    private fun previews(world: TestSingleplayerContext) {
+        context.setScreen { null }
+        world.server.runCommand("experience set @a 34 levels")
+        context.command("strip on")
+        context.settle()
+        open("strip.looks")
+        sees(" 34 123,456,789 123,456 Jungle Temple ")
+        Fits.screen(context, "settings-preview")
+        context.shot("settings-preview")
+        context.setScreen { null }
+        context.command("strip off")
+        world.server.runCommand("experience set @a 0 levels")
+    }
+
     /** What is other than it came is in one list, with a way back that does not move the next row under the mouse. */
     private fun changed() {
         val before = shown("bars style")
@@ -253,6 +270,12 @@ class SettingsScreenTest : FabricClientGameTest {
         check(run("scoreboard card 7").startsWith("§c"))
         check(Commands.complete("scoreboard ca") == listOf("card"))
         check(Commands.complete("scoreboard card o") == listOf("on", "off"))
+        for (what in listOf("bars", "scoreboard card")) {
+            check(run("$what toggle") == "§f$what is now set to §7off") { run(what) }
+            check(run("$what toggle") == "§f$what is now set to §aon") { run(what) }
+            check("toggle" in Commands.complete("$what t")) { "no toggle behind $what" }
+        }
+        check(run("tooltips design toggle").startsWith("§c")) { "a choice was toggled" }
     }
 
     private companion object {

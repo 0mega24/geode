@@ -166,7 +166,13 @@ object Sections {
  * Lines that are measured once, so that nothing can run out of its [width] or over its neighbour. A module may make one
  * without rows at the start of the game, when there is no font yet.
  */
-class CardRows(private val rows: List<CardRow>, val width: Int, private val look: PartStyle? = null) {
+class CardRows(
+    private val rows: List<CardRow>,
+    val width: Int,
+    private val look: PartStyle? = null,
+    /** Whether a name that is too long scrolls; else it is cut. */
+    private val scrolls: Boolean = false,
+) {
     private class MeasuredLine(
         val row: CardRow,
         val left: FormattedCharSequence,
@@ -177,6 +183,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
     ) {
         var aside: FormattedCharSequence? = null
         var asideX = 0
+        var scroll: ScrollingText? = null
         val picture = ItemPicture()
         val mark = ItemPicture()
     }
@@ -194,14 +201,18 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
         val right = font.short(paint(values.getOrElse(step) { values.last() }), room - least)
         val rightWidth = font.width(right)
-        val name = font.short(left, if (rightWidth == 0) room else room - rightWidth - APART)
+        val forName = if (rightWidth == 0) room else room - rightWidth - APART
+        val name = font.short(left, forName)
         val pictureX = ((room - font.width(name)) * row.align).toInt()
         val start = icon(row) + pictureX
         when (look?.values.takeIf { rightWidth > 0 && row.left.isNotEmpty() }) {
             Style.BEFORE -> MeasuredLine(row, name, right, pictureX, start + rightWidth + SPACE, start)
             Style.BESIDE -> MeasuredLine(row, name, right, pictureX, start, start + font.width(name) + SPACE)
             else -> MeasuredLine(row, name, right, pictureX, start, end - rightWidth)
-        }.also { if (row.aside.isNotEmpty()) aside(it) }
+        }.also {
+            if (row.aside.isNotEmpty()) aside(it)
+            if (scrolls && font.width(left) > forName) it.scroll = ScrollingText(left, forName)
+        }
     }
 
     /** Before a value at the edge, and behind the two when they stand together. */
@@ -243,7 +254,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
                 left >= 0
             }.dropLastWhile { it === CardRow.SPACE }
         val hidden = rows.drop(shown.size).filter { it !== CardRow.SPACE }.sumOf { it.stands }
-        return CardRows(shown + CardRow("§8$hidden more"), width, look).also { short = room to it }
+        return CardRows(shown + CardRow("§8$hidden more"), width, look, scrolls).also { short = room to it }
     }
 
     /** The one at [y] from the top; null for a gap and beside the rows. */
@@ -269,7 +280,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
                     line.picture.draw(canvas.graphics, it, 0, 0)
                 }
             }
-            canvas.text(line.left, x + line.leftX, y)
+            line.scroll?.draw(canvas, x + line.leftX, y) ?: canvas.text(line.left, x + line.leftX, y)
             canvas.text(line.right, x + line.rightX, y)
             line.aside?.let { canvas.text(it, x + line.asideX, y) }
             row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }

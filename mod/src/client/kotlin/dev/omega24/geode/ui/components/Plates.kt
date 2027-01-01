@@ -96,6 +96,9 @@ fun StyledComponents.picture(stack: ItemStack, high: Int = 0): Box {
     }
 }
 
+/** A thing so many [times] as large as in its slot. */
+fun StyledComponents.large(stack: ItemStack, times: Int) = builder.picture(Picture.SIDE * unit * times) { stack }
+
 /** The same with the colour of its rarity behind it, as in the inventory. */
 private fun StyledComponents.tinted(stack: ItemStack, high: Int): Box {
     val picture = picture(stack, high)

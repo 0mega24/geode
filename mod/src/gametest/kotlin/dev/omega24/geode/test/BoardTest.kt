@@ -137,8 +137,7 @@ class BoardTest : FabricClientGameTest {
         fake.sidebar(*SIDEBAR.dropLast(1).toTypedArray(), "Strange new thing")
         stands("Rock & Coconut mines", "Strange new thing")
         context.input.pressKey { it.keyChat }
-        point("Mithril")
-        check("Click for /hotm" in Fits.frame(context)) { "no text at the powder" }
+        check(hints("Mithril", "Click for /hotm")) { "no text at the powder" }
         context.shot("board-hint")
         val sent = CopyOnWriteArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
@@ -170,8 +169,9 @@ class BoardTest : FabricClientGameTest {
             fake.tab(*tab.toTypedArray())
             stands("Commissions", "$percent%", "done")
             context.input.pressKey { it.keyChat }
-            point("Royal Mines Titanium")
-            check("Click for /$says" in Fits.frame(context)) { "not /$says at what is done: ${Fits.frame(context)}" }
+            check(hints("Royal Mines Titanium", "Click for /$says")) {
+                "not /$says at what is done: ${Fits.frame(context)}"
+            }
             context.shot("board-done-$percent")
         }
         context.setScreen { null }
@@ -250,6 +250,12 @@ class BoardTest : FabricClientGameTest {
     private fun rowAt(x: Int, y: Int) = Hud.drawn.entries
         .firstOrNull { (part, at) -> part.name == "scoreboard" && at.containsPoint(x, y) }
         ?.let { (part, at) -> (part as ListPart).rowAt((y - at.top()).toFloat() / at.height()) }
+
+    /** Whether the line [words] says so under the mouse. The cards may still move when the chat has just opened. */
+    private fun hints(words: String, says: String) = (1..TRIES).any {
+        point(words)
+        says in Fits.frame(context)
+    }
 
     private fun point(words: String) {
         val (x, y) = Fits.find(context, words)

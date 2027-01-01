@@ -8,7 +8,8 @@ import net.minecraft.network.chat.Component
 /**
  * Hypixel puts spaces before a text in the middle, and letters in a divider, for the full width of the chat and the font
  * of the game. This makes them right for the [room] that a line has here, with the [width] of the letters of now.
- * A letter without any width stays as often as it is there, since no number of them fills the room.
+ * A letter without any width stays as often as it is there, since no number of them fills the room. A text in the middle
+ * that is too long goes on in the middle of the next line.
  */
 fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
     val whole = text.string
@@ -21,19 +22,39 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
         val run = run(row)
         val letters = run.count()
         val from = start + run.first
-        val free = when {
-            row.isCentered(run) -> (room - wide(from + letters, end)) / 2
-            row.isDivider(run) -> room
-            else -> null
-        }
-        val now = if (free == null) 0 else wide(from, from + letters)
-        if (free != null && now > 0) {
-            val fitting = (free * letters / now).coerceAtLeast(0)
-            if (fitting != letters) parts[from until from + letters] = row.substring(run).take(1).repeat(fitting)
+        val isCentered = row.isCentered(run)
+        val now = if (isCentered || row.isDivider(run)) wide(from, from + letters) else 0
+        if (now > 0) {
+            fun fitting(free: Int) = row.substring(run).take(1).repeat((free * letters / now).coerceAtLeast(0))
+            val words = from + letters
+            val pieces = if (isCentered) pieces(whole, words until end, room) { wide(words, it) } else emptyList()
+            for (piece in pieces.drop(1)) {
+                parts[piece.start - 1 until piece.start] = "\n" + fitting((room - piece.width) / 2)
+            }
+            val first = fitting(pieces.firstOrNull()?.let { (room - it.width) / 2 } ?: room)
+            if (first.length != letters) parts[from until words] = first
         }
         start = end + 1
     }
     return if (parts.isEmpty()) text else text.replace(parts)
+}
+
+private class Piece(val start: Int, val width: Int)
+
+/** [text] of the [whole], broken at spaces so that each piece fits the [room]; [wide] is its width up to a letter. */
+private fun pieces(whole: String, text: IntRange, room: Int, wide: (Int) -> Int): List<Piece> {
+    val ends = text.filter { whole[it] == ' ' } + (text.last + 1)
+    val pieces = ArrayList<Piece>()
+    var start = text.first
+    var before = 0
+    ends.forEachIndexed { i, end ->
+        val next = ends.getOrNull(i + 1)
+        if (next != null && wide(next) - before <= room) return@forEachIndexed
+        pieces += Piece(start, wide(end) - before)
+        start = end + 1
+        before = if (next == null) 0 else wide(start)
+    }
+    return pieces
 }
 
 /** The same letter again and again, from the first one that is not a code. */

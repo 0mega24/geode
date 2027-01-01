@@ -207,12 +207,30 @@ object ChatBox {
         return listOf(upper, lower)
     }
 
-    private val lineHeight
-        get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt() * game.options.chatScale().get()
+    private val rowHeight get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt()
+    private val lineHeight get() = rowHeight * game.options.chatScale().get()
 
     private fun whole() = whole(ChatComponent.getHeight(game.options.chatHeightUnfocused().get()))
 
+    /** Over the game no message starts in its middle; the open chat is a list that you scroll line by line. */
     fun height(vanilla: Int): Int {
+        val room = room(vanilla)
+        return if (isTall) room else room - cutRows(room / rowHeight) * rowHeight
+    }
+
+    /**
+     * How many of the highest [rows] belong to a message that starts above them; 0 when it is longer than all of them. Asked
+     * for many times in a frame, so it makes nothing new.
+     */
+    private fun cutRows(rows: Int): Int {
+        val all = part(lines.`geode$lines`())
+        val above = scroll(lines.`geode$scroll`()) + rows
+        var cut = 0
+        while (cut < rows && all.getOrNull(above - cut)?.endOfEntry() == false) cut++
+        return if (cut < rows) cut else 0
+    }
+
+    private fun room(vanilla: Int): Int {
         val all = whole(vanilla)
         if (!hasBoxes) return all
         // Without room for both there is one, for people.

@@ -321,7 +321,7 @@ private class Board(private val sources: Sources, private val options: Options) 
         value?.takeIf { !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") }?.withGain(),
     )
 
-    private fun CardRow.withGain() = apply { gain = Sidebars.gains[left.plain].orEmpty() }
+    private fun CardRow.withGain() = apply { aside = Sidebars.gains[left.plain].orEmpty() }
 
     private fun amount(kind: String, now: String) = BoardLines.amount(options.amount, now, sources.spent.of(kind))
 

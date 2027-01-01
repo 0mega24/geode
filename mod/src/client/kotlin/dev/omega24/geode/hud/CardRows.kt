@@ -34,8 +34,8 @@ class CardRow(
     /** What a click on it runs, such as `/hotm`; empty for nothing. */
     var command = ""
 
-    /** What its value went up or down by, such as `§a+5`. It takes only room that is free, so nothing moves for it. */
-    var gain = ""
+    /** What stands beside its value, such as `§a+5`. It takes only room that is free, so nothing moves for it. */
+    var aside = ""
 
     /** What it says when you point at it. */
     var hint = emptyList<String>()
@@ -168,8 +168,8 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         val leftX: Int,
         val rightX: Int,
     ) {
-        var gain: FormattedCharSequence? = null
-        var gainX = 0
+        var aside: FormattedCharSequence? = null
+        var asideX = 0
         val picture = ItemPicture()
         val mark = ItemPicture()
     }
@@ -194,20 +194,20 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
             Style.BEFORE -> MeasuredLine(row, name, right, pictureX, start + rightWidth + SPACE, start)
             Style.BESIDE -> MeasuredLine(row, name, right, pictureX, start, start + font.width(name) + SPACE)
             else -> MeasuredLine(row, name, right, pictureX, start, end - rightWidth)
-        }.also { if (row.gain.isNotEmpty()) gain(it) }
+        }.also { if (row.aside.isNotEmpty()) aside(it) }
     }
 
     /** Before a value at the edge, and behind the two when they stand together. */
-    private fun gain(line: MeasuredLine) {
-        val text = paint(line.row.gain)
+    private fun aside(line: MeasuredLine) {
+        val text = paint(line.row.aside)
         val nameEnd = line.leftX + font.width(line.left)
         val isAtEdge = line.rightX + font.width(line.right) == end
         val behind = if (isAtEdge) nameEnd else maxOf(nameEnd, line.rightX + font.width(line.right))
         val room = if (isAtEdge) line.rightX - SPACE else end
         val wide = font.width(text)
         if (behind + SPACE + wide > room) return
-        line.gain = text.visualOrderText
-        line.gainX = if (isAtEdge) room - wide else behind + SPACE
+        line.aside = text.visualOrderText
+        line.asideX = if (isAtEdge) room - wide else behind + SPACE
     }
 
     private fun paint(text: String) = Theme.paint(text, look?.ink ?: Theme.text)
@@ -264,7 +264,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
             }
             canvas.text(line.left, x + line.leftX, y)
             canvas.text(line.right, x + line.rightX, y)
-            line.gain?.let { canvas.text(it, x + line.gainX, y) }
+            line.aside?.let { canvas.text(it, x + line.asideX, y) }
             row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }
             if (row.meter >= 0) canvas.meter(x, y + 10, width, row.meter, Theme.pink)
             y = next

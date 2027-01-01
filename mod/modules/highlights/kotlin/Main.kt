@@ -5,6 +5,7 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Chats
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.animal.golem.IronGolem
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.item.DyeColor
 import net.minecraft.world.phys.Vec3
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
@@ -53,6 +55,7 @@ class Main : Module() {
         val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
         val corpseMarks by switch("corpseMarks", "Mark the corpses that you have seen")
         val carpets by switch("carpets", "Carpets in mithril")
+        val recolor = ores()
         val finds = Finds()
         val seen = Corpses()
         waypoints { if (corpseMarks && corpses != "off") seen.marks else emptyList() }
@@ -73,7 +76,11 @@ class Main : Module() {
         }
         command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
         var ticks = 0
-        GameEvents.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
+        GameEvents.tick.listen {
+            if (++ticks % EVERY != 0) return@listen
+            recolor()
+            finds.look(it) { what -> color(what) != null }
+        }
         scenery {
             for ((what, area) in finds.areas) {
                 val color = color(what)?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: continue
@@ -127,6 +134,28 @@ class Main : Module() {
         look(TintedMobs::color) { if (body == "own") 0 else now(it) }
     }
 
+    /** What is to be done twice a second. */
+    private fun Scope.ores(): () -> Unit {
+        val blocks by setting("blocks", "Blocks of your commissions", "off", BLOCKS)
+        val dye by setting("blockColor", "Color of these blocks", DyeColor.PINK.serializedName, DYES)
+        val plain by setting("plain", "True colors of blocks key", "", Kind.Key)
+        var isPlain = false
+        GameEvents.key.listen { if (it == plain) isPlain = !isPlain }
+        onStop { BlockLooks.show(emptyMap()) }
+        var before: Any? = null
+        return {
+            val place = Boards.place
+            val open = if (blocks == "off" || isPlain) emptyList() else Commissions.open()
+            val wanted = open.mapNotNull { Ores.wanted(it.name, place.area) }.toSet()
+            val now = listOf(wanted, place, dye, blocks)
+            if (now != before) {
+                before = now
+                val color = DyeColor.entries.first { it.serializedName == dye }
+                BlockLooks.show(Ores.looks(wanted, place, color, blocks == GRAY))
+            }
+        }
+    }
+
     private fun Brush.cross(carpet: BlockPos, color: Int) {
         val corner = Vec3.atLowerCornerOf(carpet).add(0.0, CARPET, 0.0)
         for ((from, to) in listOf(EDGE to 1 - EDGE, 1 - EDGE to EDGE)) {
@@ -166,6 +195,9 @@ class Main : Module() {
         const val WASHED = 0.55f
         const val CARPET = 0.07
         const val EDGE = 0.15
+        const val GRAY = "color, others gray"
+        val BLOCKS = Kind.Choice(listOf("off", "color", GRAY))
+        val DYES = Kind.Choice(DyeColor.entries.map { it.serializedName }.filter { "gray" !in it })
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
         val MOBS = ListSetting("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
 

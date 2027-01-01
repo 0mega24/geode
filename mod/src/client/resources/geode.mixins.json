@@ -43,6 +43,7 @@
     "MenuBackMixin",
     "MenuMixin",
     "MenuSizeAccessor",
+    "ModelsMixin",
     "MouseMixin",
     "NameTagMixin",
     "OpeningMixin",

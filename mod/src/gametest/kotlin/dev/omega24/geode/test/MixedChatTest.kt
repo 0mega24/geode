@@ -1,8 +1,11 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.GameHud
+import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 
@@ -21,6 +24,12 @@ class MixedChatTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")
             claims()
+            cooldown()
+            for ((width, height) in SIZES) {
+                context.window(width * SCALE, height * SCALE, SCALE)
+                hearts()
+                starts()
+            }
             context.command("timers on")
         }
     }
@@ -56,10 +65,58 @@ class MixedChatTest : FabricClientGameTest {
         check(seen.none { "10 SkyBlock years" in it || "CLICK HERE" in it }) { "still there: $seen" }
     }
 
+    /** It is small and only the last, whatever came between. */
+    private fun cooldown() {
+        for (seconds in 9 downTo 7) {
+            fake.chat("§cYour Pickaxe ability is on cooldown for ${seconds}s.")
+            fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: $seconds more")
+        }
+        waitFor(context, { "${messages().take(6)}" }) { "7 more" in messages().first() }
+        val told = context.on { ChatBox.all.filter { "on cooldown" in it.string } }
+        check(told.size == 1 && "7s" in told[0].string) { "not one line: $told" }
+        check(told[0].style.font == ChatBox.SMALL) { "it is large" }
+    }
+
+    /** The ground of the chat ends before the hearts of the game, or above them. */
+    private fun hearts() = context.on { game ->
+        val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight
+        val hearts = ScreenRectangle(width / 2 - 91, height - 39, 81, 9)
+        val high = ChatBox.height(CHAT_HEIGHT)
+        val chat = ScreenRectangle(0, height - ChatBox.bottom() - high, ChatBox.right, high)
+        check(GameHud.hasHearts && high > 0) { "nothing to see in $width x $height" }
+        check(!chat.overlaps(hearts)) { "$chat is on $hearts in $width x $height" }
+    }
+
+    /** However many lines come after it, the highest in view is never the rest of a message. */
+    private fun starts() {
+        repeat(6) {
+            fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: number $it of a talk with more words than one line has")
+        }
+        repeat(8) { count ->
+            fake.chat("§7Short $count")
+            waitFor(context, { "${messages().take(2)}" }) { "Short $count" in messages().first() }
+            context.on { game ->
+                val chat = game.gui.hud.chat
+                val lines = (chat as ChatAccessor).`geode$lines`()
+                check(lines.size > chat.linesPerPage && chat.linesPerPage > 0) { "only ${lines.size} lines" }
+                check(lines[chat.linesPerPage].endOfEntry()) {
+                    "the view starts inside ${ChatBox.line(chat.linesPerPage)}"
+                }
+            }
+        }
+        check(context.on { ChatBox.width(CHAT_WIDTH) < CHAT_WIDTH }) { "no line wraps" }
+    }
+
     private fun clickable(line: String, command: String) =
         Component.literal(line).withStyle { it.withClickEvent(ClickEvent.RunCommand(command)) }
 
     private companion object {
+        const val SCALE = 3
+        const val CHAT_HEIGHT = 90
+        const val CHAT_WIDTH = 320
+
+        /** In units of the GUI. */
+        val SIZES = listOf(640 to 360, 480 to 264, 320 to 240)
         const val REWARDS = "/vieweventrewards"
         const val STASH = "/pickupstash"
         val WATCHDOG = listOf(

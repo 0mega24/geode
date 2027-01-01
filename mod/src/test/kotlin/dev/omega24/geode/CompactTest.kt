@@ -370,6 +370,20 @@ class CompactTest {
         ),
     ) { lines -> chat(Compact(), lines) }
 
+    @TestFactory
+    fun `an ability that is not ready is one line, the last`() = table(
+        Case(
+            "a pickaxe, second by second",
+            listOf(48, 47, 46).map { "§cYour Pickaxe ability is on cooldown for ${it}s." },
+            listOf("§cYour Pickaxe ability is on cooldown for 46s."),
+        ),
+        Case(
+            "a player who says it",
+            List(2) { "§8[§b201§8] §7Stranger§7: Your Pickaxe ability is on cooldown for ${it}s." },
+            List(2) { "§8[§b201§8] §7Stranger§7: Your Pickaxe ability is on cooldown for ${it}s." },
+        ),
+    ) { lines -> chat(Compact(), lines) }
+
     private fun pristine(count: Int) =
         listOf("§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!")
 
@@ -388,9 +402,9 @@ class CompactTest {
             }
             val text = said(result) ?: line
             if (text == HIDE || text.isEmpty()) return
-            val fact = (result as? Compact.Own)?.key
-            val key = fact ?: (result as? Compact.Sum)?.key.orEmpty()
-            if (text.startsWith(AGAIN) || fact != null) out.removeAll { it.first == key }
+            val key = result?.key.orEmpty()
+            val isNew = key.isEmpty() || (result as? Compact.Sum)?.isAgain == false
+            if (!isNew) out.removeAll { it.first == key }
             out += key to text.removePrefix(AGAIN)
         }
         lines.forEach { line -> put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line) }

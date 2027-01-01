@@ -568,17 +568,22 @@
       ">>> [MVP++] Somebody joined the lobby! <<<"
     ]
   },
+  "cooldown": {
+    "match": "^(?:This|Your [\\w' ]+) ability is on cooldown for ",
+    "yes": [
+      "This ability is on cooldown for 3s.",
+      "Your Pickaxe ability is on cooldown for 48s."
+    ]
+  },
   "errors": {
     "match": [
       "^There are blocks in the way!$",
-      "^This ability is on cooldown for ",
       "^(?:Command Failed: )?This command is on cooldown",
       "^This menu has been throttled! Please slow down",
       "^No \\w+ Slayer Boss found!$"
     ],
     "yes": [
-      "There are blocks in the way!",
-      "This ability is on cooldown for 3s."
+      "There are blocks in the way!"
     ]
   },
   "safety": {

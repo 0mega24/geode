@@ -105,7 +105,7 @@ class Main : Module() {
             if (PlayerChat.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
-            val key = (result as? Compact.Own)?.key ?: (result as? Compact.More)?.key
+            val key = result?.key.takeIf { !message.isHidden }
             if (result is Compact.Sum) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
                 put(result, message)

@@ -69,21 +69,24 @@ class Compact(
     private val isNear: (String) -> Boolean = { true },
     private val wanted: (Topic) -> Show = Topic::default,
 ) {
-    sealed interface Result
+    sealed interface Result {
+        /** What the line is about. A new one takes the place of the one before about the same. */
+        val key: String? get() = null
+    }
 
     data object Hide : Result
 
     /** One small line in its place, with `§` colours. */
-    data class Short(val text: String) : Result
+    data class Short(val text: String, override val key: String? = null) : Result
 
-    /** A line of ours in its place. With a [key] it takes the place of the one before about the same fact. */
-    data class Own(val line: ChatLine, val key: String? = null) : Result
+    /** A line of ours in its place. */
+    data class Own(val line: ChatLine, override val key: String? = null) : Result
 
     /** Something to know about the line with this [key]: it goes to what shows when you point at it. */
-    data class More(val text: String, val key: String) : Result
+    data class More(val text: String, override val key: String) : Result
 
     /** All that came of one kind. With [isAgain] it takes the place of the line about [key] before. */
-    data class Sum(val line: ChatLine, val key: String, val isAgain: Boolean) : Result
+    data class Sum(val line: ChatLine, override val key: String, val isAgain: Boolean) : Result
 
     /** Not shown for now: it is a part of something, and [End] says what becomes of all that was held. */
     data object Hold : Result
@@ -91,13 +94,13 @@ class Compact(
     /** All that was held is [line], or comes back as it was when that is null. */
     data class End(val line: ChatLine?, val isToast: Boolean = false) : Result
 
-    /** A small alert in its place. It takes the place of the one before about [key]. */
-    data class Toast(val text: String, val key: String) : Result
+    /** A small alert in its place. */
+    data class Toast(val text: String, override val key: String) : Result
 
     /** What would be a small line, as the [topic] is wanted. */
     private fun Result.of(topic: Topic) = when {
         wanted(topic) != Show.TOAST -> this
-        this is Short -> Toast(text, text)
+        this is Short -> Toast(text, key ?: text)
         this is Own -> line.onCard().let { Toast(it, key ?: it) }
         this is Sum -> Toast(line.onCard(), key)
         this is End -> copy(isToast = true)
@@ -310,6 +313,7 @@ class Compact(
             same(Topic.SHOWN, "shown"),
             gone(Topic.LEGACY, "legacy"),
             same(Topic.LOBBY, "joined"),
+            Rule(Topic.ERRORS, "cooldown") { _, coded -> Short(coded.trim(), "cooldown") },
             same(Topic.ERRORS, "errors"),
             own(Topic.WARNINGS, "safety") {
                 ChatLine(About.WARNING, "Hypixel warns", listOf(Thing("log in to Microsoft only on its own site")))

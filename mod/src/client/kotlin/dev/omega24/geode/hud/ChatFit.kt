@@ -14,50 +14,73 @@ import net.minecraft.network.chat.Component
 fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
     val whole = text.string
     val parts = HashMap<IntRange, String>()
-
-    fun wide(from: Int, to: Int) = width(text.without(listOf(0 until from, to until whole.length)))
     var start = 0
     for (row in whole.split('\n')) {
-        val end = start + row.length
-        val run = run(row)
-        val letters = run.count()
-        val from = start + run.first
-        val isCentered = row.isCentered(run)
-        val isStep = !isCentered && row.isStep(run)
-        val now = if (isCentered || isStep || row.isDivider(run)) wide(from, from + letters) else 0
-        if (now > 0) {
-            fun fitting(free: Int) = row.substring(run).take(1).repeat((free * letters / now).coerceAtLeast(0))
-            val words = from + letters
-            val free = if (isStep) room - now else room
-            val isText = isCentered || isStep
-            val pieces = if (isText) pieces(whole, words until end, free) { wide(words, it) } else emptyList()
-
-            fun before(piece: Piece) = if (isStep) row.substring(run) else fitting((room - piece.width) / 2)
-            for (piece in pieces.drop(1)) parts[piece.start - 1 until piece.start] = "\n" + before(piece)
-            val first = pieces.firstOrNull()?.let(::before) ?: fitting(room)
-            if (first.length != letters) parts[from until words] = first
-        }
-        start = end + 1
+        parts += Row(whole, start, row, room) { from, to ->
+            width(text.without(listOf(0 until from, to until whole.length)))
+        }.parts()
+        start += row.length + 1
     }
     return if (parts.isEmpty()) text else text.replace(parts)
 }
 
-private class Piece(val start: Int, val width: Int)
+/** One [row] of the [whole], from its letter [start] on; [wide] is the width between two letters of the whole. */
+private class Row(
+    private val whole: String,
+    private val start: Int,
+    private val row: String,
+    private val room: Int,
+    private val wide: (Int, Int) -> Int,
+) {
+    private class Piece(val start: Int, val width: Int)
 
-/** [text] of the [whole], broken at spaces so that each piece fits the [room]; [wide] is its width up to a letter. */
-private fun pieces(whole: String, text: IntRange, room: Int, wide: (Int) -> Int): List<Piece> {
-    val ends = text.filter { whole[it] == ' ' } + (text.last + 1)
-    val pieces = ArrayList<Piece>()
-    var start = text.first
-    var before = 0
-    ends.forEachIndexed { i, end ->
-        val next = ends.getOrNull(i + 1)
-        if (next != null && wide(next) - before <= room) return@forEachIndexed
-        pieces += Piece(start, wide(end) - before)
-        start = end + 1
-        before = if (next == null) 0 else wide(start)
+    private val run = run(row)
+    private val first = row.substring(run)
+    private val from = start + run.first
+    private val words = from + first.length
+
+    /** What stands in the place of which letters. */
+    fun parts(): Map<IntRange, String> {
+        val isText = first.startsWith(' ') && !row.substring(run.last + 1).isOnlyCodes()
+        return when {
+            isText && first.length >= CENTERED -> lead(room) { fitting((room - it.width) / 2) }
+            isText && first.length > 1 -> lead(room - wide(from, words)) { first }
+            row.isDivider(run) -> first(fitting(room))
+            else -> emptyMap()
+        }
     }
-    return pieces
+
+    /** As many of the same letter as [free] has room for. */
+    private fun fitting(free: Int): String {
+        val now = wide(from, words)
+        return if (now > 0) first.take(1).repeat((free * first.length / now).coerceAtLeast(0)) else first
+    }
+
+    private fun first(new: String) = if (new.length == first.length) emptyMap() else mapOf((from until words) to new)
+
+    /** The text in pieces of at most [free], with what [before] gives in front of each. */
+    private fun lead(free: Int, before: (Piece) -> String): Map<IntRange, String> {
+        val pieces = pieces(free)
+        return first(before(pieces.first())) +
+            pieces.drop(1).associate { (it.start - 1 until it.start) to "\n" + before(it) }
+    }
+
+    /** The text, broken at spaces so that each piece fits. */
+    private fun pieces(free: Int): List<Piece> {
+        val text = words until start + row.length
+        val ends = text.filter { whole[it] == ' ' } + (text.last + 1)
+        val pieces = ArrayList<Piece>()
+        var start = text.first
+        var before = 0
+        ends.forEachIndexed { i, end ->
+            val next = ends.getOrNull(i + 1)
+            if (next != null && wide(words, next) - before <= free) return@forEachIndexed
+            pieces += Piece(start, wide(words, end) - before)
+            start = end + 1
+            before = if (next == null) 0 else wide(words, start)
+        }
+        return pieces
+    }
 }
 
 /** The same letter again and again, from the first one that is not a code. */
@@ -68,12 +91,6 @@ private fun run(row: String): IntRange {
     while (to < row.length && row[to] == row[from]) to++
     return from until to
 }
-
-private fun String.isCentered(run: IntRange) =
-    run.count() >= CENTERED && this[run.first] == ' ' && !substring(run.last + 1).isOnlyCodes()
-
-private fun String.isStep(run: IntRange) =
-    run.count() in 2 until CENTERED && this[run.first] == ' ' && !substring(run.last + 1).isOnlyCodes()
 
 private fun String.isDivider(run: IntRange) =
     !run.isEmpty() && DIVIDER in substring(run) && substring(run.last + 1).isOnlyCodes()

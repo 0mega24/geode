@@ -185,10 +185,7 @@ class Main : Module() {
             }
 
             is Compact.End -> {
-                val line = if (result.isToast) null else end(result.line)
-                message.isHidden = if (result.isToast) toast(result) || result.isNext else result.isNext && line == null
-                message.shown = line ?: message.text
-                if (result.isNext) held += message.text
+                end(message, result)
             }
 
             is Compact.Toast -> {
@@ -212,6 +209,13 @@ class Main : Module() {
                 message.shown = result.line.component()
             }
         }
+    }
+
+    private fun end(message: Message, result: Compact.End) {
+        val line = if (result.isToast) null else end(result.line)
+        message.isHidden = (result.isToast && toast(result)) || (result.isNext && line == null)
+        message.shown = line ?: message.text
+        if (result.isNext) held += message.text
     }
 
     private fun hover(text: Component) = text

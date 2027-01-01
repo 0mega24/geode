@@ -312,6 +312,20 @@ class CompactTest {
             listOf("§aA crop grew.", sunflowers),
         ),
         Case(
+            "a form that nobody knows",
+            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
+            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
+        ),
+        Case(
+            "a chest right behind it",
+            sunflower + "  §6§lSHOP OPENED",
+            listOf("  §6§lSHOP OPENED", sunflowers),
+        ),
+    ) { lines -> blocks(Compact(), lines) }
+
+    @TestFactory
+    fun `each kind of level has its name`() = table(
+        Case(
             "a collection",
             listOf(
                 "  §6§lCOLLECTION LEVEL UP §eSlimeball §8VII➜§eVIII",
@@ -358,16 +372,6 @@ class CompactTest {
             "a family of mobs",
             listOf("  §3§lBESTIARY FAMILY UNLOCKED §bScarecrow", line),
             listOf("§bBestiary family unlocked§8: §6Scarecrow"),
-        ),
-        Case(
-            "a form that nobody knows",
-            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
-            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
-        ),
-        Case(
-            "a chest right behind it",
-            sunflower + "  §6§lSHOP OPENED",
-            listOf("  §6§lSHOP OPENED", sunflowers),
         ),
     ) { lines -> blocks(Compact(), lines) }
 

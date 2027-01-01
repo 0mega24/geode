@@ -211,28 +211,20 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
     }
 
+    /** The hotbar stands at the edge of the window, and its frame stays inside. */
     private fun Canvas.outline(part: HudPart) {
         val rect = seen(part) ?: return
         val isChosen = part in hand.all
         val lifted = Hud.lifted?.takeIf { part in it.parts }
-        val x = rect.left() - 2 + (lifted?.x ?: 0)
-        val y = rect.top() - 2 + (lifted?.y ?: 0)
-        val width = rect.width() + 4
-        val height = rect.height() + 4
+        val left = rect.left() + (lifted?.x ?: 0)
+        val top = rect.top() + (lifted?.y ?: 0)
+        val x = maxOf(left - Space.NEAR, 0)
+        val y = maxOf(top - Space.NEAR, 0)
+        val width = minOf(left + rect.width() + Space.NEAR, this@HudEditor.width) - x
+        val height = minOf(top + rect.height() + Space.NEAR, this@HudEditor.height) - y
         val color = if (isChosen) Theme.title else Theme.quiet
-        for (i in 0 until width step 4) {
-            fill(x + i, y, 2, 1, color)
-            fill(x + i, y + height - 1, 2, 1, color)
-        }
-        for (i in 0 until height step 4) {
-            fill(x, y + i, 1, 2, color)
-            fill(x + width - 1, y + i, 1, 2, color)
-        }
-        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) {
-            for (cornerX in listOf(x - 1, x + width - 2)) {
-                for (cornerY in listOf(y - 1, y + height - 2)) fill(cornerX, cornerY, 3, 3, Theme.text)
-            }
-        }
+        dashes(x, y, width, height, color)
+        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) grips(x, y, width, height)
         spot(x, y, width, height) {
             val isMore = minecraft.hasControlDown() && hand.chosen?.zone != Zone.STRIP && part.zone != Zone.STRIP
             if (isMore) {
@@ -255,6 +247,28 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val nameY = if (isRight) (y - 10).coerceAtLeast(0) else y
         fill(nameX, nameY, name, 10, Theme.strip)
         text(part.title, nameX + 2, nameY + 1, color)
+    }
+
+    private fun Canvas.dashes(x: Int, y: Int, width: Int, height: Int, color: Int) {
+        for (i in 0 until width step 4) {
+            val long = minOf(2, width - i)
+            fill(x + i, y, long, 1, color)
+            fill(x + i, y + height - 1, long, 1, color)
+        }
+        for (i in 0 until height step 4) {
+            val long = minOf(2, height - i)
+            fill(x, y + i, 1, long, color)
+            fill(x + width - 1, y + i, 1, long, color)
+        }
+    }
+
+    /** At the corners of the one that you chose. */
+    private fun Canvas.grips(x: Int, y: Int, width: Int, height: Int) {
+        for (cornerX in listOf(maxOf(x - 1, 0), minOf(x + width - 2, this@HudEditor.width - 3))) {
+            for (cornerY in listOf(maxOf(y - 1, 0), minOf(y + height - 2, this@HudEditor.height - 3))) {
+                fill(cornerX, cornerY, 3, 3, Theme.text)
+            }
+        }
     }
 
     private fun choose(parts: List<HudPart>) {

@@ -14,7 +14,6 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
-import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tip
@@ -34,7 +33,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
 
 /**
@@ -96,8 +94,6 @@ class Tree private constructor(
     override val away = (listOf(BACK, UP, DOWN) + (FOOT until FOOT + WIDE))
         .distinct()
         .filter { screen.stack(it).plainName != "Close" }
-    override val extra =
-        listOf(PageButton(ItemStack(Items.WRITABLE_BOOK), "As a chest", click = { screen.edit(true) }))
     override val widths get() = if (hasNames) NAMED..NAMED else super.widths
     override val side: (StyledComponents.() -> Box)? =
         if (hasSide) ({ oneOf(seen.map { about(it) }) { seen.indexOf(last) } }) else null

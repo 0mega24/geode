@@ -7,6 +7,7 @@ import dev.omega24.geode.game.SackMoves
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.ShardsOnce
 import dev.omega24.geode.game.coded
+import dev.omega24.geode.module.pickups.BoardGains
 import dev.omega24.geode.module.pickups.Lines
 import dev.omega24.geode.module.pickups.Purse
 import net.minecraft.network.chat.Component
@@ -174,6 +175,28 @@ class GainsReadTest {
         // What you carried somewhere else is not lost here.
         purse.forget()
         assertEquals(null, purse.read("5"))
+    }
+
+    @Test
+    fun `the scoreboard tells for a while what came and went`() {
+        val gains = BoardGains { 4_000 }
+        for (line in listOf("Purse: 1,000", "Bits: 50", "Motes: 7", "Mithril: 9")) gains.read(line, 0)
+        assertEquals(emptyMap(), gains.shown(0))
+        gains.read("Purse: 1,005 (+5)", 1_000)
+        gains.read("Bits: 20", 1_000)
+        gains.read("Mithril: 10", 1_000)
+        assertEquals(mapOf("Purse" to "§a+5", "Bits" to "§c-30"), gains.shown(1_000))
+        // It adds up, and the piggy bank has the same coins.
+        gains.read("Piggy: 26,005", 3_000)
+        gains.read("Piggy: 26,005", 4_000)
+        assertEquals(mapOf("Purse" to "§a+25k"), gains.shown(5_001))
+        assertEquals(emptyMap(), gains.shown(7_001))
+        gains.read("Motes: 8", 9_000)
+        gains.read("Purse: 26,006", 9_000)
+        assertEquals(mapOf("Motes" to "§a+1", "Purse" to "§a+1"), gains.shown(9_000))
+        gains.clear()
+        gains.read("Purse: 3", 9_100)
+        assertEquals(emptyMap(), gains.shown(9_100))
     }
 
     @Test

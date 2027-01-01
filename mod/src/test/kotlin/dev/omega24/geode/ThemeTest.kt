@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.hud.Theme
+import net.minecraft.util.ARGB
 import org.junit.jupiter.api.TestFactory
 import kotlin.test.AfterTest
 
@@ -20,6 +21,20 @@ class ThemeTest {
             ?.toString()
     }
 
+    /** A card lets through what is behind it: a cave, the sky, snow. */
+    @TestFactory
+    fun `an empty slot is seen on every ground in every theme`() = each(Theme.all()) { theme ->
+        Theme.use(theme)
+        listOf(0, 0x151A0F, Theme.SKY_HIGH, 0xFFFFFF)
+            .map(ARGB::opaque)
+            .flatMap { ground ->
+                listOf(Theme.card, Theme.panel).map { ARGB.alphaBlend(ground, it) }
+            }.filter { Theme.contrast(ARGB.alphaBlend(it, Theme.cell), it) < SEEN }
+            .map { "%08x".format(it) }
+            .ifEmpty { null }
+            ?.toString()
+    }
+
     @TestFactory
     fun `a colour that can be read stays as it is`() = each(Theme.names) { name ->
         Theme.use(Theme.DARK)
@@ -33,4 +48,8 @@ class ThemeTest {
         "orange" gives null,
         rule = Theme::parse,
     )
+
+    private companion object {
+        const val SEEN = 1.2f
+    }
 }

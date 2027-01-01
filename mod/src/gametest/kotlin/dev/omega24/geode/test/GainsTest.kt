@@ -7,6 +7,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.module.rates.TableScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
@@ -63,6 +64,17 @@ class GainsTest : FabricClientGameTest {
             run("rates view both")
             context.waitTicks(25)
             context.takeScreenshot("rates")
+
+            fun high() = Hud.drawn.entries
+                .single { it.key.name == "rates" }
+                .value
+                .height()
+            val before = high()
+            run("rates recent 5")
+            waitFor(context, { "no recent drops" }) { high() > before }
+            context.takeScreenshot("rates-recent")
+            table(context)
+            run("rates recent reset")
             run("rates view reset")
             context.runOnClient<RuntimeException> {
                 check(Session.items.total("§5Flawless Ruby") == 2.0) { Session.items.names() }
@@ -117,6 +129,30 @@ class GainsTest : FabricClientGameTest {
             }
         }
         listOf("strip off", "grid off", "gear off", "info off", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    /** The items of the session as a table, which a click on a heading sorts and a word makes shorter. */
+    private fun table(context: ClientGameTestContext) {
+        context.runOnClient<RuntimeException> {
+            val names = listOf("§aEnchanted Diamond", "§fHard Stone", "§9Bejeweled Handle", "§5Flawless Jade Gemstone")
+            for (i in 1..40) Session.items.add(names.getOrNull(i - 1) ?: "§fThing $i", i * 37.0, Dates.now())
+        }
+        context.command("session table")
+        context.waitForScreen(TableScreen::class.java)
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            context.settle()
+            context.shot("table-$name")
+        }
+        context.window(1920, 1056, 3)
+        context.input.typeChars("diamond")
+        context.settle()
+        context.shot("table-search")
+        context.setScreen { null }
+        context.runOnClient<RuntimeException> {
+            Session.remove { "Thing" in it || "Diamond" in it || "Stone" in it || "Handle" in it || "Jade" in it }
+        }
     }
 
     private fun dropsOneLine(context: ClientGameTestContext) {
@@ -193,6 +229,13 @@ class GainsTest : FabricClientGameTest {
             }
         }
         context.window(1920, 1056, 3)
+        context.command("pickups have on")
+        for (style in listOf("text", "card")) {
+            context.command("pickups style $style")
+            fake.chat(sacks(*many))
+            picture("pickups-have-$style")
+        }
+        context.command("pickups have reset")
         listOf("pickups style reset", "pickups seconds reset", "pickups coins reset")
             .forEach(context::command)
         waitForNone()

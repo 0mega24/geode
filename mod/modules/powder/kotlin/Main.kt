@@ -2,7 +2,6 @@ package dev.omega24.geode.module.powder
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
-import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.grouped
@@ -14,10 +13,13 @@ import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.PartAction
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Thing
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
+import dev.omega24.geode.hud.turned
 
 /** The powder that you get, the chests that you open and what was in them. */
 class Main : Module() {
@@ -32,13 +34,12 @@ class Main : Module() {
         val gains = switch("powder", "Powder you get") { card.read() }
         val opened = switch("chests", "Chests opened") { card.read() }
         val most = setting("loot", "Kinds of loot at most", 5, Kind.Number(0..20)) { card.read() }
-        val without = setting("without", "Loot to leave out", "", LEFT_OUT) { card.read() }
+        val sort = setting("sort", "Order of the loot", "rarest", SORTS) { card.read() }
         val keeps by switch("keeps", "Stays when you stop mining", false)
         card = Card {
-            val out = LEFT_OUT.split(without.value).map(String::lowercase)
             val numbers = (if (gains.value) powder(view.value) else emptyList()) +
                 if (opened.value) opened(view.value) else emptyList()
-            val loot = chests.loot.filter { it.name.lowercase() !in out }.take(most.value)
+            val loot = sorted(chests.loot, sort.value).filterNot { hides(it.name) }.take(most.value)
             listOf(numbers, loot.map { CardRow("§${it.color}${it.name}", "§f" + look.number(it.count)) })
         }
         Session.gained.listen {
@@ -57,18 +58,31 @@ class Main : Module() {
             card.isWanted = (keeps || isBusy) && MINES.containsMatchIn(Boards.place.island)
         }
         Theme.changed.listen { card.read() }
+
+        fun renew() {
+            powder.clear()
+            chests.clear()
+            card.read()
+        }
+        card.offers =
+            { listOf(view.turned(), sort.turned(), PartAction("Start again", asks = true, run = ::renew)) }
         val help = "all that you got from powder chests; new starts again"
         command("loot", help, { if (it.isEmpty()) listOf("new") else emptyList() }) { word ->
             if (word == "new") {
-                powder.clear()
-                chests.clear()
-                card.read()
+                renew()
                 "§7The powder tracker starts again"
             } else {
                 list()
             }
         }
         show(card)
+    }
+
+    /** [loot] has the rarest first. */
+    private fun sorted(loot: List<Thing>, by: String) = when (by) {
+        "most" -> loot.sortedByDescending { it.count }
+        "name" -> loot.sortedBy { it.name }
+        else -> loot
     }
 
     private fun Card.powder(view: String) =
@@ -88,7 +102,7 @@ class Main : Module() {
     private companion object {
         const val POWDER = " powder"
         val VIEWS = Kind.Choice(listOf("both", "hour", "total"))
-        val LEFT_OUT = ListSetting("Add an item")
+        val SORTS = Kind.Choice(listOf("rarest", "most", "name"))
         val MINES by HypixelValues.pattern("islands.mining")
     }
 }

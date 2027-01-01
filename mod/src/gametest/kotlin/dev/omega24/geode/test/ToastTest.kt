@@ -4,6 +4,7 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Items
 
 /** A kind that you want as a toast is no line in the chat but a small alert; without alerts it is a small line. */
 class ToastTest : FabricClientGameTest {
@@ -16,6 +17,27 @@ class ToastTest : FabricClientGameTest {
             waitFor(context, { "not on SkyBlock" }) { context.on { ChatBox.isOurs } }
             toasts(context, fake)
         }
+    }
+
+    private fun pickups(context: ClientGameTestContext) = height(context, "pickups")
+
+    private fun height(context: ClientGameTestContext, part: String) =
+        context
+            .on {
+                Hud.drawn.entries
+                    .firstOrNull { it.key.name == part }
+                    ?.value
+                    ?.height() ?: 0
+            }.takeIf { it > 0 }
+
+    /** Three cards leave, and those below them go up over many heights and not in three steps. */
+    private fun glide(context: ClientGameTestContext) {
+        val heights = mutableListOf<Int>()
+        waitFor(context, { "the toasts stay: $heights" }) {
+            height(context, "notes")?.let(heights::add) == null
+        }
+        check(heights.toSet().size > CARDS * 2) { "they jump: ${heights.distinct()}" }
+        check(heights == heights.sortedDescending()) { "they go down again: ${heights.distinct()}" }
     }
 
     private fun toasts(context: ClientGameTestContext, fake: FakeSkyBlock) {
@@ -40,19 +62,27 @@ class ToastTest : FabricClientGameTest {
         val seen = Fits.all(context)
         for (words in listOf("Contest rewards", "Shyworm Shard", "Stash")) check(words in seen) { "no $words: $seen" }
         check(lines().none { "stashed" in it || "CAPTURE" in it || "Contest" in it }) { "in the chat too: ${lines()}" }
+        check(pickups(context) == null) { "the shard is in the toast and in the list" }
         context.takeScreenshot("chat-toasts")
+        glide(context)
         var picture = 0
         context.film("toasts", 9.0) {
+            fake.give(9, FakeSkyBlock.item(Items.BEDROCK, "BEDROCK", "§fBedrock").copyWithCount(1 + picture / 8))
             when (picture++) {
                 0 -> fake.chat(stash)
-                20 -> fake.chat(catch)
-                40 -> claim.forEach(fake::chat)
+                2 -> fake.chat(catch)
+                4 -> claim.forEach(fake::chat)
             }
         }
         context.command("alerts off")
         fake.chat(catch)
         waitFor(context, { "without alerts it is lost: ${lines().take(4)}" }) { lines().any { "Shyworm Shard" in it } }
+        waitFor(context, { "without a toast the list has no shard" }) { pickups(context) != null }
         context.command("alerts on")
         for (kind in listOf("rewards", "stash", "safari")) context.command("chat $kind reset")
+    }
+
+    private companion object {
+        const val CARDS = 3
     }
 }

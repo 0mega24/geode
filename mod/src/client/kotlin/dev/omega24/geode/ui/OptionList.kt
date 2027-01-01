@@ -173,7 +173,6 @@ class OptionList {
         if (settings.none { it === edit?.setting || inside(it).any { row -> row === edit?.setting } }) stopWriting()
     }
 
-    /** Only what is wholly in [seen] is there. */
     fun draw(
         canvas: Canvas,
         clicks: Clickable,
@@ -181,17 +180,13 @@ class OptionList {
         x: Int,
         top: Int,
         width: Int,
-        seen: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
     ) {
         var y = top
         for (setting in settings) {
-            val height = height(setting, width)
-            if (y in seen && y + height in seen) {
-                val below = below(setting, width)
-                val line = if (isTall(setting, width)) y + below + LINE - 2 else y
-                with(clicks) { canvas.option(setting, x, y, width, line, y + below + LINE) }
-            }
-            y += height
+            val below = below(setting, width)
+            val line = if (isTall(setting, width)) y + below + LINE - 2 else y
+            with(clicks) { canvas.option(setting, x, y, width, line, y + below + LINE) }
+            y += height(setting, width)
         }
     }
 

@@ -115,13 +115,17 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     val menus =
         if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
 
+    /** The names of the lines that you hid. */
+    val without: Setting<String>? =
+        if ((part as? ListPart)?.hidesLines == true) add("without", "Hidden lines", "", LINES) { restyle() } else null
+
     /** Islands with commas between, or [NOWHERE]. */
     val hidden = add("hidden", "Islands where it is hidden", "", HIDDEN)
 
     init {
         // What the editor cannot change has no place in the settings either.
         if (part.home != Zone.STRIP && part.home != Zone.OVER) {
-            for (setting in listOfNotNull(fold, way, least, column, menus, hidden)) {
+            for (setting in listOfNotNull(fold, way, least, column, menus, without, hidden)) {
                 setting.group = "HUD: ${part.title}"
             }
         } else {
@@ -136,7 +140,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     }
 
     val all: List<Setting<*>> get() = rows + islands.values.flatten() +
-        listOfNotNull(way, least, column, row, place, menus, hidden) + ownPlaces()
+        listOfNotNull(way, least, column, row, place, menus, without, hidden) + ownPlaces()
 
     /** Also those on islands where you were not since the game started. */
     private fun ownPlaces(): List<Setting<String>> {
@@ -193,9 +197,14 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
             else -> 1f
         }
 
-    private fun <T : Any> add(name: String, title: String, default: T, kind: Kind<T>): Setting<T> {
-        val setting =
-            settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { Hud.changed(part) }
+    private fun <T : Any> add(
+        name: String,
+        title: String,
+        default: T,
+        kind: Kind<T>,
+        changed: () -> Unit = { Hud.changed(part) },
+    ): Setting<T> {
+        val setting = settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { changed() }
         setting.isLayout = true
         scope.onStop(setting::forget)
         return setting
@@ -232,6 +241,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
             "Dark Auction",
             "Jerry's Workshop",
         )
+        internal val LINES = RowsKind("Add a line")
         private val HIDDEN = RowsKind("Add an island", fits = { it == NOWHERE || it in ISLANDS })
         private val COLUMNS = mapOf(Zone.LEFT to "left", Zone.CORNER to "left", Zone.NOTES to "right")
     }

@@ -30,6 +30,9 @@ internal class ColorPicker {
         private set
     private var grip: Grip? = null
 
+    /** Whether the field had the keyboard in the last frame. When it gets it, all of it is marked, and you write anew. */
+    private var isWriting = false
+
     /** Kept beside the setting: black has no hue, and the mark on the wheel would jump. */
     private var hue = 0f
     private var strength = 0f
@@ -104,7 +107,13 @@ internal class ColorPicker {
     /** The hex, quiet while it is only what the theme has there, the colours of the theme, and the way back. */
     private fun Canvas.words(setting: Setting<*>, clicks: Clickable, x: Int, y: Int, now: Int) {
         fill(x, y, HEX + 2 * Space.APART, TALL + 2, Theme.meter)
-        if (!box.isFocused) box.value = Theme.write(now)
+        if (!box.isFocused) {
+            box.value = Theme.write(now)
+        } else if (!isWriting) {
+            box.moveCursorToEnd(false)
+            box.setHighlightPos(0)
+        }
+        isWriting = box.isFocused
         box.setTextColor(if (Theme.named(setting.now()) == null) Theme.quiet else Theme.text)
         field(box, x + Space.APART, y + 3, HEX, clicks)
         Theme.names.forEachIndexed { i, name ->

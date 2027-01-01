@@ -22,13 +22,16 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val below get() = if (part is GamePart) emptyList() else Style.below(part.kind)
 
     /** What the part has different on every island, and on some of them. */
-    val rows: List<Setting<String>> =
+    private val rows: List<Setting<String>> =
         traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
     private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
     val card = rows.getOrNull(traits.indexOf(Style.CARD))
     val size = rows[traits.indexOf(Style.SIZE)]
+
+    /** The rows without those two, which the Move HUD screen has beside the place. */
+    val style get() = rows - setOfNotNull(card, size)
     private val fold = Style
         .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
         .also { it.isLayout = true }

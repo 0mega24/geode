@@ -165,14 +165,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun Canvas.one(part: HudPart, top: Int) {
         val info = settings(part)
+        val style = part.layout.style
         val pages = listOfNotNull(
             (Page.SETTINGS to "Settings").takeIf { info != null },
-            Page.STYLE to "Style",
+            (Page.STYLE to "Style").takeIf { style.isNotEmpty() },
             Page.PLACE to "Place",
             (Page.EXACT to "Exact").takeIf { part.zone != Zone.STRIP },
         )
         val now = when {
             page == Page.SETTINGS && info == null -> Page.PLACE
+            page == Page.STYLE && style.isEmpty() -> Page.PLACE
             page == Page.EXACT && part.zone == Zone.STRIP -> Page.PLACE
             else -> page
         }
@@ -189,7 +191,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         text(font.short(note ?: part.title, x - panelX - PAD), panelX + PAD, top + 10, Theme.title)
         when (now) {
             Page.SETTINGS -> settings(info.orEmpty(), top + 26)
-            Page.STYLE -> settings(part.layout.rows - part.layout.card - part.layout.size, top + 26)
+            Page.STYLE -> settings(style, top + 26)
             Page.PLACE -> with(places) { choices(part, panelX + PAD, top + 28) { page = Page.ISLANDS } }
             Page.ISLANDS -> with(places) { islands(part.layout, panelX + PAD, top + 28) }
             Page.EXACT -> exact(part, top + 28)

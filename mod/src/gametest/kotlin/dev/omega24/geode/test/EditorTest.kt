@@ -384,7 +384,7 @@ class EditorTest : FabricClientGameTest {
 
         mouse(left + 112, top + 6)
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        repeat(7) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
+        context.settle()
         context.input.typeChars("#FFD0A0")
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.settle()

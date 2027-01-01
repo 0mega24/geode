@@ -100,7 +100,7 @@ object ChatButtons {
         box.end(screen.width - if (target == null) 0 else font.width(target) + 2 * LEFT)
         // The list of commands of the game opens at the same place.
         if (!input.startsWith("/")) {
-            if (ChatBox.split == ChatBox.Split.TABS && OpenTabs.tabs.isNotEmpty()) tabs(screen)
+            if (ChatBox.split == ChatBox.Split.TABS && OpenTabs.all.isNotEmpty()) tabs(screen)
             search?.takeIf { it.isOpen }?.run { draw() } ?: channel(screen, target, font.width(input))
         }
         ChatBox.clock?.let { clock ->
@@ -153,7 +153,7 @@ object ChatButtons {
     private class Tab(val title: String, val isOpen: Boolean, val tab: ChatTab? = null, val open: () -> Unit)
 
     private fun all(): List<Tab> {
-        val tabs = (listOf(null) + OpenTabs.tabs).map { tab ->
+        val tabs = (listOf(null) + OpenTabs.all).map { tab ->
             val count = OpenTabs.heard.unseen[tab]?.takeIf { OpenTabs.counts } ?: 0
             val isBeside = tab in OpenTabs.beside
             val title = (if (isBeside) "§b" else "") + ChatTab.title(tab) + if (count > 0) " §b$count" else ""
@@ -166,8 +166,8 @@ object ChatButtons {
     /** With less around the words when there is little room; the last ones go when even that is too wide. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
         val all = all()
-        val rows = if (ChatBox.hasTwoRows) all.chunked((all.size + 1) / 2) else listOf(all)
-        val end = if (ChatBox.hasTwoRows) ChatBox.beforeHearts else screen.width - LEFT
+        val rows = ChatTab.rows(all, ChatBox.tabRows)
+        val end = if (rows.size > 1) ChatBox.beforeHearts else screen.width - LEFT
         rows.asReversed().forEachIndexed { up, row ->
             val free = end - LEFT - row.sumOf { font.width(it.title) + ChatTab.BETWEEN }
             val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)

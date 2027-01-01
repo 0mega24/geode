@@ -2,31 +2,41 @@ package dev.omega24.geode.hud
 
 import dev.omega24.geode.game.ChatSource
 import net.minecraft.network.chat.Component
-import java.util.EnumMap
 import java.util.IdentityHashMap
 
 /**
- * A tab below the open chat: all of one [source], or one channel, with what the server says there. [writes] is the
- * command that sends words to that channel.
+ * A tab below the open chat: all of one [source], or the lines that come [from] one channel, with what the server says
+ * there. [writes] is the command that sends words to it. One of your own [finds] its lines by their words, too.
  */
-enum class ChatTab(
+class ChatTab(
     val word: String,
     val source: ChatBox.Source? = null,
     val from: ChatSource? = null,
     val writes: String? = null,
+    private val finds: ((String) -> Boolean)? = null,
 ) {
-    PLAYERS("players", ChatBox.Source.PLAYERS),
-    PARTY("party", from = ChatSource.PARTY, writes = "pc"),
-    COOP("co-op", from = ChatSource.COOP, writes = "cc"),
-    GUILD("guild", from = ChatSource.GUILD, writes = "gc"),
-    PRIVATE("private", from = ChatSource.PRIVATE, writes = "msg"),
-    SERVER("server", ChatBox.Source.SERVER),
-    MODS("mods", ChatBox.Source.MODS),
-    ;
-
     val title = word.replaceFirstChar(Char::uppercase)
+    val isOwn get() = finds != null
+
+    /** Whether a line of the server or of a mod belongs here. */
+    fun has(source: ChatSource, text: String) = (from == null || from == source) && finds?.invoke(text) != false
 
     companion object {
+        val PLAYERS = ChatTab("players", ChatBox.Source.PLAYERS)
+        val PARTY = ChatTab("party", from = ChatSource.PARTY, writes = "pc")
+        val COOP = ChatTab("co-op", from = ChatSource.COOP, writes = "cc")
+        val GUILD = ChatTab("guild", from = ChatSource.GUILD, writes = "gc")
+        val PRIVATE = ChatTab("private", from = ChatSource.PRIVATE, writes = "msg")
+        val entries = listOf(
+            PLAYERS,
+            PARTY,
+            COOP,
+            GUILD,
+            PRIVATE,
+            ChatTab("server", ChatBox.Source.SERVER),
+            ChatTab("mods", ChatBox.Source.MODS),
+        )
+
         /** Without the module of the tabs. */
         val PLAIN = entries.filter { it.source != null }
 
@@ -39,6 +49,9 @@ enum class ChatTab(
 
         /** The button behind the tabs. */
         const val SEARCH = "Search"
+
+        /** [all] in so many [rows], the first ones above. */
+        fun <T> rows(all: List<T>, rows: Int) = all.chunked((all.size + rows - 1) / rows)
 
         /** Null is the tab for all. */
         fun title(tab: ChatTab?) = tab?.title ?: "All"
@@ -56,7 +69,7 @@ class HeardLines {
     private val order = ArrayDeque<Component>()
 
     /** How many came in a channel that you did not see in the open chat yet. */
-    val unseen = EnumMap<ChatTab, Int>(ChatTab::class.java)
+    val unseen = HashMap<ChatTab, Int>()
 
     /** With whom you wrote last in private. */
     var partner: String? = null

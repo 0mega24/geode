@@ -29,7 +29,7 @@ enum class Plant(
     BOX_ON_BOX("a box lies on a box", { below(button("One") {}, button("Two") {}, -5) }),
     OUT_OF_WINDOW("a box leaves the window", { button("One") {}.let { one -> Box { one.lay(it).moved(-FAR, 0) } } }),
     DASH_OUT_OF_WINDOW("a box leaves the window", ground = {
-        fill(SIDE, graphics.guiHeight() - 1, 1, 2, MenuTheme.panel)
+        at(0f, 0f, 1f / guiScale) { fill(SIDE, graphics.guiHeight() * guiScale - 1, 1, 4, MenuTheme.panel) }
     }),
     TITLE_TWICE("the same text 2 times", { headline("Details of a thing") }),
     GROWING("a box jumps when a number grows", { button(it) {} }),

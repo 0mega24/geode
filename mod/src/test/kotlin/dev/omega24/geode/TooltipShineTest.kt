@@ -1,8 +1,11 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.module.tooltips.Chroma
+import dev.omega24.geode.module.tooltips.Options
+import dev.omega24.geode.module.tooltips.SHINES
 import dev.omega24.geode.module.tooltips.Shine
 import dev.omega24.geode.module.tooltips.SignedInk
 import dev.omega24.geode.module.tooltips.ink
@@ -42,6 +45,19 @@ class TooltipShineTest {
         val (first, last) = listOf(0f, 1f).map { shine(sizes[0]).wave(at / 10f, it) }
         val isSame = (0..16 step 8).all { part -> abs((first shr part and 0xFF) - (last shr part and 0xFF)) <= 1 }
         "%X and %X".format(first, last).takeIf { !isSame }
+    }
+
+    /** What the file says, and the rarities that shine with it. */
+    @TestFactory
+    fun `it shines from the chosen rarity up, and an old switch keeps what it did`() = table(
+        "true" gives listOf(Rarity.MYTHIC, Rarity.DIVINE, Rarity.SPECIAL, Rarity.ULTIMATE),
+        "false" gives emptyList(),
+        "off" gives emptyList(),
+        "divine" gives listOf(Rarity.DIVINE, Rarity.SPECIAL, Rarity.ULTIMATE),
+        "common" gives Rarity.entries.toList(),
+        "nonsense" gives null,
+    ) { written ->
+        SHINES.parse(written)?.let { from -> Rarity.entries.filter(Options().apply { shinesFrom = from }::shines) }
     }
 
     /** What is one pixel inside of the border at the top, from left to right, by how much of it you see. */

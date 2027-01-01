@@ -44,16 +44,6 @@ val ItemStack.fuel: Float? get() {
 }
 private val FUEL = Regex("""^Fuel: [\d,]+/([\d,.]+)(k?)$""")
 
-/** `XIV` or `14` as a number; null for anything else. */
-fun roman(text: String): Int? {
-    text.toIntOrNull()?.let { return it }
-    val values = text.map { ROMAN[it] ?: return null }
-    if (values.isEmpty()) return null
-    return values.zip(values.drop(1) + 0).sumOf { (now, next) -> if (now < next) -now else now }
-}
-
-private val ROMAN = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
-
 /** `1,240`, `38.5k` or `14.2M`: never more than five signs. */
 fun short(number: Double): String {
     val size = kotlin.math.abs(number)

@@ -2,6 +2,7 @@ package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.Rarity
 import kotlin.reflect.KProperty
 
 /** Something that you can change. It has its [value] from the start until the module gives it that of a setting. */
@@ -34,11 +35,19 @@ class Design(val stats: String, val rarity: String, val scroll: String, val size
     }
 }
 
+/** From which rarity up a card shines. It was a switch for Mythic and up. */
+val SHINES = Kind.Choice(
+    listOf("off") + (Rarity.entries - Rarity.ULTIMATE).map { it.name.lowercase() },
+    old = mapOf("true" to "mythic", "on" to "mythic", "false" to "off"),
+)
+
 /** All that you can change, as it stands on the page of the module: one line for each. */
 class Options {
     /** Under their headings. */
     val groups = LinkedHashMap<String, MutableList<Option<*>>>()
     val whens = LinkedHashMap<Area, Option<String>>()
+
+    fun shines(rarity: Rarity) = shinesFrom != "off" && rarity >= Rarity.valueOf(shinesFrom.uppercase())
 
     private fun group(title: String, vararg areas: Area) {
         groups[title] = mutableListOf()
@@ -71,7 +80,7 @@ class Options {
 
     var design by choice("design", "Design", Design.ALL.keys.toList())
     var rarity by design("rarity", "Rarity shown as", RARITY)
-    var shines by switch("shines", "Mythic and up shine")
+    var shinesFrom by option("shines", "Shine from this rarity up", "mythic", SHINES)
     var nameSize by design("nameSize", "Size of the name", PERCENTS)
     var size by design("size", "Size of stats and titles", PERCENTS)
     var textSize by design("textSize", "Size of descriptions", PERCENTS)

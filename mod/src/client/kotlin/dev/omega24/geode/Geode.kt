@@ -43,6 +43,7 @@ import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
@@ -147,6 +148,7 @@ class Geode : MixinCalls {
         ScreenTextReader.start(core)
         Chats.start()
         Commissions.start(core)
+        Phone.start(core)
         BlockLooks.start(core)
         Menus.start()
         StorageContents.start(core)

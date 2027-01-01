@@ -276,7 +276,8 @@ class CompactTest {
         "§f                      §8+§a3 Flaming Worm §b\ue01a Magic Find",
         "§f                               §8+§b1 SkyBlock XP",
     )
-    private val sunflowers = "§bSunflower milestone 20 > 21§8: §f+210 Garden XP§8, §f+50,000 Farming XP§8, §f+1 SkyBlock XP"
+    private val sunflowers =
+        "§bSunflower milestone 20 > 21§8: §f+210 Garden XP§8, §f+50,000 Farming XP§8, §f+1 SkyBlock XP"
     private val worms = "§bFlaming Worm bestiary 14 > 15§8: §f+3 Flaming Worm Magic Find§8, §f+1 SkyBlock XP"
 
     @TestFactory
@@ -323,8 +324,8 @@ class CompactTest {
         ),
         Case(
             "an attribute",
-            listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Magic Find §3VI", "  §a§lREWARDS", "    §7§8+§b6 SkyBlock XP", line),
-            listOf("§bMagic Find attribute 6§8: §f+6 SkyBlock XP"),
+            listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Magic Find §3VI", "  §a§lREWARDS", xp, line),
+            listOf("§bMagic Find attribute 6§8: §f+1 SkyBlock XP"),
         ),
         Case(
             "attributes",

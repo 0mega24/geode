@@ -17,7 +17,9 @@ import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show

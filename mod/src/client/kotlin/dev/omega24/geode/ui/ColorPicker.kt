@@ -30,7 +30,7 @@ internal class ColorPicker {
         private set
     private var grip: Grip? = null
 
-    // Kept beside the setting: black has no hue, and the mark on the wheel would jump.
+    /** Kept beside the setting: black has no hue, and the mark on the wheel would jump. */
     private var hue = 0f
     private var strength = 0f
     private var bright = 1f
@@ -82,7 +82,7 @@ internal class ColorPicker {
             null -> now?.let(::read)
         }
         val mixed = AwtColor.HSBtoRGB(hue, strength, bright)
-        if (grip != null && mixed != now) setting.set(hex(mixed))
+        if (grip != null && mixed != now) setting.set(Theme.hex(mixed))
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0f, 0f, SIZE, SIZE, SIZE, SIZE)
         val turn = hue * 2 * PI
@@ -103,7 +103,7 @@ internal class ColorPicker {
     /** The hex, the colours of the theme, and the way back. */
     private fun Canvas.words(setting: Setting<*>, clicks: Clickable, x: Int, y: Int, now: Int) {
         fill(x, y, HEX + 2 * Space.APART, TALL + 2, Theme.meter)
-        if (!box.isFocused) box.value = if (Theme.named(setting.now()) == null) "" else hex(now)
+        if (!box.isFocused) box.value = if (Theme.named(setting.now()) == null) "" else Theme.hex(now)
         box.setTextColor(Theme.text)
         field(box, x + Space.APART, y + 3, HEX, clicks)
         Theme.names.forEachIndexed { i, name ->
@@ -146,8 +146,6 @@ internal class ColorPicker {
 
         /** The wheel has more pixels than it is large, or it would be coarse at a high scale of the menus. */
         private const val SHARP = 4
-
-        private fun hex(color: Int) = "#%06X".format(color and 0xFFFFFF)
 
         /** From 0 to 1, clockwise from the right. */
         private fun turn(x: Float, y: Float) = ((atan2(y, x) / (2 * PI) + 1) % 1).toFloat()

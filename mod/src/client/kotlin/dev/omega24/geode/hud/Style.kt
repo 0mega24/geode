@@ -72,6 +72,8 @@ object Style {
     val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
     val GROUND = Trait("ground", "Card color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
     val INK = Trait("ink", "Text color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
+
+    /** All lists have these two, and of the other kinds only some parts. */
     val WIDE = Trait("wide", "Width", Kind.Number(60..200, 10, "%")) { 100 }
     val TALL = Trait("tall", "Line height", Kind.Number(80..200, 10, "%")) { 100 }
 
@@ -125,7 +127,6 @@ object Style {
         for (kind in PartKind.entries) {
             val word = kind.name.lowercase()
             val looks = Looks(emptyMap()) { below(kind) }
-            // Of the other kinds only some parts can be wider.
             val rows = (if (kind == PartKind.LIST) ALL else ALL - WIDE - TALL)
                 .map { it.setting(scope, settings, scope.name, word, looks) }
             kinds[kind] = level(rows, word)

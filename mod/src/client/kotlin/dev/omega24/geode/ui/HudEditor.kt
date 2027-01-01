@@ -33,6 +33,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private var page = Page.SETTINGS
     private val options = OptionList()
     private var scroll = 0
+
+    /** Whose color wheel was open: the page goes to a new one, which would not be seen low on it. */
     private var picked: Setting<*>? = null
 
     /** Whether the arrow keys move something. The panel is away until the mouse moves, or it would lie on that. */
@@ -204,7 +206,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val room = HEIGHT - 26 - 24
         val width = WIDTH - 2 * PAD - 4
         val height = options.height(settings, width)
-        // A wheel that opens low on the page would not be seen.
         if (options.picks !== picked) {
             picked = options.picks
             picked?.let { scroll = options.height(settings.takeWhile { one -> one !== it }, width) }

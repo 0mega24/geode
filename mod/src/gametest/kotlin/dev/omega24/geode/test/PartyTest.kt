@@ -291,6 +291,8 @@ class PartyTest : FabricClientGameTest {
             }
         }
         listOf("mobs on", "mobs near 2").forEach(context::command)
+        // A test before this one in the same game may have left somebody in it.
+        fake.chat("§eYou left the party.")
         val partners = Component.literal("Co-op partners:\n- [MVP+] ${PEOPLE[1]}")
         fake.chat("§b[MVP§c+§b] ${PEOPLE[0]} §ejoined the party.")
         fake.chat(

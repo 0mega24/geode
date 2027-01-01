@@ -5,6 +5,18 @@
       "SKYBLOCK ♲"
     ]
   },
+  "lobby_title": {
+    "match": "^HYPIXEL$",
+    "yes": [
+      "HYPIXEL"
+    ]
+  },
+  "brand": {
+    "match": "^Hypixel BungeeCord",
+    "yes": [
+      "Hypixel BungeeCord (2026.12.1.1) <- vanilla"
+    ]
+  },
   "area": "^\\s*[\\uE067\\uE020⏣ф]\\s*(.+?)\\s*$",
   "lobby": {
     "match": "^\\d\\d/\\d\\d/\\d\\d\\b.*",

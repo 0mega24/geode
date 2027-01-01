@@ -14,6 +14,7 @@ import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Zone
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.gui.widgets.Button
@@ -209,8 +210,8 @@ class RecipesTest : FabricClientGameTest {
             val field = REIRuntimeImpl.getSearchField()!!.bounds
             val list = ScreenOverlayImpl.getInstance().bounds
             val strip = game.window.guiScaledHeight - Hud.STRIP_HEIGHT
-            check(field.maxY in strip - 8..strip) { "the search ends at ${field.maxY} and the strip starts at $strip" }
-            check(field.maxX >= list.maxX - 8) { "beside the search is room for a button: $field in $list" }
+            val gaps = listOf(field.x - list.x, list.maxX - field.maxX, strip - CARD_END - field.maxY)
+            check(gaps.all { it == Space.EDGE }) { "left, right and below the search are $gaps: $field in $list" }
             val all = ScreenOverlayImpl.getEntryListWidget().children().filterIsInstance<EntryListStackEntry>()
             check(all.isNotEmpty() && all.none { it.bounds.intersects(field) }) { "an item lies on the search" }
         }
@@ -422,6 +423,9 @@ class RecipesTest : FabricClientGameTest {
 }
 
 private const val GROUP = 14
+
+/** The card of the list ends so far above the strip. */
+private const val CARD_END = 2
 
 /** A few real files of the item data, or with -Pneu all of it. */
 internal fun writeItemData() {

@@ -62,6 +62,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -363,6 +364,8 @@ class Geode : MixinCalls {
     override fun listTextColor() = Theme.quiet
 
     override fun listBottom() = ListLook.bottom()
+
+    override fun listGap() = if (ListLook.isOurs) Space.EDGE else 0
 
     override fun guiScale(screen: Screen?, normal: Int) = WorldRenderTweaks.guiScale(screen, normal)
 

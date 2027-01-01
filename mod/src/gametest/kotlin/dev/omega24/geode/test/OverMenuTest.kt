@@ -105,7 +105,7 @@ class OverMenuTest : FabricClientGameTest {
         open("Chests")
         context.shot("over-menu-powder")
         click("Totals or per hour: both")
-        click("Totals or per hour: hour")
+        click("Totals or per hour: per hour")
         check(Commands.run("powder view").contains("total")) { Commands.run("powder view") }
         click("Sort loot by: rarest")
         check(loot().first() == "Rough Ruby") { "the most first: ${loot()}" }

@@ -231,8 +231,8 @@ class WaypointsTest {
 
         /** One place, and then four million spaces. */
         const val TOO_LARGE =
-            "m10JPSiM1GLNGe4E4rZUz/rhb1kMCoJJk+gVi0VHJ6cHPRg+wKitoAgDS9hyG0NxHG1FUK/ziGCirTq7Ai8K7KvmLnGy55yj9aFVBBx31H" +
-                "/25wL0iAA="
+            "m10JPSiM1GLNGe4E4rZUz/rhb1kMCoJJk+gVi0VHJ6cHPRg+wKitoAgDS9hyG0NxHG1FUK/ziGCirTq7Ai8K7KvmLn" +
+                "Gy55yj9aFVBBx31H/25wL0iAA="
         const val SKYTILS_BROTLI =
             "ocgHAOA4sGOZpY10cHqQg4Bukh//mA1MeE0rbLtUdKfForPu7ge1f9/hp0tbJYWJZWEEQeIBpje8yCWKMLI9uMHyoW" +
                 "UwU8EJM/m0tq2t53L0V6O55Off79sMThoVBRet4KYMCWYgfMDAH5RZ6nzmnMkFq94KtKkx6RNj3E0wy+gWL/J5SmdJ" +

@@ -520,14 +520,14 @@ object Hud {
     private fun isSaid(vanilla: Identifier) = hasLevel && vanilla in EXPERIENCE &&
         (vanilla == VanillaHudElements.EXPERIENCE_LEVEL || Minecraft.getInstance().player?.jumpableVehicle() == null)
 
-    /** Hearts, hotbar and XP of the game would look out from under a page. They keep their room, so nothing moves. */
+    /** Hearts, hotbar, XP and crosshair of the game would look out from under a page. They keep their room. */
     fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock &&
         Minecraft
             .getInstance()
             .gui
             .screen()
             .let { it is StandsFor || isUnder(it) } &&
-        (vanilla == VanillaHudElements.HOTBAR || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
+        (vanilla in UNDER_PAGE || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
 
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */
     private fun isOnHotbar(vanilla: Identifier) = vanilla in EXPERIENCE && hasHotbar && !hasStrip
@@ -1088,6 +1088,7 @@ object Hud {
         VanillaHudElements.INFO_BAR_FOREGROUND,
         VanillaHudElements.EXPERIENCE_LEVEL,
     )
+    private val UNDER_PAGE = setOf(VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR)
 
     // Both boxes of the chat, with their names.
     private const val ENOUGH_CHAT = 62

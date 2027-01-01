@@ -82,7 +82,7 @@ class OriginalTest : FabricClientGameTest {
         val size = context.on { it.window.run { "${guiScaledWidth}x$guiScaledHeight" } }
         shot("$name $size ours")
         hints(name, "Vanilla menu")
-        check(hearts() == 0) { "$name: the hearts of the game are drawn under our page" }
+        check(draws().sum() == 0) { "$name: hearts and crosshair of the game are drawn under our page: ${draws()}" }
         fake.carry(ItemStack(Items.COMPASS))
         waitFor(context, { "$name: nothing on the mouse" }) { mouse() == Items.COMPASS }
         press()
@@ -96,7 +96,7 @@ class OriginalTest : FabricClientGameTest {
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
         hints(name, "Back to Geode")
-        check(hearts() > 0) { "$name: the hearts are not there on the original" }
+        check(draws().all { it > 0 }) { "$name: on the original something of the game is gone: ${draws()}" }
         press()
         val back = context.on { screen() }
         check(back is StandsFor) { "$name: no way back from $back" }
@@ -105,19 +105,22 @@ class OriginalTest : FabricClientGameTest {
         close()
     }
 
-    /** How often the game draws the hearts in a moment. */
-    private fun hearts(): Int {
-        var count = 0
-        val scope = Scope("hearts")
+    /** How often the game draws the hearts and the crosshair in a moment. */
+    private fun draws(): List<Int> {
+        val parts = listOf(VanillaHudElements.HEALTH_BAR, VanillaHudElements.CROSSHAIR)
+        val counts = IntArray(parts.size)
+        val scope = Scope("draws")
         context.on {
-            scope.redraw(VanillaHudElements.HEALTH_BAR) { _, draw ->
-                count++
-                draw.run()
+            parts.forEachIndexed { i, part ->
+                scope.redraw(part) { _, draw ->
+                    counts[i]++
+                    draw.run()
+                }
             }
         }
         context.settle()
         context.on { scope.stop() }
-        return count
+        return counts.toList()
     }
 
     /** It holds for the next menu, until you close it. Nothing of ours is on it. */

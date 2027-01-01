@@ -50,12 +50,15 @@ object EditorKeys {
         HelpKey("G", ::hasGrid) { "grid" },
         HelpKey("B", ::isBlurred) { "blur" },
         HelpKey("V", { isOn(SAMPLES) }) { "values" },
-        HelpKey("C", { ground != WORLD }) { "behind it: $ground" },
+        HelpKey("C", { ground != WORLD }) { "background: $ground" },
         HelpKey("K", { Hud.only != null }) { "only ${Hud.only?.title?.lowercase() ?: "one kind"}" },
         HelpKey("Ctrl Z") { "undo" },
         HelpKey("Ctrl Y") { "redo" },
         HelpKey("H") { "hide this" },
     )
+
+    /** When the screen is full: what makes room again. */
+    private val few = hints.filter { it.key == "V" || it.key == "H" }
 
     /** The module has them, and without it there are no helpers. */
     fun own(scope: Scope, settings: Map<Char, Setting<*>>) {
@@ -85,13 +88,10 @@ object EditorKeys {
 
     private class KeyCard(val rows: List<List<HelpKey>>, val at: ScreenRectangle)
 
-    private var card: KeyCard? = null
-
-    /** Where nothing of [taken] is, as near to the top as that goes; without them it stays where it was. */
-    fun Canvas.draw(limit: ScreenRectangle, taken: List<ScreenRectangle>?) {
+    /** Where nothing of [taken] is, as near to the top as that goes; nowhere without room. */
+    fun Canvas.draw(limit: ScreenRectangle, taken: List<ScreenRectangle>) {
         if (!hasList) return
-        val card = card?.takeIf { taken == null } ?: place(limit, taken.orEmpty())
-        this@EditorKeys.card = card
+        val card = place(limit, taken) ?: return
         val (left, top) = card.at.left() to card.at.top()
         fill(left, top, card.at.width(), card.at.height(), Theme.strip)
         card.rows.forEachIndexed { i, row ->
@@ -105,15 +105,15 @@ object EditorKeys {
         }
     }
 
-    private fun Canvas.place(limit: ScreenRectangle, taken: List<ScreenRectangle>): KeyCard {
-        val all = (1..MOST).map { card(limit, limit.width() / it) }
+    private fun Canvas.place(limit: ScreenRectangle, taken: List<ScreenRectangle>): KeyCard? {
+        val all = (1..MOST).map { card(limit, limit.width() / it, hints) } + card(limit, limit.width(), few)
         return all.firstNotNullOfOrNull { card ->
             HudPositions.beside(card.at, taken, limit)?.let { KeyCard(card.rows, it) }
-        } ?: all.first()
+        }
     }
 
     /** At the top, in the middle, in as many rows as it takes for this [width]. */
-    private fun Canvas.card(limit: ScreenRectangle, width: Int): KeyCard {
+    private fun Canvas.card(limit: ScreenRectangle, width: Int, hints: List<HelpKey>): KeyCard {
         val rows = mutableListOf(mutableListOf<HelpKey>())
         for (hint in hints) {
             if (rows.last().isNotEmpty() &&

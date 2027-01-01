@@ -183,7 +183,7 @@ class EditorTest : FabricClientGameTest {
         exact(scale, before)
         keys(scale, before)
         gaps(scale, before)
-        sees(before)
+        sees(scale, before)
         context.setScreen { null }
         leaves(before, usual, scale)
     }
@@ -300,16 +300,16 @@ class EditorTest : FabricClientGameTest {
     /** Between two others it goes to where both gaps are the same, and you see how wide they are. */
     private fun gaps(scale: Int, before: Map<String, ScreenRectangle>) {
         val area = context.on { Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight) }
-        drag("grid", scale, area.left(), area.top())
-        val (left, right) = place("grid").right() to place("bars").left()
+        drag("bars", scale, area.left(), area.top())
+        val (top, low) = place("bars").bottom() to place("grid").top()
         val board = place("scoreboard")
-        val middle = left + (right - left - board.width()) / 2
-        drag("scoreboard", scale, middle + 2, area.top()) {
+        val middle = top + (low - top - board.height()) / 2
+        drag("scoreboard", scale, area.left(), middle + 2) {
             context.settle()
             context.shot("editor-gaps")
         }
         val now = place("scoreboard")
-        check(abs((now.left() - left) - (right - now.right())) <= 1) { "$now is not between $left and $right" }
+        check(abs((now.top() - top) - (low - now.bottom())) <= 1) { "$now is not between $top and $low" }
         repeat(2) { control { pressKey(InputConstants.KEY_Z) } }
         same(places(), before) { "Undo of the gaps" }
         context.input.moveCursor(1.0, 0.0)
@@ -317,7 +317,7 @@ class EditorTest : FabricClientGameTest {
     }
 
     /** Made-up values, another ground and one kind of part: none of them moves anything of yours. */
-    private fun sees(before: Map<String, ScreenRectangle>) {
+    private fun sees(scale: Int, before: Map<String, ScreenRectangle>) {
         fun key(key: Int) {
             context.input.pressKey(key)
             context.settle()
@@ -325,6 +325,16 @@ class EditorTest : FabricClientGameTest {
         context.shot("editor-panel")
         key(InputConstants.KEY_V)
         check(context.on { Hud.drawn.keys.any { it.isEmptyNow() } }) { "no part shows made-up values" }
+        val (keysX, keysY) = Fits.find(context, "hide this").let { (x, y) ->
+            (x / scale).toInt() to (y / scale).toInt()
+        }
+        val under = context.on {
+            Hud.taken
+                .filterValues { it.containsPoint(keysX, keysY) }
+                .keys
+                .map { it.name }
+        }
+        check(under.isEmpty()) { "the keys lie under $under" }
         for (ground in listOf(EditorKeys.SNOW, EditorKeys.CAVE, EditorKeys.SKY)) {
             key(InputConstants.KEY_C)
             same(EditorKeys.ground, ground) { "the key C" }
@@ -477,6 +487,8 @@ class EditorTest : FabricClientGameTest {
             fake.sidebar(area, *SIDEBAR.drop(1).toTypedArray())
             feed()
             choose(name, scale)
+            // The area is read some ticks after the sidebar has it.
+            if (name == "glacite") waitFor(context, { "no card in the tunnels" }) { part(name).visible }
             if (!context.on { part(name).visible }) empty += name
             val to = context.on { free(it, name) }
             drag(name, scale, to.left(), to.top())

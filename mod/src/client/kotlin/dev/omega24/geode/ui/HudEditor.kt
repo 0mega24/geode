@@ -129,7 +129,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
         val limit = Hud.limit(this@HudEditor.width, this@HudEditor.height)
-        with(EditorKeys) { draw(limit, if (isAway) null else Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
+        if (!isAway) with(EditorKeys) { draw(limit, Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
         for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {

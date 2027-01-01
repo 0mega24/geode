@@ -35,6 +35,11 @@ class PathPictures : FabricClientGameTest {
             context.on { game -> game.setCameraEntity(game.player!!) }
             for (look in 0..3) {
                 PathDraft.look = look
+                run("tp @p 0.5 -60 0.5 -15 12")
+                context.command("go stop")
+                context.waitTicks(10)
+                context.command("go 17 -56 42")
+                waitFor(context, { "no way" }) { Waypoints.walk != null }
                 for ((name, view) in mapOf("ahead" to "-15 12", "down" to "-15 38", "side" to "-50 20")) {
                     run("tp @p 0.5 -60 0.5 $view")
                     context.waitTicks(10)

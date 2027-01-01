@@ -15,7 +15,7 @@ class Size(val dots: Int, gui: Int) {
     /** The name stays larger than the items, or nobody could read it; name, worth and free slots still fit. */
     private val letters = if (dots == gui) gui else min(max(1, (gui * 0.75f).roundToInt()), 2 * dots)
     val title = letters / gui.toFloat()
-    val head = whole(8 * letters) + 3
+    val head = whole(8 * letters) + 2 * Space.NEAR
     val width = whole(9 * SLOT * dots) + 2 * PAD
 
     fun height(rows: Int) = head + whole(rows * SLOT * dots) + PAD
@@ -59,7 +59,7 @@ class Packed(val size: Size, val places: List<Pair<Int, Int>>, val end: Int)
 /** Pages in columns around your inventory: in rows that read left to right, or free where only that fits. */
 object Packing {
     const val MARGIN = 2
-    const val BETWEEN = 3
+    const val BETWEEN = Space.NEAR
 
     /** Where the first page starts when the button to the menu of Hypixel stands before it. */
     const val LEFT = MARGIN + OriginalButton.SIDE + Space.APART

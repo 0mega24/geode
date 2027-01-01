@@ -4,6 +4,7 @@ import dev.omega24.geode.module.storage.Packed
 import dev.omega24.geode.module.storage.Packing
 import dev.omega24.geode.module.storage.Room
 import dev.omega24.geode.module.storage.Size
+import dev.omega24.geode.module.storage.Tabs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -84,7 +85,7 @@ class PackingTest {
     /** The tabs take a line at the top; it costs no size. */
     @Test
     fun `each kind of storage by itself is as large as without the tabs`() {
-        for (above in listOf(0, 17)) {
+        for (above in listOf(0, Tabs.HIGH + Packing.BETWEEN)) {
             val room = Room.of(429, 240, above)
             val ender = assertNotNull(Packing.largest(List(9) { 5 }, 6 downTo 1, 6, room))
             assertEquals(3, ender.size.dots, "nine pages of the ender chest")

@@ -18,14 +18,17 @@ object Guide {
 
     fun entries(menu: FilledMenu) = menu.slots.filter { !it.isEmpty }.map { Entry(it.plainName, it.lore) }
 
-    /** The islands on which you have all fairy souls; which ones you have on the others is not in the menu. */
-    fun complete(title: String, entries: List<Entry>): List<String> {
+    /** How many fairy souls you have on an island, and how many there are; which ones is not in the menu. */
+    data class Found(val island: String, val have: Int, val most: Int)
+
+    fun fairies(title: String, entries: List<Entry>): List<Found> {
         if (!FAIRY_MENU.containsMatchIn(title)) return emptyList()
-        return entries
-            .filter { entry ->
-                val count = entry.lore.firstNotNullOfOrNull { FAIRY_COUNT.find(it.plain) }
-                count != null && count.groupValues[1] == count.groupValues[2]
-            }.map { it.name.trim() }
+        return entries.mapNotNull { entry ->
+            val (have, most) = entry.lore
+                .firstNotNullOfOrNull { FAIRY_COUNT.find(it.plain) }
+                ?.destructured ?: return@mapNotNull null
+            Found(entry.name.trim(), have.toInt(), most.toInt())
+        }
     }
 
     /** The enigma souls of this page by name, and whether you have each. */

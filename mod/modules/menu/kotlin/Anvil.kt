@@ -33,7 +33,9 @@ class Anvil private constructor(screen: GeodeMenu) : PagePlan(screen) {
         val combine = plate(centred(row(screen.stack(COMBINE).plainName)), press = Press(slot = COMBINE))
         return groups(
             headline(screen.name, price()),
-            middle(beside(place("Item", LEFT), sign("+"), place("Sacrifice", RIGHT), sign("="), place("Result", RESULT))),
+            middle(
+                beside(place("Item", LEFT), sign("+"), place("Sacrifice", RIGHT), sign("="), place("Result", RESULT)),
+            ),
             // Two rows, also without any, so that the button stays where it is.
             rows(List(NEWS) { i -> centred(row(news.getOrNull(i)?.let { "§a+ $it" }.orEmpty(), isSmall = true)) }),
             middle(combine),

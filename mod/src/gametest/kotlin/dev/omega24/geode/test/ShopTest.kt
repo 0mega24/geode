@@ -14,7 +14,7 @@ class ShopTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             for ((width, height) in listOf(1920 to 1053, 1440 to 792)) {
                 context.window(width, height, 3)
-                fake.menu(SHOP, FullMenus.all.getValue(SHOP).mapValues { it.value.copy() })
+                fake.menu(SHOP, FullMenus.of(SHOP))
                 context.settle()
                 context.hover(FIRST)
                 context.settle()

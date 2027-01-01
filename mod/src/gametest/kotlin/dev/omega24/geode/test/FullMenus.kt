@@ -12,14 +12,22 @@ object FullMenus {
             "Cow Minion XI" to minion(),
             "Your Skills" to skills(),
             "Lumber Merchant" to shop(),
+            "Accessory Bag Thaumaturgy" to powers(),
+            "Anvil" to anvil(),
         )
     }
+
+    /** Items of its own: one that a click takes is gone from the menu. */
+    fun of(name: String) = all.getValue(name).mapValues { it.value.copy() }
 
     private const val NAMES =
         "Bal,Mithril Golem,Precursor Drone,Baby Yeti,Ender Dragon,Flying Fish,Rock,Snail,Silverfish,Armadillo," +
             "Mole,Ammonite,Owl,Reindeer,Bee,Grandma Wolf,Monkey,Squid,Tarantula,Frog," +
             "Tiger,Enderman,Chicken,Megalodon,Elephant,Ocelot,Guardian,Black Cat"
     private val PETS = NAMES.split(",")
+    private const val POWERS =
+        "Silky,Sweet,Warrior,Bloody,Shaded,Scorching,Healthy,Sighted,Itchy,Slender,Strong,Demonic,Hurtful," +
+            "Bubba,Fortuitous,Pretty,Protected,Simple,Inspired,Ominous,Prepared,Commando,Disciplined,Strong Mind"
     private val RARITIES = listOf("LEGENDARY", "EPIC", "RARE", "MYTHIC")
     private const val WIDE = 7
 
@@ -82,6 +90,49 @@ object FullMenus {
                 item(Items.OAK_LOG, "LOG_$i", "§f${things[i % things.size]}", "§7Cost", cost, "", "§eClick to trade!")
         } + (49 to item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory."))
     }
+
+    private fun powers(): Map<Int, ItemStack> = POWERS
+        .split(",")
+        .mapIndexed { i, name ->
+            val isChosen = i == 0
+            inner(i) to item(
+                if (isChosen) Items.LIME_STAINED_GLASS_PANE else Items.BONE,
+                "",
+                "§a$name",
+                "§8Combat Stone",
+                "",
+                "§7Stats:",
+                "§c+${12 + i} Ferocity",
+                "§c+${20 + i} Strength",
+                "§9+${30 + i} Crit Damage",
+                "",
+                "§7Unique Power Bonus:",
+                "§f+5% Bonus Attack Speed",
+                "",
+                if (isChosen) "§aPower is selected!" else "§eClick to select power!",
+            )
+        }.toMap() + mapOf(
+        48 to item(Items.ARROW, "", "§aGo Back"),
+        49 to item(Items.BARRIER, "", "§cClose"),
+        50 to item(Items.BOOK, "", "§aLearn Power From Stone"),
+    )
+
+    private fun anvil() = mapOf(
+        13 to
+            item(
+                Items.DIAMOND_SWORD,
+                "HYPERION",
+                "§dHeroic Hyperion",
+                "§9Sharpness VI",
+                "§9Looting V",
+                "",
+                "§d§lMYTHIC",
+            ),
+        22 to item(Items.ANVIL, "", "§aCombine Items", "§7Combine the items.", "", "§7Cost", "§342 Exp Levels"),
+        29 to item(Items.DIAMOND_SWORD, "HYPERION", "§dHeroic Hyperion", "", "§d§lMYTHIC"),
+        33 to item(Items.ENCHANTED_BOOK, "ENCHANTED_BOOK", "§fEnchanted Book", "§9Sharpness VI"),
+        49 to item(Items.BARRIER, "", "§cClose"),
+    )
 
     /** As many as a shop can have and still be a list. */
     private const val GOODS = 16

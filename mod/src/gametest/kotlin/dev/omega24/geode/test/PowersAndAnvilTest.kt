@@ -23,7 +23,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
 
     private fun powers(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
         fake.menu(POWERS, FullMenus.of(POWERS))
-        context.input.setCursorPos(1.0, 1.0)
+        context.hover(CHOSEN)
         context.settle()
         check("+12 Ferocity" in Fits.all(context)) { "not what the chosen power gives: ${Fits.all(context)}" }
         context.hover(OTHER)
@@ -57,6 +57,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
 
     private companion object {
         const val POWERS = "Accessory Bag Thaumaturgy"
+        const val CHOSEN = 10
         const val OTHER = 13
         const val ANVIL = "Anvil"
         const val SACRIFICE = 33

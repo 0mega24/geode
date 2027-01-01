@@ -123,7 +123,7 @@ object Fits {
     }
 
     /** Where REI draws its list beside the open menu; it asks the same ones whether it may. */
-    private fun itemList(game: Minecraft): ScreenRectangle? {
+    internal fun itemList(game: Minecraft): ScreenRectangle? {
         val screen = game.gui.screen() ?: return null
         val answer = ScreenRegistry
             .getInstance()

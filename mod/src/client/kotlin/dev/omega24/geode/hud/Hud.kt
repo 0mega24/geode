@@ -316,7 +316,10 @@ fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: In
     if (picture != null) return blitSprite(RenderPipelines.GUI_TEXTURED, picture, x, y, width, height, color)
     val isThin = width == 1 || height == 1
     if (isThin) return fill(x, y, x + width, y + height, color)
-    Spots.draw(this, x, y, width, height, color)
+    pose().pushMatrix()
+    pose().translate(x.toFloat(), y.toFloat())
+    Spots.draw(this, width, height, color)
+    pose().popMatrix()
 }
 
 /** A line around an item and a breath of the same colour over it. */

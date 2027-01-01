@@ -107,15 +107,13 @@ internal object Spots {
     private const val MOST = 500
     private val shapes = HashMap<SpotKey, Shape>()
 
-    fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, color: Int) {
+    fun draw(graphics: GuiGraphicsExtractor, width: Int, height: Int, color: Int) {
         if (shapes.size > MOST) shapes.clear()
-        val pose = graphics.pose().pushMatrix()
-        pose.translate(x.toFloat(), y.toFloat())
+        val pose = graphics.pose()
         shapes
             .getOrPut(SpotKey(width, height, color, pose.m20(), pose.m21())) {
                 Shape(width, height, 3).apply { spot(0, 0, width, height, color) }
             }.draw(graphics)
-        pose.popMatrix()
     }
 }
 

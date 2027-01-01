@@ -212,7 +212,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
 
         /** Models as large as the window has room for. Beside a tall list they stand in more rows, so each is wider. */
         private inner class ModelSize(models: Int, lines: Int) {
-            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - HEAD - PAD
+            private val room = screen.height - 2 * Hud.STRIP_HEIGHT - HEAD - Space.EDGE
             private val free = screen.width - AROUND - if (lines == 0) 0 else LINE + Space.APART
             private val most = (free / (LEAST + EDGES + GAP)).coerceAtLeast(1)
             private val beside = minOf(lines, room / PITCH) * PITCH / (LOW + WORDS + GAP)

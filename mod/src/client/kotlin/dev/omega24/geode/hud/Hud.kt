@@ -526,7 +526,7 @@ object Hud {
             .getInstance()
             .gui
             .screen()
-            .let { it is StandsFor || isUnder(it) } &&
+            .let { it is StandsFor || it is CoversHud } &&
         (vanilla in UNDER_PAGE || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
 
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */

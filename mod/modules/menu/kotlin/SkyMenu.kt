@@ -79,7 +79,7 @@ class Button(val title: String, val slot: String, val command: String)
 /** The menu of slot 9 with the line that matters on each button. How they stand is up to the look. */
 abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>) : PagePlan(screen) {
     override val away = buttons(found.values).filter { screen.stack(it).plainName != CLOSE }
-    private val profile = note("Profile Management")?.let { "§7$it" }.orEmpty()
+    private val profile = note(PROFILES)?.let { "§7$it" }.orEmpty()
     private val level = lore("SkyBlock Leveling").firstNotNullOfOrNull { LEVEL.find(it) }?.groupValues?.get(1)
 
     /** Of a text such as `22/100 XP`. */
@@ -92,7 +92,12 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
     private fun note(slot: String) = found[slot]?.let { Notes.of(slot, screen.stack(it).lore) }
 
     /** Of the button; for pages that the menu of Hypixel does not have, what we know ourselves. */
-    private fun note(entry: Button) = note(entry.slot) ?: if (entry == STORAGE) free() else null
+    private fun note(entry: Button) = when {
+        entry.slot == PROFILES -> null // It stands in the head.
+
+        entry == STORAGE -> note(entry.slot) ?: free()
+        else -> note(entry.slot)
+    }
 
     private fun free() = StorageContents.shelves
         .filter { it.at == null }
@@ -133,6 +138,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
 
     companion object {
         private const val TITLE = "SkyBlock"
+        private const val PROFILES = "Profile Management"
         private const val CLOSE = "Close"
         private const val SIGNS = 7
 
@@ -166,7 +172,7 @@ abstract class SkyMenu(screen: GeodeMenu, protected val found: Map<String, Int>)
             Button("Calendar", "Calendar and Events", "/calendar"),
             Button("Garden", "", "/desk"),
             Button("Bank", "Personal Bank", "/bank"),
-            Button("Profiles", "Profile Management", "/profiles"),
+            Button("Profiles", PROFILES, "/profiles"),
             Button("Cookie", "Booster Cookie", "/boostercookie"),
             Button("Settings", "Settings", "/viewsettings"),
         )

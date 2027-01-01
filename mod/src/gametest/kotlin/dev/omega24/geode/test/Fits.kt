@@ -1,9 +1,11 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.redraw
 import me.shedaniel.rei.api.client.REIRuntime
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl
@@ -243,6 +245,24 @@ object Fits {
     /** Cards are read once a second. */
     fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true) =
         (1..20).any { (text in all(context)) == wanted }
+
+    /** How often the game draws the hearts and the crosshair in a moment. */
+    fun draws(context: ClientGameTestContext): List<Int> {
+        val parts = listOf(VanillaHudElements.HEALTH_BAR, VanillaHudElements.CROSSHAIR)
+        val counts = IntArray(parts.size)
+        val scope = Scope("draws")
+        context.on {
+            parts.forEachIndexed { i, part ->
+                scope.redraw(part) { _, draw ->
+                    counts[i]++
+                    draw.run()
+                }
+            }
+        }
+        context.settle()
+        context.on { scope.stop() }
+        return counts.toList()
+    }
 
     /** Where all things of the open screen stand, as soon as nothing slides or grows any more. */
     fun measure(context: ClientGameTestContext, read: (Minecraft) -> Measured = { Measured(it) }): Measured {

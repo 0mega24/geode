@@ -79,6 +79,8 @@ class SettingsScreenTest : FabricClientGameTest {
         open(null)
         context.shot("settings-home")
         Fits.screen(context, "settings-home")
+        val draws = Fits.draws(context)
+        check(draws.sum() == 0) { "hearts and crosshair of the game are drawn under the settings: $draws" }
         val part = context.on { Hud.of("scoreboard").first { it.visible } }
         val (x, y) = context.on { game ->
             val rect = Hud.drawn.getValue(part)

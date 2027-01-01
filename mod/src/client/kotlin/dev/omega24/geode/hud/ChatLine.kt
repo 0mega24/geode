@@ -20,6 +20,7 @@ enum class About(val color: Char, val picture: String) {
     REWARD('d', "bundle"),
     COMMISSION('9', "writable_book"),
     EVENT('e', "cookie"),
+    LEVEL('b', "experience_bottle"),
     FORGE('a', "lava_bucket"),
     MINION('3', "armor_stand"),
     TO_DO('e', "paper"),

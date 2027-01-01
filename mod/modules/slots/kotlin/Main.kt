@@ -10,10 +10,10 @@ import dev.omega24.geode.game.SlotView
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
+import dev.omega24.geode.hud.rarity
 import dev.omega24.geode.hud.spot
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 import java.util.WeakHashMap
 
@@ -26,6 +26,8 @@ class Main : Module() {
     override fun Scope.start() {
         val rarity by switch("rarity", "Rarity behind the item")
         val strength by setting("strength", "Rarity colour strength", 25, Kind.Number(5..80, 5, "%"))
+        MenuTheme.rarityStrength = { if (rarity) strength else 0 }
+        onStop { MenuTheme.rarityStrength = { 0 } }
         val texts by switch("texts", "Levels and tiers")
         val states by switch("states", "New, claimable, done and locked")
         // Reading lore is slow and a menu draws 90 slots, so each stack is read once for each menu.
@@ -50,9 +52,7 @@ class Main : Module() {
             val slot = view.slot
             if (!rarity || slot.item.isEmpty) return@listen
             look(slot.item, view.menu).rarity?.let {
-                val color = ARGB.color(strength * 255 / 100, it.color)
-                val box = 16 + 2 * view.pad
-                view.graphics.spot(slot.x - view.pad, slot.y - view.pad, box, box, color)
+                view.graphics.rarity(slot.x - view.pad, slot.y - view.pad, 16 + 2 * view.pad, it)
             }
         }
         Menus.overItem.listen { view ->

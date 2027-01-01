@@ -4,7 +4,6 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
-import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
@@ -69,7 +68,6 @@ class Bag(
     private val quicks = Quicks(style)
     private val vitals = Vitals()
     private val where = Side(style)
-    private val purse = ScreenTextReader.purse?.let { "§6$it coins" }.orEmpty()
     private var lines = emptyList<List<Tag>>()
     private var page = page()
 
@@ -81,7 +79,7 @@ class Bag(
         if (isLight) WIDE..WIDE else CARD..CARD,
         Sides(right = SideCard { with(vitals) { content() } }.takeIf { style.bagSide.value }),
         fit = PageFit(fixed = HIGH + lines.size * PITCH, hasGround = !isLight),
-    ) { if (isLight) field() else groups(headline("Inventory", purse), field()) }
+    ) { if (isLight) field() else groups(headline("Inventory"), field()) }
 
     private fun folds() = listOfNotNull(
         fold(Items.WRITABLE_BOOK, "Stats at the side", style.bagSide),

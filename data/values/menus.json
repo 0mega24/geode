@@ -102,10 +102,10 @@
   },
   "navigation": "\\W*(Go Back|Close|(Next|Previous|First|Last) Page|Scroll (Up|Down))\\W*",
   "outfits": {
-    "match": "^\\(\\d+/\\d+\\) (?:Loadouts|Armor Sets|Equipment Sets)$|^(?:\\(\\d+/\\d+\\) )?Pets$|^Heart of the (?:Mountain|Forest)$",
+    "match": "^\\(\\d+/\\d+\\) (?:Loadouts|Armor Sets|Equipment Sets)$",
     "yes": [
-      "Pets",
-      "(1/3) Pets"
+      "(1/3) Loadouts",
+      "(1/3) Armor Sets"
     ]
   },
   "with_items": {

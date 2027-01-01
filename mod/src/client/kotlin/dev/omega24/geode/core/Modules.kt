@@ -12,6 +12,9 @@ import kotlin.io.path.readBytes
  * and is picked up when it appears, changes or goes away.
  */
 object Modules {
+    private const val TOGGLE = "toggle"
+    private val SWITCH = listOf("on", "off", TOGGLE)
+
     private class LoadedModule(val module: Module, val hash: Int) {
         lateinit var switch: Setting<Boolean>
         var scope: Scope? = null
@@ -178,7 +181,7 @@ object Modules {
                     }
             ).joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
         }
-        Kind.Switch.parse(line)?.let { on ->
+        Kind.Switch.parse(entry.switch.turned(line))?.let { on ->
             switch(entry, on)
             entry.error?.let { return "§c$id failed: ${it.message}" }
             return "§f$id is now set to ${colored(entry.switch.shown)}"
@@ -187,7 +190,7 @@ object Modules {
             ?: return "§c$id has no setting $name" + if (entry.scope == null) " while it is off" else ""
         if (value.isEmpty()) return "§f$id $name is currently ${colored(setting.shown)}§7: ${setting.title}"
         Keys.refusal(setting.kind, value)?.let { return "§c$it" }
-        if (!setting.set(value)) return "§c$value does not fit $id $name"
+        if (!setting.set(setting.turned(value))) return "§c$value does not fit $id $name"
         return "§f$id $name is now set to ${colored(setting.shown)}"
     }
 
@@ -196,13 +199,17 @@ object Modules {
     private fun complete(entry: LoadedModule, typed: List<String>): List<String> {
         val own = settings.of(entry.module.id)
         return when (typed.size) {
-            0 -> listOf("on", "off") + own.map { it.name }
+            0 -> SWITCH + own.map { it.name }
             1 -> own.firstOrNull { it.name == typed[0] }?.let { it.words() + "reset" }.orEmpty()
             else -> emptyList()
         }
     }
 
-    private fun <T : Any> Setting<T>.words() = kind.choices.map(kind::show)
+    private fun <T : Any> Setting<T>.words() = if (kind is Kind.Switch) SWITCH else kind.choices.map(kind::show)
+
+    /** What [word] says for a switch: `toggle` is the other one of on and off. */
+    private fun Setting<*>.turned(word: String) =
+        if (word == TOGGLE && kind is Kind.Switch) Kind.Switch.show(shown != "on") else word
 
     /** What the settings screen shows of a module. */
     class Info(val module: Module, val switch: Setting<*>, val error: String?, val settings: List<Setting<*>>) {

@@ -121,6 +121,7 @@ drop one in a running game: no restart, no relog.
 /geode                        the settings screen
 /geode recorder               is it on, and what can you set
 /geode recorder off           stop it, and free all that it used
+/geode recorder toggle        turn it on when it is off, and off when it is on
 /geode scoreboard card off    change one setting
 /geode scoreboard card reset  back to the default
 /geode perf                   what each module needs: usual, worst, and memory with "memory"

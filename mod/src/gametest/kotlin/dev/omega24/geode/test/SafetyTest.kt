@@ -142,6 +142,14 @@ class SafetyTest : FabricClientGameTest {
         context.settle()
         check(sent == listOf("me hello")) { "the hotkey sent $sent" }
         context.runOnClient<RuntimeException> { Commands.run("hotkey remove h") }
+        context.runOnClient<RuntimeException> { Commands.run("hotkey add h /geode zoom toggle") }
+        for (state in listOf("off", "on")) {
+            context.input.pressKey(InputConstants.KEY_H)
+            context.settle()
+            val now = context.computeOnClient<String, RuntimeException> { Commands.run("zoom") }
+            check("currently" in now && now.substringBefore("§7:").endsWith(state)) { "not $state after the key: $now" }
+        }
+        context.runOnClient<RuntimeException> { Commands.run("hotkey remove h") }
     }
 
     /** One hold of the key is one press: letting go sends what you point at, once, and only then. */

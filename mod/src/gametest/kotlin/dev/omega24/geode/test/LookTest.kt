@@ -7,6 +7,7 @@ import dev.omega24.geode.game.ItemLooks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.Items
@@ -64,9 +65,9 @@ class LookTest : FabricClientGameTest {
     }
 
     /** What has no words: so many pixels of the page below a title, and left of its middle, on the first slot. */
-    private fun below(title: String, down: Int, isHeld: Boolean = false) {
+    private fun below(title: String, down: Int, right: Int = 0, isHeld: Boolean = false) {
         val (x, y) = Fits.find(context, title)
-        press(x - LEFT * SCALE, y + down * SCALE, isHeld)
+        press(x + (right - LEFT) * SCALE, y + down * SCALE, isHeld)
     }
 
     private fun press(x: Double, y: Double, isHeld: Boolean = false) {
@@ -79,13 +80,13 @@ class LookTest : FabricClientGameTest {
     }
 
     private fun changes() {
-        click("&6Coconut Tunic")
-        context.input.typeChars("&bCoral")
-        context.settle()
-        check(look() == ItemLook(name = "§bCoral")) { "the name is ${look()}" }
-        check(Fits.says(context, "Coral")) { "the new name is not on the page: ${Fits.all(context)}" }
+        name()
+        below("Color", SLOT)
+        check(look().dye == 0) { "black is ${look().dye}" }
+        below("Color", SLOT, LAST)
         below("Color", WHEEL, isHeld = true)
-        check(look().dye != null) { "the wheel gave no color" }
+        check(look().dye !in listOf(null, 0)) { "the wheel gave no color" }
+        below("Color", SLOT, LAST)
         below("Trim", SLOT)
         check(look().trim == "bolt amethyst") { "the trim is ${look().trim}" }
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
@@ -102,7 +103,37 @@ class LookTest : FabricClientGameTest {
         check(Fits.says(context, "Coconut Tunic")) { "the old name is not back" }
     }
 
-    private fun sizes() = SIZES.forEach { (name, size) ->
+    /** As the keyboard sends it; the keys of a test have no letter, and a field goes by that. */
+    private fun key(code: Int, modifiers: Int) {
+        context.on { game -> game.gui.screen()?.keyPressed(KeyEvent(0, code, modifiers)) }
+        context.settle()
+    }
+
+    private fun colors() = look().name.orEmpty().map { it.color }
+
+    /** A gradient with one press, and then one letter of it alone. */
+    private fun name() {
+        click("Coconut Tunic")
+        key('a'.code, CONTROL)
+        context.input.typeChars("Coral")
+        context.settle()
+        check(look().name?.joinToString("") { it.text } == "Coral") { "the name is ${look()}" }
+        check(Fits.says(context, "Coral")) { "the new name is not on the page: ${Fits.all(context)}" }
+        below("Name", GRADIENTS)
+        val gradient = colors()
+        check(gradient.distinct().size == gradient.size) { "no gradient: $gradient" }
+        key(HOME, 0)
+        key(RIGHT, SHIFT)
+        below("Name", COLORS)
+        check(colors() == listOf(0) + gradient.drop(1)) { "one letter: ${colors()} after $gradient" }
+        key('b'.code, CONTROL)
+        check(look().name.orEmpty().map { it.formats.size } == listOf(1, 0, 0, 0, 0)) { "bold: ${look().name}" }
+        click("Moving")
+        context.shot("look-name")
+        context.film("name", 4.0)
+    }
+
+    private fun sizes() = (SIZES + ("480" to Triple(1920, 1056, SCALE))).forEach { (name, size) ->
         val (width, height, scale) = size
         context.window(width, height, scale)
         context.settle()
@@ -124,8 +155,17 @@ class LookTest : FabricClientGameTest {
     private companion object {
         const val SCALE = 4
         const val LEFT = 6
-        const val WHEEL = 30
+        const val WHEEL = 46
+
+        /** From the first color to the button for the wheel. */
+        const val LAST = 192
         const val SLOT = 14
+        const val COLORS = 62
+        const val HOME = 1_073_741_898
+        const val RIGHT = 1_073_741_903
+        const val SHIFT = 1
+        const val CONTROL = 64
+        const val GRADIENTS = 77
         const val FOUND = 32
     }
 }

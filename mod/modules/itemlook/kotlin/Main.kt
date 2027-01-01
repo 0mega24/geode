@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
+import dev.omega24.geode.game.letters
 import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -46,7 +47,7 @@ class Main : Module() {
         val old = ItemLooks.of(stack) ?: ItemLook()
         val isReset = value.isEmpty() || value == "reset"
         val new = when (word) {
-            "name" -> old.copy(name = if (isReset) null else value.replace('&', '§'))
+            "name" -> old.copy(name = if (isReset) null else Theme.paint(value.replace('&', '§')).letters)
             "dye" -> old.copy(dye = if (isReset) null else Theme.named(value) ?: return "§cWrite a colour as #FF88CC")
             "trim" -> old.copy(trim = if (isReset) null else trim(value) ?: return "§cWrite a pattern and a material")
             "glint" -> old.copy(glint = if (isReset) null else value == "on")

@@ -3,24 +3,19 @@ package dev.omega24.geode.module.itemlook
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.MenuItemState
-import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
-import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
-import dev.omega24.geode.ui.components.ColorWheel
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StyledComponents
-import dev.omega24.geode.ui.components.WheelColor
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
-import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.large
 import dev.omega24.geode.ui.components.link
@@ -49,13 +44,17 @@ class LookScreen(private val parent: Screen?) :
     private var isOld = false
     private val patterns = Wardrobe.patterns()
     private val materials = Wardrobe.materials()
-    private val wheel = ColorWheel()
-    private val name = input("Name") { text -> change { copy(name = text.ifEmpty { null }?.replace('&', '§')) } }
+    private val wheel = PageWheel { isOld = true }
+    private val name = NamePart(wheel)
     private val search = input("Model") { isOld = true }
-    private val color = WheelColor(
-        { look.dye?.let(Theme::write).orEmpty() },
-        { DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) },
-    ) { text -> ItemLooks.set(stack, look.copy(dye = Theme.named(text))) }
+    private val color = ColorPicker(
+        wheel,
+        Colored(
+            now = { look.dye },
+            usual = { DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) },
+            set = { color -> ItemLooks.change(stack) { copy(dye = color) } },
+        ),
+    )
     private val page = MenuPage(
         widths = WIDTH..WIDTH,
         sides = Sides(left = SideCard(SIDE..SIDE) { item() }),
@@ -76,13 +75,12 @@ class LookScreen(private val parent: Screen?) :
 
     private fun pick(stack: ItemStack) {
         this.stack = stack
-        name.isFocused = false
-        name.value = look.name?.replace('§', '&').orEmpty()
+        name.show(stack)
         isOld = true
     }
 
     private fun change(new: ItemLook.() -> ItemLook) {
-        ItemLooks.set(stack, look.new())
+        ItemLooks.change(stack, new)
         isOld = true
     }
 
@@ -106,7 +104,6 @@ class LookScreen(private val parent: Screen?) :
         }
         return groups(
             centred(large(stack, LARGE)),
-            text(look.name ?: stack.hoverName.coded),
             slots(others, ACROSS),
             button("Reset all") { reset { ItemLook() } },
         )
@@ -115,8 +112,9 @@ class LookScreen(private val parent: Screen?) :
     private fun StyledComponents.changes(): Box {
         if (stack.isEmpty) return text("§7Nothing to change")
         val parts = listOfNotNull(
-            part("Name", field(name, stack.hoverName.coded.replace('§', '&')), look.name) { copy(name = null) },
-            part("Color", wheel()).takeIf { Wardrobe.hasColor(stack, look) },
+            part("Name", with(name) { name() }, look.name) { copy(name = null) },
+            part("Color", with(color) { colors() }, look.dye) { copy(dye = null) }
+                .takeIf { Wardrobe.hasColor(stack, look) },
             part("Trim", trims(), look.trim) { copy(trim = null) }.takeIf { Wardrobe.hasTrim(stack) },
             part("Glint", glint()),
             part("Model", models(), look.model) { copy(model = null) },
@@ -128,15 +126,11 @@ class LookScreen(private val parent: Screen?) :
     private fun StyledComponents.part(
         title: String,
         inside: Box,
-        yours: String? = null,
+        yours: Any? = null,
         old: ItemLook.() -> ItemLook = { this },
     ): Box {
         val head = row("§e$title")
         return rows(if (yours == null) head else ends(head, link("Reset") { reset(old) }), inside)
-    }
-
-    private fun StyledComponents.wheel() = controls({ ColorWheel.SIZE }) { clicks, _ ->
-        with(wheel) { wheel(color, clicks, 0, 0) }
     }
 
     private fun StyledComponents.glint(): Box {
@@ -173,12 +167,13 @@ class LookScreen(private val parent: Screen?) :
     )
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        wheel.stopWriting()
+        wheel.wheel.stopWriting()
         return super.mouseClicked(event, isDouble)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         wheel.release()
+        name.release()
         return super.mouseReleased(event)
     }
 

@@ -59,6 +59,12 @@ class Pins {
             }
         }
 
+        /** The one of them that still says something when its end is cut: a single word if there is one. */
+        fun shortest(name: String, all: List<String>): String {
+            val shorter = shorter(name, all)
+            return shorter.firstOrNull { ' ' !in it } ?: shorter.lastOrNull() ?: name
+        }
+
         /** What the names of the pieces share: `Divan` for a helmet and boots of Divan. The reforge is left out. */
         fun common(pieces: List<Pair<String, String>>): String {
             val all = pieces.map { (name, reforge) ->

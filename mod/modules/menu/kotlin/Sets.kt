@@ -58,9 +58,8 @@ class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<
  * get small together.
  */
 fun StyledComponents.setName(name: String, all: List<String>, color: String, need: Int = 0): Box {
-    val shorter = Pins.shorter(name, all)
-    val cut = shorter.firstOrNull { ' ' !in it } ?: shorter.lastOrNull() ?: name
-    val small = (listOf(name) + shorter + cut).map { row(color + it, isSmall = true) }
+    val small =
+        (listOf(name) + Pins.shorter(name, all) + Pins.shortest(name, all)).map { row(color + it, isSmall = true) }
     val full = row(color + name)
     return Box(maxOf(need, full.need), lay = full.lay).or(small.reduceRight(Box::or)).modest
 }

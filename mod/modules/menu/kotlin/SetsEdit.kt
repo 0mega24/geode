@@ -56,7 +56,7 @@ class SetsEdit private constructor(
         val own = middle(yours())
         return when (how) {
             "one" -> groups(head(), columns(rows(sets.map { line(it) }), groups(open(sets[screen.picked]), own)))
-            "columns" -> groups(head(), middle(grid(sets.map { column(it) }, Sets.COLUMNS)), own)
+            "columns" -> groups(head(), middle(grid(sets.map { named(column(it)) }, Sets.COLUMNS)), own)
             else -> groups(head(), middle(grid(sets.map { model(it) }, Sets.COLUMNS)), own)
         }
     }
@@ -114,6 +114,13 @@ class SetsEdit private constructor(
         set.wear,
         Space.NEAR,
     )
+
+    /** A [card] as wide as the short names need, where the window has room for that. */
+    private fun StyledComponents.named(card: Box): Box {
+        val names = sets.map { it.name }
+        val words = plate(rows(names.map { row(Pins.shortest(it, names), isSmall = true) }), around = Space.NEAR)
+        return Box(maxOf(card.need, words.need), card.need, lay = card.lay)
+    }
 
     private fun StyledComponents.model(set: Edited) = plate(
         rows(ends(name(set), pin(set)), ends(doll(set, MODEL, MODEL_HIGH), real(set))),

@@ -171,7 +171,8 @@ class WheelTest : FabricClientGameTest {
         context.window(1920, 1056, 3)
         // What stands behind the command is in the field, all of it.
         run(context, "warp cry")
-        Fits.find(context, "cry")
+        context.settle()
+        Fits.frame(context).lines().let { check("cry" in it) { "the field does not show cry: $it" } }
         run(context, "warp")
         context.input.setCursorPos(1.0, 1.0)
         // The barn needs a potato collection, and a click there says so too.

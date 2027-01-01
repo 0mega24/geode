@@ -170,7 +170,7 @@ class MenuPage(
         val whole = whole ?: return
         pointed = null
         mouse = ScreenPosition(clicks.mouseX, clicks.mouseY)
-        whole.rail.forEach { canvas.touch(it, clicks, null, hole) }
+        whole.still.forEach { canvas.touch(it, clicks, null, hole) }
         whole.cards.forEach { canvas.show(it, whole.unit, clicks) }
         canvas.live(whole, clicks)
         pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY, card)
@@ -188,7 +188,6 @@ class MenuPage(
     private fun Canvas.show(card: LaidCard, unit: Int, clicks: Clickable) {
         val moved = card.moved()
         val hole = hole
-        card.still.forEach { touch(it, clicks, null, hole) }
         if (card.most == 0) return moved.forEach { touch(it, clicks, card, hole) }
         val view = card.view
         val seen = view.inGame()

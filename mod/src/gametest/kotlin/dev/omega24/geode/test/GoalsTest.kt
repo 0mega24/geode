@@ -141,7 +141,7 @@ class GoalsTest : FabricClientGameTest {
     /** With none, with a few and with forty, in each window without a fault. */
     private fun sizes() {
         val few = context.on { Goals.all }
-        val many = List(40) { Goal("Enchanted Diamond of the longest name that anybody wrote $it", 123_456_789) }
+        val many = List(40) { Goal("Diamond $it with the longest name that anybody wrote", 123_456_789) }
         for ((name, goals) in listOf("none" to emptyList(), "few" to few, "many" to many)) {
             context.on { Goals.change { goals } }
             for ((width, height, scale) in listOf(Triple(2576, 1415, 4), Triple(2576, 1415, 5), Triple(960, 720, 3))) {

@@ -14,7 +14,6 @@ command	HotM	hotm	on	0	Bag.kt:170
 command	HotF	hotf	on	0	Bag.kt:170
 command	Bal	pets	off on	0	Vitals.kt:76
 text	Inventory	the title	off on	0	Bag.kt:82
-text	123,456,789 coins	your purse	off on	0	Bag.kt:82
 text	level 100	the level of your pet	off on	0	Vitals.kt:77
 text	Stats	your stats, or how to see them	off on	0	Vitals.kt:92
 command	Stats	stats; run in StyleTest, because the word is there twice	-	0	Quicks.kt:21
@@ -39,3 +38,4 @@ setting	buttons	your own buttons: name = command	-	0	Main.kt:109
 setting	pictures	items or drawn	-	0	Main.kt:112
 setting	itemList	where the item list of REI is	-	0	Main.kt:96
 hover	a name that is cut	the whole name	-	0	Tags.kt:39
+gone	123,456,789 coins	your purse stands on the HUD	off on	0	Bag.kt:82

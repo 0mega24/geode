@@ -10,24 +10,25 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.cell
 import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.light
-import net.minecraft.util.ARGB
+import dev.omega24.geode.hud.rarity
 import net.minecraft.world.item.ItemStack
 
 private const val DOT = 3
 
-/** A thing in its slot. The frame has the colour of its [state], else that of its [rarity]; pinned has a dot. */
+/** A thing in its slot. The frame has the colour of its [state], the ground that of its [rarity]; pinned has a dot. */
 fun StyledComponents.slot(
     stack: ItemStack,
     state: MenuItemState? = null,
-    rarity: Rarity? = null,
+    rarity: Rarity? = Rarity.of(stack),
     isPinned: Boolean = false,
     press: Press = Press(itemTip(stack)),
 ): Box {
     val picture = ItemPicture()
     val count = if (stack.count > 1) "${stack.count}" else ""
-    val edge = MenuTheme.color(state.takeIf { it != MenuItemState.NEW }) ?: rarity?.let { ARGB.opaque(it.color) }
+    val edge = MenuTheme.color(state.takeIf { it != MenuItemState.NEW })
     val art: Canvas.(Int, Int, Boolean) -> Unit = { side, _, isLit ->
         cell(0, 0)
+        if (rarity != null) graphics.rarity(0, 0, side, rarity)
         if (edge != null) graphics.frame(0, 0, side, edge, MenuTheme.BREATH)
         if (isLit) light(0, 0)
         picture.draw(graphics, stack, 0, 0)

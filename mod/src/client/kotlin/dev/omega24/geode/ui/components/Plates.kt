@@ -1,10 +1,12 @@
 package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
+import dev.omega24.geode.hud.rarity
 import dev.omega24.geode.hud.row
 import net.minecraft.world.item.ItemStack
 
@@ -73,7 +75,7 @@ fun StyledComponents.line(
     val main = if (text.share == null) words else rows(words, thin(text.share, MenuTheme.color(state) ?: Theme.accent))
     val high = if (text.isBelow) (LayoutBuilder.LETTER + Space.NEAR) * unit + LayoutBuilder.LETTER * small else 0
     if (stack == null) return plate(main, state, press)
-    return plate(pictured(picture(stack, high), main), state, press, Space.NEAR)
+    return plate(pictured(tinted(stack, high), main), state, press, Space.NEAR)
 }
 
 /** A thing without a slot, in the middle of what is at least so [high]. */
@@ -90,6 +92,19 @@ fun StyledComponents.picture(stack: ItemStack, high: Int = 0): Box {
             side,
             all,
         )
+    }
+}
+
+/** The same with the colour of its rarity behind it, as in the inventory. */
+private fun StyledComponents.tinted(stack: ItemStack, high: Int): Box {
+    val picture = picture(stack, high)
+    val rarity = Rarity.of(stack) ?: return picture
+    val side = Picture.SIDE * unit
+    val ground = Drawing { it.graphics.rarity(0, 0, Picture.SIDE, rarity) }
+    return Box(side) {
+        val laid = picture.lay(side)
+        val mark = Mark(ground, 0, (laid.height - side) / 2, side, side, unit.toFloat())
+        FinishedLayout(listOf(mark) + laid.marks, side, laid.height)
     }
 }
 

@@ -134,11 +134,11 @@ object Style {
         Boards.placeChanged.listen { if (settings.hasIslands) changed() }
     }
 
-    /** What counts everywhere and for each kind of part. The rows stand on the page of the module that asks for it. */
+    /** What all parts share, and what each kind of part. The rows stand on the page of the module that asks for it. */
     fun start(scope: Scope, settings: Settings) {
         val all = Looks(emptyMap()) { listOf(everywhere, theme) }
         val own = (ALL - OWN).map { it.setting(scope, settings, scope.name, "", all) }
-        own.forEach { it.group = "Everywhere" }
+        own.forEach { it.group = "Shared" }
         everywhere = level(own, "")
         for (kind in PartKind.entries) {
             val word = kind.name.lowercase()

@@ -74,7 +74,7 @@ class Main : Module() {
                 when (val late = reader.late(isOver) ?: return) {
                     is Compact.Sum -> {
                         late.line.component().let {
-                            put(late, it)
+                            put(late, Message(it))
                             Chats.tell(it)
                         }
                     }
@@ -87,7 +87,7 @@ class Main : Module() {
                         Alerts.toast(late.text, late.key)
                     }
 
-                    is Compact.Hide, is Compact.Hold, is Compact.Own, is Compact.Short -> {
+                    is Compact.Hide, is Compact.Hold, is Compact.More, is Compact.Own, is Compact.Short -> {
                         error("$late is never late")
                     }
                 }
@@ -98,18 +98,19 @@ class Main : Module() {
         GameEvents.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
-            if (ChatLines.isOurs(message.text)) return@listen
+            if (ChatLines.takes(message)) return@listen
             // It has to hear each one, because some messages belong together.
             val result = reader.read(message.coded) { hover(message.text) }
             if (result != null) apply(message, result)
             if (PlayerChat.read(message.plain) != null) {
                 message.shown = message.shown.without(Names.extra(message.shown.string, ranks, levels, channels))
             }
+            val key = (result as? Compact.Own)?.key ?: (result as? Compact.More)?.key
             if (result is Compact.Sum) {
                 // Its numbers are amounts, so it gets no count of repeats behind them.
-                put(result, message.shown)
-            } else if (result is Compact.Own && result.key != null) {
-                ChatLines.put(result.key, message.shown)
+                put(result, message)
+            } else if (key != null) {
+                ChatLines.put(key, message)
             } else if (stack && !message.isHidden) {
                 repeats.count(message, next)
             }
@@ -198,6 +199,10 @@ class Main : Module() {
                 message.shown = small(result.line.component(), message.text)
             }
 
+            is Compact.More -> {
+                message.shown = ChatLines.line(result.key)?.let { more(it, result.text) } ?: message.text
+            }
+
             is Compact.Sum -> {
                 message.shown = result.line.component()
             }
@@ -209,9 +214,16 @@ class Main : Module() {
         .map { it.coded }
         .orElse(null)
 
-    private fun put(sum: Compact.Sum, text: Component) {
+    private fun put(sum: Compact.Sum, message: Message) {
         if (!sum.isAgain) ChatLines.close(sum.key)
-        ChatLines.put(sum.key, text)
+        ChatLines.put(sum.key, message)
+    }
+
+    /** The same [line], with [text] below what shows when you point at it. */
+    private fun more(line: Component, text: String): Component {
+        val hover = Component.empty()
+        (line.style.hoverEvent as? HoverEvent.ShowText)?.let { hover.append(it.value).append("\n") }
+        return line.copy().withStyle { it.withHoverEvent(HoverEvent.ShowText(hover.append(Theme.paint(text)))) }
     }
 
     /** Clicks and what shows when you point at it stay as they were. */

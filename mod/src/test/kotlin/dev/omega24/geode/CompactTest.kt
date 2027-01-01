@@ -15,7 +15,7 @@ class CompactTest {
     /** What you see; [AGAIN] stands before a line that takes the place of the one before. */
     private fun said(result: Compact.Result?) = when (result) {
         null -> null
-        is Compact.Hide, is Compact.Hold -> HIDE
+        is Compact.Hide, is Compact.Hold, is Compact.More -> HIDE
         is Compact.End -> result.line?.let { if (result.isToast) TOAST + it.text else it.text }
         is Compact.Toast -> TOAST + result.text
         is Compact.Short -> result.text
@@ -126,6 +126,30 @@ class CompactTest {
         assertEquals(null, said(Compact { Show.FULL }.read(AD)))
         assertEquals(HIDE, said(Compact { if (it == Topic.SACKS) Show.HIDDEN else it.default }.read(SACKS)))
     }
+
+    @TestFactory
+    fun `announcements are gone and rewards to claim are one line`() = table(
+        Case("Watchdog", WATCHDOG, List(4) { HIDE }),
+        Case("a player who says the same", listOf("§7Stranger§7: [WATCHDOG ANNOUNCEMENT]"), listOf(null)),
+        Case(
+            "deliveries, and a click of their own",
+            listOf("§6You have §e16 §6unclaimed deliveries!", "§f      §6§l>>> §6§lCLICK HERE§e to claim! §6§l<<<"),
+            listOf("§eJerry§8: §fdeliveries §7x16 §8- §bclaim", HIDE),
+        ),
+        Case(
+            "another reward",
+            listOf("§aYou have §b4 §aunclaimed leveling rewards!"),
+            listOf("§eUnclaimed leveling rewards§8: §f4 §8- §bclaim"),
+        ),
+    ) { lines -> read(*lines.toTypedArray()) }
+
+    @TestFactory
+    fun `an event reward shows as you want it`() = table(
+        Case("whole", Show.FULL, EVENT_REWARD),
+        Case("gone", Show.HIDDEN, emptyList()),
+        Case("a toast", Show.TOAST, listOf("$TOAST§eUnclaimed event reward§8: §f1")),
+        Case("small", Show.SMALL, listOf(REWARD)),
+    ) { show -> chat(Compact { if (it == Topic.CLAIMS) show else it.default }, EVENT_REWARD) }
 
     private val divider = "§e§l" + "▬".repeat(64)
     private val doubled = "§a§lSERENDIPITOUS! §2Your Crystal Serendipity attribute doubled your rewards!"
@@ -737,6 +761,18 @@ class CompactTest {
 
     private companion object {
         const val TOAST = "toast: "
+        const val REWARD = "§eUnclaimed event reward§8: §f1 §8- §bclaim"
+        val EVENT_REWARD = listOf(
+            "§f                  §7You have §a1 §7unclaimed event reward!",
+            "§f                     §6§l>>> §6§lCLICK HERE§e to claim! §6§l<<<",
+            "§f       §cEvent rewards are deleted after 10 SkyBlock years!",
+        )
+        val WATCHDOG = listOf(
+            "§4[WATCHDOG ANNOUNCEMENT]",
+            "§fWatchdog has banned §c§l3,318§f players in the last 7 days.",
+            "§fStaff have banned an additional §c§l7,624§f in the last 7 days.",
+            "§cBlacklisted modifications are a bannable offense!",
+        )
         const val MALL = "§2Sky Mall§8: §fGain +100 Mining Speed"
         const val LOTTERY = "§2Lottery§8: §fGain +50 Fig Fortune"
         const val HIDE = "hidden"

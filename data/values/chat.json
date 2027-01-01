@@ -361,15 +361,31 @@
       "You have 1 unclaimed delivery!"
     ]
   },
-  "claim_click": {
-    "match": "^>>> CLICK HERE to claim (?:them|it)! <<<$",
+  "unclaimed": {
+    "match": "^You have ([\\d,]+) unclaimed ([\\w' ]+)",
     "yes": [
-      ">>> CLICK HERE to claim it! <<<"
+      "You have 1 unclaimed event reward!",
+      "You have 4 unclaimed leveling rewards!"
+    ]
+  },
+  "unclaimed_ends": {
+    "match": "^([A-Z]\\w+ reward)s are deleted after .+!$",
+    "yes": [
+      "Event rewards are deleted after 10 SkyBlock years!"
+    ],
+    "no": [
+      "[58] Somebody: Event rewards are deleted after 10 SkyBlock years!"
+    ]
+  },
+  "claim_click": {
+    "match": "^>>> CLICK HERE to claim(?: them| it)?! <<<$",
+    "yes": [
+      ">>> CLICK HERE to claim it! <<<",
+      ">>> CLICK HERE to claim! <<<"
     ]
   },
   "claims": {
     "match": [
-      "^You have [\\d,]+ unclaimed ",
       "^Click here to view (?:it|them)!$",
       "^You have unspent Tokens of the "
     ],
@@ -575,10 +591,20 @@
     "match": [
       "^[A-Z][A-Z' ]+! (?:Temporarily earn|Earn) .+ (?:experience|XP|coins)",
       "^Welcome to Hypixel SkyBlock!$",
-      "^Latest update: "
+      "^Latest update: ",
+      "^\\[WATCHDOG ANNOUNCEMENT]$",
+      "^(?:Watchdog has|Staff have) banned (?:an additional )?[\\d,]+ (?:players )?in the last ",
+      "^Blacklisted modifications are a bannable offense!$"
     ],
     "yes": [
-      "Welcome to Hypixel SkyBlock!"
+      "Welcome to Hypixel SkyBlock!",
+      "[WATCHDOG ANNOUNCEMENT]",
+      "Watchdog has banned 3,318 players in the last 7 days.",
+      "Staff have banned an additional 7,624 in the last 7 days.",
+      "Blacklisted modifications are a bannable offense!"
+    ],
+    "no": [
+      "[58] Somebody: Watchdog has banned 3,318 players in the last 7 days."
     ]
   },
   "travel": {

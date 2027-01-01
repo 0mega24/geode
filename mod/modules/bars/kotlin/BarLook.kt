@@ -13,7 +13,7 @@ class BarLook(
     val style: () -> String,
     val height: () -> Int,
     val width: () -> Int,
-    /** `above`, `inside` or `off`. */
+    /** `above`, `inside`, `off`, or `alone` without the bar. */
     val number: () -> String,
 ) {
     val isInside get() = number() == "inside"
@@ -35,6 +35,7 @@ class BarLook(
 
     /** [parts] in the order they are drawn. Sizes are whole pixels of the screen, so every edge is sharp. */
     fun draw(canvas: Canvas, x: Int, y: Int, width: Int, parts: List<Part>) = with(canvas) {
+        if (number() == "alone") return@with
         at(x.toFloat(), y.toFloat(), 1f / guiScale) {
             val wide = width * guiScale
             val high = thick * guiScale

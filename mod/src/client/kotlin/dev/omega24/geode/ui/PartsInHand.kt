@@ -44,7 +44,11 @@ class PartsInHand(private val steps: EditorSteps) {
     fun take(event: MouseButtonEvent, isOnPanel: Boolean) {
         val rects = rects().orEmpty()
         val isOn = rects.any { it.containsPoint(event.x().toInt(), event.y().toInt()) }
-        grip = if (isOn && !isOnPanel) HudGrip(event.x(), event.y(), rects, others) else null
+        val ofGame = Hud.drawn
+            .filterKeys { it.isOfGame && it !in all }
+            .values
+            .toList()
+        grip = if (isOn && !isOnPanel) HudGrip(event.x(), event.y(), rects, others, ofGame) else null
     }
 
     fun takesCorner(event: MouseButtonEvent): Boolean {

@@ -13,7 +13,6 @@
     <ID>CognitiveComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CognitiveComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CognitiveComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
-    <ID>CognitiveComplexMethod:Main.kt$Bars.Bar$fun Canvas.draw(x: Int)</ID>
     <ID>CognitiveComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>

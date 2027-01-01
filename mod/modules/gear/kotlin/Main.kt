@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -47,6 +48,8 @@ class Main : Module() {
         show(Armor { armor })
         show(Equipment { equipment })
         show(petLine.apply { isWanted = { pet } })
+        GameEvents.tick.listen { Sidebars.blocks = if (petLine.isHere) setOf(PET) else emptySet() }
+        onStop { Sidebars.blocks = emptySet() }
         show(quiver.apply { isWanted = { arrows } })
     }
 }
@@ -87,27 +90,33 @@ private class Equipment(private val isWanted: () -> Boolean) : HudPart("equipmen
         WornEquipment.items.forEachIndexed { i, stack -> pictures[i].draw(graphics, stack, i * 18 + 1, 0) }
 }
 
+private const val PET = "Pet"
+
 /** From the pet block of the tab list, which you can turn on in Hypixel's tab settings. */
 private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     override val kind get() = PartKind.VALUE
     var isWanted = { true }
     private var rows: CardRows? = null
 
-    override val width get() = 120
+    override val width get() = rows?.width ?: LEAST
     override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val height get() = rows?.height ?: 0
     override val visible get() = isWanted() && rows != null
     override val inMenus get() = false
 
+    /** Whether it shows on this island, so that no other part has to. */
+    val isHere get() = visible && layout.isHere
+
     fun read() {
-        rows =
-            ScreenTextReader.tab.section("Pet")?.let {
-                CardRows(Cards.of(ScreenTextReader.tab, it).drop(1).take(2), width, look)
-            }
+        rows = Cards.petLine(ScreenTextReader.tab)?.let { CardRows(it, maxOf(LEAST, CardRows.wish(it)), look) }
     }
 
     override fun Canvas.draw() {
         rows?.draw(this, 0, 0)
+    }
+
+    private companion object {
+        const val LEAST = 120
     }
 }
 

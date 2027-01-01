@@ -532,24 +532,13 @@
     ]
   },
   "level_step": {
-    "match": "^(?:(\\S.*?) )?(\\[?\\d+\\]?(?: ?[➜➡] ?\\[?\\d+\\]?)?)$",
+    "match": "^(?:(\\S.*?) )?(\\[?(?:\\d+|[IVXLC]+)\\]?(?: ?[➜➡] ?\\[?(?:\\d+|[IVXLC]+)\\]?)?)$",
     "yes": [
-      "Level 210 ➡ [211]"
+      "Level 210 ➡ [211]",
+      "Sunflower XX➜XXI"
     ],
     "no": [
       "+5 Health"
-    ]
-  },
-  "level_roman": {
-    "match": "(?<=^|[ ➜➡]|§.)[IVXLCDM]+(?= ?(?:§.)*[➜➡]|$| in )",
-    "yes": [
-      "Essence of Ice IX➜X",
-      "Milestone XXII in 400k Sunflowers",
-      "Inkling III ➡ IV",
-      "Warrior XXXIV"
-    ],
-    "no": [
-      "Level 210 ➡ [211]"
     ]
   },
   "contest_claimed": {

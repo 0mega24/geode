@@ -97,7 +97,7 @@ object EditorKeys {
         card.rows.forEachIndexed { i, row ->
             var x = left + SIDE
             for (hint in row) {
-                val y = top + 2 + i * ROWS
+                val y = top + Space.NEAR + i * ROWS
                 text(hint.key, x, y, if (hint.isOn()) Theme.title else Theme.quiet)
                 text(hint.words(), x + font.width(hint.key) + NEAR, y, Theme.quiet)
                 x += wide(hint)
@@ -124,7 +124,7 @@ object EditorKeys {
             rows.last() += hint
         }
         val most = rows.maxOf { wide(it) } + 2 * SIDE
-        return KeyCard(rows, ScreenRectangle((limit.width() - most) / 2, 0, most, rows.size * ROWS + 3))
+        return KeyCard(rows, ScreenRectangle((limit.width() - most) / 2, 0, most, rows.size * ROWS + Space.NEAR))
     }
 
     private fun Canvas.wide(hint: HelpKey) = font.width(hint.key) + NEAR + font.width(hint.words()) + BETWEEN
@@ -135,7 +135,9 @@ object EditorKeys {
 
     /** As narrow as this part of the screen. */
     private const val MOST = 4
-    private const val NEAR = Space.NEAR
+
+    /** From a key to its words. The last pixel of a text is empty, so it counts for the gap. */
+    private const val NEAR = Space.APART - 1
 
     /** From one row to the next, and from one key to the next. */
     private const val ROWS = 10

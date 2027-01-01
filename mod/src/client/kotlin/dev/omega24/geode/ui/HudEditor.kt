@@ -127,8 +127,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val target = hand.target()
         Hud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
-        val limit = Hud.limit(this@HudEditor.width, this@HudEditor.height)
-        if (!isAway) with(EditorKeys) { draw(limit, Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
+        if (!isAway) {
+            val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
+            with(EditorKeys) { draw(area, Hud.taken.values.map(::framed) + listOfNotNull(Hud.panel?.first)) }
+        }
         for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {
@@ -464,6 +466,14 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val SEVERAL = listOf("Drag one and all go with it. The arrow keys", "and the size keys count for all of them.")
     }
 }
+
+/** With the dashes around it. */
+private fun framed(rect: ScreenRectangle) = ScreenRectangle(
+    rect.left() - Space.NEAR,
+    rect.top() - Space.NEAR,
+    rect.width() + 2 * Space.NEAR,
+    rect.height() + 2 * Space.NEAR,
+)
 
 /** What its module has beside the place of its parts. */
 private fun settings(part: HudPart) = Modules

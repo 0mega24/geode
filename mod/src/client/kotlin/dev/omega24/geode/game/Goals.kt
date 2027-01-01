@@ -46,6 +46,23 @@ object Goals {
 
     fun remove(goal: Goal) = set(all - goal)
 
+    /** A number to begin with for [name]: the next round one above what you have, so it is not reached at once. */
+    fun start(name: String, kind: GoalKind): Long {
+        val goal = Goal(name, 1)
+        val have = have(goal) ?: 0
+        if (kind == GoalKind.ITEM && have == 0L) return 1
+        val step = if (kind ==
+            GoalKind.ITEM
+        ) {
+            id(goal)?.let(SkyItems::stack)?.maxStackSize?.toLong() ?: 1
+        } else {
+            kind.usual
+        }
+        return (have / step + 1) * step
+    }
+
+    fun find(name: String) = all.firstOrNull { it.item.equals(name, ignoreCase = true) }
+
     fun change(make: (List<Goal>) -> List<Goal>) = set(make(all))
 
     /** It takes the place of a goal for the same item, too. */
@@ -135,28 +152,30 @@ object Goals {
         GoalKind.COMMISSIONS, GoalKind.NOTE -> null
     }?.takeIf { it > 0 }
 
-    /** The last number of what only some islands show. */
-    private fun seen(name: String) = file.part(SEEN)[name]?.asLong
+    /** What the sidebar and the tab list say now, or said when a goal needed it: only some islands show powder. */
+    private fun seen(name: String) = said()[name] ?: file.part(SEEN)[name]?.asLong
 
-    /** Keeps the numbers that the sidebar and the tab list say now, if a goal needs them. */
+    private fun said(): Map<String, Long> = buildMap {
+        val tab = ScreenTextReader.tab
+        ScreenTextReader.purse?.let(::readNumber)?.let { put(PURSE, it.toLong()) }
+        tab
+            .section("Profile")
+            ?.lines
+            ?.firstNotNullOfOrNull { bank(it.plain) }
+            ?.let { put(BANK, it) }
+        val lines = ScreenTextReader.sidebar.map { it.text } + tab.section("Powders")?.lines.orEmpty()
+        putAll(lines.mapNotNull { powder(it.plain) })
+    }
+
+    /** Keeps what a goal needs of it, for an island that does not say it. */
     private fun see() {
         val kinds = all.map { it.kind }
-        val tab = ScreenTextReader.tab
-        val now = HashMap<String, Long>()
-        if (GoalKind.COINS in kinds) {
-            ScreenTextReader.purse?.let(::readNumber)?.let { now[PURSE] = it.toLong() }
-            tab
-                .section("Profile")
-                ?.lines
-                ?.firstNotNullOfOrNull { bank(it.plain) }
-                ?.let { now[BANK] = it }
-        }
-        if (GoalKind.POWDER in kinds) {
-            val lines = ScreenTextReader.sidebar.map { it.text } + tab.section("Powders")?.lines.orEmpty()
-            lines.mapNotNull { powder(it.plain) }.toMap(now)
-        }
-        val news = now.filter { (name, count) -> seen(name) != count }.ifEmpty { return }
-        file.change { add(SEEN, file.part(SEEN).apply { news.forEach(::addProperty) }) }
+        val old = file.part(SEEN)
+        val news = said()
+            .filterKeys { (if (it == PURSE || it == BANK) GoalKind.COINS else GoalKind.POWDER) in kinds }
+            .filter { (name, count) -> old[name]?.asLong != count }
+            .ifEmpty { return }
+        file.change { add(SEEN, old.apply { news.forEach(::addProperty) }) }
         changed.send(Unit)
     }
 
@@ -174,8 +193,11 @@ object Goals {
         return "$name Powder" to (readNumber(count)?.toLong() ?: return null)
     }
 
-    /** Counts for all goals as long as [scope] lives. [reached] hears of each goal once. */
-    fun follow(scope: Scope, reached: (Goal) -> Unit) = with(scope) {
+    /**
+     * Counts for all goals as long as [scope] lives. [reached] hears of each goal once, but not while you [write] its
+     * number.
+     */
+    fun follow(scope: Scope, write: () -> Boolean, reached: (Goal) -> Unit) = with(scope) {
         val items = Tally()
         var done = 0
         var isDirty = true
@@ -195,7 +217,7 @@ object Goals {
         }
         GameEvents.tick.listen {
             val now = Dates.now()
-            if (!isDirty || now < next) return@listen
+            if (!isDirty || now < next || write()) return@listen
             next = now + OFTEN
             count(items, done).forEach(reached)
             items.clear()

@@ -37,7 +37,9 @@ class Main : Module() {
         Session.changed.listen { line.read() }
         Goals.changed.listen { line.read() }
         Theme.changed.listen { line.read() }
-        Goals.follow(this) { if (tells) Chats.tell("§aYou have reached your goal: §f$it") }
+        Goals.follow(this, {
+            Minecraft.getInstance().gui.screen() is GoalsScreen
+        }) { if (tells) Chats.tell("§aYou have reached your goal: §f$it") }
         show(line)
         line.read()
         val key by setting("key", "Goals key", "", Kind.Key)

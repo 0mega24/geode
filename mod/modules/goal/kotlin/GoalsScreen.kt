@@ -102,10 +102,10 @@ class GoalsScreen(private val parent: Screen?) :
 
     /** A number that you did not write takes nothing from a goal that is there. */
     private fun add(new: Goal) {
-        val old = Goals.all.firstOrNull { it.item.equals(new.item, ignoreCase = true) }
+        val old = Goals.find(new.item)
         if (old == null || hasNumber()) Goals.add(new)
         search.value = ""
-        choose(Goals.all.first { it.item.equals(new.item, ignoreCase = true) })
+        Goals.find(new.item)?.let(::choose)
         focused = amount.takeIf { new.kind != GoalKind.NOTE } ?: search
     }
 
@@ -126,7 +126,7 @@ class GoalsScreen(private val parent: Screen?) :
     private fun found(): List<Goal> {
         val typed = Goals.read(search.value) ?: return emptyList()
 
-        fun goal(name: String, kind: GoalKind) = Goal(name, typed.amount.takeIf { it > 0 } ?: kind.usual)
+        fun goal(name: String, kind: GoalKind) = Goal(name, typed.amount.takeIf { it > 0 } ?: Goals.start(name, kind))
         val known = GoalKind.entries.flatMap { kind ->
             kind.names.filter { it.contains(typed.item, ignoreCase = true) }.map { goal(it, kind) }
         }

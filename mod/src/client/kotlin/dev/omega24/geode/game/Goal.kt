@@ -6,7 +6,7 @@ import dev.omega24.geode.core.grouped
 /** What a goal counts. Its name tells it, so a goal from before there were kinds has one too. */
 enum class GoalKind(
     val title: String,
-    /** How many a new goal wants until you write a number. */
+    /** A new goal wants a round number of so many. */
     val usual: Long,
     val names: List<String> = emptyList(),
 ) {

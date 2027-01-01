@@ -115,6 +115,13 @@ class GoalsTest : FabricClientGameTest {
         check(first("Aspect of the End") == null) { "it is still there" }
         click("Undo")
         check(context.on { Goals.all } == before) { "${Goals.all} in place of $before" }
+        // You have three diamonds, so a goal for them without a number wants more than that.
+        open()
+        context.on { Goals.change { all -> all.filter { it.item != "Enchanted Diamond" } } }
+        context.input.typeChars("enchanted diamond")
+        context.settle()
+        click("Enchanted Diamond")
+        check(first("Enchanted Diamond") == Goal("Enchanted Diamond", 64)) { "begins as ${Goals.all}" }
         // Words that fit nothing are a note.
         open()
         context.input.typeChars("ask Jax about arrows")

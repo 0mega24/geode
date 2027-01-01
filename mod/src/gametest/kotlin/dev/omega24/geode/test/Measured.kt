@@ -74,6 +74,9 @@ class Measured(game: Minecraft) {
     /** Texts, pictures and boxes; what lies in the same place is one. */
     val things: List<Thing>
 
+    /** Dotted lines go from one thing to another. */
+    private var isChart = false
+
     /** Pixels of the window for one of the game, as large as this page is drawn. */
     val unit: Float
 
@@ -127,9 +130,10 @@ class Measured(game: Minecraft) {
     private fun box(state: GuiElementRenderState): Thing? {
         val corners = Corners().also(state::buildVertices)
         val quads = corners.quads()
-        if (quads.isEmpty() || isDotted(quads)) return null
+        if (quads.isEmpty()) return null
         val clip = state.scissorArea()?.area()
         val at = quads.map { it.at }.reduce(Area::with)
+        if (isDotted(quads, at)) return null.also { isChart = true }
         val isFlat = state.textureSetup() == TextureSetup.noTexture()
         if (isInPicture(at) || at.cut(window) == window || corners.isFading ||
             quads.all { ARGB.alpha(it.color) == 0 }
@@ -143,8 +147,9 @@ class Measured(game: Minecraft) {
         return Thing(Kind.BOX, at, at.cut(clip))
     }
 
-    private fun isDotted(quads: List<Patch>) =
-        quads.size > 1 && quads.all { maxOf(it.at.width, it.at.height) <= DASH * unit + TINY }
+    /** The dots between the things on a chart. An icon is made of dots too, but is no larger than a slot. */
+    private fun isDotted(quads: List<Patch>, all: Area) = minOf(all.width, all.height) > SLOT * unit &&
+        quads.all { maxOf(it.at.width, it.at.height) <= DASH * unit + TINY }
 
     private inner class Corners : VertexConsumer {
         private val at = mutableListOf<Vector2f>()
@@ -255,7 +260,7 @@ class Measured(game: Minecraft) {
         val pairs = all.filter { it.kind == Kind.PICTURE }.mapNotNull { one ->
             all.firstOrNull { it.isNameOf(one) }?.let { one to it }
         }
-        if (pairs.size < LIST) return emptyList<Fault>() to all
+        if (!isChart) return emptyList<Fault>() to all
         val places = pairs.map { (one, name) ->
             val at = one.at.with(name.at).copy(bottom = name.end(isDown = true))
             Thing(Kind.PLACE, at, at, name.words)

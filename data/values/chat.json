@@ -489,6 +489,34 @@
       "[NPC] Jacob: My contest has started!"
     ]
   },
+  "contest_claimed": {
+    "match": "^ {2}FARMING CONTEST REWARDS CLAIMED *$",
+    "yes": [
+      "  FARMING CONTEST REWARDS CLAIMED"
+    ]
+  },
+  "contest_day": {
+    "match": "^ {3}» .+ Contest on .+, Year \\d+$",
+    "yes": [
+      "   » Sunflower Contest on Autumn 31st, Year 472",
+      "   » Melon Slice Contest on Early Spring 17th, Year 473"
+    ]
+  },
+  "capture": {
+    "match": "^CAPTURE! You (?:caught an?|found the) .+?,? and (?:gained|received|as a reward it gave you) (?:a Rainbow Feather and )?(?:an?|(\\d+)x) (.+ Shard)()!$",
+    "yes": [
+      "CAPTURE! You caught a Doomspiral and gained a Doomspiral Shard!",
+      "CAPTURE! You found the Hideyho, and as a reward it gave you 4x Hideyho Shard!",
+      "CAPTURE! You caught a SPARKLING Rockmite and received a Rainbow Feather and 20x Rockmite Shard!"
+    ]
+  },
+  "capture_share": {
+    "match": "^LOOT SHARE! You received (?:a Rainbow Feather and )?(?:an?|(\\d+)x) (.+ Shard) from (\\w+) (?:catching an?|finding the) .+!$",
+    "yes": [
+      "LOOT SHARE! You received a Honeybug Shard from Somebody catching a Honeybug!",
+      "LOOT SHARE! You received a Rainbow Feather and 10x Tepid Shard from Somebody catching a SPARKLING Tepid!"
+    ]
+  },
   "factory": {
     "match": [
       "^.+ has been promoted to \\[.+] .+!$",

@@ -1,6 +1,5 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.module.chat.Compact
 import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
@@ -17,7 +16,8 @@ class CompactTest {
     private fun said(result: Compact.Result?) = when (result) {
         null -> null
         is Compact.Hide, is Compact.Hold -> HIDE
-        is Compact.End -> result.line?.text
+        is Compact.End -> result.line?.let { if (result.isToast) TOAST + it.text else it.text }
+        is Compact.Toast -> TOAST + result.text
         is Compact.Short -> result.text
         is Compact.Own -> result.line.text
         is Compact.Sum -> (if (result.isAgain) AGAIN else "") + result.line.text
@@ -363,13 +363,13 @@ class CompactTest {
                 held.clear()
             }
             val text = said(result) ?: line
-            if (text == HIDE) return
+            if (text == HIDE || text.isEmpty()) return
             val fact = (result as? Compact.Own)?.key
             val key = fact ?: (result as? Compact.Sum)?.key.orEmpty()
             if (text.startsWith(AGAIN) || fact != null) out.removeAll { it.first == key }
             out += key to text.removePrefix(AGAIN)
         }
-        for (line in lines) put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line)
+        lines.forEach { line -> put(reader.read(line.substringBefore("|")) { line.substringAfter("|", "") }, line) }
         generateSequence { reader.late(isOver = true) }.forEach { put(it, "") }
         return out.map { it.second }
     }
@@ -629,7 +629,7 @@ class CompactTest {
         val reader = Compact(island = { island })
         chat(reader, mall + lottery) + islands.drop(1).flatMap {
             island = it
-            reader.arrived(it).map(ChatLine::text)
+            reader.arrived(it).map(::said)
         }
     }
 
@@ -657,6 +657,15 @@ class CompactTest {
             ),
         ),
         Case("hidden", Show.HIDDEN, emptyList()),
+        Case(
+            "as a toast, which takes no click",
+            Show.TOAST,
+            listOf(
+                TOAST + "§9Commission done§8: §fMithril Miner",
+                TOAST + "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
+                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+            ),
+        ),
     ) { show ->
         val topics = setOf(Topic.COMMISSIONS, Topic.EVENTS)
         val lines = listOf(done) + gourmand
@@ -675,7 +684,59 @@ class CompactTest {
         ).also { assertEquals(it, cut, "without a divider") }
     }
 
+    @TestFactory
+    fun `a toast says what the small line says`() = table(
+        Case("only smaller", SACKS, TOAST + SACKS),
+        Case(
+            "a line of ours",
+            "§f                 §7You have §31,361 §7materials stashed away!",
+            TOAST + "§eStash§8: §fmaterials §7x1,361",
+        ),
+        Case("what no setting is about", "§aYou are AFK", null),
+    ) { line -> said(Compact { Show.TOAST }.read(line)) }
+
+    /** After the samples of CompactJacobClaim in SkyHanni. */
+    private val contests = listOf(
+        "§f  §r§6§lFARMING CONTEST REWARDS CLAIMED",
+        "§f   §r§7» §aSunflower §7Contest on Autumn 31st, Year 472",
+        "§f   §r§7» §aMelon Slice §7Contest on Early Spring 17th, Year 473",
+        "§f  §r§a§lREWARDS",
+        "§f    §r§aJacob's Ticket §8x271",
+        "§f    §r§81x §9Turbo-Cacti I Book",
+        "§f    §r§8+§68 gold medals",
+        "§f    §r§6Overclocker 3000 §8x4",
+        "§f    §r§8+§b2,293 Bits",
+    )
+    private val claimed = "§eContest rewards §7x2§8: §bBits §7x2,293§8, §6gold medals §7x8§8, " +
+        "§6Overclocker 3000 §7x4§8, §9Turbo-Cacti I Book§8, §aJacob's Ticket §7x271"
+
+    @TestFactory
+    fun `the rewards of all contests are one line`() = table(
+        Case("small", Show.SMALL to contests, listOf(claimed)),
+        Case("a toast", Show.TOAST to contests, listOf(TOAST + claimed)),
+        Case("whole", Show.FULL to contests, contests),
+        Case("gone", Show.HIDDEN to contests, emptyList()),
+        Case("with something else between", Show.SMALL to contests + "§aYou are AFK", listOf("§aYou are AFK", claimed)),
+        Case("no reward that we know", Show.SMALL to contests.take(4), contests.take(4)),
+    ) { (show, lines) -> chat(Compact { if (it == Topic.CONTEST) show else it.default }, lines) }
+
+    private val rockmite = "§a§lCAPTURE! §7You caught a §6§lSPARKLING §9Rockmite§7 and received a " +
+        "§5Rainbow Feather§7 and 20x §9Rockmite Shard§7!"
+    private val shared = "§e§lLOOT SHARE! §7You received a §aHoneybug Shard§7 from §bSomebody§7 " +
+        "catching a §aHoneybug§7!"
+
+    /** After the samples of CompactSafariFeature in Noba. */
+    @TestFactory
+    fun `a catch in the Safari is the shards that it gave`() = table(
+        Case("as it is at first", Show.FULL to rockmite, null),
+        Case("a rare one", Show.SMALL to rockmite, "§dCaptured§8: §5Rainbow Feather§8, §9Rockmite Shard §7x20"),
+        Case("of another player", Show.SMALL to shared, "§dLoot share§8: §aHoneybug Shard §8- §7from Somebody"),
+        Case("a toast", Show.TOAST to shared, TOAST + "§dLoot share§8: §aHoneybug Shard §8- §7from Somebody"),
+        Case("gone", Show.HIDDEN to shared, HIDE),
+    ) { (show, line) -> said(Compact { if (it == Topic.SAFARI) show else it.default }.read(line)) }
+
     private companion object {
+        const val TOAST = "toast: "
         const val MALL = "§2Sky Mall§8: §fGain +100 Mining Speed"
         const val LOTTERY = "§2Lottery§8: §fGain +50 Fig Fortune"
         const val HIDE = "hidden"

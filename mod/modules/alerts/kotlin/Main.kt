@@ -13,6 +13,7 @@ import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.game.fuel
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
@@ -26,7 +27,9 @@ import dev.omega24.geode.hud.show
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.util.FormattedCharSequence
 import kotlin.math.ceil
+import net.minecraft.network.chat.Style as TextStyle
 
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
@@ -155,16 +158,19 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     override val slides get() = true
 
     /** Its time begins when you see it first: an open menu may leave no room for it. */
-    private class Note(val text: Component, val since: Long) {
+    private class Note(val about: String, val since: Long) {
         var end = 0L
         var slide = 1f
+        var text: Component = Component.empty()
+        var rows = emptyList<FormattedCharSequence>()
+        val height get() = HEIGHT + maxOf(0, rows.size - 1) * CardRow.LINE
     }
 
     private val notes = mutableListOf<Note>()
 
     override val comes get() = mapOf<Trait<*>, String>(Style.WIDE to "100")
     override val width get() = wide(CardRows.CARD) + 12
-    override val height get() = notes.size * (HEIGHT + 3) - 3
+    override val height get() = notes.sumOf { it.height + Space.NEAR + 1 } - Space.NEAR - 1
     override val visible: Boolean get() {
         val now = Dates.now()
         notes.removeIf { if (it.end == 0L) now - it.since > OLD else it.end < now && it.slide > 0.98f }
@@ -174,30 +180,42 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
     fun add(alert: Alert) {
         val text = Theme.paint(alert.text)
         // The same again keeps its card longer.
-        notes.firstOrNull { it.text == text }?.let {
-            it.end = 0
-            return
-        }
-        notes += Note(text, Dates.now())
+        val note = notes.firstOrNull { it.about == alert.about } ?: Note(alert.about, Dates.now()).also { notes += it }
+        note.end = 0
+        note.text = text
+        note.rows = if (alert.isWhole) rows(text) else emptyList()
         if (notes.size > MOST) notes.removeFirst()
+    }
+
+    /** What has no room in the last row is cut there. */
+    private fun rows(text: Component): List<FormattedCharSequence> {
+        val font = Minecraft.getInstance().font
+        val all = font.split(text, width - 12)
+        if (all.size <= ROWS) return all
+        val cut = FormattedCharSequence.composite(all[ROWS - 1], FormattedCharSequence.forward("..", TextStyle.EMPTY))
+        return all.take(ROWS - 1) + cut
     }
 
     override fun Canvas.draw() {
         val now = Dates.now()
-        notes.forEachIndexed { i, note ->
+        var y = 0f
+        for (note in notes) {
             if (note.end == 0L) note.end = now + lifetime()
             note.slide = approach(note.slide, if (note.end < now) 1f else 0f, seconds, 12f)
-            at(note.slide * (width + 8), i * (HEIGHT + 3f)) {
-                if (card) tile(width, HEIGHT)
+            at(note.slide * (width + 8), y) {
+                if (card) tile(width, note.height)
+                note.rows.forEachIndexed { i, row -> text(row, 6, (HEIGHT - 8) / 2 + i * CardRow.LINE) }
                 val size = minOf(1f, (width - 12f) / font.width(note.text))
-                at(6f, (HEIGHT - 8 * size) / 2, size) { text(note.text, 0, 0) }
+                if (note.rows.isEmpty()) at(6f, (HEIGHT - 8 * size) / 2, size) { text(note.text, 0, 0) }
             }
+            y += note.height + Space.NEAR + 1
         }
     }
 
     private companion object {
         const val HEIGHT = 18
         const val MOST = 4
+        const val ROWS = 4
 
         /** After a minute in which it had no room it is no news any more. */
         const val OLD = 60_000L

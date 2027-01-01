@@ -12,6 +12,9 @@ enum class Show {
     FULL,
     SMALL,
     HIDDEN,
+
+    /** As a small alert in place of the line. */
+    TOAST,
     ;
 
     val word = name.lowercase()
@@ -36,6 +39,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     EFFECTS("Potion effects"),
     HITS("Damage of abilities and healing"),
     CONTEST("Jacob's contest"),
+    SAFARI("Critter Safari catches", Show.FULL),
     FACTORY("Chocolate Factory"),
     SHOWN("What people show with /show", Show.FULL),
     LEGACY("Legacy items", Show.HIDDEN),
@@ -81,7 +85,20 @@ class Compact(
     data object Hold : Result
 
     /** All that was held is [line], or comes back as it was when that is null. */
-    data class End(val line: ChatLine?) : Result
+    data class End(val line: ChatLine?, val isToast: Boolean = false) : Result
+
+    /** A small alert in its place. It takes the place of the one before about [key]. */
+    data class Toast(val text: String, val key: String) : Result
+
+    /** What would be a small line, as the [topic] is wanted. */
+    private fun Result.of(topic: Topic) = when {
+        wanted(topic) != Show.TOAST -> this
+        this is Short -> Toast(text, text)
+        this is Own -> line.onCard().let { Toast(it, key ?: it) }
+        this is Sum -> Toast(line.onCard(), key)
+        this is End -> copy(isToast = true)
+        else -> this
+    }
 
     /** [small] makes the small line; null when another message of the same topic says it already. */
     private class Rule(val topic: Topic, key: String, val small: (MatchResult, String) -> Result?) {
@@ -94,17 +111,20 @@ class Compact(
     private val loot = Loot()
     private val crystals = Crystals()
     private val ending = Ending()
+    private val contest = Contest()
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
         event(coded)?.let { return it }
+        block(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
             val found = crystals.read(coded) ?: loot.read(coded, adds(), hover)
-            if (found != null) return if (chests == Show.HIDDEN) Hide else found
+            if (found != null) return if (chests == Show.HIDDEN) Hide else found.of(Topic.CHESTS)
         }
         val plain = coded.plain.trim()
         commission(plain)?.let { return it }
+        safari(plain, coded)?.let { return it }
         if (BUFF_OFF in plain) return Hide
         if (BUFF_CHANGED in plain || BUFF in plain) return buff(plain)
         if (DEATH_OF.find(plain)?.let { isNear(it.groupValues[1]) } == false) return Hide
@@ -114,7 +134,7 @@ class Compact(
             return when (wanted(rule.topic)) {
                 Show.FULL -> null
                 Show.HIDDEN -> Hide
-                Show.SMALL -> single(coded) ?: rule.small(found, coded) ?: Hide
+                Show.SMALL, Show.TOAST -> (single(coded) ?: rule.small(found, coded) ?: Hide).of(rule.topic)
             }
         }
         return single(coded)
@@ -123,7 +143,21 @@ class Compact(
     private fun event(coded: String): Result? {
         val show = wanted(Topic.EVENTS)
         if (show == Show.FULL) return null
-        return ending.read(coded)?.let { if (show == Show.HIDDEN) Hide else it }
+        return ending.read(coded)?.let { if (show == Show.HIDDEN) Hide else it.of(Topic.EVENTS) }
+    }
+
+    /** The rewards of contests that you claim at once. */
+    private fun block(coded: String): Result? {
+        val show = wanted(Topic.CONTEST)
+        if (show == Show.FULL) return null
+        return contest.read(coded)?.let { if (show == Show.HIDDEN) Hide else it }
+    }
+
+    private fun safari(plain: String, coded: String): Result? {
+        val show = wanted(Topic.SAFARI)
+        if (show == Show.FULL) return null
+        val line = Safari.read(plain, coded) ?: return null
+        return if (show == Show.HIDDEN) Hide else Own(line).of(Topic.SAFARI)
     }
 
     /** The line with its rewards takes the place of this one. */
@@ -134,7 +168,8 @@ class Compact(
             ?.get(1)
             ?.takeIf { it == it.uppercase() } ?: return null
         val show = wanted(Topic.COMMISSIONS)
-        if (show != Show.SMALL) return if (show == Show.FULL) null else Hide
+        if (show == Show.FULL) return null
+        if (show == Show.HIDDEN) return Hide
         val name = title.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
         val line =
             ChatLine(
@@ -144,7 +179,7 @@ class Compact(
                 notes = listOf("§bclaim"),
                 click = claim(),
             )
-        return Sum(line, ChatLines.commission(title), isAgain = true)
+        return Sum(line, ChatLines.commission(title), isAgain = true).of(Topic.COMMISSIONS)
     }
 
     private fun single(coded: String) = if (adds()) loot.single(coded) else null
@@ -160,19 +195,29 @@ class Compact(
         return when (show) {
             Show.FULL -> null
             Show.HIDDEN -> Hide
-            Show.SMALL -> if (buff == null) Hide else Own(buffs.line(buff))
+            Show.SMALL, Show.TOAST -> if (buff == null) Hide else Own(buffs.line(buff)).of(Topic.DAILY)
         }
     }
 
     /** What you should know on the island that you came to. */
-    fun arrived(island: String) = buffs.arrived(island)
+    fun arrived(island: String) = buffs.arrived(island).map { Own(it).of(Topic.DAILY) }
 
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
-        ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }
-            ?: loot.late(isOver)?.takeIf { it.key !in Loot.BLOCKS || wanted(Topic.CHESTS) != Show.HIDDEN }
+        ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }?.of(Topic.EVENTS)
+            ?: contest.late(isOver)?.takeIf { wanted(Topic.CONTEST) != Show.HIDDEN }?.of(Topic.CONTEST)
+            ?: loot.late(isOver)?.let {
+                when {
+                    it.key !in Loot.BLOCKS -> it
+                    wanted(Topic.CHESTS) == Show.HIDDEN -> null
+                    else -> it.of(Topic.CHESTS)
+                }
+            }
 
     companion object {
+        /** A card takes no click, so what only says where to click is not on it. */
+        private fun ChatLine.onCard() = copy(notes = notes.filterNot { it.startsWith("§b") }).text
+
         private val BUFF_CHANGED by HypixelValues.pattern("chat.buff_changed")
         private val BUFF by HypixelValues.pattern("chat.buff")
         private val DEATH_OF by HypixelValues.pattern("chat.death_of")

@@ -7,7 +7,10 @@ import dev.omega24.geode.game.ItemLooks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty
+import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.equipment.trim.TrimMaterials
 
 /** `/geode look` opens a page on which each click changes the item at once, and each change has a way back. */
 class LookTest : FabricClientGameTest {
@@ -50,6 +53,11 @@ class LookTest : FabricClientGameTest {
         ItemLooks.of(it.player!!.mainHandItem) ?: ItemLook()
     }
 
+    /** The trim that the game draws on the picture of the item. */
+    private fun pictured() = context.on {
+        TrimMaterialProperty().get(it.player!!.mainHandItem, it.level, it.player, 0, ItemDisplayContext.GUI)
+    }
+
     private fun click(words: String) {
         val (x, y) = Fits.find(context, words)
         press(x, y)
@@ -80,6 +88,7 @@ class LookTest : FabricClientGameTest {
         check(look().dye != null) { "the wheel gave no color" }
         below("Trim", SLOT)
         check(look().trim == "bolt amethyst") { "the trim is ${look().trim}" }
+        check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
         click("Off")
         check(look().glint == false) { "the glint is ${look()}" }
         click("Search")

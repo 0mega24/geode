@@ -477,7 +477,9 @@ class EditorTest : FabricClientGameTest {
         }
         feed()
         val names = context.on { Hud.movable.map { it.name } }
-        val bare = names.filter { Samples.of(it).isEmpty() }
+        // Where the game has its bars stand ours, so those of the game have only a frame.
+        val ours = context.on { Hud.movable.filter { it.zone != Zone.GAME }.map { it.name } }
+        val bare = ours.filter { Samples.of(it).isEmpty() }
         check(bare.isEmpty()) { "no made-up values for $bare" }
         val empty = mutableSetOf<String>()
         context.input.holdAlt()

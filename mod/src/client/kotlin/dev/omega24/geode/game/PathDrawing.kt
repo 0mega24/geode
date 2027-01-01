@@ -33,7 +33,7 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     fun draw(from: Vec3, points: List<Vec3>, next: Int) {
         val height = when (style) {
             PathStyle.LINE -> look.height
-            PathStyle.EDGED -> look.height.coerceAtMost(BELOW_VIEW)
+            PathStyle.EDGED -> look.height.coerceAtMost(WAIST)
             PathStyle.BAND, PathStyle.ARROWS -> FLAT
         }
         val line = ahead(raise(from, points, next, height), style.starts)
@@ -171,10 +171,9 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         const val CLEAR = 3.0
         const val PART = 0.5
 
-        /** Blocks above the ground: one that lies on it, what lies on that, and a line that is in nobody's view. */
+        /** Blocks above the ground: one that lies on it, and what lies on that. */
         const val FLAT = 0.06
         const val ABOVE = 0.01
-        const val BELOW_VIEW = 0.9
 
         /** Half of the width of a band and what its dark edge adds, and how far a line is thicker near you. */
         const val INSIDE = 0.19

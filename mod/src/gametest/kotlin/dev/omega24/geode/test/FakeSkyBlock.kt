@@ -327,13 +327,16 @@ private val started by lazy {
     check(stopped.isEmpty()) { stopped.joinToString("\n", "off since the start:\n") { "${it.module.id}: ${it.error}" } }
 }
 
-/** The usual settings, and modules that know nothing yet: a test before this one in the same game leaves both. */
+/**
+ * The usual settings, and modules that know nothing yet: a test before this one in the same game leaves both. Without
+ * its mark the recorder would run, as for somebody who had Geode before it was off at the start.
+ */
 private fun anew() {
     val settings = Modules
         .all()
         .first()
         .module.settings
-    check(settings.replace(JsonObject()))
+    check(settings.replace(JsonObject().apply { addProperty("defaults.recorder", true) }))
     restart()
 }
 

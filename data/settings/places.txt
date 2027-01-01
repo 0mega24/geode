@@ -139,7 +139,7 @@ names | names.size=Name tag size | names.own=Own name tag | names.self=Own playe
 particles | particles.explosions=Hide explosion particles | particles.spells=Hide potion and spell particles | mobs.lightning=Hide lightning | mobs.orbs=Hide experience orbs | mobs.blocks=Hide falling blocks | particles.others=Hide other particles
 > Hits and damage
 ## Item beams
-beams | beams.least=Minimum item rarity | beams.height=Beam height | beams.tickets=Raffle ticket beams
+beams | beams.least=Minimum item rarity | beams.height=Beam height | beams.tickets=Raffle ticket beams | beams.labels=Box and name on dropped items | beams.labelLeast=Min rarity for box and name | beams.labelSize=Dropped item name size
 ## Mob highlights
 highlights | highlights.line=Mob outline | highlights.body=Mob fill | highlights.names=Highlight mobs by name
 ## Game sounds

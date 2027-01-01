@@ -209,11 +209,6 @@ class GainsTest : FabricClientGameTest {
         writeItemData()
         listOf("recipes off", "recipes on", "pickups coins on", "pickups seconds 15").forEach(context::command)
         waitFor(context, { "no items were read" }) { SkyItems.catalog != null }
-        // Just after a menu nothing counts as a gain.
-        context.waitTicks(30)
-        fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
-        waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
-        context.takeScreenshot("pickups-reforged")
         val few = arrayOf("+15 Enchanted Diamond", "-2,400 Diamond", "+10,753 Hard Stone")
         val many = arrayOf(
             "+15 Enchanted Diamond",
@@ -261,6 +256,10 @@ class GainsTest : FabricClientGameTest {
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.
         waitForLines(2)
+        waitForNone()
+        fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
+        waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
+        context.takeScreenshot("pickups-reforged")
         listOf("pickups losses reset", "rates shown on").forEach(context::command)
     }
 

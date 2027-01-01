@@ -9,9 +9,11 @@ import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.minecraft.client.Minecraft
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -56,28 +58,14 @@ class PartyTest : FabricClientGameTest {
             val lines =
                 context.computeOnClient<List<String>, RuntimeException> { List(6) { ChatBox.line(it).orEmpty() } }
             check(lines.none { "slain" in it }) { "the rule hid nothing: $lines" }
-            check("[send coordinates]" in lines[0]) { "no button in ${lines[0]}" }
+            check(BUTTON in lines[0]) { "no button in ${lines[0]}" }
 
             context.input.holdKey(InputConstants.KEY_Z)
             context.waitTicks(3)
             context.takeScreenshot("party-peek")
             context.input.releaseKey(InputConstants.KEY_Z)
 
-            context.input.pressKey { it.keyChat }
-            context.waitTicks(3)
-            val spot = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
-                val scale = it.window.guiScale
-                val x = 4 + it.font.width(ChatBox.line(0)!!) - 20
-                val y = it.window.guiScaledHeight - ChatBox.bottom() - 4
-                x * scale.toDouble() to y * scale.toDouble()
-            }
-            context.input.setCursorPos(spot.first, spot.second)
-            context.waitTicks(2)
-            context.takeScreenshot("party-chat")
-            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(3)
-            check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click sent $sent" }
-            context.setScreen { null }
+            button(context, sent)
             hidden(context, fake)
             pings(context, fake, sent)
             timers(context, fake)
@@ -90,6 +78,42 @@ class PartyTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { it.options.guiScale().set(3) }
         context.input.resizeWindow(1920, 1056)
+    }
+
+    /** The narrow chat breaks it, and each of its parts sends the same. */
+    private fun button(context: ClientGameTestContext, sent: MutableList<String>) {
+        for (row in 0..1) {
+            sent.clear()
+            context.input.pressKey { it.keyChat }
+            context.waitTicks(3)
+            val (x, y) = context.on { it.partOfButton(row) }
+            context.input.setCursorPos(x, y)
+            context.waitTicks(2)
+            context.takeScreenshot("party-chat-$row")
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.waitTicks(3)
+            check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click on row $row sent $sent" }
+            context.setScreen { null }
+            context.waitTicks(3)
+        }
+    }
+
+    /** The middle of what can be clicked in this [row] of its message, counted from the lowest, in pixels of the window. */
+    private fun Minecraft.partOfButton(row: Int): Pair<Double, Double> {
+        val before = Component.empty()
+        val button = Component.empty()
+        val lines = (gui.hud.chat as ChatAccessor).`geode$lines`()
+        // The server of the test answers each click with a line.
+        val at = lines.indexOfFirst { BUTTON in it.parent().content().string } + row
+        lines[at].content().accept { _, style, letter ->
+            val part = if (style.clickEvent == null) before else button
+            part.append(Component.literal(Character.toString(letter)).withStyle(style))
+            true
+        }
+        check(button.siblings.isNotEmpty()) { "no part of the button behind '${before.string}'" }
+        val x = CHAT_LEFT + font.width(before) + font.width(button) / 2.0
+        val y = window.guiScaledHeight - ChatBox.bottom() - at * LINE - LINE / 2.0
+        return x * window.guiScale to y * window.guiScale
     }
 
     /** One press sends the block you look at; a place from a friend has its word and goes away by itself. */
@@ -288,6 +312,10 @@ class PartyTest : FabricClientGameTest {
     private var fakeAt = "" to ""
 
     private companion object {
+        const val BUTTON = "[send coordinates]"
+        const val CHAT_LEFT = 4
+        const val LINE = 9
+
         /** In the party, in the co-op, and nobody that you know. */
         val PEOPLE = listOf("Party_Friend", "Coop_Friend", "Stranger")
     }

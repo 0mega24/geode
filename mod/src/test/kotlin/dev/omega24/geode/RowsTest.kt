@@ -54,6 +54,8 @@ class RowsTest {
         // The colour stands behind it, so a name can end with one.
         assertEquals("bat blue", mobs.read(mobs.write("bat blue", "pink")).first)
         assertEquals("ab|/c d", buttons.seen(buttons.write("a=b", "/c,d")))
+        assertEquals("Hub|/hub", buttons.seen(buttons.write("Hub = /hub", "")))
+        assertEquals("Hub|?", buttons.seen(buttons.write("Hub", "")))
         assertEquals("", mobs.join(listOf(" ")))
     }
 

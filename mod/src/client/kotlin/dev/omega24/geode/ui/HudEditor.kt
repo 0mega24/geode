@@ -9,7 +9,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.HudPosition
 import dev.omega24.geode.hud.Layout
-import dev.omega24.geode.hud.MenuTheme
+import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
@@ -21,7 +21,6 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.util.ARGB
 import kotlin.math.sign
 
 /**
@@ -84,8 +83,11 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
         }
 
-    /** All parts by name, in columns. */
-    private val columns get() = parts.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
+    /** Those of the kind that you want to see, and what you hold. */
+    private val shown get() = parts.filter { Hud.only == null || it.kind == Hud.only || it in hand.all }
+
+    /** All of them by name, in columns. */
+    private val columns get() = shown.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
 
     /** Each column has room for its longest name, unless the window is too small for that. */
     private fun widths(columns: List<List<HudPart>>): List<Int> {
@@ -102,30 +104,32 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** You look at the HUD and at the world behind it here, so nothing is darker. */
     override fun extractTransparentBackground(graphics: GuiGraphicsExtractor) {
         if (EditorKeys.isBlurred) extractBlurredBackground(graphics)
+        graphics.ground(EditorKeys.ground)
     }
 
     override fun removed() {
         Hud.lifted = null
         Hud.panel = null
         Hud.sample = { false }
+        Hud.only = null
         super.removed()
     }
 
     override fun init() {
         // An empty part has a frame too, or you could not take hold of it.
-        Hud.sample = { it === hand.chosen || it.layout.free != null }
+        Hud.sample = { it === hand.chosen || it.layout.free != null || Samples.card(it) != null }
     }
 
     override fun Canvas.draw() {
         checkLanding()
-        if (EditorKeys.hasGrid) grid()
+        if (EditorKeys.hasGrid) grid(Hud.area(this@HudEditor.width, this@HudEditor.height))
         val part = hand.chosen
         val target = hand.target()
         Hud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
         val limit = Hud.limit(this@HudEditor.width, this@HudEditor.height)
-        with(EditorKeys) { draw(limit, if (isAway) null else Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
-        for (one in parts) outline(one)
+        if (!isAway) with(EditorKeys) { draw(limit, Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
+        for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {
             Hud.panel = null
@@ -134,7 +138,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
         val top = panelY
         Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
-        at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.panel) }
+        at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.ground) }
         spot(panelX, top, panelWidth, HEIGHT) {}
         when {
             part == null -> all(top)
@@ -142,13 +146,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             else -> one(part, top)
         }
         buttons(part, top + HEIGHT - 20)
-    }
-
-    private fun Canvas.grid() {
-        val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
-        val color = ARGB.color(GRID_STRENGTH, Theme.quiet)
-        for (x in area.left()..area.right() step HudGrip.GRID) fill(x, area.top(), 1, area.height(), color)
-        for (y in area.top()..area.bottom() step HudGrip.GRID) fill(area.left(), y, area.width(), 1, color)
     }
 
     private fun Canvas.several(top: Int) {
@@ -243,7 +240,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
         }
         // Nothing of an empty part is there but its frame, so that has the name.
-        if (!part.visible) {
+        if (!part.visible && Samples.card(part) == null) {
             val name = font.short(part.title, rect.width())
             return text(name, x + 2 + (rect.width() - font.width(name)) / 2, y + (height - 8) / 2, color)
         }
@@ -293,7 +290,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         fun button(i: Int, text: String, click: () -> Unit) =
             button(text, panelX + PAD + i * (width + 2), y, width, 14, click = click)
         if (part == null) {
-            button(0, if (EditorKeys.hasLines) "Snap: on" else "Snap: off") { EditorKeys.press('s') }
+            if (EditorKeys.canSnap) {
+                button(0, if (EditorKeys.hasLines) "Snap: on" else "Snap: off") { EditorKeys.press(EditorKeys.LINES) }
+            }
             button(1, "Reset all") { reset(Hud.movable) }
         } else if (part.zone != Zone.STRIP) {
             val isHidden = part.layout.hidden.value == Layout.NOWHERE
@@ -383,7 +382,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     /** All settings of the part at the mouse, on their own screen; this one comes back after it. */
     private fun openSettings(x: Int, y: Int): Boolean {
         if (Hud.panel?.first?.containsPoint(x, y) == true) return false
-        val part = parts.lastOrNull { seen(it)?.containsPoint(x, y) == true } ?: return false
+        val part = shown.lastOrNull { seen(it)?.containsPoint(x, y) == true } ?: return false
         SettingsScreen.show(part)
         minecraft.gui.setScreen(SettingsScreen(this))
         return true
@@ -391,7 +390,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
         val isOnPanel = Hud.panel?.first?.containsPoint(x.toInt(), y.toInt()) == true
-        val part = Hud.movable.lastOrNull { !isOnPanel && seen(it)?.containsPoint(x.toInt(), y.toInt()) == true }
+        val part = shown.lastOrNull { !isOnPanel && seen(it)?.containsPoint(x.toInt(), y.toInt()) == true }
         if (part == null) {
             scroll -= (amount * OptionList.LINE).toInt()
         } else {
@@ -450,21 +449,11 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         steps.redo()
     }
 
-    private fun Canvas.guides(target: HudTarget) {
-        target.snap.lineX?.let { fill(it, 0, 1, this@HudEditor.height, Theme.accent) }
-        target.snap.lineY?.let { fill(0, it, this@HudEditor.width, 1, Theme.accent) }
-        val land = target.land ?: return
-        at(land.left() - 1f, land.top() - 1f) {
-            tile(land.width() + 2, land.height() + 2, ARGB.color(MenuTheme.BREATH, Theme.title), Theme.title, cut = 1)
-        }
-    }
-
     private companion object {
         const val WIDTH = 248
         const val HEIGHT = 154
         const val PAD = Space.EDGE
         const val GAP = 8
-        const val GRID_STRENGTH = 60
 
         /** The game has no name for it. */
         const val NUMPAD_MINUS = 86

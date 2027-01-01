@@ -1,12 +1,15 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import dev.omega24.geode.core.KeptOn
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.module.backup.Copies
 import dev.omega24.geode.module.backup.Shared
+import org.junit.jupiter.api.TestFactory
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
@@ -42,6 +45,28 @@ class SharingTest {
         assertTrue("other" in file.readText())
         assertTrue(settings.replace(JsonObject()))
         assertEquals(5, size.value)
+    }
+
+    /** With the recorder of a friend who had it on, or with settings from before it was off at the start. */
+    @TestFactory
+    fun `settings of a friend do not switch your recorder`() = table(
+        """{"recorder":true,"recorder.packets":false,"defaults.recorder":true,"zoom":1}""" gives "off",
+        """{"zoom":1}""" gives "off",
+    ) { theirs ->
+        val settings = Settings(createTempDirectory().resolve("settings.json"), moved = listOf(KeptOn("recorder")))
+        val recorder = settings.add("recorder", "Recorder", false, Kind.Switch)
+        val new = Shared.read("""{"geode":1,"settings":$theirs}""")!!
+        Shared.keepOwn(new, settings.all())
+        assertTrue(settings.replace(new))
+        assertEquals(setOf("zoom"), Shared.read(Shared.write(settings.all()))!!.keySet(), "it is not for the next one")
+        recorder.shown
+    }
+
+    @Test
+    fun `your own recorder stays on`() {
+        val new = JsonParser.parseString("""{"recorder":false,"zoom":1}""").asJsonObject
+        Shared.keepOwn(new, JsonParser.parseString("""{"recorder":true,"zoom":2}""").asJsonObject)
+        assertEquals("""{"zoom":1,"recorder":true}""", new.toString())
     }
 
     @Test

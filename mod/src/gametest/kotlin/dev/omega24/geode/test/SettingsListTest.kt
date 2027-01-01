@@ -173,6 +173,14 @@ class SettingsListTest : FabricClientGameTest {
         click("Sure?")
         check("\"wheel.entries\"" !in configDir.resolve("settings.json").readText()) { "it is not as it came" }
 
+        show("rules tabs Waves = wave")
+        click("Add a tab")
+        context.takeScreenshot("list-example")
+        Fits.find(context, "Trades = /lowball|selling/ public > /ac")
+        type("Trades = selling > /ac")
+        saved("rules.tabs", "Waves = wave, Trades = selling > /ac")
+        context.runOnClient<RuntimeException> { Commands.run("rules tabs reset") }
+
         show("keys picks 1 2")
         click("2")
         context.input.pressKey(InputConstants.KEY_B)

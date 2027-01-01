@@ -109,6 +109,25 @@ class PlacesTest {
     }
 
     @Test
+    fun `it goes to where the gaps of a row or a column are the same`() {
+        val area = screens[1].area
+        val row = listOf(at(20, 100, 40, 40), at(161, 104, 50, 30))
+        // 101 are free between them: 31 on each side of 39.
+        val between = HudPositions.snap(at(93, 111, 39, 25), row, area)
+        assertEquals(91, between.x)
+        assertEquals(listOf(60 to 91, 130 to 161), between.gaps.map { it.from to it.to })
+        assertTrue(between.gaps.all { it.isAcross } && between.isHeldX && between.lineX == null)
+        // Behind the second one, as far as that is from the first one.
+        val behind = HudPositions.snap(at(314, 111, 39, 25), row, area)
+        assertEquals(listOf(60 to 161, 211 to 312), behind.gaps.map { it.from to it.to })
+        val column = row.map { at(it.top(), it.left(), it.height(), it.width()) }
+        val down = HudPositions.snap(at(111, 93, 25, 39), column, area)
+        assertEquals(91, down.y)
+        assertTrue(down.gaps.size == 2 && down.gaps.none { it.isAcross })
+        assertTrue(HudPositions.snap(at(97, 111, 39, 25), row, area).gaps.isEmpty())
+    }
+
+    @Test
     fun `what is dropped on another part lands beside it`() {
         val screen = screens[1]
         val other = at(200, 100, 100, 60)

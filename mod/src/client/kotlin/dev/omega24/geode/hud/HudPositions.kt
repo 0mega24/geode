@@ -166,7 +166,16 @@ object HudPositions {
     }
 
     /** Where it goes from near a line, and those lines; null where there is none. */
-    class Snap(val x: Int, val y: Int, val lineX: Int?, val lineY: Int?)
+    class Snap(val x: Int, val y: Int, val lineX: Int?, val lineY: Int?, val gaps: List<EqualGap> = emptyList()) {
+        val isHeldX get() = lineX != null || gaps.any { it.isAcross }
+        val isHeldY get() = lineY != null || gaps.any { !it.isAcross }
+    }
+
+    /** One of two gaps of the same size, [from] here [to] there, across the screen or down; [at] on the other way. */
+    data class EqualGap(val isAcross: Boolean, val from: Int, val to: Int, val at: Int)
+
+    /** Where the gap to the neighbour is as wide as another one in this row, and both of them. */
+    private class Even(val at: Int, val gaps: List<IntRange>)
 
     /** To the edges and the middle of [area], and to the edges of the parts nearby, or a gap away from them. */
     fun snap(rect: ScreenRectangle, others: List<ScreenRectangle>, area: ScreenRectangle): Snap {
@@ -178,8 +187,39 @@ object HudPositions {
             pull(rect.left(), rect.width(), area.left(), area.right(), near.map { it.left() to it.right() })
         val (y, lineY) =
             pull(rect.top(), rect.height(), area.top(), area.bottom(), near.map { it.top() to it.bottom() })
-        return Snap(x, y, lineX, lineY)
+        val rows = others.filter { it.top() < rect.bottom() && it.bottom() > rect.top() }
+        val columns = others.filter { it.left() < rect.right() && it.right() > rect.left() }
+        val across = even(rect.left(), rect.width(), rows.map { it.left()..it.right() })
+            ?.takeIf { lineX == null || abs(it.at - rect.left()) < abs(x - rect.left()) }
+        val down = even(rect.top(), rect.height(), columns.map { it.top()..it.bottom() })
+            ?.takeIf { lineY == null || abs(it.at - rect.top()) < abs(y - rect.top()) }
+        val (left, top) = (across?.at ?: x) to (down?.at ?: y)
+        return Snap(
+            left,
+            top,
+            if (across == null) lineX else null,
+            if (down == null) lineY else null,
+            across?.gaps.orEmpty().map { EqualGap(true, it.first, it.last, top + rect.height() / 2) } +
+                down?.gaps.orEmpty().map { EqualGap(false, it.first, it.last, left + rect.width() / 2) },
+        )
     }
+
+    /** For something of this [size] near [at], between two others or behind the second one of them. */
+    private fun even(at: Int, size: Int, others: List<IntRange>): Even? = others
+        .sortedBy { it.first }
+        .zipWithNext()
+        .flatMap { (one, two) ->
+            val gap = two.first - one.last
+            if (gap <= 0) return@flatMap emptyList()
+            val half = (gap - size) / 2
+            listOfNotNull(
+                Even(one.last + half, listOf(one.last..one.last + half, two.first - half..two.first))
+                    .takeIf { half > 0 && (gap - size) % 2 == 0 },
+                Even(two.last + gap, listOf(one.last..two.first, two.last..two.last + gap)),
+                Even(one.first - gap - size, listOf(one.first - gap..one.first, one.last..two.first)),
+            )
+        }.minByOrNull { abs(it.at - at) }
+        ?.takeIf { abs(it.at - at) <= PULL }
 
     private fun pull(at: Int, size: Int, from: Int, to: Int, others: List<Pair<Int, Int>>): Pair<Int, Int?> {
         val lines = mutableListOf(

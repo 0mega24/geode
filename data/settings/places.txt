@@ -37,6 +37,8 @@ replay | replay.style=Indicator style | replay.looks=Appearance + replay.hidden=
 music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Minimum size
 ## On-screen alerts
 > Alert style and sound
+## HUD editor
+editor | editor.snap=Snap to guide lines | editor.grid=Grid | editor.samples=Sample values in empty elements | editor.ground=Preview background | editor.blur=Blur the world | editor.keys=Show shortcuts
 # Appearance | palette | Colors, font and menu size
 ## Theme
 theme | theme.colors=Color theme | theme.accent=Accent color
@@ -114,7 +116,7 @@ links | links.pictures=Image preview | links.hosts=Allowed image hosts
 party.buttons=Clickable !warp and !inv | protect.coop=Confirm /coopadd
 > Party waypoints
 ## Custom chat rules
-rules | rules.hide=Hidden messages by source
+rules | rules.hide=Hidden messages by source | rules.tabs=Custom chat tabs
 # World and camera | spyglass | Brightness, zoom, highlights
 ## Brightness and time of day
 light | dim | light.light=Brightness | dim.world=World darkness | light.time=Time of day

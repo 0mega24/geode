@@ -60,8 +60,7 @@ class Main : Module() {
     private fun take(new: JsonObject, copies: Copies, keep: Int, from: String): String {
         val before = Dates.local().format(TIME)
         copies.make(before, keep)
-        // What is about you and not about taste stays yours.
-        for ((key, value) in settings.all().entrySet()) if (Shared.isOwn(key)) new.add(key, value)
+        Shared.keepOwn(new, settings.all())
         if (!settings.replace(new)) return "§cA value in $from does not fit this version. Nothing is changed"
         val commands = new.entrySet().filter { '/' in it.value.asString }.map { it.key }
         return "§7Settings are from §f$from§7. Back: §f/geode restore $before" +
@@ -79,7 +78,14 @@ object Shared {
     private const val VERSION = 1
     private val GSON = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
 
-    fun isOwn(key: String) = key.substringBefore('.') == "privacy"
+    /** Also the mark without which the recorder would go on, as for somebody who had Geode before it was off. */
+    private fun isOwn(key: String) = key.removePrefix("defaults.").substringBefore('.') in setOf("privacy", "recorder")
+
+    /** What is about you and not about taste is in [new] as in [mine], also when it is as it came. */
+    fun keepOwn(new: JsonObject, mine: JsonObject) {
+        new.keySet().filter(::isOwn).forEach(new::remove)
+        for ((key, value) in mine.entrySet()) if (isOwn(key)) new.add(key, value)
+    }
 
     fun write(settings: JsonObject): String = GSON.toJson(
         JsonObject().apply {

@@ -293,8 +293,10 @@ class Measured(game: Minecraft) {
         val last = one.maxBy { it.end(isDown) }
         val first = next.minBy { it.start(isDown) }
         val unit = unitOf(last)
-        val isFine = gap < TINY || gap > FREE * unit || STEPS.any { abs(gap - it * unit) < TINY } ||
-            (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
+        val isFine =
+            isOnPage(last) != isOnPage(first) || gap < TINY || gap > FREE * unit ||
+                STEPS.any { abs(gap - it * unit) < TINY } ||
+                (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
         val way = if (isDown) "below" else "beside"
         return Fault("a gap of ${size(gap, unit)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }
     }
@@ -325,7 +327,10 @@ class Measured(game: Minecraft) {
     private val Thing.sort get() =
         if (kind == Kind.TEXT) "text of ${size(letter)}" else "things ${size(at.height)} high"
 
-    private fun unitOf(one: Thing) = if (room.holds(one.at, 1f)) unit else scale
+    /** A page stands in the middle of its room, so what is free between it and the strip is left over. */
+    private fun isOnPage(one: Thing) = room.holds(one.at, 1f)
+
+    private fun unitOf(one: Thing) = if (isOnPage(one)) unit else scale
 
     private fun size(pixels: Float, unit: Float = this.unit) = "%.1f".format(pixels / unit).removeSuffix(".0")
 

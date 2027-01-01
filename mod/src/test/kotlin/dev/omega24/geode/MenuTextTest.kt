@@ -34,23 +34,23 @@ class MenuTextTest {
 
     @TestFactory
     fun `the name of a set loses words while it is the only one with that name`() = table(
-        "Light Young Dragon" gives listOf("Light Young", "Light"),
-        "Fierce Unstable Dragon" gives listOf("Fierce Unstable"),
-        "Fierce Mastiff" gives emptyList(),
-        "Glossy Mineral" gives emptyList(),
+        "Light Young Dragon" gives listOf("Light Young", "Light", "Young Dragon"),
+        "Fierce Unstable Dragon" gives listOf("Fierce Unstable", "Unstable Dragon"),
+        "Fierce Mastiff" gives listOf("Mastiff"),
+        "Glossy Mineral" gives listOf("Mineral"),
         "Divan" gives emptyList(),
     ) { name ->
-        Pins.shorter(
-            name,
-            listOf(
-                "Light Young Dragon",
-                "Fierce Unstable Dragon",
-                "Fierce Mastiff",
-                "Glossy Mineral",
-                "Glossy",
-                "Divan",
-            ),
-        )
+        Pins.shorter(name, NAMES)
+    }
+
+    @TestFactory
+    fun `a name that is cut begins with a word of its own`() = table(
+        "Fierce Mastiff" gives "Mastiff",
+        "Light Young Dragon" gives "Light",
+        "Fierce Unstable Dragon" gives "Unstable Dragon",
+        "Divan" gives "Divan",
+    ) { name ->
+        Pins.shortest(name, NAMES)
     }
 
     @TestFactory
@@ -172,6 +172,7 @@ class MenuTextTest {
     }
 
     private companion object {
+        val NAMES = "Light Young Dragon,Fierce Unstable Dragon,Fierce Mastiff,Glossy Mineral,Glossy,Divan".split(",")
         val TASK =
             listOf("by the king", "rewards.", "", "§9Royal Mines Titanium", "§7Mine §a10", "", "§9Rewards", "§7- x")
     }

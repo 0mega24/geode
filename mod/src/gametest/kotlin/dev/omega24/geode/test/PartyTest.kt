@@ -91,8 +91,8 @@ class PartyTest : FabricClientGameTest {
             context.waitTicks(2)
             context.takeScreenshot("party-chat-$row")
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-            context.waitTicks(3)
-            check(sent.singleOrNull()?.startsWith("pc x: ") == true) { "the click on row $row sent $sent" }
+            waitFor(context, { "the click on row $row sent $sent" }) { sent.isNotEmpty() }
+            check(sent.single().startsWith("pc x: ")) { "the click on row $row sent $sent" }
             context.setScreen { null }
             context.waitTicks(3)
         }

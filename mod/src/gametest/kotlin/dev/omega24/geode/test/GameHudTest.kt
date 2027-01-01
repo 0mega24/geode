@@ -122,6 +122,8 @@ class GameHudTest : FabricClientGameTest {
                     check(grid.left() >= 0 && grid.right() <= right && grid.bottom() <= low) { "$where: it is $grid" }
                     for ((other, at) in parts - "grid") check(!at.overlaps(grid)) { "$where: $other is on it: $at" }
                     val hearts = context.on { GameHud.hearts(right, low) }
+                    val isLifted = strip == "on" && rows == "inventory"
+                    check(hearts == null || (hearts.height() > HEARTS) == isLifted) { "$where: the hearts are $hearts" }
                     check(hearts?.overlaps(grid) != true) { "$where: the hearts are on it: $hearts, it is $grid" }
                     context.takeScreenshot("grid-$rows-$name-$strip")
                 }
@@ -298,6 +300,9 @@ class GameHudTest : FabricClientGameTest {
     private companion object {
         const val SCALE = 3
         const val NEAR = 6
+
+        /** How high the hearts of the game stand in the game. */
+        const val HEARTS = 49
 
         /** A quarter of the yellow of the line, as the game has it. */
         val SHADOW = ARGB.color(63, 63, 21)

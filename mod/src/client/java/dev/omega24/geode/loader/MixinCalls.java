@@ -1,6 +1,8 @@
 package dev.omega24.geode.loader;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -103,6 +105,13 @@ public interface MixinCalls {
 
     /** So much at the bottom of the screen is not for the list. */
     default int listBottom() {
+        return 0;
+    }
+
+    /**
+     * From the edge of the card to the search field at its bottom; 0 leaves it where REI has it.
+     */
+    default int listGap() {
         return 0;
     }
 
@@ -373,6 +382,14 @@ public interface MixinCalls {
 
     default float menuDim() {
         return -1;
+    }
+
+    default int menuBlur() {
+        return 0;
+    }
+
+    default boolean drawMenuBlur(RenderTarget main, GraphicsResourceAllocator pool) {
+        return false;
     }
 
     default boolean hidesEffects() {

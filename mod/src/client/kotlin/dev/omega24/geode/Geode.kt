@@ -1,7 +1,9 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonPrimitive
+import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.NativeImage
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.MovedSettings
@@ -34,12 +36,14 @@ import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.LockedItems
+import dev.omega24.geode.game.MenuBlur
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.MixinEvents
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.OriginalMenu
+import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.PetInfo
@@ -62,6 +66,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -189,6 +194,7 @@ class Geode : MixinCalls {
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
+        OwnPet.start(core, settings)
         PartMenu.start()
         ChatButtons.start()
         TabWriter.start()
@@ -268,7 +274,7 @@ class Geode : MixinCalls {
     override fun hudFirst(graphics: GuiGraphicsExtractor) {
         WorldRenderTweaks.dim(graphics)
         WorldRenderTweaks.freeze(graphics)
-        Waypoints.draw(graphics)
+        if (!VanillaHud.isPageOpen) Waypoints.draw(graphics)
     }
 
     override fun hudLast(graphics: GuiGraphicsExtractor) {
@@ -364,6 +370,8 @@ class Geode : MixinCalls {
 
     override fun listBottom() = ListLook.bottom()
 
+    override fun listGap() = if (ListLook.isOurs) Space.EDGE else 0
+
     override fun guiScale(screen: Screen?, normal: Int) = WorldRenderTweaks.guiScale(screen, normal)
 
     override fun camera(at: Vec3) = WorldRenderTweaks.camera(at)
@@ -446,6 +454,10 @@ class Geode : MixinCalls {
 
     override fun menuDim() = WorldRenderTweaks.menuDim()
 
+    override fun menuBlur() = MenuBlur.ask(WorldRenderTweaks.menuBlur())
+
+    override fun drawMenuBlur(main: RenderTarget, pool: GraphicsResourceAllocator) = MenuBlur.draw(main, pool)
+
     /** On SkyBlock the vanilla effects are always the same few, and their list stands in the way of the item list. */
     override fun hidesEffects() = Boards.place.inSkyBlock && GameHud.hidesEffects
 
@@ -496,5 +508,8 @@ class Geode : MixinCalls {
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 
-    override fun body(entity: Entity, state: EntityRenderState) = TintedMobs.extract(entity, state)
+    override fun body(entity: Entity, state: EntityRenderState) {
+        TintedMobs.extract(entity, state)
+        OwnPet.show(entity, state)
+    }
 }

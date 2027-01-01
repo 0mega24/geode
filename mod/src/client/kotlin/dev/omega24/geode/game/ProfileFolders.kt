@@ -5,12 +5,15 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.SafeFile
 import java.nio.file.Path
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 
 /**
  * Which folder of [root] holds what belongs to a profile. Another account, or a new profile, can have the same name,
  * so the name alone is not enough. The first one keeps the folder with only the name, and no file ever moves.
  */
-class ProfileFolders(root: Path) {
+class ProfileFolders(private val root: Path) {
     private val file = SafeFile(root.resolve("profiles.json"))
 
     /** By folder, the one that you played on last at the end. */
@@ -23,6 +26,16 @@ class ProfileFolders(root: Path) {
         val folder = known ?: mine.find { id != null && text(it, "id") == null } ?: free(name, id ?: account)
         own(folder, name, account, id ?: text(folder, "id"))
         return folder
+    }
+
+    /** The folder of each profile of [account] by its name, and those from before there were owners. */
+    fun all(account: String): Map<String, String> {
+        val old =
+            root.listDirectoryEntries().filter { it.isDirectory() && !owners.has(it.name) }.associate {
+                it.name to it.name
+            }
+        val mine = owners.keySet().filter { text(it, "account") == account }
+        return old + mine.mapNotNull { folder -> text(folder, "name")?.let { it to folder } }
     }
 
     /** The name, or when it has an owner the name with the start of [key]. */

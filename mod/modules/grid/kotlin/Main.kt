@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.grid
 
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Ability
@@ -28,35 +29,58 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 
-/** Hotbar and inventory as one floating 9x4 grid. Slots never move; items grow, swing and hop. */
+/** Hotbar and inventory as one floating 9x4 grid, or only one of them. Slots never move; items grow, swing and hop. */
 class Main : Module() {
     override val title = "Hotbar and inventory"
     override val onByDefault = false
 
     override fun Scope.start() {
-        hide(VanillaHudElements.HOTBAR)
         val fuel by switch("fuel", "Drill fuel")
         val ability by switch("ability", "Item ability cooldowns")
-        val grid = Grid({ fuel }, { ability })
+        lateinit var grid: Grid
+        val place = part()
+
+        fun put(rows: String) {
+            place.stop()
+            grid = Grid(Rows.entries.first { it.word == rows }, { fuel }, { ability })
+            place.run {
+                if (grid.holdsItems) hide(VanillaHudElements.HOTBAR)
+                GameEvents.used.listen(grid.motion::start)
+                Theme.changed.listen { grid.backs = null }
+                show(grid)
+            }
+        }
+        val rows = setting("rows", "Shown rows", Rows.BOTH.word, Kind.Choice(Rows.entries.map { it.word }), ::put)
         val use = setting("use", "Use animation", "press", UseMotion.STYLES) {
             UseMotion.style = it
         }
         UseMotion.style = use.value
         onStop { UseMotion.style = "off" }
-        GameEvents.used.listen(grid.motion::start)
-        Theme.changed.listen { grid.backs = null }
-        show(grid)
+        put(rows.value)
     }
 }
 
-private class Grid(private val showsFuel: () -> Boolean, private val showsAbility: () -> Boolean) :
-    HudPart("grid", Zone.RIGHT, 0) {
+/** Which slots of you it has, as the game counts them. Without the hotbar that of the game stays. */
+private enum class Rows(val slots: IntRange) {
+    BOTH(0 until 36),
+    HOTBAR(0 until 9),
+    INVENTORY(9 until 36),
+    ;
+
+    val word = name.lowercase()
+}
+
+private class Grid(
+    private val rows: Rows,
+    private val showsFuel: () -> Boolean,
+    private val showsAbility: () -> Boolean,
+) : HudPart("grid", Zone.RIGHT, 0) {
     override val kind get() = PartKind.PICTURE
     override val width get() = 9 * (SLOT_WIDTH + 1) - 1
-    override val height get() = 4 * (SLOT_HEIGHT + 1) - 1
+    override val height get() = rows.slots.count() / 9 * (SLOT_HEIGHT + 1) - 1
 
     override val weight get() = Weight.BIG
-    override val holdsItems get() = true
+    override val holdsItems get() = rows != Rows.INVENTORY
 
     // The menu shows the same items, larger.
     override val inMenus get() = false
@@ -85,21 +109,27 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
     override fun Canvas.draw() {
         val player = Minecraft.getInstance().player ?: return
         val selected = player.inventory.selectedSlot
-        for (index in 0 until 36) {
+        for (index in rows.slots) {
             val slot = slots[index]
             update(slot, player.inventory.getItem(index))
             slot.size.step(if (index == selected) 1f else OTHER_SCALE, seconds)
         }
         (backs ?: backs().also { backs = it }).draw(graphics)
-        if (frame.value < 0) frame.value = selected.toFloat()
-        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1), 3f * (SLOT_HEIGHT + 1)) {
-            light(0, 0, SLOT_WIDTH, SLOT_HEIGHT)
-        }
-        for (index in 0 until 36) {
+        if (holdsItems) frame(selected)
+        for (index in rows.slots) {
             if (index != selected) item(player, index, cell(index))
         }
         // On top of its neighbours while it is larger than its slot.
-        item(player, selected, selected + 27)
+        if (holdsItems) item(player, selected, cell(selected))
+    }
+
+    /** Around the slot that you hold. */
+    private fun Canvas.frame(selected: Int) {
+        if (frame.value < 0) frame.value = selected.toFloat()
+        val row = cell(selected) / 9f
+        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1), row * (SLOT_HEIGHT + 1)) {
+            light(0, 0, SLOT_WIDTH, SLOT_HEIGHT)
+        }
     }
 
     private fun update(slot: Slot, stack: ItemStack) {
@@ -120,16 +150,16 @@ private class Grid(private val showsFuel: () -> Boolean, private val showsAbilit
     }
 
     private fun backs() = Shape(width, height, 6 * slots.size).apply {
-        slots.forEachIndexed { index, slot ->
+        for (index in rows.slots) {
             val x = cell(index) % 9 * (SLOT_WIDTH + 1)
             val y = cell(index) / 9 * (SLOT_HEIGHT + 1)
             spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, Theme.slot)
-            slot.rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
+            slots[index].rarity?.let { spot(x, y, SLOT_WIDTH, SLOT_HEIGHT, ARGB.color(TINT, it.color)) }
         }
     }
 
     /** The game counts the hotbar first; on screen it is the lowest row. */
-    private fun cell(index: Int) = if (index < 9) index + 27 else index - 9
+    private fun cell(index: Int) = (index - if (rows == Rows.HOTBAR) 0 else 9).mod(36)
 
     private fun Canvas.item(player: LocalPlayer, index: Int, cell: Int) {
         val slot = slots[index]

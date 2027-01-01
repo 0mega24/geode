@@ -15,6 +15,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
@@ -179,6 +180,11 @@ class GainsTest : FabricClientGameTest {
         fake.chat("§6§lCHARM! §7You charmed the §fSlug §7and received §b2 §fKeeled Slug Shards§7!")
         waitFor(context, { "no shard" }) { Hud.drawn.keys.any { it.name == "pickups" } }
         context.takeScreenshot("shard-and-alert")
+        fake.chat("§b§lFROZEN TREASURE! §fYou found §9Glacite Jewel§f!")
+        fake.chat("§d§lPRISTINE! §fYou found §5\uE010 Flawless Jade Gemstone§f!")
+        check(Fits.says(context, "PRISTINE! Flawless Jade")) { "no alert for a rare find: ${Fits.all(context)}" }
+        check("TREASURE! Glacite Jewel" !in Fits.all(context)) { "an alert for what is not rare enough" }
+        context.takeScreenshot("rare-find")
     }
 
     /**
@@ -255,7 +261,26 @@ class GainsTest : FabricClientGameTest {
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.
         waitForLines(2)
+        waitForNone()
+        fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
+        waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
+        check(Fits.says(context, "Rapid Juju Shortbow ✪✪✪ +1")) { "a long name does not scroll: ${Fits.all(context)}" }
+        context.takeScreenshot("pickups-reforged")
+        context.command("theme motion off")
+        check(Fits.says(context, "Rapid Juju Shortbow .. +1")) { "it moves with movement off: ${Fits.all(context)}" }
+        context.command("theme motion reset")
         listOf("pickups losses reset", "rates shown on").forEach(context::command)
+    }
+
+    /** The picture of the last thing that came in; a module has classes that a test cannot name. */
+    private fun icon(): ItemStack? {
+        fun Any.get(name: String) = javaClass.getMethod(name).invoke(this)
+        val part = Hud.drawn.keys.firstOrNull { it.name == "pickups" } ?: return null
+        val pickups = part.javaClass
+            .getDeclaredField("pickups")
+            .apply { isAccessible = true }
+            .get(part)
+        return (pickups.get("getAll") as List<*>).last()?.get("getIcon") as ItemStack
     }
 
     /** As Hypixel sends it: the items stand in the text that shows when you point at it. */

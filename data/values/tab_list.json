@@ -18,6 +18,12 @@
       "Gemstone: 37,670"
     ]
   },
+  "bank": {
+    "match": "^\\s*Bank: ([\\d,.]+[kMB]?)(?: / ([\\d,.]+[kMB]?))?",
+    "yes": [
+      " Bank: 63M / 20M"
+    ]
+  },
   "pet": "\\[Lvl (\\d+)] (.+)",
   "pet_experience": {
     "match": "([\\d,.]+)([kM]?)/([\\d,.]+)([kM]?) XP",

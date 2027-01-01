@@ -22,7 +22,6 @@ import net.minecraft.world.item.ItemStack
 /** Keeps items from being dropped, sold, salvaged or traded. The menus are those of Skyblocker (LGPL-3.0). */
 class Main : Module() {
     override val title = "Item and slot lock"
-    override val help = "Locked items cannot be dropped, sold or traded"
 
     override fun Scope.start() {
         LockedItems.start()

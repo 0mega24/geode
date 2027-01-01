@@ -85,7 +85,7 @@ internal class PullScreen(search: String) :
 
     private var from = when {
         search.isNotEmpty() -> From.SEARCH
-        Goals.all.isNotEmpty() -> From.GOAL
+        Goals.now != null -> From.GOAL
         Favourites.all.isNotEmpty() -> From.FAVOURITES
         else -> From.SEARCH
     }
@@ -150,7 +150,7 @@ internal class PullScreen(search: String) :
 
     private fun read() {
         wishes = when (from) {
-            From.GOAL -> Wish.goal(Goals.all.firstOrNull())
+            From.GOAL -> Wish.goal(Goals.now)
             From.RECIPE -> Wish.goal(Goals.looked)
             From.FAVOURITES -> Favourites.all.map { Wish(it, 0) }
             From.SEARCH -> found()
@@ -199,7 +199,7 @@ internal class PullScreen(search: String) :
 
     private fun StyledComponents.head(): Box {
         val goal = when (from) {
-            From.GOAL -> Goals.all.firstOrNull()
+            From.GOAL -> Goals.now
             From.RECIPE -> Goals.looked
             From.FAVOURITES, From.SEARCH -> null
         }

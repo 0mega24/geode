@@ -18,7 +18,6 @@ import java.util.Locale
 /** What the open chat has around its lines: a tab for each channel, a search, times, and where your words go. */
 class Main : Module() {
     override val title = "Open chat"
-    override val help = "A tab shows the lines of one channel"
 
     override fun Scope.start() {
         val tabs = setting("tabs", "Tabs", TABS.join(WORDS), TABS) { OpenTabs.tabs = read(it) }

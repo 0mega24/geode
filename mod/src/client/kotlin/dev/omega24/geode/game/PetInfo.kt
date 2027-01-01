@@ -47,7 +47,6 @@ class PetInfo(private val data: CompoundTag) {
         /** How a level past the highest one is shown: the choices are what a pet of level 134 has. It was a switch. */
         val LEVEL = Kind.Choice(
             listOf(TRUE, REST, BOTH, WRITTEN),
-            old = mapOf("true" to TRUE, "on" to TRUE, "false" to WRITTEN, "off" to WRITTEN),
             names =
                 mapOf(TRUE to "True level", REST to "100 + extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )
@@ -58,12 +57,15 @@ class PetInfo(private val data: CompoundTag) {
         /** The tooltips had a setting of their own. */
         val JOINED = JoinedSetting(EVERYWHERE, TOOLTIPS, LEVEL, TRUE)
 
+        /** The way in menus and on the HUD, also while the menus of Geode are off. */
+        fun menuWay(settings: Settings) = settings.chosen(EVERYWHERE, LEVEL) ?: TRUE
+
         /** Whether the player wants another way in tooltips than in menus. */
         fun hasOwn(settings: Settings) = settings.chosen(TOOLTIPS, LEVEL) != null
 
         /** The way in tooltips: that of the menus, also while those are off, if they have none of their own. */
         fun tooltipWay(settings: Settings) =
-            settings.chosen(TOOLTIPS, LEVEL) ?: settings.chosen(EVERYWHERE, LEVEL) ?: TRUE
+            settings.chosen(TOOLTIPS, LEVEL) ?: menuWay(settings)
 
         /** The level that the game has [written], with the [real] one beside it or in its place as [how] says. */
         fun level(written: String, real: Int?, how: String): String {

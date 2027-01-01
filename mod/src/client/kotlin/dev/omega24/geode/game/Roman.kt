@@ -27,7 +27,7 @@ object RomanLevels {
     } else {
         LEVEL.replace(text) { found ->
             val (name, colors, level) = found.destructured
-            "$name $colors${roman(level) ?: level}"
+            "$name$colors${roman(level) ?: level}"
         }
     }
 

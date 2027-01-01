@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Space
@@ -183,7 +184,7 @@ class SetsEdit private constructor(
         fun of(screen: GeodeMenu): SetsEdit? {
             val (page, kind) = Outfits.PAGE.find(screen.name)?.destructured ?: return null
             val how = screen.style.edit()
-            if (kind !in Sets.SIDES || how == "chest") return null
+            if (kind !in Sets.SIDES || how == VANILLA) return null
             return SetsEdit(screen, kind, page.toInt(), if (kind == Outfits.ARMOR || how == "one") how else "columns")
         }
     }

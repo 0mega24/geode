@@ -4,7 +4,7 @@ bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and ma
 ## Style of the health and mana bars
 barlook | barlook.fill=Fill direction | barlook.health=Health color | barlook.mana=Mana color | barlook.between=Separator | barlook.maximum=Maximum health | barlook.smooth=Smooth numbers | barlook.rainbow=Rainbow text above the hotbar
 ## Hotbar and inventory
-grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
+grid | grid.rows=Hotbar, inventory or both | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
 ## Hotbar, XP bar and crosshair
 gamehud | gamehud.cross=Crosshair | gamehud.crossColor=Crosshair color | gamehud.crossSize=Crosshair size | gamehud.crossThird=Crosshair in third person | gamehud.itemName=Hide held item name | gamehud.effects=Hide effect icons | gamehud.bag=Hide effects in the inventory | gamehud.jump=Upright horse jump bar | gamehud.pulse=Hotbar animation on health and mana changes + gamehud.pulseFrom=Min change for hotbar animation | gamehud.level=Level number color | gamehud.outline=Level number outline | gamehud.hotbarLooks=Appearance: hotbar | gamehud.hotbarHidden=Hide on islands: hotbar | gamehud.hotbarLeast=Minimum size: hotbar | gamehud.xpbarLooks=Appearance: XP bar | gamehud.xpbarHidden=Hide on islands: XP bar | gamehud.xpbarLeast=Minimum size: XP bar | gamehud.actionbarLooks=Appearance: action bar | gamehud.actionbarHidden=Hide on islands: action bar | gamehud.actionbarLeast=Minimum size: action bar | gamehud.jumpLooks=Appearance: jump bar | gamehud.jumpHidden=Hide on islands: jump bar | gamehud.jumpLeast=Minimum size: jump bar
@@ -51,7 +51,7 @@ theme.valueLooks=Numbers and values | theme.listLooks=Lists | theme.passingLooks
 ## Font
 font | font.letters=Font
 ## Menu background
-menu.looks=Appearance | dim.menus=Menu background darkness
+menu.looks=Appearance | dim.menus=Menu background darkness | dim.blur=Menu background blur | dim.where=Darken and blur menus in
 ## Menu size
 menu.size=Menu size
 ## Other colors
@@ -186,7 +186,7 @@ boss.slayer=Slayer boss bar | scoreboard.slayer=Slayer quest on scoreboard | hig
 ## Dungeons
 highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons
 ## Drops
-alerts.rareDrop=Rare drop alert | alerts.orb=Power orb expiry alert
+alerts.rareDrop=Rare drop alert | alerts.rareFind=Same alert for other finds from | alerts.orb=Power orb expiry alert
 > Item beams
 # Alerts and timers | bell | Events, reminders and timers
 ## Alert style and sound
@@ -205,7 +205,7 @@ timers.own=Custom timer alert
 > Commissions | Drill and pickaxe | Powder | Crystal Hollows | Dwarven Mines and mining events | Forge | Bites and sea creatures | Slayer | Drops | Mushrooms, traps and sounds
 # Goals and rates | clock | Goals and items per hour
 ## Goals
-goal | goal.time=Time left | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
+goal | goal.key=Goals key | goal.adds=Add goal key | goal.time=Time left | goal.reached | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
 ## Items per hour
 rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.recent=Max recent drops | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.without=Hidden lines | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances

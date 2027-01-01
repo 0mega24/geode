@@ -50,6 +50,9 @@ class BoardTest : FabricClientGameTest {
             context.settle()
             context.setScreen { null }
             extras(fake)
+            pet(fake)
+            fake.tab(*recorded("tab/dwarven-mines.txt").toTypedArray())
+            fake.sidebar(*SIDEBAR)
             // On the left it goes for our chat anyway.
             context.command("scoreboard column right")
             clicks(fake)
@@ -134,8 +137,7 @@ class BoardTest : FabricClientGameTest {
         fake.sidebar(*SIDEBAR.dropLast(1).toTypedArray(), "Strange new thing")
         stands("Rock & Coconut mines", "Strange new thing")
         context.input.pressKey { it.keyChat }
-        point("Mithril")
-        check("Click for /hotm" in Fits.frame(context)) { "no text at the powder" }
+        check(hints("Mithril", "Click for /hotm")) { "no text at the powder" }
         context.shot("board-hint")
         val sent = CopyOnWriteArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
@@ -167,8 +169,9 @@ class BoardTest : FabricClientGameTest {
             fake.tab(*tab.toTypedArray())
             stands("Commissions", "$percent%", "done")
             context.input.pressKey { it.keyChat }
-            point("Royal Mines Titanium")
-            check("Click for /$says" in Fits.frame(context)) { "not /$says at what is done: ${Fits.frame(context)}" }
+            check(hints("Royal Mines Titanium", "Click for /$says")) {
+                "not /$says at what is done: ${Fits.frame(context)}"
+            }
             context.shot("board-done-$percent")
         }
         context.setScreen { null }
@@ -248,10 +251,43 @@ class BoardTest : FabricClientGameTest {
         .firstOrNull { (part, at) -> part.name == "scoreboard" && at.containsPoint(x, y) }
         ?.let { (part, at) -> (part as ListPart).rowAt((y - at.top()).toFloat() / at.height()) }
 
+    /** Whether the line [words] says so under the mouse. The cards may still move when the chat has just opened. */
+    private fun hints(words: String, says: String) = (1..TRIES).any {
+        point(words)
+        says in Fits.frame(context)
+    }
+
     private fun point(words: String) {
         val (x, y) = Fits.find(context, words)
         context.input.setCursorPos(x, y)
         context.settle()
+    }
+
+    /** It stands once: above the item grid with its level, or on the scoreboard where that does not show it. */
+    private fun pet(fake: FakeSkyBlock) {
+        fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
+
+        fun tab(level: String, xp: String, name: String = "Bal") =
+            fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl $level] §6$name", " $xp", "")
+        tab("100", "§b§lMAX LEVEL")
+        context.command("gear on")
+        for (style in listOf("gear pet on", "gear petHidden everywhere", "gear pet off")) {
+            context.command(style)
+            context.settle()
+            val isOnBoard = style != "gear pet on"
+            check(Fits.says(context, "Pet level 100", wanted = isOnBoard)) { "$style: ${Fits.all(context)}" }
+            check(Fits.says(context, if (isOnBoard) "Bal max" else "Bal level 100 max")) {
+                "$style: ${Fits.all(context)}"
+            }
+            context.shot("board-pet-${style.substringAfter(' ').replace(' ', '-')}")
+            context.command("gear petHidden reset")
+        }
+        context.command("gear pet reset")
+        tab("43", "§e12,345§6/§e20k XP §6(61.7%)")
+        check(Fits.says(context, "Bal level 43 12,345/20k XP (61.7%)")) { Fits.all(context) }
+        tab("200", "§b§lMAX LEVEL", "Golden Dragon")
+        check(Fits.says(context, "Golden Dragon level 200 max")) { "a long name: ${Fits.all(context)}" }
+        context.command("gear off")
     }
 
     /** All of [words] are drawn, one below the other. */

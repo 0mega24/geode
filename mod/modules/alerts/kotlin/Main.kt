@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
@@ -34,14 +35,13 @@ import net.minecraft.network.chat.Style as TextStyle
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
     override val title = "Alerts"
-    override val help = "Big: title and sound. Small: card at the top right"
 
     override fun Scope.start() {
         val sound by switch("sound", "Sound")
         val seconds by setting("seconds", "Shown for", 3, Kind.Number(1..10, unit = " s"))
         val titles by setting("titles", "Hypixel titles", "small", TITLES)
         look(WorldRenderTweaks::titleSize) {
-            if (titles == "normal") {
+            if (titles == VANILLA) {
                 1f
             } else if (titles == "small") {
                 SMALL_TITLE
@@ -70,6 +70,9 @@ class Main : Module() {
         orbs { Weight.of(orb) }
         // In the order of the patterns.
         val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        val least by setting("rareFind", "Rare finds from rarity", "epic", RareFinds.LEAST)
+        val drops = weights.entries.first { it.key.key == "rareDrop" }.value
+        val finds = RareFinds()
         val banner = Banner { seconds * 1000L }
         val notes = Notes { seconds * 1000L }
         Alerts.raised.listen {
@@ -81,6 +84,7 @@ class Main : Module() {
                 worm =
                     Dates.now()
             }
+            finds.read(message, least).forEach { Alerts.raise(it, Weight.of(drops.value)) }
             for ((trigger, setting) in weights) {
                 val weight = Weight.of(setting.value)
                 if (weight != Weight.OFF) {
@@ -98,7 +102,7 @@ private const val SMALL_TITLE = 0.4f
 /** 30 seconds, and one until the worm is there. After ScathaMining of NoFrills (GPL-3.0). */
 private const val WORMS = 31_000L
 private const val LOW_FUEL = 0.1f
-private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
+private val TITLES = Kind.Choice(listOf(VANILLA, "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {

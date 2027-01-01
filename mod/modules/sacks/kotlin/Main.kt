@@ -43,7 +43,7 @@ class Main : Module() {
         GameEvents.key.listen { key ->
             if (!Boards.place.inSkyBlock || key.isEmpty()) return@listen
             if (key == open) open("")
-            if (key == next) Wish.goal(Goals.all.firstOrNull()).firstOrNull { it.fill > 0 }?.let { it.pull(it.fill) }
+            if (key == next) Wish.goal(Goals.now).firstOrNull { it.fill > 0 }?.let { it.pull(it.fill) }
         }
         command("pull", "takes items out of your sacks; words behind it are searched") { words ->
             open(words)

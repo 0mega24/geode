@@ -1,4 +1,17 @@
 {
+  "run": {
+    "match": "^(?:(?:The )?Catacombs|Kuudra|Mineshaft)$",
+    "yes": [
+      "Catacombs",
+      "Kuudra",
+      "Mineshaft"
+    ],
+    "no": [
+      "Dungeon Hub",
+      "Hub",
+      "Crimson Isle"
+    ]
+  },
   "mining": {
     "match": "^(?:Golemforge|Deep Caverns|Dwarven Mines|Crystal Hollows|Mineshaft)$",
     "yes": [

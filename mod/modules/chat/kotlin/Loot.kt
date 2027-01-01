@@ -162,8 +162,7 @@ class Loot(private val now: () -> Long = Dates::now) {
         val plain = coded.plain
         val (word, found, gained) = REWARD.find(plain)?.destructured ?: return null
         if (DROP in plain) return null
-        val parts = AND.split(found + gained)
-        val things = parts.map { Thing.read(cut(coded, plain.indexOf(it), it.length)) ?: return null }
+        val things = Thing.all(coded, found + gained) ?: return null
         // The last word of a thing has a large letter, that of `a Glacite Mineshaft portal` has not.
         if (things.any {
                 it.name
@@ -184,12 +183,6 @@ class Loot(private val now: () -> Long = Dates::now) {
         sum.last = now()
         sum.add(things)
         return tell(sum)
-    }
-
-    /** So many letters of [coded], counted without its codes, which all stay. */
-    private fun cut(coded: String, from: Int, length: Int): String {
-        var at = 0
-        return CODED.replace(coded) { if (it.value.length == 2 || at++ in from until from + length) it.value else "" }
     }
 
     /** The one that goes on, or a new one when there is none, or none for a while. */
@@ -237,7 +230,6 @@ class Loot(private val now: () -> Long = Dates::now) {
 
         /** Without another one for so long you do something else. */
         private const val PAUSE = 5 * 60_000L
-        private val CODED = Regex("§.|.")
         private val COLOR = Regex("§([0-9a-f])")
 
         /** Nothing in a line says how its thing looks; all others have the same picture. */
@@ -255,7 +247,6 @@ class Loot(private val now: () -> Long = Dates::now) {
         private val BONUS by HypixelValues.pattern("chat.gift_bonus")
         private val REWARD by HypixelValues.pattern("chat.reward")
         private val DROP by HypixelValues.pattern("chat.rare_drop")
-        private val AND = Regex(",? (?:and )?(?=\\d+x )")
         private val DIVIDER = Regex("^▬{20,}$")
     }
 }

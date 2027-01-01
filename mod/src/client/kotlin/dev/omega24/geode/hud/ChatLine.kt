@@ -45,11 +45,27 @@ data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, v
     companion object {
         private const val RARITIES = "fa956dbc4"
         private val COLOR = Regex("§([0-9a-f])")
+        private val CODED = Regex("§.|.")
+        private val AND = Regex(",? (?:and )?(?=\\d+x )")
         private val FORM by HypixelValues.pattern("chat.thing")
         private val BOOK by HypixelValues.pattern("chat.book")
         private val PLENTY by HypixelValues.pattern("chat.plenty")
         private val EXPERIENCE by HypixelValues.pattern("chat.experience")
         val ORDER = compareByDescending<Thing> { it.rank }.thenByDescending { it.count }
+
+        /** All that [said] names, which is a part of [coded] without its codes; null when one of them is no thing. */
+        fun all(coded: String, said: String): List<Thing>? {
+            val plain = coded.plain
+            return AND.split(said).map { read(cut(coded, plain.indexOf(it), it.length)) ?: return null }
+        }
+
+        /** So many letters of [coded], counted without its codes, which all stay. */
+        private fun cut(coded: String, from: Int, length: Int): String {
+            var at = 0
+            return CODED.replace(coded) {
+                if (it.value.length == 2 || at++ in from until from + length) it.value else ""
+            }
+        }
 
         /** From all the ways in which Hypixel writes it: `+25,000 Mining Experience`, `an Oil Barrel`, `Ice Bait x3`. */
         fun read(coded: String): Thing? {

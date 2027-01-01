@@ -9,6 +9,7 @@ fun interface MovedSettings {
 
     companion object {
         val ALL = listOf(
+            RenamedValues.ALL,
             RowsOfSwitches.BOARD,
             SplitSetting("outline.tools", listOf("outline.pickobulus", "outline.logs", "outline.wands")),
             KeptOn("recorder"),

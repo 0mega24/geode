@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.bars
 
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.hud.BarText
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Theme
@@ -45,7 +46,7 @@ class BarLook(
                 "frame" -> frame(wide, high, parts)
                 "slant" -> slant(wide, high, parts)
                 "glass" -> glass(wide, high, parts)
-                "game" -> game(wide, high, parts)
+                VANILLA -> game(wide, high, parts)
                 else -> line(wide, high, parts)
             }
         }
@@ -146,7 +147,7 @@ class BarLook(
     }
 
     companion object {
-        val STYLES = listOf("line", "blocks", "pips", "frame", "slant", "glass", "game")
+        val STYLES = listOf("line", "blocks", "pips", "frame", "slant", "glass", VANILLA)
         const val LETTERS = 11
         private const val BLOCKS = 10
         private val GROUND = Identifier.withDefaultNamespace("boss_bar/white_background")

@@ -46,6 +46,7 @@ object GameHud {
 
     /** From the bottom of the screen to the top of what stands over the hearts: armor, or a second row of them. */
     private const val HEARTS = 49
+    private const val TEN_HEARTS = 81
 
     /** Those that the game has above its bars. They go up when a bar gets larger. */
     internal val ABOVE = setOf(
@@ -97,8 +98,9 @@ object GameHud {
     private val hotbar get() = high(VanillaHudElements.HOTBAR, HOTBAR)
     private val level get() = high(VanillaHudElements.INFO_BAR, LEVEL)
 
-    /** How much higher the bars are than in the game. */
-    private val rise get() = maxOf(hotbar - HOTBAR, 0) + maxOf(level - LEVEL, 0)
+    /** How much higher the bars are than in the game: our strip lifts its hotbar, and the hearts stand on that. */
+    private val rise get() = maxOf(hotbar - HOTBAR, 0) + maxOf(level - LEVEL, 0) +
+        if (Hud.hasStrip && Hud.hasHotbar && hotbar > 0) Hud.STRIP_HEIGHT else 0
 
     /** How much of the bottom the hotbar takes, and the XP bar when it [hasLevel]; 0 when both are elsewhere. */
     internal fun high(hasLevel: Boolean) = when {
@@ -115,11 +117,12 @@ object GameHud {
         return if (high > 0) ScreenRectangle((width - wide) / 2, bottom - high, wide, high) else null
     }
 
-    /** The hearts of the game, which stand there also without its hotbar; null while they do not show. */
-    internal fun hearts(width: Int, height: Int): ScreenRectangle? {
+    /** The hearts of the game, which stand there also without its hotbar; null while they do not show. Right of them is food. */
+    fun hearts(width: Int, height: Int): ScreenRectangle? {
         if (!hasHearts) return null
         val high = HEARTS + rise
-        return ScreenRectangle((width - WIDE) / 2, height - high, WIDE, high)
+        val isAlone = VanillaHud.covers(VanillaHudElements.FOOD_BAR) && Minecraft.getInstance().player?.vehicle == null
+        return ScreenRectangle((width - WIDE) / 2, height - high, if (isAlone) TEN_HEARTS else WIDE, high)
     }
 
     val hasHearts get() = Minecraft.getInstance().gameMode?.canHurtPlayer() == true &&

@@ -14,7 +14,6 @@ import net.minecraft.network.chat.ClickEvent
 /** How each line of the chat comes, how wide it is, and what a click on it does. */
 class Main : Module() {
     override val title = "Chat lines"
-    override val help = "The mod Chat Animation moves lines too, so use only one of them"
 
     override fun Scope.start() {
         val motion = setting("motion", "New lines slide in", OFF, Style.MOTION.kind) { ChatMotion.speed = speed(it) }

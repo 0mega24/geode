@@ -36,14 +36,15 @@ object ChatRoom {
 
     /** What the middle, and the hotbar and hearts of the game, leave for it: all that is beside them, else what is above. */
     internal fun besideMiddle(frame: HudFrame, entries: List<PlacedPart>) {
-        val blocks =
-            listOfNotNull(hotbar(frame), GameHud.hearts(frame.width, frame.height)) +
-                entries.mapNotNull { block(frame, it) }
+        val blocks = ofGame(frame) + entries.mapNotNull { block(frame, it) }
         val (low, others) = blocks.partition { it.left() - HudPositions.GAP < ENOUGH_WIDE }
         lowFloor = low.maxOfOrNull { frame.height - it.top() + HudPositions.GAP } ?: 0
         middleLeft = others.minOfOrNull { it.left() } ?: frame.width
         right = middleLeft - HudPositions.GAP
     }
+
+    /** What the game has at the bottom itself; it gives way to nothing. */
+    internal fun ofGame(frame: HudFrame) = listOfNotNull(hotbar(frame), GameHud.hearts(frame.width, frame.height))
 
     private fun hotbar(frame: HudFrame): ScreenRectangle? {
         if (!Hud.hasHotbar) return null

@@ -28,19 +28,27 @@ object VanillaHud {
 
     internal fun isCoveredBy(screen: Screen?) = screen is CoversHud && !screen.hasPicture
 
-    /** Hearts, hotbar, XP and crosshair of the game would look out from under a page. They keep their room. */
-    fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock &&
+    /** Whether a page of ours lies over the HUD, so that all below it would only look out. */
+    val isPageOpen get() = Boards.place.inSkyBlock &&
         Minecraft
             .getInstance()
             .gui
             .screen()
-            .let { it is StandsFor || it is CoversHud } &&
-        (vanilla in UNDER_PAGE || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
+            .let { it is StandsFor || it is CoversHud }
+
+    /** Hearts, hotbar, XP, crosshair and texts of the game would look out from under a page. They keep their room. */
+    fun isUnderPage(vanilla: Identifier) =
+        (vanilla in UNDER_PAGE || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE) && isPageOpen
 
     private val EXPERIENCE = setOf(
         VanillaHudElements.INFO_BAR,
         VanillaHudElements.INFO_BAR_FOREGROUND,
         VanillaHudElements.EXPERIENCE_LEVEL,
     )
-    private val UNDER_PAGE = setOf(VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR)
+    private val UNDER_PAGE = setOf(
+        VanillaHudElements.HOTBAR,
+        VanillaHudElements.CROSSHAIR,
+        VanillaHudElements.OVERLAY_MESSAGE,
+        VanillaHudElements.HELD_ITEM_TOOLTIP,
+    )
 }

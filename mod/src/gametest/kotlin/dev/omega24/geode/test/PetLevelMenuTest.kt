@@ -12,7 +12,9 @@ import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.util.ARGB
+import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -53,6 +55,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             button(fake)
             settings()
             apart(fake)
+            hud(fake, world)
             listOf("menu petLevel", "menu pets").forEach { context.command("$it reset") }
         }
     }
@@ -162,6 +165,53 @@ class PetLevelMenuTest : FabricClientGameTest {
         context.command("tooltips petLevel reset")
         texts("joined").let { check("[Lvl 100 +47] Bal" !in it) { "the tooltip does not follow: $it" } }
         fake.closeMenu()
+    }
+
+    /** The scoreboard, the line over the item grid and the line over your pet say it too, and not that of a stranger. */
+    private fun hud(fake: FakeSkyBlock, world: TestSingleplayerContext) {
+        context.window(1920, 1080, SCALE)
+        fake.menu("(1/1) Pets", pets())
+        texts("seen")
+        fake.closeMenu()
+        fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
+        fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL", "")
+        val name = listOf("[" to "dark_gray", "Lv100" to "gray", "] " to "dark_gray", "Bal" to "gold")
+            .joinToString(",") { (text, color) -> "{text:\"$text\",color:\"$color\"}" }
+        val tag = "{Marker:1b,NoGravity:1b,Invisible:1b,CustomNameVisible:1b,CustomName:{text:\"\",extra:[$name]}}"
+        for (far in listOf(3, 6)) {
+            world.server.runCommand("execute at @p rotated as @p run summon armor_stand ^ ^1 ^$far $tag")
+        }
+        context.command("gear on")
+        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+            context.command("menu petLevel $way")
+            for (gear in listOf("on", "off")) {
+                context.command("gear pet $gear")
+                fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
+                val said = if (gear == "on") "level $shown max" else "level $shown Bal max"
+                check(Fits.says(context, said)) { "$way, gear $gear: ${Fits.all(context)}" }
+                context.takeScreenshot("pet-level-hud-$gear $shown")
+            }
+            val wanted = listOf("[Lv$shown] Bal", "[Lv100] Bal")
+            waitFor(context, { "$way: the lines over the pets are ${tags()}" }) { tags() == wanted }
+        }
+        world.server.runCommand("kill @e[type=armor_stand]")
+        listOf("gear pet reset", "gear off").forEach(context::command)
+    }
+
+    /** What stands over each pet, the nearest first. */
+    private fun tags() = context.on { game ->
+        val player = checkNotNull(game.player)
+        checkNotNull(game.level)
+            .entitiesForRendering()
+            .filterIsInstance<ArmorStand>()
+            .sortedBy(player::distanceToSqr)
+            .map { stand ->
+                game.entityRenderDispatcher
+                    .getRenderer(stand)
+                    .createRenderState(stand, 1f)
+                    .nameTag
+                    ?.string
+            }
     }
 
     private fun texts(picture: String): List<String> {

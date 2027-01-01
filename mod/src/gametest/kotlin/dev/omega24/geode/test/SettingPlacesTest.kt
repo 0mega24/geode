@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.RenamedValues
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -18,6 +19,7 @@ class SettingPlacesTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Modules.all().forEach { Modules.set(it.module.id, true) } }
             for ((words, key) in WORDS) find(context, words, key)
             context.on { places() }
+            context.on { renamed() }
             context.on { searches() }
             context.setScreen { null }
         }
@@ -34,6 +36,15 @@ class SettingPlacesTest : FabricClientGameTest {
             "in places.txt, but no module makes it" to (placed - made).filterNot(RARE::matches).toSet(),
         ).filterValues { it.isNotEmpty() }
         check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
+    }
+
+    /** What a renamed value is called now is one that its setting takes. */
+    private fun renamed() {
+        val kinds = Modules.all().flatMap { it.settings }.associate { it.key to it.kind }
+        val lost = RenamedValues.ALL.names.filterKeys { !RARE.matches(it) }.flatMap { (key, names) ->
+            names.values.filter { kinds.getValue(key).parse(it) == null }.map { "$key: $it" }
+        }
+        check(lost.isEmpty()) { "these are no values: $lost" }
     }
 
     /** What people typed who did not know our names, and what they looked for. */

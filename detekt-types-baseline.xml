@@ -38,7 +38,6 @@
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(need.missing)</ID>
     <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen.Line$"%,d".format(it.count)</ID>
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
-    <ID>ImplicitDefaultLocale:WikiScreen.kt:WikiScreen$"%,d ".format(all.sumOf { it.count })</ID>
     <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>
     <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
     <ID>NoNameShadowing:Enchants.kt:Enchants${ find(it) != null }</ID>
@@ -96,8 +95,6 @@
     <ID>UnsafeCallOnNullableType:Tape.kt:Tape$seen.merge(name, 1, Int::plus)!!</ID>
     <ID>UnsafeCallOnNullableType:Told.kt:Told$found.groups[1]!!</ID>
     <ID>UnsafeCallOnNullableType:View.kt:View$COST.find(line.plain)!!</ID>
-    <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$items.last().text!!</ID>
-    <ID>UnsafeCallOnNullableType:WikiScreen.kt:WikiScreen$name!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$vein!!</ID>
     <ID>UnusedPrivateProperty:Main.kt:Bars$val</ID>

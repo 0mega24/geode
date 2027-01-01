@@ -67,7 +67,7 @@ class MenuPage(
 ) {
     /** All in pixels of the screen: the [rail], the [main] card and those at its sides. */
     private class Whole(val unit: Int, val rail: List<Mark>, val main: LaidCard, val sides: List<LaidCard>) {
-        val cards = listOf(main) + sides
+        val cards = sides + main
         val still = rail + cards.flatMap { it.still }
     }
 

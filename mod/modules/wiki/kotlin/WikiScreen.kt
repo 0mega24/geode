@@ -162,7 +162,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = card.wheel(amount)
 
     private companion object {
-        val SOURCE = listOf("Text: SkyBlock Wiki, CC BY-NC-SA.", "Press W on any item to open its page.")
+        val SOURCE = listOf("Text: SkyBlock Wiki, CC BY-NC-SA.", "W on any item opens its page.")
 
         /** In pixels of the game. */
         const val TEXT = 350

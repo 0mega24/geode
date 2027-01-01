@@ -79,9 +79,8 @@ class CraftTest : FabricClientGameTest {
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             sacks(fake)
             vault(fake)
-            open("craft 3 Travel Scroll to the Dwarven Forge")
-            Fits.find(context, "Forge 3 for 75k coins")
-            context.takeScreenshot("craft-coins")
+            large(fake)
+            forge()
             context.command("goals remove Aspect of the End")
             Fits.checkScreens()
         }
@@ -136,6 +135,29 @@ class CraftTest : FabricClientGameTest {
         fake.menu("Personal Vault", mapOf(12 to eyes(2)))
         waitFor(context, { "the vault still has ${places()}" }) { places() == listOf("Vault 2") }
         fake.closeMenu()
+    }
+
+    private fun forge() {
+        open("craft 3 Travel Scroll to the Dwarven Forge")
+        Fits.find(context, "Forge 3 for 75k coins")
+        context.takeScreenshot("craft-coins")
+    }
+
+    /** Numbers of four digits at both sides, and a button with one: no column is too narrow for what is in it. */
+    private fun large(fake: FakeSkyBlock) {
+        fake.menu("Large Enchanted Sack", mapOf(10 to eyes(1, "§7Stored: §e3,931§7/20k")))
+        fake.closeMenu()
+        for ((width, height, scale) in LARGE) {
+            context.window(width, height, scale)
+            open("craft 160 Aspect of the End")
+            context.input.setCursorPos(1.0, 1.0)
+            context.settle()
+            context.on { it.gui.toastManager().clear() }
+            context.takeScreenshot("craft large ${width / scale}")
+            val faults = Fits.measure(context).faults()
+            check(faults.isEmpty()) { "large numbers in $width x $height at $scale: $faults" }
+        }
+        context.window(2576, 1415, 4)
     }
 
     /** Opens a real chest with twenty eyes in it, as you would on your island. */
@@ -203,6 +225,7 @@ class CraftTest : FabricClientGameTest {
 
     private companion object {
         const val EYE = "ENCHANTED_EYE_OF_ENDER"
+        val LARGE = listOf(Triple(2576, 1415, 4), Triple(2576, 1415, 5), Triple(1440, 792, 3), Triple(960, 720, 3))
 
         /** The first slot of the hotbar in the inventory. */
         const val HOTBAR = 36

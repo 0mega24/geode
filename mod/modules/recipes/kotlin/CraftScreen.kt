@@ -34,6 +34,7 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.bare
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.even
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.picture
@@ -175,19 +176,37 @@ class CraftScreen(
         )
     }
 
-    private fun StyledComponents.lines(all: List<Line>): Box = rows(
-        all.flatMap { line ->
+    /** Where a thing lies stands below its line when one of them has no room for all of it. */
+    private fun StyledComponents.lines(all: List<Line>): Box {
+        if (all.isEmpty()) return rows()
+        val counts = even(0, all.map { count(it) })
+        val actions = even(0, all.map { action(it) })
+        val places = even(0, all.map { row(where(it)) })
+        val beside = all.indices.map { line(all[it], counts[it], places[it], actions[it]) }
+        val below = all.indices.map {
+            val line = line(all[it], counts[it], actions[it])
+            if (all[it].where.isEmpty()) line else rows(line, text(where(all[it])).indented(gap().need))
+        }
+        return withParts(all, beside).or(withParts(all, below))
+    }
+
+    private fun StyledComponents.withParts(all: List<Line>, lines: List<Box>) = rows(
+        all.zip(lines).flatMap { (line, box) ->
             val more = "§eFor ${grouped(line.need.missing)} more ${line.name}"
-            val below = if (line.parts.isEmpty()) null else rows(row(more), lines(line.parts)).indented(gap().need)
-            listOfNotNull(line(line), below)
+            val parts = if (line.parts.isEmpty()) null else rows(row(more), lines(line.parts)).indented(gap().need)
+            listOfNotNull(box, parts)
         },
     )
 
-    /**
-     * All of a line is as high as a picture, so it has one middle. Where it lies stands below when there is no room for
-     * all of it.
-     */
-    private fun StyledComponents.line(line: Line): Box {
+    private fun where(line: Line) = "§7${line.where}"
+
+    /** All of a line is as high as a picture, so it has one middle. The name has what the [values] leave. */
+    private fun StyledComponents.line(line: Line, vararg values: Box): Box {
+        val item = bare(pictured(picture(line.stack), row(line.name)), Press(itemTip(line.stack)))
+        return plate(ends(item, beside(gap(), *values, gap = Space.APART)), around = Space.NEAR)
+    }
+
+    private fun StyledComponents.count(line: Line): Box {
         val need = line.need
         val color = if (need.missing > 0) {
             "§c"
@@ -196,17 +215,7 @@ class CraftScreen(
         } else {
             "§a"
         }
-        val count = row("$color${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}")
-        val item = bare(pictured(picture(line.stack), row(line.name)), Press(itemTip(line.stack)))
-        val action = beside(action(line), gap())
-        val where = "§7${line.where}"
-
-        fun plate(beside: String) =
-            plate(
-                ends(beside(wide(item, ITEM), wide(count, COUNT), row(beside)), wide(action, ACTION)),
-                around = Space.NEAR,
-            )
-        return plate(where).or(rows(plate(""), text(where).indented(gap().need)))
+        return row("$color${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}")
     }
 
     /** What you can do about it, or how much is missing. */
@@ -253,9 +262,6 @@ class CraftScreen(
         /** All in pixels of the game. */
         const val WIDTH = 480
         const val NUMBER = 44
-        const val ITEM = 150
-        const val COUNT = 62
-        const val ACTION = 88
         const val MOST = 100_000L
     }
 }

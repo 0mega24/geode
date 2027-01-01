@@ -85,17 +85,16 @@ object InventoryChanges {
         if (quietTicks > 0) return
         if (before != null && !isDirty) return
         isDirty = false
-        val now = HashMap<String, Int>()
-        val seen = HashMap<String, ItemStack>()
         val inventory = game.player?.inventory ?: return
-        for (slot in 0 until 36) {
-            val stack = inventory.getItem(slot)
-            // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
-            if (slot == 8 || stack.isEmpty) continue
-            val name = name(stack)
-            now.merge(name, stack.count, Int::plus)
-            seen[name] = stack
-        }
+        // Slot 8 is the SkyBlock menu, or arrows while you hold a bow.
+        val carried =
+            (0 until 36)
+                .filter { it != 8 }
+                .map(inventory::getItem)
+                .filterNot(ItemStack::isEmpty)
+                .groupBy(::name)
+        val now = carried.mapValues { (_, all) -> all.sumOf(ItemStack::getCount) }
+        val seen = carried.mapValues { (_, all) -> all.last() }
         before?.let { old ->
             tell(compare(old, now).map { it.copy(stack = (seen[it.name] ?: stacks[it.name])?.copy()) })
         }

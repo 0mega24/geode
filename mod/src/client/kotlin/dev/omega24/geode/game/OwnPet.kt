@@ -40,8 +40,7 @@ object OwnPet {
         this.settings = settings
         with(scope) {
             Menus.filled.listen(::read)
-            var ticks = 0
-            GameEvents.tick.listen { if (++ticks % LOOK == 0) look(it) }
+            GameEvents.tick.listen { game -> if ((game.player?.tickCount ?: 1) % LOOK == 0) look(game) }
         }
     }
 
@@ -116,6 +115,7 @@ object OwnPet {
         val level = level(written, name)
         if (level != shown) {
             shown = level
+            Sidebars.changed()
             changed.send(level)
         }
         if (level == written) stand = null else findTag(game, written, name)

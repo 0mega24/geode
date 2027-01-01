@@ -11,7 +11,7 @@
     ]
   },
   "hollows_tag": {
-    "match": "^(?:\\[(?:NPC|Lv\\d+)] )?[^\\w\\[]*(Keeper of (?:Diamond|Lapis|Emerald|Gold)|Kalhuiki Door Guardian|Goblin Queen|Professor Robot|Golden Dragon|Boss Corleone|King Yolkar|Odawa|Key Guardian|Xalx|Bal)(?: .*❤.*)?$",
+    "match": "^(?!\\[Lv\\d+] [^❤]*$)(?:\\[(?:NPC|Lv\\d+)] )?[^\\w\\[]*(Keeper of (?:Diamond|Lapis|Emerald|Gold)|Kalhuiki Door Guardian|Goblin Queen|Professor Robot|Golden Dragon|Boss Corleone|King Yolkar|Odawa|Key Guardian|Xalx|Bal)(?: .*❤.*)?$",
     "yes": [
       "Keeper of Gold",
       "[NPC] Odawa",
@@ -19,6 +19,8 @@
       "[Lv100] ✯ Key Guardian 100,000❤"
     ],
     "no": [
+      "[Lv100] Bal",
+      "[Lv100] Golden Dragon ✦",
       "[Lvl 100] Golden Dragon",
       "[Lvl 100] Somebody's Golden Dragon",
       "Keeper of Secrets",

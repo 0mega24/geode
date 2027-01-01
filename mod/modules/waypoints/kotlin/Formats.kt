@@ -7,7 +7,6 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Coordinates
 import net.minecraft.core.BlockPos
-import org.brotli.dec.BrotliInputStream
 import java.io.DataInputStream
 import java.io.InputStream
 import java.util.Base64
@@ -23,7 +22,7 @@ object Formats {
     const val SKYBLOCKER = "[Skyblocker-Waypoint-Data-V1]"
     private const val ORDERED = "[Skyblocker::OrderedWaypoints::v1]"
     const val SKYTILS = "<Skytils-Waypoint-Data>(V1):"
-    private const val SKYTILS_BROTLI = "<Skytils-Waypoint-Data>(V2):"
+    private const val SKYTILS_NEW = "<Skytils-Waypoint-Data>(V2):"
     private const val SKYSOFT = "SKYSOFT:"
     const val FIRMAMENT = "FIRM_WAYPOINTS/"
 
@@ -45,6 +44,9 @@ object Formats {
     /** [form] is the mod that writes like this. */
     class Found(val form: String, val groups: List<Group>)
 
+    /** A form that is known but not read: [message] tells what to do. */
+    class Unread(override val message: String) : Exception(message)
+
     /** Throws when the text is none of them. */
     fun read(text: String, here: Here): Found {
         val plain = text.plain.trim(' ', '\n', '`')
@@ -52,15 +54,43 @@ object Formats {
         fun behind(head: String) = decode(PACKED.matchAt(plain, plain.indexOf(head) + head.length)?.value.orEmpty())
         val json = JSON.find(plain)
         val found = when {
-            SKYBLOCKER in plain -> Found("Skyblocker", skyblocker(parse(behind(SKYBLOCKER)).asJsonArray, here))
-            ORDERED in plain -> Found("Skyblocker", ordered(parse(behind(ORDERED)).asJsonObject, here))
-            SKYTILS in plain -> Found("Skytils", categories(parse(behind(SKYTILS)).asJsonObject, here))
-            SKYTILS_BROTLI in plain -> Found("Skytils", categories(brotli(behind(SKYTILS_BROTLI)).asJsonObject, here))
-            SKYSOFT in plain -> Found("Skysoft", skysoft(parse(behind(SKYSOFT)).asJsonObject, here))
-            FIRMAMENT_PACKED in plain -> Found("Firmament", firmament(plain, here))
-            json != null -> json(JsonParser.parseString(json.value), here)
-            ' ' !in plain && PACKED.matches(plain) && plain.any(Char::isLetter) -> packed(decode(plain), here)
-            else -> Found("the coordinates", coordinates(plain, here))
+            SKYBLOCKER in plain -> {
+                Found("Skyblocker", skyblocker(parse(behind(SKYBLOCKER)).asJsonArray, here))
+            }
+
+            ORDERED in plain -> {
+                Found("Skyblocker", ordered(parse(behind(ORDERED)).asJsonObject, here))
+            }
+
+            SKYTILS in plain -> {
+                Found("Skytils", categories(parse(behind(SKYTILS)).asJsonObject, here))
+            }
+
+            SKYTILS_NEW in plain -> {
+                throw Unread(
+                    "Skytils V2 is not read yet. §7Pick V1 where you share in Skytils, and copy again",
+                )
+            }
+
+            SKYSOFT in plain -> {
+                Found("Skysoft", skysoft(parse(behind(SKYSOFT)).asJsonObject, here))
+            }
+
+            FIRMAMENT_PACKED in plain -> {
+                Found("Firmament", firmament(plain, here))
+            }
+
+            json != null -> {
+                json(JsonParser.parseString(json.value), here)
+            }
+
+            ' ' !in plain && PACKED.matches(plain) && plain.any(Char::isLetter) -> {
+                packed(decode(plain), here)
+            }
+
+            else -> {
+                Found("the coordinates", coordinates(plain, here))
+            }
         }
         require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
         return found
@@ -94,8 +124,6 @@ object Formats {
         return JsonParser
             .parseString(if (isPacked) text(GZIPInputStream(bytes.inputStream())) else bytes.decodeToString())
     }
-
-    private fun brotli(bytes: ByteArray) = JsonParser.parseString(text(BrotliInputStream(bytes.inputStream())))
 
     private fun text(packed: InputStream): String {
         val bytes = packed.use { it.readNBytes(MOST_BYTES + 1) }

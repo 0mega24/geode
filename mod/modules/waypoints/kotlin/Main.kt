@@ -257,6 +257,8 @@ class Main : Module() {
         val feet = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
         val found = try {
             Formats.read(Minecraft.getInstance().keyboardHandler.clipboard, Formats.Here(island, feet))
+        } catch (e: Formats.Unread) {
+            return "§c${e.message}"
         } catch (e: Exception) {
             log.info("The clipboard has no waypoints: {}", e.message)
             return "§cNo waypoints in your clipboard. §7Copy them in the other mod first, or coordinates from the chat"

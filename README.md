@@ -32,7 +32,7 @@ Early work. What runs now:
   | Mod | Paste from it | Copy for it |
   | --- | --- | --- |
   | Skyblocker | yes, both forms | yes |
-  | Skytils | yes, V1 and V2 | yes, V1 |
+  | Skytils | yes, V1 | yes, V1 |
   | SkyHanni, Coleweight | yes | yes, one group, places are numbered |
   | Firmament | yes, also from where you stand | yes, one group, without names and colours |
   | Odin | yes | yes |

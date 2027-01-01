@@ -98,7 +98,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
     private fun StyledComponents.head() = groups(
         ends(text("Session items"), text("§7${rows.size} in ${Times.minutes(Session.items.busy)}")),
         field(search, "Search items"),
-        controls({ LINE }) { clicks, width ->
+        controls({ LayoutBuilder.LETTER }) { clicks, width ->
             val shown = shown(width)
             shown.forEachIndexed { i, column -> title(column, right(i, shown, width), clicks) }
         },
@@ -113,7 +113,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
     private fun Canvas.title(column: Column, right: Int, clicks: Clickable) {
         val isName = column == Column.NAME
         val left = if (isName) 0 else right - COLUMN
-        val isLit = clicks.over(left, 0, right - left, LINE)
+        val isLit = clicks.over(left, 0, right - left, LayoutBuilder.LETTER)
         val isChosen = column == table.column
         val words = column.title + if (!isChosen) {
             ""
@@ -130,7 +130,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
             Theme.quiet
         }
         if (isName) text(words, 0, 0, color) else textRight(words, right + 1, 0, color)
-        clicks.spot(left, 0, right - left, LINE) {
+        clicks.spot(left, 0, right - left, LayoutBuilder.LETTER) {
             table.sort(column)
             read()
         }

@@ -17,6 +17,7 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.short
 import dev.omega24.geode.ui.components.ScaledClicks
+import dev.omega24.geode.ui.options.OptionList
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -225,7 +226,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         val seen = ScreenRectangle(panelX, top - 1, WIDTH, room + 2)
         graphics.clip(seen) {
             val cut = ScaledClicks(clicks, seen, 0f, 0f, 1f) { _, _ -> }
-            options.draw(this, cut, settings, x, top - scroll, width)
+            with(options) { draw(cut, settings, x, top - scroll, width) }
         }
         // How far down you are, when it is longer than the panel.
         if (height > room) {

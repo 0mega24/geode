@@ -1,4 +1,4 @@
-package dev.omega24.geode.ui
+package dev.omega24.geode.ui.options
 
 import com.mojang.blaze3d.platform.NativeImage
 import dev.omega24.geode.core.Kind
@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.components.field
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
@@ -44,7 +45,7 @@ internal class ColorPicker {
         setResponder { if (isFocused) typed(it) }
     }
 
-    fun toggle(setting: Setting<*>) {
+    private fun toggle(setting: Setting<*>) {
         this.setting = if (this.setting === setting) null else setting
         grip = null
     }
@@ -75,13 +76,22 @@ internal class ColorPicker {
         if (hex.length == "#RRGGBB".length) setting?.set(hex)
     }
 
-    fun Canvas.draw(clicks: Clickable, x: Int, y: Int) {
-        val setting = setting ?: return
+    /** The color as it looks and its name; the wheel opens below. */
+    fun Canvas.tint(clicks: Clickable, setting: Setting<*>, place: OptionPlace) {
+        val now = setting.now()
+        val left = place.right - STEPPER
+        val isOpen = this@ColorPicker.setting === setting
+        with(clicks) { button(now, left, place.line + 1, STEPPER, 14, isOpen) { toggle(setting) } }
+        Theme.named(now)?.let { spot(left + 3, place.line + 4, 8, 8, it) }
+        if (isOpen) wheel(setting, clicks, place.x + FoldedRows.INSIDE, place.line + OptionList.LINE + 3)
+    }
+
+    private fun Canvas.wheel(setting: Setting<*>, clicks: Clickable, x: Int, y: Int) {
         val own = Theme.named(setting.now())
         val now = own ?: (setting.control as Kind.Tint).usual()
         val middle = y + RADIUS
         when (grip) {
-            Grip.WHEEL -> wheel(clicks.mouseX - x - RADIUS, clicks.mouseY - middle)
+            Grip.WHEEL -> turn(clicks.mouseX - x - RADIUS, clicks.mouseY - middle)
             Grip.BRIGHT -> bright = (1 - (clicks.mouseY - y) / (2f * RADIUS)).coerceIn(0f, 1f)
             null -> read(now)
         }
@@ -131,7 +141,7 @@ internal class ColorPicker {
         spot(x - 1, y - 1, 3, 3, Theme.text)
     }
 
-    private fun wheel(x: Int, y: Int) {
+    private fun turn(x: Int, y: Int) {
         strength = (hypot(x.toFloat(), y.toFloat()) / RADIUS).coerceAtMost(1f)
         hue = turn(x.toFloat(), y.toFloat())
     }

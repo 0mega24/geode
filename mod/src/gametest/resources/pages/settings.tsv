@@ -26,17 +26,17 @@ text	the version	at the top of Geode itself	-	0	SettingsScreen.kt
 see	the place where you were	when you open the settings again	-	0	SettingsScreen.kt
 wheel	the groups	more of them; a bar says how far	-	0	SettingsScreen.kt
 click	a switch	on or off; the whole row takes the click	-	0	OptionList.kt
-click	a choice	takes it; with - and + when there are many	-	0	OptionList.kt
-click	- and + of a number	one step	-	0	OptionList.kt
-click	a key	waits for the new key; also says what else has it, and why the game keeps it	-	0	OptionList.kt
-click	a text	the chat line with its command	-	0	OptionList.kt
-click	a fold	shows its rows, such as Look	-	0	OptionList.kt
-click	As everywhere	the rows of a fold as the global ones	-	0	OptionList.kt
-click	the name of the island	only for the island you are on	-	0	OptionList.kt
-drag	a row of an order or a list	moves it, and at the edge the page goes along	-	0	OptionList.kt
-key	up and down	move the row that you picked	-	0	OptionList.kt
-click	+ of a list	a new row	-	0	OptionList.kt
-click	a cell of a list	writes in it; Enter and a click beside it keep it, Escape does not	-	0	OptionList.kt
-click	- and + of a row	its colour or number	-	0	OptionList.kt
-click	x of a row	takes it out	-	0	OptionList.kt
-click	Reset, Sure?	the order or the list as it came	-	0	OptionList.kt
+click	a choice	takes it; with - and + when there are many	-	0	Choices.kt
+click	- and + of a number	one step	-	0	Stepper.kt
+click	a key	waits for the new key; also says what else has it, and why the game keeps it	-	0	KeyPicker.kt
+click	a text	the chat line with its command	-	0	ChatText.kt
+click	a fold	shows its rows, such as Look	-	0	FoldedRows.kt
+click	As everywhere	the rows of a fold as the global ones	-	0	FoldedRows.kt
+click	the name of the island	only for the island you are on	-	0	FoldedRows.kt
+drag	a row of an order or a list	moves it, and at the edge the page goes along	-	0	RowMover.kt
+key	up and down	move the row that you picked	-	0	RowMover.kt
+click	+ of a list	a new row	-	0	RowList.kt
+click	a cell of a list	writes in it; Enter and a click beside it keep it, Escape does not	-	0	CellWriter.kt
+click	- and + of a row	its colour or number	-	0	RowList.kt
+click	x of a row	takes it out	-	0	RowList.kt
+click	Reset, Sure?	the order or the list as it came	-	0	RowList.kt

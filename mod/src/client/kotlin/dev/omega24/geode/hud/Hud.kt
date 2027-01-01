@@ -322,9 +322,12 @@ private val SLOTS =
 fun GuiGraphicsExtractor.spot(x: Int, y: Int, width: Int, height: Int, color: Int) {
     val picture = if (height == 16) SLOTS[width] else null
     if (picture != null) return blitSprite(RenderPipelines.GUI_TEXTURED, picture, x, y, width, height, color)
-    fill(x + 1, y, x + width - 1, y + 1, color)
-    fill(x, y + 1, x + width, y + height - 1, color)
-    fill(x + 1, y + height - 1, x + width - 1, y + height, color)
+    val isThin = width == 1 || height == 1
+    if (isThin) return fill(x, y, x + width, y + height, color)
+    pose().pushMatrix()
+    pose().translate(x.toFloat(), y.toFloat())
+    Spots.draw(this, width, height, color)
+    pose().popMatrix()
 }
 
 /** A line around an item and a breath of the same colour over it. */
@@ -640,8 +643,13 @@ object Hud {
                 entry.look(entry.part.layout.isHere, canvas.guiScale)
                 if (!entry.isShown && !entry.isSample) return@run
                 val at = GameHud.home(entry, canvas.graphics)
-                if (entry.part !is GamePart) taken[entry.part] = at
-                draw(canvas, entry, at, entry.scale)
+                if (entry.part is GamePart) {
+                    drawn[entry.part] = at
+                    seen?.invoke(entry.part)
+                } else {
+                    taken[entry.part] = at
+                    draw(canvas, entry, at, entry.scale)
+                }
             }
         }
     }

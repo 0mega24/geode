@@ -20,13 +20,14 @@ class GamePart(
     override val height: Int,
 ) : HudPart(title.lowercase().replace(" ", ""), Zone.GAME, top) {
     private val isLine = VanillaHudElements.OVERLAY_MESSAGE in shows
+    private val first = shows.first()
     override val width get() = if (isLine) GameHud.lineWidth else GameHud.WIDE
-    override val visible get() = if (isLine) width > 0 else shows.none(Hud::covers)
+    override val visible get() = if (isLine) width > 0 else !Hud.covers(first)
     override val kind get() = PartKind.PICTURE
     override val comes get() = TEXT + (Style.SHADOW to "on")
     override val traits get() = if (isLine) listOf(Style.SIZE, Style.SHADOW) else listOf(Style.SIZE)
     override val isOfGame get() = !isPlaced
-    override val holdsItems get() = VanillaHudElements.HOTBAR in shows
+    override val holdsItems = VanillaHudElements.HOTBAR in shows
 
     /** Where it stood in the last frame; the game draws it before ours are worked out. */
     internal var at: ScreenRectangle? = null
@@ -111,17 +112,26 @@ object GameHud {
 
     /** Where a part stands as long as you did not move it. One that is ours stands beside the crosshair. */
     internal fun home(entry: PlacedPart, graphics: GuiGraphicsExtractor): ScreenRectangle {
-        val (width, height) = graphics.guiWidth() to graphics.guiHeight()
+        val width = graphics.guiWidth()
+        val height = graphics.guiHeight()
         val part = entry.part as? GamePart
         val strip = if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0
         val bottom = when {
             part == null -> (height + entry.height) / 2
             part.holdsItems -> height - strip
             VanillaHudElements.INFO_BAR in part.shows -> height - strip - maxOf(hotbar, HOTBAR) - Space.NEAR
-            else -> return shown(entry) ?: line(entry, width, height)
+            else -> shown(entry)?.let { return it } ?: (height - LINE_TOP + TEXT_HEIGHT - rise)
         }
         val left = if (part == null) width / 2 + BESIDE else width / 2 - entry.width / 2
-        return ScreenRectangle(left, bottom - entry.height, entry.width, entry.height)
+        return entry.kept(left, bottom - entry.height)
+    }
+
+    /** No new one in each frame while nothing moves. */
+    private fun PlacedPart.kept(left: Int, top: Int): ScreenRectangle {
+        val was = home
+        val isSame = was != null && was.left() == left && was.top() == top &&
+            was.width() == width && was.height() == height
+        return if (isSame) was else ScreenRectangle(left, top, width, height).also { home = it }
     }
 
     /** Where the line above the hotbar went around the others; null while it says nothing. */
@@ -132,13 +142,6 @@ object GameHud {
     internal fun forget() {
         for (entry in parts) (entry.part as? GamePart)?.at = null
     }
-
-    private fun line(entry: PlacedPart, width: Int, height: Int) = ScreenRectangle(
-        width / 2 - entry.width / 2,
-        height - LINE_TOP + TEXT_HEIGHT - rise - entry.height,
-        entry.width,
-        entry.height,
-    )
 
     /** The game draws [vanilla] by itself; this puts it where it belongs. */
     fun draw(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
@@ -155,26 +158,40 @@ object GameHud {
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]
         when {
-            part?.layout?.free != null -> moved(graphics, entry, part, drawn)
-            text != null -> beside(vanilla, text, entry?.scale ?: 1f, graphics, drawn)
-            part != null -> graphics.from(native(part, graphics), home(entry, graphics), entry.scale, drawn)
-            vanilla == VanillaHudElements.HOTBAR && Hud.hasStrip -> graphics.up(Hud.STRIP_HEIGHT, drawn)
-            vanilla in ABOVE && rise > 0 -> graphics.up(rise, drawn)
-            else -> drawn.run()
+            part?.layout?.free != null -> {
+                moved(graphics, entry, part, drawn)
+            }
+
+            text != null -> {
+                beside(vanilla, text, entry?.scale ?: 1f, graphics, drawn)
+            }
+
+            part != null -> {
+                graphics
+                    .from(part.left(graphics), part.top(graphics), home(entry, graphics), entry.scale, drawn)
+            }
+
+            vanilla == VanillaHudElements.HOTBAR && Hud.hasStrip -> {
+                graphics.up(Hud.STRIP_HEIGHT, drawn)
+            }
+
+            vanilla in ABOVE && rise > 0 -> {
+                graphics.up(rise, drawn)
+            }
+
+            else -> {
+                drawn.run()
+            }
         }
         isFlat = false
     }
 
-    private fun native(part: GamePart, graphics: GuiGraphicsExtractor) = ScreenRectangle(
-        graphics.guiWidth() / 2 - part.width / 2,
-        graphics.guiHeight() - part.top,
-        part.width,
-        part.height,
-    )
+    private fun GamePart.left(graphics: GuiGraphicsExtractor) = graphics.guiWidth() / 2 - width / 2
+
+    private fun GamePart.top(graphics: GuiGraphicsExtractor) = graphics.guiHeight() - top
 
     /** A line of another length than in the last frame stays at its side of the room. */
     private fun moved(graphics: GuiGraphicsExtractor, entry: PlacedPart, part: GamePart, draw: Runnable) {
-        val native = native(part, graphics)
         var at = part.at ?: if (part.holdsItems) home(entry, graphics) else return
         val room = entry.room
         val side = part.layout.free?.side
@@ -186,7 +203,7 @@ object GameHud {
         Hud.lifted?.takeIf { part in it.parts }?.let {
             at = ScreenRectangle(at.left() + it.x, at.top() + it.y, at.width(), at.height())
         }
-        graphics.from(native, at, entry.scale, draw)
+        graphics.from(part.left(graphics), part.top(graphics), at, entry.scale, draw)
     }
 
     private fun GuiGraphicsExtractor.up(by: Int, draw: Runnable) = moved(0f, -by.toFloat(), draw)
@@ -198,13 +215,13 @@ object GameHud {
         pose().popMatrix()
     }
 
-    /** What is drawn at [native] comes out at [at]. */
-    private fun GuiGraphicsExtractor.from(native: ScreenRectangle, at: ScreenRectangle, scale: Float, draw: Runnable) {
-        if (native.position() == at.position() && scale == 1f) return draw.run()
+    /** What is drawn at [left] and [top] comes out at [at]. */
+    private fun GuiGraphicsExtractor.from(left: Int, top: Int, at: ScreenRectangle, scale: Float, draw: Runnable) {
+        if (left == at.left() && top == at.top() && scale == 1f) return draw.run()
         pose().pushMatrix()
         pose().translate(at.left().toFloat(), at.top().toFloat())
         pose().scale(scale, scale)
-        pose().translate(-native.left().toFloat(), -native.top().toFloat())
+        pose().translate(-left.toFloat(), -top.toFloat())
         draw.run()
         pose().popMatrix()
     }
@@ -260,7 +277,6 @@ object GameHud {
         val height = ceil(TEXT_HEIGHT * scale).toInt()
         // Without hearts the game puts the name lower.
         val top = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
-        val native = ScreenRectangle(graphics.guiWidth() / 2 - natural / 2, top, natural, TEXT_HEIGHT)
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
             ?: ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
@@ -271,6 +287,6 @@ object GameHud {
             text.at = HudPositions.beside(want, around, Hud.limit(graphics.guiWidth(), graphics.guiHeight()))
         }
         // Without any room it is better not there than on something else.
-        graphics.from(native, text.at ?: return, scale, draw)
+        graphics.from(graphics.guiWidth() / 2 - natural / 2, top, text.at ?: return, scale, draw)
     }
 }

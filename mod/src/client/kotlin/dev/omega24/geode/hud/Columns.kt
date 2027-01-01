@@ -24,6 +24,9 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
     var wish: HudPositions.Wish? = null
     var room: ScreenRectangle? = null
 
+    /** Where it stands in its place in the game; the same one until something moves it. */
+    var home: ScreenRectangle? = null
+
     /** In the middle a part keeps the width of its longest numbers, so that they move nothing. In its own pixels. */
     private val isHeld = part.home == Zone.MIDDLE
     private var longest = 0

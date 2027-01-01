@@ -23,7 +23,6 @@ class PathPictures : FabricClientGameTest {
             run("tp @p 0.5 -60 0.5 -15 12")
             context.settle()
             world.connection.waitForChunksDownload()
-            context.on { it.options.hideGui = false }
             context.command("go 17 -56 42")
             waitFor(context, { "no way" }) { Waypoints.walk != null }
             context.whole()

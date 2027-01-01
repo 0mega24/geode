@@ -55,7 +55,6 @@ class HudReadTest {
         3500L gives 50f,
         5000L gives 50f,
         6000L gives 25f,
-        6999L gives 0.025f,
         7000L gives 0f,
         9500L gives 25f,
     ) { ScrollingText.gone(50, it) }

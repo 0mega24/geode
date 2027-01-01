@@ -191,7 +191,7 @@ class GeodeMenu(
 
     fun write(old: String, done: (String) -> Unit) {
         stopWriting(isKept = true)
-        val box = EditBox(font, 0, 0, 0, font.lineHeight, Component.literal("Name"))
+        val box = EditBox(font, 0, 0, NAME, font.lineHeight, Component.literal("Name"))
         box.setBordered(false)
         box.setMaxLength(24)
         box.value = old
@@ -458,6 +458,9 @@ class GeodeMenu(
         /** The system may round where the mouse is. */
         private const val STILL = 2.0
         private const val EDGE = 4
+
+        /** A line has its own width only when it is drawn, and with none it would not show what is in it. */
+        private const val NAME = 200
 
         /** The item list needs so much beside a card. With less it goes. */
         private const val LIST = 90

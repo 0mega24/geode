@@ -69,8 +69,12 @@ class SetsEdit private constructor(
             .tabs(screen.style, screen, kind, count, pins.hasAny(kind), isShort)
             .map { button(it.text, it.isOn, click = it.click) }
         val naming = screen.naming
-        if (naming == null) return headline(row(Sets.TITLES.getValue(kind)), beside(*tabs.toTypedArray()))
-        return toolbar(listOf(row("Name")), field(naming.box, sets[screen.picked].name), tabs)
+        val words = if (naming == null) {
+            ends(row(Sets.TITLES.getValue(kind)), row(""))
+        } else {
+            beside(row("Name"), field(naming.box, sets[screen.picked].name))
+        }
+        return headline(words, beside(*tabs.toTypedArray()))
     }
 
     private fun StyledComponents.line(set: Edited): Box {
@@ -86,7 +90,7 @@ class SetsEdit private constructor(
             screen.picked = set.column
             screen.changed()
         }
-        return plate(ends(pictured(picture(set.icon), name), pin(set)), set.state, press, Space.NEAR)
+        return plate(beside(picture(set.icon), name, pin(set)), set.state, press, Space.NEAR)
     }
 
     private fun StyledComponents.open(set: Edited): Box {
@@ -100,8 +104,8 @@ class SetsEdit private constructor(
             act("Rename", Press { rename(set) }),
             act(if (set.isPinned) "Unpin" else "Pin", Press { turn(set) }),
         )
-        val main = ends(wide(pieces), buttons)
-        return plate(if (set.doll == null) main else pictured(doll(set, OPEN, OPEN_HIGH), main))
+        val main = pictured(wide(pieces, PIECES), buttons)
+        return plate(if (kind == Outfits.ARMOR) pictured(doll(set, OPEN, OPEN_HIGH), main) else main)
     }
 
     private fun StyledComponents.column(set: Edited) = plate(
@@ -136,11 +140,12 @@ class SetsEdit private constructor(
         if (!Outfits.isPane(screen.stack(slot))) screen.drawSlot(canvas, slot)
     }
 
-    private fun StyledComponents.wide(box: Box) = placed(NAME, listOf(Placed(0, 0, NAME, box)))
+    private fun StyledComponents.wide(box: Box, wide: Int = NAME) = placed(wide, listOf(Placed(0, 0, wide, box)))
 
+    /** A small one is as high as the others, or the cards of a row would end at different places. */
     private fun StyledComponents.name(set: Edited): Box {
         val name = (if (set.isEmpty) "§8" else "§7") + set.name
-        return bare(row(name).or(row(name, isSmall = true)).modest, Press { rename(set) })
+        return bare(beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest, Press { rename(set) })
     }
 
     private fun StyledComponents.act(words: String, press: Press) = plate(
@@ -162,7 +167,8 @@ class SetsEdit private constructor(
     }
 
     companion object {
-        private const val NAME = 90
+        private const val NAME = 84
+        private const val PIECES = 124
         private const val OPEN = 46
         private const val OPEN_HIGH = 78
         private const val MODEL = 36

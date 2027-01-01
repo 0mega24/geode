@@ -4,6 +4,7 @@ import dev.omega24.geode.core.plain
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
@@ -65,7 +66,7 @@ object Cards {
         val (level, name) = pet.destructured
         val progress = section.lines.drop(1).map(String::trim)
         val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", MOST)
-        return listOf(head("Pet", "level $level"), CardRow(name, first, icon = petIcon(name))) +
+        return listOf(head("Pet", "level ${OwnPet.level(level, name)}"), CardRow(name, first, icon = petIcon(name))) +
             progress.drop(1).map(CardRow::of)
     }
 
@@ -86,7 +87,7 @@ object Cards {
         val share = lines.firstNotNullOfOrNull { XP.find(it.plain) }?.let {
             val (now, nowUnit, next, nextUnit) = it.destructured
             ((readNumber(now + nowUnit) ?: 0.0) / (readNumber(next + nextUnit) ?: 1.0)).toFloat().coerceIn(0f, 1f)
-        } ?: return listOf(CardRow(name, "§blevel $level", icon = petIcon(name)))
+        } ?: return listOf(CardRow(name, "§blevel ${OwnPet.level(level, name)}", icon = petIcon(name)))
         return listOf(
             CardRow(name, "§7level $level", CardRow.LINE + 4, petIcon(name), share),
             CardRow("§7to level ${level.toInt() + 1}", "§f${(share * 100).toInt()}%"),

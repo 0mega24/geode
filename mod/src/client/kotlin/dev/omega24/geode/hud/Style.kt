@@ -11,13 +11,17 @@ import dev.omega24.geode.hud.Style.CLOCK
 import dev.omega24.geode.hud.Style.CORNERS
 import dev.omega24.geode.hud.Style.EDGE
 import dev.omega24.geode.hud.Style.FADE
+import dev.omega24.geode.hud.Style.GROUND
+import dev.omega24.geode.hud.Style.INK
 import dev.omega24.geode.hud.Style.MINUTES
 import dev.omega24.geode.hud.Style.MOTION
 import dev.omega24.geode.hud.Style.NUMBERS
 import dev.omega24.geode.hud.Style.SHADOW
 import dev.omega24.geode.hud.Style.SIZE
 import dev.omega24.geode.hud.Style.SOLID
+import dev.omega24.geode.hud.Style.TALL
 import dev.omega24.geode.hud.Style.VALUES
+import dev.omega24.geode.hud.Style.WIDE
 import net.minecraft.util.ARGB
 import java.util.Locale
 import dev.omega24.geode.game.short as shortNumber
@@ -66,10 +70,18 @@ object Style {
     val MINUTES = Trait("minutes", "SkyBlock minutes", Kind.Choice(listOf("every ten", "each"))) { "every ten" }
     val VALUES = Trait("values", "Values in lists", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
     val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
-    val ALL = listOf(SIZE, CARD, SOLID, EDGE, FADE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
+    val GROUND = Trait("ground", "Card color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
+    val INK = Trait("ink", "Text color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
+    val WIDE = Trait("wide", "Width", Kind.Number(60..200, 10, "%")) { 100 }
+    val TALL = Trait("tall", "Line height", Kind.Number(80..200, 10, "%")) { 100 }
+
+    /** Only parts have these, and kinds of them. What counts for all of the HUD and for menus is the theme. */
+    private val OWN = listOf(GROUND, INK, WIDE, TALL)
+    val ALL = listOf(SIZE, CARD) + OWN +
+        listOf(SOLID, EDGE, FADE, CORNERS, SHADOW, NUMBERS, CLOCK, MINUTES, VALUES, MOTION)
 
     /** What only some parts have. One that has it says so in [HudPart.comes]. */
-    private val SOME = listOf(NUMBERS, CLOCK, MINUTES, VALUES)
+    private val SOME = listOf(NUMBERS, CLOCK, MINUTES, VALUES, WIDE, TALL)
 
     /** Those that make a difference for a part that [comes] this way. */
     fun of(comes: Map<Trait<*>, String>) = ALL.filter { it !in SOME || it in comes }
@@ -107,13 +119,15 @@ object Style {
     /** What counts everywhere and for each kind of part. The rows stand on the page of the module that asks for it. */
     fun start(scope: Scope, settings: Settings) {
         val all = Looks(emptyMap()) { listOf(everywhere, theme) }
-        val own = ALL.map { it.setting(scope, settings, scope.name, "", all) }
+        val own = (ALL - OWN).map { it.setting(scope, settings, scope.name, "", all) }
         own.forEach { it.group = "Everywhere" }
         everywhere = level(own, "")
         for (kind in PartKind.entries) {
             val word = kind.name.lowercase()
             val looks = Looks(emptyMap()) { below(kind) }
-            val rows = ALL.map { it.setting(scope, settings, scope.name, word, looks) }
+            // Of the other kinds only some parts can be wider.
+            val rows = (if (kind == PartKind.LIST) ALL else ALL - WIDE - TALL)
+                .map { it.setting(scope, settings, scope.name, word, looks) }
             kinds[kind] = level(rows, word)
             fold(scope, settings, "${scope.name}.${word}Looks", kind.title, rows).group = "By kind"
         }
@@ -127,7 +141,7 @@ object Style {
 
     /** What menus have different. */
     fun menus(scope: Scope, settings: Settings) {
-        val rows = (of(emptyMap()) - SIZE).map { it.setting(scope, settings, scope.name, "", menuLook) }
+        val rows = (of(emptyMap()) - SIZE - OWN).map { it.setting(scope, settings, scope.name, "", menuLook) }
         menus = level(rows, "")
         fold(scope, settings, "${scope.name}.looks", "Look", rows)
         version++
@@ -214,6 +228,12 @@ class PartStyle(looks: Looks) {
     val isHalfDay = looks.of(CLOCK) == "12 h"
     val hasEachMinute = looks.of(MINUTES) == "each"
     val values = looks.of(VALUES)
+
+    /** What a card is filled with, and letters that have no color of their own. */
+    val ground = Theme.named(looks.of(GROUND))?.let { ARGB.color(ARGB.alpha(Theme.card), it) } ?: Theme.card
+    val ink = Theme.named(looks.of(INK)) ?: Theme.text
+    val wide = looks.of(WIDE) / 100f
+    val tall = looks.of(TALL) / 100f
     val speed = SPEEDS.getValue(looks.of(MOTION))
 
     /** [color] as the ground of a card. */

@@ -90,8 +90,8 @@ object Theme {
     /** Text that was made with [paint] has to be made again. */
     val changed = Signal<Unit>()
 
-    /** Turns `§` codes into the colours of the theme. */
-    fun paint(coded: String): Component {
+    /** Turns `§` codes into the colours of the theme; what is white there has the color [plain]. */
+    fun paint(coded: String, plain: Int = text): Component {
         val out = Component.empty()
         var style = Style.EMPTY
         var from = 0
@@ -107,7 +107,7 @@ object Theme {
             val color = codes[code]
             style =
                 if (color != null) {
-                    Style.EMPTY.withColor(color.argb and 0xFFFFFF)
+                    Style.EMPTY.withColor((if (color === textColor) plain else color.argb) and 0xFFFFFF)
                 } else {
                     ChatFormatting.getByCode(code)?.let(style::applyLegacyFormat) ?: style
                 }
@@ -182,6 +182,8 @@ object Theme {
 
     private const val RAINBOW_MILLIS = 9000L
     private const val RAINBOW_LETTERS = 40f
+
+    const val BLACK = 0xFF000000.toInt()
 
     /** The sky of the game by day, above and at the horizon. */
     const val SKY_HIGH = 0xFF78A7FF.toInt()

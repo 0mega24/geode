@@ -250,6 +250,17 @@ sealed class Kind<T : Any> {
         }
     }
 
+    /** A colour: `theme` for what the theme has there, one of its [names], or `#RRGGBB`. */
+    class Tint(private val names: List<String>) : Kind<String>() {
+        override fun parse(text: String) =
+            text.takeIf { it == OF_THEME || it in names } ?: text.uppercase().takeIf(HEX::matches)
+
+        companion object {
+            const val OF_THEME = "theme"
+            private val HEX = Regex("#[0-9A-F]{6}")
+        }
+    }
+
     data object Text : Kind<String>() {
         override fun parse(text: String) = text
     }

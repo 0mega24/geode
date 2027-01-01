@@ -12,6 +12,7 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** One line of a card: text at the left, a value at the right edge. Both have `§` colours. */
 class CardRow(
@@ -169,7 +170,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
     }
 
     private val font: Font get() = Minecraft.getInstance().font
-    val height = rows.sumOf { it.height }
+    val height = rows.sumOf { high(it, look) }
 
     private val end = width - if (rows.any { it.mark != null }) ICON else 0
 
@@ -179,7 +180,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         // The value matters most, but a name keeps at least its half. Only a number is never cut.
         val values = values(row)
         val least = if (values.size > 1) 0 else minOf(font.width(left) + APART, room / 2)
-        val right = font.short(Theme.paint(values.getOrElse(step) { values.last() }), room - least)
+        val right = font.short(paint(values.getOrElse(step) { values.last() }), room - least)
         val rightWidth = font.width(right)
         val name = font.short(left, if (rightWidth == 0) room else room - rightWidth - APART)
         val pictureX = ((room - font.width(name)) * row.align).toInt()
@@ -191,7 +192,9 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         }
     }
 
-    private fun name(row: CardRow) = row.name ?: Theme.paint(row.left)
+    private fun paint(text: String) = Theme.paint(text, look?.ink ?: Theme.text)
+
+    private fun name(row: CardRow) = row.name ?: paint(row.left)
 
     private fun values(row: CardRow) = briefer(look?.numbers(row.right) ?: row.right)
 
@@ -199,7 +202,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
     private fun step(row: CardRow): Int {
         val room = end - icon(row) - font.width(name(row)) - APART
         val values = values(row)
-        return values.indexOfFirst { font.width(Theme.paint(it)) <= room }.takeIf { it >= 0 } ?: values.lastIndex
+        return values.indexOfFirst { font.width(paint(it)) <= room }.takeIf { it >= 0 } ?: values.lastIndex
     }
 
     private var short: Pair<Int, CardRows>? = null
@@ -208,10 +211,10 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
     fun within(room: Int): CardRows {
         if (height <= room) return this
         short?.takeIf { it.first == room }?.let { return it.second }
-        var left = room - CardRow.LINE
+        var left = room - high(LAST, look)
         val shown = rows
             .takeWhile {
-                left -= it.height
+                left -= high(it, look)
                 left >= 0
             }.dropLastWhile { it === CardRow.SPACE }
         val hidden = rows.drop(shown.size).filter { it !== CardRow.SPACE }.sumOf { it.stands }
@@ -224,7 +227,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         return rows
             .takeIf { y >= 0 }
             ?.firstOrNull { row ->
-                end += row.height
+                end += high(row, look)
                 y < end
             }?.takeIf { it !== CardRow.SPACE }
     }
@@ -233,6 +236,9 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         var y = top
         for (line in lines) {
             val row = line.row
+            val high = high(row, look)
+            val next = y + high
+            y += (high - row.height) / 2
             row.icon?.let {
                 canvas.at((x + line.pictureX).toFloat(), y.toFloat(), 0.5f) {
                     line.picture.draw(canvas.graphics, it, 0, 0)
@@ -242,7 +248,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
             canvas.text(line.right, x + line.rightX, y)
             row.mark?.let { canvas.at(x + end + 3f, y.toFloat(), 0.5f) { line.mark.draw(canvas.graphics, it, 0, 0) } }
             if (row.meter >= 0) canvas.meter(x, y + 10, width, row.meter, Theme.pink)
-            y += row.height
+            y = next
         }
     }
 
@@ -253,6 +259,11 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         /** Three lines and the edges of a card: less says nothing. */
         const val LEAST = 3 * CardRow.LINE + 9
         private const val APART = 5
+        private val LAST = CardRow("")
+
+        /** With more or less room between the lines than usual when you want that. */
+        internal fun high(row: CardRow, look: PartStyle?) =
+            if (look == null) row.height else (row.height * look.tall).roundToInt()
         private const val ICON = 11
 
         /** Between a name and the value right beside it. */
@@ -318,14 +329,14 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     final override val kind get() = PartKind.LIST
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full", Style.VALUES to "at the edge")
+    override val comes get() = COMES
     override val hasForms get() = true
     private val way get() = layout.way?.value
     override val forms: Int get() {
         read()
         return most
     }
-    override val width get() = CardRows.CARD + 2 * SIDE
+    override val width get() = wide(CardRows.CARD) + 2 * SIDE
     override val height: Int get() {
         read()
         return high + 2 * SIDE - 3
@@ -357,12 +368,12 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
         ofLook = look
         rows = null
         short = Sections.short(lines, form, way)
-        high = short.sumOf { it.height }
+        high = short.sumOf { CardRows.high(it, look) }
     }
 
     override fun Canvas.draw() {
         read()
-        val rows = (rows ?: CardRows(short, CardRows.CARD, look).also { rows = it }).within(room - 2 * SIDE + 3)
+        val rows = (rows ?: CardRows(short, wide(CardRows.CARD), look).also { rows = it }).within(room - 2 * SIDE + 3)
         if (card) tile(width, rows.height + 2 * SIDE - 3)
         rows.draw(this, SIDE, SIDE)
         drawn = rows
@@ -370,6 +381,12 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     private companion object {
         const val SIDE = 6
+        val COMES = mapOf<Trait<*>, String>(
+            Style.NUMBERS to "full",
+            Style.VALUES to "at the edge",
+            Style.WIDE to "100",
+            Style.TALL to "100",
+        )
     }
 }
 

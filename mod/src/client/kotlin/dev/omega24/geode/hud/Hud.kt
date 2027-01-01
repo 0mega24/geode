@@ -25,6 +25,7 @@ import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.util.Util
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
 enum class Zone(val title: String) {
@@ -89,6 +90,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     val look: PartStyle get() = if (::layout.isInitialized) layout.look else first
     private val first by lazy { Looks(comes) { Style.below(kind) }.now() }
     val card: Boolean get() = look.hasCard && (isPlaced || !inStrip)
+
+    /** So many [pixels], or more or less when you want it wider or narrower. Only for a part that has [Style.WIDE]. */
+    protected fun wide(pixels: Int) = (pixels * look.wide).roundToInt()
 
     /** How far the ground that the HUD draws goes beyond what the part draws; 0 for none. */
     internal val beyond get() = if (!hasCard && card && zone != Zone.STRIP && zone != Zone.OVER) Space.EDGE else 0
@@ -196,23 +200,23 @@ class Canvas(
 
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
 
-    fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) =
+    fun text(text: Component, x: Int, y: Int, color: Int = look.ink) =
         Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
-    fun text(text: FormattedCharSequence, x: Int, y: Int, color: Int = Theme.text) =
+    fun text(text: FormattedCharSequence, x: Int, y: Int, color: Int = look.ink) =
         Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
-    fun text(text: String, x: Int, y: Int, color: Int = Theme.text) =
+    fun text(text: String, x: Int, y: Int, color: Int = look.ink) =
         Texts.draw(graphics, font, text, x, y, color, look.hasShadow)
 
-    fun textRight(text: String, right: Int, y: Int, color: Int = Theme.text) = text(
+    fun textRight(text: String, right: Int, y: Int, color: Int = look.ink) = text(
         text,
         right - font.width(text),
         y,
         color,
     )
 
-    fun textRight(text: Component, right: Int, y: Int, color: Int = Theme.text) = text(
+    fun textRight(text: Component, right: Int, y: Int, color: Int = look.ink) = text(
         text,
         right - font.width(text),
         y,
@@ -234,7 +238,7 @@ class Canvas(
     fun tile(
         width: Int,
         height: Int,
-        fill: Int = look.fill(Theme.card),
+        fill: Int = look.fill(look.ground),
         edge: Int = if (look.hasEdge) Theme.cardEdge else fill,
         lowEdge: Int = edge,
         cut: Int = look.corners,

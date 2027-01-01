@@ -19,7 +19,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + Style.below(part.kind) }
 
     /** What the part has different on every island, and on some of them. */
-    private val rows: List<Setting<String>> =
+    val rows: List<Setting<String>> =
         traits.map { it.setting(scope, settings, scope.name, prefix, looks, ::restyle) }
     private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()

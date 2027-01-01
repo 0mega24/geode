@@ -62,7 +62,7 @@ class OptionList {
     private var edit: Edit? = null
 
     /** Whether a cell is open; then [field] has the keyboard. */
-    val isWriting get() = edit != null
+    val isWriting get() = edit != null || picker.box.isFocused
 
     /** Whether the cell was just opened. The page has to go there. */
     private var isOpened = false
@@ -70,6 +70,13 @@ class OptionList {
     /** The list that you want to have back as it came; what you wrote goes, so it asks once more. */
     private var asks: Setting<*>? = null
 
+    private val picker = ColorPicker()
+
+    /** The setting whose color wheel is open. */
+    val picks get() = picker.setting
+
+    /** What has the keyboard while [isWriting]. */
+    val writes get() = if (picker.box.isFocused) picker.box else field
     private var held: Held? = null
 
     /** Whether a row follows the mouse now. */
@@ -77,7 +84,7 @@ class OptionList {
     private val game = Minecraft.getInstance()
 
     /** Stands in the cell that you write in. */
-    val field = EditBox(game.font, 0, 0, 10, ROW - 3, Component.literal("Row of a list")).apply {
+    private val field = EditBox(game.font, 0, 0, 10, ROW - 3, Component.literal("Row of a list")).apply {
         setBordered(false)
         setMaxLength(LONGEST)
     }
@@ -100,7 +107,7 @@ class OptionList {
         return when (val kind = setting.control) {
             is Kind.Text -> true
             is Kind.Choice -> (if (isLong(kind, width)) steps(kind) else widthOf(kind)) > room
-            is Kind.Number -> STEPPER > room
+            is Kind.Number, is Kind.Tint -> STEPPER > room
             is Kind.Key -> KEY > room
             is Kind.Fold -> FOLD > room
             Kind.Switch, is Kind.Order, is Kind.Own<*>, is ListSetting -> false
@@ -139,7 +146,7 @@ class OptionList {
         }
 
         else -> {
-            if (isTall(setting, width)) 2 * LINE else LINE
+            (if (isTall(setting, width)) 2 * LINE else LINE) + if (picker.setting === setting) PICKER else 0
         }
     } + below(setting, width) + notes(setting, width).size * 10
 
@@ -161,6 +168,10 @@ class OptionList {
     /** Only these [settings] are on the screen now. What you did with another one ends. */
     fun keep(settings: List<Setting<*>>) {
         if (settings.none { it === held?.setting || inside(it).any { row -> row === held?.setting } }) held = null
+        if (settings.none { it === picker.setting || inside(it).any { row -> row === picker.setting } }) {
+            picker.stopWriting()
+            picker.close()
+        }
         if (settings.none { it === edit?.setting || inside(it).any { row -> row === edit?.setting } }) stopWriting()
     }
 
@@ -222,6 +233,11 @@ class OptionList {
                 stepper(right, line, plain(now + kind.unit)) { by ->
                     setting.set("${(now.toInt() + by * kind.step).coerceIn(kind.range)}")
                 }
+            }
+
+            is Kind.Tint -> {
+                tint(setting, now, right, line)
+                if (picker.setting === setting) with(picker) { draw(clicks, x + INSIDE, line + LINE + 2) }
             }
 
             is Kind.Order -> {
@@ -294,6 +310,14 @@ class OptionList {
             with(clicks) { button(name, left, line + 1, wide, 14, now == choice) { setting.set(choice) } }
             left -= 2
         }
+    }
+
+    /** The color as it looks and its name; the wheel opens below. */
+    context(clicks: Clickable)
+    private fun Canvas.tint(setting: Setting<*>, now: String, right: Int, line: Int) {
+        val left = right - STEPPER
+        with(clicks) { button(now, left, line + 1, STEPPER, 14, picker.setting === setting) { picker.toggle(setting) } }
+        spot(left + 3, line + 4, 8, 8, Theme.named(now) ?: return)
     }
 
     /** One row that opens. What is in it is bright when it is its own, and as everywhere else when it is not. */
@@ -629,6 +653,7 @@ class OptionList {
     /** Escape takes the key away. True when a setting waited for one, or a row that you picked went up or down. */
     fun keyPressed(event: KeyEvent): Boolean {
         edit?.let { return write(it, event) }
+        if (picker.box.isFocused) return (event.isEscape || event.isConfirmation) && picker.stopWriting()
         val setting = waitsFor ?: return step(event)
         waitsFor = null
         take(setting, if (event.isEscape) "" else InputConstants.getKey(event).name)
@@ -673,10 +698,12 @@ class OptionList {
     /** The row stays where it is now, and the keys can still move it. */
     fun mouseReleased() {
         held?.isMoving = false
+        picker.release()
     }
 
     /** A button of the mouse can be the key; the left one is needed to click here. */
     fun mouseClicked(event: MouseButtonEvent): Boolean {
+        picker.stopWriting()
         if (!fieldAt.containsPoint(event.x().toInt(), event.y().toInt())) stopWriting()
         isKey = false
         val setting = waitsFor ?: return false
@@ -697,6 +724,7 @@ class OptionList {
 
     companion object {
         const val LINE = 16
+        private const val PICKER = ColorPicker.SIZE + 2 * Space.APART
 
         /** The button of a row that opens, and how far what is in it stands to the right. */
         private const val FOLD = 90

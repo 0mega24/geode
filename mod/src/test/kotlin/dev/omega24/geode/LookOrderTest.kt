@@ -98,6 +98,33 @@ class LookOrderTest {
         layout(settings(text), Lines(hasCard = false)).look.hasCard
     }
 
+    @TestFactory
+    fun `a part has a color and a width of its own, and the rest stays as the theme`() = table(
+        Case("as Geode comes", "{}", listOf("B0121216", "FFFFFFFF", "1.0", "1.0")),
+        Case("a hex", """{"lines.ground": "#ff8800"}""", listOf("B0FF8800", "FFFFFFFF", "1.0", "1.0")),
+        Case("letters by name", """{"lines.ink": "pink"}""", listOf("B0121216", "FFFF8CF5", "1.0", "1.0")),
+        Case("its kind", """{"theme.listGround": "#102030"}""", listOf("B0102030", "FFFFFFFF", "1.0", "1.0")),
+        Case(
+            "the theme again",
+            """{"theme.listGround": "#102030", "lines.ground": "theme"}""",
+            listOf("B0121216", "FFFFFFFF", "1.0", "1.0"),
+        ),
+        Case("no color", """{"lines.ground": "#12"}""", listOf("B0121216", "FFFFFFFF", "1.0", "1.0")),
+        Case("wider and lower", """{"lines.wide": 150, "lines.tall": 80}""", listOf("B0121216", "FFFFFFFF", "1.5", "0.8")),
+    ) { text ->
+        theme(null)
+        val part = object : HudPart("lines", Zone.LEFT, 0) {
+            override val kind get() = PartKind.LIST
+            override val width get() = 0
+            override val height get() = 0
+            override val comes get() = TEXT + (Style.WIDE to "100") + (Style.TALL to "100")
+
+            override fun Canvas.draw() = Unit
+        }
+        val look = layout(settings(text), part).look
+        listOf("%08X".format(look.ground), "%08X".format(look.ink), "${look.wide}", "${look.tall}")
+    }
+
     /** The words that stood in the file before there was a style are read as they were, and only a change is written. */
     @Test
     fun `a part keeps only what is different, and gives it back`() {

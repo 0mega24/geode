@@ -14,13 +14,15 @@ class HudTarget(val snap: HudPositions.Snap, val land: ScreenRectangle?)
 
 /**
  * Where the mouse took the parts at [rects], and where all [others] stood then. A column can change while you drag, and
- * makes room for what you drop. Several parts keep their distance to each other.
+ * makes room for what you drop. Several parts keep their distance to each other. [ofGame] is what the game draws in its
+ * usual place, which only gives lines.
  */
 class HudGrip(
     val x: Double,
     val y: Double,
     private val rects: List<ScreenRectangle>,
     private val others: List<ScreenRectangle>,
+    private val ofGame: List<ScreenRectangle>,
 ) {
     private val box = box(rects)
 
@@ -32,7 +34,12 @@ class HudGrip(
         val x = within(box.left() + drag.first.toInt(), seen.width(), size.width(), area.right())
         val y = within(box.top() + drag.second.toInt(), seen.height(), size.height(), area.bottom())
         val at = ScreenRectangle(x, y, size.width(), size.height())
-        val lines = if (holds.lines) HudPositions.snap(at, others, area) else HudPositions.Snap(x, y, null, null)
+        val lines = if (holds.lines) {
+            HudPositions.snap(at, others + ofGame, area)
+        } else {
+            HudPositions
+                .Snap(x, y, null, null)
+        }
         val snap = if (holds.grid) grid(lines, area) else lines
         val to = ScreenRectangle(snap.x, snap.y, size.width(), size.height())
         val land = to.takeIf { rects.size > 1 && fits(it, limit) }

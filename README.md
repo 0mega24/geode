@@ -60,6 +60,9 @@ Early work. What runs now:
 - **Your hand**: the drill swings in time with the blocks it breaks, stays still when only its fuel or lore changes, and a
   mob you hit takes the colour you choose (`/geode hand hit aqua`). `/geode light on` lowers the flames before your
   eyes and lets you see far in water and lava.
+- **Look of your items**: `/geode look` opens a page with your worn item or a hotbar item large on the left.
+  Beside it you change name, color, trim, glint and model, see it at once and can reset each. Only you see it.
+  Typed forms like `/geode look name &bCoral` still work for the item in your hand.
 - **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
   one that is gone first if you like.
 - **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.

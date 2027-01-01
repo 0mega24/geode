@@ -65,6 +65,8 @@ object MixinEvents : SpareMixinCalls {
 
     override fun makesDust(at: BlockPos) = dust.ask(at)
 
+    override fun looksLike(block: BlockState) = BlockLooks.of(block)
+
     override fun sent(packet: Packet<*>) {
         if (sent.isHeard && Minecraft.getInstance().isSameThread) sent.send(packet)
     }

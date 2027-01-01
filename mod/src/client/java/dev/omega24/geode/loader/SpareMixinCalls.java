@@ -26,6 +26,11 @@ public interface SpareMixinCalls {
         return true;
     }
 
+    /** The block whose picture it has. Asked by the threads that build the world. */
+    default BlockState looksLike(BlockState block) {
+        return block;
+    }
+
     default void sent(Packet<?> packet) {}
 
     default boolean usesBlock(InteractionHand hand, BlockHitResult hit) {

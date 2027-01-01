@@ -79,6 +79,10 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${property("kotlin_loader_version")}")
 
+    // The newer texts of Skytils are packed with it, and Java has none. It only unpacks (MIT).
+    "clientImplementation"("org.brotli:dec:0.1.2")
+    include("org.brotli:dec:0.1.2")
+
     // The same files as in the pack. The mod also runs without them.
     for (mod in listOf("rei:26.3.825+fabric", "architectury-api:22.1.9+fabric", "cloth-config:26.3.172+fabric")) {
         "clientCompileOnly"("maven.modrinth:$mod")

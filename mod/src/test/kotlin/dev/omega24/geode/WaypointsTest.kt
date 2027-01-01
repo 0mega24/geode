@@ -49,6 +49,7 @@ class WaypointsTest {
     fun `texts of other mods are read`() = table(
         Case("Skytils", pack(SKYTILS) to "Hub", "Skytils, $CAT"),
         Case("Skytils with its name", "<Skytils-Waypoint-Data>(V1):" + pack(SKYTILS) to "Hub", "Skytils, $CAT"),
+        Case("Skytils, second form", "<Skytils-Waypoint-Data>(V2):$SKYTILS_BROTLI" to "Hub", "Skytils, $CAT #FF0000"),
         Case(
             "Coleweight",
             """[{"x":64,"y":78,"z":28,"r":0,"g":1,"b":0,"options":{"name":"1"}},
@@ -181,12 +182,6 @@ class WaypointsTest {
     ) { bad -> runCatching { read(bad, "Hub") }.getOrNull()?.show() }
 
     @Test
-    fun `the packed text of Skytils says what to do`() {
-        val answer = runCatching { read("<Skytils-Waypoint-Data>(V2):ocgHAOA4", "Hub") }.exceptionOrNull()?.message
-        check(answer.orEmpty().startsWith("Skytils V2 is not read yet")) { "$answer" }
-    }
-
-    @Test
     fun `the nearer text wins, and none lies under the HUD`() {
         fun sign(name: String, metres: Double, x: Int, y: Int = 500) = Sign(name, "$metres m", 0, metres, x, y).apply {
             nameWidth = 200
@@ -231,6 +226,10 @@ class WaypointsTest {
         const val PLAIN = """[{"x":1,"y":2,"z":3,"name":"a"}]"""
         const val ONE = "Hub: a at 1, 2, 3"
         const val MINE = "Dwarven Mines ordered #8EF08E: Ruby at -5, 100, 30"
+        const val SKYTILS_BROTLI =
+            "ocgHAOA4sGOZpY10cHqQg4Bukh//mA1MeE0rbLtUdKfForPu7ge1f9/hp0tbJYWJZWEEQeIBpje8yCWKMLI9uMHyoW" +
+                "UwU8EJM/m0tq2t53L0V6O55Off79sMThoVBRet4KYMCWYgfMDAH5RZ6nzmnMkFq94KtKkx6RNj3E0wy+gWL/J5SmdJ" +
+                "jD7RXn/1Bw=="
         const val SOOPY =
             "AQAAAAIAAmExQjgAAEMpAADCMAAAfz8AAA9DcnlzdGFsIEhvbGxvd3MAB8KnYVZlaW4AAmIywOAAAEKMAABBEAAAAD" +
                 "9/AANIdWIAAA=="

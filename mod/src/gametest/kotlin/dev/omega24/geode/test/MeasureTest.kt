@@ -189,17 +189,17 @@ class MeasureTest : FabricClientGameTest {
 
         else -> {
             val (menu, look) = "$page as ".split(" as ")
-            val setting = if ("Pets" in menu) {
-                "pets"
-            } else if ("Sets" in menu) {
-                "edit"
-            } else {
-                "skyLook"
-            }
-            if (look.isNotEmpty()) context.command("menu $setting $look")
+            if (look.isNotEmpty()) context.command("menu ${setting(menu)} $look")
             val full = FullMenus.all[menu]
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
         }
+    }
+
+    /** What the look of a menu is called in the settings. */
+    private fun setting(menu: String) = when {
+        "Pets" in menu -> "pets"
+        "Sets" in menu -> "edit"
+        else -> "skyLook"
     }
 
     /** The page of one part, by a click on each of [words]. */

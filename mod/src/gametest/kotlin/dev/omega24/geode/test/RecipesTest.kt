@@ -1,7 +1,6 @@
 package dev.omega24.geode.test
 
 import com.google.gson.JsonArray
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
@@ -45,7 +44,6 @@ import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.outputStream
-import kotlin.io.path.writeText
 import kotlin.math.abs
 
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */

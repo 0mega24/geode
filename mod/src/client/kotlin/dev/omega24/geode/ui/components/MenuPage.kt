@@ -106,7 +106,7 @@ class MenuPage(
 
     /** Stays as far down as [other] was, which this one comes in place of. */
     fun follow(other: MenuPage) {
-        scrolls.zip(other.scrolls) { mine, old -> mine.from = old.from }
+        for ((mine, old) in scrolls.zip(other.scrolls)) mine.from = old.from
     }
 
     /** Where the card is, in pixels of the game. */

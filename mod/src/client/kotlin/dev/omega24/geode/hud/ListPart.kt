@@ -29,7 +29,8 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
 
     /** The lines without those that you hid, made anew only when one of the two changes. */
     private val left: List<CardRow> get() {
-        val (lines, hidden) = lines to layout.without?.value.orEmpty()
+        val lines = lines
+        val hidden = layout.without?.value.orEmpty()
         if (hidden.isEmpty()) return lines
         if (lines !== all || hidden != without) {
             all = lines

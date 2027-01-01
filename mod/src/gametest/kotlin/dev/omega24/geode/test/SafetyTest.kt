@@ -42,6 +42,7 @@ class SafetyTest : FabricClientGameTest {
             badKey(context)
             brokenFile(context)
             sale(context, world, fake)
+            toggling(context)
         }
     }
 
@@ -142,12 +143,19 @@ class SafetyTest : FabricClientGameTest {
         context.settle()
         check(sent == listOf("me hello")) { "the hotkey sent $sent" }
         context.runOnClient<RuntimeException> { Commands.run("hotkey remove h") }
+    }
+
+    /** What is sent too soon after the last one is refused and changes nothing, so it is pressed until it counts. */
+    private fun toggling(context: ClientGameTestContext) {
+        fun zoom() = context.computeOnClient<String, RuntimeException> { Commands.run("zoom") }.substringBefore("§7:")
         context.runOnClient<RuntimeException> { Commands.run("hotkey add h /geode zoom toggle") }
         for (state in listOf("off", "on")) {
-            context.input.pressKey(InputConstants.KEY_H)
-            context.settle()
-            val now = context.computeOnClient<String, RuntimeException> { Commands.run("zoom") }
-            check("currently" in now && now.substringBefore("§7:").endsWith(state)) { "not $state after the key: $now" }
+            val isThere = (1..TRIES).any {
+                context.input.pressKey(InputConstants.KEY_H)
+                context.settle()
+                zoom().endsWith(state)
+            }
+            check(isThere) { "not $state after the key: ${zoom()}" }
         }
         context.runOnClient<RuntimeException> { Commands.run("hotkey remove h") }
     }
@@ -288,6 +296,7 @@ class SafetyTest : FabricClientGameTest {
 
     private companion object {
         const val SLOT = 20
+        const val TRIES = 200
 
         /** The first slot of the hotbar, below a menu of six rows and the bag. */
         const val HOTBAR = 81

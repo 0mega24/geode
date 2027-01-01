@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 
 /** While you put a layout together. The slots are out of the way then. */

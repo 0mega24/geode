@@ -7,12 +7,12 @@ import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.mixin.SlotAccessor
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage

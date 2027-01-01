@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.util.ARGB

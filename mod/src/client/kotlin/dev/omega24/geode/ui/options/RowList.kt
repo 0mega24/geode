@@ -4,10 +4,10 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.options.CellWriter.ListCell
 import dev.omega24.geode.ui.options.RowMover.Companion.GRIP
 import dev.omega24.geode.ui.options.RowMover.Companion.ROW

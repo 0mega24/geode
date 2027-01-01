@@ -2,9 +2,9 @@ package dev.omega24.geode.ui.options
 
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.input.KeyEvent
 
 /** The rows of an order or a list, which you take to another place with the mouse, or with up and down. */

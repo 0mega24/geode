@@ -2,10 +2,10 @@ package dev.omega24.geode.ui.components
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Shape
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox

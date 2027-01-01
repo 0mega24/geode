@@ -3,12 +3,12 @@ package dev.omega24.geode.module.storage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.module.storage.Size.Companion.PAD
 import dev.omega24.geode.module.storage.Size.Companion.SLOT
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack

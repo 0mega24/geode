@@ -2,10 +2,10 @@ package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.network.chat.Component
 import kotlin.math.max

@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudSpace
 import dev.omega24.geode.hud.Space
@@ -9,7 +10,6 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.window
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.navigation.ScreenPosition
 import net.minecraft.client.gui.navigation.ScreenRectangle

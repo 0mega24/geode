@@ -5,7 +5,6 @@ import dev.omega24.geode.core.Perf
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.mixin.MenuSizeAccessor
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle

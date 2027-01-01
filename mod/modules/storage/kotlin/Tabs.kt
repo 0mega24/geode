@@ -2,11 +2,11 @@ package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 
 /** How wide a button with these [words] is. */

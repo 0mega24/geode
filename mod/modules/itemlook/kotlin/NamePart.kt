@@ -59,7 +59,7 @@ class NamePart(wheel: PageWheel) {
 
     /** What the buttons below change now. */
     private fun told() = when (val count = field.markedCount) {
-        0 -> "Changes all letters. Drag over some to change only those"
+        0 -> "Changes all letters. Drag over some to pick them"
         1 -> "Changes 1 letter"
         else -> "Changes $count letters"
     }

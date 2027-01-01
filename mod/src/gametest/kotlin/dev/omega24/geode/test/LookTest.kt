@@ -109,6 +109,7 @@ class LookTest : FabricClientGameTest {
         click("Reset all")
         check(look() == ItemLook()) { "after the reset it is ${look()}" }
         check(Fits.says(context, "Coconut Tunic")) { "the old name is not back" }
+        click("Name")
     }
 
     /** As the keyboard sends it; the keys of a test have no letter, and a field goes by that. */
@@ -139,7 +140,15 @@ class LookTest : FabricClientGameTest {
         check(Fits.says(context, "Changes 1 letter")) { "the page does not say what is marked" }
         click("Animate")
         context.shot("look-name")
+        film()
+    }
+
+    /** Small, or it has too few pictures a second. */
+    private fun film() {
+        if (System.getProperty("geode.film") == null) return
+        context.window(960, 528, 2)
         context.film("name", 4.0)
+        context.window(2576, 1415, SCALE)
     }
 
     private fun sizes() = (SIZES + ("480" to Triple(1920, 1056, SCALE))).forEach { (name, size) ->

@@ -57,7 +57,7 @@ object Chats {
 
     internal fun start() {
         SwappableListener.of(ClientReceiveMessageEvents.ALLOW_GAME).register { text, isOverlay ->
-            if (isOverlay || !Boards.place.inSkyBlock) {
+            if (isOverlay || !Boards.isChatOfSkyBlock) {
                 last = null
                 true
             } else {

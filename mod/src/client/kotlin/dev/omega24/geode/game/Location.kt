@@ -62,6 +62,8 @@ object Boards {
         private set
 
     private val SKYBLOCK by HypixelValues.pattern("sidebar.title")
+    private val LOBBY by HypixelValues.pattern("sidebar.lobby_title")
+    private val BRAND by HypixelValues.pattern("sidebar.brand")
 
     /** When this world came, in milliseconds. */
     private var since = Dates.now()
@@ -77,6 +79,21 @@ object Boards {
         }
 
     private const val SILENT = 20_000L
+
+    /** Also in the lobby of Hypixel and between two of its servers: what is said there stands in the same chat. */
+    val isChatOfSkyBlock
+        get() = place.inSkyBlock || (
+            isHypixel && sidebar.firstOrNull()?.plain.let {
+                it == null || SKYBLOCK.containsMatchIn(it) || LOBBY.matches(it)
+            }
+        )
+
+    private val isHypixel get() =
+        Minecraft
+            .getInstance()
+            .connection
+            ?.serverBrand()
+            ?.let(BRAND::containsMatchIn) == true
 
     /** Comes for every player again and again, and the tab list shows nothing of it. */
     private val PING = EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY)

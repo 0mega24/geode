@@ -8,7 +8,7 @@ internal object ArrangedFor {
         val width: Int,
         val height: Int,
         val guiScale: Int,
-        val hasFloor: Boolean,
+        val hasStrip: Boolean,
         val island: String,
     )
 
@@ -30,8 +30,8 @@ internal object ArrangedFor {
         open = now
         val guiScale = frame.canvas.guiScale
         val isSame = ground.width == frame.width && ground.height == frame.height && ground.guiScale == guiScale
-        if (isSame && ground.hasFloor == Hud.hasFloor && ground.island == Boards.place.island) return
-        ground = Arrangement(frame.width, frame.height, guiScale, Hud.hasFloor, Boards.place.island)
+        if (isSame && ground.hasStrip == Hud.hasStrip && ground.island == Boards.place.island) return
+        ground = Arrangement(frame.width, frame.height, guiScale, Hud.hasStrip, Boards.place.island)
         Hud.parts.values
             .flatten()
             .forEach { it.forget() }

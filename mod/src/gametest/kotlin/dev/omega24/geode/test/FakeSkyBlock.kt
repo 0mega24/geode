@@ -19,6 +19,8 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
+import net.minecraft.network.protocol.common.custom.BrandPayload
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
@@ -54,7 +56,7 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
 
     private var isFirst = true
 
-    fun sidebar(lines: List<Component>) {
+    fun sidebar(lines: List<Component>, title: String = "§e§lSKYBLOCK") {
         server { server ->
             val board = server.scoreboard
             board.getObjective(SIDEBAR)?.let(board::removeObjective)
@@ -63,7 +65,7 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
                     .addObjective(
                         SIDEBAR,
                         ObjectiveCriteria.DUMMY,
-                        Component.literal("§e§lSKYBLOCK"),
+                        Component.literal(title),
                         ObjectiveCriteria.RenderType.INTEGER,
                         true,
                         null,
@@ -80,6 +82,15 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
         if (isFirst && isRunning) begin(lines.last().plain)
         isFirst = false
     }
+
+    /** Between two servers of Hypixel there is no side bar and no tab list for a moment. */
+    fun noSidebar() {
+        server { server -> server.scoreboard.run { getObjective(SIDEBAR)?.let(::removeObjective) } }
+        tab()
+    }
+
+    /** What Hypixel says of itself when you join. */
+    fun brand() = send(ClientboundCustomPayloadPacket(BrandPayload("Hypixel BungeeCord (2026.12.1.1) <- vanilla")))
 
     /**
      * Until the side bar with this [last] line was read, the one of a test before is still there, and the modules

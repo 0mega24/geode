@@ -16,7 +16,7 @@ class PastSkill private constructor(private val name: String, private val writte
     val share = real.percent / 100
 
     /** Its name with the level as [how] says. */
-    fun title(how: String) = name.removeSuffix(written) + PetInfo.level("${roman(written)}", level, how)
+    fun title(how: String) = name.removeSuffix(written) + PetInfo.level("${roman(written) ?: written}", level, how)
 
     companion object {
         const val MENU = "Your Skills"

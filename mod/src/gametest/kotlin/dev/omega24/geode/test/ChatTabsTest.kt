@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.OpenTabs
@@ -42,6 +43,22 @@ class ChatTabsTest : FabricClientGameTest {
             waitFor(context, { "sent: $sent" }) { sent == listOf("ac how much") }
             context.command("rules tabs reset")
             check(context.on { OpenTabs.all } == ChatTab.entries) { "a tab is left" }
+            words(context, fake)
         }
+    }
+
+    /** What a player meant with marks and emotes; what Hypixel says stays as it is. */
+    private fun words(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun last() = context.on { ChatBox.line(0)?.plain }
+        val said = "this is **bold**, *italic* and ~~struck~~ <3 :star: o/ :shrug:"
+        fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: $said")
+        waitFor(context, { "${last()}" }) { last()?.endsWith(said) == true }
+        for (name in listOf("markdown", "emotes")) context.command("chatlines $name on")
+        fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: $said")
+        waitFor(context, { "${last()}" }) { "this is bold, italic and struck ❤ ✮" in last().orEmpty() }
+        fake.chat("§eThe server says **this** :star:")
+        waitFor(context, { "${last()}" }) { last()?.endsWith("says **this** :star:") == true }
+        context.takeScreenshot("chat-words")
+        for (name in listOf("markdown", "emotes")) context.command("chatlines $name reset")
     }
 }

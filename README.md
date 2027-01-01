@@ -231,7 +231,8 @@ Much of Geode is ported from other open mods, and the file that has it says so:
 [Firmament](https://github.com/FirmamentMC/Firmament) (GPL-3.0),
 [CommandKeys](https://github.com/TerminalMC/CommandKeys) (Apache-2.0),
 [SkyblockAddons](https://github.com/Fix3dll/SkyblockAddons) (LGPL-3.0),
-[Odin](https://github.com/odtheking/Odin) (BSD-3-Clause) and
+[Odin](https://github.com/odtheking/Odin) (BSD-3-Clause),
+[ChatEmojis](https://github.com/RMJTromp/ChatEmojis) (GPL-3.0) and
 [Compact Chat](https://github.com/caoimhebyrne/compact-chat) (MIT).
 
 Geode is not made or approved by Hypixel or Mojang; use it at your own risk.

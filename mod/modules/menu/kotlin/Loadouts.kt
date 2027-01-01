@@ -4,6 +4,7 @@ import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.row
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.Press
@@ -111,6 +112,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
     private fun StyledComponents.numbers() = grid(
         empty.map { plate(centred(row("§7${it.place}", isSmall = true)), press = Press(slot = it.slot)) },
         PLACES.size,
+        Space.APART,
     )
 
     private fun StyledComponents.card(card: Card): Box {
@@ -131,7 +133,9 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
 
     companion object {
         private const val WIDE = 50
-        private const val HIGH = 72
+
+        /** As high as the four slots beside it. */
+        private const val HIGH = 70
         private const val MOST = 5
         private const val ROW = 9
         private const val WORN_WIDE = 4

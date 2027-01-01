@@ -44,9 +44,6 @@ object Hud {
 
     val hasStrip get() = Boards.place.inSkyBlock && Zone.STRIP in parts
 
-    /** Whether the strip, or the line that you write, takes the bottom of the screen. */
-    internal val hasFloor get() = hasStrip || ChatBox.isOpen
-
     /** Whether the hotbar of the game is there. */
     val hasHotbar get() = VanillaHudElements.HOTBAR !in hidden
 
@@ -125,11 +122,11 @@ object Hud {
 
     /** Where a part may be: not outside of the screen and not under the strip. */
     fun limit(width: Int, height: Int) =
-        ScreenRectangle(0, 0, width, height - if (hasFloor) STRIP_HEIGHT else 0)
+        ScreenRectangle(0, 0, width, height - if (hasStrip) STRIP_HEIGHT else 0)
 
     /** The same without the margin that the parts of Geode keep. */
     fun area(width: Int, height: Int): ScreenRectangle {
-        val low = if (hasFloor) STRIP_HEIGHT + 3 else MARGIN
+        val low = if (hasStrip) STRIP_HEIGHT + 3 else MARGIN
         return ScreenRectangle(MARGIN, MARGIN, width - 2 * MARGIN, height - MARGIN - low)
     }
 }

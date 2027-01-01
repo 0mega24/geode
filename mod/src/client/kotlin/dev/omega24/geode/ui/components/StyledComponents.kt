@@ -155,7 +155,7 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
     }
 
     /** Beside each other, all with the same middle; the last one has what is left of the width. */
-    fun beside(vararg all: Box) = builder.beside(all.toList(), Space.NEAR * unit)
+    fun beside(vararg all: Box, gap: Int = Space.NEAR) = builder.beside(all.toList(), gap * unit)
 
     /** [value] at the right edge. It is never cut, and [name] has what is left. */
     fun ends(name: Box, value: Box) = builder.ends(name, value, Space.APART * unit)

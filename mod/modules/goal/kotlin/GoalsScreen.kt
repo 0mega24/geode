@@ -50,7 +50,7 @@ class GoalsScreen(private val parent: Screen?) :
         widths = LIST..LIST,
         sides = Sides(right = SideCard(DETAILS..DETAILS, isFull = true) { with(details) { all(goal) } }),
         still = StillParts(
-            top = { groups(headline("Goals"), field(search, "Add goal: 80 flawless ruby, 5m coins or a note")) },
+            top = { groups(headline("Goals"), field(search, "Add goal, such as 80 flawless ruby")) },
         ),
         fit = PageFit(isFull = true),
     ) { if (search.value.isBlank()) goals() else hits() }
@@ -136,8 +136,7 @@ class GoalsScreen(private val parent: Screen?) :
 
     private fun StyledComponents.hits() = rows(
         found().map { new ->
-            val note = if (new.kind == GoalKind.NOTE) "Note" else "${short(new.amount.toDouble())} as a goal"
-            line(picture(new), LineText(new.item, note = note), press = Press { add(new) })
+            line(picture(new), LineText("$new", note = new.kind.title), press = Press { add(new) })
         },
     )
 

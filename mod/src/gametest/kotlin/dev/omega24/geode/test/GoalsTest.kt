@@ -105,7 +105,7 @@ class GoalsTest : FabricClientGameTest {
         context.input.typeChars("2 aspect of the end")
         context.settle()
         context.takeScreenshot("goals-search")
-        click("Aspect of the End")
+        click("2 Aspect of the End")
         check(first("Aspect of the End") == Goal("Aspect of the End", 2)) { "added: ${Goals.all}" }
         // The number has the focus now, and what you write counts at once.
         context.input.typeChars("0")
@@ -126,7 +126,7 @@ class GoalsTest : FabricClientGameTest {
         context.on { Goals.change { all -> all.filter { it.item != "Enchanted Diamond" } } }
         context.input.typeChars("enchanted diamond")
         context.settle()
-        click("Enchanted Diamond")
+        click("64 Enchanted Diamond")
         check(first("Enchanted Diamond") == Goal("Enchanted Diamond", 64)) { "begins as ${Goals.all}" }
         // Words that fit nothing are a note.
         open()

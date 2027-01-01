@@ -12,7 +12,6 @@ import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
-import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
@@ -22,8 +21,6 @@ import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.steady
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
 /** The pets of a page: a grid with the level below each, or a list with the way to the next level. */
 class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val isList: Boolean) : PagePlan(screen) {
@@ -56,8 +53,6 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
     private val pets = slots.map(::Pet)
     override val order = slots
     override val away = buttons(slots + HEAD)
-    override val extra =
-        listOf(PageButton(ItemStack(Items.WRITABLE_BOOK), CHEST, click = { screen.edit(true) }))
 
     override fun StyledComponents.content() = if (isList) {
         groups(heading(row("")), grid(pets.map { long(it) }, LISTS))
@@ -83,12 +78,11 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
 
     private fun StyledComponents.small(pet: Pet) =
         centred(
-            slot(pet.stack, pet.state, Rarity.of(pet.stack), press = pet.press),
+            slot(pet.stack, pet.state, press = pet.press),
             inEachWay { row(pet.number(it), isSmall = true) },
         )
 
     companion object {
-        private const val CHEST = "As a chest, with your inventory"
         private const val WIDE = 10
         private const val LISTS = 3
         private const val HEAD = 4

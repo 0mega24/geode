@@ -15,7 +15,8 @@ import dev.omega24.geode.core.ListSetting as RowsKind
 class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
-    private val traits = part.traits
+    /** What covers the screen is itself what the others go away for. */
+    private val traits = if (part.home == Zone.OVER) part.traits - Style.AWAY else part.traits
     private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + below }
 
     /** What the game draws looks as in the game, and not as our parts do. */
@@ -27,14 +28,17 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
-    val card = rows.getOrNull(traits.indexOf(Style.CARD))
-    val size = rows[traits.indexOf(Style.SIZE)]
+    val card = of(Style.CARD)
+    val size = checkNotNull(of(Style.SIZE))
 
-    /** The rows without those two, which the Move HUD screen has beside the place. */
-    val style get() = rows - setOfNotNull(card, size)
+    /** The rows that the Move HUD screen does not have beside the place, or where it says when the part shows. */
+    val style get() = rows - (listOf(card, size) + Style.AWAY.map(::of)).filterNotNull().toSet()
     private val fold = Style
         .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
         .also { it.isLayout = true }
+
+    /** The row of [trait], when the part has that. */
+    fun of(trait: Trait<*>) = rows.getOrNull(traits.indexOf(trait))
 
     /** How it gives way when there is no room. A kind with only one way has no choice. */
     val way: Setting<String>? = part.kind.ways.takeIf { it.size > 1 && part.hasForms }?.let { ways ->
@@ -56,13 +60,58 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     val place: Setting<String> = add("place", "Place on the screen, empty for its column", "", Kind.Text)
     private var read = "" to null as HudPosition?
     val free: HudPosition? get() {
-        val text = place.value
+        val text = standing
         if (text != read.first) {
             read = text to HudPosition.read(text)
             if (read.second == null && text.isNotEmpty()) log.warn("{} is no place: {}", place.key, text)
         }
         return read.second
     }
+
+    /** The places that it has on one island only, as far as somebody asked for them. Empty for the usual one. */
+    private val places = HashMap<String, Setting<String>>()
+    private var at: String? = null
+    private var here: Setting<String>? = null
+
+    /** The place of its own on this island, when it has one. */
+    private val ownPlace: Setting<String>? get() {
+        val island = Boards.place.island
+        if (island != at) {
+            at = island
+            here = if (island.isNotEmpty() && settings.isFor(word(island))) placeOn(island) else places[island]
+        }
+        return here?.takeIf { it.value.isNotEmpty() }
+    }
+    val hasOwnPlace get() = ownPlace != null
+
+    /** As [place] has it, for where you are. */
+    private val standing get() = ownPlace?.value?.let { if (it == COLUMN) "" else it } ?: place.value
+
+    /** Puts it at [text], or into its column when that is empty: here only when it has a place of its own here. */
+    fun stand(text: String) {
+        ownPlace?.set(text.ifEmpty { COLUMN }) ?: place.set(text)
+    }
+
+    /** Whether it stands on [island] where it stands here. */
+    fun isAlike(island: String) = placeOn(island).value == standing.ifEmpty { COLUMN }
+
+    /** Gives it the place on [island] that it has here; without [isOwn] the usual one. */
+    fun copy(island: String, isOwn: Boolean) {
+        placeOn(island).set(if (isOwn) standing.ifEmpty { COLUMN } else "")
+    }
+
+    private fun placeOn(island: String) = places.getOrPut(island) {
+        add("place@${word(island)}", place.title, "", Kind.Text).also {
+            it.isFolded = true
+            if (island == at) here = it
+        }
+    }
+
+    /** The file, or the island, is another one. */
+    internal fun forget() {
+        at = null
+    }
+
     val menus =
         if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
 
@@ -87,7 +136,13 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     }
 
     val all: List<Setting<*>> get() = rows + islands.values.flatten() +
-        listOfNotNull(way, least, column, row, place, menus, hidden)
+        listOfNotNull(way, least, column, row, place, menus, hidden) + ownPlaces()
+
+    /** Also those on islands where you were not since the game started. */
+    private fun ownPlaces(): List<Setting<String>> {
+        if (settings.hasIslands) ISLANDS.filter { settings.isFor(word(it)) }.forEach(::placeOn)
+        return places.values.toList()
+    }
 
     /** The same rows for one [island]; what they say counts more than all else. */
     fun on(island: String) = islands.getOrPut(island) {
@@ -148,6 +203,9 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     companion object {
         const val NOWHERE = "everywhere"
+
+        /** In place of a place on an island: in its column there, although you put it elsewhere on the others. */
+        private const val COLUMN = "column"
         val SIZES = listOf("small", "normal", "large")
 
         /** As the tab list calls them. */

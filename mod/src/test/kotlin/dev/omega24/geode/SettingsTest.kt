@@ -8,6 +8,7 @@ import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.SplitSetting
+import dev.omega24.geode.core.SwitchesOfRows
 import dev.omega24.geode.game.PetInfo
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestFactory
@@ -99,6 +100,17 @@ class SettingsTest {
         assertTrue(settings.replace(json(before)))
         assertEquals(new, settings.all())
         new.entrySet().sortedBy { it.key }.joinToString(",", "{", "}") { (key, value) -> "\"$key\":$value" }
+    }
+
+    @TestFactory
+    fun `each row of an old list is a switch now`() = table(
+        Case("both, in any case", "{\"old\":\"chat, f3\"}", "{\"chat\":true,\"debug\":true}"),
+        Case("one", "{\"old\":\"F3\"}", "{\"debug\":true}"),
+        Case("a switch of yours stays", "{\"old\":\"chat\",\"chat\":false}", "{\"chat\":false}"),
+        Case("nothing chosen", "{\"old\":\"\"}", "{}"),
+        Case("no list", "{\"debug\":false}", "{\"debug\":false}"),
+    ) { before ->
+        json(before).also { SwitchesOfRows("old", mapOf("chat" to "chat", "F3" to "debug")).move(it) }.toString()
     }
 
     /** Also as `on` and `off`, which it was before; without a value it is the first way. */

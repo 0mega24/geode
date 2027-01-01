@@ -284,7 +284,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val columns = columns
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
-        val step = minOf(16, (HEIGHT - 32 - 28) / rows)
+        val (step, gap) = spread(rows)
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
             column.forEachIndexed { i, part ->
@@ -296,7 +296,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
             x += width + 2
         }
-        text(WHAT_NOW, panelX + PAD, top + 29 + rows * step, Theme.quiet)
+        text(WHAT_NOW, panelX + PAD, top + 27 + rows * step + gap, Theme.quiet)
+    }
+
+    /** From one of the [rows] to the next, as far as it goes with one of [GAPS] above and below the line of text. */
+    private fun spread(rows: Int): Pair<Int, Int> {
+        for (step in 16 downTo 1) {
+            val rest = HEIGHT - 55 - rows * step
+            GAPS.firstOrNull { rest - it in GAPS || rest - it >= FREE }?.let { return step to it }
+        }
+        return 1 to Space.NEAR
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
@@ -475,6 +484,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
         /** So many rows of names have room. */
         const val NAMED = 6
+        val GAPS = listOf(Space.NEAR, Space.APART, Space.EDGE)
+
+        /** More than this is no gap but room that is left over. */
+        const val FREE = 14
         const val WHAT_NOW = "Click a part to change it."
         val SEVERAL = listOf("Drag one and all go with it. The arrow keys", "and the size keys count for all of them.")
     }

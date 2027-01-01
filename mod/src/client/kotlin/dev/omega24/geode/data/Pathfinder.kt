@@ -54,6 +54,7 @@ class Pathfinder(private val ground: Ground) {
     private val before = IntArrayList()
     private val done = BitSet()
     private val open = LongHeapPriorityQueue()
+    private var begin = BlockPos.ZERO
     private var goal = BlockPos.ZERO
 
     /** From where your feet are to where they should be. [most] places are looked at. */
@@ -67,6 +68,7 @@ class Pathfinder(private val ground: Ground) {
         before.clear()
         done.clear()
         open.clear()
+        begin = start
         add(start.x, start.y, start.z, 0f, -1)
         var best = 0
         var least = Float.MAX_VALUE
@@ -166,8 +168,8 @@ class Pathfinder(private val ground: Ground) {
                     if (canJump && !slant) leap(x, y, z, dx, dz, cost, spot)
                 } else if (stands(toX, y + 1, toZ)) {
                     val rise = 1 + floor(toX, y + 1, toZ) - floor
-                    val isStairs = ground.at(toX, y, toZ) and Cell.STAIRS != 0
-                    if (rise <= highest) add(toX, y + 1, toZ, cost + length + climb(rise, isStairs), spot)
+                    val work = length + climb(rise, isStairs(toX, y, toZ))
+                    if (rise <= highest) add(toX, y + 1, toZ, cost + work, spot)
                 }
             }
         }
@@ -200,7 +202,7 @@ class Pathfinder(private val ground: Ground) {
 
     private fun add(x: Int, y: Int, z: Int, cost: Float, from: Int) {
         val at = BlockPos.asLong(x, y, z)
-        val real = if (ground.at(x, y, z) and Cell.WATER != 0) cost + SWIM else cost
+        val real = if (isWater(x, y, z)) cost + SWIM else cost
         var spot = index.get(at)
         if (spot < 0) {
             spot = places.size
@@ -213,7 +215,7 @@ class Pathfinder(private val ground: Ground) {
             costs.set(spot, real)
             before.set(spot, from)
         }
-        val guess = real + rest(x, y, z) * PULL
+        val guess = real + rest(x, y, z) * PULL + min(aside(x, z), MOST_ASIDE) * ASIDE
         open.enqueue((guess.toRawBits().toLong() shl 32) or spot.toLong())
     }
 
@@ -224,6 +226,14 @@ class Pathfinder(private val ground: Ground) {
         return max(dx, dz) + min(dx, dz) * (SLANT - 1) + if (up > 0) up.toFloat() else -up * FALL
     }
 
+    /** How far this is from the straight line to the goal. Of ways that are as long, the one beside it has no needless bends. */
+    private fun aside(x: Int, z: Int): Float {
+        val wayX = (goal.x - begin.x).toFloat()
+        val wayZ = (goal.z - begin.z).toFloat()
+        val length = Mth.sqrt(wayX * wayX + wayZ * wayZ)
+        return if (length == 0f) 0f else abs(wayX * (z - begin.z) - wayZ * (x - begin.x)) / length
+    }
+
     private fun walk(end: Int, reached: Boolean): Walk {
         val steps = generateSequence(end) { before.getInt(it).takeIf { from -> from >= 0 } }
             .map { BlockPos.of(places.getLong(it)) }
@@ -232,20 +242,36 @@ class Pathfinder(private val ground: Ground) {
         return Walk(steps, line(steps), reached)
     }
 
-    /** The line over places that lie side by side: straight to the farthest one that you can walk straight to. */
+    /**
+     * The line over places that lie side by side: straight to the farthest one that you can go straight to, at any
+     * angle, when that is no more work than the way over the places.
+     */
     fun line(places: List<BlockPos>): List<Vec3> {
         val points = arrayListOf(middle(places[0]))
+        val work = places.zipWithNext(::work).runningFold(0f, Float::plus)
         var at = 0
         while (at < places.lastIndex) {
             val far = minOf(places.lastIndex, at + STRAIGHT)
             val straight = (far downTo at + 1).firstNotNullOfOrNull { to ->
-                straight(places[at], places[to])?.let { to to it }
+                straight(places[at], places[to], work[to] - work[at])?.let { to to it }
             }
             if (straight != null) points += straight.second else join(points, middle(places[at + 1]))
             at = straight?.first ?: (at + 1)
         }
         return points
     }
+
+    /** What it costs to go from one place to the one beside it, as the search counts it. */
+    private fun work(from: BlockPos, to: BlockPos): Float {
+        val wide = middle(from).subtract(middle(to)).horizontalDistance().toFloat()
+        val rise = (middle(to).y - middle(from).y).toFloat()
+        val extra = if (wide == 0f) CLIMB else if (wide >= 2) LEAPING else 0f
+        return wide + climb(rise, isStairs(to.x, from.y, to.z)) + extra + if (isWater(to.x, to.y, to.z)) SWIM else 0f
+    }
+
+    private fun isStairs(x: Int, y: Int, z: Int) = ground.at(x, y, z) and Cell.STAIRS != 0
+
+    private fun isWater(x: Int, y: Int, z: Int) = ground.at(x, y, z) and Cell.WATER != 0
 
     private fun middle(at: BlockPos) = Vec3(at.x + 0.5, at.y + height(at.x, at.y, at.z), at.z + 0.5)
 
@@ -264,44 +290,65 @@ class Pathfinder(private val ground: Ground) {
         points += to
     }
 
-    /** The points after [from] when you can walk straight to [to] without a jump; else null. */
-    private fun straight(from: BlockPos, to: BlockPos): List<Vec3>? {
+    /** The points after [from] when you can go straight to [to] with no more than this [work]; else null. */
+    private fun straight(from: BlockPos, to: BlockPos, work: Float): List<Vec3>? {
         val start = middle(from)
         val end = middle(to)
         val way = end.subtract(start).multiply(1.0, 0.0, 1.0)
         val length = way.length()
         if (length == 0.0) return null
         val aside = Vec3(-way.z, 0.0, way.x).scale(WIDE / length)
-        val floor = follow(start, way) ?: return null
+        val floor = follow(start, way, work) ?: return null
         if (abs(floor.last().y - end.y) > 0.05) return null
         // You are not as thin as a line.
-        if (follow(start.add(aside), way) == null || follow(start.subtract(aside), way) == null) return null
+        val beside = listOf(start.add(aside), start.subtract(aside))
+        if (beside.any { follow(it, way, Float.MAX_VALUE) == null }) return null
         return ArrayList<Vec3>().also { tighten(floor, 0, floor.lastIndex, it) }
     }
 
-    /** The floor below a straight way, two points for each block; null where you cannot walk on. */
-    private fun follow(from: Vec3, way: Vec3): List<Vec3>? {
-        val floor = ArrayList<Vec3>()
+    /** The floor below a straight way, two points for each block; null where you cannot go on or it costs over [most]. */
+    private fun follow(from: Vec3, way: Vec3, most: Float): List<Vec3>? {
+        val floor = arrayListOf(from)
+        val length = way.length()
+        var at = BlockPos.containing(from.add(0.0, 0.01, 0.0))
         var height = from.y
-        var x = Mth.floor(from.x)
-        var z = Mth.floor(from.z)
-        val isDry = ground.at(x, Mth.floor(height), z) and Cell.WATER == 0
+        var work = length.toFloat()
         var gone = 0.0
         while (true) {
-            val y = (Mth.floor(height + STEP) downTo Mth.floor(height - STEP)).firstOrNull {
-                stands(x, it, z) && abs(it + floor(x, it, z) - height) <= STEP + 0.01
-            } ?: return null
-            if (isDry && ground.at(x, y, z) and Cell.WATER != 0) return null
-            height = (y + floor(x, y, z)).toDouble()
-            val nextX = border(from.x, way.x, x)
-            val nextZ = border(from.z, way.z, z)
+            val nextX = border(from.x, way.x, at.x)
+            val nextZ = border(from.z, way.z, at.z)
             val next = min(1.0, min(nextX, nextZ))
-            floor += from.add(way.scale(gone)).with(Direction.Axis.Y, height)
-            floor += from.add(way.scale(next)).with(Direction.Axis.Y, height)
-            if (next >= 1.0) return floor
+            if (isWater(at.x, at.y, at.z)) work += ((next - gone) * length).toFloat() * SWIM
+            if (next >= 1.0) {
+                floor += from.add(way).with(Direction.Axis.Y, height)
+                return floor.takeIf { work <= most + 0.01f }
+            }
+            val to = if (nextX <= nextZ) at.offset(way.x.sign.toInt(), 0, 0) else at.offset(0, 0, way.z.sign.toInt())
+            val there = onward(at, height, to) ?: return null
+            val rise = (middle(there).y - height).toFloat()
+            work += climb(rise, isStairs(to.x, to.y, to.z))
+            if (work > most + 0.01f) return null
+            // Beside the edge, so the line is never inside a block.
+            val edge = (next - (if (abs(rise) > STEP) EDGE * rise.sign / length else 0.0)).coerceIn(gone, 1.0)
+            val corner = from.add(way.scale(edge))
+            floor += corner.with(Direction.Axis.Y, height)
+            height += rise
+            floor += corner.with(Direction.Axis.Y, height)
             gone = next
-            if (nextX <= nextZ) x += way.x.sign.toInt() else z += way.z.sign.toInt()
+            at = there
         }
+    }
+
+    /** Where you stand in the next block, [to], after a step, a jump or a small drop; null when it stops you. */
+    private fun onward(from: BlockPos, height: Double, to: BlockPos): BlockPos? {
+        val highest = if (free(from.x, from.y + 2, from.z)) JUMP else STEP
+        for (y in Mth.floor(height + highest) downTo to.y - SAFE) {
+            if (stands(to.x, y, to.z)) {
+                return BlockPos(to.x, y, to.z).takeIf { y + floor(to.x, y, to.z) - height <= highest + 0.01 }
+            }
+            if (y <= to.y && !clear(to.x, y, to.z)) return null
+        }
+        return null
     }
 
     /** At which share of the way it leaves this block. */
@@ -355,9 +402,14 @@ class Pathfinder(private val ground: Ground) {
 
         /** Over 1: finds a way that is good instead of the best one, but looks at far fewer blocks. */
         const val PULL = 1.2f
+        const val ASIDE = 0.15f
+        const val MOST_ASIDE = 3f
         const val STRAIGHT = 64
 
         /** Half of your width. */
         const val WIDE = 0.3
+
+        /** So far beside the edge of a block the line goes up or down. */
+        const val EDGE = 0.1
     }
 }

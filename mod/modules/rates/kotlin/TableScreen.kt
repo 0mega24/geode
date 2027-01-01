@@ -19,6 +19,7 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.field
@@ -51,7 +52,12 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
         }
     }
     private val page =
-        MenuPage(widths = WIDE..WIDE, side = { recent() }, top = { head() }, fit = PageFit(isFull = true)) {
+        MenuPage(
+            widths = WIDE..WIDE,
+            side = { recent() },
+            still = StillParts(top = { head() }),
+            fit = PageFit(isFull = true),
+        ) {
             if (rows.isEmpty()) {
                 text(if (table.words.isEmpty()) "§7Nothing yet" else "§7No item with this name")
             } else {

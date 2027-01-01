@@ -45,7 +45,7 @@ editor | editor.snap=Snap to guide lines | editor.grid=Grid | editor.samples=Sam
 ## Theme
 theme | theme.colors=Color theme | theme.accent=Accent color
 ## Default appearance
-theme.size=Size | theme.card=Background | theme.solid=Background opacity | theme.edge=Background border | theme.fade=Border gradient | theme.corners=Rounded corners | theme.shadow=Text shadow | theme.numbers=Number format | theme.hours=Time format | theme.minutes=SkyBlock minutes | theme.values=Value position in lists | theme.motion=Animations | theme.behindChat=Hide behind chat | theme.behindTab=Hide behind tab list | theme.behindF3=Hide behind F3
+theme.size=Size | theme.card=Background | theme.solid=Background opacity | theme.edge=Background border | theme.fade=Border gradient | theme.corners=Rounded corners | theme.shadow=Text shadow | theme.numbers=Number format | theme.hours=Time format | theme.minutes=SkyBlock minutes | theme.values=Value position in lists | theme.motion=Animations + theme.behindChat=Hide behind chat | theme.behindTab=Hide behind tab list | theme.behindF3=Hide behind F3
 ## Appearance by type
 theme.valueLooks=Numbers and values | theme.listLooks=Lists | theme.passingLooks=Pop-ups | theme.callLooks=Alerts and boss bars | theme.pictureLooks=Items and icons
 ## Font

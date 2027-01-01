@@ -205,7 +205,7 @@ timers.own=Custom timer alert
 > Commissions | Drill and pickaxe | Powder | Crystal Hollows | Dwarven Mines and mining events | Forge | Bites and sea creatures | Slayer | Drops | Mushrooms, traps and sounds
 # Goals and rates | clock | Goals and items per hour
 ## Goals
-goal | goal.key=Goals key | goal.time=Time left | goal.reached | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
+goal | goal.key=Goals key | goal.adds=Add goal key | goal.time=Time left | goal.reached | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
 ## Items per hour
 rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.recent=Max recent drops | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.without=Hidden lines | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances

@@ -38,6 +38,7 @@ class GoalsTest : FabricClientGameTest {
             profiles()
             screen()
             sizes()
+            pointed()
             Fits.checkScreens()
         }
     }
@@ -151,6 +152,31 @@ class GoalsTest : FabricClientGameTest {
         }
         context.on { Goals.change { few } }
         context.setScreen { null }
+    }
+
+    /** The key over an item, over a perk of the tree and over a thing that is no goal. */
+    private fun pointed() {
+        context.on { Goals.change { emptyList() } }
+        val perk = item(Items.DIAMOND, "", "§aMole", "§7Level 21§8/200", "", "§7Cost", "§2123,456 Mithril Powder")
+        val shown = mapOf(
+            10 to item(Items.DIAMOND_SWORD, "ASPECT_OF_THE_END", "§9Aspect of the End"),
+            11 to perk,
+            12 to item(Items.BARRIER, "", "§cClose"),
+        )
+        fake.menu("Heart of the Mountain", shown)
+        val wanted = listOf(Goal("Aspect of the End", 1), Goal("Mithril Powder", 123_456))
+        listOf(10, 11, 12).forEach(::press)
+        check(context.on { Goals.all } == wanted) { "the key made ${Goals.all}" }
+        context.takeScreenshot("goals-key")
+        press(10)
+        check(context.on { Goals.all } == wanted.drop(1)) { "the key took away: ${Goals.all}" }
+        fake.closeMenu()
+    }
+
+    private fun press(slot: Int) {
+        context.hover(slot)
+        context.input.pressKey(InputConstants.KEY_B)
+        context.settle()
     }
 
     private fun open() {

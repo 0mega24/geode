@@ -133,7 +133,9 @@ class NucleusTest {
         "[Lv200] Boss Corleone 1M/1M❤" gives "Corleone 300",
         "Professor Robot" gives "Lost Precursor City 300",
         "Bal" gives "Khazad-dûm 300",
-        "[Lvl 100] Golden Dragon" gives "",
+        "[Lv100] Golden Dragon" gives "",
+        "[Lv100] Bal" gives "",
+        "[Lv100] Bal ✦" gives "",
         "Somebody" gives "",
     ) { tag ->
         val places = Places()

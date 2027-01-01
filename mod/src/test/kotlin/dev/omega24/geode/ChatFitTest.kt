@@ -33,6 +33,8 @@ class ChatFitTest {
         Case("too long at the left", "all of it is too long" to 16, "all of it is too long"),
         Case("behind a code", "§f          §6middle" to 46, "§f" + " ".repeat(20) + "§6middle"),
         Case("only a step to the right", "  - a thing" to 46, "  - a thing"),
+        Case("a step to the right that is too long", "  aa bb cc dd" to 8, "  aa bb\n  cc dd"),
+        Case("what a perk does", "     aa bb cc" to 11, "     aa bb\n     cc"),
         Case("only spaces", "          " to 46, "          "),
         Case("a longer divider", "§a" + "-".repeat(20) to 46, "§a" + "-".repeat(46)),
         Case("a shorter divider", "▬".repeat(64) to 46, "▬".repeat(46)),

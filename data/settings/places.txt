@@ -58,10 +58,10 @@ menu.size=Menu size
 > Mob highlights | Ores and treasure | Block outline | Item display | Enchants | Hotspots
 # Menus | chest | Inventory, storage, sacks
 ## All menus
-menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
+menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.numbers=Roman numerals as numbers | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
 > Menu background
 ## Menu styles
-menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Pet level past the maximum | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
+menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Level past the maximum | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
 menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid | menu.previewPet=Pet in player preview | menu.previewOver=Held item outside preview frame
 > Inventory buttons | Item pickup log
@@ -111,7 +111,7 @@ tabs | tabs.tabs=Tabs | tabs.keep=Keep the selected tab | tabs.send=Write to the
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide Sky Mall on other islands
 ## Message filters
-chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages | chat.lobby=Lobby join messages + chat.ads=Ads and Watchdog news | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.effects=Potion effect messages | chat.hits=Ability damage and healing messages | chat.contest=Jacob's contest messages | chat.rewards=Contest reward messages | chat.safari=Critter Safari catch messages | chat.factory=Chocolate Factory messages | chat.shown=Messages from /show | chat.legacy=Legacy item warnings | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
+chat.lines=Divider lines | chat.commissions=Finished commission messages | chat.milestones=Level up and milestone messages | chat.events=Event end messages | chat.daily=New day messages | chat.exp=Guild and event XP messages | chat.pets=Autopet messages | chat.chests=Treasure chest and tree gift messages | chat.sacks=Sack messages | chat.sales=Fire sale messages | chat.stash=Stash messages | chat.npc=NPC messages + chat.lobby=Lobby join messages | chat.ads=Ads and Watchdog news | chat.warnings=Safety warnings | chat.errors=Error and cooldown messages | chat.claims=Unclaimed reward messages | chat.combo=Kill combo messages | chat.compactor=Compactor messages | chat.deaths=Death messages | chat.effects=Potion effect messages | chat.hits=Ability damage and healing messages | chat.contest=Jacob's contest messages | chat.rewards=Contest reward messages | chat.safari=Critter Safari catch messages | chat.factory=Chocolate Factory messages | chat.shown=Messages from /show | chat.legacy=Legacy item warnings | chat.phone=Abiphone call messages | chat.profile=Profile messages | chat.travel=Warp and server messages
 ## Links and image previews
 links | links.pictures=Image preview | links.hosts=Allowed image hosts
 ## Party and co-op
@@ -212,9 +212,9 @@ rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Ma
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls
 ## Paths
-paths | paths.style=Path style | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
+paths | paths.style=Path style | paths.ahead=Path length | paths.width=Path width | paths.height=Line height (not band, arrows) | paths.moves=Animated line | paths.through=Show through walls
 ## Custom waypoints
-waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls
+waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls | waypoints.form=Copy waypoints for
 > Commissions | Party waypoints
 ## Fairy and Enigma Souls
 souls | souls.near=Soul highlight range | souls.leads=Path to the next soul

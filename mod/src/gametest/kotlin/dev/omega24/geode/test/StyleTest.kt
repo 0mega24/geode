@@ -241,6 +241,8 @@ class StyleTest : FabricClientGameTest {
 
     /** Only the word is a button. */
     private fun claimWord() {
+        fake.contact("Queen Mismyla")
+
         fun button(how: String): List<String> {
             context.command("chat claim $how")
             fake.chat("§a§lTITANIUM MINER §eCommission Complete! Visit the King to claim your rewards!")

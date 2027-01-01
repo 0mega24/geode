@@ -20,7 +20,7 @@ class ToastTest : FabricClientGameTest {
 
     private fun toasts(context: ClientGameTestContext, fake: FakeSkyBlock) {
         fun lines() = context.on { ChatBox.all.indices.mapNotNull(ChatBox::line) }
-        for (kind in listOf("contest", "stash", "safari")) context.command("chat $kind toast")
+        for (kind in listOf("rewards", "stash", "safari")) context.command("chat $kind toast")
         val claim = listOf(
             "§f  §r§6§lFARMING CONTEST REWARDS CLAIMED",
             "§f   §r§7» §aSunflower §7Contest on Autumn 31st, Year 472",
@@ -45,6 +45,6 @@ class ToastTest : FabricClientGameTest {
         fake.chat(catch)
         waitFor(context, { "without alerts it is lost: ${lines().take(4)}" }) { lines().any { "Shyworm Shard" in it } }
         context.command("alerts on")
-        for (kind in listOf("contest", "stash", "safari")) context.command("chat $kind reset")
+        for (kind in listOf("rewards", "stash", "safari")) context.command("chat $kind reset")
     }
 }

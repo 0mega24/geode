@@ -39,6 +39,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     EFFECTS("Potion effects"),
     HITS("Damage of abilities and healing"),
     CONTEST("Jacob's contest"),
+    REWARDS("Contest rewards", Show.FULL),
     SAFARI("Critter Safari catches", Show.FULL),
     FACTORY("Chocolate Factory"),
     SHOWN("What people show with /show", Show.FULL),
@@ -148,7 +149,7 @@ class Compact(
 
     /** The rewards of contests that you claim at once. */
     private fun block(coded: String): Result? {
-        val show = wanted(Topic.CONTEST)
+        val show = wanted(Topic.REWARDS)
         if (show == Show.FULL) return null
         return contest.read(coded)?.let { if (show == Show.HIDDEN) Hide else it }
     }
@@ -205,7 +206,7 @@ class Compact(
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
         ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }?.of(Topic.EVENTS)
-            ?: contest.late(isOver)?.takeIf { wanted(Topic.CONTEST) != Show.HIDDEN }?.of(Topic.CONTEST)
+            ?: contest.late(isOver)?.takeIf { wanted(Topic.REWARDS) != Show.HIDDEN }?.of(Topic.REWARDS)
             ?: loot.late(isOver)?.let {
                 when {
                     it.key !in Loot.BLOCKS -> it

@@ -718,7 +718,7 @@ class CompactTest {
         Case("gone", Show.HIDDEN to contests, emptyList()),
         Case("with something else between", Show.SMALL to contests + "§aYou are AFK", listOf("§aYou are AFK", claimed)),
         Case("no reward that we know", Show.SMALL to contests.take(4), contests.take(4)),
-    ) { (show, lines) -> chat(Compact { if (it == Topic.CONTEST) show else it.default }, lines) }
+    ) { (show, lines) -> chat(Compact { if (it == Topic.REWARDS) show else it.default }, lines) }
 
     private val rockmite = "§a§lCAPTURE! §7You caught a §6§lSPARKLING §9Rockmite§7 and received a " +
         "§5Rainbow Feather§7 and 20x §9Rockmite Shard§7!"

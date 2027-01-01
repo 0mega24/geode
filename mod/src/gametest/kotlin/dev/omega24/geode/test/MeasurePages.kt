@@ -255,7 +255,7 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
     private fun compare(now: List<String>) {
         Path.of(FILE).writeLines(now)
         // A line of a page that no test has is red in each of them.
-        val known = recorded(FILE).filter { it.substringBefore('\t') !in Parts.ALL - mine }
+        val known = recorded(FILE).filter { it.isNotEmpty() && it.substringBefore('\t') !in Parts.ALL - mine }
         val (new, gone) = (now - known.toSet()) to (known - now.toSet())
         check(new.isEmpty() && gone.isEmpty()) {
             (new.map { "new: $it" } + gone.map { "gone, take its line out: $it" }).joinToString("\n", "$FILE:\n")

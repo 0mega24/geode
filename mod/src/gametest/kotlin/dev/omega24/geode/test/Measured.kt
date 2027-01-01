@@ -367,11 +367,10 @@ class Measured(game: Minecraft) {
         val first = next.minBy { it.start(isDown) }
         val unit = unitOf(last)
         val isFine =
-            isOnPage(last) != isOnPage(first) || (last.kind == Kind.PLACE && first.kind == Kind.PLACE) || gap < TINY ||
-                gap > FREE * unit ||
-                STEPS.any {
-                    abs(gap - it * unit) < TINY || (gap - it * unit in -scale + TINY..0f && isWindow(last, first))
-                } ||
+            isOnPage(last) != isOnPage(first) || (last.kind == Kind.PLACE && first.kind == Kind.PLACE) ||
+                gap < TINY || gap > FREE * unit ||
+                STEPS.any { abs(gap - it * unit) < TINY } ||
+                (isWindow(last, first) && STEPS.any { gap - it * unit in -scale + TINY..0f }) ||
                 (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
         val way = if (isDown) "below" else "beside"
         return Fault("a gap of ${size(gap, unit)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }

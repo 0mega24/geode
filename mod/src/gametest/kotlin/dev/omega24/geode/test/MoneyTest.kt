@@ -91,6 +91,8 @@ class MoneyTest : FabricClientGameTest {
                 49 to item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory to sell"),
             ),
         )
+        // It opens with the mouse in the middle, and the text of a thing there would lie over the others.
+        context.input.setCursorPos(1.0, 1.0)
         Fits.screen(context, "money-$size-shop")
         for (text in listOf(COINS, "123,456 Bits")) Fits.find(context, text)
         check(tops(context, "Purse").any { it in tops(context, COINS) }) { "$size: no purse in the shop" }

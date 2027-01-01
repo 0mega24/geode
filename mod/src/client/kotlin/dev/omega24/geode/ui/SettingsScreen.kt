@@ -21,6 +21,7 @@ import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
 import dev.omega24.geode.ui.components.button
@@ -116,7 +117,12 @@ class SettingsScreen(private val parent: Screen? = null) :
     private fun page(): MenuPage {
         val topic = topic?.takeIf { !isSearch && changed == null }
         val rail = if (hasPicture) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
-        return MenuPage(rail, if (hasPicture) HOME else LIST, top = { head() }, fit = PageFit(isFull = !hasPicture)) {
+        return MenuPage(
+            rail,
+            if (hasPicture) HOME else LIST,
+            still = StillParts(top = { head() }),
+            fit = PageFit(isFull = !hasPicture),
+        ) {
             when {
                 isSearch -> results(if (found.isEmpty()) "Nothing found" else "Best matches", found)
                 changed != null -> changes(changed.orEmpty())

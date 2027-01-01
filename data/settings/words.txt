@@ -114,6 +114,7 @@ chat.levels = lvl lv number bracket prefix badge xp stars hide remove clutter na
 chat.lines = filter hide spam clean compact messages remove block mute declutter
 chat.lobby = lobby join joined mvp vip welcome mystery box hub
 chat.look = mod messages prefix style colour format appearance theme text tag notifications own design
+chat.milestones = level up skill collection milestone bestiary attribute garden skyblock rewards reached unlocked
 chat.near = skymall hotm hotf mining foraging perk daily buff spam hide mute irrelevant filter
 chat.next = consecutive directly after row stack compact repeat duplicate
 chat.npc = npc dialogue villager talk quest story speech character

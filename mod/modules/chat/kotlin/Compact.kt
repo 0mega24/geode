@@ -29,6 +29,7 @@ enum class Topic(val title: String, val default: Show = Show.SMALL) {
     COMPACTOR("Compactor"),
     COMBO("Kill combos"),
     COMMISSIONS("Finished commissions"),
+    MILESTONES("Level ups and milestones"),
     EVENTS("End of an event"),
     EXP("Event and guild XP"),
     DAILY("New day"),
@@ -91,8 +92,11 @@ class Compact(
     /** Not shown for now: it is a part of something, and [End] says what becomes of all that was held. */
     data object Hold : Result
 
-    /** All that was held is [line], or comes back as it was when that is null. */
-    data class End(val line: ChatLine?, val isToast: Boolean = false) : Result
+    /**
+     * All that was held is [line], or comes back as it was when that is null. With [isNext] the message itself is the
+     * first of the next block.
+     */
+    data class End(val line: ChatLine?, val isToast: Boolean = false, val isNext: Boolean = false) : Result
 
     /** A small alert in its place. */
     data class Toast(val text: String, override val key: String) : Result
@@ -120,10 +124,12 @@ class Compact(
     private val crystals = Crystals()
     private val ending = Ending()
     private val contest = Contest()
+    private val levels = Levels()
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
         event(coded)?.let { return it }
+        level(coded)?.let { return it }
         block(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
         if (chests != Show.FULL) {
@@ -152,6 +158,12 @@ class Compact(
         val show = wanted(Topic.EVENTS)
         if (show == Show.FULL) return null
         return ending.read(coded)?.let { if (show == Show.HIDDEN) Hide else it.of(Topic.EVENTS) }
+    }
+
+    private fun level(coded: String): Result? {
+        val show = wanted(Topic.MILESTONES)
+        if (show == Show.FULL) return null
+        return levels.read(coded)?.let { if (show == Show.HIDDEN) Hide else it.of(Topic.MILESTONES) }
     }
 
     /** The rewards of contests that you claim at once. */
@@ -213,6 +225,7 @@ class Compact(
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
         ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }?.of(Topic.EVENTS)
+            ?: levels.late(isOver)?.takeIf { wanted(Topic.MILESTONES) != Show.HIDDEN }?.of(Topic.MILESTONES)
             ?: contest.late(isOver)?.takeIf { wanted(Topic.REWARDS) != Show.HIDDEN }?.of(Topic.REWARDS)
             ?: loot.late(isOver)?.let {
                 when {

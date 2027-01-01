@@ -146,7 +146,7 @@ highlights | highlights.line=Mob outline | highlights.body=Mob fill | highlights
 sounds | sounds.muted=Muted and quieter sounds
 # Mining | pick | Commissions, powder, drills
 ## Commissions
-scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission progress bars | paths.signs=Commission waypoints | highlights.tasks=Highlight commission mobs | paths.emissary=Emissary markers | menu.claimKeys=Claim with keys 1 to 4 | alerts.commission=Finished commission alert + chat.claim=Click to claim commissions | menu.tips=Commission tips | paths.goesOn=Path to next commission | paths.next=Next commission key | paths.leads=Path to nearest emissary
+scoreboard.done=Finished commissions on scoreboard | scoreboard.bars=Commission progress bars | paths.signs=Commission waypoints | highlights.tasks=Highlight commission mobs | highlights.blocks=Recolor commission blocks | paths.emissary=Emissary markers | menu.claimKeys=Claim with keys 1 to 4 | alerts.commission=Finished commission alert + highlights.blockColor=Commission block color | highlights.plain=True block colors key | chat.claim=Click to claim commissions | menu.tips=Commission tips | paths.goesOn=Path to next commission | paths.next=Next commission key | paths.leads=Path to nearest emissary
 ## Drill and pickaxe
 grid.fuel=Drill fuel bar | alerts.fuel=Low drill fuel alert | alerts.ability=Pickaxe ability alert | outline.precision=Precision Mining helper
 > Block outline

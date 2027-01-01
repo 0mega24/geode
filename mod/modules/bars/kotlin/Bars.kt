@@ -15,6 +15,7 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.PartStyle
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
@@ -83,7 +84,7 @@ class Bars(
     private val side get() = if (card) SIDE else 0
     override val width get() = 2 * side + when {
         piece == null -> maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE)
-        piece == Piece.DEFENSE -> wide(defense)
+        piece == Piece.DEFENSE -> defenseWide
         else -> bar.width
     }
 
@@ -113,16 +114,28 @@ class Bars(
     private val rows = listOf(health, vitality, mana, level)
     private var vitalityTicks = 0
     private var absorption = ""
+        set(new) {
+            if (new == field) return
+            field = new
+            absorptionWide = wide(new)
+        }
+    private var absorptionWide = 0
     private val hasTop get() = defense.isNotEmpty() || absorption.isNotEmpty()
-    private val panelHigh get() = rows.count { it.amount != null } * (high + ROW) - ROW + if (hasTop) TOP else 0
+    private val panelHigh get() = rows.count { it.amount != null } * (high + Space.APART) - Space.APART +
+        if (hasTop) TOP else 0
     private val panelWide get() = maxOf(
         shape.width(),
         rows.maxOf { it.letters },
-        wide(defense) + GAP + wide(absorption),
+        defenseWide + GAP + absorptionWide,
     )
     private val bar get() = if (piece == Piece.MANA || piece == Piece.MANA_NUMBER) mana else health
     private val guess = ManaGuess()
     private var defense = ""
+        set(new) {
+            field = new
+            defenseWide = wide(new)
+        }
+    private var defenseWide = 0
 
     /** The look that the health was written in. */
     private var shown: PartStyle? = null
@@ -246,7 +259,7 @@ class Bars(
     private fun Canvas.panel() {
         if (defense.isNotEmpty()) defense(0, 0)
         if (absorption.isNotEmpty()) {
-            val x = panelWide - wide(absorption)
+            val x = panelWide - absorptionWide
             Icon.HEART.draw(this, x, 0, Theme.coins)
             text(absorption, x + ICON, 0, Theme.coins)
         }
@@ -254,7 +267,7 @@ class Bars(
         for (row in rows) {
             if (row.amount == null) continue
             at(0f, y.toFloat()) { with(row) { draw(0) } }
-            y += high + ROW
+            y += high + Space.APART
         }
     }
 
@@ -349,8 +362,7 @@ class Bars(
         const val DEFENSE = 36
         const val GAP = 8
 
-        /** Between two bars of the panel, and from the line above them to the first one. */
-        const val ROW = 3
+        /** From the line of the panel to its first bar. */
         const val TOP = 11
 
         /** As long as in [Extras]. */

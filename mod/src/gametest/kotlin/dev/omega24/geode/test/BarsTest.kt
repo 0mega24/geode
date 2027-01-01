@@ -97,12 +97,13 @@ class BarsTest : FabricClientGameTest {
             }
         }
         listOf("bars style line", "bars number above").forEach(run)
+        run("barlook maximum on")
         shows("long", LONG)
         context.window(320 * SCALE, 240 * SCALE, SCALE)
         shows("small", LONG)
         run("bars number inside")
         shows("small-inside", LONG)
-        run("bars number above")
+        listOf("bars number above", "barlook maximum off").forEach(run)
         context.window(1920, 1056, SCALE)
     }
 

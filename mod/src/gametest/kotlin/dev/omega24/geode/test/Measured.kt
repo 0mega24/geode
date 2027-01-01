@@ -282,7 +282,8 @@ class Measured(game: Minecraft) {
         return groups
             .zipWithNext()
             .filterNot { (one, next) ->
-                isEdgeToEdge(one, next, isDown) || isMiddle(groups, one, isDown) || isMiddle(groups, next, isDown)
+                isEdgeToEdge(one, next, isDown) || isMiddle(groups, one, isDown) || isMiddle(groups, next, isDown) ||
+                    isSpread(groups, isDown)
             }.mapNotNull { (one, next) -> wrong(one, next, isDown) } +
             groups.flatMap { split(it, !isDown, isLast = false, runs) }
     }
@@ -304,6 +305,29 @@ class Measured(game: Minecraft) {
         return minOf(above, below) > STEPS.last() * unit && abs(above - below) <= unit + TINY
     }
 
+    /**
+     * What the game draws in a window stands on whole pixels of the game. On a page that is drawn smaller the window goes
+     * up to the next one, so less than one of them is missing beside it.
+     */
+    private fun isWindow(vararg all: Thing) = unit < scale && all.any { one ->
+        one.kind == Kind.BOX && one.at.height > SLOT * unit &&
+            one.at.run { listOf(left, top, right, bottom) }.all {
+                abs(it / scale - (it / scale).roundToInt()) < TINY / scale
+            }
+    }
+
+    /** Rows of a text that have the same gap from the top to the bottom of a card beside them share its height. */
+    private fun isSpread(groups: List<List<Thing>>, isDown: Boolean): Boolean {
+        if (!isDown || groups.size < LIST || groups.flatten().any { it.kind != Kind.TEXT }) return false
+        val gaps = groups.zipWithNext { one, next -> gap(one, next, true) }
+        val top = groups.first().minOf { it.at.top }
+        val bottom = groups.last().maxOf { it.end(true) }
+        return gaps.max() - gaps.min() <= unit + TINY && things.any {
+            it.kind == Kind.BOX && it.at.height > SLOT * unit &&
+                maxOf(abs(it.at.top - top), abs(it.at.bottom - bottom)) <= scale + TINY
+        }
+    }
+
     private fun Thing.start(isDown: Boolean) = if (isDown) at.top else at.left
 
     /** Below a text it is under the deepest letter, whether the word has a g or not. */
@@ -320,6 +344,7 @@ class Measured(game: Minecraft) {
         val isFine =
             isOnPage(last) != isOnPage(first) || gap < TINY || gap > FREE * unit ||
                 STEPS.any { abs(gap - it * unit) < TINY } ||
+                (isWindow(last, first) && STEPS.any { gap - it * unit in -scale + TINY..0f }) ||
                 (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
         val way = if (isDown) "below" else "beside"
         return Fault("a gap of ${size(gap, unit)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }

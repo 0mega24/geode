@@ -2,8 +2,6 @@ Settings	640x351 at 3	default	a gap of 4.7	1
 Inventory	640x351 at 3	default	a gap of 6	1
 Heart of the Mountain	640x351 at 3	default	the same text 2 times	3
 Cow Minion X	640x351 at 3	default	the same text 2 times	1
-SkyBlock Menu as you	640x351 at 3	default	a gap of 3	1
-SkyBlock Menu as you	640x351 at 3	default	a gap of 11	6
 SkyBlock Menu as map	640x351 at 3	default	a gap of 6	1
 SkyBlock Menu as map	640x351 at 3	default	a gap of 4.7	7
 SkyBlock Menu as map	640x351 at 3	default	a gap of 5	1
@@ -20,8 +18,6 @@ Settings	640x351 at 6	default	a gap of 4.3	1
 Inventory	640x351 at 6	default	a gap of 6	1
 Cow Minion X	640x351 at 6	default	a gap of 11	1
 Cow Minion X	640x351 at 6	default	the same text 2 times	1
-SkyBlock Menu as you	640x351 at 6	default	a gap of 3	1
-SkyBlock Menu as you	640x351 at 6	default	a gap of 11	6
 SkyBlock Menu as map	640x351 at 6	default	a box lies on a picture	3
 SkyBlock Menu as map	640x351 at 6	default	a gap of 6	1
 SkyBlock Menu as map	640x351 at 6	default	a gap of 3.3	10
@@ -37,12 +33,9 @@ SkyBlock Menu as list	640x351 at 6	default	lists of the same kind have gaps of 2
 (1/1) Pets as grid	640x351 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
 Cow Minion XI	640x351 at 6	default	a gap of 11	1
 Cow Minion XI	640x351 at 6	default	the same text 2 times	1
-Settings	480x264 at 3	default	a gap of 2.5	2
 Inventory	480x264 at 3	default	a gap of 6	1
 Heart of the Mountain	480x264 at 3	default	the same text 2 times	3
 Cow Minion X	480x264 at 3	default	the same text 2 times	1
-SkyBlock Menu as you	480x264 at 3	default	a gap of 3	1
-SkyBlock Menu as you	480x264 at 3	default	a gap of 11	6
 SkyBlock Menu as map	480x264 at 3	default	a box lies on a picture	3
 SkyBlock Menu as map	480x264 at 3	default	a gap of 6	1
 SkyBlock Menu as map	480x264 at 3	default	a gap of 5	1
@@ -54,13 +47,9 @@ SkyBlock Menu as list	480x264 at 3	default	lists of the same kind have gaps of 2
 (1/2) Pets as list	480x264 at 3	default	the same text 2 times	1
 (1/1) Pets as grid	480x264 at 3	default	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	480x264 at 3	default	the same text 2 times	1
-Settings	480x264 at 6	default	a gap of 3	1
-Settings	480x264 at 6	default	a gap of 3.2	1
 Inventory	480x264 at 6	default	a gap of 6	1
 Cow Minion X	480x264 at 6	default	a gap of 11	1
 Cow Minion X	480x264 at 6	default	the same text 2 times	1
-SkyBlock Menu as you	480x264 at 6	default	a gap of 3	1
-SkyBlock Menu as you	480x264 at 6	default	a gap of 11	6
 SkyBlock Menu as map	480x264 at 6	default	a box lies on a picture	3
 SkyBlock Menu as map	480x264 at 6	default	a gap of 6	1
 SkyBlock Menu as map	480x264 at 6	default	a gap of 5	1
@@ -73,29 +62,20 @@ SkyBlock Menu as map	480x264 at 6	default	a gap of 3	1
 (1/1) Pets as grid	480x264 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
 Cow Minion XI	480x264 at 6	default	a gap of 11	1
 Cow Minion XI	480x264 at 6	default	the same text 2 times	1
-Settings	320x240 at 3	default	a gap of 2.5	2
 Inventory	320x240 at 3	default	a gap of 6	1
 Cow Minion X	320x240 at 3	default	the same text 2 times	1
-SkyBlock Menu as you	320x240 at 3	default	a gap of 11	6
 (1/2) Pets as grid	320x240 at 3	default	lists of the same kind have gaps of 12.7 and 8.7	1
 (1/2) Pets as list	320x240 at 3	default	the same text 2 times	1
 (1/1) Pets as grid	320x240 at 3	default	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	320x240 at 3	default	the same text 2 times	1
-Settings	320x240 at 6	default	a gap of 0.8	1
-Settings	320x240 at 6	default	a gap of 3	1
-Settings	320x240 at 6	default	a gap of 3.8	1
 Inventory	320x240 at 6	default	a gap of 6	1
 Cow Minion X	320x240 at 6	default	the same text 2 times	1
-SkyBlock Menu as you	320x240 at 6	default	a gap of 2.8	1
-SkyBlock Menu as you	320x240 at 6	default	a gap of 11	6
 (1/2) Pets as grid	320x240 at 6	default	a gap of 1	1
 (1/2) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/1) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
 Settings	640x351 at 3	strip	a gap of 4.7	1
 Inventory	640x351 at 3	strip	a gap of 6	1
 Cow Minion X	640x351 at 3	strip	the same text 2 times	1
-SkyBlock Menu as you	640x351 at 3	strip	a gap of 3	1
-SkyBlock Menu as you	640x351 at 3	strip	a gap of 11	6
 SkyBlock Menu as map	640x351 at 3	strip	a gap of 6	1
 SkyBlock Menu as map	640x351 at 3	strip	a gap of 4.7	7
 SkyBlock Menu as map	640x351 at 3	strip	a gap of 5	1
@@ -112,8 +92,6 @@ Settings	640x351 at 6	strip	a gap of 4.3	1
 Inventory	640x351 at 6	strip	a gap of 6	1
 Cow Minion X	640x351 at 6	strip	a gap of 11	1
 Cow Minion X	640x351 at 6	strip	the same text 2 times	1
-SkyBlock Menu as you	640x351 at 6	strip	a gap of 3	1
-SkyBlock Menu as you	640x351 at 6	strip	a gap of 11	6
 SkyBlock Menu as map	640x351 at 6	strip	a box lies on a picture	3
 SkyBlock Menu as map	640x351 at 6	strip	a gap of 6	1
 SkyBlock Menu as map	640x351 at 6	strip	a gap of 3.3	10
@@ -129,10 +107,8 @@ SkyBlock Menu as list	640x351 at 6	strip	lists of the same kind have gaps of 2 a
 (1/1) Pets as grid	640x351 at 6	strip	lists of the same kind have gaps of 10.8 and 8.3	1
 Cow Minion XI	640x351 at 6	strip	a gap of 11	1
 Cow Minion XI	640x351 at 6	strip	the same text 2 times	1
-Settings	480x264 at 3	strip	a gap of 2.5	2
 Inventory	480x264 at 3	strip	a gap of 6	1
 Cow Minion X	480x264 at 3	strip	the same text 2 times	1
-SkyBlock Menu as you	480x264 at 3	strip	a gap of 11	12
 SkyBlock Menu as map	480x264 at 3	strip	a box lies on a picture	3
 SkyBlock Menu as map	480x264 at 3	strip	a gap of 6	1
 SkyBlock Menu as map	480x264 at 3	strip	a gap of 5	1
@@ -144,12 +120,9 @@ SkyBlock Menu as list	480x264 at 3	strip	lists of the same kind have gaps of 2 a
 (1/2) Pets as list	480x264 at 3	strip	the same text 2 times	1
 (1/1) Pets as grid	480x264 at 3	strip	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	480x264 at 3	strip	the same text 2 times	1
-Settings	480x264 at 6	strip	a gap of 3.2	1
-Settings	480x264 at 6	strip	a gap of 3.8	1
 Inventory	480x264 at 6	strip	a gap of 6	1
 Cow Minion X	480x264 at 6	strip	a gap of 11	1
 Cow Minion X	480x264 at 6	strip	the same text 2 times	1
-SkyBlock Menu as you	480x264 at 6	strip	a gap of 11	12
 SkyBlock Menu as map	480x264 at 6	strip	a box lies on a picture	3
 SkyBlock Menu as map	480x264 at 6	strip	a gap of 6	1
 SkyBlock Menu as map	480x264 at 6	strip	a gap of 5	1
@@ -162,21 +135,14 @@ SkyBlock Menu as map	480x264 at 6	strip	a gap of 3	1
 (1/1) Pets as grid	480x264 at 6	strip	lists of the same kind have gaps of 10.8 and 8.3	1
 Cow Minion XI	480x264 at 6	strip	a gap of 11	1
 Cow Minion XI	480x264 at 6	strip	the same text 2 times	1
-Settings	320x240 at 3	strip	a gap of 2.5	2
 Inventory	320x240 at 3	strip	a gap of 6	1
 Cow Minion X	320x240 at 3	strip	the same text 2 times	1
-SkyBlock Menu as you	320x240 at 3	strip	a gap of 11	6
 (1/2) Pets as grid	320x240 at 3	strip	lists of the same kind have gaps of 12.7 and 8.7	1
 (1/2) Pets as list	320x240 at 3	strip	the same text 2 times	1
 (1/1) Pets as grid	320x240 at 3	strip	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	320x240 at 3	strip	the same text 2 times	1
-Settings	320x240 at 6	strip	a gap of 0.8	1
-Settings	320x240 at 6	strip	a gap of 3	1
-Settings	320x240 at 6	strip	a gap of 3.8	1
 Inventory	320x240 at 6	strip	a gap of 6	1
 Cow Minion X	320x240 at 6	strip	the same text 2 times	1
-SkyBlock Menu as you	320x240 at 6	strip	a gap of 2.8	1
-SkyBlock Menu as you	320x240 at 6	strip	a gap of 11	6
 (1/2) Pets as grid	320x240 at 6	strip	a gap of 1	1
 (1/2) Pets as grid	320x240 at 6	strip	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/1) Pets as grid	320x240 at 6	strip	lists of the same kind have gaps of 10.8 and 8.3	1

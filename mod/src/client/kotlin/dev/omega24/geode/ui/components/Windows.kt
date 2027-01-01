@@ -2,11 +2,8 @@ package dev.omega24.geode.ui.components
 
 import dev.omega24.geode.hud.Space
 
-/** A hole in a plate that is as high as so many [lines] of a list beside it. */
-fun StyledComponents.window(wide: Int, lines: Int, window: Window): Box {
-    val (width, height) = wide * unit to high(lines)
-    return Box(width) { FinishedLayout(listOf(Mark(window, 0, 0, width, height, unit.toFloat())), width, height) }
-}
+/** A [hole] in a plate that is as high as so many [lines] of a list beside it. */
+fun StyledComponents.window(wide: Int, lines: Int, window: Window) = hole(wide, high(lines) / unit, window)
 
 /** A hole of its own size, [wide] and [high] with its edge. */
 fun StyledComponents.hole(wide: Int, high: Int, window: Window) = Box(wide * unit) {

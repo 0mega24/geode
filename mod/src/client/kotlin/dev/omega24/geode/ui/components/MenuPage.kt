@@ -132,7 +132,7 @@ class MenuPage(
         }.orEmpty()
 
     /** Where you see the world as without a page. */
-    val hole get() = whole?.let(::hole)?.inGame()
+    val hole get() = whole?.let { whole -> hole(whole)?.framed(whole.unit) }
 
     private fun hole(whole: Whole) =
         whole.main
@@ -149,6 +149,12 @@ class MenuPage(
     private fun ScreenRectangle.inGame(): ScreenRectangle {
         val (x, y) = left().floorDiv(scale) to top().floorDiv(scale)
         return ScreenRectangle(x, y, right().ceilDiv(scale) - x, bottom().ceilDiv(scale) - y)
+    }
+
+    /** A window has an edge of one [unit], and of one pixel of the game once it is drawn. Both together are rounded. */
+    private fun ScreenRectangle.framed(unit: Int): ScreenRectangle {
+        val all = ScreenRectangle(left() - unit, top() - unit, width() + 2 * unit, height() + 2 * unit).inGame()
+        return ScreenRectangle(all.left() + 1, all.top() + 1, all.width() - 2, all.height() - 2)
     }
 
     /** Lays it out for this window. False when it is laid out for that already. */
@@ -181,7 +187,7 @@ class MenuPage(
         val mark = whole.main.moved().firstOrNull { it.what is Window } ?: return
         val hole = hole?.takeIf { it.height() > 0 } ?: return
         window(hole)
-        val all = ScreenRectangle(mark.x, mark.y, mark.width, mark.height).inGame()
+        val all = ScreenRectangle(mark.x, mark.y, mark.width, mark.height).framed(whole.unit)
         graphics.clip(hole) { (mark.what as Window).show(graphics, all, clicks.mouseX, clicks.mouseY) }
     }
 

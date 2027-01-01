@@ -21,8 +21,11 @@ import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ClientSuggestionProvider
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.chat.Style
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket
+import java.util.Optional
 
 /** One chat line that arrives. Whoever listens may hide it or show something else in its place. */
 class Message(val text: Component) {
@@ -30,6 +33,16 @@ class Message(val text: Component) {
 
     /** With `§` codes. */
     val coded by lazy { text.coded }
+
+    /** What shows when you point at it, with `§` codes. */
+    val hover: String? by lazy {
+        text
+            .visit(
+                { style, _ -> Optional.ofNullable((style.hoverEvent as? HoverEvent.ShowText)?.value()) },
+                Style.EMPTY,
+            ).map { it.coded }
+            .orElse(null)
+    }
     var isHidden = false
     var shown = text
 }

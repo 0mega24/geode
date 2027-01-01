@@ -34,8 +34,13 @@ object RowPointer {
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (!isFree(screen)) return@register
         ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
-            if (!pressed.isHeard || click.button() != InputConstants.MOUSE_BUTTON_LEFT) return@register true
-            val row = at(click.x().toInt(), click.y().toInt()) ?: return@register true
+            if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return@register true
+            val (x, y) = click.x().toInt() to click.y().toInt()
+            part(x, y)?.click?.let {
+                it()
+                return@register false
+            }
+            val row = at(x, y).takeIf { pressed.isHeard } ?: return@register true
             !PressedRow(row).also(pressed::send).isUsed
         }
     }

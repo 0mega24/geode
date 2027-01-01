@@ -20,13 +20,19 @@ class ProfileFile(
     private val playing: () -> String = StorageContents::profile,
 ) {
     private var profile: String? = null
+    private var round = 0
     private lateinit var file: SafeFile
+
+    /** What [keep] changed and no file has yet. */
+    private var unsaved: JsonObject? = null
 
     var json = JsonObject()
         private set
         get() {
-            if (profile != playing()) {
+            if (profile != playing() || round != rounds) {
+                if (round == rounds) save() else unsaved = null
                 profile = playing()
+                round = rounds
                 file = SafeFile(folder().resolve(playing()).resolve(name))
                 field = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
             }
@@ -34,9 +40,19 @@ class ProfileFile(
         }
 
     fun change(change: JsonObject.() -> Unit) {
-        json.change()
-        if (playing().isEmpty()) return
-        file.write(Gson().toJson(json))
+        keep(change)
+        save()
+    }
+
+    /** For what changes all the time: it is in the file after [save], or as soon as you play on another profile. */
+    fun keep(change: JsonObject.() -> Unit) {
+        unsaved = json.apply(change)
+    }
+
+    fun save() {
+        val new = unsaved ?: return
+        unsaved = null
+        if (!profile.isNullOrEmpty()) file.write(Gson().toJson(new))
     }
 
     /** The counts in [part], such as `{"loot": {"Fine Onyx": 2}}`. */
@@ -55,6 +71,15 @@ class ProfileFile(
         .takeIf { it.isNotEmpty() }
         ?.sortedByDescending { it.second }
         ?.joinToString("§8, ", "§e$title: ") { (name, count) -> "§f$name §7${grouped(count)}" }
+
+    companion object {
+        private var rounds = 0
+
+        /** Something else wrote them, so all are read again. */
+        fun readAgain() {
+            rounds++
+        }
+    }
 }
 
 /** Items as they stand in our files. Both need a world, because it knows the enchantments. */

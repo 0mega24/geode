@@ -212,12 +212,12 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** What the group changes on the HUD as it looks at this moment, so you see at once what a setting does. */
     private fun StyledComponents.picture(group: SettingGroup): Box? {
-        val part = group.places
+        val parts = group.places
             .map { it.key.substringBefore('.') }
             .distinct()
             .flatMap(Hud::of)
-            .firstOrNull { it.group === group && it.zone != Zone.OVER && it.zone != Zone.STRIP && it.isSeen }
-        return part?.let { sight(it) }
+            .filter { it.group === group && it.zone != Zone.OVER && it.isSeen }
+        return if (parts.isEmpty()) null else sight(parts)
     }
 
     /** What the name of a module does not say, and why it does nothing. */

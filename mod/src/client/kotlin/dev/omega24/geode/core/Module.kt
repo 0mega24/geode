@@ -17,7 +17,7 @@ abstract class Module {
     /** The name in the settings. */
     abstract val title: String
 
-    /** Only what the name and the screen do not show by themselves, in one line. */
+    /** How you use it, in one line, where the screen does not show it. Warnings and explanations go to the README. */
     open val help get() = ""
     open val onByDefault get() = true
 

@@ -46,6 +46,7 @@ object GameHud {
 
     /** From the bottom of the screen to the top of what stands over the hearts: armor, or a second row of them. */
     private const val HEARTS = 49
+    private const val TEN_HEARTS = 81
 
     /** Those that the game has above its bars. They go up when a bar gets larger. */
     internal val ABOVE = setOf(
@@ -116,11 +117,12 @@ object GameHud {
         return if (high > 0) ScreenRectangle((width - wide) / 2, bottom - high, wide, high) else null
     }
 
-    /** The hearts of the game, which stand there also without its hotbar; null while they do not show. */
+    /** The hearts of the game, which stand there also without its hotbar; null while they do not show. Right of them is food. */
     fun hearts(width: Int, height: Int): ScreenRectangle? {
         if (!hasHearts) return null
         val high = HEARTS + rise
-        return ScreenRectangle((width - WIDE) / 2, height - high, WIDE, high)
+        val isAlone = VanillaHud.covers(VanillaHudElements.FOOD_BAR) && Minecraft.getInstance().player?.vehicle == null
+        return ScreenRectangle((width - WIDE) / 2, height - high, if (isAlone) TEN_HEARTS else WIDE, high)
     }
 
     val hasHearts get() = Minecraft.getInstance().gameMode?.canHurtPlayer() == true &&

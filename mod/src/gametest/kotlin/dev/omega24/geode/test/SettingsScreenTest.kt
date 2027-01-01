@@ -11,6 +11,7 @@ import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -35,6 +36,7 @@ class SettingsScreenTest : FabricClientGameTest {
             changed()
             editor()
             pictures()
+            previews(world)
             context.setScreen { null }
             Fits.checkScreens()
         }
@@ -161,6 +163,21 @@ class SettingsScreenTest : FabricClientGameTest {
         check(shown("pickups card") == before) { "after Shared the card is ${shown("pickups card")}" }
         click("Only: Crystal Hollows")
         Fits.screen(context, "settings-look-island")
+    }
+
+    /** The picture of a group has all of its parts, also a bar that goes over the whole screen. */
+    private fun previews(world: TestSingleplayerContext) {
+        context.setScreen { null }
+        world.server.runCommand("experience set @a 34 levels")
+        context.command("strip on")
+        context.settle()
+        open("strip.looks")
+        sees(" 34 123,456,789 123,456 Jungle Temple ")
+        Fits.screen(context, "settings-preview")
+        context.shot("settings-preview")
+        context.setScreen { null }
+        context.command("strip off")
+        world.server.runCommand("experience set @a 0 levels")
     }
 
     /** What is other than it came is in one list, with a way back that does not move the next row under the mouse. */

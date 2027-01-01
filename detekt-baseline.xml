@@ -24,8 +24,6 @@
     <ID>CognitiveComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>CognitiveComplexMethod:Wheel.kt$Wheel$override fun Canvas.draw()</ID>
     <ID>CognitiveComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
-    <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
-    <ID>CognitiveComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
     <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
@@ -62,8 +60,6 @@
     <ID>CyclomaticComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$fun read(title: String, html: String): WikiPage</ID>
     <ID>CyclomaticComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
-    <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Canvas.draw(column: Column, x: Int, top: Int)</ID>
-    <ID>CyclomaticComplexMethod:WikiScreen.kt$WikiScreen$private fun Column.add(block: Block)</ID>
     <ID>CyclomaticComplexMethod:Writer.kt$Writer$fun write(item: Item, options: Options, own: List&lt;Block&gt; = emptyList(), isAdvice: Boolean = false): Written</ID>
     <ID>DataClassShouldBeImmutable:ItemLooks.kt$ItemLook$@Transient private var built: ArmorTrim? = null</ID>
     <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var color: Int</ID>
@@ -85,7 +81,6 @@
     <ID>LargeClass:OptionList.kt$OptionList</ID>
     <ID>LargeClass:StorageTest.kt$StorageTest : FabricClientGameTest</ID>
     <ID>LargeClass:TooltipRules.kt$TooltipRules</ID>
-    <ID>LargeClass:WikiScreen.kt$WikiScreen : CanvasScreenCoversHud</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `rewards add up in one line for each word`()</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `the end of an event is one line with what you got`()</ID>
     <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(scale: Int)</ID>

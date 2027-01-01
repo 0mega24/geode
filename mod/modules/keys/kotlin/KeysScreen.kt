@@ -15,14 +15,13 @@ import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
-import dev.omega24.geode.ui.components.Placed
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.even
 import dev.omega24.geode.ui.components.field
-import dev.omega24.geode.ui.components.placed
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.wanted
 import net.minecraft.client.KeyMapping
@@ -60,7 +59,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         WIDTH..WIDTH,
         still = StillParts(top = { head() }),
         fit = PageFit(isFull = true),
-    ) { groups(mine(), ours(), short()) }
+    ) { content() }
 
     private fun open(index: Int) {
         row = NONE
@@ -119,26 +118,33 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         return headline(words, beside(*buttons.toTypedArray()))
     }
 
-    private fun StyledComponents.mine(): Box {
-        if (binds.keys.isEmpty()) return text("§7No keys yet.")
+    /** The caps of all keys are one column, so each command starts at the same place. */
+    private fun StyledComponents.content(): Box {
         val ours = Keys.ours()
-        return rows(binds.keys.mapIndexed { i, bind -> key(i, bind, ours) })
+        val clashes = binds.keys.mapIndexed { i, bind -> Clash(bind, i == row, ours) }
+        val set = settings()
+        val mine = binds.keys.mapIndexed { i, bind -> caps(i, bind, clashes[i].color) }
+        val caps = even(CAPS, mine + set.map { (_, setting) -> cap(setting) })
+        val keys = binds.keys.mapIndexed { i, bind -> key(i, bind, clashes[i], caps[i]) }
+        return groups(
+            if (keys.isEmpty()) text("§7No keys yet.") else rows(keys),
+            list("Keys of Geode, set where they belong", set.zip(caps.drop(mine.size)) { key, cap -> ours(key, cap) }),
+            short(),
+        )
     }
 
-    /** The keys in the settings of the modules. */
-    private fun StyledComponents.ours(): Box {
-        val all = Modules.all().filter { it.isOn }.flatMap { info ->
-            val name = SettingPlaces.title(info.switch)
-            info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { name to it }
-        }
-        return list(
-            "Keys of Geode, set where they belong",
-            all.map { (module, setting) ->
-                val isWrong = Keys.refusal(setting.kind, setting.shown) != null
-                val caps = cap(if (isWrong) "§c${name(setting.shown)}" else name(setting.shown))
-                plate(beside(wide(caps), ends(row("§7${setting.title}"), row("§8$module"))), around = Space.NEAR)
-            },
-        )
+    /** The keys in the settings of the modules, each with the title of its module. */
+    private fun settings() = Modules.all().filter { it.isOn }.flatMap { info ->
+        val name = SettingPlaces.title(info.switch)
+        info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { name to it }
+    }
+
+    private fun StyledComponents.ours(key: Pair<String, Setting<*>>, cap: Box) =
+        plate(beside(cap, ends(row("§7${key.second.title}"), row("§8${key.first}"))), around = Space.NEAR)
+
+    private fun StyledComponents.cap(setting: Setting<*>): Box {
+        val isWrong = Keys.refusal(setting.kind, setting.shown) != null
+        return cap(if (isWrong) "§c${name(setting.shown)}" else name(setting.shown))
     }
 
     private fun StyledComponents.short(): Box {
@@ -169,11 +175,10 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         }
     }
 
-    private fun StyledComponents.key(index: Int, bind: Bind, ours: List<Pair<String, Setting<*>>>): Box {
-        val clash = Clash(bind, index == row, ours)
+    private fun StyledComponents.key(index: Int, bind: Bind, clash: Clash, caps: Box): Box {
         val what = row(if (bind.line.isEmpty()) "§8write a command" else "§b${bind.line}")
         val place = row(if (clash.wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
-        val line = beside(wide(caps(index, bind, clash.color)), ends(what, place))
+        val line = beside(caps, ends(what, place))
         if (index != row) return line(index, line)
         val places = Bind.Place.entries.map { one ->
             button(one.title, bind.place == one) { change(bind.copy(place = one)) }
@@ -244,8 +249,6 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         val cap = plate(row(name), MenuItemState.CHOSEN.takeIf { isWaiting }, press, around = Space.NEAR)
         return Box(cap.need) { cap.lay(cap.need) }
     }
-
-    private fun StyledComponents.wide(caps: Box) = placed(CAPS, listOf(Placed(0, 0, CAPS, caps)))
 
     private fun name(key: String) = Keys.name(key).removePrefix("Left ")
 
@@ -329,7 +332,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private companion object {
         const val NONE = -1
 
-        /** In pixels of the game. */
+        /** In pixels of the game. Longer names of keys make the column of the [CAPS] wider. */
         const val WIDTH = 440
         const val CAPS = 84
         const val LONGEST = 256

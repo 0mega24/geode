@@ -28,19 +28,21 @@ class Tag(val at: Vec3, val wide: Double, val high: Double) {
     }
 
     companion object {
-        /** Those with room, the nearest first. */
+        /** Those with room: of two that touch, the one that comes first in [all] stays. */
         fun <T> free(all: List<T>, eye: Vec3, tag: (T) -> Tag): List<T> {
             val taken = ArrayList<Tag>()
-            return all
-                .map { it to tag(it) }
-                .sortedBy { it.second.at.distanceToSqr(eye) }
-                .filter { (_, one) -> taken.none { it.touches(one, eye) }.also { if (it) taken += one } }
-                .map { it.first }
+            return all.filter { one ->
+                val its = tag(one)
+                taken.none { it.touches(its, eye) }.also { if (it) taken += its }
+            }
         }
     }
 }
 
-/** The boxes and names of items that lie around. What is known is made in the tick, a frame only draws it. */
+/**
+ * The boxes and names of items that lie around. Where there is room for one the rarest has it; of those the one that
+ * had it before, then the nearest. What is known is made in the tick, a frame only draws it.
+ */
 class Labels(private val look: Look) {
     interface Look {
         val hasBox: Boolean
@@ -54,15 +56,18 @@ class Labels(private val look: Look) {
     private class Lying(val entity: ItemEntity, val stack: ItemStack, val color: Int, val rank: Int, val name: String) {
         val wide = Minecraft.getInstance().font.width(name)
         var isSeen = false
+        var hasName = false
 
         fun above(part: Float): Vec3 = entity.getPosition(part).add(0.0, ABOVE, 0.0)
     }
 
     private var all = emptyList<Lying>()
+    private var boxed = emptyList<Lying>()
     private var named = emptyList<Lying>()
 
     fun forget() {
         all = emptyList()
+        boxed = emptyList()
         named = emptyList()
     }
 
@@ -72,14 +77,27 @@ class Labels(private val look: Look) {
         val turn = player.tickCount % TURNS
         if (turn == 0) all = find(game)
         for (one in all) if (one.entity.id % TURNS == turn) one.isSeen = Mobs.canSee(one.entity)
+        val seen = all
+            .filter { it.isSeen && !it.entity.isRemoved }
+            .sortedWith(compareBy({ -it.rank }, { !it.hasName }, { it.entity.distanceToSqr(player) }))
+        boxed = if (look.hasBox) apart(seen) else emptyList()
+        val pixel = look.size / TEXT
         named = if (!look.hasName) {
             emptyList()
         } else {
-            val pixel = look.size / TEXT
-            Tag.free(all.filter { it.isSeen && !it.entity.isRemoved }, player.eyePosition) {
+            Tag.free(seen, player.eyePosition) {
                 Tag(it.above(1f), (it.wide / 2 + GAP) * pixel, LINE / 2 * pixel)
             }
         }
+        for (one in all) one.hasName = false
+        for (one in named) one.hasName = true
+    }
+
+    /** Things on one spot have one box, or their faint sides would add up to a solid one. */
+    private fun apart(seen: List<Lying>): List<Lying> {
+        val out = ArrayList<Lying>()
+        for (one in seen) if (out.none { it.entity.distanceToSqr(one.entity) < SPOT * SPOT }) out += one
+        return out
     }
 
     private fun find(game: Minecraft): List<Lying> {
@@ -103,9 +121,8 @@ class Labels(private val look: Look) {
 
     fun draw(brush: Brush) {
         val part = brush.game.deltaTracker.getGameTimeDeltaPartialTick(true)
-        if (look.hasBox) {
-            for (one in all) {
-                if (!one.isSeen || one.entity.isRemoved) continue
+        for (one in boxed) {
+            if (!one.entity.isRemoved) {
                 brush.box(AROUND.move(one.entity.getPosition(part)), one.color, EDGE, INSIDE)
             }
         }
@@ -127,6 +144,7 @@ class Labels(private val look: Look) {
         val AROUND = AABB(-0.25, 0.0, -0.25, 0.25, 0.6, 0.25)
         const val EDGE = 2f
         const val INSIDE = 0.1f
+        const val SPOT = 0.25
 
         /** Pixels of the text: how many are a block at size 1, how high it is, and what is free at its sides. */
         const val TEXT = 16.0

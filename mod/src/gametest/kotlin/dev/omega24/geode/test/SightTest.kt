@@ -156,7 +156,7 @@ class SightTest : FabricClientGameTest {
         at("fill ~-7 ~ ~3 ~7 ~3 ~8 minecraft:air")
     }
 
-    /** Boxes and names of what lies there: the nearer of two names that touch stays, and there is none behind the wall. */
+    /** Boxes and names of what lies there: the rarer of two names that touch stays, and there is none behind the wall. */
     private fun ground() {
         at("fill ~3 ~ ~5 ~5 ~2 ~5 stone")
         val items = listOf(
@@ -166,13 +166,19 @@ class SightTest : FabricClientGameTest {
             "~1.5 ~ ~5" to Triple("§5Flawless Ruby", "EPIC", 1),
             "~4 ~ ~6" to Triple("§dBehind the wall", "MYTHIC", 1),
         )
-        for ((place, item) in items) {
+        val pile =
+            List(40) {
+                "~${-2 - it % 5 * 0.03} ~ ~${4 + it / 5 * 0.02}" to if (it == 20) items[3].second else items[1].second
+            }
+
+        fun lay(place: String, item: Triple<String, String, Int>) {
             val (name, rarity, count) = item
             at(
                 "summon item $place {PickupDelay:32767,Item:{id:\"minecraft:emerald\",count:$count,components:" +
                     "{custom_name:\"$name\",lore:[\"$rarity\"]}}}",
             )
         }
+        for ((place, item) in items) lay(place, item)
         for (shown in listOf("both", "name", "box")) {
             context.command("beams labels $shown")
             repeat(3) { context.settle() }
@@ -183,7 +189,12 @@ class SightTest : FabricClientGameTest {
         context.command("beams labelSize 150")
         repeat(3) { context.settle() }
         context.shot("ground-epic")
-        listOf("beams labelLeast reset", "beams labelSize reset", "beams labels reset").forEach(context::command)
+        listOf("beams labelLeast reset", "beams labelSize reset").forEach(context::command)
+        at("kill @e[type=item]")
+        for ((place, item) in pile) lay(place, item)
+        repeat(3) { context.settle() }
+        context.shot("ground-pile")
+        context.command("beams labels reset")
         at("kill @e[type=item]")
         at("fill ~3 ~ ~5 ~5 ~2 ~5 air")
     }

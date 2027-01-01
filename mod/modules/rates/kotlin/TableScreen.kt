@@ -125,17 +125,18 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
         }
     }
 
-    private fun Canvas.row(row: DropTable.Row, i: Int, width: Int) {
-        val y = i * CardRow.LINE
+    private fun Canvas.row(row: DropTable.Row, line: Int, width: Int) {
+        val y = line * CardRow.LINE
         with(icons.getOrPut(row.name) { Icon(row.name) }) { draw(y) }
         text(font.short(Theme.paint(row.name), right(0, width) - ICON), ICON, y)
-        for (column in columns.drop(1)) {
+        for ((i, column) in columns.withIndex()) {
             val (number, color) = when (column) {
+                Column.NAME -> continue
+                Column.TOTAL -> row.total to Theme.text
                 Column.HOUR -> row.hour to Theme.text
                 Column.COINS -> row.coins.takeIf { it > 0 } to Theme.title
-                else -> row.total to Theme.text
             }
-            textRight(number?.let(::short) ?: "-", right(columns.indexOf(column), width), y, color)
+            textRight(number?.let(::short) ?: "-", right(i, width), y, color)
         }
     }
 

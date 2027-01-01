@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatInput
 import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.ChatRoom
 import dev.omega24.geode.hud.ChatTab
@@ -360,7 +361,7 @@ class ChatTest : FabricClientGameTest {
         context.on { TallTooltip.seen = null }
         context.takeScreenshot("chat-player")
         val menu = context.on { FIRST + it.font.width("Copy with formatting") + 22.0 }
-        // Of seven choices that end above the bottom of the screen the third from below.
+        // Of seven choices that end where the line stands that you write the third from below.
         press(menu, null, InputConstants.MOUSE_BUTTON_LEFT, 4 + 13 * 2.5)
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "ah Stranger" in it } }
 
@@ -378,10 +379,10 @@ class ChatTest : FabricClientGameTest {
         context.command("tabs yes reset")
     }
 
-    /** [up] is from the bottom of the screen; without it, it is the middle of a [line], counted from the lowest. */
+    /** [up] is from what the line that you write stands on; without it, it is the middle of a [line], counted from the lowest. */
     private fun press(x: Double, line: Int?, button: Int, up: Double = 0.0) {
         val (left, top) = context.on { game ->
-            val above = line?.let { ChatBox.bottom() + it * 9 + 4.0 } ?: up
+            val above = line?.let { ChatBox.bottom() + it * 9 + 4.0 } ?: (ChatInput.floor + up)
             listOf(x, game.window.guiScaledHeight - above).map { it * game.window.guiScale }
         }
         context.input.setCursorPos(left, top)

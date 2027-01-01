@@ -34,7 +34,7 @@ internal object Strip {
     /** Draws a part inside the strip when there is room for it, else false. */
     fun nest(frame: HudFrame, entry: PlacedPart): Boolean {
         val part = entry.part
-        if (!part.inStrip || ChatBox.isOpen || !Hud.hasStrip) return false
+        if (!part.inStrip || !Hud.hasStrip) return false
         entry.look(part.isHere(frame.isInMenu, isNested = true), frame.canvas.guiScale)
         if (!entry.isShown) return false
         val small = if (part.layout.canShrink) MenuTheme.small(frame.canvas.guiScale) else 1f

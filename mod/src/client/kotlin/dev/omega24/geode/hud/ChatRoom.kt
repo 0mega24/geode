@@ -31,7 +31,7 @@ object ChatRoom {
 
     internal fun clear() {
         leftBottom = 0
-        lowBottom = if (Hud.hasFloor) Hud.STRIP_HEIGHT else Hud.MARGIN
+        lowBottom = if (Hud.hasStrip) Hud.STRIP_HEIGHT else Hud.MARGIN
     }
 
     /** What the middle, and the hotbar and hearts of the game, leave for it: all that is beside them, else what is above. */
@@ -47,7 +47,7 @@ object ChatRoom {
 
     private fun hotbar(frame: HudFrame): ScreenRectangle? {
         if (!Hud.hasHotbar) return null
-        val strip = if (Hud.hasFloor) Hud.STRIP_HEIGHT else 0
+        val strip = if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0
         return GameHud.block(frame.width, frame.height - strip, !VanillaHud.covers(VanillaHudElements.INFO_BAR))
     }
 

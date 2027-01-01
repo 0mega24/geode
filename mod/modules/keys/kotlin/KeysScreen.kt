@@ -46,6 +46,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     /** Why the open row did not take the key that you pressed. */
     private var refused = ""
+
     /** The open row was added just now, so the page goes to it. */
     private var isNew = false
     private val field = EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, Component.literal("Command")).apply {
@@ -323,6 +324,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     private companion object {
         const val NONE = -1
+
         /** In pixels of the game. */
         const val WIDTH = 440
         const val CAPS = 84

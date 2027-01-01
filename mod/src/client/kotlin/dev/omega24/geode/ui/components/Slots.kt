@@ -72,6 +72,12 @@ fun StyledComponents.slots(
     wide: Int,
 ) = rows(all.chunked(wide).map { builder.row(it, Space.NEAR * unit) })
 
+/** [all] as wide as the widest of them, and not less than [least] pixels of the game: a column in rows of their own. */
+fun StyledComponents.even(least: Int, all: List<Box>): List<Box> {
+    val wide = maxOf(least * unit, all.maxOfOrNull { it.need } ?: 0).whole()
+    return all.map { box -> Box(wide) { box.lay(box.need).run { FinishedLayout(marks, wide, height, low, rows) } } }
+}
+
 /** A [box] with its corner at [x] and [y], [wide]; all in pixels of the game. */
 class Placed(val x: Int, val y: Int, val wide: Int, val box: Box)
 

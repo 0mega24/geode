@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.ui.components.Box
@@ -43,9 +44,10 @@ class Powers private constructor(screen: GeodeMenu, slots: List<Int>, override v
 
         companion object {
             private const val COLUMNS = 2
+            private val MENU by HypixelValues.pattern("menus.powers")
 
             fun of(screen: GeodeMenu): Powers? {
-                if (screen.name != "Accessory Bag Thaumaturgy") return null
+                if (!MENU.matches(screen.name)) return null
                 val all = (0 until screen.size).filter { slot ->
                     val stack = screen.stack(slot)
                     !stack.isEmpty && !GeodeMenu.isFiller(stack) && stack.plainName != "Close"

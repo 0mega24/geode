@@ -14,17 +14,25 @@ class PowersAndAnvilTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             for ((width, height) in listOf(1920 to 1053, 1440 to 792)) {
                 context.window(width, height, 3)
-                powers(context, fake, "${width / 3}x${height / 3}")
+                for (title in listOf("(1/2) $POWERS", POWERS)) {
+                    powers(
+                        context,
+                        fake,
+                        title,
+                        "${width / 3}x${height / 3}",
+                    )
+                }
                 anvil(context, fake, "${width / 3}x${height / 3}")
             }
             context.setScreen { null }
         }
     }
 
-    private fun powers(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
-        fake.menu(POWERS, FullMenus.of(POWERS))
+    private fun powers(context: ClientGameTestContext, fake: FakeSkyBlock, title: String, size: String) {
+        fake.menu(title, FullMenus.of(POWERS))
         context.hover(CHOSEN)
         context.settle()
+        check(LAST in Fits.all(context)) { "'$title' is not a list: ${Fits.all(context)}" }
         check("+12 Ferocity" in Fits.all(context)) { "not what the chosen power gives: ${Fits.all(context)}" }
         context.hover(OTHER)
         context.settle()
@@ -57,6 +65,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
 
     private companion object {
         const val POWERS = "Accessory Bag Thaumaturgy"
+        const val LAST = "Strong Mind"
         const val CHOSEN = 10
         const val OTHER = 13
         const val ANVIL = "Anvil"

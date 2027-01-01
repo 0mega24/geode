@@ -109,14 +109,10 @@ class SetsEdit private constructor(
     }
 
     private fun StyledComponents.column(set: Edited) = plate(
-        rows(
-            centred(name(set)),
-            centred(real(set)),
-            centred(pin(set)),
-            act(if (set.state == null) "wear" else "worn", set.wear),
-        ),
+        rows(centred(name(set)), centred(real(set)), centred(pin(set))),
         set.state,
-        around = Space.NEAR,
+        set.wear,
+        Space.NEAR,
     )
 
     private fun StyledComponents.model(set: Edited) = plate(
@@ -142,8 +138,11 @@ class SetsEdit private constructor(
 
     private fun StyledComponents.wide(box: Box, wide: Int = NAME) = placed(wide, listOf(Placed(0, 0, wide, box)))
 
-    private fun StyledComponents.name(set: Edited) =
-        bare(setName(set.name, sets.map { it.name }, if (set.isEmpty) "§8" else "§7"), Press { rename(set) })
+    private fun StyledComponents.name(set: Edited): Box {
+        val names = sets.map { it.name }
+        val color = if (set.isEmpty) "§8" else "§7"
+        return bare(setName(set.name, names, color, names.maxOf { row(it).need }), Press { rename(set) })
+    }
 
     private fun StyledComponents.act(words: String, press: Press) = plate(
         centred(row(words)),

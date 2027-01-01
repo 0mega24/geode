@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component
  * Hypixel puts spaces before a text in the middle, and letters in a divider, for the full width of the chat and the font
  * of the game. This makes them right for the [room] that a line has here, with the [width] of the letters of now.
  * A letter without any width stays as often as it is there, since no number of them fills the room. A text in the middle
- * that is too long goes on in the middle of the next line.
+ * that is too long goes on in the middle of the next line, and one that is a step to the right goes on below itself.
  */
 fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
     val whole = text.string
@@ -23,15 +23,18 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
         val letters = run.count()
         val from = start + run.first
         val isCentered = row.isCentered(run)
-        val now = if (isCentered || row.isDivider(run)) wide(from, from + letters) else 0
+        val isStep = !isCentered && row.isStep(run)
+        val now = if (isCentered || isStep || row.isDivider(run)) wide(from, from + letters) else 0
         if (now > 0) {
             fun fitting(free: Int) = row.substring(run).take(1).repeat((free * letters / now).coerceAtLeast(0))
             val words = from + letters
-            val pieces = if (isCentered) pieces(whole, words until end, room) { wide(words, it) } else emptyList()
-            for (piece in pieces.drop(1)) {
-                parts[piece.start - 1 until piece.start] = "\n" + fitting((room - piece.width) / 2)
-            }
-            val first = fitting(pieces.firstOrNull()?.let { (room - it.width) / 2 } ?: room)
+            val free = if (isStep) room - now else room
+            val isText = isCentered || isStep
+            val pieces = if (isText) pieces(whole, words until end, free) { wide(words, it) } else emptyList()
+
+            fun before(piece: Piece) = if (isStep) row.substring(run) else fitting((room - piece.width) / 2)
+            for (piece in pieces.drop(1)) parts[piece.start - 1 until piece.start] = "\n" + before(piece)
+            val first = pieces.firstOrNull()?.let(::before) ?: fitting(room)
             if (first.length != letters) parts[from until words] = first
         }
         start = end + 1
@@ -69,11 +72,14 @@ private fun run(row: String): IntRange {
 private fun String.isCentered(run: IntRange) =
     run.count() >= CENTERED && this[run.first] == ' ' && !substring(run.last + 1).isOnlyCodes()
 
+private fun String.isStep(run: IntRange) =
+    run.count() in 2 until CENTERED && this[run.first] == ' ' && !substring(run.last + 1).isOnlyCodes()
+
 private fun String.isDivider(run: IntRange) =
     !run.isEmpty() && DIVIDER in substring(run) && substring(run.last + 1).isOnlyCodes()
 
 private fun String.isOnlyCodes() = chunked(2).all { it[0] == '§' }
 
-/** Fewer spaces are only a step to the right. */
-private const val CENTERED = 5
+/** Fewer spaces are only a step to the right; what a perk of a skill does has five. */
+private const val CENTERED = 6
 private val DIVIDER by HypixelValues.pattern("chat.divider")

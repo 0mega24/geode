@@ -428,6 +428,7 @@ paths.leads = route pathfinding waypoint guide line trail navigation npc turnin 
 paths.moves = animation animated pulse flowing glow direction arrow effect flashing distracting trail shimmer moving light
 paths.next = keybind hotkey bind button cycle switch skip quest task comms waypoint navigate dwarven
 paths.signs = waypoints markers locations where quests tasks comms labels area dwarven hologram guide
+paths.style = look appearance arrows chevron band ribbon line edge outline thick visible close near route trail
 paths.through = walls xray esp visible hidden behind occlusion depth terrain seethrough trail route waypoint
 paths.width = thickness thick thin size bold trail route waypoint guide wide skinny
 pickups = pickup pickups items drops loot collected gained log notifications sacks

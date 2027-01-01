@@ -70,7 +70,7 @@ class TooltipsTest : FabricClientGameTest {
         val before = Hud.seen
         Hud.seen = {
             before?.invoke(it)
-            if (it.zone == Zone.STRIP) drawn += "hud"
+            if (it.zone == Zone.STRIP || it.hidesStrip) drawn += "hud"
             texts.clear()
         }
         Texts.seen = { text, state ->
@@ -95,7 +95,7 @@ class TooltipsTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", PURSE)
-            // It tells that the HUD was drawn.
+            // It tells that the HUD was drawn, and the storage does in its place.
             context.command("strip on")
             val drill = context.computeOnClient<ItemStack, RuntimeException> { drill(it) }
             fake.give(0, drill)

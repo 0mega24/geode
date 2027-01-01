@@ -4,6 +4,7 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.world.item.Items
 
 /** A kind that you want as a toast is no line in the chat but a small alert; without alerts it is a small line. */
 class ToastTest : FabricClientGameTest {
@@ -66,10 +67,11 @@ class ToastTest : FabricClientGameTest {
         glide(context)
         var picture = 0
         context.film("toasts", 9.0) {
+            fake.give(9, FakeSkyBlock.item(Items.BEDROCK, "BEDROCK", "§fBedrock").copyWithCount(1 + picture / 8))
             when (picture++) {
                 0 -> fake.chat(stash)
-                20 -> fake.chat(catch)
-                40 -> claim.forEach(fake::chat)
+                2 -> fake.chat(catch)
+                4 -> claim.forEach(fake::chat)
             }
         }
         context.command("alerts off")

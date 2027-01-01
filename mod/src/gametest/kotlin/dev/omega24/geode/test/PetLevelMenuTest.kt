@@ -175,7 +175,9 @@ class PetLevelMenuTest : FabricClientGameTest {
         fake.closeMenu()
         fake.sidebar(" §7⏣ §aYour Island", PURSE, BITS)
         fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL", "")
-        val tag = "{Marker:1b,NoGravity:1b,Invisible:1b,CustomNameVisible:1b,CustomName:\"§8[§7Lv100§8] §6Bal\"}"
+        val name = listOf("[" to "dark_gray", "Lv100" to "gray", "] " to "dark_gray", "Bal" to "gold")
+            .joinToString(",") { (text, color) -> "{text:\"$text\",color:\"$color\"}" }
+        val tag = "{Marker:1b,NoGravity:1b,Invisible:1b,CustomNameVisible:1b,CustomName:{text:\"\",extra:[$name]}}"
         for (far in listOf(3, 6)) {
             world.server.runCommand("execute at @p rotated as @p run summon armor_stand ^ ^1 ^$far $tag")
         }

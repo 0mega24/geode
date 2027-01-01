@@ -3,6 +3,7 @@ package dev.omega24.geode.game
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
+import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.PetLevels
@@ -30,13 +31,17 @@ object OwnPet {
     private var readWith: Any? = null
     private var stand: ArmorStand? = null
     private var tag: Component? = null
+    private var shown = ""
+
+    /** The level of your pet shows in another way now, though the tab list is the same. */
+    val changed = Signal<String>()
 
     internal fun start(scope: Scope, settings: Settings) {
         this.settings = settings
         with(scope) {
             Menus.filled.listen(::read)
             var ticks = 0
-            GameEvents.tick.listen { if (++ticks % LOOK == 0) findTag(it) }
+            GameEvents.tick.listen { if (++ticks % LOOK == 0) look(it) }
         }
     }
 
@@ -100,30 +105,48 @@ object OwnPet {
     private fun key(name: String) =
         name.getOrElse(name.indexOf('§') + 1) { ' ' } + name.plain.filter { it.isLetter() || it in " -" }.trim()
 
+    private fun look(game: Minecraft) {
+        val (written, name) = ScreenTextReader.tab
+            .section("Pet")
+            ?.lines
+            ?.firstNotNullOfOrNull { line ->
+                PET.find(line.plain)?.let { it.groupValues[1] to line.substringAfter("] ") }
+            }
+            ?: ("" to "")
+        val level = level(written, name)
+        if (level != shown) {
+            shown = level
+            changed.send(level)
+        }
+        if (level == written) stand = null else findTag(game, written, name)
+    }
+
     /**
      * Nothing on the line over a pet says whose it is. Yours has the name and the level of the one in your tab list, and
      * of those it is the nearest when it comes; that one stays yours until it goes.
      */
-    private fun findTag(game: Minecraft) {
+    private fun findTag(game: Minecraft, written: String, name: String) {
         val player = game.player ?: return
-        val own = ScreenTextReader.tab
-            .section("Pet")
-            ?.lines
-            ?.firstNotNullOfOrNull { PET.find(it.plain) to it }
-        val (found, line) = own ?: (null to "")
-        val wanted = found?.let { it.groupValues[1] to key(line.substringAfter("] ")) }
-        val mine = Mobs.stands.filter { (_, text) -> wanted != null && read(text) == wanted }.map { it.first }
+        val world = game.level ?: return
+        val mine = world
+            .entitiesForRendering()
+            .filterIsInstance<ArmorStand>()
+            .filter { isOver(it, written, key(name)) }
         stand = stand?.takeIf { it in mine }
             ?: mine.minByOrNull(player::distanceToSqr)?.takeIf { player.distanceToSqr(it) < NEAR }
-        tag = stand?.customName?.let { name ->
-            val level = TAG.find(name.string)?.groups?.get(1) ?: return@let null
-            val shown = level(level.value, name.coded.substringAfter("] "))
-            if (shown == level.value) null else name.replace(mapOf(level.range to shown))
+        tag = stand?.customName?.let { text ->
+            TAG
+                .find(text.string)
+                ?.groups
+                ?.get(1)
+                ?.let { text.replace(mapOf(it.range to shown)) }
         }
     }
 
-    private fun read(text: String) =
-        TAG.find(text.plain)?.let { it.groupValues[1] to key(text.substringAfter("] ")) }
+    private fun isOver(stand: ArmorStand, written: String, key: String): Boolean {
+        val text = stand.customName?.takeIf { stand.isCustomNameVisible } ?: return false
+        return TAG.find(text.string)?.groupValues?.get(1) == written && key(text.coded.substringAfter("] ")) == key
+    }
 
     /** Puts the level on the line over your pet, each time that the game draws it. */
     fun show(entity: Entity, state: EntityRenderState) {

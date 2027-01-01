@@ -6,6 +6,7 @@ import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
@@ -78,6 +79,7 @@ class Main : Module() {
         hide(VanillaHudElements.SCOREBOARD)
         ScreenTextReader.sidebarRead.listen { board.changed() }
         ScreenTextReader.tabRead.listen { board.changed() }
+        OwnPet.changed.listen { board.changed() }
         Boards.placeChanged.listen { board.changed() }
         Theme.changed.listen { board.changed() }
         show(board)

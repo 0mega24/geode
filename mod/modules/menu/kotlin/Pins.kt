@@ -44,13 +44,25 @@ class Pins {
             },
         )
 
-        /** [name] with fewer and fewer of its words, as long as it can not be taken for another one of [all]. */
+        /**
+         * [name] with fewer and fewer of its words, as long as it can not be taken for another one of [all]: first
+         * without its last ones, then without its first ones.
+         */
         fun shorter(name: String, all: List<String>): List<String> {
             val words = name.split(' ')
             val others = all.filter { it != name }
-            return (words.size - 1 downTo 1).map { words.take(it).joinToString(" ") }.takeWhile { short ->
-                others.none { "$it ".startsWith("$short ") }
+            val counts = words.size - 1 downTo 1
+            return listOf<(Int) -> List<String>>(words::take, words::takeLast).flatMap { part ->
+                counts.map { part(it).joinToString(" ") }.takeWhile { short ->
+                    others.none { "$it ".startsWith("$short ") || " $it".endsWith(" $short") }
+                }
             }
+        }
+
+        /** The one of them that still says something when its end is cut: a single word if there is one. */
+        fun shortest(name: String, all: List<String>): String {
+            val shorter = shorter(name, all)
+            return shorter.firstOrNull { ' ' !in it } ?: shorter.lastOrNull() ?: name
         }
 
         /** What the names of the pieces share: `Divan` for a helmet and boots of Divan. The reforge is left out. */

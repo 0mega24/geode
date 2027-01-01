@@ -53,12 +53,15 @@ class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<
 }
 
 /**
- * A small one is as high as the others, or the cards of a row would end at different places. One that is too long loses
- * whole words while it is still the only one of [all] with that name, and else ends with dots.
+ * One that is too long is small; then it loses whole words while it is still the only one of [all] with that name. With
+ * no room for that it ends with dots, and begins with a word that the others do not have. All that have the same [need]
+ * get small together.
  */
-fun StyledComponents.setName(name: String, all: List<String>, color: String): Box {
-    val small = (listOf(name) + Pins.shorter(name, all) + name).map { row(color + it, isSmall = true) }
-    return beside(row(""), row(color + name).or(small.reduceRight(Box::or)).modest).modest
+fun StyledComponents.setName(name: String, all: List<String>, color: String, need: Int = 0): Box {
+    val small =
+        (listOf(name) + Pins.shorter(name, all) + Pins.shortest(name, all)).map { row(color + it, isSmall = true) }
+    val full = row(color + name)
+    return Box(maxOf(need, full.need), lay = full.lay).or(small.reduceRight(Box::or)).modest
 }
 
 /**
@@ -190,8 +193,9 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun state(set: SeenSet) =
             MenuItemState.CHOSEN.takeIf { set.isHere() && MenuItemState.of(screen.stack(slot(set))) == it }
 
+        /** A small one is as high as the others, or the cards of a row would end at different places. */
         private fun StyledComponents.name(set: SeenSet) =
-            setName(set.name(), names, if (state(set) == null) "§7" else "§f")
+            beside(row(""), setName(set.name(), names, if (state(set) == null) "§7" else "§f")).modest
 
         private fun StyledComponents.signs(set: SeenSet): Box {
             val pin = pin(set.isPinned()) {

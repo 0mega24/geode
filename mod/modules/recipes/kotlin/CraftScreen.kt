@@ -15,6 +15,7 @@ import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.RecipePageOpener
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.StorageContents
@@ -59,7 +60,7 @@ class CraftScreen(
 
     /** One that is missing has below it the [parts] that it is made of. */
     private class Line(val need: Need, val parts: List<Line>) {
-        val name = SkyItems.name(need.id)
+        val name = RomanLevels.inNumbers(SkyItems.name(need.id))
         val places = Owned.places(need.id)
         val all: List<Line> get() = listOf(this) + parts.flatMap { it.all }
         val stack = SkyItems.stack(need.id)
@@ -164,7 +165,7 @@ class CraftScreen(
         val price = if (coins > 0) " for $color${short(coins.toDouble())} coins" else ""
         val what = "§7${if (isForge) "Forge" else "Craft"} ${grouped(amount)}$price"
         val stack = SkyItems.stack(id)
-        val words = groups(row(catalog.items[id]?.name ?: id), row(what))
+        val words = groups(row(RomanLevels.inNumbers(catalog.items[id]?.name ?: id)), row(what))
         return headline(
             bare(pictured(picture(stack), words), Press(itemTip(stack))),
             beside(

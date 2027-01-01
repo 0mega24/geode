@@ -1,6 +1,8 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
+import dev.omega24.geode.core.readNumber
+import dev.omega24.geode.data.HypixelValues
 
 /** Skill levels past the cap: "what level would I be". The same count as other SkyBlock tools use. */
 object Skills {
@@ -17,6 +19,10 @@ object Skills {
 
     // These two have their own, much shorter tables.
     private val OTHER_TABLE = setOf("Runecrafting", "Social")
+
+    private val MOST by HypixelValues.pattern("items.skill_most")
+    private val NEXT by HypixelValues.pattern("items.skill_next")
+    private val HAS by HypixelValues.pattern("items.skill_has")
 
     private val seen = HashMap<String, SkillLevel>()
 
@@ -61,6 +67,23 @@ object Skills {
                 else -> STEPS.take(shown).sumOf { it.toDouble() } + STEPS[shown] * skill.percent / 100.0
             }
         return at(total).also { seen[skill.name] = it }
+    }
+
+    /**
+     * What a skill of the menu would be with all that it has, when that is more than its [level]. Below its highest level
+     * the menu counts from [level] on, and after it everything.
+     */
+    fun past(name: String, level: Int, lore: List<String>): SkillLevel? {
+        val isMost = lore.any(MOST::matches)
+        val at = lore.indexOfFirst { MOST.matches(it) || NEXT.matches(it) }
+        if (name in OTHER_TABLE || at < 0 || level > STEPS.size) return null
+        val has = lore
+            .getOrNull(at + 1)
+            ?.trim()
+            ?.let(HAS::find)
+            ?.let { readNumber(it.groupValues[1]) } ?: return null
+        val before = if (isMost) 0.0 else STEPS.take(level).sumOf { it.toDouble() }
+        return at(before + has).takeIf { it.level > level }
     }
 
     fun at(total: Double): SkillLevel {

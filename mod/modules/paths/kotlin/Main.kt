@@ -96,7 +96,6 @@ class Main : Module() {
             val route = follow.route ?: return@scenery
             val color = Waypoints.goal?.color ?: return@scenery
             val look = PathLook(
-                PathStyle.entries.first { it.word == style },
                 color,
                 ahead.toDouble(),
                 width.toFloat(),
@@ -104,7 +103,8 @@ class Main : Module() {
                 through,
                 HEIGHTS.getValue(height),
             )
-            PathDrawing(this, look).draw(follow.here, route.points, follow.next)
+            PathDrawing(this, PathStyle.entries.first { it.word == style }, look)
+                .draw(follow.here, route.points, follow.next)
         }
     }
 

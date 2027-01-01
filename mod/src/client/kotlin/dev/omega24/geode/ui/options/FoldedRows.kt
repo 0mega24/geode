@@ -4,9 +4,9 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.short
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.options.OptionList.Companion.LINE
 
 /** A setting that opens: its own rows stand below it, one setting at a time. */

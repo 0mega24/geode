@@ -2,8 +2,8 @@ package dev.omega24.geode.module.storage
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen

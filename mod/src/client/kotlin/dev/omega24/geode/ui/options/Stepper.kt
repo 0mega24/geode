@@ -3,8 +3,8 @@ package dev.omega24.geode.ui.options
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.short
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.network.chat.Component
 
 internal const val STEPPER = 100

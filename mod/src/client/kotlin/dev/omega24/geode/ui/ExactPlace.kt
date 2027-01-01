@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.HudPosition
 import dev.omega24.geode.hud.HudPosition.Side
 import dev.omega24.geode.hud.Theme

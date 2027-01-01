@@ -6,10 +6,10 @@ import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.OriginalButton
 import net.minecraft.client.Minecraft

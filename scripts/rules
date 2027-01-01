@@ -33,7 +33,7 @@ LIMITS = {
     "shortcut": 3,
     "live-hook": 0,
     "long-file": 5,
-    "folder-order": 14,
+    "folder-order": 13,
     "reflection": 0,
     "read-number": 10,
     "bare-cut": 6,

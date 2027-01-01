@@ -3,12 +3,12 @@ package dev.omega24.geode.module.wiki
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.module.wiki.WikiColumn.Companion.LETTER
 import dev.omega24.geode.module.wiki.WikiColumn.Companion.PLUS
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.components.Controls
 import dev.omega24.geode.ui.components.Drawing
 import dev.omega24.geode.ui.components.FinishedLayout

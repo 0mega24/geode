@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent

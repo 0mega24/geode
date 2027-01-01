@@ -8,12 +8,12 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.light
 import dev.omega24.geode.mixin.SlotAccessor
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.gui.GuiGraphicsExtractor

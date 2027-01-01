@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.hud.Behind
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout

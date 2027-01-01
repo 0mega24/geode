@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Shape
 import dev.omega24.geode.hud.Theme
@@ -8,7 +9,6 @@ import dev.omega24.geode.hud.light
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
 import dev.omega24.geode.module.storage.Size.Companion.SLOT
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component

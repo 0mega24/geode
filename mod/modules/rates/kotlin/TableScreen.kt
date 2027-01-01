@@ -7,6 +7,7 @@ import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
@@ -14,7 +15,6 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
 import dev.omega24.geode.module.rates.DropTable.Column
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.Clickable
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage

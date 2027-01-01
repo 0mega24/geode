@@ -2,8 +2,8 @@ package dev.omega24.geode.ui.options
 
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.short
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 

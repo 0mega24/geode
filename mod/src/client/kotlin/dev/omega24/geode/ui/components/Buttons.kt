@@ -4,13 +4,13 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.short
-import dev.omega24.geode.ui.Clickable
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.network.chat.Component

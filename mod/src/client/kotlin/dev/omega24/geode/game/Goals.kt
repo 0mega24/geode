@@ -87,7 +87,7 @@ object Goals {
     }
 
     /** The SkyBlock id; null while the item data is not there or has no such item. */
-    fun id(goal: Goal) = SkyItems.catalog?.closest(goal.item)
+    fun id(goal: Goal) = SkyItems.catalog?.written?.closest(goal.item)
 
     /** `synthetic heart` is the Synthetic Heart. A text that only has the name of an item in it stays as it is. */
     fun named(goal: Goal, catalog: Catalog): Goal {
@@ -95,7 +95,7 @@ object Goals {
         goal.kind.names
             .firstOrNull { it.equals(goal.item, ignoreCase = true) }
             ?.let { return goal.copy(item = it) }
-        val id = if (goal.kind == GoalKind.NOTE) catalog.idOfWritten(goal.item) else catalog.closest(goal.item)
+        val id = if (goal.kind == GoalKind.NOTE) catalog.written.idOf(goal.item) else catalog.written.closest(goal.item)
         val item = id?.let(catalog.items::get) ?: return goal
         val name = catalog.nameOf(item)
         val isIt = name.startsWith(goal.item, ignoreCase = true)
@@ -104,7 +104,7 @@ object Goals {
 
     /** How many of it the [items] make: 160 Mithril are one Enchanted Mithril. Without the [catalog] only its name counts. */
     fun got(goal: Goal, items: Tally, catalog: Catalog?): Double {
-        val wanted = catalog?.closest(goal.item)?.let(catalog::raw)
+        val wanted = catalog?.written?.closest(goal.item)?.let(catalog::raw)
             ?: return items.names().filter { hasName(it, goal.item) }.sumOf(items::total)
         val raw = items.names().sumOf { name ->
             val own = catalog.idOf(name)?.let(catalog::raw)

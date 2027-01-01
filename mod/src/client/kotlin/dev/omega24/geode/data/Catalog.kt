@@ -116,7 +116,7 @@ class Catalog(
 
     private fun isStuff(id: String) = id.startsWith("ENCHANTED_") || id.endsWith("_GEM")
 
-    private val names by lazy {
+    internal val names by lazy {
         items.values.filter { !it.isBeing }.associate { nameOf(it) to it.id }
     }
 
@@ -128,26 +128,8 @@ class Catalog(
     /** Null for a name that no item has. */
     fun idOf(name: String) = names[name.plain.trim().withoutSign]
 
-    private val smallNames by lazy { names.mapKeys { it.key.lowercase() } }
-
-    /** The same for a name in small or big letters. */
-    fun idOfWritten(name: String) = smallNames[
-        name.plain
-            .trim()
-            .withoutSign
-            .lowercase(),
-    ]
-
-    private val closest = HashMap<String, String?>()
-
-    /**
-     * The item with this name, or the first that [find] has for it. It stays known, also that there is none: a search
-     * goes through all items. Only for the game thread.
-     */
-    fun closest(name: String): String? {
-        if (name !in closest) closest[name] = idOf(name) ?: find(name, 1).firstOrNull()?.id
-        return closest[name]
-    }
+    /** What a player writes, as an item. */
+    val written = WrittenNames(this)
 
     private val people by lazy {
         items.values.filter { it.id.endsWith("_NPC") }.associate {

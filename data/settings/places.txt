@@ -37,6 +37,8 @@ replay | replay.style=Indicator style | replay.looks=Appearance + replay.hidden=
 music | music.looks=Appearance + music.hidden=Hide on islands | music.least=Minimum size
 ## On-screen alerts
 > Alert style and sound
+## HUD editor
+editor | editor.snap=Snap to guide lines | editor.grid=Grid | editor.samples=Sample values in empty elements | editor.ground=Preview background | editor.blur=Blur the world | editor.keys=Show shortcuts
 # Appearance | palette | Colors, font and menu size
 ## Theme
 theme | theme.colors=Color theme | theme.accent=Accent color

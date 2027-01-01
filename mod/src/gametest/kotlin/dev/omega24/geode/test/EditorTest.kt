@@ -15,6 +15,8 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.loader.HotReloader
@@ -180,6 +182,8 @@ class EditorTest : FabricClientGameTest {
         corners(scale, before)
         exact(scale, before)
         keys(scale, before)
+        gaps(scale, before)
+        sees(scale, before)
         context.setScreen { null }
         leaves(before, usual, scale)
     }
@@ -293,6 +297,65 @@ class EditorTest : FabricClientGameTest {
         key(InputConstants.KEY_H)
     }
 
+    /** Between two others it goes to where both gaps are the same, and you see how wide they are. */
+    private fun gaps(scale: Int, before: Map<String, ScreenRectangle>) {
+        val area = context.on { Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight) }
+        drag("bars", scale, area.left(), area.top())
+        val (top, low) = place("bars").bottom() to place("grid").top()
+        val board = place("scoreboard")
+        val middle = top + (low - top - board.height()) / 2
+        drag("scoreboard", scale, area.left(), middle + 2) {
+            context.settle()
+            context.shot("editor-gaps")
+        }
+        val now = place("scoreboard")
+        check(abs((now.top() - top) - (low - now.bottom())) <= 1) { "$now is not between $top and $low" }
+        repeat(2) { control { pressKey(InputConstants.KEY_Z) } }
+        same(places(), before) { "Undo of the gaps" }
+        context.input.moveCursor(1.0, 0.0)
+        context.settle()
+    }
+
+    /** Made-up values, another ground and one kind of part: none of them moves anything of yours. */
+    private fun sees(scale: Int, before: Map<String, ScreenRectangle>) {
+        fun key(key: Int) {
+            context.input.pressKey(key)
+            context.settle()
+        }
+        context.shot("editor-panel")
+        key(InputConstants.KEY_V)
+        check(context.on { Hud.drawn.keys.any { it.isEmptyNow() } }) { "no part shows made-up values" }
+        val (keysX, keysY) = Fits.find(context, "hide this").let { (x, y) ->
+            (x / scale).toInt() to (y / scale).toInt()
+        }
+        val under = context.on {
+            Hud.taken
+                .filterValues { it.containsPoint(keysX, keysY) }
+                .keys
+                .map { it.name }
+        }
+        check(under.isEmpty()) { "the keys lie under $under" }
+        for (ground in listOf(EditorKeys.SNOW, EditorKeys.CAVE, EditorKeys.SKY)) {
+            key(InputConstants.KEY_C)
+            same(EditorKeys.ground, ground) { "the key C" }
+            context.shot("editor-$ground")
+        }
+        key(InputConstants.KEY_C)
+        same(EditorKeys.ground, EditorKeys.WORLD) { "the world again" }
+        key(InputConstants.KEY_V)
+        same(places(), before) { "after the made-up values" }
+        for (kind in PartKind.entries) {
+            key(InputConstants.KEY_K)
+            same(Hud.only, kind) { "the key K" }
+            if (kind == part("scoreboard").kind) context.shot("editor-kind")
+        }
+        same(places(), before) { "with one kind" }
+        key(InputConstants.KEY_K)
+        same(Hud.only, null) { "all kinds again" }
+    }
+
+    private fun HudPart.isEmptyNow() = !visible && Samples.card(this) != null
+
     private fun control(press: TestInput.() -> Unit) {
         context.input.holdControl()
         context.input.press()
@@ -316,7 +379,20 @@ class EditorTest : FabricClientGameTest {
         fake.select(1)
         same(places(), before) { "closed" }
         apart("closed")
+        val helpers = mapOf("snap" to false, "grid" to true, "blur" to true, "samples" to true, "keys" to false)
+
+        fun set(name: String, isOn: Boolean) = context.command("editor $name ${if (isOn) "on" else "off"}")
+        helpers.forEach { (name, isOn) -> set(name, isOn) }
+        context.command("editor ground cave")
         fromFile()
+        context.on {
+            check(!EditorKeys.hasLines && EditorKeys.hasGrid && EditorKeys.isBlurred && !EditorKeys.hasList) {
+                "the helpers are not kept"
+            }
+            same(EditorKeys.ground to Samples.isOn(), EditorKeys.CAVE to true) { "the ground and the values" }
+        }
+        helpers.forEach { (name, isOn) -> set(name, !isOn) }
+        context.command("editor ground world")
         fake.actionBar(ACTION_BAR)
         same(places(), before) { "after a restart" }
 
@@ -401,6 +477,8 @@ class EditorTest : FabricClientGameTest {
         }
         feed()
         val names = context.on { Hud.movable.map { it.name } }
+        val bare = names.filter { Samples.of(it).isEmpty() }
+        check(bare.isEmpty()) { "no made-up values for $bare" }
         val empty = mutableSetOf<String>()
         context.input.holdAlt()
         for (name in names) {
@@ -409,6 +487,8 @@ class EditorTest : FabricClientGameTest {
             fake.sidebar(area, *SIDEBAR.drop(1).toTypedArray())
             feed()
             choose(name, scale)
+            // The area is read some ticks after the sidebar has it.
+            if (name == "glacite") waitFor(context, { "no card in the tunnels" }) { part(name).visible }
             if (!context.on { part(name).visible }) empty += name
             val to = context.on { free(it, name) }
             drag(name, scale, to.left(), to.top())

@@ -10,6 +10,9 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
     var isShown = false
     var isSample = false
 
+    /** Its made-up values, while it shows those. */
+    var sample: CardRows? = null
+
     /** How many steps it gives way now. */
     var step = 0
     var scale = 1f
@@ -43,6 +46,12 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
         isShown = canShow && part.visible
         isSample = canShow && !isShown && Hud.sample(part)
         if (isShown) measure(guiScale)
+        sample = if (isSample) Samples.card(part) else null
+        sample?.let {
+            scale = part.layout.scale(guiScale)
+            width = ceil((it.width + 2 * Space.EDGE) * scale).toInt()
+            height = ceil((it.height + 2 * Space.EDGE) * scale).toInt()
+        }
         // One that ran out while you drag it stays as large as you saw it last.
         if (isSample && width == 0) width = SAMPLE_WIDTH
         if (isSample && height == 0) height = SAMPLE_HEIGHT

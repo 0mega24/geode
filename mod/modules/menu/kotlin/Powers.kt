@@ -1,7 +1,6 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.game.MenuItemState
-import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText

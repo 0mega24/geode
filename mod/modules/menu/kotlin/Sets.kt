@@ -229,8 +229,6 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
             const val BEFORE = 45
             const val BACK = 48
             const val NEXT = 53
-            const val PAD = 7
-            const val TOP = 20
             val SIDES = listOf(Outfits.ARMOR, Outfits.EQUIPMENT)
             private const val OLD = 60_000L
 

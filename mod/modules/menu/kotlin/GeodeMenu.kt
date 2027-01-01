@@ -183,32 +183,32 @@ class GeodeMenu(
         return plan !is Plain
     }
 
-    private var box: EditBox? = null
+    /** The line that a page shows while you write a name in it. [done] gets that on Enter or a click elsewhere. */
+    class Naming(val box: EditBox, val done: (String) -> Unit)
 
-    /** Lets you type a name at this place of the menu. [set] gets it on Enter or a click elsewhere, not on Escape. */
-    fun write(x: Int, y: Int, width: Int, old: String, set: (String) -> Unit) {
+    var naming: Naming? = null
+        private set
+
+    fun write(old: String, done: (String) -> Unit) {
         stopWriting(isKept = true)
-        val new = EditBox(font, leftPos + x, topPos + y, width, 13, Component.literal("Name"))
-        new.setMaxLength(24)
-        new.value = old
-        done = set
-        box = new
-        addRenderableWidget(new)
-        focused = new
+        val box = EditBox(font, 0, 0, 0, font.lineHeight, Component.literal("Name"))
+        box.setBordered(false)
+        box.setMaxLength(24)
+        box.value = old
+        naming = Naming(box, done)
+        focused = box
+        changed()
     }
 
-    private var done: (String) -> Unit = {}
-
     private fun stopWriting(isKept: Boolean) {
-        val old = box ?: return
-        box = null
-        removeWidget(old)
-        if (isKept) done(old.value.trim())
+        val old = naming ?: return
+        naming = null
+        if (isKept) old.done(old.box.value.trim())
         changed()
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        val typed = box ?: return super.keyPressed(event)
+        val typed = naming?.box ?: return super.keyPressed(event)
         when (event.key()) {
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> stopWriting(isKept = true)
             InputConstants.KEY_ESCAPE -> stopWriting(isKept = false)
@@ -246,7 +246,6 @@ class GeodeMenu(
         val found = page ?: (
             listOfNotNull(
                 if (style.hasShops()) Shop.of(this) else null,
-                if (style.hasOutfits() && isEditing) SetsEdit.of(this) else null,
                 if (style.hasPowers()) Powers.of(this) else null,
                 if (style.hasAnvil()) Anvil.of(this) else null,
             )
@@ -266,10 +265,10 @@ class GeodeMenu(
     private fun page() = listOfNotNull(
         if (style.hasLists()) Lines.of(this) else null,
         if (isEditing) null else Pets.of(this),
-        if (style.hasOutfits() && !isEditing) {
-            Loadouts.of(this, style.outfits) ?: Sets.of(this, style.outfits)
-        } else {
-            null
+        when {
+            !style.hasOutfits() -> null
+            isEditing -> SetsEdit.of(this)
+            else -> Loadouts.of(this, style.outfits) ?: Sets.of(this, style.outfits)
         },
         if (style.hasMinions()) Minion.of(this) else null,
         if (style.hasStash()) Stash.of(this) else null,
@@ -446,9 +445,11 @@ class GeodeMenu(
         hoveredSlot == null && !clicks.has(x.toInt(), y.toInt()) && super.hasClickedOutside(x, y, left, top)
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        if (box?.isMouseOver(event.x(), event.y()) == false) stopWriting(isKept = true)
-        return (event.button() == 1 && clicks.click(event.x().toInt(), event.y().toInt())) ||
-            super.mouseClicked(event, isDouble)
+        focused = null
+        val isTaken = event.button() == 1 && clicks.click(event.x().toInt(), event.y().toInt())
+        // A click in the line gives it the keys again.
+        if (focused !== naming?.box) stopWriting(isKept = true)
+        return isTaken || super.mouseClicked(event, isDouble)
     }
 
     companion object {

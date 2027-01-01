@@ -20,13 +20,15 @@ class ProfileFile(
     private val playing: () -> String = StorageContents::profile,
 ) {
     private var profile: String? = null
+    private var round = 0
     private lateinit var file: SafeFile
 
     var json = JsonObject()
         private set
         get() {
-            if (profile != playing()) {
+            if (profile != playing() || round != rounds) {
                 profile = playing()
+                round = rounds
                 file = SafeFile(folder().resolve(playing()).resolve(name))
                 field = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
             }
@@ -55,6 +57,15 @@ class ProfileFile(
         .takeIf { it.isNotEmpty() }
         ?.sortedByDescending { it.second }
         ?.joinToString("§8, ", "§e$title: ") { (name, count) -> "§f$name §7${grouped(count)}" }
+
+    companion object {
+        private var rounds = 0
+
+        /** Something else wrote them, so all are read again. */
+        fun readAgain() {
+            rounds++
+        }
+    }
 }
 
 /** Items as they stand in our files. Both need a world, because it knows the enchantments. */

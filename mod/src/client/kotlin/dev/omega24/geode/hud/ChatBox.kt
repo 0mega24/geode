@@ -126,16 +126,16 @@ object ChatBox {
     val beforeHearts get() = game.window.guiScaledWidth / 2 - HEARTS
 
     /**
-     * More tabs than fit before the hearts stand in two rows. In a small window two rows are not enough, and then all are
-     * in one over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
+     * More tabs than fit before the hearts stand in rows. In a small window three are not enough, and then all are in one
+     * over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
      */
-    val hasTwoRows: Boolean get() {
+    val tabRows: Int get() {
         val titles =
-            (listOf(null) + OpenTabs.tabs).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
+            (listOf(null) + OpenTabs.all).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
         val widths = titles.map { game.font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
-        val half = (widths.size + 1) / 2
-        return widths.sum() > beforeHearts &&
-            maxOf(widths.take(half).sum(), widths.drop(half).sum()) <= beforeHearts
+        return (1..3).firstOrNull { rows ->
+            ChatTab.rows(widths, rows).all { it.sum() <= beforeHearts }
+        } ?: 1
     }
 
     /** Where your words go, as the open chat says it. */
@@ -186,7 +186,7 @@ object ChatBox {
     private fun lowest() = if (!isOpen) {
         Hud.lowBottom
     } else if (split == Split.TABS) {
-        OPEN_BOTTOM + if (hasTwoRows) ChatTab.PITCH else 0
+        OPEN_BOTTOM + (tabRows - 1) * ChatTab.PITCH
     } else {
         OPEN_BOTTOM - 14
     }

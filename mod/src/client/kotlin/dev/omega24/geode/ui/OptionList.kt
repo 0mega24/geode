@@ -496,16 +496,20 @@ class OptionList {
         width: Int,
         color: Int,
     ) {
+        val example = if (isSecond) kind.read(kind.example).second else kind.example
         if (edit?.let { it.setting === setting && it.at == at && it.isSecond == isSecond } == true) {
             fill(x - 2, y, width + 1, ROW - Space.NEAR, Theme.meter)
             field.setTextColor(Theme.text)
             field(field, x, y + 2, width - 2, clicks)
+            if (field.value.isEmpty()) text(font.short(example, width - 6), x + 4, y + 2, Theme.dark)
             fieldAt = clicks.place(x, y + 2, width - 2, field.height)
             if (isOpened) clicks.reveal(y, ROW)
             isOpened = false
             return
         }
-        text(font.short(value.ifEmpty { ".." }, width), x, y + 2, color)
+        val isExample = value.isEmpty() && example.isNotEmpty()
+        val words = if (isExample) example else value.ifEmpty { ".." }
+        text(font.short(words, width), x, y + 2, if (isExample) Theme.dark else color)
         clicks.spot(x, y, width, ROW) { write(Edit(setting, kind, at, isSecond), value) }
     }
 

@@ -193,6 +193,15 @@ class Canvas(
         look = before
     }
 
+    /** The made-up values of an empty part. */
+    internal fun sample(part: HudPart, rows: CardRows) {
+        val before = look
+        look = part.look
+        if (part.card) tile(rows.width + 2 * Space.EDGE, rows.height + 2 * Space.EDGE)
+        rows.draw(this, Space.EDGE, Space.EDGE)
+        look = before
+    }
+
     fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
 
     fun text(text: Component, x: Int, y: Int, color: Int = Theme.text) =
@@ -426,6 +435,9 @@ object Hud {
 
     /** The part that the Move HUD screen shows the place of, although it is empty now. */
     var sample: (HudPart) -> Boolean = { false }
+
+    /** The one kind of part that shows in the Move HUD screen; null for all. The others keep their room. */
+    var only: PartKind? = null
 
     /**
      * What each part of the last frame takes, but for those in the strip. One that you placed also keeps the room that
@@ -769,12 +781,16 @@ object Hud {
         return true
     }
 
+    /** In the Move HUD screen an empty part may have nothing to draw, or be of a kind that you do not look at. */
+    private fun shows(entry: PlacedPart) =
+        (!entry.isSample || entry.sample != null) && (only == null || only == entry.part.kind)
+
     private fun draw(canvas: Canvas, entry: PlacedPart, at: ScreenRectangle, scale: Float) {
         val part = entry.part
         drawn[part] = at
         if (part is GamePart) part.at = at
         part.room = if (at.height() < entry.height) (at.height() / scale).toInt() else Int.MAX_VALUE
-        if (entry.isSample) return
+        if (!shows(entry)) return
         val (byX, byY) = lifted?.takeIf { part in it.parts }?.let { it.x to it.y } ?: (0 to 0)
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
@@ -786,7 +802,9 @@ object Hud {
                 ScreenRectangle(from, at.top(), end - from, at.height())
             }
             canvas.graphics.clip(free) {
-                canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) { canvas.part(part) }
+                canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) {
+                    entry.sample?.let { canvas.sample(part, it) } ?: canvas.part(part)
+                }
             }
         }
         seen?.invoke(part)

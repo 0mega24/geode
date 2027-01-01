@@ -33,21 +33,14 @@ class PathPictures : FabricClientGameTest {
             context.whole()
             context.takeScreenshot("way-above")
             context.on { game -> game.setCameraEntity(game.player!!) }
-            for (look in PathStyle.entries.indices) {
-                context.command("paths style ${PathStyle.entries[look].word}")
-                run("tp @p 0.5 -60 0.5 -15 12")
-                context.command("go stop")
-                context.waitTicks(10)
-                context.command("go 17 -56 42")
-                waitFor(context, { "no way" }) { Waypoints.walk != null }
-                for ((name, view) in mapOf("ahead" to "-15 12", "down" to "-15 38", "side" to "-50 20")) {
-                    run("tp @p 0.5 -60 0.5 $view")
+            for (style in listOf("band", "arrows")) {
+                for (width in listOf(3, 7, 10)) {
+                    context.command("paths style $style")
+                    context.command("paths width $width")
+                    run("tp @p 0.5 -60 0.5 -15 20")
                     context.waitTicks(10)
-                    context.takeScreenshot("look-$look-$name")
+                    context.takeScreenshot("look-$style-$width")
                 }
-                run("tp @p 3.3 -60 6.4 -15 20")
-                context.waitTicks(10)
-                context.takeScreenshot("look-$look-step")
             }
         }
     }

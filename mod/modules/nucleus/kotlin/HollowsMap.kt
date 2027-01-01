@@ -12,8 +12,8 @@ import kotlin.math.PI
 import dev.omega24.geode.hud.Zone as HudZone
 
 /**
- * The Crystal Hollows from above: the four parts, you, the places where you have been and all other signs. It knows
- * nothing that you did not see. Below the four parts the Magma Fields are one. After CrystalsHudWidget of Skyblocker (LGPL-3.0).
+ * The Crystal Hollows from above: the four parts, you, the places that you know of and all other signs. It knows
+ * nothing that you did not see or read. Below the four parts the Magma Fields are one. After CrystalsHudWidget of Skyblocker (LGPL-3.0).
  */
 class HollowsMap(private val isOn: () -> Boolean, private val places: Places) : HudPart("map", HudZone.NOTES, 6) {
     override val title get() = "Map of the Hollows"
@@ -83,13 +83,13 @@ class HollowsMap(private val isOn: () -> Boolean, private val places: Places) : 
         private const val FAINT = 0x40
 
         /** From 202 to 823 in both directions. */
-        private const val START = 202.0
+        val SIDES = 202..823
         private const val LENGTH = 621.0
         private const val NUCLEUS_START = 463.0
         private const val NUCLEUS_END = 563.0
         private const val MAGMA = 64
 
         /** Where [at] stands on the map, for x and for z; what is outside of the Hollows stands at the edge. */
-        fun place(at: Double) = ((at - START) / LENGTH * SIZE).toFloat().coerceIn(0f, SIZE.toFloat())
+        fun place(at: Double) = ((at - SIDES.first) / LENGTH * SIZE).toFloat().coerceIn(0f, SIZE.toFloat())
     }
 }

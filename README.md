@@ -62,7 +62,9 @@ Early work. What runs now:
   eyes and lets you see far in water and lava.
 - **Powder chests**: `/geode chests on` puts the seconds left over each treasure chest you dig out, and leads you to the
   one that is gone first if you like.
-- **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead.
+- **Crystal Hollows**: `/geode nucleus on` works out where the metal detector and two uses of a Wishing Compass lead. It
+  marks the temple, the city and the others when you come in, when you see who stands there, and when somebody writes
+  where they are; those have a question mark until you were there. Nothing behind a wall counts.
 - **Kills**: the mob you kill most, per hour, and `/geode kills` for all of them.
 - **Rates in your unit**: `/geode rates unit raw` counts 5 enchanted diamonds as 800; `enchanted` and `coins` work too. A
   collection in your tab list tells how long it is to the next level. `/geode times` says where the session went.

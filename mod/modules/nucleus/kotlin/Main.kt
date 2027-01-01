@@ -3,11 +3,15 @@ package dev.omega24.geode.module.nucleus
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.Mobs
+import dev.omega24.geode.game.Mobs.mobs
+import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
@@ -23,6 +27,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.monster.cubemob.MagmaCube
 import net.minecraft.world.phys.Vec3
 
 /** Works out where to go from what the tools of the Crystal Hollows tell you. */
@@ -100,12 +105,27 @@ class Main : Module() {
         fun feet() = Minecraft.getInstance().player?.blockPosition()
         Boards.settled.listen { if (it.island == HollowsMap.HOLLOWS) places.enter(it.area, feet() ?: return@listen) }
         Chats.heard.listen { message ->
-            if (Boards.place.island == HollowsMap.HOLLOWS) places.hear(message.plain, feet() ?: return@listen)
+            if (Boards.place.island != HollowsMap.HOLLOWS) return@listen
+            places.hear(message.plain, feet() ?: return@listen)
+            PlayerChat.read(message.plain)?.let(places::told)
         }
+        mobs { if (Boards.place.island == HollowsMap.HOLLOWS) look() }
         GameEvents.world.listen { places.clear() }
         onStop(places::clear)
         waypoints { if (shows) places.signs else emptyList() }
         show(HollowsMap({ map }, places))
+    }
+
+    /** Bal has no text of its own, but no other magma cube is as big; after MagmaCubeCompat of waypointer (GPL-3.0). */
+    private fun look() {
+        val me = Minecraft.getInstance().player ?: return
+        for ((stand, text) in Mobs.stands) {
+            places.see(text.plain, stand.blockPosition()) { me.hasLineOfSight(stand) }
+        }
+        me
+            .level()
+            .getEntitiesOfClass(MagmaCube::class.java, me.boundingBox.inflate(FAR)) { it.size > BIG }
+            .forEach { places.see("Bal", it.blockPosition()) { Mobs.canSee(it) } }
     }
 
     /** Before you click: each use costs a compass. */
@@ -180,6 +200,8 @@ class Main : Module() {
         const val STILL = 10
         const val MOST = 8
         const val QUIET = 1000L
+        const val BIG = 10
+        const val FAR = 128.0
         const val COMPASS = "WISHING_COMPASS"
     }
 }

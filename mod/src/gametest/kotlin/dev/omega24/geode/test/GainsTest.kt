@@ -1,9 +1,11 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Gained
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
@@ -73,7 +75,6 @@ class GainsTest : FabricClientGameTest {
             run("rates recent 5")
             waitFor(context, { "no recent drops" }) { high() > before }
             context.takeScreenshot("rates-recent")
-            table(context)
             run("rates recent reset")
             run("rates view reset")
             context.runOnClient<RuntimeException> {
@@ -120,6 +121,7 @@ class GainsTest : FabricClientGameTest {
                 .single()
                 .readText()
             check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
+            table(context)
             pickups(context, fake)
             shards(context, fake)
             var picture = 0
@@ -133,19 +135,7 @@ class GainsTest : FabricClientGameTest {
 
     /** The items of the session as a table, which a click on a heading sorts and a word makes shorter. */
     private fun table(context: ClientGameTestContext) {
-        context.runOnClient<RuntimeException> {
-            val names = listOf("§aEnchanted Diamond", "§fHard Stone", "§9Bejeweled Handle", "§5Flawless Jade Gemstone")
-            for (i in 1..40) Session.items.add(names.getOrNull(i - 1) ?: "§fThing $i", i * 37.0, Dates.now() + 100_000)
-        }
-        context.command("session table")
-        waitFor(context, { "no table" }) {
-            Minecraft
-                .getInstance()
-                .gui
-                .screen()
-                ?.title
-                ?.string == "Session items"
-        }
+        context.openTable()
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)
@@ -153,13 +143,22 @@ class GainsTest : FabricClientGameTest {
             context.shot("table-$name")
         }
         context.window(1920, 1056, 3)
+
+        fun sort(heading: String, first: String) {
+            val (x, y) = Fits.find(context, heading)
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+            // The rows are drawn from the top.
+            val shown = Fits.all(context).substringAfter("NPC value ")
+            check(shown.startsWith(first)) { "after a click on $heading the first row is no $first: $shown" }
+        }
+        sort("Item", "Bejeweled Handle")
+        sort("Item ▲", "Thing 9")
         context.input.typeChars("diamond")
         context.settle()
         context.shot("table-search")
         context.setScreen { null }
-        context.runOnClient<RuntimeException> {
-            Session.remove { "Thing" in it || "Diamond" in it || "Stone" in it || "Handle" in it || "Jade" in it }
-        }
     }
 
     private fun dropsOneLine(context: ClientGameTestContext) {
@@ -267,4 +266,26 @@ class GainsTest : FabricClientGameTest {
             it.withHoverEvent(HoverEvent.ShowText(Component.literal(all)))
         },
     )
+}
+
+/** The table of a session that has 40 things, and the last of them as recent drops. */
+fun ClientGameTestContext.openTable() {
+    command("session new")
+    on {
+        val names = listOf("§aEnchanted Diamond", "§fHard Stone", "§9Bejeweled Handle", "§5Flawless Jade Gemstone")
+        for (i in 1..40) {
+            val name = names.getOrNull(i - 1) ?: "§fThing $i"
+            Session.items.add(name, i * 37.0, Dates.now() + 100_000)
+            Session.gained.send(Gained("item", name, i * 37.0))
+        }
+    }
+    command("session table")
+    waitFor(this, { "no table" }) {
+        Minecraft
+            .getInstance()
+            .gui
+            .screen()
+            ?.title
+            ?.string == "Session items"
+    }
 }

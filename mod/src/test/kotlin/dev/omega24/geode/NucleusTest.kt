@@ -1,5 +1,7 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.Channel
+import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.module.nucleus.Compass
 import dev.omega24.geode.module.nucleus.Compass.Answer
 import dev.omega24.geode.module.nucleus.Detector
@@ -121,6 +123,63 @@ class NucleusTest {
         places.hear(" ".repeat(32) + "Jade Crystal", later)
         assertEquals(mapOf(Place.DIVAN to middle), places.found)
         assertEquals(listOf("Mines of Divan"), places.signs.map { it.name })
+    }
+
+    /** A keeper stands at a side of the mine, and the sign in its middle. */
+    @TestFactory
+    fun `who you see tells the place`() = table(
+        "[NPC] Odawa" gives "Odawa 300",
+        "Keeper of Diamond" gives "Mines of Divan 333",
+        "[Lv200] Boss Corleone 1M/1M❤" gives "Corleone 300",
+        "Professor Robot" gives "Lost Precursor City 300",
+        "Bal" gives "Khazad-dûm 300",
+        "[Lvl 100] Golden Dragon" gives "",
+        "Somebody" gives "",
+    ) { tag ->
+        val places = Places()
+        places.see(tag, BlockPos(300, 90, 420)) { false }
+        assertEquals(emptyMap(), places.found)
+        places.see(tag, BlockPos(300, 90, 420)) { true }
+        places.signs.joinToString { "${it.name} ${it.at.x}" }
+    }
+
+    @TestFactory
+    fun `what players write tells the places`() = table(
+        "Jungle Temple: 300 90 400" gives "Jungle Temple? 300 90 400",
+        "x: 300, y: 90, z: 400 | Mines of Divan" gives "Mines of Divan? 300 90 400",
+        "goblin queen at 300, 90, 400 come" gives "Goblin Queen's Den? 300 90 400",
+        "bal is 300 50 400" gives "Khazad-dûm? 300 50 400",
+        "\$SBECHWP:Khazad-dûm@-300,50,400\\nFairy Grotto@-700,90,350" gives
+            "Khazad-dûm? 300 50 400, Fairy Grotto? 700 90 350",
+        "topaz 300 50 400" gives "",
+        "Jungle Temple: 30 90 400" gives "",
+        "temple 1 5 2" gives "",
+        "where is the temple" gives "",
+        "balance 300 90 400" gives "",
+    ) { text ->
+        val places = Places()
+        places.told(PlayerChat(Channel.ALL, "Digger", text))
+        places.signs.joinToString { "${it.name} ${it.at.x} ${it.at.y} ${it.at.z}" }
+    }
+
+    /** One stranger cannot move what a friend wrote, and nobody what you saw. */
+    @Test
+    fun `only who knows better moves a place`() {
+        val places = Places()
+
+        fun tell(channel: Channel, x: Int): String {
+            places.told(PlayerChat(channel, "Digger", "temple $x 90 400"))
+            return places.signs.single().let { "${it.name} ${it.at.x}" }
+        }
+        assertEquals("Jungle Temple? 300", tell(Channel.ALL, 300))
+        assertEquals("Jungle Temple? 300", tell(Channel.ALL, 301))
+        assertEquals("Jungle Temple? 302", tell(Channel.PARTY, 302))
+        assertEquals("Jungle Temple? 302", tell(Channel.ALL, 303))
+        places.enter("Jungle Temple", BlockPos(304, 90, 400))
+        assertEquals("Jungle Temple 304", tell(Channel.PARTY, 305))
+        places.see("Kalhuiki Door Guardian", BlockPos(306, 90, 400)) { true }
+        places.enter("Jungle Temple", BlockPos(307, 90, 400))
+        assertEquals("Jungle Temple 306", tell(Channel.PARTY, 308))
     }
 
     @TestFactory

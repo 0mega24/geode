@@ -262,6 +262,7 @@ grid.fuel = gauge meter durability remaining tank oil volta biofuel hud overlay 
 grid.hidden = hotbar inventory slots hide islands dungeons rift location disable
 grid.least = hotbar inventory slots minimum size scale tiny shrink
 grid.looks = hotbar inventory slots appearance style size background corners scale
+grid.rows = only hotbar only inventory vanilla hide four three rows slots show
 grid.use = swing bobbing equip reequip punch hand held click bounce jiggle wiggle squish pop optifine
 hand = hand item held viewmodel animations sword firstperson arm
 hand.hit = damage tint red flash overlay hurt entity recolor color animation hurtcam

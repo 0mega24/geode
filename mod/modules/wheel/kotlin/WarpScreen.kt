@@ -2,79 +2,86 @@ package dev.omega24.geode.module.wheel
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.Warps
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
-import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.short
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.OriginalButton
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageTip
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.StillParts
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.plate
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.network.chat.Component
 
 /** All warps. Type a few letters and press Enter, or click one. */
-class WarpScreen(private val memory: Memory, private val typed: String = "") :
+class WarpScreen(private val memory: Memory, typed: String = "") :
     CanvasScreen("Warp"),
     CoversHud,
     StandsFor {
     override val command = "/warp"
-    override val spare get() = OriginalButton.beside(left, top)
-    private lateinit var field: EditBox
+    override val spare get() = page.spare
     private var found = emptyList<Warps>()
     private val often = Memory
         .often(Warps.entries, GROUPS) { memory.uses(WARPS, it.word) }
         .filter { memory.uses(WARPS, it.word) > 0 }
-
-    private val left get() = (width - WIDTH) / 2
-    private val rows get() = Warps.GROUPS.maxOf { group -> Warps.entries.count { it.group == group } }
-    private val tall get() = TOP + (if (often.isEmpty()) 0 else HEAD + ROW + 3) + HEAD + rows * ROW + 14
-    private val top get() = (height - tall) / 2
-
-    override fun init() {
-        val old = if (::field.isInitialized) field.value else typed
-        field = EditBox(font, left + 58, top + 7, WIDTH - 66, 16, Component.literal("Warp"))
-        field.setResponder(::search)
-        field.value = old
-        search(old)
-        addRenderableWidget(field)
-        setInitialFocus(field)
+    private val page = MenuPage(
+        Rail(hasSpare = true),
+        WIDTH..WIDTH,
+        still = StillParts(top = { groups(headline("Warp", "§7${hint()}"), field(search, "Type a few letters")) }),
+    ) { lists() }
+    private val search = EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, title).apply {
+        setBordered(false)
+        setResponder(::find)
     }
 
-    private fun search(text: String) {
+    init {
+        search.value = typed
+    }
+
+    override fun setInitialFocus() {
+        focused = search
+    }
+
+    private fun find(text: String) {
         found = Warps.find(text)
         val best = found.firstOrNull()?.word.orEmpty()
-        field.setSuggestion(if (text.isNotEmpty() && best.startsWith(text)) best.removePrefix(text) else "")
+        search.setSuggestion(if (text.isNotEmpty() && best.startsWith(text)) best.removePrefix(text) else "")
+        page.renew()
     }
 
-    override fun Canvas.draw() {
-        at(left.toFloat(), top.toFloat()) { tile(WIDTH, tall, Theme.panel) }
-        at(left + 8f, top + 7f, 2f) { text("Warp", 0, 0) }
-        var y = top + TOP
-        var hint = "Type a few letters, Enter goes there. A gray place is not unlocked."
-        found.firstOrNull()?.let { hint = "Enter sends /warp ${it.word}" }
+    override fun Canvas.draw() = page.draw(this, this@WarpScreen)
 
-        fun place(warp: Warps, column: Int, y: Int) {
-            val x = left + 8 + column * COLUMN
-            val lock = memory.lock(warp.word)
-            val isBest = warp == found.firstOrNull()
-            button(warp.title, x, y, COLUMN - 4, ROW - 2, isBest) { go(warp.word) }
-            if (lock.isNotEmpty()) fill(x + 1, y + 1, COLUMN - 6, ROW - 4, Theme.shade)
-            if (over(x, y, COLUMN - 4, ROW - 2)) hint = lock.ifEmpty { "Click sends /warp ${warp.word}" }
+    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
+
+    private fun hint() = found.firstOrNull()?.let { "Enter sends /warp ${it.word}" }
+        ?: "Enter goes to what you typed. A dark place is not unlocked."
+
+    private fun StyledComponents.lists(): Box {
+        val all = grid(
+            Warps.GROUPS.map { group -> list(group, Warps.entries.filter { it.group == group }.map { place(it) }) },
+            GROUPS,
+        )
+        if (often.isEmpty()) return all
+        return groups(list("Often used", listOf(grid(often.map { place(it) }, GROUPS))), all)
+    }
+
+    private fun StyledComponents.place(warp: Warps): Box {
+        val lock = memory.lock(warp.word)
+        val state = when {
+            lock.isNotEmpty() -> MenuItemState.LOCKED
+            warp == found.firstOrNull() -> MenuItemState.CHOSEN
+            else -> null
         }
-        if (often.isNotEmpty()) {
-            text("Often used", left + 8, y, Theme.title)
-            often.forEachIndexed { i, warp -> place(warp, i, y + HEAD) }
-            y += HEAD + ROW + 3
-        }
-        Warps.GROUPS.forEachIndexed { column, group ->
-            text(group, left + 8 + column * COLUMN, y, Theme.title)
-            Warps.entries.filter { it.group == group }.forEachIndexed { i, warp ->
-                place(warp, column, y + HEAD + i * ROW)
-            }
-        }
-        text(font.short(hint, WIDTH - 16), left + 8, top + tall - 12, Theme.quiet)
+        val tip = PageTip(lock.ifEmpty { "Click sends /warp ${warp.word}" })
+        return plate(row(if (lock.isEmpty()) warp.title else "§7${warp.title}"), state, Press(tip) { go(warp.word) })
     }
 
     private fun go(word: String) {
@@ -84,19 +91,17 @@ class WarpScreen(private val memory: Memory, private val typed: String = "") :
 
     override fun keyPressed(event: KeyEvent): Boolean {
         val isEnter = event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER
-        if (!isEnter || field.value.isBlank()) return super.keyPressed(event)
+        if (!isEnter || search.value.isBlank()) return super.keyPressed(event)
         // The server may know a warp that the list does not.
-        go(found.firstOrNull()?.word ?: field.value.trim().removePrefix("/warp "))
+        go(found.firstOrNull()?.word ?: search.value.trim().removePrefix("/warp "))
         return true
     }
 
     companion object {
         const val WARPS = "warps"
         private const val GROUPS = 4
-        private const val COLUMN = 98
-        private const val WIDTH = 8 + GROUPS * COLUMN + 4
-        private const val TOP = 29
-        private const val HEAD = 11
-        private const val ROW = 16
+
+        /** In pixels of the game. */
+        private const val WIDTH = 420
     }
 }

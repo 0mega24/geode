@@ -7,10 +7,10 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
-import dev.omega24.geode.module.rates.TableScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.Items
@@ -138,7 +138,7 @@ class GainsTest : FabricClientGameTest {
             for (i in 1..40) Session.items.add(names.getOrNull(i - 1) ?: "§fThing $i", i * 37.0, Dates.now())
         }
         context.command("session table")
-        context.waitForScreen(TableScreen::class.java)
+        waitFor(context, { "no table" }) { Minecraft.getInstance().gui.screen()?.title?.string == "Session items" }
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)

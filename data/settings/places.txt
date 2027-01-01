@@ -186,7 +186,7 @@ boss.slayer=Slayer boss bar | scoreboard.slayer=Slayer quest on scoreboard | hig
 ## Dungeons
 highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons
 ## Drops
-alerts.rareDrop=Rare drop alert | alerts.orb=Power orb expiry alert
+alerts.rareDrop=Rare drop alert | alerts.rareFind=Same alert for other finds from | alerts.orb=Power orb expiry alert
 > Item beams
 # Alerts and timers | bell | Events, reminders and timers
 ## Alert style and sound

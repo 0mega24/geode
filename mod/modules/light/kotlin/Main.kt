@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -19,7 +20,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val light by setting("light", "Brightness boost", 100, Kind.Number(0..1000, 50, "%"))
-        val time by setting("time", "Time of day", "real", Kind.Choice(TIMES.keys.toList()))
+        val time by setting("time", "Time of day", VANILLA, Kind.Choice(TIMES.keys.toList(), mapOf("real" to VANILLA)))
         val front by switch("front", "Front view with F5", false)
         look(WorldRenderTweaks::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(WorldRenderTweaks::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
@@ -44,7 +45,7 @@ class Main : Module() {
     private companion object {
         val TELEPORT by HypixelValues.pattern("items.teleport")
         val TIMES = linkedMapOf(
-            "real" to -1L,
+            VANILLA to -1L,
             "sunrise" to 23_000L,
             "day" to 1_000L,
             "noon" to 6_000L,

@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.SettingPlaces
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -18,6 +19,7 @@ class SettingPlacesTest : FabricClientGameTest {
             context.runOnClient<RuntimeException> { Modules.all().forEach { Modules.set(it.module.id, true) } }
             for ((words, key) in WORDS) find(context, words, key)
             context.on { places() }
+            context.on { oldWords() }
             context.on { searches() }
             context.setScreen { null }
         }
@@ -34,6 +36,17 @@ class SettingPlacesTest : FabricClientGameTest {
             "in places.txt, but no module makes it" to (placed - made).filterNot(RARE::matches).toSet(),
         ).filterValues { it.isNotEmpty() }
         check(wrong.isEmpty()) { wrong.map { (what, keys) -> "$what:\n${keys.joinToString("\n")}" }.joinToString("\n") }
+    }
+
+    /** What you picked before the choice had another name still counts. */
+    private fun oldWords() {
+        val settings = Modules.all().flatMap { it.settings }.associateBy { it.key }
+        val lost = OLD.mapNotNull { (key, old) ->
+            val setting = settings.getValue(key)
+            val read = setting.kind.parse(old)
+            "$key: $old is $read".takeIf { read != VANILLA }
+        }
+        check(lost.isEmpty()) { lost.joinToString("\n") }
     }
 
     /** What people typed who did not know our names, and what they looked for. */
@@ -61,6 +74,23 @@ class SettingPlacesTest : FabricClientGameTest {
     private companion object {
         /** Only there for those who had it apart from the one for menus, or who have the bars apart. */
         val RARE = Regex("tooltips.petLevel|bars.(health|mana|defense|panel)(Number)?(Looks|Hidden|Least)")
+
+        /** What these called the look of the game or of Hypixel before it was "vanilla" everywhere. */
+        val OLD = listOf(
+            "alerts.titles" to "normal",
+            "bars.style" to "game",
+            "gamehud.cross" to "as in the game",
+            "gamehud.crossColor" to "as in the game",
+            "gamehud.level" to "as in the game",
+            "hand.hit" to "game",
+            "highlights.body" to "own",
+            "light.time" to "real",
+            "menu.edit" to "chest",
+            "menu.inventory" to "game",
+            "menu.pets" to "chest",
+            "menu.size" to "game",
+            "menu.skyLook" to "chest",
+        )
 
         /** In percent. */
         const val ENOUGH = 80

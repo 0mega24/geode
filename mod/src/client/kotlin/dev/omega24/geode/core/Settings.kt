@@ -156,6 +156,9 @@ class Settings(
     }
 }
 
+/** The one word, in each choice, for what the game or Hypixel has itself. */
+const val VANILLA = "vanilla"
+
 /** What a setting can hold, how you type it and what stands in the file. */
 sealed class Kind<T : Any> {
     /** All values, when there are only a few. */

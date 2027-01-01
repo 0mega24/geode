@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.ActionBar
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
@@ -35,7 +36,7 @@ class Main : Module() {
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
         val icons by switch("icons", "Health and mana icons", false)
-        val style by setting("style", "Bar style", "line", Kind.Choice(BarLook.STYLES))
+        val style by setting("style", "Bar style", "line", Kind.Choice(BarLook.STYLES, mapOf("game" to VANILLA)))
         val number by setting("number", "Numbers", "above", Kind.Choice(listOf("above", "inside", "off")))
         val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
         val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))

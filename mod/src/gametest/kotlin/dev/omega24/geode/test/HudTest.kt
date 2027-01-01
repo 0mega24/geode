@@ -242,7 +242,7 @@ class HudTest : FabricClientGameTest {
 
     private fun bars() {
         context.command("bars height 5")
-        for (style in listOf("line", "blocks", "pips", "frame", "slant", "glass", "game")) {
+        for (style in listOf("line", "blocks", "pips", "frame", "slant", "glass", "vanilla")) {
             for (number in listOf("above", "inside")) {
                 context.command("bars style $style")
                 context.command("bars number $number")
@@ -259,7 +259,7 @@ class HudTest : FabricClientGameTest {
         context.command("bars height 5")
         context.command("barlook maximum on")
         context.command("barlook between spaced /")
-        for ((fill, style) in listOf("from the right" to "game", "from the middle" to "glass")) {
+        for ((fill, style) in listOf("from the right" to "vanilla", "from the middle" to "glass")) {
             context.command("barlook fill $fill")
             context.command("bars style $style")
             fake.actionBar(line)

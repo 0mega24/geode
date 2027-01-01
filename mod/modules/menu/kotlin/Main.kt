@@ -5,6 +5,7 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -30,8 +31,8 @@ class Main : Module() {
         val size by setting(
             "size",
             "Menu size",
-            "game",
-            Kind.Choice(listOf("game", "1", "2", "3", "4", "5", "6")),
+            VANILLA,
+            Kind.Choice(listOf(VANILLA, "1", "2", "3", "4", "5", "6"), OLD),
         ) {
             Minecraft.getInstance().resizeGui()
         }
@@ -47,7 +48,7 @@ class Main : Module() {
             "skyLook",
             "SkyBlock menu",
             "you",
-            Kind.Choice(listOf("you", "map", "list", "chest")),
+            Kind.Choice(listOf("you", "map", "list", VANILLA), OLD),
         ) { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed(isSure = true) }
         val shops by switch("shops", "Shops")
         val lists by switch("lists", "Commissions, slayer and quests")
@@ -57,7 +58,7 @@ class Main : Module() {
             "inventory",
             "Inventory",
             "dark",
-            Kind.Choice(listOf("game", "light", "dark")),
+            Kind.Choice(listOf(VANILLA, "light", "dark"), OLD),
         )
         val bagSide = setting("bagSide", "Inventory side bar", true, Kind.Switch)
         val previewPet by switch("previewPet", "Pet in player preview")
@@ -70,7 +71,7 @@ class Main : Module() {
             "edit",
             "Edit sets",
             "one",
-            Kind.Choice(listOf("one", "columns", "models", "chest")),
+            Kind.Choice(listOf("one", "columns", "models", VANILLA), OLD),
         )
         val pen by switch("pen", "+ in place of Edit", false)
         val other by setting("otherSets", "Armor and equipment command", "/loadouts", Kind.Text)
@@ -78,7 +79,7 @@ class Main : Module() {
             "pets",
             "Pets",
             "grid",
-            Kind.Choice(listOf("grid", "list", "chest")),
+            Kind.Choice(listOf("grid", "list", VANILLA), OLD),
         )
         val petLevel = setting("petLevel", "Level of a pet or skill past its highest", PetInfo.TRUE, PetInfo.LEVEL)
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
@@ -165,7 +166,7 @@ class Main : Module() {
         Menus.skin(this, any = true) { menu, inventory, title ->
             if (look) GeodeMenu(style, menu, inventory, title) else null
         }
-        Menus.skinBag(this) { player -> if (bag == "game") null else Bag(style, bag == "light", player) }
+        Menus.skinBag(this) { player -> if (bag == VANILLA) null else Bag(style, bag == "light", player) }
         Menus.listBeside(this) { list == "all" || WITH_ITEMS.matches(it) }
         // Before the menu is laid out, which needs what is read here.
         Menus.filled.listen(seen::read)
@@ -195,6 +196,7 @@ class Main : Module() {
     }
 
     private companion object {
+        val OLD = mapOf("game" to VANILLA, "chest" to VANILLA)
         const val BUTTONS = "Craft = /craft, Storage = /storage, Sacks = /sacks, Pets = /pets, " +
             "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
 

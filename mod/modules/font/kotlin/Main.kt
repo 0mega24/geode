@@ -10,7 +10,6 @@ import net.fabricmc.loader.api.FabricLoader
 
 class Main : Module() {
     override val title = "Font"
-    override val help = "A resource pack with letters of its own wins"
 
     override fun Scope.start() {
         if (wasOff(FabricLoader.getInstance().gameDir)) {

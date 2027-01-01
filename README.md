@@ -94,6 +94,20 @@ Early work. What runs now:
 - **Backup and sharing**: a copy of all you set, once a day (`/geode restore`), and your settings in the clipboard for a
   friend (`/geode share`). `/geode copy` puts an item, menu or tab list there, to make rules with.
 
+## Good to know
+
+- **Picture previews**: They are off at first. To show a picture, the game asks
+  the site that hosts it, and that site sees your IP address, as with any link that you open in a browser.
+- **Chat lines sliding in**: The mod Chat Animation moves chat lines too. Use only one of the two.
+- **Font**: A resource pack that brings its own letters wins over the font of Geode.
+- **Hiding players**: Geode knows who is in your co-op only after you joined SkyBlock once with this module on.
+- **Hiding particles**: Some particles show where something is, for example where to dig. Hidden ones cannot help you.
+- **Hidden mobs and players**: They are still there and can be hit.
+- **Locked items**: Items that you lock with the V key cannot be dropped, sold or traded.
+- **Alerts**: A big alert is a title with a sound. A small alert is a card at the top right.
+- **Recorder**: It saves what the server sends to a file on your PC, without names.
+- **Spotify**: The song shows only on Linux with playerctl.
+
 ## Install
 
 The whole pack, with [Prism Launcher](https://prismlauncher.org):
@@ -194,7 +208,7 @@ A folder in `mod/modules/<id>` with a class `dev.omega24.geode.module.<id>.Main`
 class Main : Module() {
     override val page = Page.HUD
     override val title = "Where am I"
-    override val help = "Shows the area"
+    override val help = "/geode where"
 
     override fun Scope.start() {
         val color by setting("color", "Colour", "aqua", Kind.Text)

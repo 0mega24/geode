@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
 import dev.omega24.geode.game.Goals
@@ -197,11 +198,19 @@ class PartyTest : FabricClientGameTest {
         waitFor(context, { "no profile" }) { StorageContents.profile.isNotEmpty() }
         run("goals add 80 Flawless Ruby")
         val (goals, modules) = context.on { Goals.all } to running()
-        val file = run("export").substringAfterLast('/')
+        val file = run("export settings").substringAfterLast('/')
         run("goals remove ${goals.single().item}")
+        run("goals add 7 Glacite Jewel")
         val answer = run("import $file")
         check("Your progress is from" in answer) { answer }
         check(context.on { Goals.all } == goals) { "the goals are ${context.on { Goals.all }}" }
+        val copy = answer.substringAfter("backups/").substringBefore('\n')
+        val before = dataDir
+            .resolve("backups/$copy/stock")
+            .toFile()
+            .walk()
+            .filter { it.name == "goals.json" }
+        check(before.any { "Glacite Jewel" in it.readText() }) { "the copy $copy is not what was there: $answer" }
         check(running() == modules) { "not all modules run again: ${modules - running().toSet()}" }
         check("No file" in run("import ../$file")) { "it takes a file from elsewhere" }
         run("goals remove ${goals.single().item}")

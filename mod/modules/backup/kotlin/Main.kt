@@ -39,7 +39,7 @@ class Main : Module() {
                 "§7Copies: §f${copies.names().joinToString().ifEmpty { "none yet" }}§7. All files are in geode/backups"
             } else {
                 val old = copies.settings(name)
-                if (old == null) "§cNo copy $name with settings that can be read" else take(old, copies, keep, name)
+                if (old == null) "§cNo copy $name with settings that can be read" else take(old, copies.now(keep), name)
             }
         }
         transfer(copies) { keep }
@@ -56,7 +56,7 @@ class Main : Module() {
                 ) {
                     "§cNo settings of Geode in your clipboard"
                 } else {
-                    take(new, copies, keep, "the clipboard")
+                    take(new, copies.now(keep), "the clipboard")
                 }
             } else {
                 keyboard.clipboard = Shared.write(settings.all())
@@ -102,23 +102,25 @@ class Main : Module() {
         val files = try {
             ProgressFile.read(file)
         } catch (e: IOException) {
-            return "§c${file.name}: ${e.message}. Nothing is changed"
+            return "§c${file.name}: ${e.message.orEmpty()}. Nothing is changed"
         }
-        val before = Dates.local().format(TIME)
-        Modules.pausedFor(id) {
-            copies.make(before, keep)
+        val before = Modules.pausedFor(id) {
+            val name = copies.now(keep)
             ProgressFile.put(files, dataDir, StorageContents::folderOf)
             ProfileFile.readAgain()
+            name
         }
         StorageContents.changed.send(Unit)
         val from = "§7Your progress is from §f${file.name}§7. What was there before is in §fgeode/backups/$before"
         val new = files[ProgressFile.SETTINGS]?.let(Shared::read) ?: return from
-        return from + "\n" + take(new, copies, keep, file.name)
+        // The same copy: one more in this second would have its name, and hold what came in.
+        return from + "\n" + take(new, before, file.name)
     }
 
-    private fun take(new: JsonObject, copies: Copies, keep: Int, from: String): String {
-        val before = Dates.local().format(TIME)
-        copies.make(before, keep)
+    private fun Copies.now(keep: Int) = Dates.local().format(TIME).also { make(it, keep) }
+
+    /** [before] is the copy to go back to. */
+    private fun take(new: JsonObject, before: String, from: String): String {
         Shared.keepOwn(new, settings.all())
         if (!settings.replace(new)) return "§cA value in $from does not fit this version. Nothing is changed"
         val commands = new.entrySet().filter { '/' in it.value.asString }.map { it.key }

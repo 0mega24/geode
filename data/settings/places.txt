@@ -85,7 +85,7 @@ protect | protect.itemKey=Lock item key | protect.slotKey=Lock slot key | protec
 wiki | wiki.key=Wiki key | wiki.reader=Open wiki in
 # Item tooltips | tag | Stats, enchants and layout
 ## Layout and size
-tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint on Mythic and above
+tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint from rarity
 ## Compact and full tooltips
 tooltips.calm=Compact tooltips without Alt | tooltips.wholeKey=Full tooltip key | tooltips.adviceKey=Details key | tooltips.hint=Show key hints | tooltips.wornSet=Show armor set with Shift | tooltips.order=Tooltip order without Alt | tooltips.altOrder=Tooltip order with Alt
 > Gemstones, boosters and parts | Enchants | Stats
@@ -212,7 +212,7 @@ rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Ma
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls
 ## Paths
-paths | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
+paths | paths.style=Path style | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
 ## Custom waypoints
 waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls
 > Commissions | Party waypoints

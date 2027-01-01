@@ -8,7 +8,9 @@ import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.PathDrawing
 import dev.omega24.geode.game.PathLook
+import dev.omega24.geode.game.PathStyle
 import dev.omega24.geode.game.RouteUpdater
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
@@ -27,6 +29,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
+        val style by setting("style", "Path style", PathStyle.LINE.word, Kind.Choice(PathStyle.entries.map { it.word }))
         val width by setting("width", "Line width", 7, Kind.Number(1..10))
         val height by setting("height", "Height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
         val moves by switch("moves", "Light that runs along it")
@@ -92,12 +95,16 @@ class Main : Module() {
         scenery {
             val route = follow.route ?: return@scenery
             val color = Waypoints.goal?.color ?: return@scenery
-            path(
-                follow.here,
-                route.points,
-                follow.next,
-                PathLook(color, ahead.toDouble(), width.toFloat(), moves, through, HEIGHTS.getValue(height)),
+            val look = PathLook(
+                color,
+                ahead.toDouble(),
+                width.toFloat(),
+                moves,
+                through,
+                HEIGHTS.getValue(height),
             )
+            PathDrawing(this, PathStyle.entries.first { it.word == style }, look)
+                .draw(follow.here, route.points, follow.next)
         }
     }
 

@@ -67,9 +67,19 @@ object Cards {
             ?: return listOf(head("Pet")) + section.lines.map(CardRow::of)
         val (level, name) = pet.destructured
         val progress = section.lines.drop(1).map(String::trim)
-        val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", "max")
+        val first = progress.firstOrNull().orEmpty().replace("MAX LEVEL", MOST)
         return listOf(head("Pet", "level $level"), CardRow(name, first, icon = petIcon(name))) +
             progress.drop(1).map(CardRow::of)
+    }
+
+    /** Your pet without a heading: its level stands beside its name, and its XP below it until it has all. */
+    fun petLine(tab: TabList): List<CardRow>? {
+        val rows = pet(tab.section("Pet") ?: return null)
+        val (head, name) = rows.takeIf { it.size > 1 } ?: return null
+        if (head.right.plain.isEmpty()) return rows.drop(1).take(2)
+        val isMost = name.right.plain == MOST
+        val level = CardRow(name.left, if (isMost) "${head.right} ${name.right}" else head.right, icon = name.icon)
+        return if (isMost || name.right.isEmpty()) listOf(level) else listOf(level, CardRow(name.right))
     }
 
     /** Your pet with little room: its level, and how far the next one is. */
@@ -100,6 +110,7 @@ object Cards {
     }
 
     private const val TIERS = "fa956d"
+    private const val MOST = "max"
 
     /** Takes the colours out of `[Lvl 100]`, but not out of the name behind it. */
     private fun keepName(line: String): String {

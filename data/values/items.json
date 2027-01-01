@@ -94,13 +94,17 @@
     ]
   },
   "roman_level": {
-    "match": "(?<=^|[ (]|§.)(?!(?:Abiphone|Duke|AquaMaster|\\S+(?:Export|Transfer)able) )(?![A-Z][\\w'’]{0,3} I [a-z])([A-Z][\\w'’-]*) ((?:§.)*)((?=[IVXL])(?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))(?![\\w'’-])",
+    "match": "((?<=^|[ (]|§.)(?!(?:Abiphone|Duke|AquaMaster|\\S+(?:Export|Transfer)able) )(?![A-Z][\\w'’]{0,3} I [a-z])[A-Z][\\w'’-]* |[➜➡] ?|(?<=^|[ (]|§.)(?=[IVXLC]+ ?(?:§.)*[➜➡]))((?:§.)*)((?=[IVXL]|C[IVXLC])C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))(?![\\w'’-])",
     "yes": [
       "Mining LX",
       "Level XXXIV Rewards:",
       "Efficiency X, Ender Slayer VII,",
       "Absorption IV (3:00)",
-      "Consume to gain Speed I for 60s."
+      "Consume to gain Speed I for 60s.",
+      "Essence of Ice IX➜X",
+      "Milestone XXII in 400k Sunflowers",
+      "Inkling III ➡ IV",
+      "CXIX➡CXXIV"
     ],
     "no": [
       "✧ As I see it, yes.",
@@ -108,7 +112,9 @@
       " - Barbarian Duke X (III)",
       "X Rift-Transferable X",
       "Abiphone XII Mega",
-      "Titanium Drill DR-X355"
+      "Titanium Drill DR-X355",
+      "Level 210 ➡ [211]",
+      "Vitamin C"
     ]
   },
   "skill_most": {

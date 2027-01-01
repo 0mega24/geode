@@ -11,6 +11,7 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.PlayerChat
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
@@ -156,7 +157,7 @@ class Main : Module() {
             block.forEach(ChatLines::back)
             return null
         }
-        val all = Component.literal(block.joinToString("\n") { Levels.inNumbers(it.string.trim()) })
+        val all = Component.literal(block.joinToString("\n") { RomanLevels.inNumbers(it.string.trim()) })
         val click = block.firstNotNullOfOrNull { style(it)?.clickEvent }
         return Component.empty().append(line.component()).withStyle {
             it.withHoverEvent(HoverEvent.ShowText(all)).withClickEvent(click)

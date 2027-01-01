@@ -279,7 +279,7 @@ class Geode : MixinCalls {
         RowPointer.look(graphics)
     }
 
-    override fun covers(vanilla: Identifier) = Hud.covers(vanilla)
+    override fun covers(vanilla: Identifier) = Hud.covers(vanilla) || Hud.isUnderPage(vanilla)
 
     override fun vanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) =
         GameHud.draw(vanilla, graphics, draw)

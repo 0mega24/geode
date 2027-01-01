@@ -50,7 +50,7 @@ enum class Piece(val part: String, val title: String) {
 
 /** All of them, or only one [piece]. */
 class Bars(
-    private val hasIcons: () -> Boolean,
+    hasIcons: () -> Boolean,
     private val hasEffects: () -> Boolean,
     private val shape: BarLook,
     val piece: Piece?,
@@ -61,9 +61,9 @@ class Bars(
     override val comes get() = listOfNotNull(Style.NUMBERS to "full", piece?.let { Style.CARD to "off" })
         .toMap<Trait<*>, String>()
     private val side get() = if (card) SIDE else 0
-    override val width get() = 2 * side + when (piece) {
-        null -> maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE)
-        Piece.DEFENSE -> ICON + Minecraft.getInstance().font.width(defense)
+    override val width get() = 2 * side + when {
+        piece == null -> maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE)
+        piece == Piece.DEFENSE -> ICON + Minecraft.getInstance().font.width(defense)
         else -> bar.width
     }
 
@@ -78,9 +78,9 @@ class Bars(
     private val words get() = if (shape.number() == "above") TEXT else (high - 7) / 2
     override val inStrip get() = piece == null
     override val weight get() = Weight.BIG
-    override val visible get() = when (piece) {
-        null -> health.amount != null
-        Piece.DEFENSE -> defense.isNotEmpty()
+    override val visible get() = when {
+        piece == null -> health.amount != null
+        piece == Piece.DEFENSE -> defense.isNotEmpty()
         else -> bar.amount != null && !(piece.isNumber && shape.number() == "off")
     }
 
@@ -167,9 +167,9 @@ class Bars(
     override fun Canvas.draw() {
         if (card) tile(width, height)
         at(side.toFloat(), side.toFloat()) {
-            when (piece) {
-                null -> bars()
-                Piece.DEFENSE -> defense(0)
+            when {
+                piece == null -> bars()
+                piece == Piece.DEFENSE -> defense(0)
                 else -> with(bar) { draw(0) }
             }
         }

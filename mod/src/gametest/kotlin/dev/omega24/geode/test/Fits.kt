@@ -247,9 +247,13 @@ object Fits {
     fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true) =
         (1..20).any { (text in all(context)) == wanted }
 
-    /** How often the game draws the hearts and the crosshair in a moment. */
+    /** How often the game draws the hearts, the crosshair and the line above the hotbar in a moment. */
     fun draws(context: ClientGameTestContext): List<Int> {
-        val parts = listOf(VanillaHudElements.HEALTH_BAR, VanillaHudElements.CROSSHAIR)
+        val parts = listOf(
+            VanillaHudElements.HEALTH_BAR,
+            VanillaHudElements.CROSSHAIR,
+            VanillaHudElements.OVERLAY_MESSAGE,
+        )
         val counts = IntArray(parts.size)
         val scope = Scope("draws")
         context.on {

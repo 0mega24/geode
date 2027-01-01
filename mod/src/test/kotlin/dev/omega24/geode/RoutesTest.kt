@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.data.Walk
 import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.ahead
 import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
@@ -120,6 +121,17 @@ class RoutesTest {
         assertTrue(climb.reached)
         val up = raise(climb.points.first(), climb.points, 1, 1.35)
         assertTrue(up.zipWithNext().none { (from, to) -> (0..50).any { ladder.isSolid(from.lerp(to, it / 50.0)) } })
+    }
+
+    /** A way with a corner, and how far in front of you the line begins. */
+    @TestFactory
+    fun `a line may begin in front of you`() = table(
+        Case("at your feet", 0.0, "0.0 0.0, 2.0 0.0, 2.0 3.0"),
+        Case("before the corner", 1.0, "1.0 0.0, 2.0 0.0, 2.0 3.0"),
+        Case("behind the corner", 3.5, "2.0 1.5, 2.0 3.0"),
+        Case("you are there", 5.0, ""),
+    ) { skip ->
+        ahead(listOf(Vec3.ZERO, Vec3(2.0, 0.0, 0.0), Vec3(2.0, 0.0, 3.0)), skip).joinToString { "${it.x} ${it.z}" }
     }
 
     /** How much it turns, all bends together, in degrees. */

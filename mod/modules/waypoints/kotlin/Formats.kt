@@ -5,106 +5,138 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.plain
+import dev.omega24.geode.data.Coordinates
 import net.minecraft.core.BlockPos
-import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.InputStream
 import java.util.Base64
 import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import kotlin.math.floor
+import kotlin.math.min
 
 /**
- * Waypoints as other mods write them, so you can share with anyone. Reads Skyblocker, Skytils and Coleweight and
- * writes Skyblocker. The formats are after Skyblocker (LGPL-3.0).
+ * Waypoints as other mods write them, so you can share with anyone. It finds out by itself which form a text has; [Form]
+ * writes them. The forms are after Skyblocker (LGPL-3.0) and WaypointImporter of waypointer (GPL-3.0).
  */
 object Formats {
-    private const val SKYBLOCKER = "[Skyblocker-Waypoint-Data-V1]"
+    const val SKYBLOCKER = "[Skyblocker-Waypoint-Data-V1]"
     private const val ORDERED = "[Skyblocker::OrderedWaypoints::v1]"
-    private const val ANY_SKYTILS = "<Skytils-Waypoint-Data>(V"
-    private const val SKYTILS = "${ANY_SKYTILS}1):"
+    const val SKYTILS = "<Skytils-Waypoint-Data>(V1):"
+    private const val SKYTILS_NEW = "<Skytils-Waypoint-Data>(V2):"
+    private const val SKYSOFT = "SKYSOFT:"
+    const val FIRMAMENT = "FIRM_WAYPOINTS/"
+
+    /** The same in Base64, so without the last letters, which change with what comes behind. */
+    private const val FIRMAMENT_PACKED = "RklSTV9XQVlQT0lOVFMv"
 
     /** A copy from a chat has colours, line breaks, a fence or a sentence around it. */
     private val JSON = Regex("""[\[{]\s*[\[{"].*[]}]""", RegexOption.DOT_MATCHES_ALL)
     private val PACKED = Regex("""[A-Za-z0-9+/=\s]+""")
+    private val NO_NAME = Regex("§.?|\\p{Cntrl}")
 
     /** The text comes from anyone, so it may not unpack to more than this. */
     private const val MOST_BYTES = 4_000_000
     private const val MOST_POINTS = 5_000
 
-    /** How Hypixel calls the islands inside, and in the tab list. */
-    private val ISLANDS = mapOf(
-        "dynamic" to "Private Island",
-        "garden" to "Garden",
-        "hub" to "Hub",
-        "farming_1" to "The Farming Islands",
-        "foraging_1" to "The Park",
-        "foraging_2" to "Moonglade Marsh",
-        "foraging_3" to "Torrhus Canyon",
-        "combat_1" to "Spider's Den",
-        "combat_3" to "The End",
-        "crimson_isle" to "Crimson Isle",
-        "mining_1" to "Golemforge",
-        "mining_2" to "Deep Caverns",
-        "mining_3" to "Dwarven Mines",
-        "crystal_hollows" to "Crystal Hollows",
-        "mineshaft" to "Mineshaft",
-        "fishing_1" to "Backwater Bayou",
-        "lotus_atoll" to "Lotus Atoll",
-        "safari" to "Critter Safari",
-        "dungeon_hub" to "Dungeon Hub",
-        "winter" to "Jerry's Workshop",
-        "rift" to "The Rift",
-    )
-    private val IDS = ISLANDS.entries.associate { it.value to it.key }
+    /** Where you are: for groups that name no island, and for places that are counted from your feet. */
+    class Here(val island: String, val feet: BlockPos)
 
-    /** Throws when the text is none of them. [here] is the island for groups that name none. */
-    fun read(text: String, here: String): List<Group> {
-        val plain = text.plain
+    /** [form] is the mod that writes like this. */
+    class Found(val form: String, val groups: List<Group>)
 
-        fun behind(head: String) = unpack(PACKED.matchAt(plain, plain.indexOf(head) + head.length)?.value.orEmpty())
-        val groups = when {
+    /** A form that is known but not read: [message] tells what to do. */
+    class Unread(override val message: String) : Exception(message)
+
+    /** Throws when the text is none of them. */
+    fun read(text: String, here: Here): Found {
+        val plain = text.plain.trim(' ', '\n', '`')
+
+        fun behind(head: String) = decode(PACKED.matchAt(plain, plain.indexOf(head) + head.length)?.value.orEmpty())
+        val json = JSON.find(plain)
+        val found = when {
             SKYBLOCKER in plain -> {
-                behind(SKYBLOCKER).asJsonArray.map { skyblocker(it.asJsonObject, here) }
+                Found("Skyblocker", skyblocker(parse(behind(SKYBLOCKER)).asJsonArray, here))
             }
 
             ORDERED in plain -> {
-                behind(ORDERED).asJsonObject.entrySet().map { (_, group) ->
-                    skyblocker(group.asJsonObject, here).copy(ordered = true)
-                }
+                Found("Skyblocker", ordered(parse(behind(ORDERED)).asJsonObject, here))
             }
 
             SKYTILS in plain -> {
-                skytils(behind(SKYTILS), here)
+                Found("Skytils", categories(parse(behind(SKYTILS)).asJsonObject, here))
+            }
+
+            SKYTILS_NEW in plain -> {
+                throw Unread(
+                    "Skytils V2 is not read yet. §7Pick V1 where you share in Skytils, and copy again",
+                )
+            }
+
+            SKYSOFT in plain -> {
+                Found("Skysoft", skysoft(parse(behind(SKYSOFT)).asJsonObject, here))
+            }
+
+            FIRMAMENT_PACKED in plain -> {
+                Found("Firmament", firmament(plain, here))
+            }
+
+            json != null -> {
+                json(JsonParser.parseString(json.value), here)
+            }
+
+            ' ' !in plain && PACKED.matches(plain) && plain.any(Char::isLetter) -> {
+                packed(decode(plain), here)
             }
 
             else -> {
-                skytils(
-                    JSON.find(plain)?.let { JsonParser.parseString(it.value) } ?: unpack(plain.trim(' ', '\n', '`')),
-                    here,
-                )
+                Found("the coordinates", coordinates(plain, here))
             }
         }
-        require(groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
-        return groups
+        require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
+        return found
     }
 
-    fun isNewSkytils(text: String) = ANY_SKYTILS in text && SKYTILS !in text
-
-    fun write(groups: List<Group>): String {
-        val out = ByteArrayOutputStream()
-        val all = JsonArray().apply { groups.forEach { add(skyblocker(it)) } }
-        GZIPOutputStream(out).use { it.write(all.toString().toByteArray()) }
-        return SKYBLOCKER + Base64.getEncoder().encodeToString(out.toByteArray())
+    private fun json(json: JsonElement, here: Here): Found {
+        if (json.isJsonArray) {
+            val first = json.asJsonArray.first().asJsonObject
+            return when {
+                first.has("blockPos") -> Found("Odin", odin(json.asJsonArray))
+                first.has("waypoints") -> Found("Skyblocker", skyblocker(json.asJsonArray, here))
+                else -> points(json.asJsonArray, here)
+            }
+        }
+        val all = json.asJsonObject
+        return when {
+            all.has("categories") -> Found("Skytils", categories(all, here))
+            all.has("groups") -> Found("Skysoft", skysoftGroups(all, here))
+            all.has("waypoints") -> points(all["waypoints"].asJsonArray, here)
+            else -> Found("Skyblocker", ordered(all, here))
+        }
     }
 
-    private fun unpack(text: String): JsonElement {
-        val bytes = Base64.getDecoder().decode(text.filterNot(Char::isWhitespace))
+    private fun packed(bytes: ByteArray, here: Here) =
+        if (bytes.firstOrNull() == SOOPY) Found("Soopy", soopy(bytes, here)) else json(parse(bytes), here)
+
+    private fun decode(text: String): ByteArray = Base64.getDecoder().decode(text.filterNot(Char::isWhitespace))
+
+    private fun parse(bytes: ByteArray): JsonElement {
         val isPacked = bytes.size > 2 && bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()
-        val plain = if (isPacked) GZIPInputStream(bytes.inputStream()).use { it.readNBytes(MOST_BYTES + 1) } else bytes
-        require(plain.size <= MOST_BYTES) { "too large" }
-        return JsonParser.parseString(plain.decodeToString())
+        return JsonParser
+            .parseString(if (isPacked) text(GZIPInputStream(bytes.inputStream())) else bytes.decodeToString())
     }
 
-    private fun skyblocker(group: JsonObject, here: String) = group(
+    private fun text(packed: InputStream): String {
+        val bytes = packed.use { it.readNBytes(MOST_BYTES + 1) }
+        require(bytes.size <= MOST_BYTES) { "too large" }
+        return bytes.decodeToString()
+    }
+
+    private fun skyblocker(groups: JsonArray, here: Here) = groups.map { skyblocker(it.asJsonObject, here) }
+
+    private fun ordered(groups: JsonObject, here: Here) =
+        groups.entrySet().map { (_, group) -> skyblocker(group.asJsonObject, here).copy(ordered = true) }
+
+    private fun skyblocker(group: JsonObject, here: Here) = group(
         group["name"].asString,
         island(group, here),
         group["ordered"]?.asBoolean == true,
@@ -115,48 +147,108 @@ object Formats {
         },
     )
 
-    private fun skyblocker(group: Group) = JsonObject().apply {
-        addProperty("name", group.name)
-        addProperty("island", IDS[group.island] ?: group.island)
-        addProperty("ordered", group.ordered)
-        add(
-            "waypoints",
-            JsonArray().apply {
-                for (point in group.points) {
-                    val color = point.color ?: group.color
-                    add(
-                        JsonObject().apply {
-                            add("pos", JsonArray().apply { listOf(point.at.x, point.at.y, point.at.z).forEach(::add) })
-                            addProperty("name", point.name)
-                            val parts = listOf(16, 8, 0).map { (color shr it and 0xFF) / 255f }
-                            add("colorComponents", JsonArray().apply { parts.forEach(::add) })
-                            addProperty("alpha", 0.5f)
-                            addProperty("shouldRender", true)
-                        },
-                    )
-                }
+    private fun categories(all: JsonObject, here: Here) = all["categories"].asJsonArray.map { it.asJsonObject }.map {
+        group(it["name"]?.asString.orEmpty(), island(it, here), false, points(it["waypoints"].asJsonArray))
+    }
+
+    /** Only points: with a name of their own from Skytils, else the route of Coleweight, which SkyHanni writes too. */
+    private fun points(all: JsonArray, here: Here): Found {
+        val isRoute = all.none { it.asJsonObject.has("name") }
+        val form = if (isRoute) "SkyHanni or Coleweight" else "Skytils"
+        return Found(form, listOf(group("Imported", here.island, isRoute, points(all))))
+    }
+
+    /** Soopy leaves the numbers out where it has no place. */
+    private fun points(all: JsonArray) = all
+        .map { it.asJsonObject }
+        .filterNot { it["x"]?.isJsonNull == true }
+        .mapIndexed { i, point ->
+            val name = point["name"] ?: point["options"]?.asJsonObject?.get("name")
+            val isSplit = point.has("r") && point.has("g")
+            val parts = if (isSplit) JsonArray().apply { listOf("r", "g", "b").forEach { add(point[it]) } } else null
+            Point(name(name, i), at(point), color(parts) ?: point["color"]?.asInt?.and(0xFFFFFF))
+        }
+
+    private fun at(point: JsonObject): BlockPos {
+        val (x, y, z) = listOf("x", "y", "z").map { floor(point[it].asDouble).toInt() }
+        return BlockPos(x, y, z)
+    }
+
+    /** What is counted from where the other one stood is counted from your feet, as in Firmament. */
+    private fun firmament(plain: String, here: Here): List<Group> {
+        val packed = PACKED.find(plain.substring(plain.indexOf(FIRMAMENT_PACKED)))?.value.orEmpty()
+        val all = JsonParser.parseString(decode(packed).decodeToString().removePrefix(FIRMAMENT)).asJsonObject
+        val isRelative = all["isRelativeTo"]?.isJsonNull == false
+        val points = points(all["waypoints"].asJsonArray)
+        return listOf(
+            group(
+                all["label"].asString,
+                here.island,
+                all["isOrdered"].asBoolean,
+                if (isRelative) points.map { it.copy(at = it.at.offset(here.feet)) } else points,
+            ),
+        )
+    }
+
+    private fun skysoft(all: JsonObject, here: Here) =
+        skysoftGroups(JsonParser.parseString(all["payload"].asString).asJsonObject, here)
+
+    private fun skysoftGroups(all: JsonObject, here: Here) = all["groups"].asJsonArray.map { it.asJsonObject }.map {
+        group(
+            it["name"]?.asString.orEmpty(),
+            island(it, here),
+            it["route"]?.asBoolean == true,
+            points(it["points"].asJsonArray),
+        )
+    }
+
+    /** One list for all islands. A place is a box there, so the middle of its floor counts. */
+    private fun odin(
+        all: JsonArray,
+    ) = all.map { it.asJsonObject }.groupBy { it["area"].asString }.map { (area, points) ->
+        val island = area.removePrefix("ISLAND_").let { Island.find(it)?.title ?: clean(it) }
+        group(
+            island,
+            island,
+            false,
+            points.mapIndexed { i, point ->
+                val from = point["blockPos"].asJsonObject
+                val to = point["endPos"]?.asJsonObject ?: from
+                val (x, z) = listOf("x", "z").map { floor((from[it].asDouble + to[it].asDouble) / 2).toInt() }
+                val y = floor(min(from["y"].asDouble, to["y"].asDouble)).toInt()
+                val color = point["color"]
+                    ?.asString
+                    ?.removePrefix("#")
+                    ?.take(6)
+                    ?.toIntOrNull(16)
+                Point(name(point["label"], i), BlockPos(x, y, z), color)
             },
         )
     }
 
-    /** `{"categories": [...]}`, or only points: with a name of their own from Skytils, else from Coleweight. */
-    private fun skytils(json: JsonElement, here: String): List<Group> {
-        if (json.isJsonObject) {
-            return json.asJsonObject["categories"].asJsonArray.map { it.asJsonObject }.map {
-                group(it["name"].asString, island(it, here), false, points(it["waypoints"].asJsonArray))
-            }
+    /** Numbers and texts one after the other, without names for them. A colour goes to 127 there. */
+    private fun soopy(bytes: ByteArray, here: Here): List<Group> {
+        val input = DataInputStream(bytes.inputStream(1, bytes.size - 1))
+        val count = input.readInt()
+        require(count in 1..MOST_POINTS) { "too many" }
+        val all = List(count) { i ->
+            val id = input.readUTF()
+            val (x, y, z) = List(3) { floor(input.readFloat().toDouble()).toInt() }
+            val color = List(3) { input.readByte() * 2 }.fold(0) { sum, part -> (sum shl 8) or part.coerceIn(0, 0xFF) }
+            val area = input.readUTF()
+            area to Point(clean(input.readUTF()).ifEmpty { clean(id) }.ifEmpty { "${i + 1}" }, BlockPos(x, y, z), color)
         }
-        val points = json.asJsonArray
-        val isOrdered = points.none { it.asJsonObject.has("name") }
-        return listOf(group("Imported", here, isOrdered, points(points)))
+        return all.groupBy({ it.first }, { it.second }).map { (area, points) ->
+            val island = Island.find(area)?.title ?: clean(area).ifEmpty { here.island }
+            group(island, island, false, points)
+        }
     }
 
-    private fun points(all: JsonArray) = all.mapIndexed { i, element ->
-        val point = element.asJsonObject
-        val (x, y, z) = listOf("x", "y", "z").map { floor(point[it].asDouble).toInt() }
-        val name = point["name"] ?: point["options"]?.asJsonObject?.get("name")
-        val parts = if (point.has("r")) JsonArray().apply { listOf("r", "g", "b").forEach { add(point[it]) } } else null
-        Point(name(name, i), BlockPos(x, y, z), color(parts) ?: point["color"]?.asInt?.and(0xFFFFFF))
+    private fun coordinates(text: String, here: Here): List<Group> {
+        val points = text.lines().mapNotNull(Coordinates::readLine).mapIndexed { i, (at, name) ->
+            Point(clean(name).ifEmpty { "${i + 1}" }, at)
+        }
+        return listOf(group("Imported", here.island, false, points))
     }
 
     private fun group(name: String, island: String, ordered: Boolean, points: List<Point>): Group {
@@ -167,8 +259,11 @@ object Formats {
     }
 
     /** One that we do not know keeps its id, or its places would be on the wrong island. */
-    private fun island(group: JsonObject, here: String) =
-        group["island"]?.asString?.takeIf { it != "unknown" }?.let { ISLANDS[it] ?: clean(it) } ?: here
+    private fun island(group: JsonObject, here: Here) = group["island"]
+        ?.asString
+        ?.takeIf { it != "unknown" }
+        ?.let { Island.find(it)?.title ?: clean(it) }
+        ?: here.island
 
     /** A number, a text, or a text of the game. */
     private fun name(name: JsonElement?, index: Int) = when {
@@ -177,10 +272,12 @@ object Formats {
         else -> name.asString
     }.let(::clean).ifEmpty { "${index + 1}" }
 
-    private fun clean(text: String) = text.replace(Regex("§.?|\\p{Cntrl}"), "").trim().take(40)
+    private fun clean(text: String) = text.replace(NO_NAME, "").trim().take(40)
 
     private fun color(parts: JsonArray?): Int? {
         if (parts == null || parts.size() < 3) return null
         return (0..2).fold(0) { sum, i -> (sum shl 8) or (parts[i].asFloat.coerceIn(0f, 1f) * 255 + 0.5f).toInt() }
     }
+
+    private const val SOOPY: Byte = 1
 }

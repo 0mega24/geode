@@ -37,7 +37,7 @@ class PowersAndAnvilTest : FabricClientGameTest {
     private fun anvil(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
         fake.level(LEVELS, 0f)
         fake.menu(ANVIL, FullMenus.of(ANVIL))
-        context.hover(COMBINE)
+        context.input.setCursorPos(1.0, 1.0)
         context.settle()
         context.takeScreenshot("anvil $size")
         Fits.screen(context, "the anvil in a window of $size")
@@ -59,7 +59,6 @@ class PowersAndAnvilTest : FabricClientGameTest {
         const val POWERS = "Accessory Bag Thaumaturgy"
         const val OTHER = 13
         const val ANVIL = "Anvil"
-        const val COMBINE = 22
         const val SACRIFICE = 33
         const val LEVELS = 50
     }

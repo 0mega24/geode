@@ -3,10 +3,12 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Placed
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.middle
+import dev.omega24.geode.ui.components.placed
 import dev.omega24.geode.ui.components.plate
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.Items
@@ -33,10 +35,7 @@ class Anvil private constructor(screen: GeodeMenu) : PagePlan(screen) {
         val combine = plate(centred(row(screen.stack(COMBINE).plainName)), press = Press(slot = COMBINE))
         return groups(
             headline(screen.name, price()),
-            middle(
-                beside(place("Item", LEFT), sign("+"), place("Sacrifice", RIGHT), sign("="), place("Result", RESULT)),
-            ),
-            // Two rows, also without any, so that the button stays where it is.
+            places(),
             rows(List(NEWS) { i -> centred(row(news.getOrNull(i)?.let { "§a+ $it" }.orEmpty(), isSmall = true)) }),
             middle(combine),
             middle(yours()),
@@ -46,7 +45,13 @@ class Anvil private constructor(screen: GeodeMenu) : PagePlan(screen) {
     private fun StyledComponents.place(name: String, slot: Int) =
         centred(live(listOf(slot), 1) { it == RESULT && !hasResult }, row("§7$name", isSmall = true))
 
-    private fun StyledComponents.sign(sign: String) = inset(row("§7$sign"))
+    private fun StyledComponents.places(): Box {
+        val places = listOf(place("Item", LEFT), place("Sacrifice", RIGHT), place("Result", RESULT))
+            .mapIndexed { i, place -> Placed(i * WIDE, 0, WIDE, place) }
+        val signs = listOf("+", "=")
+            .mapIndexed { i, sign -> Placed(i * WIDE + WIDE / 2, SIGN, WIDE, centred(row("§7$sign"))) }
+        return middle(placed(places.size * WIDE, places + signs))
+    }
 
     private fun price(): String {
         val levels = Minecraft.getInstance().player?.experienceLevel ?: 0
@@ -55,7 +60,14 @@ class Anvil private constructor(screen: GeodeMenu) : PagePlan(screen) {
     }
 
     companion object {
+        /** As many rows, also without any news, so that the button stays where it is. */
         private const val NEWS = 2
+
+        /** Three places are as wide as nine slots. */
+        private const val WIDE = 54
+
+        /** So far below the top of a slot a word is in its middle. */
+        private const val SIGN = 5
         private const val RESULT = 13
         private const val COMBINE = 22
         private const val LEFT = 29

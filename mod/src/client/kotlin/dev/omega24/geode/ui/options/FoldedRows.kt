@@ -37,14 +37,14 @@ internal class FoldedRows {
         if (isOpen) places(clicks, rows, kind, place)
     }
 
-    /** What is in it is bright when it is its own, and as everywhere else when it is not. */
+    /** What is in it is bright when it is its own, and darker when it is shared. */
     private fun Canvas.places(clicks: Clickable, rows: List<Setting<*>>, kind: Kind.Fold, place: OptionPlace) {
         val left = place.x + INSIDE
         val half = (place.width - INSIDE - Space.NEAR) / 2
         val y = place.line + LINE + 1
         val island = Boards.place.island
         with(clicks) {
-            button("As everywhere", left, y, half, 14, rows.none { it.isChanged }) { rows.forEach { it.set("reset") } }
+            button("Shared", left, y, half, 14, rows.none { it.isChanged }) { rows.forEach { it.set("reset") } }
             if (kind.on != null && island.isNotEmpty()) {
                 val name = font.short("Only: $island", half - 8)
                 button(name, left + half + Space.NEAR, y, half, 14, here(kind) != null) { isHereOnly = !isHereOnly }

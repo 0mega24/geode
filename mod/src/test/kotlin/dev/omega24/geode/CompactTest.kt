@@ -138,8 +138,16 @@ class CompactTest {
         ),
         Case(
             "another reward",
-            listOf("§aYou have §b4 §aunclaimed leveling rewards!"),
-            listOf("§eUnclaimed leveling rewards§8: §f4 §8- §bclaim"),
+            listOf("§aYou have §b4 §aunclaimed leveling rewards!", "§eClick here to view them!"),
+            listOf("§eUnclaimed leveling rewards§8: §f4 §8- §bclaim", HIDE),
+        ),
+        Case(
+            "traps",
+            listOf(
+                "§6HUNT §e- §a5 §eof your §6Hunting Traps §ecaught something!",
+                "§7[§eClick here to collect them.§7]",
+            ),
+            listOf("§eHunting Traps§8: §f5 §8- §bcollect", HIDE),
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 

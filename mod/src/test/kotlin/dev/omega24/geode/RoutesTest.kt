@@ -8,7 +8,9 @@ import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
+import net.minecraft.util.Mth
 import net.minecraft.world.phys.Vec3
+import org.junit.jupiter.api.TestFactory
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -163,6 +165,26 @@ class RoutesTest {
         assertTrue(walk.points.all { it.z > 292 && it.y < 118.8 }, told)
     }
 
+    /** How high the ground is at a place, and how far the goal is. */
+    @TestFactory
+    fun `steps in open ground give no bends`() = table(
+        Case("up", { x: Int -> Math.floorDiv(x, 8) } to BlockPos(40, 5, 15), STRAIGHT),
+        Case("up, steeper to the side", { x: Int -> Math.floorDiv(x, 8) } to BlockPos(30, 3, 47), STRAIGHT),
+        Case("down", { x: Int -> -Math.floorDiv(x, 8) } to BlockPos(40, -5, 15), STRAIGHT),
+        Case("down by three", { x: Int -> Math.floorDiv(x, 20) * -3 } to BlockPos(41, -6, 11), STRAIGHT),
+        Case("up and down", { x: Int -> if (x in 9..20) 1 else 0 } to BlockPos(37, 0, 8), STRAIGHT),
+    ) { (height, to) ->
+        val steps = Pathfinder { x, y, _ -> if (y < height(x)) Cell.FULL else Cell.AIR }
+        val walk = steps.find(BlockPos.ZERO, to)!!
+        val inside = listOf(0.12, 1.0, 1.35).any { up ->
+            raise(walk.points.first(), walk.points, 1, up)
+                .zipWithNext()
+                .flatMap { (from, end) -> (0..200).map { from.lerp(end, it / 200.0) } }
+                .any { it.y < height(Mth.floor(it.x)) }
+        }
+        "${walk.reached}, ${turns(walk.points).roundToInt()} degrees, in a block: $inside"
+    }
+
     @Test
     fun `a climb costs more than a few steps around it, and stairs are no climb`() {
         val flat = Pathfinder { x, y, z ->
@@ -256,5 +278,9 @@ class RoutesTest {
         val whole = Routes.find(steps, graph, Vec3(0.5, 1.0, 0.5), BlockPos(82, 2, 0), 200)!!
         assertTrue(whole.isWhole)
         assertTrue(whole.points.last().distanceTo(Vec3(82.5, 1.0, 0.5)) < 2.6)
+    }
+
+    private companion object {
+        const val STRAIGHT = "true, 0 degrees, in a block: false"
     }
 }

@@ -8,6 +8,7 @@ import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.withoutPictures
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatInput
 import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.MenuTheme
@@ -66,6 +67,7 @@ object ChatButtons {
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
             !ChatBox.isOurs || (search?.takes(event) != true && !isStuck(screen, event))
         }
+        ScreenEvents.beforeExtract(screen).register { _, _, _, _, _ -> place(screen) }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
@@ -76,6 +78,17 @@ object ChatButtons {
             OpenTabs.closed()
             ChatBox.words = emptyList()
         }
+    }
+
+    /** The game puts all that belongs to the line at the end of the screen, so the screen ends where the line does. */
+    private fun place(screen: Screen) {
+        val window = Minecraft.getInstance().window
+        screen.width = minOf(window.guiScaledWidth, ChatInput.right)
+        screen.height = window.guiScaledHeight - ChatInput.floor
+        val box = screen.children().firstNotNullOf { it as? EditBox }
+        box.y = screen.height - INPUT
+        if (!ChatBox.isOurs) box.end(screen.width)
+        search?.place()
     }
 
     /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
@@ -157,7 +170,7 @@ object ChatButtons {
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
         val all = all()
         val rows = ChatTab.rows(all, ChatBox.tabRows)
-        val end = if (rows.size > 1) ChatBox.beforeHearts else screen.width - LEFT
+        val end = screen.width - LEFT
         rows.asReversed().forEachIndexed { up, row ->
             val free = end - LEFT - row.sumOf { font.width(it.title) + ChatTab.BETWEEN }
             val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)
@@ -231,7 +244,7 @@ object ChatButtons {
         val person = menu(copy.x + copy.width + 2 * LEFT, choices)
         return listOf(
             copy,
-            person.takeIf { it.x + it.width + 2 * LEFT < screen.width }
+            person.takeIf { it.x + it.width + 2 * LEFT < Minecraft.getInstance().window.guiScaledWidth }
                 ?: menu(copy.x - 2 * LEFT - person.width, choices),
         )
     }
@@ -244,9 +257,10 @@ object ChatButtons {
     private fun answers(screen: Screen, click: MouseButtonEvent): Boolean {
         val answer = prompt?.answer ?: return false
         if (click.button() != InputConstants.MOUSE_BUTTON_LEFT || click.y() >= screen.height - INPUT - 2) return false
-        val hud = Minecraft.getInstance().gui.hud
+        val (hud, window) = Minecraft.getInstance().run { gui.hud to window }
         val finder = ActiveTextCollector.ClickableStyleFinder(screen.font, click.x().toInt(), click.y().toInt())
-        hud.chat.captureClickableText(finder, screen.height, hud.guiTicks, ChatComponent.DisplayMode.FOREGROUND)
+        hud.chat
+            .captureClickableText(finder, window.guiScaledHeight, hud.guiTicks, ChatComponent.DisplayMode.FOREGROUND)
         val own = finder.result()?.clickEvent
         if (own == null || own == answer.click) prompt?.forget()
         return own == null && Chats.answer(answer.click)

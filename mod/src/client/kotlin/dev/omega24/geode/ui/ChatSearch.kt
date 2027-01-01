@@ -30,6 +30,12 @@ internal class ChatSearch(private val screen: Screen, private val input: EditBox
         Screens.getWidgets(screen) += field
     }
 
+    /** It stays over the line that you write. */
+    fun place() {
+        field.y = input.y
+        field.width = screen.width - field.x - HITS
+    }
+
     fun turn() = if (isOpen) close() else open()
 
     private fun open() {

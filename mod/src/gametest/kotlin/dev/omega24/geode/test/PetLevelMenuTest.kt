@@ -6,11 +6,13 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.util.ARGB
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -46,11 +48,30 @@ class PetLevelMenuTest : FabricClientGameTest {
                 check(tip.count { "[Lvl $shown] Bal" in it } > 1) { "$way: the tooltip has $tip" }
                 fake.closeMenu()
             }
+            rarity(fake)
             button(fake)
             settings()
             apart(fake)
             listOf("menu petLevel", "menu pets").forEach { context.command("$it reset") }
         }
+    }
+
+    /** The ground of the inventory is behind each pet too, and goes with the same setting. */
+    private fun rarity(fake: FakeSkyBlock) {
+        val ground = ARGB.color(STRENGTH * 255 / 100, Rarity.LEGENDARY.color)
+        context.command("slots strength $STRENGTH")
+        for (look in listOf("grid", "list")) {
+            for (isOn in listOf(true, false)) {
+                context.command("menu pets $look")
+                context.command("slots rarity ${if (isOn) "on" else "off"}")
+                fake.menu("(1/1) Pets", pets())
+                context.settle()
+                val isThere = ground in Fits.measure(context).colors
+                check(isThere == isOn) { "$look, rarity on is $isOn: the colour behind a pet is there: $isThere" }
+                fake.closeMenu()
+            }
+        }
+        listOf("slots rarity", "slots strength").forEach { context.command("$it reset") }
     }
 
     /** The mouse goes to the button once: each click takes the next way, and nothing moves away from under it. */
@@ -141,6 +162,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     private companion object {
         const val BAL = 10
         const val SCALE = 3
+        const val STRENGTH = 40
         const val OWN = "Pet level in tooltips"
         val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
     }

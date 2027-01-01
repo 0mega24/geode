@@ -105,11 +105,11 @@ internal object ZoneColumns {
 
     /** How much of the bottom is not for our parts: the strip, or the hotbar of the game in the middle. */
     private fun floor(zone: Zone): Int {
-        val strip = if (Hud.hasFloor) Hud.STRIP_HEIGHT else 0
+        val strip = if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0
         val isOverHotbar = zone == Zone.MIDDLE && Hud.hasHotbar
         val high = if (isOverHotbar) GameHud.high(!VanillaHud.covers(VanillaHudElements.INFO_BAR)) else 0
         if (high > 0) return strip + high
-        return if (Hud.hasFloor) Hud.STRIP_HEIGHT + 3 else Hud.MARGIN
+        return if (Hud.hasStrip) Hud.STRIP_HEIGHT + 3 else Hud.MARGIN
     }
 
     /** Where the left column can start. */

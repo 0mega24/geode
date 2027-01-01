@@ -56,6 +56,7 @@ object HudDrawing {
         val seconds = secondsSinceLast()
         GameHud.pulse?.step(seconds, game.window.guiScale)
         ChatRoom.clear()
+        ChatInput.clear()
         Hud.clear()
         val screen = game.gui.screen()
         if (!Boards.place.inSkyBlock || Hud.parts.isEmpty() || isForeign(screen)) return
@@ -71,6 +72,7 @@ object HudDrawing {
         Strip.isHidden = over.any { it.part.hidesStrip && it.part.visible }
         drawZones(frame)
         ChatRoom.betweenPlaced(frame.height)
+        ChatInput.look(frame.height)
     }
 
     /** What stands where the game has it. The columns go around what is ours of it, and know the rest. */
@@ -102,11 +104,9 @@ object HudDrawing {
         }
     }
 
-    /** You need the left side for the chat while you write, and the line that you write is on the strip. */
-    private fun isUnderChat(zone: Zone): Boolean {
-        val isUnderTallChat = zone == Zone.LEFT && ChatBox.isOurs && ChatBox.isTall
-        return isUnderTallChat || (ChatBox.isOpen && (zone == Zone.STRIP || (zone == Zone.LOW && ChatBox.isOurs)))
-    }
+    /** You need the left side for the chat while you write. */
+    private fun isUnderChat(zone: Zone) =
+        zone in UNDER_CHAT && ChatBox.isOurs && (ChatBox.isOpen || (zone == Zone.LEFT && ChatBox.isTall))
 
     private fun draw(frame: HudFrame, zone: Zone, entries: List<PlacedPart>) {
         for (entry in entries) entry.part.isPlaced = false
@@ -139,5 +139,6 @@ object HudDrawing {
         Zone.ALERT,
         Zone.OVER,
     )
+    internal val UNDER_CHAT = setOf(Zone.LEFT, Zone.LOW)
     private val UNDER_LIST = setOf(Zone.NOTES, Zone.RIGHT)
 }

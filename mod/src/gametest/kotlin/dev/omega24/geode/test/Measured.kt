@@ -279,8 +279,29 @@ class Measured(game: Minecraft) {
         }
         if (groups.size == 1) return if (isLast) emptyList() else split(all, !isDown, isLast = true, runs)
         runs += runs(groups, isDown)
-        return groups.zipWithNext().mapNotNull { (one, next) -> wrong(one, next, isDown) } +
+        return groups
+            .zipWithNext()
+            .filterNot { (one, next) ->
+                isEdgeToEdge(one, next, isDown) || isMiddle(groups, one, isDown) || isMiddle(groups, next, isDown)
+            }.mapNotNull { (one, next) -> wrong(one, next, isDown) } +
             groups.flatMap { split(it, !isDown, isLast = false, runs) }
+    }
+
+    /** Slots lie edge to edge as in each menu of the game: what you see between them is the room around an item. */
+    private fun isEdgeToEdge(one: List<Thing>, next: List<Thing>, isDown: Boolean): Boolean {
+        val (from, to) = listOf(one, next).map { all -> all.filter { it.kind == Kind.PICTURE } }
+        if (from.isEmpty() || to.isEmpty()) return false
+        val pitch = from.first().at.height * PITCH / SIDE
+        return abs(to.minOf { it.start(isDown) } - from.minOf { it.start(isDown) } - pitch) < TINY
+    }
+
+    /** A card in the middle of its room has what is left over above and below it, to the pixel that cannot be halved. */
+    private fun isMiddle(groups: List<List<Thing>>, one: List<Thing>, isDown: Boolean): Boolean {
+        val at = groups.indexOf(one)
+        if (!isDown || at == 0 || at == groups.lastIndex || one.none { it.at.height > SLOT * unit }) return false
+        val above = gap(groups[at - 1], one, true)
+        val below = gap(one, groups[at + 1], true)
+        return minOf(above, below) > STEPS.last() * unit && abs(above - below) <= unit + TINY
     }
 
     private fun Thing.start(isDown: Boolean) = if (isDown) at.top else at.left
@@ -425,6 +446,9 @@ class Measured(game: Minecraft) {
         const val DEEP = 8
         const val ROW = 9
         const val SIDE = 16
+
+        /** From one slot to the next. */
+        const val PITCH = 18
         const val SLOT = 20
         const val LARGE = 40
         const val BAR = 4

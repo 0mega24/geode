@@ -42,7 +42,7 @@ class Bar : HudPart("bar", Zone.OVER, 0) {
     override val visible get() = board != null
     override val isAlone get() = false
     override val hasCard get() = true
-    override val hidesStrip get() = !card
+    override val hidesStrip get() = true
 
     override fun Canvas.draw() {
         board?.run { bar(card) }

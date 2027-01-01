@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Git runs this before each push; the Makefile tells every clone of it. It stops a commit with a private address.
+set -euo pipefail
+
+exec "$(git rev-parse --show-toplevel)/scripts/addresses" --push

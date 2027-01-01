@@ -1,7 +1,7 @@
 # not recorded
 # What the settings can do. kind, what you press or read, where it leads, the values of the setting that have it (- is only written down), which recorded menu, the file of the code
 type	some words, as soon as it is open	what fits, the best first; other words for a setting count too	-	0	SettingsScreen.kt
-text	Nothing found, Nothing is changed	when there is none	-	0	SettingsScreen.kt
+text	Nothing found, Nothing changed	when there is none	-	0	SettingsScreen.kt
 click	where a found setting stands	its group, alone open	-	0	SettingsScreen.kt
 click	a part of the small HUD	its settings	-	0	SettingsScreen.kt
 see	the small HUD	your own HUD as it stands now; the part at the mouse is lit	-	0	SettingsScreen.kt
@@ -16,8 +16,8 @@ click	Reset of a changed setting	as it came; a list or a text asks once more	-	0
 click	Move HUD	the HUD editor	-	0	SettingsScreen.kt
 click	Done	the screen before	-	0	SettingsScreen.kt
 click	Open	the page of a module that has one	-	0	SettingsScreen.kt
-text	It stopped: <why>	a module with a fault, red	-	0	SettingsScreen.kt
-text	Switch it on for its settings	a module that is off	-	0	SettingsScreen.kt
+text	Crashed: <why>	a module with a fault, red	-	0	SettingsScreen.kt
+text	Turn on for <settings>	a module that is off	-	0	SettingsScreen.kt
 click	the row of a module that is off, in the group of another	switches it on, and its settings come	-	0	SettingsScreen.kt
 text	the help of a module	what its name does not say	-	0	SettingsScreen.kt
 see	the part of the HUD	as it looks at this moment	-	0	SettingsScreen.kt

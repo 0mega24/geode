@@ -23,17 +23,17 @@ hover	a piece of equipment	its tooltip	-	0	Bag.kt:160
 click	the book at the left	folds the side bar (setting bagSide)	-	0	Bag.kt:85
 click	the stone button at the left	folds the buttons below (setting strip)	-	0	Bag.kt:86
 slot	the slots of the game	items go in and out as in the game	-	0	Bag.kt:133
-slot	the crafting grid	with the setting craft; then no jumps	-	0	Bag.kt:67
+slot	the crafting grid	with the setting craft; then no shortcuts	-	0	Bag.kt:67
 hover	a button without a name	its name	-	0	Bag.kt:172
 hover	an item	where you have more of it, at the left	-	0	Bag.kt:230
 see	you	you, looking at the mouse	-	0	Bag.kt:187
 text	xp of the pet	how far the next level is, with a bar	-	0	Vitals.kt:77
 text	seen 5m ago	how old the stats are	-	0	Vitals.kt:63
-text	the names of loadouts	in place of the jumps (setting beside loadouts); the worn one has a frame	-	0	Quicks.kt:69
+text	the names of loadouts	in place of the shortcuts (setting beside loadouts); the worn one has a frame	-	0	Quicks.kt:69
 click	a loadout	loadout, and the mouse stands on it	-	0	Quicks.kt:75
-hide	jumps, loadouts and buttons	in dungeons and Kuudra (setting fightButtons)	-	0	Quicks.kt:45
+hide	shortcuts, loadouts and buttons	in dungeons and Kuudra (setting fightButtons)	-	0	Quicks.kt:45
 setting	inventory	game, light or dark	-	0	Main.kt:52
-setting	jumps	which jumps, in which order	-	0	Main.kt:108
+setting	shortcuts	which shortcuts, in which order	-	0	Main.kt:108
 setting	buttons	your own buttons: name = command	-	0	Main.kt:109
 setting	pictures	items or drawn	-	0	Main.kt:112
 setting	itemList	where the item list of REI is	-	0	Main.kt:96

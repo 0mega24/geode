@@ -105,6 +105,7 @@ class MeasureTest : FabricClientGameTest {
     private fun pages(name: String = "") = PAGES.associateWith { page ->
         open(page)
         waitFor(context, { "$page does not open" }) { Minecraft.getInstance().gui.screen() != null }
+        if (page in editors) edit()
         middle()
         Fits.measure(context).also {
             if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
@@ -172,7 +173,6 @@ class MeasureTest : FabricClientGameTest {
             if (look.isNotEmpty()) context.command("menu $setting $look")
             val full = FullMenus.all[menu]
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
-            if (setting == "edit" && look.isNotEmpty()) edit()
         }
     }
 

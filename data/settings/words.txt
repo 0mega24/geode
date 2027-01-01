@@ -255,6 +255,7 @@ goal = goal target progress milestone tracker objective grind remaining eta
 goal.hidden = hide hidden islands disable invisible areas locations blacklist
 goal.least = minimum smallest size scale shrink limit tiny readable
 goal.looks = appearance size scale background corners style color resize
+goal.adds = hotkey keybind shortcut new item perk menu want track
 goal.key = hotkey keybind shortcut open screen page list button
 goal.reached = complete done finished message notify tell chat announce
 goal.time = eta remaining until estimate target finish duration countdown progress deadline howlong reach

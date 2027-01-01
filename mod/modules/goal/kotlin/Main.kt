@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.game.Times
@@ -45,6 +46,12 @@ class Main : Module() {
         line.read()
         val key by setting("key", "Goals key", "", Kind.Key)
         GameEvents.key.listen { if (it == key && it.isNotEmpty() && Boards.place.inSkyBlock) open() }
+        val adds by setting("adds", "Add goal key", "key.keyboard.b", Kind.Key.MENU)
+        Menus.key.listen { press ->
+            if (press.key != adds || press.stack.isEmpty) return@listen
+            Chats.tell(Pointed.turn(press.stack) ?: return@listen)
+            press.isUsed = true
+        }
         command("goals", "what you work for; behind it add 80 Flawless Ruby, remove or first", { typed ->
             when {
                 typed.isEmpty() -> listOf("add", "remove", "first")

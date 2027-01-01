@@ -8,6 +8,7 @@ import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Tally
+import dev.omega24.geode.module.goal.Pointed
 import org.junit.jupiter.api.TestFactory
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
@@ -136,6 +137,16 @@ class GoalsTest {
         val news = Tally().apply { add("§9Synthetic Heart", 2.0, 0) }
         Goals.counted(goal, news, 3, catalog).got
     }
+
+    /** The text of a perk in the tree, as Hypixel writes it. */
+    @TestFactory
+    fun `the price of a perk is a goal`() = table(
+        listOf("Level 21/200", "", "Cost", "123,456 Mithril Powder") gives ("Mithril Powder" to 123_456L),
+        listOf("Cost", "5,000 Glacite Powder") gives ("Glacite Powder" to 5_000L),
+        listOf("Cost", "1 Token of the Mountain") gives null,
+        listOf("Grants +5 Mining Speed") gives null,
+        rule = Pointed::price,
+    )
 
     @TestFactory
     fun `the bank of the tab list is what all have and your own`() = table(

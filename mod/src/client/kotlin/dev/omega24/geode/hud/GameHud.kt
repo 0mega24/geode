@@ -143,7 +143,7 @@ object GameHud {
         for (entry in parts) (entry.part as? GamePart)?.at = null
     }
 
-    /** The game draws [vanilla] by itself; this puts it where it belongs. */
+    /** The game draws [vanilla] by itself; this puts it where it belongs. In Move HUD the keys stand over the name. */
     fun draw(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
         val own = drawings[vanilla]
         val sway = if (vanilla == VanillaHudElements.HOTBAR) pulse?.right ?: 0f else 0f
@@ -155,6 +155,7 @@ object GameHud {
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
         if (part?.layout?.isHere == false) return
+        if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && Hud.panel != null) return
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]
         when {

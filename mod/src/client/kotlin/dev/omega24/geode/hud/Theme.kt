@@ -183,6 +183,10 @@ object Theme {
     private const val RAINBOW_MILLIS = 9000L
     private const val RAINBOW_LETTERS = 40f
 
+    /** The sky of the game by day, above and at the horizon. */
+    const val SKY_HIGH = 0xFF78A7FF.toInt()
+    const val SKY_LOW = 0xFFC0D8FF.toInt()
+
     val card get() = cardColor.argb
     val panel get() = panelColor.argb
     val cardEdge get() = cardEdgeColor.argb

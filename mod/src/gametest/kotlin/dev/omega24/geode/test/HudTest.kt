@@ -125,12 +125,19 @@ class HudTest : FabricClientGameTest {
             isPaused: Boolean,
         ) = context.on { HotReloader.mixinCalls.spare().drawsRecordingSign(isPaused, 2_282_000) }
 
-        fun sign() = context.on { _ ->
-            Hud.drawn.entries
-                .firstOrNull { it.key.name == "replay" }
-                ?.value
-                ?.width()
-        }
+        fun now() = Hud.drawn.entries
+            .firstOrNull { it.key.name == "replay" }
+            ?.value
+            ?.width()
+
+        fun sign() = context.on { _ -> now() }
+
+        // It goes a second after the last word of ReplayMod, and a slow machine may take longer than that for a picture.
+        fun waits(isPaused: Boolean, isWanted: Boolean) =
+            waitFor(context, { "paused $isPaused: the sign is ${now()} wide" }) {
+                HotReloader.mixinCalls.spare().drawsRecordingSign(isPaused, 2_282_000)
+                (now() != null) == isWanted
+            }
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)
@@ -145,8 +152,10 @@ class HudTest : FabricClientGameTest {
                     }
                     check(!say(isPaused)) { "ReplayMod draws its own sign too" }
                     context.settle()
+                    waits(isPaused, isPaused || style != "only when paused")
                     shows("recording, $style, paused $isPaused, $name")
                     context.shot("recording-$name-$style-$isPaused".replace(' ', '-'))
+                    waits(isPaused, isPaused || style != "only when paused")
                     sign()
                 }
                 check((widths[0] == null) == (style == "only when paused") && widths[1] != null) { "$style: $widths" }

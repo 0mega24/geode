@@ -38,9 +38,10 @@ class ExactPlace(private val write: (HudPosition) -> Unit) {
                 for (side in Side.entries) {
                     val isChosen = now.place.side == side && now.place.level == level
                     val (left, up) = x + side.ordinal * (CELL + 2) to top + 12 + level.ordinal * (LOW + 2)
-                    button(if (isChosen) "+" else ".", left, up, CELL, LOW, isChosen) {
+                    button("", left, up, CELL, LOW, isChosen) {
                         write(HudPosition.of(now.rect, now.area, side, level))
                     }
+                    screen(left + INNER, up + INNER, side, level, isChosen)
                 }
             }
         }
@@ -53,6 +54,16 @@ class ExactPlace(private val write: (HudPosition) -> Unit) {
             field(number.box, left + 14, up + 3, FIELD, clicks)
         }
         text(HOW, x, top + 12 + Side.entries.size * (LOW + 2) + 4, Theme.quiet)
+    }
+
+    /** A small screen with a part at the side or in the corner that is meant. */
+    private fun Canvas.screen(x: Int, y: Int, side: Side, level: Side, isChosen: Boolean) {
+        val (width, height) = CELL - 2 * INNER to LOW - 2 * INNER
+        fill(x, y, width, height, Theme.quiet)
+        fill(x + 1, y + 1, width - 2, height - 2, Theme.ground)
+        val (across, down) = side.start(width - 2, PART_WIDTH) to level.start(height - 2, PART_HEIGHT)
+        val color = if (isChosen) Theme.title else Theme.text
+        fill(x + 1 + across, y + 1 + down, PART_WIDTH, PART_HEIGHT, color)
     }
 
     private fun typed() {
@@ -69,7 +80,10 @@ class ExactPlace(private val write: (HudPosition) -> Unit) {
     private companion object {
         const val HOW = "In pixels from there. Press a number to type."
         const val CELL = 28
-        const val LOW = 14
+        const val LOW = 18
+        const val INNER = 3
+        const val PART_WIDTH = 7
+        const val PART_HEIGHT = 4
         const val HEIGHT = 9
         const val FIELD = 40
         const val FIELDS = 110

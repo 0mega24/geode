@@ -54,7 +54,6 @@ import kotlin.math.sin
  */
 class Main : Module() {
     override val title = "Recorder"
-    override val help = "Saves what the server sends, without names"
     override val onByDefault get() = false
 
     private lateinit var tape: Tape

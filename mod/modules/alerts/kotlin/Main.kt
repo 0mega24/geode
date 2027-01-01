@@ -34,7 +34,6 @@ import net.minecraft.network.chat.Style as TextStyle
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
     override val title = "Alerts"
-    override val help = "Big: title and sound. Small: card at the top right"
 
     override fun Scope.start() {
         val sound by switch("sound", "Sound")

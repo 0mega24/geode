@@ -493,6 +493,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         .filter { text -> text.words.count(Char::isLetter) >= LETTERS }
         .groupBy { it.words }
         .filterValues { it.size > 1 && !it.all(::isValue) && !isAbout(it) && !isListed(it) && !isInText(it) }
+        .filterValues { !isShortcut(it) }
         .map { (words, all) -> Fault("the same text ${all.size} times", "'$words'") }
 
     /** Each on a button of its own, all as large, that says something else too: two pets of one kind. */
@@ -508,6 +509,19 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
             (others.distinct().size == all.size || all[0].words == FREE_PLACE) &&
             sizes.all { (width, height) -> abs(width - sizes[0].first) <= unit && abs(height - sizes[0].second) < TINY }
     }
+
+    /** The list of what you use often may have one button that stands in a titled list below it too. */
+    private fun isShortcut(all: List<Thing>): Boolean {
+        val often = texts.singleOrNull { it.words == OFTEN_USED } ?: return false
+        val below = texts.filter { it.at.top > often.at.bottom }
+        val titles = below.filter { abs(it.at.left - often.at.left) < TINY && !isOnButton(it) }
+        val nextTitle = titles.minOfOrNull { it.at.top } ?: return false
+        val (inOwnList, others) = all.partition { it.at.top > nextTitle }
+        return inOwnList.size == 1 && others.size == 1 && others[0] in below && all.all(::isOnButton)
+    }
+
+    private fun isOnButton(text: Thing) =
+        things.any { it.kind == Kind.BOX && it.at.height <= SLOT * unit && it.at.holds(text.at, unit) }
 
     /** A card at the side with what one of the buttons is about begins with the name of that. */
     private fun isAbout(all: List<Thing>) = all.size == 2 && all.any { title ->
@@ -623,6 +637,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
 
         /** A minion has two places for an upgrade, and both can be free. */
         const val FREE_PLACE = "No upgrade"
+        const val OFTEN_USED = "Often used"
 
         /** How far down the game has each slot, when it is the own inventory that is open. */
         fun placesOf(game: Minecraft) = ((game.gui.screen() as? AbstractContainerScreen<*>)?.menu as? InventoryMenu)

@@ -35,6 +35,13 @@ enum class Plant(
     }),
     TITLE_TWICE("the same text 2 times", { headline("Details of a thing") }),
     BUTTON_TWICE("the same text 2 times", { below(button("The same") {}, button("The same") {}, Space.NEAR) }),
+    LISTED_TWICE("the same text 2 times", {
+        groups(list("One list", listOf(button("The same") {})), list("Another list", listOf(button("The same") {})))
+    }),
+    OFTEN_TWICE("the same text 2 times", {
+        val same = button("The same") {}
+        groups(list("Often used", listOf(same, same)), list("Another list", listOf(button("Another") {})))
+    }),
     LINE_TWICE("the same text 2 times", { rows(fact("is in me"), fact("is in me or in it")) }),
     CARD_BELOW_SLOTS(
         "a gap of 6",

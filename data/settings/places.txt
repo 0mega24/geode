@@ -212,9 +212,9 @@ rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Ma
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls
 ## Paths
-paths | paths.style=Path style | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
+paths | paths.style=Path style | paths.ahead=Path length | paths.width=Path width | paths.height=Line height (not band, arrows) | paths.moves=Animated line | paths.through=Show through walls
 ## Custom waypoints
-waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls
+waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls | waypoints.form=Copy waypoints for
 > Commissions | Party waypoints
 ## Fairy and Enigma Souls
 souls | souls.near=Soul highlight range | souls.leads=Path to the next soul

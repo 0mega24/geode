@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Coordinates
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Channel
 import dev.omega24.geode.game.Chats
@@ -139,25 +140,6 @@ class Main : Module() {
         const val ARRIVED = 6.0
         const val FAR = 120.0
         val COMMANDS = linkedMapOf("party" to "pc", "guild" to "gc", "co-op" to "cc", "all" to "ac")
-    }
-}
-
-/** `x: 1, y: 2, z: 3`, as Patcher and most other mods write it. The reading is from SkyHanni (LGPL-2.1). */
-object Coordinates {
-    private val PATTERN = Regex("""x: ?(-?\d{1,5})(?:\.\d+)?,? y: ?(-?\d{1,3})(?:\.\d+)?,? z: ?(-?\d{1,5})""")
-    private val BARE = Regex("""^(-?\d{1,5}),? (\d{1,3}),? (-?\d{1,5})$""")
-
-    fun write(at: BlockPos) = "x: ${at.x}, y: ${at.y}, z: ${at.z}"
-
-    /** What stands behind the numbers, as other mods put the area there and [write] a word. */
-    fun note(text: String) = PATTERN
-        .find(text)
-        ?.let { text.substring(it.range.last + 1).trim(' ', '|', '-', ',') }
-        ?.takeIf { it.isNotEmpty() && it.length <= 24 }
-
-    fun read(text: String): BlockPos? {
-        val (x, y, z) = (PATTERN.find(text) ?: BARE.find(text.trim()))?.destructured ?: return null
-        return BlockPos(x.toInt(), y.toInt(), z.toInt()).takeIf { it.y in 0..256 }
     }
 }
 

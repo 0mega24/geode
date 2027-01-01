@@ -1,5 +1,6 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.data.Coordinates
 import dev.omega24.geode.game.Channel
 import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.PlayerChat
@@ -7,7 +8,6 @@ import dev.omega24.geode.game.without
 import dev.omega24.geode.module.chat.Names
 import dev.omega24.geode.module.links.Main
 import dev.omega24.geode.module.party.Asked
-import dev.omega24.geode.module.party.Coordinates
 import dev.omega24.geode.module.party.Flood
 import dev.omega24.geode.module.rules.Action
 import dev.omega24.geode.module.rules.Hidden
@@ -55,6 +55,10 @@ class TalkTest {
         "x: -12, y: 70, z: 345 | Mines of Divan" gives THERE,
         "x:-12 y:70 z:345" gives THERE,
         "-12 70 345" gives THERE,
+        "-12, 70, 345" gives THERE,
+        "(-12/70/345)" gives THERE,
+        "X: -12.4 Y: 70.0 Z: 345.9" gives THERE,
+        "x=-12, y=70, z=345" gives THERE,
         Coordinates.write(THERE) gives THERE,
         "I have 3 4 5 of them" gives null,
         "x: 1, y: 999, z: 3" gives null,

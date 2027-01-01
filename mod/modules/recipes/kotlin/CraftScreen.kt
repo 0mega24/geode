@@ -250,7 +250,7 @@ class CraftScreen(
         if (!isForge) add(button("Supercraft", isChosen = most > 0) { RecipePageOpener.open(id) })
         if (RecipePageOpener.hasButtons) add(button("Recipe book") { RecipePageOpener.openBook() })
         if (needsHome) add(button("Warp home for the chest") { Chats.send("/is") })
-        val isGoal = Goals.all.any { it.item == SkyItems.name(id) }
+        val isGoal = Goals.find(SkyItems.name(id)) != null
         add(
             button(if (isGoal) "Is one of your goals" else "Add to my goals") {
                 if (!isGoal) Goals.add(Goal(SkyItems.name(id), amount))

@@ -10,6 +10,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.StorageContents
@@ -73,6 +74,7 @@ class Main : Module() {
             { if (it.isEmpty()) listOf("settings") else emptyList() },
         ) { word ->
             val to = folder.createDirectories().resolve("${Dates.local().format(TIME)}.zip")
+            Goals.save()
             val files = ProgressFile.files(StorageContents.profiles(), dataDir) + ProgressFile.storage()
             val mine = if (word ==
                 "settings"

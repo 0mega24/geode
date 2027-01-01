@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
@@ -46,6 +47,25 @@ object Goals {
 
     fun remove(goal: Goal) = set(all - goal)
 
+    /** A number to begin with for [name]: the next round one above what you have, so it is not reached at once. */
+    fun start(name: String, kind: GoalKind): Long {
+        val goal = Goal(name, 1)
+        val have = have(goal) ?: 0
+        if (kind == GoalKind.ITEM && have == 0L) return 1
+        val step = if (kind ==
+            GoalKind.ITEM
+        ) {
+            id(goal)?.let(SkyItems::stack)?.maxStackSize?.toLong() ?: 1
+        } else {
+            kind.usual
+        }
+        return (have / step + 1) * step
+    }
+
+    fun find(name: String) = all.firstOrNull { it.item.equals(name, ignoreCase = true) }
+
+    fun change(make: (List<Goal>) -> List<Goal>) = set(make(all))
+
     /** It takes the place of a goal for the same item, too. */
     fun first(goal: Goal) {
         val new = begun(goal)
@@ -61,16 +81,16 @@ object Goals {
         return if (new.kind == GoalKind.COMMISSIONS && new.got == null) new.copy(got = 0.0) else new
     }
 
-    private fun set(goals: List<Goal>) {
-        file.change { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
+    /** Before somebody reads the file: what was gained last is not in it yet. */
+    fun save() = file.save()
+
+    private fun set(goals: List<Goal>, write: (JsonObject.() -> Unit) -> Unit = file::change) {
+        write { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
         changed.send(Unit)
     }
 
     /** The SkyBlock id; null while the item data is not there or has no such item. */
-    fun id(goal: Goal) = SkyItems.catalog?.let { id(goal, it) }
-
-    private fun id(goal: Goal, catalog: Catalog) =
-        catalog.idOf(goal.item) ?: catalog.find(goal.item, 1).firstOrNull()?.id
+    fun id(goal: Goal) = SkyItems.catalog?.written?.closest(goal.item)
 
     /** `synthetic heart` is the Synthetic Heart. A text that only has the name of an item in it stays as it is. */
     fun named(goal: Goal, catalog: Catalog): Goal {
@@ -78,16 +98,16 @@ object Goals {
         goal.kind.names
             .firstOrNull { it.equals(goal.item, ignoreCase = true) }
             ?.let { return goal.copy(item = it) }
-        val item = id(goal, catalog)?.let(catalog.items::get) ?: return goal
+        val id = if (goal.kind == GoalKind.NOTE) catalog.written.idOf(goal.item) else catalog.written.closest(goal.item)
+        val item = id?.let(catalog.items::get) ?: return goal
         val name = catalog.nameOf(item)
-        val isIt = name.startsWith(goal.item, ignoreCase = true) &&
-            (goal.kind != GoalKind.NOTE || name.length == goal.item.length)
+        val isIt = name.startsWith(goal.item, ignoreCase = true)
         return if (isIt && catalog.idOf(name) == item.id) goal.copy(item = name) else goal
     }
 
     /** How many of it the [items] make: 160 Mithril are one Enchanted Mithril. Without the [catalog] only its name counts. */
     fun got(goal: Goal, items: Tally, catalog: Catalog?): Double {
-        val wanted = catalog?.let { id(goal, it) }?.let(catalog::raw)
+        val wanted = catalog?.written?.closest(goal.item)?.let(catalog::raw)
             ?: return items.names().filter { hasName(it, goal.item) }.sumOf(items::total)
         val raw = items.names().sumOf { name ->
             val own = catalog.idOf(name)?.let(catalog::raw)
@@ -101,9 +121,28 @@ object Goals {
     /** How much of it you have, or got since the start of a goal that counts from there. Null while nothing says it. */
     fun have(goal: Goal): Long? = goal.got?.toLong() ?: when (goal.kind) {
         GoalKind.ITEM -> owned(goal)
-        GoalKind.COINS -> listOfNotNull(seen(PURSE), seen(BANK)).takeIf { it.isNotEmpty() }?.sum()
+        GoalKind.COINS -> coins().takeIf { it.isNotEmpty() }?.sumOf { it.second }
         GoalKind.POWDER -> seen(goal.item)
         GoalKind.COMMISSIONS, GoalKind.NOTE -> null
+    }
+
+    private fun coins() = listOf(PURSE, BANK).mapNotNull { name -> seen(name)?.let { name to it } }
+
+    /** Where it is, with how much of it is there. */
+    fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind) {
+        GoalKind.ITEM -> {
+            id(goal)?.let(Owned::places).orEmpty().map {
+                (if (it.shelf == null && it.name == "here") "With you" else it.name) to it.count
+            }
+        }
+
+        GoalKind.COINS -> {
+            coins()
+        }
+
+        GoalKind.POWDER, GoalKind.COMMISSIONS, GoalKind.NOTE -> {
+            emptyList()
+        }
     }
 
     /** Without the item data that is what you carry with that name. */
@@ -124,28 +163,30 @@ object Goals {
         GoalKind.COMMISSIONS, GoalKind.NOTE -> null
     }?.takeIf { it > 0 }
 
-    /** The last number of what only some islands show. */
-    private fun seen(name: String) = file.part(SEEN)[name]?.asLong
+    /** What the sidebar and the tab list say now, or said when a goal needed it: only some islands show powder. */
+    private fun seen(name: String) = said()[name] ?: file.part(SEEN)[name]?.asLong
 
-    /** Keeps the numbers that the sidebar and the tab list say now, if a goal needs them. */
+    private fun said(): Map<String, Long> = buildMap {
+        val tab = ScreenTextReader.tab
+        ScreenTextReader.purse?.let(::readNumber)?.let { put(PURSE, it.toLong()) }
+        tab
+            .section("Profile")
+            ?.lines
+            ?.firstNotNullOfOrNull { bank(it.plain) }
+            ?.let { put(BANK, it) }
+        val lines = ScreenTextReader.sidebar.map { it.text } + tab.section("Powders")?.lines.orEmpty()
+        putAll(lines.mapNotNull { powder(it.plain) })
+    }
+
+    /** Keeps what a goal needs of it, for an island that does not say it. */
     private fun see() {
         val kinds = all.map { it.kind }
-        val tab = ScreenTextReader.tab
-        val now = HashMap<String, Long>()
-        if (GoalKind.COINS in kinds) {
-            ScreenTextReader.purse?.let(::readNumber)?.let { now[PURSE] = it.toLong() }
-            tab
-                .section("Profile")
-                ?.lines
-                ?.firstNotNullOfOrNull { bank(it.plain) }
-                ?.let { now[BANK] = it }
-        }
-        if (GoalKind.POWDER in kinds) {
-            val lines = ScreenTextReader.sidebar.map { it.text } + tab.section("Powders")?.lines.orEmpty()
-            lines.mapNotNull { powder(it.plain) }.toMap(now)
-        }
-        val news = now.filter { (name, count) -> seen(name) != count }.ifEmpty { return }
-        file.change { add(SEEN, file.part(SEEN).apply { news.forEach(::addProperty) }) }
+        val old = file.part(SEEN)
+        val news = said()
+            .filterKeys { (if (it == PURSE || it == BANK) GoalKind.COINS else GoalKind.POWDER) in kinds }
+            .filter { (name, count) -> old[name]?.asLong != count }
+            .ifEmpty { return }
+        file.keep { add(SEEN, old.apply { news.forEach(::addProperty) }) }
         changed.send(Unit)
     }
 
@@ -164,20 +205,27 @@ object Goals {
     }
 
     /**
-     * Counts for all goals as long as [scope] lives. What you carry changes without a word, so it looks once a second, and
-     * then [looked] gets the goals that are reached now; each of them once.
+     * Counts for all goals as long as [scope] lives, but not while you [write] the number of one. What you carry changes
+     * without a word, so it looks once a second, and then [looked] gets the goals that are reached now; each of them once.
      */
-    fun follow(scope: Scope, looked: (List<Goal>) -> Unit) = with(scope) {
+    fun follow(scope: Scope, write: () -> Boolean, looked: (List<Goal>) -> Unit) = with(scope) {
         val items = Tally()
         var done = 0
         var next = 0L
+        var save = 0L
+        onStop(file::save)
+        GameEvents.world.listen { file.save() }
         ScreenTextReader.sidebarRead.listen { see() }
         ScreenTextReader.tabRead.listen { see() }
         Session.gained.listen { if (it.kind == "item") items.add(it.name, it.amount, 0) }
         Commissions.completed.listen { done++ }
         GameEvents.tick.listen {
             val now = Dates.now()
-            if (now < next) return@listen
+            if (now >= save) {
+                save = now + RARELY
+                file.save()
+            }
+            if (now < next || write()) return@listen
             next = now + OFTEN
             looked(count(items, done))
             items.clear()
@@ -193,7 +241,8 @@ object Goals {
             val named = if (catalog == null) goal else named(goal, catalog)
             counted(named, items, done, catalog).let { it.copy(isReached = it.isReached || isFull(it)) }
         }
-        if (new != old) set(new)
+        val isOnlyMore = new.map { it.copy(got = null) } == old.map { it.copy(got = null) }
+        if (new != old) set(new, if (isOnlyMore) file::keep else file::change)
         return new.filterIndexed { i, goal -> goal.isReached && !old[i].isReached }
     }
 
@@ -206,6 +255,7 @@ object Goals {
     private fun isFull(goal: Goal) = goal.amount > 0 && (have(goal) ?: 0) >= goal.amount
 
     private const val OFTEN = 1_000L
+    private const val RARELY = 60_000L
     private const val LIST = "goals"
     private const val SEEN = "seen"
     private const val PURSE = "Purse"

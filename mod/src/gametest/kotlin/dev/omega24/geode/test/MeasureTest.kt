@@ -153,16 +153,16 @@ class MeasureTest : FabricClientGameTest {
             part("Style", "theme")
         }
 
-        "HUD editor: place" -> {
-            part("Place")
-        }
-
-        "HUD editor: when" -> {
-            part("When")
+        "HUD editor: place", "HUD editor: when" -> {
+            part(page.substringAfter(": ").replaceFirstChar(Char::uppercase))
         }
 
         "Components" -> {
             context.setScreen { ComponentsTest.AllPieces() }
+        }
+
+        "Session items" -> {
+            context.openTable()
         }
 
         "Inventory" -> {
@@ -223,6 +223,7 @@ class MeasureTest : FabricClientGameTest {
         val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
         val hud = listOf("color wheel", "place", "when").map { "HUD editor: $it" }
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
-        val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + hud + replayed
+        val PAGES =
+            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Session items") + hud + replayed
     }
 }

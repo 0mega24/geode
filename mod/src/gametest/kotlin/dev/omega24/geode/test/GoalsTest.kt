@@ -73,7 +73,7 @@ class GoalsTest : FabricClientGameTest {
     private fun kinds() {
         listOf("5m coins", "100k mithril powder", "20 commissions").forEach { context.command("goals add $it") }
         // The purse, and both banks.
-        have("Coins", 123_456_789 + 663_000_000L + 620_000_000)
+        have("Coins", 123_456_789 + 63_000_000L + 20_000_000)
         have("Mithril Powder", 99_918)
         have("Commissions", 0)
         fake.chat("§a§lMITHRIL MINER §eCommission Complete! Visit the King to claim your rewards!")

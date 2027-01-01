@@ -93,6 +93,44 @@
       "[Lvl 100] Hermit Crab"
     ]
   },
+  "roman_level": {
+    "match": "(?<=^|[ (]|§.)(?!(?:Abiphone|Duke|AquaMaster|\\S+(?:Export|Transfer)able) )(?![A-Z][\\w'’]{0,3} I [a-z])([A-Z][\\w'’-]*) ((?:§.)*)((?=[IVXL])(?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))(?![\\w'’-])",
+    "yes": [
+      "Mining LX",
+      "Level XXXIV Rewards:",
+      "Efficiency X, Ender Slayer VII,",
+      "Absorption IV (3:00)",
+      "Consume to gain Speed I for 60s."
+    ],
+    "no": [
+      "✧ As I see it, yes.",
+      "And I thought he was ugly, on the outside!",
+      " - Barbarian Duke X (III)",
+      "X Rift-Transferable X",
+      "Abiphone XII Mega",
+      "Titanium Drill DR-X355"
+    ]
+  },
+  "skill_most": {
+    "match": "^Max Skill level reached!$",
+    "yes": [
+      "Max Skill level reached!"
+    ]
+  },
+  "skill_next": {
+    "match": "^Progress to Level [IVXL\\d]+: [\\d,.]+%$",
+    "yes": [
+      "Progress to Level LV: 146.5%",
+      "Progress to Level LI: 3,641.1%"
+    ]
+  },
+  "skill_has": {
+    "match": "^([\\d,.]+)(?:/[\\d,.]+[kMB]?)?$",
+    "yes": [
+      "55,172,425.8",
+      "8,055,582.9/5.5M"
+    ]
+  },
   "pet_progress": {
     "match": "^Progress to Level \\d+: ([\\d.]+)%",
     "yes": [

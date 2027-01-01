@@ -8,8 +8,8 @@ import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
-import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Message
+import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
@@ -44,17 +44,19 @@ class Main : Module() {
         }
         val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
-        val claim by setting("claim", "Click on claim after a commission", Phone.HOW[0], Kind.Choice(Phone.HOW))
+        val claim = setting("claim", "Click on a commission that is done", Phone.HOW[0], Kind.Choice(Phone.HOW)) {
+            Phone.how = it
+        }
+        Phone.how = claim.value
+        onStop { Phone.how = Phone.HOW[0] }
         val deaths = topics.getValue(Topic.DEATHS)
         val seen = Seen()
         GameEvents.tick.listen { if (deaths.value == NEAR) seen.look(Minecraft.getInstance()) }
-        val phone = Phone()
-        Menus.filled.listen(phone::read)
         val reader =
             Compact(
                 { adds },
                 { Boards.place.island.takeIf { near } },
-                { Phone.claim(claim, phone.hasQueen) },
+                Phone::claim,
                 { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
             ) { topic ->
                 val show = Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL

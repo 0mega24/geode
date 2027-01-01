@@ -27,6 +27,7 @@ class SpeedTest : FabricClientGameTest {
         }
     }
 
+    /** Who played before the recorder was off at the start still has it on. The last round is the one for speed.csv. */
     private fun inRealTime(context: ClientGameTestContext) {
         context.input.resizeWindow(2576, 1415)
         context.runOnClient<RuntimeException> {
@@ -41,7 +42,6 @@ class SpeedTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             val scene = Replay(context, world, fake, recorded("busy.jsonl"))
-            // Who played before it was off at the start has the recorder on. The last round is the one for speed.csv.
             for (recorder in listOf("on", "off")) {
                 context.command("recorder $recorder")
                 scene.play()

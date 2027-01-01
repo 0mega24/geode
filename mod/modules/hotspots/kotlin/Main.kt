@@ -66,7 +66,6 @@ private class Hotspot(val id: Int, val at: Vec3) {
 /** The edge of a hotspot, the place that a radar points to, and a line to share one. */
 class Main : Module() {
     override val title = "Fishing hotspots"
-    override val help = "The ring is green while your bobber is inside"
 
     private var spots = emptyMap<Int, Hotspot>()
     private val curve = Curve()

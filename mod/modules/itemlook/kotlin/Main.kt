@@ -7,6 +7,7 @@ import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
@@ -14,7 +15,8 @@ import net.minecraft.resources.Identifier
 /** Nothing of this reaches the server, and other players see your real item. */
 class Main : Module() {
     override val title = "Item appearance"
-    override val help = "/geode look name, dye, trim, glint, model"
+    override val help = "/geode look"
+    override val screen = { parent: Screen? -> LookScreen(parent) }
 
     override fun Scope.start() {
         ItemLooks.isUsed = true
@@ -24,8 +26,15 @@ class Main : Module() {
             ItemLooks.hasGlint = true
         }
         command("look", "another name, dye, trim, shine or model for the item in your hand", ::complete) {
-            change(it)
+            if (it.isEmpty()) open() else change(it)
         }
+    }
+
+    private fun open(): String {
+        val game = Minecraft.getInstance()
+        if (Wardrobe.items().isEmpty()) return "§cWear an item of SkyBlock or put one in your hotbar first"
+        game.schedule { game.gui.setScreen(LookScreen(null)) }
+        return "§7Opening the look of your items"
     }
 
     private fun change(line: String): String {
@@ -46,6 +55,7 @@ class Main : Module() {
             else -> return "§7name, dye, trim, glint, model or clear. Without a value it is as before"
         }
         ItemLooks.set(stack, new)
+        ItemLooks.save()
         return "§f${stack.hoverName.string}§7: " +
             if (new == ItemLook()) "as Hypixel sends it" else "changed, for you only"
     }

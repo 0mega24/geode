@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component
 
 class Main : Module() {
     override val title = "Particles"
-    override val help = "Some particles show where things are"
 
     override fun Scope.start() {
         val explosions by switch("explosions", "Hide explosions", false)

@@ -8,6 +8,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.components.ColorWheel
 import dev.omega24.geode.ui.toggle
 import net.minecraft.client.Minecraft
 import net.minecraft.client.input.KeyEvent
@@ -52,7 +53,7 @@ class OptionList {
     private fun height(setting: Setting<*>, width: Int): Int {
         val control = if (isTall(setting, width)) 2 * LINE else LINE
         val opened = rows.height(setting) ?: inside(setting, width)
-        val wheel = if (picker.setting === setting) ColorPicker.SIZE + Space.NEAR + Space.APART else 0
+        val wheel = if (picker.setting === setting) ColorWheel.SIZE + Space.NEAR + Space.APART else 0
         return control + opened + below(setting, width) + keys.below(setting, width) + wheel
     }
 
@@ -152,6 +153,3 @@ class OptionList {
         private const val APART = 8
     }
 }
-
-/** What you set it with: also for one that can leave it to others. */
-internal val Setting<*>.control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind

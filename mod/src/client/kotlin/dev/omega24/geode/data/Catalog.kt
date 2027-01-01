@@ -117,11 +117,13 @@ class Catalog(
     private fun isStuff(id: String) = id.startsWith("ENCHANTED_") || id.endsWith("_GEM")
 
     private val names by lazy {
-        items.values.filter { !it.isBeing }.associate {
-            it.name.plain.withoutSign
-                .replace(LEVEL, "") + (if (it.isPet) " Pet" else "") to it.id
-        }
+        items.values.filter { !it.isBeing }.associate { nameOf(it) to it.id }
     }
+
+    /** The name that [idOf] knows it by. */
+    fun nameOf(item: SkyItem) =
+        item.name.plain.withoutSign
+            .replace(LEVEL, "") + if (item.isPet) " Pet" else ""
 
     /** Null for a name that no item has. */
     fun idOf(name: String) = names[name.plain.trim().withoutSign]

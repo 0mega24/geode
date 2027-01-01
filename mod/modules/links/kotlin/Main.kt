@@ -20,7 +20,6 @@ import java.util.Optional
 /** Links that you can click, and the picture behind one. After ChatLinks of Firmament (GPL-3.0). */
 class Main : Module() {
     override val title = "Links and pictures"
-    override val help = "Picture hosts see your IP address"
 
     override fun Scope.start() {
         val pictures by switch("pictures", "Picture preview", false)

@@ -117,8 +117,6 @@ class OpeningTest : FabricClientGameTest {
             ask(context, fake, title)
             // A second press at once is not a second command.
             check(!context.on { send() }) { "two commands at once" }
-            // The game asks the display for it when a screen opens, and a hidden display knows nothing of a test.
-            context.on { it.mouseHandler.resyncMousePosition() }
             val mouse = context.mouse()
             follow(context, fake, title)
             context.mouse().let { check(it == mouse) { "$title: the mouse went from $mouse to $it" } }

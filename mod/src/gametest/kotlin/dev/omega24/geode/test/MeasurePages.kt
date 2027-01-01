@@ -15,12 +15,50 @@ import net.minecraft.world.item.Items
 import java.nio.file.Path
 import kotlin.io.path.writeLines
 
+/** The pages of each test. */
+private object Parts {
+    val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
+
+    /** The pages for one part, and what you click for each. */
+    val EDITOR = mapOf(
+        "HUD editor: color wheel" to listOf("Style", "theme"),
+        "HUD editor: place" to listOf("Place"),
+        "HUD editor: when" to listOf("When"),
+        "HUD editor: islands" to listOf("When", "Choose"),
+    )
+    val SCREENS =
+        listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part", "Session items") +
+            "Wiki" + EDITOR.keys
+    val MENUS = listOf("(1/3) Armor Sets", "(1/3) Loadouts", "Commissions", "Heart of the Mountain", "View Stash") +
+        listOf("Cow Minion X", "Cow Minion XI", "Your Skills", "Lumber Merchant", "Accessory Bag Thaumaturgy") +
+        "Anvil"
+    val LOOKS = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
+        listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") } + editors
+    val ALL = SCREENS + MENUS + LOOKS
+}
+
+/** Our own screens, and that the test finds what it looks for. */
+class MeasureScreensTest : MeasurePages(Parts.SCREENS) {
+    override fun before() {
+        val lost = Parts.ALL - listOf(this, MeasureMenusTest(), MeasureLooksTest()).flatMap { it.mine }.toSet()
+        check(lost.isEmpty()) { "no test measures $lost" }
+        Plant.entries.forEach(::finds)
+        small()
+    }
+}
+
+/** The menus that we draw, as they are recorded or full. */
+class MeasureMenusTest : MeasurePages(Parts.MENUS)
+
+/** The menus that have several looks. */
+class MeasureLooksTest : MeasurePages(Parts.LOOKS)
+
 /**
  * Each page in each size by the numbers of the rules. What was wrong before this test stands in `page-faults.tsv`: a
- * new fault is red, and so is a line of a fault that is gone. The file of now is `page-faults.tsv` in the run folder.
- * All pages are open once before that, because the inventory shows what other menus told.
+ * new fault is red, and so is a line of a fault that is gone. What is there of [mine] now is `page-faults.tsv` in the
+ * run folder. All pages are open once before that, because the inventory shows what other menus told.
  */
-class MeasureTest : FabricClientGameTest {
+abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
     private lateinit var replay: Replay
@@ -47,13 +85,14 @@ class MeasureTest : FabricClientGameTest {
             fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
             WINDOWS.first().let { (width, height, scale) -> context.window(width, height, scale) }
             turn(isOn = false)
-            Plant.entries.forEach(::finds)
-            small()
-            pages()
+            before()
+            pages(Parts.ALL)
             compare(SETTINGS.flatMap(::faults))
             turn(isOn = false)
         }
     }
+
+    protected open fun before() {}
 
     /** Always said: which of them are on at the start depends on how the game was opened. */
     private fun turn(
@@ -68,7 +107,7 @@ class MeasureTest : FabricClientGameTest {
     }
 
     /** The page of all components has no such fault, and has it when it is planted. */
-    private fun finds(plant: Plant) {
+    protected fun finds(plant: Plant) {
         fun faults(
             plant: Plant?,
         ) = components(COINS, plant).run { faults() + jumps(components("9", plant)) }.map { it.what }
@@ -78,7 +117,7 @@ class MeasureTest : FabricClientGameTest {
     }
 
     /** The window of a fresh game, in which the page of all components scrolls. */
-    private fun small() {
+    protected fun small() {
         context.window(854, 480, 2)
         val faults = components(COINS, null).faults()
         check(faults.isEmpty()) { "the page of all components in a small window: $faults" }
@@ -89,10 +128,10 @@ class MeasureTest : FabricClientGameTest {
         return WINDOWS.flatMap { (width, height, scale) ->
             context.window(width, height, scale)
             val size = "${width / scale}x${height / scale} at $scale"
-            val large = pages("$setting ${width}x$height at $scale")
+            val large = pages(mine, "$setting ${width}x$height at $scale")
             sidebar("9")
             context.settle()
-            val small = pages()
+            val small = pages(mine)
             sidebar(COINS)
             large.flatMap { (page, seen) ->
                 val all = seen.faults() + seen.jumps(small.getValue(page))
@@ -103,14 +142,14 @@ class MeasureTest : FabricClientGameTest {
     }
 
     /** With a picture of each when it has a [name]. */
-    private fun pages(name: String = "") = PAGES.associateWith { page ->
+    private fun pages(pages: List<String>, name: String = "") = pages.associateWith { page ->
         open(page)
         waitFor(context, { "$page does not open" }) { Minecraft.getInstance().gui.screen() != null }
-        if (page in editors) edit()
+        if (page in Parts.editors) edit()
         middle()
         Fits.measure(context).also {
             if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
-            if (page in editors) edit()
+            if (page in Parts.editors) edit()
             close()
             context.command("scoreboard column reset")
         }
@@ -151,8 +190,8 @@ class MeasureTest : FabricClientGameTest {
             context.setScreen { HudEditor(null) }
         }
 
-        in EDITOR -> {
-            part(EDITOR.getValue(page))
+        in Parts.EDITOR -> {
+            part(Parts.EDITOR.getValue(page))
         }
 
         "Menu of a part" -> {
@@ -215,7 +254,8 @@ class MeasureTest : FabricClientGameTest {
 
     private fun compare(now: List<String>) {
         Path.of(FILE).writeLines(now)
-        val known = recorded(FILE)
+        // A line of a page that no test has is red in each of them.
+        val known = recorded(FILE).filter { it.substringBefore('\t') !in Parts.ALL - mine }
         val (new, gone) = (now - known.toSet()) to (known - now.toSet())
         check(new.isEmpty() && gone.isEmpty()) {
             (new.map { "new: $it" } + gone.map { "gone, take its line out: $it" }).joinToString("\n", "$FILE:\n")
@@ -230,22 +270,5 @@ class MeasureTest : FabricClientGameTest {
         val WINDOWS = listOf(640 to 351, 480 to 264, 320 to 240).flatMap { (width, height) ->
             listOf(3, 6).map { Triple(width * it, height * it, it) }
         }
-        const val MENUS = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
-        val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
-            listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
-        val full = listOf("Cow Minion XI", "Your Skills", "Lumber Merchant", "Accessory Bag Thaumaturgy", "Anvil")
-        val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
-
-        /** The pages for one part, and what you click for each. */
-        val EDITOR = mapOf(
-            "HUD editor: color wheel" to listOf("Style", "theme"),
-            "HUD editor: place" to listOf("Place"),
-            "HUD editor: when" to listOf("When"),
-            "HUD editor: islands" to listOf("When", "Choose"),
-        )
-        val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
-        val PAGES =
-            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part", "Session items") +
-                "Wiki" + EDITOR.keys + replayed
     }
 }

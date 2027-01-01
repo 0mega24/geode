@@ -43,8 +43,8 @@ RED = {
         ("PickedToolsTest", "PickedArmsTest", "PickedUpgradesTest", "PickedOthersTest"), "its item data is not there"
     ),
 }
-# The first three take the longest, and all want a game as new: each has one of its own. The same names always give the same games.
-ALONE = ("MeasureTest", "PagesTest", "SkyMenuTest", "StorageTest")
+# The first five take the longest, and all want a game as new: each has one of its own. The same names always give the same games.
+ALONE = ("MeasureScreensTest", "MeasureMenusTest", "MeasureLooksTest", "PagesTest", "SkyMenuTest", "StorageTest")
 SHARED_GAMES = 7
 # Seconds on a machine without a graphics card, to share out the others. One that is not here takes as long as SHORT.
 LONG = {"EditorTest": 100, "OriginalTest": 95, "StyleTest": 95, "TooltipsTest": 76, "GainsTest": 46, "KeyClashTest": 40}

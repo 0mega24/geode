@@ -5,6 +5,7 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
@@ -101,7 +102,7 @@ private class Plain(screen: GeodeMenu) : Plan(screen) {
 
     override fun Canvas.draw() {
         back(width, height)
-        text(screen.name, 8, 6)
+        text(screen.heading, 8, 6)
         for (slot in screen.menu.slots) if (slot.x >= 0) cell(slot.x, slot.y)
     }
 
@@ -121,6 +122,9 @@ class GeodeMenu(
     Clickable by clicks,
     OwnSlots {
     val name = title.plain
+
+    /** The same as a player reads it. */
+    val heading get() = RomanLevels.inNumbers(name)
     val places = Menus.places(menu, inventory)
 
     /** A button that you clicked: the game takes it on the mouse until the server says no. */

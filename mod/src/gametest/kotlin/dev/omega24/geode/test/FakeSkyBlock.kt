@@ -34,6 +34,7 @@ import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.level.GameType
@@ -228,6 +229,13 @@ class FakeSkyBlock(private val context: ClientGameTestContext, private val world
         context.waitTick()
         world.connection.waitForClientboundPackets()
         context.waitTicks(wait)
+    }
+
+    /** The Abiphone was open and had [name] in it. */
+    fun contact(name: String) {
+        menu("Abiphone Basic", mapOf(10 to item(Items.PLAYER_HEAD, "", name, "Left-click to call!")))
+        context.settle()
+        context.setScreen { null }
     }
 
     companion object {

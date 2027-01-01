@@ -59,6 +59,18 @@ object FullMenus {
         )
     }
 
+    /** As Hypixel writes those past their highest level, and two that are not. */
+    fun skillsPast() = listOf(
+        Triple("Mining LX", "Max Skill level reached!", "239,732,210.4"),
+        Triple("Taming L", "Progress to Level LI: 3,641.1%", "156,568,665.3/4.3M"),
+        Triple("Foraging LIV", "Progress to Level LV: 146.5%", "8,055,582.9/5.5M"),
+        Triple("Runecrafting XVII", "Progress to Level XVIII: 20.4%", "814.9/4k"),
+        Triple("Carpentry XL", "Progress to Level XLI: 55%", "1,264,508.7/2.3M"),
+    ).mapIndexed { i, (name, way, xp) ->
+        inner(i) to
+            item(Items.STONE_PICKAXE, "", "§a$name", "", "§7$way", "                 §6$xp", "", "§eClick to view!")
+    }.toMap()
+
     private fun skills() = listOf(
         "Farming",
         "Mining",

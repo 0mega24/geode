@@ -97,8 +97,9 @@ object GameHud {
     private val hotbar get() = high(VanillaHudElements.HOTBAR, HOTBAR)
     private val level get() = high(VanillaHudElements.INFO_BAR, LEVEL)
 
-    /** How much higher the bars are than in the game. */
-    private val rise get() = maxOf(hotbar - HOTBAR, 0) + maxOf(level - LEVEL, 0)
+    /** How much higher the bars are than in the game: our strip lifts its hotbar, and the hearts stand on that. */
+    private val rise get() = maxOf(hotbar - HOTBAR, 0) + maxOf(level - LEVEL, 0) +
+        if (Hud.hasStrip && Hud.hasHotbar && hotbar > 0) Hud.STRIP_HEIGHT else 0
 
     /** How much of the bottom the hotbar takes, and the XP bar when it [hasLevel]; 0 when both are elsewhere. */
     internal fun high(hasLevel: Boolean) = when {
@@ -116,7 +117,7 @@ object GameHud {
     }
 
     /** The hearts of the game, which stand there also without its hotbar; null while they do not show. */
-    internal fun hearts(width: Int, height: Int): ScreenRectangle? {
+    fun hearts(width: Int, height: Int): ScreenRectangle? {
         if (!hasHearts) return null
         val high = HEARTS + rise
         return ScreenRectangle((width - WIDE) / 2, height - high, WIDE, high)

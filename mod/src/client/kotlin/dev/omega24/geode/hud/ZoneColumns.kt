@@ -76,7 +76,8 @@ internal object ZoneColumns {
     private fun work(frame: HudFrame, zone: Zone, entries: List<PlacedPart>, column: Column) {
         if (zone == Zone.MIDDLE) middleRight = middleRight(frame)
         val menu = menu.takeIf { zone in AROUND_MENU }
-        val taken = Hud.taken.values
+        val ofGame = if (zone == Zone.RIGHT) ChatRoom.ofGame(frame) else emptyList()
+        val taken = Hud.taken.values + ofGame
         val around = Around(
             frame.canvas.guiScale,
             span(frame, zone),

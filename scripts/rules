@@ -18,7 +18,7 @@ LIMITS = {
     "no-stripe": 0,
     "has-setting": 4,
     "short-groups": 5,
-    "once": 5,
+    "once": 4,
     "card-or-text": 0,
     "theme-only": 39,
     "own-regex": 19,

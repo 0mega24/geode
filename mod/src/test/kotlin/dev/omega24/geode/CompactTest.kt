@@ -1,15 +1,28 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.module.chat.Compact
 import dev.omega24.geode.module.chat.Loot
 import dev.omega24.geode.module.chat.Show
 import dev.omega24.geode.module.chat.Topic
 import org.junit.jupiter.api.TestFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** All lines are from recorded chat. */
 class CompactTest {
+    @BeforeTest
+    fun `levels are numbers`() {
+        RomanLevels.isNumber = true
+    }
+
+    @AfterTest
+    fun `levels as they came`() {
+        RomanLevels.isNumber = false
+    }
+
     private fun read(vararg lines: String) = Compact().let { c -> lines.map { said(c.read(it)) } }
 
     /** What you see; [AGAIN] stands before a line that takes the place of the one before. */
@@ -374,6 +387,19 @@ class CompactTest {
             listOf("§bBestiary family unlocked§8: §6Scarecrow"),
         ),
     ) { lines -> blocks(Compact(), lines) }
+
+    @Test
+    fun `a level up keeps its Roman numerals when you want them`() {
+        RomanLevels.isNumber = false
+        val block =
+            listOf(
+                "  §6§lCOLLECTION LEVEL UP §eSlimeball §8VII➜§eVIII",
+                "  §a§lREWARDS",
+                "    §7§8+§b4 SkyBlock XP",
+                line,
+            )
+        assertEquals(listOf("§bSlimeball collection VII > VIII§8: §f+4 SkyBlock XP"), blocks(Compact(), block))
+    }
 
     @Test
     fun `a level up shows as you want it`() {

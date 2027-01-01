@@ -17,6 +17,18 @@ object Sidebars {
             field = value
         }
 
+    /** The blocks of the tab list that a part of its own shows now, by their title. */
+    var blocks = emptySet<String>()
+        set(value) {
+            if (field != value) version++
+            field = value
+        }
+
+    /** What a card says is another now, though the game wrote nothing new. */
+    fun changed() {
+        version++
+    }
+
     fun own(scope: Scope, vararg kinds: SidebarLine.SidebarLineKind) {
         kinds.forEach { owned.merge(it, 1, Int::plus) }
         version++

@@ -8,8 +8,8 @@ import dev.omega24.geode.game.Rarity
  * highest level goes on in steps as large as its last one; the ladder is that of SkyHanni's PetUtils (LGPL-2.1).
  */
 class PetLevels(private val json: JsonObject) {
-    /** Where a pet is past its highest level: [now] of [step] to the next one. */
-    class Past(val level: Int, val now: Long, val step: Long)
+    /** Where a pet is past its [highest] level: [now] of [step] to the next one. */
+    class Past(val level: Int, val now: Long, val step: Long, val highest: Int)
 
     private val base = json.numbers("pet_levels")
 
@@ -28,7 +28,7 @@ class PetLevels(private val json: JsonObject) {
         ) {
             null
         } else {
-            Past(highest + (left / ladder.last()).toInt(), left % ladder.last(), ladder.last())
+            Past(highest + (left / ladder.last()).toInt(), left % ladder.last(), ladder.last(), highest)
         }
     }
 

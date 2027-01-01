@@ -12,6 +12,11 @@ import dev.omega24.geode.module.goal.Pointed
 import org.junit.jupiter.api.TestFactory
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +76,50 @@ class GoalsTest {
         val new = listOf(Goal("Commissions", 20, 3.0), old[0].copy(isReached = true))
         file.change { add("goals", JsonParser.parseString(new.map { it.json() }.toString())) }
         assertEquals(new, goals(ProfileFile("goals.json", { folder }) { playing }))
+    }
+
+    /** Each second asks for all of them, so a name is looked for once, also when no item has it. */
+    @Test
+    fun `a goal that is no item is searched once, and a note never`() {
+        var reads = 0
+        val all = object : Map<String, SkyItem> by catalog.items {
+            override val values get() = catalog.items.values.also { reads++ }
+        }
+        val counting = Catalog(all, emptyMap(), emptyList())
+        val notes = List(40) { Goal("Talk to Jax $it", 0) }
+        reads = 0
+
+        fun minute(goals: List<Goal>) = repeat(60) {
+            goals.forEach { Goals.counted(Goals.named(it, counting), Tally(), 0, counting) }
+        }
+        minute(notes)
+        assertEquals(1, reads, "only the names are read")
+        minute(notes + Goal("nothing like this", 3, 0.0))
+        assertEquals(2, reads, "and one search")
+    }
+
+    @Test
+    fun `what changes all the time is written when it is saved, or for the profile that you leave`() {
+        val folder = createTempDirectory("geode")
+        var playing = "Mango"
+        val file = ProfileFile("goals.json", { folder }) { playing }
+
+        fun purse(coins: Int) = file.keep { addProperty("Purse", coins) }
+
+        fun written() = folder.resolve("Mango/goals.json").takeIf { it.exists() }?.readText()
+        repeat(100, ::purse)
+        assertEquals(null, written(), "not with each coin")
+        assertEquals(99, file.json["Purse"].asInt)
+        file.save()
+        assertEquals("""{"Purse":99}""", written())
+        folder.resolve("Mango/goals.json").deleteExisting()
+        file.save()
+        assertEquals(null, written(), "nothing is new")
+        purse(7)
+        playing = "Apple"
+        assertEquals(0, file.json.size())
+        assertEquals("""{"Purse":7}""", written())
+        assertEquals(listOf("Mango"), folder.listDirectoryEntries().map { it.name })
     }
 
     /** The goal, and how many it has after two hearts and three commissions. */

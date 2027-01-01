@@ -4,7 +4,7 @@ bars | bars.style=Bar style | bars.number=Bar numbers | bars.icons=Health and ma
 ## Style of the health and mana bars
 barlook | barlook.fill=Fill direction | barlook.health=Health color | barlook.mana=Mana color | barlook.between=Separator | barlook.maximum=Maximum health | barlook.smooth=Smooth numbers | barlook.rainbow=Rainbow text above the hotbar
 ## Hotbar and inventory
-grid | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
+grid | grid.rows=Hotbar, inventory or both | grid.ability=Item cooldowns | grid.use=Item use animation | grid.looks=Appearance + grid.hidden=Hide on islands | grid.least=Minimum size
 > Drill and pickaxe
 ## Hotbar, XP bar and crosshair
 gamehud | gamehud.cross=Crosshair | gamehud.crossColor=Crosshair color | gamehud.crossSize=Crosshair size | gamehud.crossThird=Crosshair in third person | gamehud.itemName=Hide held item name | gamehud.effects=Hide effect icons | gamehud.bag=Hide effects in the inventory | gamehud.jump=Upright horse jump bar | gamehud.pulse=Hotbar animation on health and mana changes + gamehud.pulseFrom=Min change for hotbar animation | gamehud.level=Level number color | gamehud.outline=Level number outline | gamehud.hotbarLooks=Appearance: hotbar | gamehud.hotbarHidden=Hide on islands: hotbar | gamehud.hotbarLeast=Minimum size: hotbar | gamehud.xpbarLooks=Appearance: XP bar | gamehud.xpbarHidden=Hide on islands: XP bar | gamehud.xpbarLeast=Minimum size: XP bar | gamehud.actionbarLooks=Appearance: action bar | gamehud.actionbarHidden=Hide on islands: action bar | gamehud.actionbarLeast=Minimum size: action bar | gamehud.jumpLooks=Appearance: jump bar | gamehud.jumpHidden=Hide on islands: jump bar | gamehud.jumpLeast=Minimum size: jump bar
@@ -212,9 +212,9 @@ rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Ma
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls
 ## Paths
-paths | paths.ahead=Path length | paths.width=Line width | paths.height=Path height | paths.moves=Animated line | paths.through=Show through walls
+paths | paths.style=Path style | paths.ahead=Path length | paths.width=Path width | paths.height=Line height (not band, arrows) | paths.moves=Animated line | paths.through=Show through walls
 ## Custom waypoints
-waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls
+waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls | waypoints.form=Copy waypoints for
 > Commissions | Party waypoints
 ## Fairy and Enigma Souls
 souls | souls.near=Soul highlight range | souls.leads=Path to the next soul

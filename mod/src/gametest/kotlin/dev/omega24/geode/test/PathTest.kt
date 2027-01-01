@@ -92,7 +92,27 @@ class PathTest : FabricClientGameTest {
         fly("-15 91 94")
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context, { Commands.run("soul") }) { "§f1§7/§f52" in Commands.run("soul") }
+        page()
         context.command("souls off")
+    }
+
+    /** What you have on each island, in each window without a fault. */
+    private fun page() {
+        for ((width, height, scale) in listOf(Triple(2576, 1415, 4), Triple(2576, 1415, 5), Triple(960, 720, 3))) {
+            context.window(width, height, scale)
+            context.setScreen { null }
+            context.command("soul all")
+            context.settle()
+            context.input.setCursorPos(1.0, 1.0)
+            check(Fits.says(context, "Hub 1/81")) { "the maps are not read: ${Fits.all(context)}" }
+            context.takeScreenshot("souls-${width / scale}")
+            val faults = Fits.measure(context).faults()
+            check(faults.isEmpty()) { "the souls page in $width x $height at $scale: $faults" }
+            context.input.setCursorPos(width / 2.0, height / 2.0)
+            context.input.scroll(-50.0)
+            check(Fits.says(context, "The Rift: Enigma Souls")) { "no Rift below: ${Fits.all(context)}" }
+        }
+        context.setScreen { null }
     }
 
     /** The nearest place for a commission. */

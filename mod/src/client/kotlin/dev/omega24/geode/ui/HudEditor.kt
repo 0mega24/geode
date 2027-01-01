@@ -146,7 +146,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             hand.all.size > 1 -> several(top)
             else -> one(part, top)
         }
-        buttons(part, top + HEIGHT - 20)
+        buttons(part, top + HEIGHT - BUTTONS)
     }
 
     private fun Canvas.several(top: Int) {
@@ -280,32 +280,25 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     /** All parts, also those that have nothing to show at this moment. */
     private fun Canvas.all(top: Int) {
-        at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
         val columns = columns
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
-        val (step, gap) = spread(rows)
+        val step = minOf(16, (HEIGHT - 32 - 28) / rows)
+        val low = HEIGHT - BUTTONS - PAD - font.lineHeight + 1
+        val first = top + minOf(FIRST, low - rows * step)
+        at(panelX + PAD.toFloat(), first - TITLE, 2f) { text("Move HUD", 0, 0) }
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
             column.forEachIndexed { i, part ->
                 val name = font.short(part.title, width - 4)
                 val isHidden = part.layout.hidden.value == Layout.NOWHERE
-                button(if (isHidden) "§8$name" else name, x, top + 29 + i * step, width, step - 2) {
+                button(if (isHidden) "§8$name" else name, x, first + i * step, width, step - 2) {
                     choose(listOf(part))
                 }
             }
             x += width + 2
         }
-        text(WHAT_NOW, panelX + PAD, top + 27 + rows * step + gap, Theme.quiet)
-    }
-
-    /** From one of the [rows] to the next, as far as it goes with one of [GAPS] above and below the line of text. */
-    private fun spread(rows: Int): Pair<Int, Int> {
-        for (step in 16 downTo 1) {
-            val rest = HEIGHT - 55 - rows * step
-            GAPS.firstOrNull { rest - it in GAPS || rest - it >= FREE }?.let { return step to it }
-        }
-        return 1 to Space.NEAR
+        text(WHAT_NOW, panelX + PAD, first + rows * step, Theme.quiet)
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
@@ -479,15 +472,18 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         const val PAD = Space.EDGE
         const val GAP = 8
 
+        /** How far down the first name starts, and the title above that. */
+        const val FIRST = 29
+        const val TITLE = 23f
+
+        /** From the buttons to the lower end of the panel. */
+        const val BUTTONS = 20
+
         /** The game has no name for it. */
         const val NUMPAD_MINUS = 86
 
         /** So many rows of names have room. */
         const val NAMED = 6
-        val GAPS = listOf(Space.NEAR, Space.APART, Space.EDGE)
-
-        /** More than this is no gap but room that is left over. */
-        const val FREE = 14
         const val WHAT_NOW = "Click a part to change it."
         val SEVERAL = listOf("Drag one and all go with it. The arrow keys", "and the size keys count for all of them.")
     }

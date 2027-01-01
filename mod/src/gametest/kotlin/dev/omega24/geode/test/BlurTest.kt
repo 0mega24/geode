@@ -58,7 +58,10 @@ class BlurTest : FabricClientGameTest {
     /** The game stops when it has to blur a second time. */
     private fun twice(context: ClientGameTestContext) {
         context.setScreen {
-            PopupScreen.Builder(InventoryScreen(Minecraft.getInstance().player!!), Component.literal("Sure?")).build()
+            PopupScreen
+                .Builder(InventoryScreen(Minecraft.getInstance().player!!), Component.literal("Sure?"))
+                .addButton(Component.literal("Yes")) { it.onClose() }
+                .build()
         }
         context.settle()
         check(now(context) == STRENGTH) { "no blur behind a window over your bag" }

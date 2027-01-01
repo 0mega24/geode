@@ -243,6 +243,9 @@ class WheelTest : FabricClientGameTest {
         run(context, "hotkey add c /craft")
         run(context, "hotkey add alt+j /ec")
         run(context, "hotkey add o /pets")
+        // Keys with long names, which make their column wider.
+        run(context, "hotkey add right.control+page.down /bz")
+        run(context, "hotkey add key.mouse.5 /ah")
         run(context, "short add h /warp hub")
         completes(context)
         for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
@@ -283,7 +286,12 @@ class WheelTest : FabricClientGameTest {
         context.input.releaseKey(InputConstants.KEY_LALT)
         context.waitTicks(3)
         check(sent == listOf("sacks")) { "Alt and N sent $sent" }
-        for (key in listOf("c", "alt+j", "o", "alt+n")) run(context, "hotkey remove $key")
+        for (key in listOf("c", "alt+j", "o", "alt+n", "right.control+page.down", "key.mouse.5")) {
+            run(
+                context,
+                "hotkey remove $key",
+            )
+        }
         // With the other keys gone, the short words are in sight.
         open(context)
         click(context, "/h runs /warp hub")

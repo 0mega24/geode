@@ -218,8 +218,8 @@ class Main : Module() {
             bossDirty = false
             game.bossBars.forEach { text("boss", it, 20) }
         }
-        if (ticks % 20 == 0) mobs(game)
-        if (ticks % 10 == 0) gems(game)
+        mobs(game)
+        gems(game)
     }
 
     private fun menu(game: Minecraft) {
@@ -242,24 +242,29 @@ class Main : Module() {
         // The stacks are copied here because the game keeps changing them while the writer works.
         val copies = items.map(ItemStack::copy)
         copies.filterNot { it.isEmpty }.forEach { privacy.learn(it.hoverName.plain) }
-        val encoded = copies.map {
-            ItemStack.OPTIONAL_CODEC
-                .encodeStart(ops, it)
-                .result()
-                .orElse(null)
-        }
-        val hidden = JsonArray().also { out -> encoded.forEach { out.add(it?.let(privacy::hide)) } }
+        val area = Boards.place.area
         tape.write(kind) {
             addProperty("title", title)
-            addProperty("area", Boards.place.area)
-            add("items", hidden)
+            addProperty("area", area)
+            val encoded = copies.map {
+                ItemStack.OPTIONAL_CODEC
+                    .encodeStart(ops, it)
+                    .result()
+                    .orElse(null)
+            }
+            add("items", JsonArray().also { out -> encoded.forEach { out.add(it?.let(privacy::hide)) } })
         }
     }
 
+    /** Each tick takes its share of them, and each of them has its turn once in [MOB_TICKS]. */
     private fun mobs(game: Minecraft) {
         val player = game.player ?: return
         for (entity in (game.level ?: return).entitiesForRendering()) {
-            if (entity === player || entity.distanceToSqr(player) > MOB_RANGE * MOB_RANGE) continue
+            if ((entity.id + ticks) % MOB_TICKS != 0 || entity === player ||
+                entity.distanceToSqr(player) > MOB_RANGE * MOB_RANGE
+            ) {
+                continue
+            }
             when (entity) {
                 is ItemEntity -> thing("ground", entity.item)
                 is ArmorStand -> EquipmentSlot.entries.forEach { thing("stand", entity.getItemBySlot(it)) }
@@ -296,14 +301,18 @@ class Main : Module() {
         }
     }
 
-    /** Looks along a fan of lines from the eye, so only gems that you could see yourself are saved. */
+    /**
+     * Looks along a fan of lines from the eye, so only gems that you could see yourself are saved. One fan takes
+     * [GEM_TICKS], with a share of the lines in each of them.
+     */
     private fun gems(game: Minecraft) {
         val player = game.player ?: return
         val level = game.level ?: return
         val eye = player.eyePosition
-        for (i in 0 until GEM_RAYS) {
+        val part = ticks % GEM_TICKS
+        for (i in part until GEM_RAYS step GEM_TICKS) {
             val spread = GEM_VIEW * Math.sqrt((i + 0.5) / GEM_RAYS)
-            val turn = i * 2.399963 + ticks
+            val turn = i * 2.399963 + ticks - part
             val look =
                 Vec3
                     .directionFromRotation(
@@ -358,8 +367,10 @@ class Main : Module() {
     private companion object {
         const val MINUTE = 20 * 60
         const val MOB_RANGE = 40.0
+        const val MOB_TICKS = 20
         const val GEM_RANGE = 40.0
         const val GEM_RAYS = 150
+        const val GEM_TICKS = 10
         const val GEM_VIEW = 45.0
     }
 }

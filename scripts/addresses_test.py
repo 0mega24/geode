@@ -74,6 +74,31 @@ class AddressesTest(unittest.TestCase):
                 self.git("merge", "--no-ff", "-m", "a", "topic", committer=GITHUB)
                 self.check(places, [commit])
 
+    def test_push(self):
+        """Through git and the hook, from a clone whose server has a private address already."""
+        for name, commits, places in CASES:
+            with self.subTest(name):
+                self.start()
+                server = f"{self.repo}/server.git"
+                self.git("init", "--bare", server)
+                self.git("remote", "add", "origin", server)
+                self.git("push", "origin", "main")
+                scripts = Path(self.repo, "scripts")
+                scripts.symlink_to(SCRIPT.parent)
+                self.git("config", "core.hooksPath", "scripts/hooks")
+                self.git("switch", "-c", "topic")
+                for one in commits:
+                    self.commit(*one)
+                if not places:
+                    self.git("push", "origin", "topic")
+                    self.git("push", "origin", "--delete", "topic")
+                    continue
+                with self.assertRaises(subprocess.CalledProcessError) as refused:
+                    self.git("push", "origin", "topic")
+                self.assertEqual(refused.exception.stderr.count("private address"), len(places))
+                self.assertNotIn("example.com", refused.exception.stderr)
+                self.assertEqual(self.git("ls-remote", "origin", "topic"), "")
+
     def test_first_commit_of_all(self):
         self.start()
         self.check([], [])

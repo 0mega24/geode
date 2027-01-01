@@ -127,8 +127,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val target = hand.target()
         Hud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
-        val limit = Hud.limit(this@HudEditor.width, this@HudEditor.height)
-        if (!isAway) with(EditorKeys) { draw(limit, Hud.taken.values + listOfNotNull(Hud.panel?.first)) }
         for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {
@@ -140,6 +138,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
         at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.ground) }
         spot(panelX, top, panelWidth, HEIGHT) {}
+        val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
+        val own = ScreenRectangle(panelX, top, panelWidth, HEIGHT)
+        with(EditorKeys) { draw(area, own, Hud.taken.values.map(::framed)) }
         when {
             part == null -> all(top)
             hand.all.size > 1 -> several(top)
@@ -209,28 +210,20 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
     }
 
+    /** The hotbar stands at the edge of the window, and its frame stays inside. */
     private fun Canvas.outline(part: HudPart) {
         val rect = seen(part) ?: return
         val isChosen = part in hand.all
         val lifted = Hud.lifted?.takeIf { part in it.parts }
-        val x = rect.left() - 2 + (lifted?.x ?: 0)
-        val y = rect.top() - 2 + (lifted?.y ?: 0)
-        val width = rect.width() + 4
-        val height = rect.height() + 4
+        val left = rect.left() + (lifted?.x ?: 0)
+        val top = rect.top() + (lifted?.y ?: 0)
+        val x = maxOf(left - Space.NEAR, 0)
+        val y = maxOf(top - Space.NEAR, 0)
+        val width = minOf(left + rect.width() + Space.NEAR, this@HudEditor.width) - x
+        val height = minOf(top + rect.height() + Space.NEAR, this@HudEditor.height) - y
         val color = if (isChosen) Theme.title else Theme.quiet
-        for (i in 0 until width step 4) {
-            fill(x + i, y, 2, 1, color)
-            fill(x + i, y + height - 1, 2, 1, color)
-        }
-        for (i in 0 until height step 4) {
-            fill(x, y + i, 1, 2, color)
-            fill(x + width - 1, y + i, 1, 2, color)
-        }
-        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) {
-            for (cornerX in listOf(x - 1, x + width - 2)) {
-                for (cornerY in listOf(y - 1, y + height - 2)) fill(cornerX, cornerY, 3, 3, Theme.text)
-            }
-        }
+        dashes(x, y, width, height, color)
+        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) grips(x, y, width, height)
         spot(x, y, width, height) {
             val isMore = minecraft.hasControlDown() && hand.chosen?.zone != Zone.STRIP && part.zone != Zone.STRIP
             if (isMore) {
@@ -255,6 +248,28 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         text(part.title, nameX + 2, nameY + 1, color)
     }
 
+    private fun Canvas.dashes(x: Int, y: Int, width: Int, height: Int, color: Int) {
+        for (i in 0 until width step 4) {
+            val dash = minOf(2, width - i)
+            fill(x + i, y, dash, 1, color)
+            fill(x + i, y + height - 1, dash, 1, color)
+        }
+        for (i in 0 until height step 4) {
+            val dash = minOf(2, height - i)
+            fill(x, y + i, 1, dash, color)
+            fill(x + width - 1, y + i, 1, dash, color)
+        }
+    }
+
+    /** At the corners of the one that you chose. */
+    private fun Canvas.grips(x: Int, y: Int, width: Int, height: Int) {
+        for (cornerX in listOf(maxOf(x - 1, 0), minOf(x + width - 2, this@HudEditor.width - 3))) {
+            for (cornerY in listOf(maxOf(y - 1, 0), minOf(y + height - 2, this@HudEditor.height - 3))) {
+                fill(cornerX, cornerY, 3, 3, Theme.text)
+            }
+        }
+    }
+
     private fun choose(parts: List<HudPart>) {
         hand.all = parts
         note = null
@@ -269,7 +284,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val columns = columns
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
-        val step = minOf(16, (HEIGHT - 32 - 28) / rows)
+        val (step, gap) = spread(rows)
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
             column.forEachIndexed { i, part ->
@@ -281,7 +296,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
             x += width + 2
         }
-        text(WHAT_NOW, panelX + PAD, top + 29 + rows * step, Theme.quiet)
+        text(WHAT_NOW, panelX + PAD, top + 27 + rows * step + gap, Theme.quiet)
+    }
+
+    /** From one of the [rows] to the next, as far as it goes with one of [GAPS] above and below the line of text. */
+    private fun spread(rows: Int): Pair<Int, Int> {
+        for (step in 16 downTo 1) {
+            val rest = HEIGHT - 55 - rows * step
+            GAPS.firstOrNull { rest - it in GAPS || rest - it >= FREE }?.let { return step to it }
+        }
+        return 1 to Space.NEAR
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
@@ -460,10 +484,22 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
         /** So many rows of names have room. */
         const val NAMED = 6
+        val GAPS = listOf(Space.NEAR, Space.APART, Space.EDGE)
+
+        /** More than this is no gap but room that is left over. */
+        const val FREE = 14
         const val WHAT_NOW = "Click a part to change it."
         val SEVERAL = listOf("Drag one and all go with it. The arrow keys", "and the size keys count for all of them.")
     }
 }
+
+/** With the dashes around it. */
+private fun framed(rect: ScreenRectangle) = ScreenRectangle(
+    rect.left() - Space.NEAR,
+    rect.top() - Space.NEAR,
+    rect.width() + 2 * Space.NEAR,
+    rect.height() + 2 * Space.NEAR,
+)
 
 /** What its module has beside the place of its parts. */
 private fun settings(part: HudPart) = Modules

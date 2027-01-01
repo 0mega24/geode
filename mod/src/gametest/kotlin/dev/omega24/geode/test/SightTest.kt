@@ -37,6 +37,7 @@ class SightTest : FabricClientGameTest {
             fake.tab("Area: §bDwarven Mines")
             world.server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0")
             listOf("highlights on", "highlights titanium pink").forEach(context::command)
+            ground()
             mobs()
             tasks()
             beside()
@@ -153,6 +154,38 @@ class SightTest : FabricClientGameTest {
         }
         check(wrong.isEmpty()) { wrong.joinToString("; ") }
         at("fill ~-7 ~ ~3 ~7 ~3 ~8 minecraft:air")
+    }
+
+    /** Boxes and names of what lies there: the nearer of two names that touch stays, and there is none behind the wall. */
+    private fun ground() {
+        at("fill ~3 ~ ~5 ~5 ~2 ~5 stone")
+        val items = listOf(
+            "~-3 ~ ~5" to Triple("§6Divan's Drill", "LEGENDARY DRILL", 1),
+            "~-1 ~ ~4" to Triple("§fCoal", "COMMON", 12),
+            "~-0.7 ~ ~5" to Triple("§aEnchanted Coal", "UNCOMMON", 3),
+            "~1.5 ~ ~5" to Triple("§5Flawless Ruby", "EPIC", 1),
+            "~4 ~ ~6" to Triple("§dBehind the wall", "MYTHIC", 1),
+        )
+        for ((place, item) in items) {
+            val (name, rarity, count) = item
+            at(
+                "summon item $place {PickupDelay:32767,Item:{id:\"minecraft:emerald\",count:$count,components:" +
+                    "{custom_name:\"$name\",lore:[\"$rarity\"]}}}",
+            )
+        }
+        for (shown in listOf("both", "name", "box")) {
+            context.command("beams labels $shown")
+            repeat(3) { context.settle() }
+            context.shot("ground-$shown")
+        }
+        context.command("beams labels both")
+        context.command("beams labelLeast epic")
+        context.command("beams labelSize 150")
+        repeat(3) { context.settle() }
+        context.shot("ground-epic")
+        listOf("beams labelLeast reset", "beams labelSize reset", "beams labels reset").forEach(context::command)
+        at("kill @e[type=item]")
+        at("fill ~3 ~ ~5 ~5 ~2 ~5 air")
     }
 
     /** You can tell others where it is, and a rod in it has its bites. */

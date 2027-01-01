@@ -70,6 +70,7 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
      * end and where it comes near your eyes, so it never hides what is in front of you.
      */
     fun path(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
+        if (PathDraft.look != 0) return draft(from, points, next, look)
         val line = raise(from, points, next, look.height)
         var gone = 0.0
         val run = if (look.moves) (Util.getNanos() / 1e9 * RUN) % APART else -1.0
@@ -114,6 +115,75 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
             val end = from.lerp(to, (i + 1.0) / count)
             val near = ((start.lerp(end, 0.5).distanceTo(eye) - BLIND) / (CLEAR - BLIND)).coerceAtMost(1.0)
             if (near > 0) line(start, end, color.fade(strength * near), width, through)
+        }
+    }
+
+    private fun draft(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
+        val isLine = PathDraft.look == 2
+        val line = ahead(raise(from, points, next, if (isLine) 0.9 else 0.06), if (isLine) 1.6 else 1.1)
+        var gone = 0.0
+        for ((a, b) in line.zipWithNext()) {
+            val length = a.distanceTo(b)
+            if (length < 0.01) continue
+            when (PathDraft.look) {
+                1 -> {
+                    ribbon(a, b, 0.27, (0x101418).fade(0.55 * strong(gone, look)))
+                    ribbon(a.add(0.0, 0.01, 0.0), b.add(0.0, 0.01, 0.0), 0.19, look.color.fade(0.8 * strong(gone, look)))
+                }
+
+                2 -> {
+                    val parts = ceil(length).toInt()
+                    for (i in 0 until parts) {
+                        val at = a.lerp(b, i.toDouble() / parts)
+                        val to = a.lerp(b, (i + 1.0) / parts)
+                        val near = (1 + 1.2 * (1 - (gone + i) / 10).coerceAtLeast(0.0)).toFloat()
+                        line(at, to, (0x101418).fade(0.6 * strong(gone + i, look)), look.width * near + 6, false)
+                        line(at, to, look.color.fade(0.95 * strong(gone + i, look)), look.width * near, false)
+                    }
+                }
+
+                else -> {
+                    var at = (APART / 3 - gone % (APART / 3)) % (APART / 3)
+                    while (at < length) {
+                        if (abs(a.y - b.y) < 0.05) arrow(a.lerp(b, at / length), b.subtract(a).normalize(), strong(gone + at, look), look.color)
+                        at += APART / 3
+                    }
+                }
+            }
+            gone += length
+            if (gone > look.far) return
+        }
+    }
+
+    private fun strong(gone: Double, look: PathLook) = (1 - gone / look.far).coerceIn(0.15, 1.0)
+
+    private fun ahead(line: List<Vec3>, skip: Double): List<Vec3> {
+        var left = skip
+        for (i in 1..line.lastIndex) {
+            val length = line[i - 1].distanceTo(line[i])
+            if (length > left) return listOf(line[i - 1].lerp(line[i], left / length)) + line.drop(i)
+            left -= length
+        }
+        return emptyList()
+    }
+
+    private fun ribbon(a: Vec3, b: Vec3, half: Double, color: Int) {
+        val way = b.subtract(a).multiply(1.0, 0.0, 1.0)
+        if (way.length() < 0.01) return
+        val side = Vec3(-way.z, 0.0, way.x).normalize().scale(half)
+        Gizmos.rect(a.add(side), b.add(side), b.subtract(side), a.subtract(side), GizmoStyle.fill(color))
+    }
+
+    private fun arrow(at: Vec3, way: Vec3, strong: Double, color: Int) {
+        val side = Vec3(-way.z, 0.0, way.x).normalize()
+        for (to in listOf(side, side.scale(-1.0))) {
+            fun half(out: Double, back: Double, thick: Double, up: Double, tint: Int) {
+                val tip = at.add(way.scale(out)).add(0.0, up, 0.0)
+                val end = tip.add(to.scale(back)).subtract(way.scale(back * 0.8))
+                Gizmos.rect(tip, end, end.subtract(way.scale(thick)), tip.subtract(way.scale(thick)), GizmoStyle.fill(tint))
+            }
+            half(0.25, 0.42, 0.36, 0.0, (0x101418).fade(0.55 * strong))
+            half(0.2, 0.36, 0.24, 0.01, color.fade(0.9 * strong))
         }
     }
 
@@ -176,3 +246,8 @@ private fun isHook(points: List<Vec3>, i: Int): Boolean {
 
 private const val WAIST = 1.0
 private const val STEP = 1.26
+
+/** Looks to choose from, not for main. */
+object PathDraft {
+    var look = 0
+}

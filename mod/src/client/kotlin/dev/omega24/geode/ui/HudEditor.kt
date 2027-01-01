@@ -146,7 +146,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             hand.all.size > 1 -> several(top)
             else -> one(part, top)
         }
-        buttons(part, top + HEIGHT - 20)
+        buttons(part, top + HEIGHT - BUTTONS)
     }
 
     private fun Canvas.several(top: Int) {
@@ -268,23 +268,25 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     /** All parts, also those that have nothing to show at this moment. */
     private fun Canvas.all(top: Int) {
-        at(panelX + PAD.toFloat(), top + 6f, 2f) { text("Move HUD", 0, 0) }
         val columns = columns
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
         val step = minOf(16, (HEIGHT - 32 - 28) / rows)
+        val low = HEIGHT - BUTTONS - PAD - font.lineHeight + 1
+        val first = top + minOf(FIRST, low - rows * step)
+        at(panelX + PAD.toFloat(), first - TITLE, 2f) { text("Move HUD", 0, 0) }
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
             column.forEachIndexed { i, part ->
                 val name = font.short(part.title, width - 4)
                 val isHidden = part.layout.hidden.value == Layout.NOWHERE
-                button(if (isHidden) "§8$name" else name, x, top + 29 + i * step, width, step - 2) {
+                button(if (isHidden) "§8$name" else name, x, first + i * step, width, step - 2) {
                     choose(listOf(part))
                 }
             }
             x += width + 2
         }
-        text(WHAT_NOW, panelX + PAD, top + 29 + rows * step, Theme.quiet)
+        text(WHAT_NOW, panelX + PAD, first + rows * step, Theme.quiet)
     }
 
     private fun Canvas.buttons(part: HudPart?, y: Int) {
@@ -457,6 +459,13 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         const val HEIGHT = 154
         const val PAD = Space.EDGE
         const val GAP = 8
+
+        /** How far down the first name starts, and the title above that. */
+        const val FIRST = 29
+        const val TITLE = 23f
+
+        /** From the buttons to the lower end of the panel. */
+        const val BUTTONS = 20
 
         /** The game has no name for it. */
         const val NUMPAD_MINUS = 86

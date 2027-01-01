@@ -86,7 +86,7 @@ class GoalsTest {
 
     @TestFactory
     fun `the bank of the tab list is what all have and your own`() = table(
-        " Bank: 663M / 620M" gives 1_283_000_000L,
+        " Bank: 63M / 20M" gives 83_000_000L,
         " Bank: 1,234" gives 1_234L,
         " Interest: 22 Hours (Bank is full!)" gives null,
         rule = Goals::bank,

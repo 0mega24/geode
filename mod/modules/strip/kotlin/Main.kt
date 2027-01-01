@@ -116,7 +116,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
     override fun Canvas.draw() {
         val right = graphics.guiWidth()
         if (card) fill(0, 0, right, height, look.fill(Theme.strip))
-        experience(right)
+        if (!Hud.hasLevel) experience(right)
         var x = SIDE
         if (purse.isNotEmpty()) {
             Icon.COIN.draw(this, x, TOP, Theme.coins)
@@ -214,7 +214,7 @@ private class Strip : HudPart("strip", Zone.STRIP, 0) {
 private class Experience : HudPart("experience", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.VALUE
     private val level get() = Minecraft.getInstance().player?.experienceLevel ?: 0
-    override val visible get() = level > 0
+    override val visible get() = level > 0 && !Hud.hasLevel
     override val width get() = 60
     override val height get() = 8
 

@@ -21,6 +21,7 @@ import kotlin.math.roundToInt
 /** What only sometimes says something: each stands here while it does. */
 class Extras(
     isWanted: () -> Boolean,
+    hasVitality: () -> Boolean,
     private val hasSpeed: () -> Boolean,
     hasRiftTime: () -> Boolean,
     private val health: () -> NowAndMax?,
@@ -43,7 +44,7 @@ class Extras(
         }
     }
 
-    private val vitality = Extra(Icon.HEART, isWanted) { Theme.red }
+    private val vitality = Extra(Icon.HEART, { isWanted() && hasVitality() }) { Theme.red }
     private val healing = Extra(Icon.HEART, isWanted) { Theme.green }
     private val air = Extra(Icon.BUBBLE, isWanted) { Theme.aqua }
     private val pressure = Extra(Icon.WAVES, isWanted) { Theme.blue }

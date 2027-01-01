@@ -81,7 +81,8 @@ class BlurTest : FabricClientGameTest {
         summon("[Lv100] Bal")
         check(isBlurred(context)) { "a pet counts as a monster" }
         summon("[Lv55] Zealot 12k/13k❤")
-        context.waitTicks(20)
+        waitFor(context, { "it does not see the monster" }) { WorldRenderTweaks.menuBlur() == 0 }
+        context.settle()
         check(!now(context)) { "still blurred beside a monster" }
         world.server.runCommand("kill @e[tag=foe]")
     }

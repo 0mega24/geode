@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.Setting
 import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
@@ -24,10 +25,17 @@ import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
     override val title = "Session rates"
+    override val screen: (Screen?) -> Screen = { parent ->
+        TableScreen(recent, source.value == "npc" || source.value == "both", parent)
+    }
+    private val recent = Recent()
+    private lateinit var source: Setting<String>
 
     override fun Scope.start() {
         lateinit var rates: Rates
@@ -38,8 +46,10 @@ class Main : Module() {
             setting("unit", "Count items as", "received", UNITS) { rates.read() }
         val levels = switch("levels", "Time to next collection level") { rates.read() }
         val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
+        source = coins
         val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
         val procs = setting("procs", "Procs at most", 3, Kind.Number(0..8)) { rates.read() }
+        val latest = setting("recent", "Recent drops at most", 0, Kind.Number(0..8)) { rates.read() }
         val next by setting("next", "Next view key", "key.keyboard.u", Kind.Key)
         rates = Rates(
             object : Options {
@@ -53,7 +63,9 @@ class Main : Module() {
                 override val unit by unit
                 override val levels by levels
                 override val isShown by shown
+                override val latest by latest
             },
+            recent,
         )
         NpcPrices.open()
         var ticks = 0
@@ -79,6 +91,7 @@ class Main : Module() {
         fun renew() {
             sessions.renew()
             spent.clear()
+            recent.clear()
             Session.isPaused = false
             rates.read()
         }
@@ -94,12 +107,25 @@ class Main : Module() {
         }
         GameEvents.tick.listen { if (ticks % MINUTE == 0) sessions.save() }
         onStop(sessions::save)
-        val help = "what you got; start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
+        Session.gained.listen {
+            if (it.kind == "item" && !Session.isPaused) recent.add(it.name, it.amount, Dates.now())
+        }
+
+        fun table(): String {
+            val game = Minecraft.getInstance()
+            game.schedule { game.gui.setScreen(screen(null)) }
+            return "§7Opening the items of this session"
+        }
+        val help = "what you got; table, start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
         command("session", help, ::next) { line ->
             val rest = line.substringAfter(' ', "").trim()
             when (line.substringBefore(' ')) {
                 "" -> {
                     list(sessions.all())
+                }
+
+                "table" -> {
+                    table()
                 }
 
                 "start" -> {
@@ -202,7 +228,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val WORDS = listOf("start", "stop", "pause", "name", "new", "compare", "remove", "drop")
+        val WORDS = listOf("table", "start", "stop", "pause", "name", "new", "compare", "remove", "drop")
         const val MINUTE = 1200
         const val LISTED = 12
     }
@@ -222,9 +248,10 @@ private interface Options {
     val unit: String
     val levels: Boolean
     val isShown: Boolean
+    val latest: Int
 }
 
-private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES, 1) {
+private class Rates(private val options: Options, private val recent: Recent) : ListPart("rates", Zone.NOTES, 1) {
     override val comes get() = super.comes + (Style.NUMBERS to "short")
     override var lines = emptyList<CardRow>()
         private set
@@ -265,10 +292,18 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         val procs = Session.procs
         for (name in procs.names().take(options.procs)) add("§7$name", procs, procs.total(name), "§e")
         if (lines.isEmpty()) return
+        lines += latest(now)
         val head =
             CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + Times.minutes(all.maxOf { it.busy }))
         val shown = listOf(head) + lines
         this.lines = shown
+    }
+
+    private fun latest(now: Long): List<CardRow> {
+        val drops = recent.last(options.latest) { Session.items.total(it) <= 0 }
+        if (drops.isEmpty()) return emptyList()
+        return listOf(CardRow("§eRecent")) +
+            drops.map { CardRow(it.name, "§a+${look.number(it.count)} §8${TableScreen.ago(now - it.time)}") }
     }
 
     private fun levels(units: Units): List<CardRow> {

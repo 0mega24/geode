@@ -19,12 +19,12 @@ click	Card, Text only	row Look	-	0	HudEditor.kt:271
 click	Small, Normal, Large	row Size	-	0	HudEditor.kt:273
 click	the ways without room	row No room	-	0	HudEditor.kt:276
 click	Three quarters, Full size	row Smallest	-	0	HudEditor.kt:283
-click	To its column, Default place	row Place	-	0	HudEditor.kt:285
+click	To its column, Default	row Place	-	0	HudEditor.kt:285
 click	Left, Right, Up, Down	row Column	-	0	HudEditor.kt:291
 click	Stays, Goes away	row In menus	-	0	HudEditor.kt:294
 click	Everywhere, Choose	row Show in	-	0	HudEditor.kt:298
 click	Exact	the place as numbers	-	0	PlacePages.kt
-click	Default place, Custom place	whether it has a place of its own on this island	-	0	PlacePages.kt
+click	Shared, Custom	whether it has a place of its own on this island	-	0	PlacePages.kt
 click	Copy to	the islands that get that place too	-	0	PlacePages.kt
 click	Chat, Tab list, F3	row Hide behind	-	0	PlacePages.kt
 click	Any item, the name of an item	row In hand; your own item stands there to choose	-	0	PlacePages.kt

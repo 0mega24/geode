@@ -53,7 +53,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
             val down = OneOf("Down", false) { step(part, 1) }
             row(x, "Column", pick(column, "Left", "left"), pick(column, "Right", "right"), up, down, exact)
         } else if (layout.free != null) {
-            val name = if (layout.column != null) "To its column" else "Default place"
+            val name = if (layout.column != null) "To its column" else "Default"
             row(x, "Place", OneOf(name, false) { steps.change { layout.stand("") } }, exact)
         } else {
             row(x, "Place", exact)
@@ -69,7 +69,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
         fun own(isOn: Boolean) = { if (isOn != isOwn) steps.change { layout.copy(island, isOn) } }
         val copy = opens(EditorPage.COPY, open).takeIf { isOwn }
         val choices =
-            listOfNotNull(OneOf("Default place", !isOwn, own(false)), OneOf("Custom place", isOwn, own(true)), copy)
+            listOfNotNull(OneOf("Shared", !isOwn, own(false)), OneOf("Custom", isOwn, own(true)), copy)
         row(x, island, *choices.toTypedArray())
     }
 

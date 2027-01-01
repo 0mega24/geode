@@ -414,7 +414,7 @@ class EditorTest : FabricClientGameTest {
     private fun where(before: Map<String, ScreenRectangle>, scale: Int) {
         val free = { context.on { "${part("scoreboard").layout.free}" } }
         val usual = free()
-        press("Custom place", scale)
+        press("Custom", scale)
         same(places(), before) { "a place of its own" }
         val board = place("scoreboard")
         drag("scoreboard", scale, board.left() + 9, board.top())
@@ -433,7 +433,7 @@ class EditorTest : FabricClientGameTest {
         }
         press("Back", scale)
         context.shot("editor-own-place")
-        press("Default place", scale)
+        press("Shared", scale)
         same(free(), usual) { "as always" }
         press("Undo", scale)
         same(free(), own) { "Undo of as always" }

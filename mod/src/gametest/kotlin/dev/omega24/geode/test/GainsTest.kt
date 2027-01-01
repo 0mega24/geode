@@ -166,7 +166,7 @@ class GainsTest : FabricClientGameTest {
         fun drop(
             name: String,
         ) = context.computeOnClient<String, RuntimeException> { Commands.run("session drop $name") }
-        check("Nothing" in drop("Coal")) { "it dropped what is not there" }
+        check("No item" in drop("Coal")) { "it dropped what is not there" }
         drop("flawless ruby")
         context.runOnClient<RuntimeException> {
             check(Session.items.names().isEmpty()) { "still there: ${Session.items.names()}" }

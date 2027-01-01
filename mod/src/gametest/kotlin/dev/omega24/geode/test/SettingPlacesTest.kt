@@ -45,7 +45,7 @@ class SettingPlacesTest : FabricClientGameTest {
         val kinds = Modules.all().flatMap { it.settings }.associate { it.key to it.kind }
         val lost = RenamedValues.ALL.names.filterKeys { !RARE.matches(it) }.flatMap { (key, names) ->
             // A key without a dot is that row of each look, such as `theme.values`.
-            val rows = kinds.filterKeys { it == key || '.' !in key && it.endsWith(key, ignoreCase = true) }
+            val rows = kinds.filterKeys { it == key || ('.' !in key && it.endsWith(key, ignoreCase = true)) }
             check(rows.isNotEmpty()) { "no setting has the key $key" }
             rows.flatMap { (row, kind) -> names.values.filter { kind.parse(it) == null }.map { "$row: $it" } }
         }

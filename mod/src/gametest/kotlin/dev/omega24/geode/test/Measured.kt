@@ -85,9 +85,13 @@ class Measured(game: Minecraft) {
         things =
             all
                 .filter {
-                    it.seen.width > 0 && it.seen.height > 0 && !isInPicture(it.at)
+                    it.seen.width > 0 && it.seen.height > 0 && !isInPicture(it.at) && !isDash(it)
                 }.distinctBy { listOf(it.kind, it.at, it.words) }
     }
+
+    /** One dash of a frame is no thing: each would cut what stands beside the frame into rows of its own. */
+    private fun isDash(one: Thing) =
+        one.kind == Kind.BOX && maxOf(one.at.width, one.at.height) <= DASH * unit + TINY
 
     private fun isInPicture(at: Area) = picture?.holds(at, scale) == true
 
@@ -400,6 +404,7 @@ class Measured(game: Minecraft) {
 
         /** Of a pixel of the window: what adding up may cost. */
         const val TINY = 0.3f
+        const val DASH = 2
 
         /** What you see of a letter, of one that goes below its line, and one row of them. */
         const val LOW = 7

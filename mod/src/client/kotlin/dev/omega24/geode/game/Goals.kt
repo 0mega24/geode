@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
@@ -80,16 +81,13 @@ object Goals {
         return if (new.kind == GoalKind.COMMISSIONS && new.got == null) new.copy(got = 0.0) else new
     }
 
-    private fun set(goals: List<Goal>) {
-        file.change { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
+    private fun set(goals: List<Goal>, write: (JsonObject.() -> Unit) -> Unit = file::change) {
+        write { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
         changed.send(Unit)
     }
 
     /** The SkyBlock id; null while the item data is not there or has no such item. */
-    fun id(goal: Goal) = SkyItems.catalog?.let { id(goal, it) }
-
-    private fun id(goal: Goal, catalog: Catalog) =
-        catalog.idOf(goal.item) ?: catalog.find(goal.item, 1).firstOrNull()?.id
+    fun id(goal: Goal) = SkyItems.catalog?.closest(goal.item)
 
     /** `synthetic heart` is the Synthetic Heart. A text that only has the name of an item in it stays as it is. */
     fun named(goal: Goal, catalog: Catalog): Goal {
@@ -97,16 +95,16 @@ object Goals {
         goal.kind.names
             .firstOrNull { it.equals(goal.item, ignoreCase = true) }
             ?.let { return goal.copy(item = it) }
-        val item = id(goal, catalog)?.let(catalog.items::get) ?: return goal
+        val id = if (goal.kind == GoalKind.NOTE) catalog.idOfWritten(goal.item) else catalog.closest(goal.item)
+        val item = id?.let(catalog.items::get) ?: return goal
         val name = catalog.nameOf(item)
-        val isIt = name.startsWith(goal.item, ignoreCase = true) &&
-            (goal.kind != GoalKind.NOTE || name.length == goal.item.length)
+        val isIt = name.startsWith(goal.item, ignoreCase = true)
         return if (isIt && catalog.idOf(name) == item.id) goal.copy(item = name) else goal
     }
 
     /** How many of it the [items] make: 160 Mithril are one Enchanted Mithril. Without the [catalog] only its name counts. */
     fun got(goal: Goal, items: Tally, catalog: Catalog?): Double {
-        val wanted = catalog?.let { id(goal, it) }?.let(catalog::raw)
+        val wanted = catalog?.closest(goal.item)?.let(catalog::raw)
             ?: return items.names().filter { hasName(it, goal.item) }.sumOf(items::total)
         val raw = items.names().sumOf { name ->
             val own = catalog.idOf(name)?.let(catalog::raw)
@@ -185,7 +183,7 @@ object Goals {
             .filterKeys { (if (it == PURSE || it == BANK) GoalKind.COINS else GoalKind.POWDER) in kinds }
             .filter { (name, count) -> old[name]?.asLong != count }
             .ifEmpty { return }
-        file.change { add(SEEN, old.apply { news.forEach(::addProperty) }) }
+        file.keep { add(SEEN, old.apply { news.forEach(::addProperty) }) }
         changed.send(Unit)
     }
 
@@ -211,12 +209,19 @@ object Goals {
         val items = Tally()
         var done = 0
         var next = 0L
+        var save = 0L
+        onStop(file::save)
+        GameEvents.world.listen { file.save() }
         ScreenTextReader.sidebarRead.listen { see() }
         ScreenTextReader.tabRead.listen { see() }
         Session.gained.listen { if (it.kind == "item") items.add(it.name, it.amount, 0) }
         Commissions.completed.listen { done++ }
         GameEvents.tick.listen {
             val now = Dates.now()
+            if (now >= save) {
+                save = now + RARELY
+                file.save()
+            }
             if (now < next || write()) return@listen
             next = now + OFTEN
             looked(count(items, done))
@@ -233,7 +238,8 @@ object Goals {
             val named = if (catalog == null) goal else named(goal, catalog)
             counted(named, items, done, catalog).let { it.copy(isReached = it.isReached || isFull(it)) }
         }
-        if (new != old) set(new)
+        val isOnlyMore = new.map { it.copy(got = null) } == old.map { it.copy(got = null) }
+        if (new != old) set(new, if (isOnlyMore) file::keep else file::change)
         return new.filterIndexed { i, goal -> goal.isReached && !old[i].isReached }
     }
 
@@ -246,6 +252,7 @@ object Goals {
     private fun isFull(goal: Goal) = goal.amount > 0 && (have(goal) ?: 0) >= goal.amount
 
     private const val OFTEN = 1_000L
+    private const val RARELY = 60_000L
     private const val LIST = "goals"
     private const val SEEN = "seen"
     private const val PURSE = "Purse"

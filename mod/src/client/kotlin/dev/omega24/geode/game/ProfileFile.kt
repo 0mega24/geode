@@ -22,10 +22,14 @@ class ProfileFile(
     private var profile: String? = null
     private lateinit var file: SafeFile
 
+    /** What [keep] changed and no file has yet. */
+    private var unsaved: JsonObject? = null
+
     var json = JsonObject()
         private set
         get() {
             if (profile != playing()) {
+                save()
                 profile = playing()
                 file = SafeFile(folder().resolve(playing()).resolve(name))
                 field = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
@@ -34,9 +38,19 @@ class ProfileFile(
         }
 
     fun change(change: JsonObject.() -> Unit) {
-        json.change()
-        if (playing().isEmpty()) return
-        file.write(Gson().toJson(json))
+        keep(change)
+        save()
+    }
+
+    /** For what changes all the time: it is in the file after [save], or as soon as you play on another profile. */
+    fun keep(change: JsonObject.() -> Unit) {
+        unsaved = json.apply(change)
+    }
+
+    fun save() {
+        val new = unsaved ?: return
+        unsaved = null
+        if (!profile.isNullOrEmpty()) file.write(Gson().toJson(new))
     }
 
     /** The counts in [part], such as `{"loot": {"Fine Onyx": 2}}`. */

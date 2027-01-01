@@ -36,8 +36,6 @@ func load(b *testing.B) {
 	var lock sync.Mutex
 	var took []time.Duration
 	ctx, stop := context.WithCancel(b.Context())
-	defer stop()
-	var open, lines sync.WaitGroup
 	for _, p := range all {
 		p.heard = func(from string, f party.Fact) {
 			if at, is := sent.Load(from + f.Key); is {
@@ -46,20 +44,18 @@ func load(b *testing.B) {
 				lock.Unlock()
 			}
 		}
-		open.Add(1)
-		lines.Go(func() { p.listen(ctx, open.Done) })
+		defer p.connect(ctx)()
 	}
-	open.Wait()
+	defer stop()
 
 	var talk sync.WaitGroup
 	for _, p := range all {
 		talk.Go(func() {
-			p.say()
 			time.Sleep(time.Second + rand.N(time.Second))
 			for i := range loadEach {
 				f := secretFact(i)
 				sent.Store(p.id+f.Key, time.Now())
-				p.say(f)
+				p.see(f)
 				time.Sleep(time.Second)
 			}
 		})
@@ -71,8 +67,6 @@ func load(b *testing.B) {
 		return len(took) >= loadPlayers*loadEach*(loadParty-1)
 	})
 	memory, cpu := s.needed()
-	stop()
-	lines.Wait()
 
 	slices.Sort(took)
 	at := func(part float64) float64 { return took[int(part*float64(len(took)-1))].Seconds() * 1000 }

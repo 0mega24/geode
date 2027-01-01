@@ -18,21 +18,23 @@ func TestSamples(t *testing.T) {
 	if err := json.Unmarshal(text, &samples); err != nil {
 		t.Fatal(err)
 	}
-	read := func(text []byte) error {
-		var s Say
-		if err := json.Unmarshal(text, &s); err != nil {
-			return err
+	for kind, read := range map[string]func([]byte) error{
+		"here":  func(text []byte) error { return reads(text, Here.check) },
+		"seen":  func(text []byte) error { return reads(text, Seen.check) },
+		"place": func(text []byte) error { return reads(text, Ping.Check) },
+	} {
+		if len(samples.Messages[kind].Good) == 0 {
+			t.Errorf("no samples of %s", kind)
 		}
-		return s.check()
-	}
-	for name, text := range samples.Messages["say"].Good {
-		if err := read(text); err != nil {
-			t.Errorf("%s: %v", name, err)
+		for name, text := range samples.Messages[kind].Good {
+			if err := read(text); err != nil {
+				t.Errorf("%s, %s: %v", kind, name, err)
+			}
 		}
-	}
-	for name, text := range samples.Messages["say"].Bad {
-		if read(text) == nil {
-			t.Errorf("%s: no error", name)
+		for name, text := range samples.Messages[kind].Bad {
+			if read(text) == nil {
+				t.Errorf("%s, %s: no error", kind, name)
+			}
 		}
 	}
 	for name, fact := range samples.Facts.Known {
@@ -45,4 +47,12 @@ func TestSamples(t *testing.T) {
 			t.Errorf("%s is known", name)
 		}
 	}
+}
+
+func reads[T any](text []byte, check func(T) error) error {
+	var message T
+	if err := json.Unmarshal(text, &message); err != nil {
+		return err
+	}
+	return check(message)
 }

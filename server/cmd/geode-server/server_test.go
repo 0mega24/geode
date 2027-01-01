@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -14,12 +13,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
+
+	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/jobs"
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pg"
@@ -153,6 +154,7 @@ type player struct {
 	run   string
 	party []string
 	heard func(from string, f party.Fact)
+	conn  *websocket.Conn
 	lost  atomic.Int32 // lines that ended
 }
 
@@ -179,55 +181,50 @@ func (s *server) signedIn(count, each int) []*player {
 	return all
 }
 
-var client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 2000}}
-
-func (p *player) ask(ctx context.Context, method, body string) (*http.Response, error) {
-	r, err := http.NewRequestWithContext(ctx, method, p.s.players+"/v1/party", strings.NewReader(body))
+// connect opens the line, and hears until it ends.
+func (p *player) connect(ctx context.Context) (ended func()) {
+	p.s.t.Helper()
+	conn, _, err := websocket.Dial(ctx, p.s.players+"/v1/bus", &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": {"Bearer " + p.token}},
+	})
 	if err != nil {
-		return nil, err
+		p.s.t.Fatal(err)
 	}
-	r.Header.Set("Authorization", "Bearer "+p.token)
-	return client.Do(r)
-}
-
-// listen calls open when the line is there, and ends with it.
-func (p *player) listen(ctx context.Context, open func()) {
-	answer, err := p.ask(ctx, http.MethodGet, "")
-	open()
-	if err != nil {
-		p.s.t.Error(err)
-		return
-	}
-	defer answer.Body.Close()
-	for in := bufio.NewScanner(answer.Body); in.Scan(); {
-		text, is := strings.CutPrefix(in.Text(), "data: ")
-		var told party.Told
-		if !is || json.Unmarshal([]byte(text), &told) != nil || told.From == p.id {
-			continue
+	p.conn = conn
+	over := make(chan struct{})
+	go func() {
+		defer close(over)
+		for {
+			_, text, err := conn.Read(ctx)
+			if err != nil {
+				p.lost.Add(1)
+				return
+			}
+			var e bus.Event
+			var told party.Told
+			if json.Unmarshal(text, &e) != nil || e.Kind != "fact" || json.Unmarshal(e.Data, &told) != nil || e.From == p.id {
+				continue
+			}
+			for _, f := range told.Facts {
+				p.heard(e.From, f)
+			}
 		}
-		for _, f := range told.Facts {
-			p.heard(told.From, f)
-		}
-	}
-	p.lost.Add(1)
+	}()
+	p.say("here", "party", party.Here{Server: p.run, Party: p.party}) //nolint:contextcheck // the test ends each line itself
+	return func() { <-over }
 }
 
-func (p *player) say(facts ...party.Fact) {
-	text, err := json.Marshal(party.Say{Schema: 1, Server: p.run, Party: p.party, Facts: append([]party.Fact{}, facts...)})
+func (p *player) say(topic, kind string, data any) {
+	text, err := json.Marshal(map[string]any{"v": bus.Version, "topic": topic, "kind": kind, "data": data})
+	if err == nil {
+		err = p.conn.Write(p.s.t.Context(), websocket.MessageText, text)
+	}
 	if err != nil {
 		p.s.t.Error(err)
-		return
-	}
-	answer, err := p.ask(p.s.t.Context(), http.MethodPost, string(text))
-	if err != nil {
-		p.s.t.Error(err)
-		return
-	}
-	answer.Body.Close()
-	if answer.StatusCode != http.StatusNoContent {
-		p.s.t.Error("refused:", answer.Status)
 	}
 }
+
+func (p *player) see(f party.Fact) { p.say("party", "fact", party.Seen{Facts: []party.Fact{f}}) }
 
 // secret is another fact for each n up to 23.
 func secretFact(n int) party.Fact {
@@ -249,21 +246,16 @@ func TestPlayersDoNotNoticeABadJob(t *testing.T) {
 				p.heard = func(_ string, f party.Fact) { heard <- f }
 			}
 			ctx, stop := context.WithCancel(t.Context())
-			var lines, open sync.WaitGroup
-			defer lines.Wait()
-			defer stop()
 			for _, p := range two {
-				p.say()
-				open.Add(1)
-				lines.Go(func() { p.listen(ctx, open.Done) })
+				defer p.connect(ctx)()
 			}
-			open.Wait()
+			defer stop()
 			n := 0
 			for ; strings.Count(s.logged(), "a child ended") < 2; n++ {
 				if n == 24 {
 					t.Fatal("the jobs did not die twice")
 				}
-				two[n%2].say(secretFact(n))
+				two[n%2].see(secretFact(n))
 				select {
 				case f := <-heard:
 					if f != secretFact(n) {

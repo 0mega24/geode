@@ -1,10 +1,13 @@
+// Package shared keeps the goals of several players and what each of them has for it. It reads neither: the games of the
+// members add up.
 package shared
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"time"
+	"fmt"
+	"regexp"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,7 +23,10 @@ const (
 
 const (
 	mostMembers = 8
-	mostGoals   = 20 // that one player is in
+	mostGuests  = mostMembers - 1
+	mostGoals   = 20       // that one player is in
+	mostWanted  = 8 << 10  // bytes; 32 items have about 2 KB
+	mostReport  = 96 << 10 // bytes; 500 chests with one item each have about 50 KB
 )
 
 var (
@@ -28,220 +34,223 @@ var (
 	ErrNo = errors.New("no such goal")
 	// ErrMany means that a member or a goal is one too many.
 	ErrMany = errors.New("a goal has at most 8 members, and a player at most 20 goals")
+	errBad  = errors.New("what is wanted or reported is missing or too long")
+	errMake = errors.New("the maker ends the goal")
+
+	uuid = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 )
 
-// BadError is a message that is never right, whenever it is sent.
-type BadError struct{ error }
+// Refused says whether the game must not ask the same again.
+func Refused(err error) bool {
+	for _, no := range []error{ErrNo, ErrMany, errBad, errMake} {
+		if errors.Is(err, no) {
+			return true
+		}
+	}
+	return false
+}
 
+// Goal is what its maker sends. Wanted is for the games alone.
+type Goal struct {
+	Wanted json.RawMessage `json:"wanted"`
+	Invite []string        `json:"invite"`
+}
+
+// View is a goal as one player may see it. Who did not join sees no members.
+type View struct {
+	Maker   string            `json:"maker"`
+	Started int64             `json:"started"` // milliseconds since 1970
+	State   string            `json:"state"`
+	Wanted  json.RawMessage   `json:"wanted"`
+	Members map[string]Member `json:"members"`
+}
+
+// Member has no report when there is none, or none that is new to the reader.
+type Member struct {
+	State  string          `json:"state"`
+	Report json.RawMessage `json:"report,omitempty"`
+}
+
+// Service gives back all whom a change concerns, so that they can be told.
 type Service struct {
 	Pool *pgxpool.Pool
 	// Plays says who may sign in. Of others not even the account is kept.
 	Plays func(account string) bool
 }
 
-func (s *Service) List(ctx context.Context, me string) ([]View, error) {
-	db := q.New(s.Pool)
-	goals, err := db.SharedGoals(ctx, me)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, len(goals))
-	for i, g := range goals {
-		ids[i] = g.ID
-	}
-	members, err := membersOf(ctx, db, ids...)
-	if err != nil {
-		return nil, err
-	}
-	out := []View{}
-	for _, g := range goals {
-		v, err := view(q.LockSharedGoalRow(g), members[g.ID], me)
-		// They may have left between the two questions.
-		if errors.Is(err, ErrNo) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, nil
+// Mine are the ids of all goals that me is in or invited to.
+func (s *Service) Mine(ctx context.Context, me string) ([]string, error) {
+	return q.New(s.Pool).SharedGoals(ctx, me)
 }
 
-// Put makes a goal or changes the items of one that me made, and invites more players.
-func (s *Service) Put(ctx context.Context, id, me string, g Goal) (View, error) {
-	if err := g.check(); err != nil {
-		return View{}, BadError{err}
+// See gives ErrNo for who is no member, invited or not.
+func (s *Service) See(ctx context.Context, id, me string) (View, error) {
+	db := q.New(s.Pool)
+	g, err := db.SharedGoal(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return View{}, ErrNo
 	}
-	items, err := json.Marshal(g.Items)
 	if err != nil {
 		return View{}, err
 	}
-	return s.change(ctx, id, me, func(db *q.Queries) error {
-		rows, err := db.SetSharedGoal(ctx, q.SetSharedGoalParams{ID: id, Maker: me, Owned: g.Counts == owned, Items: items})
+	members, err := db.SharedGoalMembers(ctx, id)
+	if err != nil {
+		return View{}, err
+	}
+	v := View{
+		Maker: g.Maker, Started: g.StartedAt.UnixMilli(), State: stateOf(members, me), Wanted: g.Wanted, Members: map[string]Member{},
+	}
+	if v.State == "" {
+		return View{}, ErrNo
+	}
+	for _, m := range members {
+		if v.State == joined && m.State != invited {
+			v.Members[m.Account] = Member{m.State, m.Report}
+		}
+	}
+	return v, nil
+}
+
+// Put makes a goal or changes what one that me made wants, and invites more players.
+func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, error) {
+	if !uuid.MatchString(id) {
+		return nil, ErrNo
+	}
+	if len(g.Wanted) == 0 || len(g.Wanted) > mostWanted {
+		return nil, errBad
+	}
+	if len(g.Invite) > mostGuests {
+		return nil, ErrMany
+	}
+	var all []string
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		db := q.New(tx)
+		rows, err := db.SetSharedGoal(ctx, q.SetSharedGoalParams{ID: id, Maker: me, Wanted: g.Wanted})
 		if err != nil {
 			return err
 		}
 		if rows == 0 {
 			return ErrNo
 		}
-		add := func(account, state string) error {
-			return db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: state})
-		}
-		if err := add(me, joined); err != nil {
+		if err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: me, State: joined}); err != nil {
 			return err
 		}
 		for _, account := range g.Invite {
-			if s.Plays(account) {
-				if err := add(account, invited); err != nil {
-					return err
-				}
+			if !s.Plays(account) {
+				continue
+			}
+			err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: invited})
+			if err != nil {
+				return err
 			}
 		}
-		members, err := membersOf(ctx, db, id)
-		if err == nil && len(members[id]) > mostMembers {
-			err = ErrMany
-		}
-		return errors.Join(err, few(ctx, db, me))
-	})
-}
-
-func (s *Service) Join(ctx context.Context, id, me string) (View, error) {
-	return s.change(ctx, id, me, func(db *q.Queries) error {
-		if _, _, err := find(ctx, db, id, me); err != nil {
+		members, err := db.SharedGoalMembers(ctx, id)
+		if err != nil {
 			return err
 		}
+		if len(members) > mostMembers {
+			return ErrMany
+		}
+		all = accounts(members)
+		return few(ctx, db, me)
+	})
+	return all, err
+}
+
+func (s *Service) Join(ctx context.Context, id, me string) ([]string, error) {
+	return s.change(ctx, id, me, func(db *q.Queries, _, _ string) error {
 		err := db.SetSharedGoalState(ctx, q.SetSharedGoalStateParams{Goal: id, Account: me, State: joined})
-		return errors.Join(err, few(ctx, db, me))
+		if err != nil {
+			return err
+		}
+		return few(ctx, db, me)
 	})
 }
 
 // Leave keeps what was gained and lets the player come back, unless they want to be forgotten. The maker ends the goal.
-func (s *Service) Leave(ctx context.Context, id, me string, forget bool) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		db := q.New(tx)
-		g, members, err := find(ctx, db, id, me)
-		if err != nil {
-			return err
+func (s *Service) Leave(ctx context.Context, id, me string, forget bool) ([]string, error) {
+	return s.change(ctx, id, me, func(db *q.Queries, maker, state string) error {
+		if maker == me {
+			return errMake
 		}
-		if g.Maker == me {
-			return BadError{errors.New("the maker ends the goal")}
-		}
-		if forget || stateOf(members, me) == invited {
+		if forget || state == invited {
 			return db.ForgetSharedGoalMember(ctx, q.ForgetSharedGoalMemberParams{Goal: id, Account: me})
 		}
 		return db.SetSharedGoalState(ctx, q.SetSharedGoalStateParams{Goal: id, Account: me, State: left})
 	})
 }
 
-// End forgets the goal and all totals in it.
-func (s *Service) End(ctx context.Context, id, me string) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		db := q.New(tx)
-		g, _, err := find(ctx, db, id, me)
-		if err != nil {
-			return err
-		}
-		if g.Maker != me {
+// End forgets the goal and all that was reported for it.
+func (s *Service) End(ctx context.Context, id, me string) ([]string, error) {
+	return s.change(ctx, id, me, func(db *q.Queries, maker, _ string) error {
+		if maker != me {
 			return ErrNo
 		}
 		return db.EndSharedGoal(ctx, id)
 	})
 }
 
-// Report takes the total of a member who joined, and answers with the new sum.
-func (s *Service) Report(ctx context.Context, id, me string, r Report) (View, error) {
-	if err := r.check(); err != nil {
-		return View{}, BadError{err}
+// Report takes what a member who joined has now. It takes the place of the report before.
+func (s *Service) Report(ctx context.Context, id, me string, report json.RawMessage) ([]string, error) {
+	if len(report) == 0 || len(report) > mostReport {
+		return nil, errBad
 	}
-	return s.change(ctx, id, me, func(db *q.Queries) error {
-		g, members, err := find(ctx, db, id, me)
-		if err != nil {
-			return err
-		}
-		if stateOf(members, me) != joined {
+	return s.change(ctx, id, me, func(db *q.Queries, _, state string) error {
+		if state != joined {
 			return ErrNo
 		}
-		var items Counts
-		if err := json.Unmarshal(g.Items, &items); err != nil {
-			return err
-		}
-		var old Report
-		for _, m := range members {
-			if m.account == me {
-				old = m.report
-			}
-		}
-		text, err := json.Marshal(r.only(items).after(old, g.Owned, time.Now().UnixMilli()))
-		if err != nil {
-			return err
-		}
-		return db.SetSharedGoalReport(ctx, q.SetSharedGoalReportParams{Goal: id, Account: me, Report: text})
+		return db.SetSharedGoalReport(ctx, q.SetSharedGoalReportParams{Goal: id, Account: me, Report: report})
 	})
 }
 
-// change does one thing to a goal, all or nothing, and shows the goal as it is then.
-func (s *Service) change(ctx context.Context, id, me string, do func(*q.Queries) error) (View, error) {
-	var out View
+// change is the one gate to a goal: who is no member, invited or not, gets ErrNo. It holds the goal until it is done, and
+// does all or nothing. do gets the maker and the state of me.
+func (s *Service) change(
+	ctx context.Context, id, me string, do func(db *q.Queries, maker, state string) error,
+) ([]string, error) {
 	if !uuid.MatchString(id) {
-		return out, ErrNo
+		return nil, ErrNo
 	}
+	var all []string
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		db := q.New(tx)
-		if err := do(db); err != nil {
-			return err
+		maker, err := db.LockSharedGoal(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNo
 		}
-		g, members, err := find(ctx, db, id, me)
 		if err != nil {
 			return err
 		}
-		out, err = view(g, members, me)
-		return err
-	})
-	return out, err
-}
-
-// find is the one gate to a goal: who is no member, invited or not, gets ErrNo. It holds the goal until the end of the
-// transaction, so two reports of one player do not overwrite each other.
-func find(ctx context.Context, db *q.Queries, id, me string) (q.LockSharedGoalRow, []member, error) {
-	if !uuid.MatchString(id) {
-		return q.LockSharedGoalRow{}, nil, ErrNo
-	}
-	g, err := db.LockSharedGoal(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return g, nil, ErrNo
-	}
-	if err != nil {
-		return g, nil, err
-	}
-	members, err := membersOf(ctx, db, id)
-	if err == nil && stateOf(members[id], me) == "" {
-		err = ErrNo
-	}
-	return g, members[id], err
-}
-
-func membersOf(ctx context.Context, db *q.Queries, goals ...string) (map[string][]member, error) {
-	rows, err := db.SharedGoalMembers(ctx, goals)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string][]member{}
-	for _, row := range rows {
-		m := member{account: row.Account, state: row.State}
-		if err := json.Unmarshal(row.Report, &m.report); err != nil {
-			return nil, err
+		members, err := db.SharedGoalMembers(ctx, id)
+		if err != nil {
+			return err
 		}
-		out[row.Goal] = append(out[row.Goal], m)
+		state := stateOf(members, me)
+		if state == "" {
+			return ErrNo
+		}
+		all = accounts(members)
+		return do(db, maker, state)
+	})
+	if err != nil && !Refused(err) {
+		err = fmt.Errorf("goal %s: %w", id, err)
 	}
-	return out, nil
+	return all, err
+}
+
+func accounts(members []q.SharedGoalMembersRow) []string {
+	all := make([]string, len(members))
+	for i, m := range members {
+		all[i] = m.Account
+	}
+	return all
 }
 
 // stateOf is empty for who is no member.
-func stateOf(members []member, account string) string {
+func stateOf(members []q.SharedGoalMembersRow, account string) string {
 	for _, m := range members {
-		if m.account == account {
-			return m.state
+		if m.Account == account {
+			return m.State
 		}
 	}
 	return ""
@@ -253,30 +262,4 @@ func few(ctx context.Context, db *q.Queries, me string) error {
 		err = ErrMany
 	}
 	return err
-}
-
-func view(g q.LockSharedGoalRow, members []member, me string) (View, error) {
-	v := View{
-		ID: g.ID, Maker: g.Maker, Counts: gained, Started: g.StartedAt.UnixMilli(), State: stateOf(members, me),
-		Have: Counts{}, Mine: Counts{}, Members: []string{},
-	}
-	if v.State == "" {
-		return v, ErrNo
-	}
-	if g.Owned {
-		v.Counts = owned
-	}
-	if err := json.Unmarshal(g.Items, &v.Items); err != nil {
-		return v, err
-	}
-	if v.State != joined {
-		return v, nil
-	}
-	v.Have, v.Mine = count(v.Items, g.Owned, members, me)
-	for _, m := range members {
-		if m.state == joined {
-			v.Members = append(v.Members, m.account)
-		}
-	}
-	return v, nil
 }

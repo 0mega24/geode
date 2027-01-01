@@ -11,6 +11,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/0mega24/geode/server/internal/bus"
 )
 
 func playerID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
@@ -25,8 +27,24 @@ func ids(n int) []string {
 
 func taken(room string, n int) Fact { return Fact{"dungeon", "secret", fmt.Sprint(room, "/", n), 1} }
 
-func said(server string, party []string, facts ...Fact) Say {
-	return Say{Schema: version, Server: server, Party: party, Facts: append([]Fact{}, facts...)}
+// rooms with the bus above them, as in the server.
+type rooms struct {
+	*Rooms
+	lines *bus.Bus
+}
+
+func start() rooms {
+	lines := bus.New()
+	return rooms{New(lines.Wake), lines}
+}
+
+// say is where somebody is and then what they saw there.
+func (r rooms) say(t *testing.T, id, server string, party []string, facts ...Fact) {
+	t.Helper()
+	must(t, r.Enter(id, Here{server, party}))
+	if len(facts) > 0 {
+		must(t, r.See(id, Seen{facts}))
+	}
 }
 
 // heard is the memory of one game: what it was told, merged as the mod does.
@@ -36,7 +54,7 @@ type heard struct {
 	from map[string]bool
 }
 
-func (h *heard) take(told Told) error {
+func (h *heard) take(told Told) {
 	h.lock.Lock()
 	defer h.lock.Unlock()
 	h.from[told.From] = true
@@ -45,7 +63,6 @@ func (h *heard) take(told Told) error {
 		f.Value = 0
 		h.best[f] = max(h.best[f], value)
 	}
-	return nil
 }
 
 func (h *heard) all() map[Fact]int {
@@ -55,11 +72,26 @@ func (h *heard) all() map[Fact]int {
 }
 
 // listen runs until the test ends or stop is called.
-func listen(t *testing.T, r *Rooms, id string) (*heard, func()) {
+func listen(t *testing.T, r rooms, id string) (*heard, func()) {
 	t.Helper()
 	h := &heard{best: map[Fact]int{}, from: map[string]bool{}}
 	ctx, stop := context.WithCancel(t.Context())
-	go func() { _ = r.Listen(ctx, id, h.take, func() error { return nil }) }()
+	ctx, l, err := r.lines.Open(ctx, id)
+	must(t, err)
+	go func() {
+		defer r.lines.Close(id, l)
+		for hearing := (Hearing{ID: id}); ; {
+			for _, told := range r.News(&hearing) {
+				h.take(told)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-l.Wake:
+			case <-time.After(20 * time.Second):
+			}
+		}
+	}()
 	return h, stop
 }
 
@@ -75,14 +107,14 @@ func TestAllFiveAgreeInAnyOrder(t *testing.T) {
 	for seed := range uint64(1000) {
 		synctest.Test(t, func(t *testing.T) {
 			dice := rand.New(rand.NewPCG(seed, 1))
-			r, five := New(), ids(5)
+			r, five := start(), ids(5)
 			want := map[Fact]int{}
 			var words []func()
 			games := map[string]*heard{}
 			stops := map[string]func(){}
 			for _, id := range five {
 				games[id], stops[id] = listen(t, r, id)
-				must(t, r.Say(id, said("m1", five)))
+				r.say(t, id, "m1", five)
 				for range 6 {
 					f := taken("Altar", 1+dice.IntN(6))
 					if dice.IntN(3) == 0 {
@@ -93,8 +125,8 @@ func TestAllFiveAgreeInAnyOrder(t *testing.T) {
 					want[key] = max(want[key], f.Value)
 					for range 1 + dice.IntN(2) {
 						words = append(words, func() {
-							must(t, r.Say(id, said("m1", five, f)))
-							_ = games[id].take(Told{"m1", id, []Fact{f}})
+							r.say(t, id, "m1", five, f)
+							games[id].take(Told{id, "m1", []Fact{f}})
 						})
 					}
 				}
@@ -133,12 +165,12 @@ func TestWhoHearsWhom(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				r := New()
-				must(t, r.Say(a, said("m1", c.mine)))
-				must(t, r.Say(b, said(c.server, c.theirs, taken("Altar", 1))))
+				r := start()
+				r.say(t, a, "m1", c.mine)
+				r.say(t, b, c.server, c.theirs, taken("Altar", 1))
 				h, _ := listen(t, r, a)
 				synctest.Wait()
-				must(t, r.Say(b, said(c.server, c.theirs, taken("Altar", 2))))
+				r.say(t, b, c.server, c.theirs, taken("Altar", 2))
 				synctest.Wait()
 				if got := h.from[b]; got != c.want {
 					t.Errorf("hears them: %v, want %v", got, c.want)
@@ -150,12 +182,12 @@ func TestWhoHearsWhom(t *testing.T) {
 
 func TestLateRestartedAndThrownOut(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		r, five := New(), ids(5)
+		r, five := start(), ids(5)
 		for i, id := range five[:4] {
-			must(t, r.Say(id, said("m1", five, taken("Altar", i+1))))
+			r.say(t, id, "m1", five, taken("Altar", i+1))
 		}
 		time.Sleep(6 * time.Minute)
-		must(t, r.Say(five[4], said("m1", five)))
+		r.say(t, five[4], "m1", five)
 		late, _ := listen(t, r, five[4])
 		restarted, _ := listen(t, r, five[2])
 		synctest.Wait()
@@ -165,9 +197,9 @@ func TestLateRestartedAndThrownOut(t *testing.T) {
 			}
 		}
 		for _, id := range five[:4] {
-			must(t, r.Say(id, said("m1", five[:4])))
+			r.say(t, id, "m1", five[:4])
 		}
-		must(t, r.Say(five[0], said("m1", five[:4], taken("Altar", 5))))
+		r.say(t, five[0], "m1", five[:4], taken("Altar", 5))
 		synctest.Wait()
 		if len(late.all()) != 4 || len(restarted.all()) != 5 {
 			t.Error("after the fifth was thrown out:", len(late.all()), len(restarted.all()))
@@ -179,28 +211,28 @@ func TestForgotten(t *testing.T) {
 	a, b := playerID(1), playerID(2)
 	both := []string{a, b}
 	for name, c := range map[string]struct {
-		between func(*testing.T, *Rooms)
+		between func(*testing.T, rooms)
 		want    int
 	}{
-		"soon after":    {func(*testing.T, *Rooms) { time.Sleep(50 * time.Minute) }, 1},
-		"an hour later": {func(*testing.T, *Rooms) { time.Sleep(61 * time.Minute) }, 0},
-		"the finder left": {func(t *testing.T, r *Rooms) {
+		"soon after":    {func(*testing.T, rooms) { time.Sleep(50 * time.Minute) }, 1},
+		"an hour later": {func(*testing.T, rooms) { time.Sleep(61 * time.Minute) }, 0},
+		"the finder left": {func(t *testing.T, r rooms) {
 			t.Helper()
-			must(t, r.Say(b, said("m2", both)))
+			r.say(t, b, "m2", both)
 		}, 1},
-		"all left and came back": {func(t *testing.T, r *Rooms) {
+		"all left and came back": {func(t *testing.T, r rooms) {
 			t.Helper()
-			must(t, r.Say(b, said("m2", both)))
-			must(t, r.Say(a, said("m2", both)))
+			r.say(t, b, "m2", both)
+			r.say(t, a, "m2", both)
 		}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				r := New()
-				must(t, r.Say(a, said("m1", both)))
-				must(t, r.Say(b, said("m1", both, taken("Altar", 1))))
+				r := start()
+				r.say(t, a, "m1", both)
+				r.say(t, b, "m1", both, taken("Altar", 1))
 				c.between(t, r)
-				must(t, r.Say(a, said("m1", both)))
+				r.say(t, a, "m1", both)
 				h, _ := listen(t, r, a)
 				synctest.Wait()
 				if got := len(h.all()); got != c.want {
@@ -211,77 +243,15 @@ func TestForgotten(t *testing.T) {
 	}
 }
 
-func TestLimits(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		r, a, b := New(), playerID(1), playerID(2)
-		both := []string{a, b}
-		must(t, r.Say(a, said("m1", both)))
-		h, _ := listen(t, r, a)
-		many := slices.Repeat([]Fact{taken("Altar", 1)}, mostFacts)
-		passed := 0
-		for range 50 {
-			if err := r.Say(b, said("m1", both, many...)); err == nil {
-				passed += mostFacts
-			} else if !errors.Is(err, ErrFast) {
-				t.Fatal(err)
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-		if passed > 60 {
-			t.Error(passed, "facts passed in a second")
-		}
-		time.Sleep(2 * time.Second)
-		must(t, r.Say(b, said("m1", both, taken("My House", 1), taken("Altar", 99), taken("Altar", 2))))
-		synctest.Wait()
-		if got := h.all(); len(got) != 2 {
-			t.Error("only the two of the table:", got)
-		}
-	})
-}
-
-func TestTheNewestListenerCounts(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		r, a := New(), playerID(1)
-		ended := make(chan error, 1)
-		go func() { ended <- r.Listen(t.Context(), a, nil, nil) }()
-		synctest.Wait()
-		_, stop := listen(t, r, a)
-		if err := <-ended; !errors.Is(err, ErrReplaced) {
-			t.Error(err)
-		}
-		stop()
-		synctest.Wait()
-		if r.players[a].wake != nil {
-			t.Error("still listens")
-		}
-	})
-}
-
-// A flood of listeners takes no memory without end. Who listens anew is no one more, and a place that gets free is free.
-func TestSoManyListenAndNoMore(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		r := New()
-		nothing := func() error { return nil }
-		listens := func(id string) error {
-			ctx, stop := context.WithTimeout(t.Context(), time.Second)
-			defer stop()
-			return r.Listen(ctx, id, nil, nothing)
-		}
-		_, leave := listen(t, r, playerID(0))
-		for n := 1; n < mostLines; n++ {
-			listen(t, r, playerID(n))
-		}
-		synctest.Wait()
-		if err := listens(playerID(mostLines)); !errors.Is(err, ErrFull) {
-			t.Error("one too many:", err)
-		}
-		if err := listens(playerID(1)); !errors.Is(err, context.DeadlineExceeded) {
-			t.Error("one of them again:", err)
-		}
-		leave()
-		synctest.Wait()
-		if err := listens(playerID(mostLines)); !errors.Is(err, context.DeadlineExceeded) {
-			t.Error("after one left:", err)
-		}
-	})
+// The table and the limit of a run hold whatever is said, and nobody is told of it.
+func TestOnlyWhatTheTableKnows(t *testing.T) {
+	r, a := start(), playerID(1)
+	if err := r.See(a, Seen{[]Fact{taken("Altar", 1)}}); !errors.Is(err, ErrNowhere) {
+		t.Error("before the game says where it is:", err)
+	}
+	r.say(t, a, "m1", ids(3), taken("My House", 1), taken("Altar", 99), taken("Altar", 2), taken("Altar", 2))
+	got := r.News(&Hearing{ID: a})
+	if len(got) != 1 || !slices.Equal(got[0].Facts, []Fact{taken("Altar", 2)}) {
+		t.Error("only the one of the table:", got)
+	}
 }

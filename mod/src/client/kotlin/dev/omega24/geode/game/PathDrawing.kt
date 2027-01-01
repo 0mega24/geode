@@ -122,16 +122,19 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
 
     private fun near(gone: Double) = (1 + 1.2 * (1 - gone / NEAR).coerceAtLeast(0.0)).toFloat()
 
-    /** Two arms that go back from its tip at [at]. */
+    /** Two arms that go back from its tip at [at]. Edge and inside lie side by side: one on the other would darken it. */
     private fun arrow(at: Vec3, way: Vec3, fade: Double) {
+        val edge = way.scale(EDGE)
+        val inside = way.scale(ARROW)
         for (side in listOf(side(way), side(way).scale(-1.0))) {
-            val arm = side.subtract(way.scale(0.8))
-            arm(at.add(way.scale(0.05)), arm.scale(0.42), way.scale(0.36), DARK.fade(0.55 * fade))
-            arm(at.add(0.0, ABOVE, 0.0), arm.scale(0.36), way.scale(0.24), look.color.fade(0.9 * fade))
+            val arm = side.subtract(way.scale(0.8)).scale(ARM)
+            strip(at.add(edge), arm, edge, DARK.fade(0.55 * fade))
+            strip(at, arm, inside, look.color.fade(0.9 * fade))
+            strip(at.subtract(inside), arm, edge, DARK.fade(0.55 * fade))
         }
     }
 
-    private fun arm(tip: Vec3, arm: Vec3, back: Vec3, color: Int) {
+    private fun strip(tip: Vec3, arm: Vec3, back: Vec3, color: Int) {
         val end = tip.add(arm)
         brush.quad(listOf(tip, end, end.subtract(back), tip.subtract(back)), color, look.through)
     }
@@ -178,6 +181,10 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         const val EDGE = 0.08
         const val LINE_EDGE = 6f
         const val NEAR = 10.0
+
+        /** How thick an arrow is, and how far its arms go to the side. */
+        const val ARROW = 0.24
+        const val ARM = 0.4
         const val DARK = 0
     }
 }

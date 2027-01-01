@@ -40,12 +40,18 @@ data class Alert(
 object Alerts {
     val raised = Signal<Alert>()
 
+    /** The text of each toast, for what would say the same. */
+    val toasted = Signal<String>()
+
     fun raise(coded: String, weight: Weight = Weight.BIG) {
         if (weight != Weight.OFF) raised.send(Alert(coded, weight))
     }
 
     /** What would be a line in the chat, as a small one. */
-    fun toast(coded: String, about: String) = raised.send(Alert(coded, Weight.SMALL, about, isWhole = true))
+    fun toast(coded: String, about: String) {
+        raised.send(Alert(coded, Weight.SMALL, about, isWhole = true))
+        toasted.send(coded)
+    }
 
     fun ding(pitch: Float = 1f) =
         Minecraft

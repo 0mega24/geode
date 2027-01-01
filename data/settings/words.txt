@@ -716,6 +716,7 @@ tooltips.widest = maximum max wide long huge box size wrap tooltip offscreen cut
 tooltips.wornSet = armor armour bonus pieces wearing equipped tiered ability hold expand helmet
 waypoints = waypoint marker beacon coords coordinates location custom pin saved
 waypoints.arrive = reached remove disappear vanish clear close radius range blocks delete despawn near gone
+waypoints.form = export share format clipboard import paste skyblocker skytils skyhanni firmament odin coleweight mod
 waypoints.through = walls esp xray visible hidden behind terrain occlusion depth beacon phase marker
 wheel = wheel radial command menu shortcut quick keybind emote
 wheel.entries = slots actions items buttons shortcuts macros radial list add remove edit customize warps

@@ -35,7 +35,6 @@
     <ID>CyclomaticComplexMethod:Compact.kt$Compact$fun read(coded: String, hover: () -&gt; String? = { null }): Result?</ID>
     <ID>CyclomaticComplexMethod:Finds.kt$Finds$fun look(game: Minecraft, wants: (What) -&gt; Boolean)</ID>
     <ID>CyclomaticComplexMethod:Fits.kt$Fits$fun start()</ID>
-    <ID>CyclomaticComplexMethod:GeodeMenu.kt$GeodeMenu$fun changed(isSure: Boolean = false)</ID>
     <ID>CyclomaticComplexMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$fun drawVanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun beside(canvas: Canvas, entries: List&lt;PlacedPart&gt;, covered: Boolean)</ID>
@@ -140,9 +139,6 @@
     <ID>LongParameterList:Shape.kt$Texts$( graphics: GuiGraphicsExtractor, font: Font, text: Any, x: Int, y: Int, color: Int, hasShadow: Boolean, )</ID>
     <ID>LongParameterList:Style.kt$( scope: Scope, settings: Settings, module: String, word: String, looks: Looks, changed: () -&gt; Unit = Style::changed, )</ID>
     <ID>LongParameterList:Style.kt$Style$( scope: Scope, settings: Settings, key: String, title: String, rows: List&lt;Setting&lt;*&gt;&gt;, on: ((String) -&gt; List&lt;Setting&lt;*&gt;&gt;)? = null, )</ID>
-    <ID>LongParameterList:Tabs.kt$(screen: GeodeMenu, x: Int, y: Int, isPinned: Boolean, isOver: Boolean, click: () -&gt; Unit)</ID>
-    <ID>LongParameterList:Tabs.kt$(text: String, x: Int, y: Int, room: Int, color: Int = Theme.quiet, isCentered: Boolean = false)</ID>
-    <ID>LongParameterList:Tabs.kt$(text: String, x: Int, y: Int, room: Int, color: Int = Theme.text, isCentered: Boolean = false)</ID>
     <ID>LongParameterList:TooltipCards.kt$Seen$( val item: Item, val keys: Keys, val window: Window, val options: Options, val lines: List&lt;Line&gt;, val layout: Layout, val advice: List&lt;Block&gt; = emptyList(), )</ID>
     <ID>LongParameterList:UseMotion.kt$UseMotion.Companion$(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, time: Float)</ID>
     <ID>LongParameterList:Waypoints.kt$Sign$( val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int, val isOneOfMany: Boolean = false, )</ID>

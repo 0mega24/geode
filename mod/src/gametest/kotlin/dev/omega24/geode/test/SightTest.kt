@@ -171,6 +171,8 @@ class SightTest : FabricClientGameTest {
                 "~${-2 - it % 5 * 0.03} ~ ~${4 + it / 5 * 0.02}" to if (it == 20) items[3].second else items[1].second
             }
 
+        fun names(wanted: Set<String>) = WorldTexts.now(context).let { check(it == wanted) { "the names are $it" } }
+
         fun lay(place: String, item: Triple<String, String, Int>) {
             val (name, rarity, count) = item
             at(
@@ -182,17 +184,20 @@ class SightTest : FabricClientGameTest {
         for (shown in listOf("both", "name", "box")) {
             context.command("beams labels $shown")
             repeat(3) { context.settle() }
+            names(if (shown == "box") emptySet() else setOf("Divan's Drill", "Enchanted Coal §7x3", "Flawless Ruby"))
             context.shot("ground-$shown")
         }
         context.command("beams labels both")
         context.command("beams labelLeast epic")
         context.command("beams labelSize 150")
         repeat(3) { context.settle() }
+        names(setOf("Divan's Drill", "Flawless Ruby"))
         context.shot("ground-epic")
         listOf("beams labelLeast reset", "beams labelSize reset").forEach(context::command)
         at("kill @e[type=item]")
         for ((place, item) in pile) lay(place, item)
         repeat(3) { context.settle() }
+        names(setOf("Flawless Ruby"))
         context.shot("ground-pile")
         context.command("beams labels reset")
         at("kill @e[type=item]")

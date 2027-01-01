@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
@@ -56,7 +57,8 @@ class Main : Module() {
                 { Phone.claim(claim, phone.hasQueen) },
                 { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
             ) { topic ->
-                Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
+                val show = Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
+                if (show == Show.TOAST && !Alerts.raised.isHeard) Show.SMALL else show
             }
         val repeats = Repeats()
         val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
@@ -78,17 +80,21 @@ class Main : Module() {
                     }
 
                     is Compact.End -> {
-                        end(late.line)?.let(Chats::tell)
+                        if (late.isToast) toast(late) else end(late.line)?.let(Chats::tell)
                     }
 
-                    else -> {
+                    is Compact.Toast -> {
+                        Alerts.toast(late.text, late.key)
+                    }
+
+                    is Compact.Hide, is Compact.Hold, is Compact.Own, is Compact.Short -> {
                         error("$late is never late")
                     }
                 }
             }
         }
         GameEvents.tick.listen { tellLate() }
-        Boards.placeChanged.listen { place -> reader.arrived(place.island).forEach { Chats.tell(it.component()) } }
+        Boards.placeChanged.listen { place -> reader.arrived(place.island).forEach(::tell) }
         GameEvents.world.listen { tellLate(isOver = true) }
         onStop { tellLate(isOver = true) }
         Chats.heard.listen { message ->
@@ -148,6 +154,18 @@ class Main : Module() {
         return Component.empty().append(line.component()).withStyle { it.withHoverEvent(HoverEvent.ShowText(all)) }
     }
 
+    /** False when the block came back whole. */
+    private fun toast(end: Compact.End): Boolean {
+        end(end.line) ?: return false
+        end.line?.let { Alerts.toast(it.text, it.text) }
+        return true
+    }
+
+    private fun tell(result: Compact.Result) {
+        if (result is Compact.Toast) Alerts.toast(result.text, result.key)
+        if (result is Compact.Own) Chats.tell(result.line.component())
+    }
+
     private fun apply(message: Message, result: Compact.Result) {
         when (result) {
             is Compact.Hide -> {
@@ -160,7 +178,16 @@ class Main : Module() {
             }
 
             is Compact.End -> {
-                message.shown = end(result.line) ?: message.text
+                if (result.isToast) {
+                    message.isHidden = toast(result)
+                } else {
+                    message.shown = end(result.line) ?: message.text
+                }
+            }
+
+            is Compact.Toast -> {
+                message.isHidden = true
+                Alerts.toast(result.text, result.key)
             }
 
             is Compact.Short -> {

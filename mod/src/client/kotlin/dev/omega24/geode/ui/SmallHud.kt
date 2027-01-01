@@ -3,6 +3,7 @@ package dev.omega24.geode.ui
 import dev.omega24.geode.core.SettingGroup
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Space
@@ -26,7 +27,7 @@ internal fun CanvasScreen.small(hole: ScreenRectangle): ScreenRectangle {
     return ScreenRectangle(left, top, wide, high)
 }
 
-/** The real HUD, only smaller. [click] gets the part that you click on. */
+/** The real HUD, only smaller, without what the game draws. [click] gets the part that you click on. */
 internal fun CanvasScreen.hud(
     graphics: GuiGraphicsExtractor,
     hole: ScreenRectangle,
@@ -40,7 +41,7 @@ internal fun CanvasScreen.hud(
     val scale = at.width() / width.toFloat()
     canvas.at(at.left().toFloat(), at.top().toFloat(), scale) { Hud.picture(graphics) }
     val places = Hud.drawn
-        .filterValues { it.width() > 0 && it.height() > 0 }
+        .filter { (part, it) -> part !is GamePart && it.width() > 0 && it.height() > 0 }
         .toList()
         .sortedByDescending { (_, place) -> place.width() * place.height() }
         .mapNotNull { (part, place) ->
@@ -68,7 +69,7 @@ internal val HudPart.group: SettingGroup? get() {
     return SettingPlaces.find { it.title == place?.group }?.second
 }
 
-internal val HudPart.isSeen get() = visible && width > 0 && height > 0
+internal val HudPart.isSeen get() = this !is GamePart && visible && width > 0 && height > 0
 
 /** [part] as it looks at this moment, in a frame. */
 internal fun StyledComponents.sight(part: HudPart): Box {

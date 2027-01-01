@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.mixin.MenuSizeAccessor
@@ -50,8 +51,15 @@ class BoardTest : FabricClientGameTest {
             // On the left it goes for our chat anyway.
             context.command("scoreboard column right")
             clicks(fake)
-            hides("chat", { context.input.pressKey { it.keyChat } }) { context.setScreen { null } }
-            hides("F3", { toggle() }, ::toggle)
+            hides("chat", open = { context.input.pressKey { it.keyChat } }, close = { context.setScreen { null } })
+            hides("F3", open = ::toggle, close = ::toggle)
+            context.on { Modules.set("tablist", false) }
+            hides(
+                "tab",
+                open = { context.input.holdKey { it.keyPlayerList } },
+                close = { context.input.releaseKey { it.keyPlayerList } },
+            )
+            context.on { Modules.set("tablist", true) }
         }
     }
 
@@ -194,18 +202,23 @@ class BoardTest : FabricClientGameTest {
         check(isThere) { "not ${words.toList()} in this order: $all" }
     }
 
-    private fun hides(what: String, open: () -> Unit, close: () -> Unit) {
+    private fun hides(
+        what: String,
+        open: () -> Unit,
+        close: () -> Unit,
+    ) {
+        val setting = "scoreboard behind${what.replaceFirstChar(Char::uppercase)}"
         open()
         context.settle()
         check(isThere()) { "the scoreboard hides behind $what before it should" }
-        context.command("scoreboard behind $what")
+        context.command("$setting on")
         waitFor(context, { "the scoreboard stays behind $what" }) { !isThere() }
         close()
         waitFor(context, { "the scoreboard did not come back after $what" }) { isThere() }
-        context.command("scoreboard behind reset")
+        context.command("$setting reset")
     }
 
-    private fun toggle() = context.on { it.debugEntries.toggleDebugOverlay() }
+    private fun toggle() = context.on<Unit> { it.debugEntries.toggleDebugOverlay() }
 
     private fun isThere() = context.on { isThereNow() }
 

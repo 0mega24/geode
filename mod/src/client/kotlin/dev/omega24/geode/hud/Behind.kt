@@ -12,7 +12,7 @@ object Behind {
     internal const val TAB = 2
     internal const val DEBUG = 4
 
-    /** For [PartStyle.held]: whatever you hold. */
+    /** For [Style.HAND]: whatever you hold. */
     const val ANY = "any"
 
     /** Whether you edit the parts now: then you see them all. */
@@ -31,10 +31,11 @@ object Behind {
         held = now?.plainName.orEmpty()
     }
 
-    internal fun hides(look: PartStyle) = !isEdited &&
-        (look.behind and open != 0 || (look.held.isNotEmpty() && look.held.none { it.isIn(held) }))
-
-    private fun String.isIn(name: String) = name.contains(this, ignoreCase = true)
+    internal fun hides(part: HudPart): Boolean {
+        if (isEdited || part.home == Zone.OVER) return false
+        val look = part.look
+        return look.behind and open != 0 || (look.held.isNotEmpty() && look.held.none { held.contains(it, true) })
+    }
 
     /** What you hold, without its reforge and stars; empty for nothing. */
     val item: String get() {

@@ -27,6 +27,9 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
     var wish: HudPositions.Wish? = null
     var room: ScreenRectangle? = null
 
+    /** Where it stands in its place in the game; the same one until something moves it. */
+    var home: ScreenRectangle? = null
+
     /** In the middle a part keeps the width of its longest numbers, so that they move nothing. In its own pixels. */
     private val isHeld = part.home == Zone.MIDDLE
     private var longest = 0
@@ -43,7 +46,7 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
     val last get() = steps.size - 1
 
     fun look(canShow: Boolean, guiScale: Int) {
-        isShown = canShow && !Behind.hides(part.layout.look) && part.visible
+        isShown = canShow && !Behind.hides(part) && part.visible
         isSample = canShow && !isShown && Hud.sample(part)
         if (isShown) measure(guiScale)
         sample = if (isSample) Samples.card(part) else null

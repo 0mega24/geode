@@ -129,7 +129,7 @@ class PartsInHand(private val steps: EditorSteps) {
         all.forEachIndexed { i, part -> put(part, to[i].sized(placedSize(part, from[i]))) }
 
     private fun put(part: HudPart, at: ScreenRectangle) =
-        steps.change { part.layout.place.set("${HudPosition.of(at, area)}") }
+        steps.change { part.layout.stand("${HudPosition.of(at, area)}") }
 
     /** Null when there is none, or one of them cannot be seen. */
     private fun rects(): List<ScreenRectangle>? {

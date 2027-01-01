@@ -89,7 +89,7 @@ class Measured(game: Minecraft) {
                 }.distinctBy { listOf(it.kind, it.at, it.words) }
     }
 
-    /** One dash of a frame has no gaps: each would cut what stands beside the frame into rows of its own. */
+    /** One dash or corner of a frame has no gaps: each would cut what stands beside the frame into rows of its own. */
     private fun isDash(one: Thing) =
         one.kind == Kind.BOX && maxOf(one.at.width, one.at.height) <= DASH * unit + TINY
 
@@ -317,9 +317,15 @@ class Measured(game: Minecraft) {
         return lists.mapNotNull { (sort, all) ->
             val least = all.zipWithNext { one, next -> gap(one, next, isDown) }.minOrNull() ?: 0f
             val unit = unitOf(all.first().first())
-            Run("$sort", size(least, unit)).takeIf { sort != null && all.size >= LIST && least <= FREE * unit }
+            Run(kindOf(sort, isDown), size(least, unit)).takeIf {
+                sort != null && all.size >= LIST && least <= FREE * unit
+            }
         }
     }
+
+    /** The words in a line are another list than the lines, which stand as close as the letters need. */
+    private fun kindOf(sort: String?, isDown: Boolean) =
+        if (isDown && sort?.startsWith("text") == true) "lines of $sort" else "$sort"
 
     /** All pictures and boxes as high as a slot are slots. */
     private val Thing.sort get() =
@@ -404,7 +410,7 @@ class Measured(game: Minecraft) {
 
         /** Of a pixel of the window: what adding up may cost. */
         const val TINY = 0.3f
-        const val DASH = 2
+        const val DASH = 3
 
         /** What you see of a letter, of one that goes below its line, and one row of them. */
         const val LOW = 7

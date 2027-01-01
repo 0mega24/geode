@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.loader.Clock
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
@@ -137,6 +138,18 @@ class MeasureTest : FabricClientGameTest {
             context.setScreen { HudEditor(null) }
         }
 
+        "HUD editor: color wheel" -> {
+            part("Style", "theme")
+        }
+
+        "HUD editor: place" -> {
+            part("Place")
+        }
+
+        "HUD editor: when" -> {
+            part("When")
+        }
+
         "Components" -> {
             context.setScreen { ComponentsTest.AllPieces() }
         }
@@ -155,6 +168,17 @@ class MeasureTest : FabricClientGameTest {
             if (look.isNotEmpty()) context.command("menu $setting $look")
             val full = FullMenus.all[menu]
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
+        }
+    }
+
+    /** The page of one part, by a click on each of [words]. */
+    private fun part(vararg words: String) {
+        context.setScreen { HudEditor(null) }
+        for (word in listOf("Scoreboard") + words) {
+            val (x, y) = Fits.find(context, word)
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
         }
     }
 
@@ -178,8 +202,9 @@ class MeasureTest : FabricClientGameTest {
         const val MENUS = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
         val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
             listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
+        val editor = listOf("color wheel", "place", "when").map { "HUD editor: $it" }
         val full = listOf("Cow Minion XI", "Your Skills")
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full
-        val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
+        val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + editor + replayed
     }
 }

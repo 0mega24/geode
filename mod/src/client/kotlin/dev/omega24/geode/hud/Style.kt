@@ -90,6 +90,9 @@ object Style {
     /** Names with commas between, or [Behind.ANY]. */
     val HAND = Trait("hand", "Only with item in hand", Kind.Text) { Behind.ANY }
 
+    /** All that says when a part is away. */
+    internal val AWAY = BEHIND.keys + HAND
+
     /** Only parts have these, and kinds of them. What counts for all of the HUD and for menus is the theme. */
     private val OWN = listOf(GROUND, INK, WIDE, TALL, HAND)
     val ALL = listOf(SIZE, CARD) + OWN +
@@ -155,7 +158,8 @@ object Style {
 
     /** What menus have different. */
     fun menus(scope: Scope, settings: Settings) {
-        val rows = (of(emptyMap()) - SIZE - OWN - BEHIND.keys).map { it.setting(scope, settings, scope.name, "", menuLook) }
+        val rows =
+            (of(emptyMap()) - SIZE - OWN - BEHIND.keys).map { it.setting(scope, settings, scope.name, "", menuLook) }
         menus = level(rows, "")
         fold(scope, settings, "${scope.name}.looks", "Look", rows)
         version++
@@ -252,8 +256,13 @@ class PartStyle(looks: Looks) {
 
     /** What takes it away while that is open, and with which items it shows; none for all. */
     internal val behind = Style.BEHIND.keys.foldIndexed(0) { i, all, one -> all + if (looks.of(one)) 1 shl i else 0 }
-    internal val held = looks.of(HAND).takeIf { it != Behind.ANY }.orEmpty()
-        .split(',').map(String::trim).filter(String::isNotEmpty)
+    internal val held = looks
+        .of(HAND)
+        .takeIf { it != Behind.ANY }
+        .orEmpty()
+        .split(',')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
 
     /** [color] as the ground of a card. */
     fun fill(color: Int) = ARGB.color((ARGB.alpha(color) * solid).toInt(), color)

@@ -13,7 +13,7 @@ let go	on a warp	/warp <name>	-	0	Main.kt:128
 setting	entries	your own entries: name = command, at most 8	-	0	Main.kt:37
 setting	radius	how large it is	-	0	Main.kt:38
 command	/warp	the list of all warps	-	0	Main.kt:75
-type	some letters of a warp	what fits; Enter goes to the first	-	0	WarpScreen.kt:39
-click	a warp	/warp <name>	-	0	WarpScreen.kt:56
-hover	a warp	what it sends, or what it needs	-	0	WarpScreen.kt:58
-text	Often used	the warps that you use most	-	0	WarpScreen.kt:61
+type	some letters of a warp	what fits; Enter goes to the first	-	0	WarpScreen.kt:54
+click	a warp	/warp <name>	-	0	WarpScreen.kt:85
+hover	a warp	what it sends, or what it needs	-	0	WarpScreen.kt:84
+text	Often used	the warps that you use most	-	0	WarpScreen.kt:74

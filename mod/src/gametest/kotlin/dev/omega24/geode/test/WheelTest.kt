@@ -159,9 +159,36 @@ class WheelTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.waitTicks(3)
         check(sent == listOf("warp crystals")) { "Enter sent $sent" }
+        for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
+            context.window(width, height, 3)
+            run(context, "warp")
+            context.input.setCursorPos(1.0, 1.0)
+            context.settle()
+            context.shot("warp-${width / 3}")
+            val faults = Fits.measure(context).faults()
+            check(faults.isEmpty()) { "the warps in $width x $height: $faults" }
+        }
+        context.window(1920, 1056, 3)
         run(context, "warp")
-        context.shot("warp-often")
+        context.input.setCursorPos(1.0, 1.0)
+        // The barn needs a potato collection, and a click there says so too.
+        val (x, y) = Fits.find(context, "The Barn")
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.shot("warp-locked")
+        check("Potato VI" in Fits.frame(context)) { "the barn does not say what it needs" }
+        sent.clear()
+        click(context, "Hub")
+        check(sent == listOf("warp hub")) { "a click sent $sent" }
         context.setScreen { null }
+    }
+
+    private fun click(context: ClientGameTestContext, words: String) {
+        val (x, y) = Fits.find(context, words)
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
     }
 
     /** The server of the test has no `/warp`, and its own `/time` must stay as it is. */

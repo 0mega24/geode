@@ -8,8 +8,8 @@ import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
-import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.Message
+import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.without
@@ -44,17 +44,19 @@ class Main : Module() {
         }
         val adds by switch("adds", "One line for rewards that come again")
         val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
-        val claim by setting("claim", "Click on claim after a commission", Phone.HOW[0], Kind.Choice(Phone.HOW))
+        val claim = setting("claim", "Click on a commission that is done", Phone.HOW[0], Kind.Choice(Phone.HOW)) {
+            Phone.how = it
+        }
+        Phone.how = claim.value
+        onStop { Phone.how = Phone.HOW[0] }
         val deaths = topics.getValue(Topic.DEATHS)
         val seen = Seen()
         GameEvents.tick.listen { if (deaths.value == NEAR) seen.look(Minecraft.getInstance()) }
-        val phone = Phone()
-        Menus.filled.listen(phone::read)
         val reader =
             Compact(
                 { adds },
                 { Boards.place.island.takeIf { near } },
-                { Phone.claim(claim, phone.hasQueen) },
+                Phone::claim,
                 { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
             ) { topic ->
                 val show = Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
@@ -111,7 +113,7 @@ class Main : Module() {
                 put(result, message)
             } else if (key != null) {
                 ChatLines.put(key, message)
-            } else if (stack && !message.isHidden) {
+            } else if (stack && !message.isHidden && !message.plain.startsWith(INDENT)) {
                 repeats.count(message, next)
             }
         }
@@ -120,6 +122,9 @@ class Main : Module() {
     private companion object {
         /** A third way was a coloured line before each message. */
         val OLD = mapOf("lines" to "tabs")
+
+        /** A line of a block: the same one in another block is not a repeat. */
+        const val INDENT = "  "
     }
 
     private fun Scope.look() {
@@ -151,8 +156,11 @@ class Main : Module() {
             block.forEach(ChatLines::back)
             return null
         }
-        val all = Component.literal(block.joinToString("\n") { it.string.trim() })
-        return Component.empty().append(line.component()).withStyle { it.withHoverEvent(HoverEvent.ShowText(all)) }
+        val all = Component.literal(block.joinToString("\n") { Levels.inNumbers(it.string.trim()) })
+        val click = block.firstNotNullOfOrNull { style(it)?.clickEvent }
+        return Component.empty().append(line.component()).withStyle {
+            it.withHoverEvent(HoverEvent.ShowText(all)).withClickEvent(click)
+        }
     }
 
     /** False when the block came back whole. */
@@ -179,11 +187,7 @@ class Main : Module() {
             }
 
             is Compact.End -> {
-                if (result.isToast) {
-                    message.isHidden = toast(result)
-                } else {
-                    message.shown = end(result.line) ?: message.text
-                }
+                end(message, result)
             }
 
             is Compact.Toast -> {
@@ -209,6 +213,13 @@ class Main : Module() {
         }
     }
 
+    private fun end(message: Message, result: Compact.End) {
+        val line = if (result.isToast) null else end(result.line)
+        message.isHidden = (result.isToast && toast(result)) || (result.isNext && line == null)
+        message.shown = line ?: message.text
+        if (result.isNext) held += message.text
+    }
+
     private fun hover(text: Component) = text
         .visit({ style, _ -> Optional.ofNullable((style.hoverEvent as? HoverEvent.ShowText)?.value()) }, Style.EMPTY)
         .map { it.coded }
@@ -226,27 +237,21 @@ class Main : Module() {
         return line.copy().withStyle { it.withHoverEvent(HoverEvent.ShowText(hover.append(Theme.paint(text)))) }
     }
 
+    /** The first part of [text] with a click or something to show when you point at it. */
+    private fun style(text: Component): Style? = text
+        .visit(
+            { style, _ -> Optional.ofNullable(style.takeIf { it.clickEvent != null || it.hoverEvent != null }) },
+            Style.EMPTY,
+        ).orElse(null)
+
     /** Clicks and what shows when you point at it stay as they were. */
     private fun small(text: Component, old: Component): Component {
-        val style =
-            old
-                .visit(
-                    { style, _ ->
-                        if (style.clickEvent != null ||
-                            style.hoverEvent != null
-                        ) {
-                            Optional.of(style)
-                        } else {
-                            Optional.empty()
-                        }
-                    },
-                    Style.EMPTY,
-                )
+        val style = style(old)
         return Component.empty().append(text).withStyle {
             it
                 .withFont(ChatBox.SMALL)
-                .withClickEvent(style.map(Style::getClickEvent).orElse(null))
-                .withHoverEvent(style.map(Style::getHoverEvent).orElse(null))
+                .withClickEvent(style?.clickEvent)
+                .withHoverEvent(style?.hoverEvent)
         }
     }
 }

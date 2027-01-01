@@ -514,6 +514,44 @@
       "[NPC] Jacob: My contest has started!"
     ]
   },
+  "level_title": {
+    "match": "^ {2,}((?:[A-Z]+ )*(?:LEVEL UP|MILESTONE|UNLOCKED|BESTIARY))(?: (\\S.*))?$",
+    "yes": [
+      "  SKILL LEVEL UP Combat XXXIII➜XXXIV",
+      "  ATTRIBUTE LEVEL UP",
+      "  GARDEN MILESTONE Sunflower XX➜XXI",
+      "  COLLECTION LEVEL UP Slimeball VII➜VIII",
+      "  BESTIARY FAMILY UNLOCKED Scarecrow",
+      "                                  BESTIARY",
+      "                         BESTIARY MILESTONE",
+      "                          SKYBLOCK LEVEL UP"
+    ],
+    "no": [
+      "  FARMING CONTEST REWARDS CLAIMED",
+      "SKYBLOCK LEVEL UP!"
+    ]
+  },
+  "level_step": {
+    "match": "^(?:(\\S.*?) )?(\\[?\\d+\\]?(?: ?[➜➡] ?\\[?\\d+\\]?)?)$",
+    "yes": [
+      "Level 210 ➡ [211]"
+    ],
+    "no": [
+      "+5 Health"
+    ]
+  },
+  "level_roman": {
+    "match": "(?<=^|[ ➜➡]|§.)[IVXLCDM]+(?= ?(?:§.)*[➜➡]|$| in )",
+    "yes": [
+      "Essence of Ice IX➜X",
+      "Milestone XXII in 400k Sunflowers",
+      "Inkling III ➡ IV",
+      "Warrior XXXIV"
+    ],
+    "no": [
+      "Level 210 ➡ [211]"
+    ]
+  },
   "contest_claimed": {
     "match": "^ {2}FARMING CONTEST REWARDS CLAIMED *$",
     "yes": [

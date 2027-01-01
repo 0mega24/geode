@@ -100,7 +100,7 @@ class Layout(
     val isTall get() = content > view
     val shine by lazy {
         frame.rarity
-            ?.takeIf { options.shines && it >= Rarity.MYTHIC && options.rarityStyle != "off" }
+            ?.takeIf { options.shines(it) && options.rarityStyle != "off" }
             ?.let { Shine(it.color, width / unit, height / unit, PAD, CUT) }
     }
 

@@ -8,6 +8,7 @@ import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.ui.OriginalButton
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
+import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ChestMenu
@@ -65,6 +67,7 @@ class OriginalTest : FabricClientGameTest {
                 }
                 there("Inventory") { context.on { it.gui.setScreen(InventoryScreen(it.player!!)) } }
             }
+            under()
             goesOn()
             safe()
             listOf(true, false).forEach(::broken)
@@ -106,6 +109,31 @@ class OriginalTest : FabricClientGameTest {
         check(back is StandsFor) { "$name: no way back from $back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
+        close()
+    }
+
+    /** Old chat lines and the sign of a waypoint are not below the texts of a page; what comes now still shows. */
+    private fun under() {
+        fake.chat("The line from before")
+        context.on { game ->
+            val player = checkNotNull(game.player)
+            Waypoints.mark("The far place", BlockPos.containing(player.eyePosition.add(player.lookAngle.scale(20.0))))
+        }
+        val old = listOf("The line from before", "The far place")
+        chest("Pets")
+        check(context.on { screen() } is StandsFor) { "the page is not ours" }
+        fake.chat("The line of now")
+        context.settle()
+        shot("under")
+        val page = Fits.frame(context)
+        check(old.none { it in page }) { "below the page is: $page" }
+        check("The line of now" in page) { "a new line is not there: $page" }
+        press()
+        shot("under, original")
+        val original = Fits.frame(context)
+        check(old.all { it in original }) { "on the original they are gone: $original" }
+        context.on { Waypoints.clear() }
+        press()
         close()
     }
 

@@ -78,9 +78,21 @@ object ChatBox {
     private var from: List<GuiMessage.Line> = emptyList()
     private var parts = emptyList<GuiMessage.Line>() to emptyList<GuiMessage.Line>()
 
-    /** The lines of the box that is drawn now; for the mouse it is the lower one. */
+    /** When the page that lies over the chat opened, in ticks of the HUD; null without one. */
+    private var pageSince: Int? = null
+
+    /** Under a page only what came after it opened, or the old lines would look out from behind its texts. */
+    private fun overPage(all: List<GuiMessage.Line>): List<GuiMessage.Line> {
+        val since = if (VanillaHud.isPageOpen) pageSince ?: game.gui.hud.guiTicks else null
+        pageSince = since
+        return if (since == null) all else all.takeWhile { it.parent().addedTime > since }
+    }
+
+    /** The lines of the box that is drawn now, the newest first; for the mouse it is the lower one. */
     @JvmOverloads
-    fun part(all: List<GuiMessage.Line>, ofUpper: Boolean = isUpper): List<GuiMessage.Line> {
+    fun part(all: List<GuiMessage.Line>, ofUpper: Boolean = isUpper) = box(overPage(all), ofUpper)
+
+    private fun box(all: List<GuiMessage.Line>, ofUpper: Boolean): List<GuiMessage.Line> {
         if (!hasBoxes) return all
         if (from.size != all.size || from.firstOrNull() !== all.firstOrNull()) {
             from = all.toList()

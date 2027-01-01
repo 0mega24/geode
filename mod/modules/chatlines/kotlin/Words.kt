@@ -13,7 +13,10 @@ object Words {
         Regex("""(?:(?<=§.)|(?<![\w*~]))(\*{1,3}|~~)(?![\s*~])(.*?[^\s*~])\1(?![\w*~])""")
     private val CODE = Regex("""(?:(?<=§.)|(?<!\S))(?:[oh]/|\^[_-]\^)(?!\S)|<3(?!\d)|:[a-z\d]+:""")
 
-    /** The emotes that Hypixel makes of these for ranks that have them, by the list of ChatEmojis. */
+    /**
+     * The emotes that Hypixel makes of these for ranks that have them. The list is ported from ChatEmojis by RMJTromp,
+     * https://github.com/RMJTromp/ChatEmojis (GPL-3.0).
+     */
     private val EMOTES = mapOf(
         "<3" to "§c❤",
         ":star:" to "§6✮",

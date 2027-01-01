@@ -27,8 +27,9 @@ class Main : Module() {
         Chats.heard.listen { message ->
             if (!isMarked && !hasEmotes) return@listen
             if (PlayerChat.read(message.plain) == null) return@listen
-            val from = message.shown.string.indexOf(WORDS) + WORDS.length
-            message.shown = Words.change(message.shown, from) { text ->
+            val name = message.shown.string.indexOf(WORDS)
+            if (name < 0) return@listen
+            message.shown = Words.change(message.shown, name + WORDS.length) { text ->
                 val marked = if (isMarked) Words.markdown(text) else text
                 if (hasEmotes) Words.emotes(marked) else marked
             }

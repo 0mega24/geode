@@ -16,7 +16,6 @@ enum class PathStyle(val word: String, val starts: Double, val isFlat: Boolean) 
 
 /** [far] is how many blocks of it you see, [height] how high above the ground a line is. */
 class PathLook(
-    val style: PathStyle,
     val color: Int,
     val far: Double,
     val width: Float,
@@ -29,15 +28,15 @@ class PathLook(
  * A way to follow, such as the points of any that was searched for: [PathLook.far] blocks of it. Brighter pieces run
  * along it, or the arrows do, so you see which way it goes, and it fades at its end.
  */
-class PathDrawing(private val brush: Brush, private val look: PathLook) {
+class PathDrawing(private val brush: Brush, private val style: PathStyle, private val look: PathLook) {
     /** From [from], and then the points from [next] on. */
     fun draw(from: Vec3, points: List<Vec3>, next: Int) {
-        val height = when (look.style) {
+        val height = when (style) {
             PathStyle.LINE -> look.height
             PathStyle.EDGED -> look.height.coerceAtMost(BELOW_VIEW)
             PathStyle.BAND, PathStyle.ARROWS -> FLAT
         }
-        val line = ahead(raise(from, points, next, height), look.style.starts)
+        val line = ahead(raise(from, points, next, height), style.starts)
         var gone = 0.0
         for ((start, end) in line.zipWithNext()) {
             val length = start.distanceTo(end)
@@ -51,8 +50,8 @@ class PathDrawing(private val brush: Brush, private val look: PathLook) {
     private fun stretch(start: Vec3, end: Vec3, gone: Double, length: Double) {
         val shown = length.coerceAtMost(look.far - gone)
         val fade = (1 - gone / look.far).coerceIn(0.15, 1.0)
-        val isSteep = look.style.isFlat && start.subtract(end).horizontalDistance() < 0.01
-        val isArrows = look.style == PathStyle.ARROWS && !isSteep
+        val isSteep = style.isFlat && start.subtract(end).horizontalDistance() < 0.01
+        val isArrows = style == PathStyle.ARROWS && !isSteep
         val tip = start.lerp(end, shown / length)
         if (!isArrows) piece(start, tip, gone, fade, isSteep)
         if (!isArrows && !look.moves) return
@@ -71,19 +70,19 @@ class PathDrawing(private val brush: Brush, private val look: PathLook) {
     }
 
     private fun piece(from: Vec3, to: Vec3, gone: Double, fade: Double, isSteep: Boolean) = when {
-        isSteep || look.style == PathStyle.LINE -> faded(from, to, look.color, fade * 0.7, look.width)
-        look.style == PathStyle.BAND -> band(from, to, fade)
+        isSteep || style == PathStyle.LINE -> faded(from, to, look.color, fade * 0.7, look.width)
+        style == PathStyle.BAND -> band(from, to, fade)
         else -> edged(from, to, gone, fade)
     }
 
     private fun light(from: Vec3, to: Vec3, gone: Double, fade: Double, isSteep: Boolean) {
         val bright = lighter(look.color)
         when {
-            isSteep || look.style == PathStyle.LINE -> {
+            isSteep || style == PathStyle.LINE -> {
                 faded(from, to, bright, fade, look.width * 2)
             }
 
-            look.style == PathStyle.BAND -> {
+            style == PathStyle.BAND -> {
                 ribbon(
                     from.add(0.0, ABOVE * 2, 0.0),
                     to.add(0.0, ABOVE * 2, 0.0),
@@ -123,17 +122,20 @@ class PathDrawing(private val brush: Brush, private val look: PathLook) {
 
     private fun near(gone: Double) = (1 + 1.2 * (1 - gone / NEAR).coerceAtLeast(0.0)).toFloat()
 
-    /** Two arms that go back from its tip at [at]. */
+    /** Two arms that go back from its tip at [at]. Edge and inside lie side by side: one on the other would darken it. */
     private fun arrow(at: Vec3, way: Vec3, fade: Double) {
+        val edge = way.scale(EDGE)
+        val inside = way.scale(ARROW)
         for (side in listOf(side(way), side(way).scale(-1.0))) {
-            arm(at.add(way.scale(0.05)), way, side, 0.42, 0.36, DARK.fade(0.55 * fade))
-            arm(at.add(0.0, ABOVE, 0.0), way, side, 0.36, 0.24, look.color.fade(0.9 * fade))
+            val arm = side.subtract(way.scale(0.8)).scale(ARM)
+            strip(at.add(edge), arm, edge, DARK.fade(0.55 * fade))
+            strip(at, arm, inside, look.color.fade(0.9 * fade))
+            strip(at.subtract(inside), arm, edge, DARK.fade(0.55 * fade))
         }
     }
 
-    private fun arm(tip: Vec3, way: Vec3, side: Vec3, long: Double, thick: Double, color: Int) {
-        val end = tip.add(side.scale(long)).subtract(way.scale(long * 0.8))
-        val back = way.scale(thick)
+    private fun strip(tip: Vec3, arm: Vec3, back: Vec3, color: Int) {
+        val end = tip.add(arm)
         brush.quad(listOf(tip, end, end.subtract(back), tip.subtract(back)), color, look.through)
     }
 
@@ -179,6 +181,10 @@ class PathDrawing(private val brush: Brush, private val look: PathLook) {
         const val EDGE = 0.08
         const val LINE_EDGE = 6f
         const val NEAR = 10.0
+
+        /** How thick an arrow is, and how far its arms go to the side. */
+        const val ARROW = 0.24
+        const val ARM = 0.4
         const val DARK = 0
     }
 }

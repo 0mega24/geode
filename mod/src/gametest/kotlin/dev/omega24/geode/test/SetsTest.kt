@@ -82,6 +82,7 @@ class SetsTest : FabricClientGameTest {
                 hit("Edit")
             }
         }
+        context.window(1920, 1053, 3)
         open("(1/2) Armor Sets", NEAR, ARMOR)
         hit("Edit")
         named("Tarantula", "Spider") { context.input.pressKey(InputConstants.KEY_RETURN) }

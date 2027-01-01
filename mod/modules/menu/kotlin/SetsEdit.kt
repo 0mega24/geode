@@ -142,11 +142,8 @@ class SetsEdit private constructor(
 
     private fun StyledComponents.wide(box: Box, wide: Int = NAME) = placed(wide, listOf(Placed(0, 0, wide, box)))
 
-    /** A small one is as high as the others, or the cards of a row would end at different places. */
-    private fun StyledComponents.name(set: Edited): Box {
-        val name = (if (set.isEmpty) "§8" else "§7") + set.name
-        return bare(beside(row(""), row(name).or(row(name, isSmall = true)).modest).modest, Press { rename(set) })
-    }
+    private fun StyledComponents.name(set: Edited) =
+        bare(setName(set.name, sets.map { it.name }, if (set.isEmpty) "§8" else "§7"), Press { rename(set) })
 
     private fun StyledComponents.act(words: String, press: Press) = plate(
         centred(row(words)),

@@ -353,9 +353,13 @@ class Measured(game: Minecraft) {
     private fun kindOf(sort: String?, isDown: Boolean) =
         if (isDown && sort?.startsWith("text") == true) "lines of $sort" else "$sort"
 
-    /** All pictures and boxes as high as a slot are slots. */
+    /** All pictures and boxes as wide and high as a slot are slots. A wider box is a button, and those stand further apart. */
     private val Thing.sort get() =
-        if (kind == Kind.TEXT) "text of ${size(letter)}" else "things ${size(at.height)} high"
+        when {
+            kind == Kind.TEXT -> "text of ${size(letter)}"
+            at.width > at.height + unit -> "buttons ${size(at.height)} high"
+            else -> "things ${size(at.height)} high"
+        }
 
     /** A page stands in the middle of its room, so what is free between it and the strip is left over. */
     private fun isOnPage(one: Thing) = room.holds(one.at, 1f)

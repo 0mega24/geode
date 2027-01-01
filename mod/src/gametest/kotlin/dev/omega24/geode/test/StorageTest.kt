@@ -429,7 +429,7 @@ class StorageTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
-    /** A fresh line of the chat does not shine through the open screen, and is there once you close it. */
+    /** A fresh line of the chat and the hearts do not show around the open screen, and are there once you close it. */
     private fun quiet(context: ClientGameTestContext, fake: FakeSkyBlock) {
         context.waitTicks(3)
         val name = context.on {
@@ -439,22 +439,30 @@ class StorageTest : FabricClientGameTest {
         }
         fake.chat("§d████████ a fresh line of $name")
         context.waitTicks(5)
-        val behind = context.pink("storage-chat-$name")
+        val (behind, hearts) = context.around("storage-chat-$name")
         check(behind == 0) { "$behind pixels of the chat show through $name" }
+        check(hearts == 0) { "$hearts pixels of the hearts look out from under $name" }
         context.setScreen { null }
         context.waitTicks(3)
-        check(context.pink("storage-chat-after-$name") > 0) { "the line is lost after $name" }
+        val (line, heart) = context.around("storage-chat-after-$name")
+        check(line > 0 && heart > 0) { "after $name the line has $line pixels and the hearts $heart" }
     }
 
-    /** How many pixels at the lower left, where the chat is and no page of the layout, are pink. */
-    private fun ClientGameTestContext.pink(name: String): Int {
+    /**
+     * How many pixels at the lower left, where the chat is and no page of the layout, are pink. And how many are red
+     * where the first heart is, just left of your own items.
+     */
+    private fun ClientGameTestContext.around(name: String): Pair<Int, Int> {
         val picture = ImageIO.read(takeScreenshot(name).toFile())
-        return (0 until picture.width / 3).sumOf { x ->
-            (picture.height * 3 / 4 until picture.height * 15 / 16).count { y ->
-                val color = Color(picture.getRGB(x, y))
-                minOf(color.red, color.blue) > color.green + 25
-            }
+        val scale = on { it.window.guiScale }
+
+        fun count(across: IntRange, fits: (Color) -> Boolean) = across.sumOf { x ->
+            (picture.height * 3 / 4 until picture.height * 15 / 16).count { y -> fits(Color(picture.getRGB(x, y))) }
         }
+        val middle = picture.width / 2
+        val pink = count(0 until picture.width / 3) { minOf(it.red, it.blue) > it.green + 25 }
+        val red = count(middle - 91 * scale until middle - 85 * scale) { it.red > maxOf(it.green, it.blue) + 30 }
+        return pink to red
     }
 
     /** The smallest window at scale 6, where tabs and buttons need a line of their own. */

@@ -519,6 +519,10 @@ object Hud {
     private fun isSaid(vanilla: Identifier) = hasLevel && vanilla in EXPERIENCE &&
         (vanilla == VanillaHudElements.EXPERIENCE_LEVEL || Minecraft.getInstance().player?.jumpableVehicle() == null)
 
+    /** Hearts, hotbar and XP of the game would look out from under a page. They keep their room, so nothing moves. */
+    fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock && isUnder(Minecraft.getInstance().gui.screen()) &&
+        (vanilla == VanillaHudElements.HOTBAR || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
+
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */
     private fun isOnHotbar(vanilla: Identifier) = vanilla in EXPERIENCE && hasHotbar && !hasStrip
 

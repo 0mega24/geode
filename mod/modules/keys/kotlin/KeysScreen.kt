@@ -152,25 +152,29 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         return rows(listOf(pictured(row("§eShort commands"), add)) + all)
     }
 
-    private fun StyledComponents.key(index: Int, bind: Bind, ours: List<Pair<String, Setting<*>>>): Box {
-        val isOpen = index == row
+    /** What else has the key of [bind], and why it may do nothing. */
+    private inner class Clash(bind: Bind, isOpen: Boolean, ours: List<Pair<String, Setting<*>>>) {
         val wrong = refused.takeIf { isOpen && it.isNotEmpty() }
             ?: Keys.refusal(bind.key)?.let { "$it, so this does nothing" }
-        val clash = if (bind.key.isEmpty() || wrong != null) emptyList() else Keys.mappings(bind.key)
+        val game = if (bind.key.isEmpty() || wrong != null) emptyList() else Keys.mappings(bind.key)
         val also = ours.filter { bind.with.isEmpty() && it.second.shown == bind.key }.map { it.first }
-        val isTwice = also.isNotEmpty() ||
+        private val isTwice = also.isNotEmpty() ||
             binds.keys.any { it !== bind && it.key == bind.key && it.with == bind.with && it.place == bind.place }
-        val color = if (clash.isNotEmpty() || wrong != null) {
+        val color = if (game.isNotEmpty() || wrong != null) {
             "§c"
         } else if (isTwice) {
             "§e"
         } else {
             "§f"
         }
+    }
+
+    private fun StyledComponents.key(index: Int, bind: Bind, ours: List<Pair<String, Setting<*>>>): Box {
+        val clash = Clash(bind, index == row, ours)
         val what = row(if (bind.line.isEmpty()) "§8write a command" else "§b${bind.line}")
-        val place = row(if (wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
-        val line = beside(wide(caps(index, bind, color)), ends(what, place))
-        if (!isOpen) return line(index, line)
+        val place = row(if (clash.wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
+        val line = beside(wide(caps(index, bind, clash.color)), ends(what, place))
+        if (index != row) return line(index, line)
         val places = Bind.Place.entries.map { one ->
             button(one.title, bind.place == one) { change(bind.copy(place = one)) }
         }
@@ -182,14 +186,14 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
             written("/command or a chat line; a | b takes turns") { set(binds.keys - bind) },
             flow(places),
             flow(ways),
-            wrong?.let { text("§c$it") },
-            if (also.isEmpty()) null else text("§eAlso: ${also.joinToString()}"),
+            clash.wrong?.let { text("§c$it") },
+            if (clash.also.isEmpty()) null else text("§eAlso: ${clash.also.joinToString()}"),
         )
-        return line(index, groups(*(parts + winner(bind, clash)).toTypedArray()))
+        return line(index, groups(*(parts + winner(bind, clash.game)).toTypedArray()))
     }
 
-    private fun StyledComponents.winner(bind: Bind, clash: List<KeyMapping>): List<Box> {
-        val title = clash.firstOrNull()?.let(Keys::title) ?: return emptyList()
+    private fun StyledComponents.winner(bind: Bind, game: List<KeyMapping>): List<Box> {
+        val title = game.firstOrNull()?.let(Keys::title) ?: return emptyList()
         val ways = Bind.Winner.entries.map { one ->
             button(one.title, bind.winner == one) { change(bind.copy(winner = one)) }
         }

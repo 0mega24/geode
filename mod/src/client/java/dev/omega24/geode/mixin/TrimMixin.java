@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
+import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -13,10 +14,11 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(EquipmentLayerRenderer.class)
+/** Armor as it is worn, and its picture in a slot. */
+@Mixin({EquipmentLayerRenderer.class, TrimMaterialProperty.class})
 abstract class TrimMixin {
     @WrapOperation(
-            method = "renderLayers*",
+            method = {"renderLayers*", "get*"},
             at =
                     @At(
                             value = "INVOKE",

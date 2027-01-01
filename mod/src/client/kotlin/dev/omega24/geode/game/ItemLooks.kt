@@ -60,11 +60,13 @@ object ItemLooks {
         return found.getOrPut(data) { Optional.ofNullable(looks[stack.uuid]) }.orElse(null)
     }
 
+    /** You see it at once; [save] keeps it. */
     fun set(stack: ItemStack, look: ItemLook?) {
         if (look == null || look == ItemLook()) looks.remove(stack.uuid) else looks[stack.uuid] = look
         found.clear()
-        file.write(GSON.toJson(looks))
     }
+
+    fun save() = file.write(GSON.toJson(looks))
 
     fun name(stack: ItemStack, name: Component): Component =
         of(stack)?.name?.let {

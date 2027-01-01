@@ -8,6 +8,7 @@ import dev.omega24.geode.game.Beams.beams
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.game.skyId
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
@@ -17,7 +18,7 @@ import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
 
-/** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. */
+/** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. And a box and a name. */
 class Main : Module() {
     override val title = "Loot beams"
 
@@ -46,6 +47,24 @@ class Main : Module() {
             }
         }
         beams { found }
+        labels()
+    }
+
+    private fun Scope.labels() {
+        val shown by setting("labels", "Box and name", "off", Kind.Choice(listOf("off", "box", "name", "both")))
+        val rarity by setting("labelLeast", "Box and name from rarity", "common", LABELED)
+        val percent by setting("labelSize", "Name size", 100, Kind.Number(50..300, unit = " %"))
+        val labels = Labels(
+            object : Labels.Look {
+                override val hasBox get() = shown == "box" || shown == "both"
+                override val hasName get() = shown == "name" || shown == "both"
+                override val least get() = LABELED.choices.indexOf(rarity)
+                override val size get() = NAME * percent / 100
+            },
+        )
+        GameEvents.world.listen { labels.forget() }
+        GameEvents.tick.listen { if (shown != "off" && Boards.place.inSkyBlock) labels.tick(it) else labels.forget() }
+        scenery { labels.draw(this) }
     }
 
     private fun near(game: Minecraft, color: (ItemStack) -> Int?): List<Pair<Entity, Int>> {
@@ -68,6 +87,8 @@ class Main : Module() {
     private companion object {
         const val TICKET = "MINING_RAFFLE_TICKET"
         const val FAR = 64.0
-        val LEAST = Kind.Choice(listOf("common", "uncommon", "rare", "epic", "legendary", "mythic", "none"))
+        const val NAME = 0.4f
+        val LABELED = Kind.Choice(listOf("common", "uncommon", "rare", "epic", "legendary", "mythic"))
+        val LEAST = Kind.Choice(LABELED.choices + "none")
     }
 }

@@ -37,8 +37,13 @@ class PageFit(
     val fixed: Int? = null,
     /** Without it the content brings its own. */
     val hasGround: Boolean = true,
+    /** In pixels of the game. What is higher scrolls. */
+    val most: Int? = null,
 ) {
     internal fun edge(unit: Int) = if (hasGround) Space.EDGE * unit else 0
+
+    /** As much of [room] as it may be high. */
+    internal fun within(room: Int, unit: Int) = minOf(room, most?.times(unit) ?: room)
 
     /** How high it stands in the window, with [all] of its cards. */
     internal fun high(all: Int, unit: Int) = fixed?.times(unit) ?: all
@@ -96,6 +101,12 @@ class MenuPage(
     /** The page has something new to say. It stays where you scrolled it. */
     fun renew() {
         whole = null
+    }
+
+    /** The page is about something else now, so it begins at its top. */
+    fun restart() {
+        from = 0
+        renew()
     }
 
     /** True when it moved. */
@@ -271,9 +282,10 @@ class MenuPage(
         val below = foot?.lay(wide - 2 * edge)
         val under = above.high(gap)
         val around = under + below.high(gap) + 2 * edge
-        pieces.high = high - around
+        val highest = fit.within(high, unit)
+        pieces.high = highest - around
         val laid = main.lay(wide - 2 * edge)
-        val tall = if (fit.isFull) high else minOf(laid.low + around, high)
+        val tall = if (fit.isFull) highest else minOf(laid.low + around, highest)
         val all = maxOf(tall, left?.height ?: 0, right?.height ?: 0)
         // On whole pixels of the game, or the light of the mouse would lie beside its slot.
         val x = (margin + (room - before - wide - after) / 2 + before) / unit * unit

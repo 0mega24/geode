@@ -31,6 +31,8 @@ class TooltipLinesTest : FabricClientGameTest {
             val fake = FakeSkyBlock(context, world)
             waitFor(context) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE)
+            // A profile of its own: in the same game RecipesTest gives this sword to the museum.
+            fake.chat("§aYou are playing on profile: §ePear")
             context.input.resizeWindow(2576, 1440)
             context.runOnClient<RuntimeException> {
                 it.options.guiScale().set(4)

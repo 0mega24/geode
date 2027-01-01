@@ -7,10 +7,26 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Keys
+import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.Placed
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.StillParts
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.placed
+import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.wanted
+import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
@@ -21,8 +37,6 @@ import net.minecraft.network.chat.Component
 class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     CanvasScreen("Keybinds"),
     CoversHud {
-    private var scroll = 0
-
     /** Which row is open: a key, or a short word counted after the keys. */
     private var row = NONE
 
@@ -32,37 +46,31 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     /** Why the open row did not take the key that you pressed. */
     private var refused = ""
-    private lateinit var field: EditBox
 
-    /** The keys in the settings of the modules that act while you walk too, each with its name. */
-    private var ours = emptyList<Pair<String, Setting<*>>>()
-
-    private val words get() = binds.words.entries.toList()
-    private val left get() = (width - WIDTH) / 2
-    private val bottom get() = height - 24
-    private val right get() = left + WIDTH - 8
-
-    override fun init() {
-        field = EditBox(font, 0, 0, WIDTH - 2 * INSET - 52, 14, Component.literal("Command"))
-        field.setMaxLength(LONGEST)
-        field.isVisible = false
-        field.setResponder(::write)
-        addRenderableWidget(field)
-        if (row != NONE) open(row)
+    /** The open row was added just now, so the page goes to it. */
+    private var isNew = false
+    private val field = EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, Component.literal("Command")).apply {
+        setBordered(false)
+        setMaxLength(LONGEST)
+        setResponder(::write)
     }
+    private val words get() = binds.words.entries.toList()
+    private val page = MenuPage(
+        Rail(),
+        WIDTH..WIDTH,
+        still = StillParts(top = { head() }),
+        fit = PageFit(isFull = true),
+    ) { groups(mine(), ours(), short()) }
 
     private fun open(index: Int) {
         row = NONE
         waits = false
         refused = ""
         val word = words.getOrNull(index - binds.keys.size)
-        field
-            .setHint(
-                Component.literal(if (word == null) "/command or a chat line; a | b takes turns" else "h /warp hub"),
-            )
         field.value = binds.keys.getOrNull(index)?.line ?: word?.let { "${it.key} /${it.value}" }.orEmpty()
         row = index
-        setFocused(field)
+        focused = field
+        page.renew()
     }
 
     private fun write(text: String) {
@@ -73,210 +81,179 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         val line = text.substringAfter(' ', "").trim().removePrefix("/")
         // Keeps its place in the list. A word that you have already stays as it was.
         if (word.isEmpty() || (word != old.key && word in binds.words)) return
-        binds.set(words = words.associate { if (it.key == old.key) word to line else it.key to it.value })
+        set(words = words.associate { if (it.key == old.key) word to line else it.key to it.value })
     }
 
-    private fun change(new: Bind) = binds.set(binds.keys.mapIndexed { i, old -> if (i == row) new else old })
+    private fun change(new: Bind) = set(binds.keys.mapIndexed { i, old -> if (i == row) new else old })
+
+    private fun set(keys: List<Bind> = binds.keys, words: Map<String, String> = binds.words) {
+        binds.set(keys, words)
+        page.renew()
+    }
 
     private fun close() {
         row = NONE
         waits = false
-        field.isVisible = false
+        focused = null
+        page.renew()
     }
 
     override fun Canvas.draw() {
-        at(left.toFloat(), TOP.toFloat()) { tile(WIDTH, bottom - TOP, Theme.panel) }
-        at(left + 8f, TOP + 8f, 2f) { text("Keybinds", 0, 0) }
-        button("Add a key", right - 60, TOP + 7, 60, 16) {
-            binds.set(binds.keys + Bind())
+        page.draw(this, this@KeysScreen)
+        isNew = false
+    }
+
+    private fun StyledComponents.head(): Box {
+        val add = button("Add a key") {
+            set(binds.keys + Bind())
+            isNew = true
             open(binds.keys.lastIndex)
             waits = true
         }
-        if (Main.commandKeys != null) {
-            button("From CommandKeys", right - 160, TOP + 7, 96, 16) { Chats.tell(Main.import(binds)) }
+        val import = button("From CommandKeys") {
+            Chats.tell(Main.import(binds))
+            page.renew()
         }
-        graphics.enableScissor(left, LIST, left + WIDTH, bottom - 16)
-        val end = list()
-        graphics.disableScissor()
-        scroll = scroll.coerceIn(0, (end + scroll - (bottom - 18)).coerceAtLeast(0))
-        text("One key press sends one command.", left + 8, bottom - 12, Theme.quiet)
+        val buttons = listOfNotNull(import.takeIf { Main.commandKeys != null }, add)
+        val words = ends(row("Keybinds"), row("§7One key press sends one command."))
+        return headline(words, beside(*buttons.toTypedArray()))
     }
 
-    private fun Canvas.list(): Int {
-        var y = LIST - scroll
+    private fun StyledComponents.mine(): Box {
+        if (binds.keys.isEmpty()) return text("§7No keys yet.")
+        val ours = Keys.ours()
+        return rows(binds.keys.mapIndexed { i, bind -> key(i, bind, ours) })
+    }
+
+    /** The keys in the settings of the modules. */
+    private fun StyledComponents.ours(): Box {
         val all = Modules.all().filter { it.isOn }.flatMap { info ->
             val name = SettingPlaces.title(info.switch)
             info.settings.filter { it.kind is Kind.Key && it.shown.isNotEmpty() }.map { name to it }
         }
-        ours = Keys.ours()
-        field.isVisible = false
-        if (binds.keys.isEmpty()) {
-            text("No keys yet.", left + 8, y + 4, Theme.quiet)
-            y += ROW
-        }
-        binds.keys.forEachIndexed { i, bind -> y = key(i, bind, y) }
-        y = head("Keys of Geode, set where they belong", y)
-        for ((module, setting) in all) {
-            val isWrong = Keys.refusal(setting.kind, setting.shown) != null
-            caps(listOf(setting.shown), y, false, if (isWrong) Theme.red else Theme.text)
-            text(setting.title, left + TEXT, y + 4, Theme.quiet)
-            textRight(module, right, y + 4, Theme.dark)
-            y += ROW
-        }
-        y = head("Short commands", y)
-        button("Add", left + 100, y - 14, 30, 12) {
+        return list(
+            "Keys of Geode, set where they belong",
+            all.map { (module, setting) ->
+                val isWrong = Keys.refusal(setting.kind, setting.shown) != null
+                val caps = cap(if (isWrong) "§c${name(setting.shown)}" else name(setting.shown))
+                plate(beside(wide(caps), ends(row("§7${setting.title}"), row("§8$module"))), around = Space.NEAR)
+            },
+        )
+    }
+
+    private fun StyledComponents.short(): Box {
+        val add = button("Add") {
             val word = generateSequence(1) { it + 1 }.map { "new$it" }.first { it !in binds.words }
-            binds.set(words = binds.words + (word to ""))
+            set(words = binds.words + (word to ""))
+            isNew = true
             open(binds.keys.size + binds.words.size - 1)
         }
-        words.forEachIndexed { i, (word, line) -> y = word(binds.keys.size + i, word, line, y) }
-        return y
+        val all = words.mapIndexed { i, (word, line) -> word(binds.keys.size + i, word, line) }
+        return rows(listOf(pictured(row("§eShort commands"), add)) + all)
     }
 
-    private fun Canvas.head(title: String, y: Int): Int {
-        text(title, left + 8, y + 6, Theme.title)
-        return y + ROW
-    }
-
-    private fun Canvas.key(index: Int, bind: Bind, top: Int): Int {
-        val isOpen = index == row
-        val wrong = if (isOpen && refused.isNotEmpty()) {
-            refused
-        } else {
-            Keys.refusal(bind.key)?.let { "$it, so this does nothing" }.orEmpty()
-        }
-        val clash = if (bind.key.isEmpty() || wrong.isNotEmpty()) emptyList() else Keys.mappings(bind.key)
+    /** What else has the key of [bind], and why it may do nothing. */
+    private inner class Clash(bind: Bind, isOpen: Boolean, ours: List<Pair<String, Setting<*>>>) {
+        val wrong = refused.takeIf { isOpen && it.isNotEmpty() }
+            ?: Keys.refusal(bind.key)?.let { "$it, so this does nothing" }
+        val game = if (bind.key.isEmpty() || wrong != null) emptyList() else Keys.mappings(bind.key)
         val also = ours.filter { bind.with.isEmpty() && it.second.shown == bind.key }.map { it.first }
-        val lines = listOf(wrong.isNotEmpty(), clash.isNotEmpty(), also.isNotEmpty()).count { it }
-        val height = ROW + if (!isOpen) 0 else 2 * LINE + 2 + lines * LINE
-        if (isOpen) fill(left + 4, top, WIDTH - 8, height - 1, Theme.selected)
-        spot(left + 4, top, WIDTH - 8, ROW - 1) { if (isOpen) close() else open(index) }
-        val isTwice =
-            binds.keys.any { it !== bind && it.key == bind.key && it.with == bind.with && it.place == bind.place } ||
-                also.isNotEmpty()
-        val color = if (clash.isNotEmpty() || wrong.isNotEmpty()) {
-            Theme.red
+        private val isTwice = also.isNotEmpty() ||
+            binds.keys.any { it !== bind && it.key == bind.key && it.with == bind.with && it.place == bind.place }
+        val color = if (game.isNotEmpty() || wrong != null) {
+            "§c"
         } else if (isTwice) {
-            Theme.title
+            "§e"
         } else {
-            Theme.text
+            "§f"
         }
-        val names = if (isOpen && waits) listOf(held) else listOf(bind.with, bind.key)
-        val end = caps(names.filter { it.isNotEmpty() }, top, isOpen && waits, color)
-        spot(left + 8, top, end - left - 8, ROW - 1) {
+    }
+
+    private fun StyledComponents.key(index: Int, bind: Bind, ours: List<Pair<String, Setting<*>>>): Box {
+        val clash = Clash(bind, index == row, ours)
+        val what = row(if (bind.line.isEmpty()) "§8write a command" else "§b${bind.line}")
+        val place = row(if (clash.wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
+        val line = beside(wide(caps(index, bind, clash.color)), ends(what, place))
+        if (index != row) return line(index, line)
+        val places = Bind.Place.entries.map { one ->
+            button(one.title, bind.place == one) { change(bind.copy(place = one)) }
+        }
+        val ways = listOf("sends it" to false, "writes it in the chat" to true).map { (title, isWritten) ->
+            button(title, bind.isWritten == isWritten) { change(bind.copy(isWritten = isWritten)) }
+        }
+        val parts = listOfNotNull(
+            line,
+            written("/command or a chat line; a | b takes turns") { set(binds.keys - bind) },
+            flow(places),
+            flow(ways),
+            clash.wrong?.let { text("§c$it") },
+            if (clash.also.isEmpty()) null else text("§eAlso: ${clash.also.joinToString()}"),
+        )
+        return line(index, groups(*(parts + winner(bind, clash.game)).toTypedArray()))
+    }
+
+    private fun StyledComponents.winner(bind: Bind, game: List<KeyMapping>): List<Box> {
+        val title = game.firstOrNull()?.let(Keys::title) ?: return emptyList()
+        val ways = Bind.Winner.entries.map { one ->
+            button(one.title, bind.winner == one) { change(bind.copy(winner = one)) }
+        }
+        return listOf(text("§cThe game uses it for $title. Who gets it:"), flow(ways))
+    }
+
+    private fun StyledComponents.word(index: Int, word: String, line: String): Box {
+        val name = if (Chats.isTaken(word)) "§c/$word" else "§b/$word"
+        val what = row("$name §7runs §f/$line")
+        val all = if (Chats.isTaken(word)) ends(what, row("§cthe server has this command")) else what
+        if (index != row) return line(index, all)
+        return line(index, groups(all, written("h /warp hub") { set(words = binds.words - word) }))
+    }
+
+    /** A row of yours, which a click opens and closes. */
+    private fun StyledComponents.line(index: Int, inside: Box): Box {
+        val isOpen = index == row
+        val press = Press { if (isOpen) close() else open(index) }
+        val plate = plate(inside, MenuItemState.CHOSEN.takeIf { isOpen }, press, around = Space.NEAR)
+        return if (isOpen && isNew) plate.wanted() else plate
+    }
+
+    private fun StyledComponents.written(hint: String, remove: () -> Unit) = toolbar(
+        emptyList(),
+        field(field, hint),
+        listOf(
+            button("Remove") {
+                close()
+                remove()
+            },
+        ),
+    )
+
+    /** The keys as they look on a keyboard. A click asks for new ones. */
+    private fun StyledComponents.caps(index: Int, bind: Bind, color: String): Box {
+        val isWaiting = index == row && waits
+        val press = Press {
             open(index)
             waits = true
             held = ""
         }
-        val what = bind.line.ifEmpty { "write a command" }
-        text(
-            font.plainSubstrByWidth(what, right - 84 - left - TEXT),
-            left + TEXT,
-            top + 4,
-            if (bind.line.isEmpty()) Theme.dark else Theme.aqua,
-        )
-        if (wrong.isEmpty()) {
-            textRight(bind.place.title, right, top + 4, Theme.quiet)
-        } else {
-            textRight("does nothing", right, top + 4, Theme.red)
-        }
-        if (!isOpen) return top + height
-        field(top + ROW)
-        var y = top + ROW + LINE
-        var x = left + INSET
-        for (place in Bind.Place.entries) {
-            x =
-                choice(place.title, x, y, bind.place == place) { change(bind.copy(place = place)) }
-        }
-        x += 8
-        x = choice("sends it", x, y, !bind.isWritten) { change(bind.copy(isWritten = false)) }
-        choice("writes it in the chat", x, y, bind.isWritten) { change(bind.copy(isWritten = true)) }
-        remove(top + ROW) { binds.set(binds.keys - bind) }
-        if (wrong.isNotEmpty()) {
-            y += LINE
-            text(font.plainSubstrByWidth(wrong, WIDTH - 2 * INSET), left + INSET, y + 3, Theme.red)
-        }
-        if (also.isNotEmpty()) {
-            y += LINE
-            val used = "Also: ${also.joinToString()}"
-            text(font.plainSubstrByWidth(used, WIDTH - 2 * INSET), left + INSET, y + 3, Theme.title)
-        }
-        if (clash.isNotEmpty()) {
-            y += LINE
-            val used = "The game uses it for ${Keys.title(clash.first())}. Who gets it:"
-            text(used, left + INSET, y + 3, Theme.red)
-            x = left + INSET + font.width(used) + 6
-            for (one in Bind.Winner.entries) {
-                x =
-                    choice(one.title, x, y, bind.winner == one) { change(bind.copy(winner = one)) }
-            }
-        }
-        return top + height
+        val keys = (if (isWaiting) listOf(held) else listOf(bind.with, bind.key)).filter { it.isNotEmpty() }.map(::name)
+        val all = if (isWaiting) keys + "press a key" else keys.ifEmpty { listOf("none") }
+        return beside(*all.map { cap("$color$it", press, isWaiting) }.toTypedArray())
     }
 
-    private fun Canvas.word(index: Int, word: String, line: String, top: Int): Int {
-        val isOpen = index == row
-        val isHidden = Chats.isTaken(word)
-        spot(left + 4, top, WIDTH - 8, ROW - 1) { if (isOpen) close() else open(index) }
-        text("/$word", left + 8, top + 4, if (isHidden) Theme.red else Theme.aqua)
-        val x = left + 8 + font.width("/$word ")
-        text("runs", x, top + 4, Theme.quiet)
-        text("/$line", x + font.width("runs "), top + 4)
-        if (isHidden) textRight("the server has this command", right, top + 4, Theme.red)
-        if (!isOpen) return top + ROW
-        field(top + ROW)
-        remove(top + ROW) { binds.set(words = binds.words - word) }
-        return top + ROW + LINE
+    private fun StyledComponents.cap(name: String, press: Press = Press(), isWaiting: Boolean = false): Box {
+        val cap = plate(row(name), MenuItemState.CHOSEN.takeIf { isWaiting }, press, around = Space.NEAR)
+        return Box(cap.need) { cap.lay(cap.need) }
     }
 
-    private fun field(y: Int) {
-        field.x = left + INSET
-        field.y = y
-        field.isVisible = y >= LIST && y + 14 <= bottom - 16
-    }
-
-    private fun Canvas.remove(y: Int, run: () -> Unit) = button("Remove", right - 44, y, 44, 14) {
-        close()
-        run()
-    }
-
-    private fun Canvas.choice(title: String, x: Int, y: Int, chosen: Boolean, run: () -> Unit): Int {
-        val wide = font.width(title) + 8
-        button(title, x, y, wide, 14, chosen, run)
-        return x + wide + 2
-    }
-
-    /** The keys as they look on a keyboard. Returns where they end. */
-    private fun Canvas.caps(keys: List<String>, y: Int, isWaiting: Boolean, color: Int = Theme.text): Int {
-        var x = left + 8
-        val names =
-            keys.map(::name) +
-                if (isWaiting) {
-                    listOf("press a key")
-                } else if (keys.isEmpty()) {
-                    listOf("none")
-                } else {
-                    emptyList()
-                }
-        for (name in names) {
-            val wide = maxOf(14, font.width(name) + 8)
-            at(x.toFloat(), y + 1f) {
-                tile(wide, 14, Theme.slot, if (isWaiting) Theme.title else Theme.selectedTop, cut = 1)
-                text(name, (wide - font.width(name) + 1) / 2, 3, color)
-            }
-            x += wide + 2
-        }
-        return x
-    }
+    private fun StyledComponents.wide(caps: Box) = placed(CAPS, listOf(Placed(0, 0, CAPS, caps)))
 
     private fun name(key: String) = Keys.name(key).removePrefix("Left ")
-
-    override fun reaches(x: Int, y: Int) = y < LIST || y in LIST until bottom - 16
 
     override fun keyPressed(event: KeyEvent): Boolean {
         val bind = binds.keys.getOrNull(row)
         if (waits && bind != null) {
             if (event.isEscape) waits = false else press(bind, InputConstants.getKey(event).name)
+            page.renew()
             return true
         }
         if (row != NONE && (event.key() == InputConstants.KEY_RETURN || event.isEscape)) {
@@ -299,6 +276,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         if (refused.isEmpty()) change(bind)
         waits = false
         held = ""
+        page.renew()
     }
 
     override fun keyReleased(event: KeyEvent): Boolean {
@@ -319,6 +297,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
             if (wasWaiting) {
                 val left = InputConstants.Type.MOUSE.getOrCreate(event.button())
                 refused = Keys.refusal(left.name).orEmpty()
+                page.renew()
             }
             return isUsed
         }
@@ -333,10 +312,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         return true
     }
 
-    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        scroll -= (amount * 20).toInt()
-        return true
-    }
+    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     override fun removed() {
         // What you left empty is not a key.
@@ -352,13 +328,10 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
 
     private companion object {
         const val NONE = -1
+
+        /** In pixels of the game. */
         const val WIDTH = 440
-        const val TOP = 8
-        const val LIST = TOP + 32
-        const val ROW = 17
-        const val LINE = 17
-        const val TEXT = 92
-        const val INSET = 12
+        const val CAPS = 84
         const val LONGEST = 256
     }
 }

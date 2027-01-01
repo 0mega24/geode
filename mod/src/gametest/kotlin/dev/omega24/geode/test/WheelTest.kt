@@ -245,18 +245,26 @@ class WheelTest : FabricClientGameTest {
         run(context, "hotkey add o /pets")
         run(context, "short add h /warp hub")
         completes(context)
-        context.setScreen {
-            checkNotNull(
-                Modules
-                    .all()
-                    .first { it.module.id == "keys" }
-                    .module.screen,
-            )(null)
+        for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
+            context.window(width, height, 3)
+            open(context)
+            context.input.setCursorPos(1.0, 1.0)
+            context.settle()
+            context.shot("keys-${width / 3}")
+            val closed = faults(context)
+            check(closed.isEmpty()) { "the keys in $width x $height: $closed" }
+            // The game has the key O for the friends.
+            click(context, "/pets")
+            context.input.setCursorPos(1.0, 1.0)
+            context.settle()
+            context.shot("keys-open-${width / 3}")
+            val opened = faults(context)
+            check(opened.isEmpty()) { "an open key in $width x $height: $opened" }
         }
-        context.waitTicks(3)
-        context.shot("keys")
+        context.window(1920, 1056, 3)
+        open(context)
         // "Add a key", then Alt and N, then the command.
-        click(context)
+        click(context, "Add a key")
         context.shot("keys-waits")
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()
@@ -276,18 +284,23 @@ class WheelTest : FabricClientGameTest {
         context.waitTicks(3)
         check(sent == listOf("sacks")) { "Alt and N sent $sent" }
         for (key in listOf("c", "alt+j", "o", "alt+n")) run(context, "hotkey remove $key")
-        run(context, "short remove h")
+        // With the other keys gone, the short words are in sight.
+        open(context)
+        click(context, "/h runs /warp hub")
+        context.shot("keys-short")
+        click(context, "Remove")
+        check("/h runs" !in Fits.all(context)) { "the short word stays" }
+        context.setScreen { null }
     }
 
-    /** On "Add a key", at the right end of the list. */
-    private fun click(context: ClientGameTestContext) {
-        val (scale, middle) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
-            it.window.guiScale to it.window.guiScaledWidth / 2
-        }
-        context.input.setCursorPos((middle + 180.0) * scale, 23.0 * scale)
-        context.waitTicks(2)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.waitTicks(2)
+    /** Two lines may have the same key, which is no name that stands there twice. */
+    private fun faults(context: ClientGameTestContext) =
+        Fits.measure(context).faults().filterNot { it.what.startsWith("the same text") }
+
+    private fun open(context: ClientGameTestContext) {
+        val keys = Modules.all().first { it.module.id == "keys" }.module
+        context.setScreen { checkNotNull(keys.screen)(null) }
+        context.settle()
     }
 
     private fun run(context: ClientGameTestContext, line: String) {

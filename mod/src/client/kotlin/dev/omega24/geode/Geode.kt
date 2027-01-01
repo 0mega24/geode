@@ -382,13 +382,13 @@ class Geode : MixinCalls {
 
     override fun armor(stack: ItemStack, sent: Optional<ResourceKey<EquipmentAsset>>) = GeodeTextures.armor(stack, sent)
 
-    override fun chatIsOurs() = ChatBox.isOurs
+    override fun chatIsOurs() = ChatBox.takesMessages
 
     override fun chatHeight(height: Int) = if (ChatBox.isOurs) ChatBox.height(height) else height
 
     override fun chatWidth(width: Int) = if (ChatBox.isOurs) ChatBox.width(width) else width
 
-    override fun chatBottom(bottom: Int) = if (ChatBox.isOurs) ChatBox.bottom() else bottom
+    override fun chatBottom(bottom: Int) = ChatBox.bottom(bottom)
 
     override fun chatPeeks() = ChatBox.isPeeking
 

@@ -2,7 +2,7 @@ package dev.omega24.geode.module.goal
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
@@ -28,10 +28,15 @@ class Main : Module() {
     override fun Scope.start() {
         lateinit var line: Line
         val time = switch("time", "Time left") { line.read() }
+        val tells by switch("reached", "Send a message when you reach your goal")
         line = Line { time.value }
         Session.changed.listen { line.read() }
         Goals.changed.listen { line.read() }
         Theme.changed.listen { line.read() }
+        Goals.follow(this) { reached ->
+            if (tells) reached.forEach { Chats.tell("§aYou have reached your goal: §f$it") }
+            line.read()
+        }
         show(line)
         line.read()
         command("goals", "what you work for: add 80 Flawless Ruby, remove, first", { typed ->
@@ -57,7 +62,11 @@ class Main : Module() {
         return Goals.all.joinToString("\n") { "§f$it §7${progress(it)}" }.ifEmpty { "§7You have no goals" }
     }
 
-    private fun progress(goal: Goal) = if (goal.amount == 0L) "" else "you have ${short(Goals.have(goal).toDouble())}"
+    private fun progress(goal: Goal) = when {
+        goal.isReached -> "complete"
+        goal.amount == 0L -> ""
+        else -> "you have ${Goals.have(goal)?.let { short(it.toDouble()) } ?: "?"}"
+    }
 }
 
 private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LOW, 0) {
@@ -74,21 +83,20 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
     override val comes get() = TEXT + (Style.NUMBERS to "short")
 
     fun read() {
-        val goal = Goals.all.firstOrNull()
+        val goal = Goals.now
         visible = goal != null
         if (goal == null) return
         val have = Goals.have(goal)
-        val count = if (goal.amount == 0L) "" else " §f${look.number(have)}/${look.number(goal.amount)}"
+        val count = if (goal.amount == 0L) "" else " §f${have?.let(look::number) ?: "?"}/${look.number(goal.amount)}"
         val time = if (goal.amount == 0L) "" else time(goal, have)
         // Without room first the time goes and then the name, if there is a number.
         texts = listOf("§7${goal.item}$count$time", "§7${goal.item}$count", count.ifEmpty { "§7${goal.item}" })
             .map { Theme.paint(it, look.ink) }
     }
 
-    private fun time(goal: Goal, have: Long): String {
-        if (!hasTime() || have >= goal.amount) return ""
-        val items = Session.items
-        val rate = items.perHour(Goals.got(goal, items, SkyItems.catalog))?.takeIf { it > 0 } ?: return ""
+    private fun time(goal: Goal, have: Long?): String {
+        if (!hasTime() || have == null || have >= goal.amount) return ""
+        val rate = Goals.perHour(goal) ?: return ""
         return " §8" + Times.minutes(((goal.amount - have) / rate * Tally.HOUR).toLong() + 60_000)
     }
 

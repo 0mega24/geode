@@ -1,23 +1,17 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
-import com.google.gson.JsonObject
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
-import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.plain
-import dev.omega24.geode.core.readCount
+import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import net.minecraft.client.Minecraft
 
-/** So many of an item, by the name that you wrote. An [amount] of 0 is a text that is only shown. */
-data class Goal(val item: String, val amount: Long) {
-    override fun toString() = if (amount == 0L) item else "${grouped(amount)} $item"
-}
-
-/** What you work for, for each profile. The first one is the one that counts now. */
+/** What you work for, for each profile. */
 object Goals {
     val changed = Signal<Unit>()
     private val file = ProfileFile("goals.json")
@@ -27,44 +21,48 @@ object Goals {
 
     val all: List<Goal> get() = file.json
         .getAsJsonArray(LIST)
-        ?.map {
-            val goal = it.asJsonObject
-            Goal(goal["item"].asString, goal["amount"].asLong)
-        }.orEmpty()
+        ?.map { Goal.read(it.asJsonObject) }
+        .orEmpty()
+
+    /** The one that counts now. */
+    val now: Goal? get() = all.firstOrNull { !it.isReached }
 
     internal fun start(scope: Scope) = with(scope) { StorageContents.changed.listen { changed.send(Unit) } }
 
-    /** `80 Flawless Ruby`, `2x Enchanted Lapis`, or any text. */
+    /** `80 Flawless Ruby`, `2x Enchanted Lapis`, `5m coins`, or any text. */
     fun read(text: String): Goal? {
         val line = text.trim().ifEmpty { return null }
         val (count, item) = AMOUNT.matchEntire(line)?.destructured ?: return Goal(line, 0)
-        return Goal(item, readCount(count) ?: return null)
+        return Goal(item, readNumber(count)?.toLong() ?: return Goal(line, 0))
     }
 
     /** A goal for the same item takes the place of the old one. */
     fun add(goal: Goal) {
-        val old = all.indexOfFirst { it.item.equals(goal.item, ignoreCase = true) }
-        set(if (old < 0) all + goal else all.toMutableList().apply { this[old] = goal })
+        val new = begun(goal)
+        val old = all.indexOfFirst { it.isFor(new) }
+        set(if (old < 0) all + new else all.toMutableList().apply { this[old] = new })
+        see()
     }
 
     fun remove(goal: Goal) = set(all - goal)
 
     /** It takes the place of a goal for the same item, too. */
-    fun first(goal: Goal) = set(listOf(goal) + all.filter { !it.item.equals(goal.item, ignoreCase = true) })
+    fun first(goal: Goal) {
+        val new = begun(goal)
+        set(listOf(new) + all.filter { !it.isFor(new) })
+        see()
+    }
+
+    private fun Goal.isFor(other: Goal) = item.equals(other.item, ignoreCase = true)
+
+    /** Commissions count from now on, as nothing says how many you did before. */
+    private fun begun(goal: Goal): Goal {
+        val new = SkyItems.catalog?.let { named(goal, it) } ?: goal
+        return if (new.kind == GoalKind.COMMISSIONS && new.got == null) new.copy(got = 0.0) else new
+    }
 
     private fun set(goals: List<Goal>) {
-        file.change {
-            val list = JsonArray()
-            for (goal in goals) {
-                list.add(
-                    JsonObject().apply {
-                        addProperty("item", goal.item)
-                        addProperty("amount", goal.amount)
-                    },
-                )
-            }
-            add(LIST, list)
-        }
+        file.change { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
         changed.send(Unit)
     }
 
@@ -73,6 +71,19 @@ object Goals {
 
     private fun id(goal: Goal, catalog: Catalog) =
         catalog.idOf(goal.item) ?: catalog.find(goal.item, 1).firstOrNull()?.id
+
+    /** `synthetic heart` is the Synthetic Heart. A text that only has the name of an item in it stays as it is. */
+    fun named(goal: Goal, catalog: Catalog): Goal {
+        if (catalog.idOf(goal.item) != null) return goal
+        goal.kind.names
+            .firstOrNull { it.equals(goal.item, ignoreCase = true) }
+            ?.let { return goal.copy(item = it) }
+        val item = id(goal, catalog)?.let(catalog.items::get) ?: return goal
+        val name = catalog.nameOf(item)
+        val isIt = name.startsWith(goal.item, ignoreCase = true) &&
+            (goal.kind != GoalKind.NOTE || name.length == goal.item.length)
+        return if (isIt && catalog.idOf(name) == item.id) goal.copy(item = name) else goal
+    }
 
     /** How many of it the [items] make: 160 Mithril are one Enchanted Mithril. Without the [catalog] only its name counts. */
     fun got(goal: Goal, items: Tally, catalog: Catalog?): Double {
@@ -87,8 +98,16 @@ object Goals {
 
     private fun hasName(coded: String, name: String) = coded.plain.equals(name, true)
 
-    /** What you own of it. Without the item data that is what you carry with that name. */
-    fun have(goal: Goal): Long {
+    /** How much of it you have, or got since the start of a goal that counts from there. Null while nothing says it. */
+    fun have(goal: Goal): Long? = goal.got?.toLong() ?: when (goal.kind) {
+        GoalKind.ITEM -> owned(goal)
+        GoalKind.COINS -> listOfNotNull(seen(PURSE), seen(BANK)).takeIf { it.isNotEmpty() }?.sum()
+        GoalKind.POWDER -> seen(goal.item)
+        GoalKind.COMMISSIONS, GoalKind.NOTE -> null
+    }
+
+    /** Without the item data that is what you carry with that name. */
+    private fun owned(goal: Goal): Long {
         id(goal)?.let { return Owned.count(it) }
         val inventory = Minecraft.getInstance().player?.inventory ?: return 0
         return (0 until 36)
@@ -97,6 +116,101 @@ object Goals {
             .sumOf { it.count.toLong() }
     }
 
+    /** What this session brings of it in an hour; null while there is too little to say it. */
+    fun perHour(goal: Goal): Double? = when (goal.kind) {
+        GoalKind.ITEM -> Session.items.run { perHour(got(goal, this, SkyItems.catalog)) }
+        GoalKind.COINS -> Session.coins.run { perHour(names().sumOf(::total)) }
+        GoalKind.POWDER -> Session.points.run { perHour(names().filter { hasName(it, goal.item) }.sumOf(::total)) }
+        GoalKind.COMMISSIONS, GoalKind.NOTE -> null
+    }?.takeIf { it > 0 }
+
+    /** The last number of what only some islands show. */
+    private fun seen(name: String) = file.part(SEEN)[name]?.asLong
+
+    /** Keeps the numbers that the sidebar and the tab list say now, if a goal needs them. */
+    private fun see() {
+        val kinds = all.map { it.kind }
+        val tab = ScreenTextReader.tab
+        val now = HashMap<String, Long>()
+        if (GoalKind.COINS in kinds) {
+            ScreenTextReader.purse?.let(::readNumber)?.let { now[PURSE] = it.toLong() }
+            tab
+                .section("Profile")
+                ?.lines
+                ?.firstNotNullOfOrNull { bank(it.plain) }
+                ?.let { now[BANK] = it }
+        }
+        if (GoalKind.POWDER in kinds) {
+            val lines = ScreenTextReader.sidebar.map { it.text } + tab.section("Powders")?.lines.orEmpty()
+            lines.mapNotNull { powder(it.plain) }.toMap(now)
+        }
+        val news = now.filter { (name, count) -> seen(name) != count }.ifEmpty { return }
+        file.change { add(SEEN, file.part(SEEN).apply { news.forEach(::addProperty) }) }
+        changed.send(Unit)
+    }
+
+    /** Of a co-op it is what all have, and then your own. */
+    fun bank(line: String): Long? = BANK_LINE
+        .find(line)
+        ?.groupValues
+        ?.drop(1)
+        ?.mapNotNull(::readNumber)
+        ?.sum()
+        ?.toLong()
+
+    private fun powder(line: String): Pair<String, Long>? {
+        val (name, count) = POWDER_LINE.find(line)?.destructured ?: return null
+        return "$name Powder" to (readNumber(count)?.toLong() ?: return null)
+    }
+
+    /**
+     * Counts for all goals as long as [scope] lives. What you carry changes without a word, so it looks once a second, and
+     * then [looked] gets the goals that are reached now; each of them once.
+     */
+    fun follow(scope: Scope, looked: (List<Goal>) -> Unit) = with(scope) {
+        val items = Tally()
+        var done = 0
+        var next = 0L
+        ScreenTextReader.sidebarRead.listen { see() }
+        ScreenTextReader.tabRead.listen { see() }
+        Session.gained.listen { if (it.kind == "item") items.add(it.name, it.amount, 0) }
+        Commissions.completed.listen { done++ }
+        GameEvents.tick.listen {
+            val now = Dates.now()
+            if (now < next) return@listen
+            next = now + OFTEN
+            looked(count(items, done))
+            items.clear()
+            done = 0
+        }
+    }
+
+    /** Returns those that are reached now. */
+    private fun count(items: Tally, done: Int): List<Goal> {
+        val old = all.ifEmpty { return emptyList() }
+        val catalog = SkyItems.catalog
+        val new = old.map { goal ->
+            val named = if (catalog == null) goal else named(goal, catalog)
+            counted(named, items, done, catalog).let { it.copy(isReached = it.isReached || isFull(it)) }
+        }
+        if (new != old) set(new)
+        return new.filterIndexed { i, goal -> goal.isReached && !old[i].isReached }
+    }
+
+    /** With what came since the last time: [items], and how many commissions are [done]. */
+    fun counted(goal: Goal, items: Tally, done: Int, catalog: Catalog?): Goal {
+        val before = goal.got ?: return goal
+        return goal.copy(got = before + if (goal.kind == GoalKind.ITEM) got(goal, items, catalog) else done.toDouble())
+    }
+
+    private fun isFull(goal: Goal) = goal.amount > 0 && (have(goal) ?: 0) >= goal.amount
+
+    private const val OFTEN = 1_000L
     private const val LIST = "goals"
+    private const val SEEN = "seen"
+    private const val PURSE = "Purse"
+    private const val BANK = "Bank"
     private val AMOUNT by HypixelValues.pattern("recipes.amount")
+    private val BANK_LINE by HypixelValues.pattern("tab_list.bank")
+    private val POWDER_LINE by HypixelValues.pattern("tab_list.powder")
 }

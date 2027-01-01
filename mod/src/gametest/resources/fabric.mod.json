@@ -20,6 +20,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.BoardTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.RecipesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.CraftTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.GoalsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PetLevelMenuTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ShopTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PowersAndAnvilTest" },

@@ -111,7 +111,10 @@ object Waypoints {
         Sign
             .arrange(
                 signs,
-                Hud.drawn.values.map { Sign.ScreenBounds(it.left(), it.top(), it.right(), it.bottom()).times(scale) },
+                Hud.drawn.mapNotNull { (part, it) ->
+                    if (part.isOfGame) return@mapNotNull null
+                    Sign.ScreenBounds(it.left(), it.top(), it.right(), it.bottom()).times(scale)
+                },
             )
         graphics.pose().pushMatrix()
         graphics.pose().scale(1f / scale, 1f / scale)

@@ -15,8 +15,11 @@ import dev.omega24.geode.core.ListSetting as RowsKind
 class Layout(private val settings: Settings, private val scope: Scope, private val part: HudPart) {
     private val prefix = if (part.name == scope.name) "" else part.name
 
-    private val traits = Style.of(part.comes)
-    private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + Style.below(part.kind) }
+    private val traits = part.traits
+    private val looks: Looks = Looks(part.comes) { listOf(StyleLevel(::onIsland), own) + below }
+
+    /** What the game draws looks as in the game, and not as our parts do. */
+    private val below get() = if (part is GamePart) emptyList() else Style.below(part.kind)
 
     /** What the part has different on every island, and on some of them. */
     private val rows: List<Setting<String>> =
@@ -24,7 +27,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     private val own: StyleLevel = Style.level(rows, prefix)
     private val islands = HashMap<String, List<Setting<String>>>()
     val look get() = looks.now()
-    val card = rows[traits.indexOf(Style.CARD)]
+    val card = rows.getOrNull(traits.indexOf(Style.CARD))
     val size = rows[traits.indexOf(Style.SIZE)]
     private val fold = Style
         .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)

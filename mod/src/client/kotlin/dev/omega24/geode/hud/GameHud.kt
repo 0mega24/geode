@@ -22,7 +22,7 @@ class GamePart(
     private val isLine = VanillaHudElements.OVERLAY_MESSAGE in shows
     private val first = shows.first()
     override val width get() = if (isLine) GameHud.lineWidth else GameHud.WIDE
-    override val visible get() = if (isLine) width > 0 else !Hud.covers(first)
+    override val visible get() = if (isLine) width > 0 else !VanillaHud.covers(first)
     override val kind get() = PartKind.PICTURE
     override val comes get() = TEXT + (Style.SHADOW to "on")
     override val traits get() = listOf(Style.SIZE) + listOf(Style.SHADOW).filter { isLine } + Style.AWAY
@@ -151,7 +151,7 @@ object GameHud {
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
         if (part?.isAway == true) return
-        if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && Hud.panel != null) return
+        if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && EditedHud.panel != null) return
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]
         when {
@@ -208,7 +208,7 @@ object GameHud {
             val left = room.left() + side.start(room.width(), wide)
             at = ScreenRectangle(left, at.top(), wide, at.height())
         }
-        Hud.lifted?.takeIf { part in it.parts }?.let {
+        EditedHud.liftedWith(part)?.let {
             at = ScreenRectangle(at.left() + it.x, at.top() + it.y, at.width(), at.height())
         }
         graphics.from(part.left(graphics), part.top(graphics), at, entry.scale, draw)

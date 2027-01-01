@@ -14,6 +14,7 @@ import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.EditedHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Layout
@@ -351,12 +352,12 @@ class EditorTest : FabricClientGameTest {
         same(places(), before) { "after the made-up values" }
         for (kind in PartKind.entries) {
             key(InputConstants.KEY_K)
-            same(Hud.only, kind) { "the key K" }
+            same(EditedHud.only, kind) { "the key K" }
             if (kind == part("scoreboard").kind) context.shot("editor-kind")
         }
         same(places(), before) { "with one kind" }
         key(InputConstants.KEY_K)
-        same(Hud.only, null) { "all kinds again" }
+        same(EditedHud.only, null) { "all kinds again" }
     }
 
     /** A color by the wheel and by its hex, a wider card and more room between its lines, all on the page "Style". */
@@ -882,7 +883,7 @@ class EditorTest : FabricClientGameTest {
 
     /** Chooses it in the list of all parts, as the panel can lie on it. */
     private fun choose(name: String, scale: Int) {
-        if (context.on { Hud.panel?.second != null }) {
+        if (context.on { EditedHud.panel?.second != null }) {
             press(
                 "Back",
                 scale,
@@ -895,7 +896,7 @@ class EditorTest : FabricClientGameTest {
 
     private fun grip(name: String): Pair<Int, Int> {
         val rect = place(name)
-        val panel = context.on { Hud.panel?.first }
+        val panel = context.on { EditedHud.panel?.first }
         return checkNotNull(
             (rect.left() + 1 until rect.right() - 1)
                 .flatMap { x -> (rect.top() + 1 until rect.bottom() - 1).map { x to it } }

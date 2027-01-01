@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.VanillaHud
 import dev.omega24.geode.hud.redraw
 import me.shedaniel.rei.api.client.REIRuntime
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
@@ -124,7 +125,7 @@ object Fits {
             listOfNotNull(itemList(game)?.let { "the item list" to it }) +
             own
                 .filterKeys {
-                    !Hud.covers(it) && (it == VanillaHudElements.CROSSHAIR || !Modules.isRunning("gamehud"))
+                    !VanillaHud.covers(it) && (it == VanillaHudElements.CROSSHAIR || !Modules.isRunning("gamehud"))
                 }.mapKeys { "the game's ${it.key.path}" }
     }
 

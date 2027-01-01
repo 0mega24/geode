@@ -47,7 +47,7 @@ internal class PlacedPart(val part: HudPart, val scope: Scope) {
 
     fun look(canShow: Boolean, guiScale: Int) {
         isShown = canShow && !Behind.hides(part) && part.visible
-        isSample = canShow && !isShown && Hud.sample(part)
+        isSample = canShow && !isShown && EditedHud.sample(part)
         if (isShown) measure(guiScale)
         sample = if (isSample) Samples.card(part) else null
         sample?.let {
@@ -211,7 +211,7 @@ internal class Column(private val zone: Zone) {
                 HudPositions.clear(want, false, y, span.last, least, others)
                     // The middle of the screen has room on both sides.
                     ?: if (zone == Zone.ALERT) HudPositions.clear(want, true, Hud.MARGIN, y, least, others) else null
-            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(Hud::headline)
+            } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(ZoneColumns::headline)
             if (at != null) {
                 others += at
                 y = if (isUpward) at.top() - GAP else at.bottom() + GAP

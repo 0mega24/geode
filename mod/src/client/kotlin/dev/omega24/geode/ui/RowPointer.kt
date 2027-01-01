@@ -7,6 +7,7 @@ import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.RecipeViewer
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.MenuSizeAccessor
@@ -67,6 +68,6 @@ object RowPointer {
         val menu = screen as MenuSizeAccessor
         return !screen.menu.carried.isEmpty ||
             !menu.`geode$isOutside`(x.toDouble(), y.toDouble(), menu.`geode$left`(), menu.`geode$top`()) ||
-            OriginalButton.isAt(screen, x, y) || Hud.isOnList(x, y)
+            OriginalButton.isAt(screen, x, y) || RecipeViewer.isOnList(x, y)
     }
 }

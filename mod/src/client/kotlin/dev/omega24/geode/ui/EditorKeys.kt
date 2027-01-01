@@ -4,7 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.EditedHud
 import dev.omega24.geode.hud.HudPositions
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Samples
@@ -51,7 +51,7 @@ object EditorKeys {
         HelpKey("B", ::isBlurred) { "blur" },
         HelpKey("V", { isOn(SAMPLES) }) { "values" },
         HelpKey("C", { ground != WORLD }) { "background: $ground" },
-        HelpKey("K", { Hud.only != null }) { "only ${Hud.only?.title?.lowercase() ?: "one kind"}" },
+        HelpKey("K", { EditedHud.only != null }) { "only ${EditedHud.only?.title?.lowercase() ?: "one kind"}" },
         HelpKey("Ctrl Z") { "undo" },
         HelpKey("Ctrl Y") { "redo" },
         HelpKey("H") { "hide this" },
@@ -73,7 +73,7 @@ object EditorKeys {
     /** True when [letter] is one of the keys. */
     fun press(letter: Char): Boolean {
         if (letter == KIND) {
-            Hud.only = (listOf(null) + PartKind.entries).let { it[(it.indexOf(Hud.only) + 1) % it.size] }
+            EditedHud.only = (listOf(null) + PartKind.entries).let { it[(it.indexOf(EditedHud.only) + 1) % it.size] }
             return true
         }
         val setting = settings[letter] ?: return false

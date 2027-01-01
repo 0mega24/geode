@@ -103,7 +103,15 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
 
     private fun components(number: String, plant: Plant?): Measured {
         context.on { it.gui.setScreen(ComponentsTest.AllPieces(number, plant)) }
-        return Fits.measure(context)
+        // As in the own inventory, or what is right only there would not be tried.
+        return Fits.measure(context) { game ->
+            Measured(
+                game,
+                game.player!!
+                    .inventoryMenu.slots
+                    .map { it.y },
+            )
+        }
     }
 
     /** The page of all components has no such fault, and has it when it is planted. */

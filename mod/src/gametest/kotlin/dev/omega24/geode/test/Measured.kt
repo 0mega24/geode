@@ -59,18 +59,13 @@ class Patch(val at: Area, val color: Int, val isLarge: Boolean)
 data class Fault(val what: String, val where: String)
 
 /** All that the open screen draws, with the mouse away from it. */
-class Measured(game: Minecraft) {
+class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) {
     private val scale = game.window.guiScale.toFloat()
     private val window = Area(0f, 0f, game.window.guiScaledWidth * scale, game.window.guiScaledHeight * scale)
     private val patches = mutableListOf<Patch>()
 
     /** The small HUD in the settings is a picture: its gaps are those of the HUD, only smaller. */
     private val picture = (game.gui.screen() as? SettingsScreen)?.picture?.area()
-
-    /** How far down the game has each slot of the own inventory. */
-    private val places = ((game.gui.screen() as? AbstractContainerScreen<*>)?.menu as? InventoryMenu)
-        ?.run { slots.map { it.y } }
-        .orEmpty()
 
     /** What the item list of REI draws is not ours. */
     private val itemList = Fits.itemList(game)?.area()
@@ -363,11 +358,17 @@ class Measured(game: Minecraft) {
             (isPicture(first) && over.any { it in 0f..unit - TINY })
     }
 
-    /** The own inventory has its slots where the game has them. */
+    /** The own inventory has its slots where the game has them. Only from a slot to a slot. */
     private fun isOfGame(one: List<Thing>, next: List<Thing>): Boolean {
-        val step = (next.minOf { it.at.top } - one.minOf { it.at.top }) / unit
-        return places.any { from -> places.any { abs(it - from - step) * unit < TINY } }
+        val last = one.filter(::isSlot).maxByOrNull { it.at.bottom } ?: return false
+        val first = next.filter(::isSlot).minByOrNull { it.at.top } ?: return false
+        val isBetween = abs(gap(listOf(last), listOf(first), true) - gap(one, next, true)) < TINY
+        val step = (first.at.top - last.at.top) / unit
+        return isBetween && places.any { from -> places.any { abs(it - from - step) * unit < TINY } }
     }
+
+    private fun isSlot(one: Thing) = one.kind != Kind.TEXT && one.at.height <= SLOT * unit &&
+        abs(one.at.width - one.at.height) < unit
 
     /** A text ends where it ends, and a slot can be less wide than its column. */
     private fun isOpen(last: Thing, first: Thing, gap: Float) = (last.kind == Kind.TEXT && gap > STEPS[1] * unit) ||
@@ -484,12 +485,12 @@ class Measured(game: Minecraft) {
 
     /** Rule 3.1. Values below each other in a list may be the same, and a sentence of a longer text; a title may not. */
     private fun twice() = texts
-        .filter { text -> text.words.count(Char::isLetter) >= LETTERS && !isValue(text) && !isInText(text) }
+        .filter { text -> text.words.count(Char::isLetter) >= LETTERS && !isValue(text) }
         .groupBy { it.words }
-        .filterValues { it.size > 1 && !isListed(it) }
+        .filterValues { it.size > 1 && !isListed(it) && !isInText(it) }
         .map { (words, all) -> Fault("the same text ${all.size} times", "'$words'") }
 
-    /** Each on a button of its own, all as large: two pets of one kind, or two places for an upgrade. */
+    /** Each on a button of its own, all as large, that says something else too: two pets of one kind. */
     private fun isListed(all: List<Thing>): Boolean {
         val buttons = all.mapNotNull { one ->
             things.filter { it.kind == Kind.BOX && it.at.holds(one.at, unit) }.minByOrNull {
@@ -497,14 +498,18 @@ class Measured(game: Minecraft) {
             }
         }
         val sizes = buttons.map { it.at.width to it.at.height }
+        val others = buttons.map { button -> texts.filter { button.at.holds(it.at, unit) }.map { it.words }.toSet() }
         return buttons.distinctBy { it.at }.size == all.size &&
+            (others.distinct().size == all.size || all[0].words == FREE_PLACE) &&
             sizes.all { (width, height) -> abs(width - sizes[0].first) <= unit && abs(height - sizes[0].second) < TINY }
     }
 
-    /** One of the lines of a text, with the next one right above or below it. */
-    private fun isInText(line: Thing) = texts.any {
-        abs(it.letter - line.letter) < TINY && abs(it.at.left - line.at.left) < TINY &&
-            abs(abs(it.at.top - line.at.top) - ROW * line.letter) < TINY
+    /** Lines of one text on one card: each has the next one right above or below it. */
+    private fun isInText(all: List<Thing>) = all.distinctBy { cardOf(it)?.at }.size == 1 && all.all { line ->
+        abs(line.at.left - all[0].at.left) < TINY && texts.any {
+            abs(it.letter - line.letter) < TINY && abs(it.at.left - line.at.left) < TINY &&
+                abs(abs(it.at.top - line.at.top) - ROW * line.letter) < TINY
+        }
     }
 
     private fun cardOf(one: Thing) = things
@@ -598,6 +603,15 @@ class Measured(game: Minecraft) {
 
         /** Where the mouse is on nothing. */
         const val AWAY = -1000
+
+        /** A minion has two places for an upgrade, and both can be free. */
+        const val FREE_PLACE = "No upgrade"
+
+        /** How far down the game has each slot, when it is the own inventory that is open. */
+        fun placesOf(game: Minecraft) = ((game.gui.screen() as? AbstractContainerScreen<*>)?.menu as? InventoryMenu)
+            ?.run { slots.map { it.y } }
+            .orEmpty()
+
         val NUMBER = Regex("""\d[\d,.:]*""")
 
         /** The game keeps them to itself. */

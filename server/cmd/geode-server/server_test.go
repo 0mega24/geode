@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -237,7 +238,7 @@ func secretFact(n int) party.Fact {
 // Two play while the jobs of the server die again and again. Each fact arrives and no line breaks.
 func TestPlayersDoNotNoticeABadJob(t *testing.T) {
 	for what, sign := range map[string]string{
-		"crashes": "where nothing catches it", "fills its memory": "fatal error", "hangs": "no sign of life",
+		"crashes": "where nothing catches it", "fills its memory": "out of memory|address space", "hangs": "no sign of life",
 	} {
 		t.Run(what, func(t *testing.T) {
 			t.Parallel()
@@ -276,7 +277,7 @@ func TestPlayersDoNotNoticeABadJob(t *testing.T) {
 			if got := two[0].lost.Load() + two[1].lost.Load(); got != 0 {
 				t.Errorf("%d lines broke", got)
 			}
-			if !strings.Contains(s.logged(), sign) {
+			if !regexp.MustCompile(sign).MatchString(s.logged()) {
 				t.Errorf("the jobs died of something else, not %q", sign)
 			}
 		})

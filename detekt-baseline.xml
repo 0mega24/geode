@@ -137,7 +137,6 @@
     <ID>LongParameterList:TooltipCards.kt$Seen$( val item: Item, val keys: Keys, val window: Window, val options: Options, val lines: List&lt;Line&gt;, val layout: Layout, val advice: List&lt;Block&gt; = emptyList(), )</ID>
     <ID>LongParameterList:UseMotion.kt$UseMotion.Companion$(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int, time: Float)</ID>
     <ID>LongParameterList:Waypoints.kt$Sign$( val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int, val isOneOfMany: Boolean = false, )</ID>
-    <ID>LongParameterList:WikiScreen.kt$WikiScreen$( name: String, x: Int, y: Int, width: Int, height: Int, stack: ItemStack? = null, )</ID>
     <ID>LongParameterList:WorldDrawing.kt$Brush$(from: Vec3, to: Vec3, color: Int, strength: Double, width: Float, through: Boolean)</ID>
     <ID>LoopWithTooManyJumpStatements:Countdowns.kt$Countdowns$for</ID>
     <ID>LoopWithTooManyJumpStatements:Hud.kt$Hud$for</ID>

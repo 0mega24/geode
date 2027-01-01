@@ -165,6 +165,12 @@ class MeasureTest : FabricClientGameTest {
             context.openTable()
         }
 
+        "Wiki" -> {
+            WikiSample.write()
+            context.command("wiki-page ${WikiSample.NAME}")
+            check(Fits.says(context, "Shop Purchase")) { "the page of the wiki is not read" }
+        }
+
         "Inventory" -> {
             context.on { it.gui.setScreen(InventoryScreen(it.player!!)) }
         }
@@ -224,6 +230,7 @@ class MeasureTest : FabricClientGameTest {
         val hud = listOf("color wheel", "place", "when").map { "HUD editor: $it" }
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
         val PAGES =
-            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Session items") + hud + replayed
+            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Session items", "Wiki") + hud +
+                replayed
     }
 }

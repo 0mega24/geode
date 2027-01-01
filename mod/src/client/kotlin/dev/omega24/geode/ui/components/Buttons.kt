@@ -44,6 +44,9 @@ fun StyledComponents.controls(
     FinishedLayout(listOf(mark), room, height)
 }
 
+/** Many pieces that [lay] puts into a width; all in pixels of the screen, of which [unit] are one of the page. */
+fun StyledComponents.pieces(lay: (width: Int, unit: Int) -> FinishedLayout) = Box { room -> lay(room, unit) }
+
 /** A line to write in, as high as a button. The [hint] stands there until you write. */
 fun StyledComponents.field(box: EditBox, hint: String) = controls({ BUTTON }) { clicks, width ->
     tile(width, BUTTON, Theme.slot, Theme.cardEdge, cut = 1)

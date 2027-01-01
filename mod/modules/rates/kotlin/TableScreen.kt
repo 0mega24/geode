@@ -19,6 +19,8 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.SideCard
+import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.controls
@@ -54,7 +56,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
     private val page =
         MenuPage(
             widths = WIDE..WIDE,
-            side = { recent() },
+            sides = Sides(right = SideCard { recent() }),
             still = StillParts(top = { head() }),
             fit = PageFit(isFull = true),
         ) {

@@ -147,6 +147,7 @@ class BoardTest : FabricClientGameTest {
         context.settle()
         val copied = context.on { it.keyboardHandler.clipboard }
         check(copied.startsWith("Sidebar, Dwarven Mines") && copied.endsWith("Strange new thing")) { "copied: $copied" }
+        queen(fake, sent)
         context.command("clicks off")
         point("Mithril")
         check("Click for /hotm" !in Fits.frame(context)) { "it says what it does while it is off" }
@@ -155,6 +156,32 @@ class BoardTest : FabricClientGameTest {
         under(fake, sent)
         listOf("title", "fade").forEach { context.command("scoreboard $it reset") }
         fake.sidebar(*SIDEBAR)
+    }
+
+    /** A commission that is done leads to the emissary, and calls the queen once the Abiphone has shown her. */
+    private fun queen(fake: FakeSkyBlock, sent: MutableList<String>) {
+        fun pointed(percent: Int, says: String) {
+            val tab = recorded("tab/dwarven-mines.txt").map {
+                it.replace("Titanium: §c0%", "Titanium: §aDONE").replace("§640%", "§6$percent%")
+            }
+            fake.tab(*tab.toTypedArray())
+            stands("Commissions", "$percent%", "done")
+            context.input.pressKey { it.keyChat }
+            point("Royal Mines Titanium")
+            check("Click for /$says" in Fits.frame(context)) { "not /$says at what is done: ${Fits.frame(context)}" }
+            context.shot("board-done-$percent")
+        }
+        context.setScreen { null }
+        pointed(41, "geode emissary")
+        context.setScreen { null }
+        fake.contact("Queen Mismyla")
+        pointed(42, "call mismyla")
+        sent.clear()
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        waitFor(context, { "the click sent $sent" }) { sent == listOf("call mismyla") }
+        context.setScreen { null }
+        fake.tab(*recorded("tab/dwarven-mines.txt").toTypedArray())
+        context.input.pressKey { it.keyChat }
     }
 
     /** Where a menu lies on the scoreboard, or an item hangs on the mouse, the click is not for a line. */

@@ -13,7 +13,7 @@ slot	46	Upgrade Slot	on	0	Minion.kt:61
 slot	50	Quick-Upgrade Minion	on	0	Minion.kt:61
 slot	4	Cow Minion X	on	0	Minion.kt:62
 slot	48	Collect All	on	0	Minion.kt:63
-text	Cow Minion X	the title	on	0	Minion.kt:74
+text	Cow Minion 10	the title	on	0	Minion.kt:74
 text	2 of 15 slots used	how full it is, red when full	on	0	Minion.kt:76
 text	13.6s per action	how fast it is	on	0	Minion.kt:77
 text	Take all	slot 48	on	0	Minion.kt:85

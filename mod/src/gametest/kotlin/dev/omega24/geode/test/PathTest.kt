@@ -104,12 +104,13 @@ class PathTest : FabricClientGameTest {
             context.command("soul all")
             context.settle()
             context.input.setCursorPos(1.0, 1.0)
-            check(Fits.says(context, "Enigma Souls")) { "the maps are not read: ${Fits.all(context)}" }
+            check(Fits.says(context, "Hub 1/81")) { "the maps are not read: ${Fits.all(context)}" }
             context.takeScreenshot("souls-${width / scale}")
-            val all = Fits.all(context)
-            check("1/81" in all.replace(Regex("§."), "")) { "the page has: $all" }
             val faults = Fits.measure(context).faults()
             check(faults.isEmpty()) { "the souls page in $width x $height at $scale: $faults" }
+            context.input.setCursorPos(width / 2.0, height / 2.0)
+            context.input.scroll(-50.0)
+            check(Fits.says(context, "The Rift: Enigma Souls")) { "no Rift below: ${Fits.all(context)}" }
         }
         context.setScreen { null }
     }

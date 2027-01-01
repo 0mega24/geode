@@ -50,9 +50,7 @@ class ListSetting(
         return SettingRow(first, if (hasSecond) last else start, isRead)
     }
 
-    /** What you typed can hold no sign that would make two rows of it. */
-
-    /** You may also write all of `name = command` as the name. */
+    /** What you typed can hold no sign that would make two rows of it. All of `name = command` may be the name. */
     fun write(first: String, second: String): String {
         val name = first.replace(between, ' ').trim()
         val rest = second.replace(between, ' ').trim()

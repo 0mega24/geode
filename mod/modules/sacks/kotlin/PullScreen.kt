@@ -92,7 +92,7 @@ internal class PullScreen(search: String) :
     private var take = Take.FILL
     private var wishes = emptyList<Wish>()
     private var ticks = 0
-    private val words = box("Search") { read() }
+    private val words = box("Search") { restart() }
     private val amount = box("Amount") { page.renew() }
 
     /** What a right click on a card marks. */
@@ -140,6 +140,11 @@ internal class PullScreen(search: String) :
     private fun choose(new: From) {
         from = new
         focused = words.takeIf { from == From.SEARCH }
+        restart()
+    }
+
+    private fun restart() {
+        page.restart()
         read()
     }
 

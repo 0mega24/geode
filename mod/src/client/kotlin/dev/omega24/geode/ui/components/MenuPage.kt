@@ -103,6 +103,12 @@ class MenuPage(
         whole = null
     }
 
+    /** The page is about something else now, so it begins at its top. */
+    fun restart() {
+        from = 0
+        renew()
+    }
+
     /** True when it moved. */
     fun wheel(by: Double): Boolean {
         val (old, whole) = from to (whole ?: return false)

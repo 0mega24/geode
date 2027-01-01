@@ -162,8 +162,9 @@ class CraftScreen(
         val price = if (coins > 0) " for $color${short(coins.toDouble())} coins" else ""
         val what = "§7${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}$price"
         val stack = SkyItems.stack(id)
+        val words = groups(row(catalog.items[id]?.name ?: id), row(what))
         return headline(
-            bare(pictured(picture(stack), groups(row(catalog.items[id]?.name ?: id), row(what))), Press(itemTip(stack))),
+            bare(pictured(picture(stack), words), Press(itemTip(stack))),
             beside(
                 button("-") { change(amount - 1) },
                 wide(centred(row("%,d".format(amount))), NUMBER),
@@ -200,7 +201,10 @@ class CraftScreen(
         val where = "§7${line.where}"
 
         fun plate(beside: String) =
-            plate(ends(beside(wide(item, ITEM), wide(count, COUNT), row(beside)), wide(action, ACTION)), around = Space.NEAR)
+            plate(
+                ends(beside(wide(item, ITEM), wide(count, COUNT), row(beside)), wide(action, ACTION)),
+                around = Space.NEAR,
+            )
         return plate(where).or(rows(plate(""), text(where).indented(gap().need)))
     }
 

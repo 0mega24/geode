@@ -50,7 +50,7 @@ class SetsEdit private constructor(
     private val sets = List(Sets.COLUMNS, ::Edited)
     override val away = listOf(Sets.BACK, Sets.BEFORE, Sets.NEXT)
     override val order = sets.map { Sets.STATUS + it.column }
-    override val widths get() = 160..600
+    override val widths get() = 160..WIDEST
 
     override fun StyledComponents.content(): Box {
         val own = middle(yours())
@@ -172,8 +172,9 @@ class SetsEdit private constructor(
         private const val OPEN = 46
         private const val OPEN_HIGH = 78
 
-        /** All nine stand in one row of the widest page. */
-        private const val MODEL = 34
+        /** All nine models stand in one row of it. */
+        private const val WIDEST = 612
+        private const val MODEL = 36
         private const val MODEL_HIGH = 70
 
         fun of(screen: GeodeMenu): SetsEdit? {

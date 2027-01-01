@@ -1,6 +1,7 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.game.Rarity
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
@@ -19,6 +20,9 @@ object MenuTheme {
         MenuItemState.NEW -> Theme.aqua
         MenuItemState.LOCKED, null -> null
     }
+
+    /** How strong the colour of a rarity is behind an item, in percent; 0 is without. The item labels say so. */
+    var rarityStrength: () -> Int = { 0 }
 
     /** The second size of text: three quarters, in whole pixels of the screen. */
     fun small(guiScale: Int) = HudSpace.small(1f, guiScale)
@@ -72,6 +76,12 @@ fun Canvas.light(x: Int, y: Int, width: Int = 16, height: Int = 16) = at(x - 1f,
 /** The ground of a slot, also of an empty one. */
 fun Canvas.cell(x: Int, y: Int) = spot(x, y, 16, 16, Theme.cell)
 
+/** The colour of a rarity behind an item, [side] pixels wide. */
+fun GuiGraphicsExtractor.rarity(x: Int, y: Int, side: Int, rarity: Rarity) {
+    val strength = MenuTheme.rarityStrength()
+    if (strength > 0) spot(x, y, side, side, ARGB.color(strength * OPAQUE / 100, rarity.color))
+}
+
 /** A line of a list, or a card with one thing. All of it takes the click. */
 fun Canvas.row(width: Int, height: Int, isLit: Boolean, state: MenuItemState? = null) {
     val color = MenuTheme.color(state)
@@ -93,6 +103,7 @@ fun Canvas.key(width: Int, height: Int, isLit: Boolean, isChosen: Boolean = fals
 }
 
 private const val CLEAR = 0
+private const val OPAQUE = 255
 
 /** Outside of every window. */
 private const val FAR = 100_000

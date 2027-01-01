@@ -6,7 +6,14 @@ import net.minecraft.world.item.Items
 
 /** Menus with as much in them as they can have, which no recording has: a page has to have room for that too. */
 object FullMenus {
-    val all by lazy { mapOf("(1/1) Pets" to pets(), "Cow Minion XI" to minion(), "Your Skills" to skills()) }
+    val all by lazy {
+        mapOf(
+            "(1/1) Pets" to pets(),
+            "Cow Minion XI" to minion(),
+            "Your Skills" to skills(),
+            "Lumber Merchant" to shop(),
+        )
+    }
 
     private const val NAMES =
         "Bal,Mithril Golem,Precursor Drone,Baby Yeti,Ender Dragon,Flying Fish,Rock,Snail,Silverfish,Armadillo," +
@@ -63,4 +70,19 @@ object FullMenus {
         inner(i) to
             item(icon, "", "§a$name ${50 - i}", "§7Progress to Level ${51 - i}: §e${i * 7}.5%", "", "§eClick to view!")
     }.toMap() + (4 to item(Items.DIAMOND_SWORD, "", "§aYour Skills", "§7Skill Average: §640.1"))
+
+    private fun shop(): Map<Int, ItemStack> {
+        val costs =
+            listOf("§6${5 * 7} Coins", "§625,000 Coins", "§342 Exp Levels", "§fEnchanted Oak Log §8x10", "§61 Coin")
+        val things =
+            listOf("Oak Log", "Jungle Sapling", "Promising Axe", "Treecapitator Fragment", "Enchanted Dark Oak Log")
+        return (0 until GOODS).associate { i ->
+            val cost = costs[i % costs.size]
+            inner(i) to
+                item(Items.OAK_LOG, "LOG_$i", "§f${things[i % things.size]}", "§7Cost", cost, "", "§eClick to trade!")
+        } + (49 to item(Items.HOPPER, "", "§aSell Item", "§7Click items in your inventory."))
+    }
+
+    /** As many as a shop can have and still be a list. */
+    private const val GOODS = 16
 }

@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.loader.Clock
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
@@ -107,6 +108,7 @@ class MeasureTest : FabricClientGameTest {
         middle()
         Fits.measure(context).also {
             if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
+            if (page in editors) edit()
             close()
         }
     }
@@ -120,6 +122,15 @@ class MeasureTest : FabricClientGameTest {
         context.input.setCursorPos(x, y)
         context.settle()
         context.input.setCursorPos(1.0, 1.0)
+    }
+
+    /** Opens the editor of the sets, and leaves it again: it stays when the menu comes a second time. */
+    private fun edit() {
+        val (x, y) = Fits.find(context, "Edit")
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
     }
 
     /** The answer of the server would close the next page. */
@@ -151,10 +162,17 @@ class MeasureTest : FabricClientGameTest {
 
         else -> {
             val (menu, look) = "$page as ".split(" as ")
-            val setting = if ("Pets" in menu) "pets" else "skyLook"
+            val setting = if ("Pets" in menu) {
+                "pets"
+            } else if ("Sets" in menu) {
+                "edit"
+            } else {
+                "skyLook"
+            }
             if (look.isNotEmpty()) context.command("menu $setting $look")
             val full = FullMenus.all[menu]
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
+            if (setting == "edit" && look.isNotEmpty()) edit()
         }
     }
 
@@ -178,8 +196,9 @@ class MeasureTest : FabricClientGameTest {
         const val MENUS = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
         val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
             listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
-        val full = listOf("Cow Minion XI", "Your Skills")
-        val replayed = "$MENUS,Cow Minion X".split(",") + looks + full
+        val full = listOf("Cow Minion XI", "Your Skills", "Lumber Merchant")
+        val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
+        val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
         val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + replayed
     }
 }

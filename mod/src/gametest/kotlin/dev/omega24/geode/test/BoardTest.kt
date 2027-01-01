@@ -2,6 +2,7 @@ package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.mixin.MenuSizeAccessor
@@ -32,6 +33,7 @@ class BoardTest : FabricClientGameTest {
             stands("Dwarven Mines", "The Mist", "Purse", "Mithril", "Commissions")
             check("\uE098" !in Fits.all(context)) { "a sign that the font does not have" }
             context.shot("board-usual")
+            gains(fake)
             context.command("scoreboard amount available / total")
             stands("Mithril", "99,918 / ?")
             val replay = Replay(context, world, fake, recorded("menus.jsonl"))
@@ -61,6 +63,40 @@ class BoardTest : FabricClientGameTest {
             )
             context.on { Modules.set("tablist", true) }
         }
+    }
+
+    /** What came or went stands beside the value, which stays where it is. The list of pickups has the coins first. */
+    private fun gains(fake: FakeSkyBlock) {
+        fun have(coins: String, bits: String) {
+            fake.sidebar(*SIDEBAR.map { it.replace(COINS, coins).replace("123,456", bits) }.toTypedArray())
+            waitFor(context, { "the sidebar is not read" }) {
+                ScreenTextReader.purse == coins && ScreenTextReader.bits == bits
+            }
+            context.settle()
+        }
+        have("1,234,567,890", "5,000")
+        check(Fits.says(context, "+", wanted = false)) { "a gain is there at first" }
+        listOf("pickups board on", "pickups seconds 15").forEach(context::command)
+        have(COINS, "123,456")
+        context.command("pickups board off")
+        context.command("pickups board on")
+        have("1,234,567,890", "123,456")
+        have("1,235,802,457", "123,206")
+        for (place in listOf("at the edge", "behind the name", "before the name")) {
+            context.command("scoreboard values $place")
+            stands("Purse", "Bits")
+            check(Fits.says(context, "+1.2M") && Fits.says(context, "-250")) {
+                "no gain with the values $place: ${Fits.all(context)}"
+            }
+            context.shot("board-gains-${place.substringBefore(' ')}")
+        }
+        context.command("pickups coins on")
+        have("1,235,802,458", "123,206")
+        check(Fits.says(context, "+1.2M", wanted = false)) { "the gain of coins is there twice" }
+        check(Fits.says(context, "-250")) { "the bits went with the coins" }
+        listOf("pickups coins reset", "pickups seconds reset", "pickups board reset", "scoreboard values reset")
+            .forEach(context::command)
+        have(COINS, "123,456")
     }
 
     /** Own title and footer, what stands in no list of Hypixel, and the lines of what you do right now. */

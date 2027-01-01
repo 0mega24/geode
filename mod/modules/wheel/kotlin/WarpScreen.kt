@@ -37,7 +37,7 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
         WIDTH..WIDTH,
         still = StillParts(top = { groups(headline("Warp", "§7${hint()}"), field(search, "Type a few letters")) }),
     ) { lists() }
-    private val search = EditBox(Minecraft.getInstance().font, 0, 0, 10, 9, title).apply {
+    private val search = EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, title).apply {
         setBordered(false)
         setResponder(::find)
     }
@@ -46,9 +46,8 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
         search.value = typed
     }
 
-    override fun init() {
-        addWidget(search)
-        setInitialFocus(search)
+    override fun setInitialFocus() {
+        focused = search
     }
 
     private fun find(text: String) {

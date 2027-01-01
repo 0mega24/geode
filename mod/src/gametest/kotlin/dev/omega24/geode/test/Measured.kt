@@ -85,11 +85,11 @@ class Measured(game: Minecraft) {
         things =
             all
                 .filter {
-                    it.seen.width > 0 && it.seen.height > 0 && !isInPicture(it.at) && !isDash(it)
+                    it.seen.width > 0 && it.seen.height > 0 && !isInPicture(it.at)
                 }.distinctBy { listOf(it.kind, it.at, it.words) }
     }
 
-    /** One dash of a frame is no thing: each would cut what stands beside the frame into rows of its own. */
+    /** One dash of a frame has no gaps: each would cut what stands beside the frame into rows of its own. */
     private fun isDash(one: Thing) =
         one.kind == Kind.BOX && maxOf(one.at.width, one.at.height) <= DASH * unit + TINY
 
@@ -222,7 +222,7 @@ class Measured(game: Minecraft) {
 
     /** Rules 1.1 and 1.2. Each card is cut into rows and those into columns, as you see them, until one thing is left. */
     private fun gaps(): List<Fault> {
-        val boxes = whole().filter { !isEdge(it) }
+        val boxes = whole().filter { !isEdge(it) && !isDash(it) }
         val cards = boxes.filter { it.kind == Kind.BOX && it.at.height > SLOT * unit }
         val inside = boxes.groupBy { one ->
             cards.filter { it.at != one.at && it.at.holds(one.at, TINY) }.minByOrNull { it.at.width * it.at.height }

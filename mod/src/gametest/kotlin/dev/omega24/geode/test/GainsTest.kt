@@ -264,7 +264,11 @@ class GainsTest : FabricClientGameTest {
         waitForNone()
         fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
         waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
+        check(Fits.says(context, "Rapid Juju Shortbow ✪✪✪ +1")) { "a long name does not scroll: ${Fits.all(context)}" }
         context.takeScreenshot("pickups-reforged")
+        context.command("theme motion off")
+        check(Fits.says(context, "Rapid Juju Shortbow .. +1")) { "it moves with movement off: ${Fits.all(context)}" }
+        context.command("theme motion reset")
         listOf("pickups losses reset", "rates shown on").forEach(context::command)
     }
 

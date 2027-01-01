@@ -366,10 +366,17 @@ class Measured(game: Minecraft) {
     private fun gap(one: List<Thing>, next: List<Thing>, isDown: Boolean) =
         next.minOf { it.start(isDown) } - one.maxOf { it.end(isDown) }
 
+    /** A card is not above what stands at its side, such as the buttons of the rail: those have their own gaps. */
+    private fun isAside(card: Thing, other: Thing) = card.kind == Kind.BOX && card.at.height > SLOT * unit &&
+        (card.at.right <= other.at.left || other.at.right <= card.at.left)
+
     private fun wrong(one: List<Thing>, next: List<Thing>, isDown: Boolean): Fault? {
+        if (one.isEmpty() || next.isEmpty()) return null
         val gap = gap(one, next, isDown)
         val last = one.maxBy { it.end(isDown) }
         val first = next.minBy { it.start(isDown) }
+        if (isDown && isAside(last, first)) return wrong(one - last, next, true)
+        if (isDown && isAside(first, last)) return wrong(one, next - first, true)
         val unit = unitOf(last)
         val isFine =
             isOnPage(last) != isOnPage(first) || (last.kind == Kind.PLACE && first.kind == Kind.PLACE) ||
@@ -400,9 +407,17 @@ class Measured(game: Minecraft) {
             val least = all.zipWithNext { one, next -> gap(one, next, isDown) }.minOrNull() ?: 0f
             val unit = unitOf(all.first().first())
             Run(kindOf(sort, isDown), size(least, unit)).takeIf {
-                sort != null && all.size >= LIST && least <= FREE * unit
+                sort != null && all.size >= LIST && least <= FREE * unit && (isDown || !isUnderSlots(all))
             }
         }
+    }
+
+    /** Texts in the middle of slots are as far apart as those are, so a short one has more room beside it. */
+    private fun isUnderSlots(all: List<List<Thing>>): Boolean {
+        if (all.flatten().any { it.kind != Kind.TEXT }) return false
+        val middles = all.map { one -> (one.minOf { it.at.left } + one.maxOf { it.at.right }) / 2 }
+        val steps = middles.zipWithNext { one, next -> next - one }
+        return steps.max() - steps.min() <= unit + TINY
     }
 
     /** The words in a line are another list than the lines, which stand as close as the letters need. */
@@ -424,20 +439,22 @@ class Measured(game: Minecraft) {
 
     private fun size(pixels: Float, unit: Float = this.unit) = "%.1f".format(pixels / unit).removeSuffix(".0")
 
-    /** Rule 3.1. Values below each other in a list may be the same; a name or a title may not. */
+    /** Rule 3.1. Values below each other in a list may be the same; a name or a title may not, but for another value. */
     private fun twice() = texts
         .filter { text -> text.words.count(Char::isLetter) >= LETTERS && !isValue(text) }
-        .groupBy { it.words }
+        .groupBy { name -> name.words to texts.filter { it.isValueOf(name) }.map { it.words } }
         .filterValues { it.size > 1 }
-        .map { (words, all) -> Fault("the same text ${all.size} times", "'$words'") }
+        .map { (name, all) -> Fault("the same text ${all.size} times", "'${name.first}'") }
 
     private fun cardOf(one: Thing) = things
         .filter { it.kind == Kind.BOX && it.at.height > SLOT * unit && it.at.holds(one.at, unit) }
         .minByOrNull { it.at.width * it.at.height }
 
-    private fun isValue(text: Thing) = texts.any { name ->
-        val isBeside = name.at.top < text.at.bottom && text.at.top < name.at.bottom
-        isBeside && name.at.right < text.at.left && cardOf(name) == cardOf(text)
+    private fun isValue(text: Thing) = texts.any { text.isValueOf(it) }
+
+    private fun Thing.isValueOf(name: Thing): Boolean {
+        val isBeside = name.at.top < at.bottom && at.top < name.at.bottom
+        return isBeside && name.at.right < at.left && cardOf(name) == cardOf(this)
     }
 
     /** The ground of a card is one colour: none of its pieces lie on each other or leave a line between them. */

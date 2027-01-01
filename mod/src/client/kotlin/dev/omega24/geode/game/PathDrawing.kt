@@ -14,7 +14,7 @@ enum class PathStyle(val word: String, val starts: Double, val isFlat: Boolean) 
     ARROWS("arrows", 1.1, true),
 }
 
-/** [far] is how many blocks of it you see, [height] how high above the ground a line is. */
+/** [far] is how many blocks of it you see, [height] how high above the ground a line is; what is flat has none. */
 class PathLook(
     val color: Int,
     val far: Double,
@@ -29,6 +29,9 @@ class PathLook(
  * along it, or the arrows do, so you see which way it goes, and it fades at its end.
  */
 class PathDrawing(private val brush: Brush, private val style: PathStyle, private val look: PathLook) {
+    /** What is flat has its own sizes, for a line of the usual width. */
+    private val size = look.width / USUAL
+
     /** From [from], and then the points from [next] on. */
     fun draw(from: Vec3, points: List<Vec3>, next: Int) {
         val height = when (style) {
@@ -86,7 +89,7 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
                 ribbon(
                     from.add(0.0, ABOVE * 2, 0.0),
                     to.add(0.0, ABOVE * 2, 0.0),
-                    INSIDE,
+                    INSIDE * size,
                     bright.fade(fade),
                 )
             }
@@ -98,8 +101,8 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     }
 
     private fun band(from: Vec3, to: Vec3, fade: Double) {
-        ribbon(from, to, INSIDE + EDGE, DARK.fade(0.55 * fade))
-        ribbon(from.add(0.0, ABOVE, 0.0), to.add(0.0, ABOVE, 0.0), INSIDE, look.color.fade(0.8 * fade))
+        ribbon(from, to, INSIDE * size + EDGE, DARK.fade(0.55 * fade))
+        ribbon(from.add(0.0, ABOVE, 0.0), to.add(0.0, ABOVE, 0.0), INSIDE * size, look.color.fade(0.8 * fade))
     }
 
     private fun ribbon(from: Vec3, to: Vec3, half: Double, color: Int) {
@@ -125,9 +128,9 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     /** Two arms that go back from its tip at [at]. Edge and inside lie side by side: one on the other would darken it. */
     private fun arrow(at: Vec3, way: Vec3, fade: Double) {
         val edge = way.scale(EDGE)
-        val inside = way.scale(ARROW)
+        val inside = way.scale(ARROW * size)
         for (side in listOf(side(way), side(way).scale(-1.0))) {
-            val arm = side.subtract(way.scale(0.8)).scale(ARM)
+            val arm = side.subtract(way.scale(0.8)).scale(ARM * size)
             strip(at.add(edge), arm, edge, DARK.fade(0.55 * fade))
             strip(at, arm, inside, look.color.fade(0.9 * fade))
             strip(at.subtract(inside), arm, edge, DARK.fade(0.55 * fade))
@@ -174,6 +177,8 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         /** Blocks above the ground: one that lies on it, and what lies on that. */
         const val FLAT = 0.06
         const val ABOVE = 0.01
+
+        const val USUAL = 7f
 
         /** Half of the width of a band and what its dark edge adds, and how far a line is thicker near you. */
         const val INSIDE = 0.19

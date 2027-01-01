@@ -1,11 +1,13 @@
 package dev.omega24.geode
 
+import dev.omega24.geode.game.DrawnName
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.NameLetter
 import dev.omega24.geode.game.colorAt
 import dev.omega24.geode.game.letters
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.module.itemlook.changed
 import dev.omega24.geode.module.itemlook.colored
 import dev.omega24.geode.module.itemlook.gradient
 import dev.omega24.geode.module.itemlook.toggled
@@ -71,6 +73,17 @@ class NameLettersTest {
         4.0 gives 0,
         -1.0 gives 100,
     ) { listOf(0, 100, 200).colorAt(it) }
+
+    private fun drawn(letters: List<NameLetter>) = DrawnName(letters).now().letters.map { it.color }
+
+    @Test
+    fun `letters of one color show a rainbow while they move, and the others stand still`() {
+        val name = letters("abc", 7, 7, 7)
+        assertEquals(listOf<Int?>(7, 7, 7), drawn(name))
+        val moving = drawn(name.changed(0..1) { copy(isMoving = true) })
+        assertEquals(7, moving[2])
+        assertEquals(3, moving.distinct().size)
+    }
 
     @Test
     fun `a button is off only when all marked letters have it`() {

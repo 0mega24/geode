@@ -65,9 +65,9 @@ class LookTest : FabricClientGameTest {
     }
 
     /** What has no words: so many pixels of the page below a title, and left of its middle, on the first slot. */
-    private fun below(title: String, down: Int, right: Int = 0, isHeld: Boolean = false) {
+    private fun below(title: String, down: Int, isHeld: Boolean = false) {
         val (x, y) = Fits.find(context, title)
-        press(x + (right - LEFT) * SCALE, y + down * SCALE, isHeld)
+        press(x - LEFT * SCALE, y + down * SCALE, isHeld)
     }
 
     private fun press(x: Double, y: Double, isHeld: Boolean = false) {
@@ -81,23 +81,31 @@ class LookTest : FabricClientGameTest {
 
     private fun changes() {
         name()
-        below("Color", SLOT)
-        check(look().dye == 0) { "black is ${look().dye}" }
-        below("Color", SLOT, LAST)
-        below("Color", WHEEL, isHeld = true)
-        check(look().dye !in listOf(null, 0)) { "the wheel gave no color" }
-        below("Color", SLOT, LAST)
-        below("Trim", SLOT)
+        click("Dye")
+        check(Fits.says(context, "Coral")) { "the name is not beside the dye" }
+        below("Name", DYES)
+        val dye = look().dye
+        check(dye != null) { "a color with one click gave none" }
+        below("Name", WHEEL, isHeld = true)
+        check(look().dye !in listOf(null, dye)) { "the wheel gave no color" }
+        context.shot("look-dye")
+        click("Trim")
+        below("Pattern", SLOT)
         check(look().trim == "bolt amethyst") { "the trim is ${look().trim}" }
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
+        context.shot("look-trim")
+        click("Reset trim")
+        check(look().trim == null && look().dye != null) { "after the reset of the trim: ${look()}" }
+        click("Glint")
         click("Off")
         check(look().glint == false) { "the glint is ${look()}" }
+        click("Model")
         click("Search")
         context.input.typeChars("diamond chest")
         context.settle()
-        below("Model", FOUND)
+        below("Name", FOUND)
         check(look().model == "diamond_chestplate") { "the model is ${look().model}" }
-        context.shot("look-changed")
+        context.shot("look-model")
         click("Reset all")
         check(look() == ItemLook()) { "after the reset it is ${look()}" }
         check(Fits.says(context, "Coconut Tunic")) { "the old name is not back" }
@@ -119,16 +127,17 @@ class LookTest : FabricClientGameTest {
         context.settle()
         check(look().name?.joinToString("") { it.text } == "Coral") { "the name is ${look()}" }
         check(Fits.says(context, "Coral")) { "the new name is not on the page: ${Fits.all(context)}" }
-        below("Name", GRADIENTS)
+        click("Sunset")
         val gradient = colors()
         check(gradient.distinct().size == gradient.size) { "no gradient: $gradient" }
         key(HOME, 0)
         key(RIGHT, SHIFT)
-        below("Name", COLORS)
+        below("Color", SLOT)
         check(colors() == listOf(0) + gradient.drop(1)) { "one letter: ${colors()} after $gradient" }
         key('b'.code, CONTROL)
         check(look().name.orEmpty().map { it.formats.size } == listOf(1, 0, 0, 0, 0)) { "bold: ${look().name}" }
-        click("Moving")
+        check(Fits.says(context, "Changes 1 letter")) { "the page does not say what is marked" }
+        click("Animate")
         context.shot("look-name")
         context.film("name", 4.0)
     }
@@ -147,7 +156,7 @@ class LookTest : FabricClientGameTest {
         context.setScreen { null }
         context.runOnClient<RuntimeException> { it.player!!.inventory.selectedSlot = 1 }
         open()
-        check(Fits.says(context, "Blade") && Fits.says(context, "Glint")) { "no page for the sword" }
+        check(Fits.says(context, "Blade") && Fits.says(context, "Model")) { "no page for the sword" }
         check(Fits.says(context, "Trim", wanted = false)) { "a trim for a sword" }
         context.shot("look-sword")
     }
@@ -155,17 +164,13 @@ class LookTest : FabricClientGameTest {
     private companion object {
         const val SCALE = 4
         const val LEFT = 6
-        const val WHEEL = 46
-
-        /** From the first color to the button for the wheel. */
-        const val LAST = 192
+        const val DYES = 20
+        const val WHEEL = 60
         const val SLOT = 14
-        const val COLORS = 62
         const val HOME = 1_073_741_898
         const val RIGHT = 1_073_741_903
         const val SHIFT = 1
         const val CONTROL = 64
-        const val GRADIENTS = 77
-        const val FOUND = 32
+        const val FOUND = 38
     }
 }

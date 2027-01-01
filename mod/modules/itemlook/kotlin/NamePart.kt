@@ -26,7 +26,12 @@ class NamePart(wheel: PageWheel) {
             now = { marked().firstOrNull()?.color },
             usual = { Theme.text },
             set = { color -> field.change { colored(it, color) } },
-            blend = { colors -> field.change { gradient(it, colors) } },
+            blend = Blended(
+                set = { colors -> field.change { gradient(it, colors) } },
+                isMoving = { marked().any { it.isMoving } },
+                move = { isMoving -> field.change { changed(it) { copy(isMoving = isMoving) } } },
+                told = "Colors run through the letters",
+            ),
         ),
     )
 
@@ -41,10 +46,23 @@ class NamePart(wheel: PageWheel) {
     }
 
     fun StyledComponents.name(): Box = groups(
-        controls({ NameField.HIGH }) { clicks, width -> field.draw(this, clicks, width, stack.hoverName.plain) },
-        flow(listOf(slots(formats(), FORMATS.size)) + ways()),
+        rows(
+            controls({ NameField.HIGH }) { clicks, width -> field.draw(this, clicks, width, stack.hoverName.plain) },
+            row("§7${told()}", isSmall = true),
+        ),
+        rows(
+            ends(row("§eStyle"), button("Plain") { field.change { changed(it) { NameLetter(text) } } }),
+            slots(formats(), FORMATS.size),
+        ),
         with(picker) { colors() },
     )
+
+    /** What the buttons below change now. */
+    private fun told() = when (val count = field.markedCount) {
+        0 -> "Changes all letters. Drag over some to change only those"
+        1 -> "Changes 1 letter"
+        else -> "Changes $count letters"
+    }
 
     fun release() = field.release()
 
@@ -57,14 +75,6 @@ class NamePart(wheel: PageWheel) {
             val x = (SQUARE - font.width(letter) + 1) / 2
             text(letter, x, (SQUARE - font.lineHeight) / 2 + 1, if (isLit || isOn) Theme.text else Theme.quiet)
         }
-    }
-
-    private fun StyledComponents.ways(): List<Box> {
-        val isMoving = marked().any { it.isMoving }
-        return listOf(
-            button("Moving", isMoving) { field.change { changed(it) { copy(isMoving = !isMoving) } } },
-            button("Clear") { field.change { changed(it) { NameLetter(text) } } },
-        )
     }
 
     private companion object {

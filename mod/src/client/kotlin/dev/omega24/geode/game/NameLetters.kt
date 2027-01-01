@@ -47,11 +47,14 @@ fun List<Int>.colorAt(place: Double): Int {
     return ARGB.srgbLerp((there - from).toFloat(), this[from], this[from + 1])
 }
 
-/** [letters] as one text. It is made once, and when its colors move [STEPS] times a second while somebody looks. */
+/**
+ * [letters] as one text. It is made once, and when its colors move [STEPS] times a second while somebody looks. Moving
+ * letters that have one color between them show a rainbow, or nothing would be seen of it; their own color stays theirs.
+ */
 class DrawnName(private val letters: List<NameLetter>) {
-    private val moving = letters.filter { it.isMoving && it.color != null }
-    private val colors = moving.mapNotNull { it.color }
-    private val isStill = colors.distinct().size < 2
+    private val isStill = letters.none { it.isMoving }
+    private val colors = letters.filter { it.isMoving }.mapNotNull { it.color }.takeIf { it.distinct().size > 1 }
+        ?: List(RAINBOW) { i -> rainbow.colorAt(i * rainbow.lastIndex / (RAINBOW - 1.0)) }
     private var step = -1L
     private var made: Component = Component.empty()
 
@@ -65,8 +68,7 @@ class DrawnName(private val letters: List<NameLetter>) {
     private fun at(step: Long): Component {
         var place = -step * SPEED / STEPS
         return letters.fold(Component.empty()) { all, letter ->
-            val isMoved = !isStill && letter.isMoving && letter.color != null
-            all.append(if (isMoved) letter.component(colors.colorAt(place++)) else letter.component())
+            all.append(if (letter.isMoving) letter.component(colors.colorAt(place++)) else letter.component())
         }
     }
 
@@ -76,5 +78,10 @@ class DrawnName(private val letters: List<NameLetter>) {
 
         /** In letters a second. */
         const val SPEED = 6.0
+
+        /** So many letters have all of its colors. */
+        const val RAINBOW = 20
+        val rainbow get() = dev.omega24.geode.hud.Theme.gradients.values
+            .first()
     }
 }

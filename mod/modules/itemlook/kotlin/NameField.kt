@@ -48,11 +48,11 @@ class NameField(private val edited: () -> Unit, private val renew: () -> Unit) :
     /** Letters between two places of the text; one letter can be two of its places. */
     private fun count(from: Int, to: Int) = value.codePointCount(from, to)
 
+    private val chosen get() = count(0, minOf(cursorPosition, other)) until count(0, maxOf(cursorPosition, other))
+    val markedCount get() = chosen.count()
+
     /** The letters that a button changes: the marked ones, or all. */
-    val range: IntRange get() {
-        val (from, to) = listOf(cursorPosition, other).sorted().map { count(0, it) }
-        return if (from == to) letters.indices else from until to
-    }
+    val range get() = if (chosen.isEmpty()) letters.indices else chosen
 
     fun show(new: List<NameLetter>) {
         letters = new

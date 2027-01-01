@@ -8,17 +8,19 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
+import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.large
-import dev.omega24.geode.ui.components.link
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.wordTip
@@ -55,10 +57,12 @@ class LookScreen(private val parent: Screen?) :
             set = { color -> ItemLooks.change(stack) { copy(dye = color) } },
         ),
     )
-    private val page = MenuPage(
+    private var chosen = Topic.NAME
+    private val page: MenuPage = MenuPage(
         widths = WIDTH..WIDTH,
         sides = Sides(left = SideCard(SIDE..SIDE) { item() }),
-        fit = PageFit(isFull = true),
+        still = StillParts(top = { topics() }, foot = { reset() }),
+        fit = PageFit(isFull = true, most = HIGH),
     ) { changes() }
     private val look get() = ItemLooks.of(stack) ?: ItemLook()
 
@@ -104,33 +108,68 @@ class LookScreen(private val parent: Screen?) :
         }
         return groups(
             centred(large(stack, LARGE)),
-            slots(others, ACROSS),
+            shownName(),
+            list("Items", listOf(slots(others, ACROSS))),
             button("Reset all") { reset { ItemLook() } },
         )
     }
 
-    private fun StyledComponents.changes(): Box {
-        if (stack.isEmpty) return text("§7Nothing to change")
-        val parts = listOfNotNull(
-            part("Name", with(name) { name() }, look.name) { copy(name = null) },
-            part("Color", with(color) { colors() }, look.dye) { copy(dye = null) }
-                .takeIf { Wardrobe.hasColor(stack, look) },
-            part("Trim", trims(), look.trim) { copy(trim = null) }.takeIf { Wardrobe.hasTrim(stack) },
-            part("Glint", glint()),
-            part("Model", models(), look.model) { copy(model = null) },
-        )
-        return groups(*parts.toTypedArray())
+    /** The name on the other pages; on its own it stands there already, and large. */
+    private fun StyledComponents.shownName() = controls({ LayoutBuilder.LETTER }) { _, width ->
+        if (topic == Topic.NAME) return@controls
+        val name = ItemLooks.name(stack, stack.hoverName)
+        val scale = (width / font.width(name).toFloat()).coerceAtMost(1f)
+        at((width - font.width(name) * scale) / 2, 0f, scale) { text(name, 0, 0) }
     }
 
-    /** With a way back to what the server sent, once there is something of yours in it. */
-    private fun StyledComponents.part(
-        title: String,
-        inside: Box,
-        yours: Any? = null,
-        old: ItemLook.() -> ItemLook = { this },
-    ): Box {
-        val head = row("§e$title")
-        return rows(if (yours == null) head else ends(head, link("Reset") { reset(old) }), inside)
+    private enum class Topic(val title: String) {
+        NAME("Name"),
+        DYE("Dye"),
+        TRIM("Trim"),
+        GLINT("Glint"),
+        MODEL("Model"),
+    }
+
+    /** What this item can have; a sword takes no dye and no trim. */
+    private fun fits(topic: Topic) = when (topic) {
+        Topic.DYE -> Wardrobe.hasColor(stack, look)
+        Topic.TRIM -> Wardrobe.hasTrim(stack)
+        Topic.NAME, Topic.GLINT, Topic.MODEL -> true
+    }
+
+    private val topic get() = chosen.takeIf(::fits) ?: Topic.NAME
+
+    /** One at a time, so all of it can be seen. */
+    private fun StyledComponents.topics() = flow(
+        Topic.entries.filter(::fits).map { one ->
+            button(one.title, one == topic) {
+                chosen = one
+                page.restart()
+            }
+        },
+    )
+
+    private fun StyledComponents.changes(): Box {
+        if (stack.isEmpty) return text("§7Nothing to change")
+        return when (topic) {
+            Topic.NAME -> with(name) { name() }
+            Topic.DYE -> with(color) { colors() }
+            Topic.TRIM -> trims()
+            Topic.GLINT -> glint()
+            Topic.MODEL -> models()
+        }
+    }
+
+    /** Back to what the server sent, for this topic alone. */
+    private fun StyledComponents.reset(): Box {
+        val new = when (topic) {
+            Topic.NAME -> look.copy(name = null)
+            Topic.DYE -> look.copy(dye = null)
+            Topic.TRIM -> look.copy(trim = null)
+            Topic.GLINT -> look.copy(glint = null)
+            Topic.MODEL -> look.copy(model = null)
+        }
+        return if (new == look) row("") else button("Reset ${topic.title.lowercase()}") { reset { new } }
     }
 
     private fun StyledComponents.glint(): Box {
@@ -143,8 +182,8 @@ class LookScreen(private val parent: Screen?) :
         val pattern = now.getOrNull(0) ?: patterns.firstOrNull()?.id ?: return text("§7This server has no trims")
         val material = now.getOrNull(1) ?: materials.firstOrNull()?.id.orEmpty()
         return groups(
-            choices(patterns, now.getOrNull(0)) { change { copy(trim = "$it $material") } },
-            choices(materials, now.getOrNull(1)) { change { copy(trim = "$pattern $it") } },
+            list("Pattern", listOf(choices(patterns, now.getOrNull(0)) { change { copy(trim = "$it $material") } })),
+            list("Material", listOf(choices(materials, now.getOrNull(1)) { change { copy(trim = "$pattern $it") } })),
         )
     }
 
@@ -187,6 +226,9 @@ class LookScreen(private val parent: Screen?) :
         /** In pixels of the game. */
         const val WIDTH = 232
         const val SIDE = 110
+
+        /** As much as the name needs, which is the most of all but the models. */
+        const val HIGH = 220
         const val LETTER = 9
 
         /** How much larger than in a slot the item is. */

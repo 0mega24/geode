@@ -31,6 +31,9 @@ class CardRow(
     /** What stands there in place of [left], for a name with more colors than a text of Hypixel can have. */
     var name: Component? = null
 
+    /** Which of the lines that you can choose it is one of, such as `purse`. */
+    var section = ""
+
     /** What a click on it runs, such as `/hotm`; empty for nothing. */
     var command = ""
 
@@ -137,7 +140,11 @@ object Sections {
 
     private fun head(section: List<CardRow>): CardRow {
         val head = section.first()
-        return if (head.right.isNotEmpty()) head else CardRow(head.left, "§8${section.size - 1} lines")
+        return if (head.right.isNotEmpty()) {
+            head
+        } else {
+            CardRow(head.left, "§8${section.size - 1} lines").also { it.section = head.section }
+        }
     }
 
     private fun order(all: List<List<CardRow>>) =

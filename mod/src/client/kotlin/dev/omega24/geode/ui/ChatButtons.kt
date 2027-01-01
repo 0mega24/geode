@@ -34,11 +34,6 @@ import java.time.format.DateTimeFormatter
 
 /** What the open chat has below its lines: who said them, and what to copy after a right click on one. */
 object ChatButtons {
-    private class SmallMenu(val x: Int, val y: Int, val choices: List<Pair<String, () -> Unit>>) {
-        val width = Minecraft.getInstance().font.run { choices.maxOf { width(it.first) } } + 12
-        val right get() = x + width + 2 * LEFT
-    }
-
     private val clicks = Clicks()
     private var menus = emptyList<SmallMenu>()
     private var search: ChatSearch? = null
@@ -110,12 +105,7 @@ object ChatButtons {
         if (ChatBox.hasBoxes) names()
         // The lines behind it must not shine through.
         if (menus.isNotEmpty()) graphics.nextStratum()
-        for (menu in menus) {
-            at(menu.x - 2f, menu.y - 2f) { tile(menu.width + 4, menu.choices.size * ROW + 4, ARGB.opaque(Theme.panel)) }
-            menu.choices.forEachIndexed { i, (title, run) ->
-                button(title, menu.x, menu.y + i * ROW, menu.width, ROW, click = run)
-            }
-        }
+        for (menu in menus) with(menu) { draw(clicks) }
     }
 
     /** The name of each box above its lines. */
@@ -176,8 +166,8 @@ object ChatButtons {
                 val width = font.width(tab.title) + around
                 if (x + width > end) break
                 val y = screen.height - TABS - up * ChatTab.PITCH
-                button(tab.title, x, y, width, ROW, tab.isOpen, tab.open)
-                tab.tab?.let { places[it] = ScreenRectangle(x, y, width, ROW) }
+                button(tab.title, x, y, width, SmallMenu.ROW, tab.isOpen, tab.open)
+                tab.tab?.let { places[it] = ScreenRectangle(x, y, width, SmallMenu.ROW) }
                 x += width + ChatTab.BETWEEN
             }
         }
@@ -227,7 +217,7 @@ object ChatButtons {
     /** The first choice comes up under the mouse, so a second click is enough. What sends something is beside it. */
     private fun menus(screen: Screen, click: MouseButtonEvent, message: Component): List<SmallMenu> {
         fun menu(x: Int, choices: List<Pair<String, () -> Unit>>) =
-            SmallMenu(x, minOf(click.y().toInt() - ROW / 2, screen.height - choices.size * ROW - 4), choices)
+            SmallMenu(x, SmallMenu.top(click.y().toInt(), choices.size, screen.height), choices)
         val copy = menu(
             click.x().toInt() - 6,
             listOfNotNull(
@@ -238,10 +228,11 @@ object ChatButtons {
         )
         val name = OpenTabs.heard.name(message)?.takeIf { hasPeople }
         val choices = name?.let { PersonMenu.choices(it, message) }.orEmpty().ifEmpty { return listOf(copy) }
-        val person = menu(copy.right, choices)
+        val person = menu(copy.x + copy.width + 2 * LEFT, choices)
         return listOf(
             copy,
-            if (person.right < screen.width) person else menu(copy.x - 2 * LEFT - person.width, choices),
+            person.takeIf { it.x + it.width + 2 * LEFT < screen.width }
+                ?: menu(copy.x - 2 * LEFT - person.width, choices),
         )
     }
 
@@ -262,7 +253,6 @@ object ChatButtons {
     }
 
     private const val LEFT = 4
-    private const val ROW = 13
     private const val TITLE = 10
 
     /** From the bottom of the screen to the top of what you write. */

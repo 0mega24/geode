@@ -69,7 +69,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
         val copy = opens(EditorPage.COPY, open).takeIf { isOwn }
         val choices =
             listOfNotNull(OneOf("As always", !isOwn, own(false)), OneOf("Own place", isOwn, own(true)), copy)
-        row(x, font.short(island, NAMES - 2), *choices.toTypedArray())
+        row(x, island, *choices.toTypedArray())
     }
 
     /** When it is there. */
@@ -123,16 +123,26 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
 
     private fun Canvas.islands(x: Int, top: Int, isOn: (String) -> Boolean, click: (String, Boolean) -> Unit) {
         val wide = (width - 4) / 3
+        val size = Layout.ISLANDS.minOf { fit(it, wide - 2) }
         Layout.ISLANDS.forEachIndexed { i, island ->
             val isLit = isOn(island)
-            button(font.short(island, wide - 2), x + i % 3 * (wide + 2), top + i / 3 * 14, wide, 13, isLit) {
-                click(island, isLit)
-            }
+            val (left, y) = x + i % 3 * (wide + 2) to top + i / 3 * (13 + Space.NEAR)
+            button("", left, y, wide, 13, isLit) { click(island, isLit) }
+            val start = left + maxOf(1, (wide - (font.width(island) * size).toInt() + 1) / 2)
+            fitted(island, start, y + 2, size, if (isLit || over(left, y, wide, 13)) Theme.text else Theme.quiet)
         }
     }
 
+    /** How large [text] can be to have [room]: a pixel of the screen less for each of its own, until it fits. */
+    private fun Canvas.fit(text: String, room: Int) =
+        (guiScale downTo 1).map { it / guiScale.toFloat() }.firstOrNull { font.width(text) * it <= room } ?: 1f
+
+    /** In the middle of its line also with smaller letters. */
+    private fun Canvas.fitted(text: String, x: Int, y: Int, scale: Float, color: Int) =
+        at(x.toFloat(), y + (1 - scale) * font.lineHeight / 2, scale) { text(text, 0, 0, color) }
+
     private fun Canvas.row(x: Int, name: String, vararg choices: OneOf) {
-        text(name, x, y + 3, Theme.quiet)
+        fitted(name, x, y + 3, fit(name, NAMES - 2), Theme.quiet)
         val room = width - NAMES
         val wide = (room - (choices.size - 1) * 2) / choices.size
         choices.forEachIndexed { i, one ->

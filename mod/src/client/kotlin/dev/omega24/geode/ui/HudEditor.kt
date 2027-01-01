@@ -14,7 +14,9 @@ import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.clip
 import dev.omega24.geode.hud.short
+import dev.omega24.geode.ui.components.ScaledClicks
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -26,9 +28,9 @@ import kotlin.math.sign
 
 /**
  * Moves the parts of the real HUD. A part stays where you drop it, or beside what is there already, so one part can
- * never cover another. [parent] comes back after it.
+ * never cover another. [parent] comes back after it. The panel is about the [first] one at once.
  */
-class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
+class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScreen("Move HUD") {
     private var page = EditorPage.SETTINGS
     private val options = OptionList()
     private var scroll = 0
@@ -50,7 +52,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.movable.flatMap { it.layout.all } + own + own.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
     }
 
-    private val hand = PartsInHand(steps)
+    private val hand = PartsInHand(steps).apply { all = listOfNotNull(first) }
     private val places = PlacePages(steps, this, WIDTH - 2 * PAD)
     private val exact = ExactPlace { place ->
         steps.change {
@@ -220,7 +222,11 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
         options.keep(settings)
-        options.draw(this, clicks, settings, x, top - scroll, width, top - 1..top + room + 1)
+        val seen = ScreenRectangle(panelX, top - 1, WIDTH, room + 2)
+        graphics.clip(seen) {
+            val cut = ScaledClicks(clicks, seen, 0f, 0f, 1f) { _, _ -> }
+            options.draw(this, cut, settings, x, top - scroll, width)
+        }
         // How far down you are, when it is longer than the panel.
         if (height > room) {
             fill(x + width + Space.APART, top + 1, 1, room, Theme.meter)
@@ -487,7 +493,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private companion object {
         const val WIDTH = 248
-        const val HEIGHT = 156
+        const val HEIGHT = 157
         const val PAD = Space.EDGE
         const val GAP = 8
 

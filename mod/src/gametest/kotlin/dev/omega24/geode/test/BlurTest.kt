@@ -4,6 +4,7 @@ import dev.omega24.geode.game.WorldRenderTweaks
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.PopupScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.chat.Component
@@ -42,7 +43,7 @@ class BlurTest : FabricClientGameTest {
     private fun blur(context: ClientGameTestContext): Int? {
         context.setScreen { null }
         context.settle()
-        context.setScreen { InventoryScreen(it.player!!) }
+        context.setScreen { InventoryScreen(Minecraft.getInstance().player!!) }
         context.settle()
         return now(context)
     }
@@ -57,7 +58,7 @@ class BlurTest : FabricClientGameTest {
     /** The game stops when it has to blur a second time. */
     private fun twice(context: ClientGameTestContext) {
         context.setScreen {
-            PopupScreen.Builder(InventoryScreen(it.player!!), Component.literal("Sure?")).build()
+            PopupScreen.Builder(InventoryScreen(Minecraft.getInstance().player!!), Component.literal("Sure?")).build()
         }
         context.settle()
         check(now(context) == STRENGTH) { "no blur behind a window over your bag" }

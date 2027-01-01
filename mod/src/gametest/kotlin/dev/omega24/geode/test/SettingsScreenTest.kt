@@ -154,11 +154,11 @@ class SettingsScreenTest : FabricClientGameTest {
         val before = shown("pickups card")
         context.command("pickups card on")
         open("pickups.looks")
-        click("1 of its own")
+        click("1 custom")
         Fits.screen(context, "settings-look")
         context.shot("settings-look")
-        click("As everywhere")
-        check(shown("pickups card") == before) { "after As everywhere the card is ${shown("pickups card")}" }
+        click("Shared")
+        check(shown("pickups card") == before) { "after Shared the card is ${shown("pickups card")}" }
         click("Only: Crystal Hollows")
         Fits.screen(context, "settings-look-island")
     }

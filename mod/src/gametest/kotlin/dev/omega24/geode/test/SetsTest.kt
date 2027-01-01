@@ -99,7 +99,7 @@ class SetsTest : FabricClientGameTest {
         hit(old)
         context.takeScreenshot("sets while you name $old")
         context.input.typeChars("s")
-        check("${old}s" in Fits.all(context)) { "the line does not begin with the old name: ${Fits.all(context)}" }
+        check("${old}s" in Fits.frame(context)) { "the line does not begin with the old name" }
         repeat(20) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
         context.input.typeChars(new)
         end()

@@ -253,35 +253,154 @@ class CompactTest {
             ),
             List(5) { HIDE } + "§6Chest§8: §fRough Topaz §7x12",
         ),
+    ) { lines -> Compact({ true }).let { lines.map { line -> said(it.read(line)) } } }
+
+    private val line = "§3§l" + "▬".repeat(64)
+    private val xp = "    §8+§b1 SkyBlock XP"
+
+    /** With the order, the steps to the right and the lines of a block as they were recorded. */
+    private val sunflower = listOf(
+        "  §b§lGARDEN MILESTONE §3Sunflower §8XX➜§3XXI",
+        "  §6Milestone XXII in §a400k Sunflowers",
+        "   §b§lCO-OP » §7Unlocked while you were offline",
+        "  §a§lREWARDS",
+        "    §8+§2210 §7Garden Experience",
+        "    §8+§350,000 §7Farming Experience",
+        xp,
+    )
+    private val worm = listOf(
+        "§f                                  §6§lBESTIARY",
+        "§f                         §b§lFlaming Worm §7§8XIV §8➡§b §bXV",
+        "",
+        "§f                                  §6§lREWARDS",
+        "§f                      §8+§a3 Flaming Worm §b\ue01a Magic Find",
+        "§f                               §8+§b1 SkyBlock XP",
+    )
+    private val sunflowers =
+        "§bSunflower milestone 20 > 21§8: §f+210 Garden XP§8, §f+50,000 Farming XP§8, §f+1 SkyBlock XP"
+    private val worms = "§bFlaming Worm bestiary 14 > 15§8: §f+3 Flaming Worm Magic Find§8, §f+1 SkyBlock XP"
+
+    @TestFactory
+    fun `a level up is one line with what it gave`() = table(
         Case(
-            "a milestone",
+            "a skill, with a perk and what it does",
             listOf(
-                "§3§l" + "▬".repeat(64),
-                " ",
-                "§f                         §6§lBESTIARY MILESTONE",
-                "§f                                 §8XI§8➡§e§eXII",
-                " ",
-                "§f                                  §6§lREWARDS",
-                "§f                      §8+§320,000 §7Combat Experience",
-                " ",
-                "§3§l" + "▬".repeat(64),
-            ),
-            listOf(HIDE, HIDE, null, null, HIDE, null, null, HIDE, HIDE),
-        ),
-        Case(
-            "a level up",
-            listOf(
-                "§3§l" + "▬".repeat(64),
-                "  §b§lSKILL LEVEL UP §3Combat §8XI➜§3XII",
+                line,
+                "  §b§lSKILL LEVEL UP §3Combat §8XXXIII➜§3XXXIV",
                 "",
                 "  §a§lREWARDS",
-                "   §eWarrior XII",
-                "   §7§8+§65,000 Coins",
-                "§3§l" + "▬".repeat(64),
+                "   §eWarrior XXXIV",
+                "     §7§fDeal §8132➜§a136%§f more damage to mobs.",
+                "   §7§8+§90.5%§9\ue02c Crit Chance",
+                "   §7§8+§6450,000 Coins",
+                "   §7§8+§b20 SkyBlock XP",
+                line,
             ),
-            listOf(HIDE, null, HIDE, null, null, null, HIDE),
+            listOf("§bCombat 33 > 34§8: §f+0.5% Crit Chance§8, §f+450,000 Coins§8, §f+20 SkyBlock XP"),
         ),
-    ) { lines -> Compact({ true }).let { lines.map { line -> said(it.read(line)) } } }
+        Case("a crop, while you were away", listOf(line) + sunflower + line, listOf(sunflowers)),
+        Case("a mob, with its text in the middle", listOf(line) + worm + line, listOf(worms)),
+        Case(
+            "two at once",
+            listOf(line) + sunflower + line + line + worm + line,
+            listOf(sunflowers, worms),
+        ),
+        Case("two without a divider", sunflower + worm, listOf(sunflowers, worms)),
+        Case(
+            "a line of somebody in the middle",
+            sunflower.take(4) + "§aA crop grew." + sunflower.drop(4) + line,
+            listOf("§aA crop grew.", sunflowers),
+        ),
+        Case(
+            "a form that nobody knows",
+            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
+            listOf("  §b§lISLAND UNLOCKED", "  §7You can go there now.", line),
+        ),
+        Case(
+            "a chest right behind it",
+            sunflower + "  §6§lSHOP OPENED",
+            listOf("  §6§lSHOP OPENED", sunflowers),
+        ),
+    ) { lines -> blocks(Compact(), lines) }
+
+    @TestFactory
+    fun `each kind of level has its name`() = table(
+        Case(
+            "a collection",
+            listOf(
+                "  §6§lCOLLECTION LEVEL UP §eSlimeball §8VII➜§eVIII",
+                "  §a§lREWARDS",
+                "    §7§9Enchanted Slime Block §7Recipe",
+                "    §7§8+§b4 SkyBlock XP",
+                line,
+            ),
+            listOf("§bSlimeball collection 7 > 8§8: §fEnchanted Slime Block Recipe§8, §f+4 SkyBlock XP"),
+        ),
+        Case(
+            "an attribute",
+            listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Magic Find §3VI", "  §a§lREWARDS", xp, line),
+            listOf("§bMagic Find attribute 6§8: §f+1 SkyBlock XP"),
+        ),
+        Case(
+            "attributes",
+            listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Bayou Hook §8I➜§3III", "  §6Echo of Resistance §3II", line),
+            listOf("§bAttribute§8: §6Bayou Hook 1 > 3§8, §6Echo of Resistance 2"),
+        ),
+        Case(
+            "SkyBlock",
+            listOf(
+                "§f                          §3§lSKYBLOCK LEVEL UP",
+                "§f                             §bLevel §8210 ➡ §8[§b211§8]",
+                "§f                                  §6§lREWARDS",
+                "§f                                 §8+§c5§c\ue010 Health",
+                line,
+            ),
+            listOf("§bSkyBlock level 210 > 211§8: §f+5 Health"),
+        ),
+        Case(
+            "the bestiary",
+            listOf(
+                "§f                         §6§lBESTIARY MILESTONE",
+                "§f                                 §8CXIX§8➡§e§eCXXIV",
+                "§f                                  §6§lREWARDS",
+                "§f                               §8+§b5 SkyBlock XP",
+                line,
+            ),
+            listOf("§bBestiary milestone 119 > 124§8: §f+5 SkyBlock XP"),
+        ),
+        Case(
+            "a family of mobs",
+            listOf("  §3§lBESTIARY FAMILY UNLOCKED §bScarecrow", line),
+            listOf("§bBestiary family unlocked§8: §6Scarecrow"),
+        ),
+    ) { lines -> blocks(Compact(), lines) }
+
+    @Test
+    fun `a level up shows as you want it`() {
+        val block = sunflower.take(2)
+        assertEquals(block, blocks(Compact { Show.FULL }, block))
+        assertEquals(emptyList(), blocks(Compact { Show.HIDDEN }, sunflower + worm))
+        assertEquals(listOf(TOAST + sunflowers, TOAST + worms), blocks(Compact { Show.TOAST }, sunflower + worm + line))
+    }
+
+    /** What stands in the chat at the end. A block with another form is there as it came. */
+    private fun blocks(reader: Compact, lines: List<String>): List<String> {
+        val seen = ArrayList<String>()
+        val held = ArrayList<String>()
+
+        fun put(result: Compact.Result?, line: String) {
+            if (result is Compact.Hold) held += line
+            if (result is Compact.End) {
+                if (result.line == null) seen += held + listOf(line).filterNot { result.isNext || it.isEmpty() }
+                held.clear()
+                if (result.isNext) held += line
+            }
+            (if (result == null) line else said(result)?.takeIf { it != HIDE })?.let { seen += it }
+        }
+        for (line in lines) put(reader.read(line), line)
+        generateSequence { reader.late(isOver = true) }.forEach { put(it, "") }
+        return seen
+    }
 
     /** The words that Hypixel sends, without the names of players. Each result is what stands in the chat at the end. */
     @TestFactory

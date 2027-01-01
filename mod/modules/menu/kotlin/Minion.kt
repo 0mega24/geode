@@ -41,7 +41,7 @@ class Minion private constructor(screen: GeodeMenu) : PagePlan(screen) {
     override fun StyledComponents.content(): Box {
         val color = if (used == size) "§c" else "§7"
         return groups(
-            headline(screen.name, "$color$used of $size slots used"),
+            headline(screen.heading, "$color$used of $size slots used"),
             columns(
                 groups(rows(inside(), take()), yours()),
                 rows(PARTS.map { (slot, kind) -> part(slot, kind) } + next()),

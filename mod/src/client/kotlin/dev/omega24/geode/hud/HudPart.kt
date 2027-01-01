@@ -32,6 +32,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** What its module offers for it over a menu, and for the line that you point at. */
     var offers: (CardRow?) -> List<PartAction> = { emptyList() }
 
+    /** What a click on it does while the mouse is free. */
+    open val click: (() -> Unit)? get() = null
+
     /** What of the look you can choose for it. */
     internal open val traits get() = Style.of(comes)
 

@@ -46,6 +46,8 @@ object Goals {
 
     fun remove(goal: Goal) = set(all - goal)
 
+    fun change(make: (List<Goal>) -> List<Goal>) = set(make(all))
+
     /** It takes the place of a goal for the same item, too. */
     fun first(goal: Goal) {
         val new = begun(goal)
@@ -101,9 +103,18 @@ object Goals {
     /** How much of it you have, or got since the start of a goal that counts from there. Null while nothing says it. */
     fun have(goal: Goal): Long? = goal.got?.toLong() ?: when (goal.kind) {
         GoalKind.ITEM -> owned(goal)
-        GoalKind.COINS -> listOfNotNull(seen(PURSE), seen(BANK)).takeIf { it.isNotEmpty() }?.sum()
+        GoalKind.COINS -> coins().takeIf { it.isNotEmpty() }?.sumOf { it.second }
         GoalKind.POWDER -> seen(goal.item)
         GoalKind.COMMISSIONS, GoalKind.NOTE -> null
+    }
+
+    private fun coins() = listOf(PURSE, BANK).mapNotNull { name -> seen(name)?.let { name to it } }
+
+    /** Where it is, with how much of it is there. */
+    fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind) {
+        GoalKind.ITEM -> id(goal)?.let(Owned::places).orEmpty().map { it.name to it.count }
+        GoalKind.COINS -> coins()
+        GoalKind.POWDER, GoalKind.COMMISSIONS, GoalKind.NOTE -> emptyList()
     }
 
     /** Without the item data that is what you carry with that name. */

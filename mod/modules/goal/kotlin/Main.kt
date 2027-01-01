@@ -1,8 +1,11 @@
 package dev.omega24.geode.module.goal
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
@@ -23,7 +26,8 @@ import net.minecraft.network.chat.Component
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
 class Main : Module() {
     override val title = "Goals"
-    override val help = "/geode goals add 80 Flawless Ruby"
+    override val help = "/geode goals"
+    override val screen get() = ::GoalsScreen
 
     override fun Scope.start() {
         lateinit var line: Line
@@ -36,7 +40,9 @@ class Main : Module() {
         Goals.follow(this) { if (tells) Chats.tell("§aYou have reached your goal: §f$it") }
         show(line)
         line.read()
-        command("goals", "what you work for: add 80 Flawless Ruby, remove, first", { typed ->
+        val key by setting("key", "Goals key", "", Kind.Key)
+        GameEvents.key.listen { if (it == key && it.isNotEmpty() && Boards.place.inSkyBlock) open() }
+        command("goals", "what you work for; behind it add 80 Flawless Ruby, remove or first", { typed ->
             when {
                 typed.isEmpty() -> listOf("add", "remove", "first")
                 typed.size == 1 && typed[0] != "add" -> Goals.all.map { it.item }
@@ -46,11 +52,14 @@ class Main : Module() {
     }
 
     private fun goals(line: String): String {
+        if (line.isEmpty()) {
+            open()
+            return ""
+        }
         val word = line.substringBefore(' ')
         val rest = line.substringAfter(' ', "")
         val known = Goals.all.firstOrNull { it.item.equals(rest.trim(), ignoreCase = true) }
         when (word) {
-            "" -> Unit
             "add" -> Goals.add(Goals.read(rest) ?: return "§cWrite what, such as /geode goals add 80 Flawless Ruby")
             "remove" -> Goals.remove(known ?: return "§cNo goal has this name: $rest")
             "first" -> Goals.first(known ?: return "§cNo goal has this name: $rest")
@@ -66,6 +75,16 @@ class Main : Module() {
     }
 }
 
+/** After a command the chat closes first, and would take the screen with it. */
+private fun open() = Minecraft.getInstance().let { it.schedule { it.gui.setScreen(GoalsScreen(null)) } }
+
+/** How long until you have it, by what this session brings; null while nothing says it. */
+internal fun timeLeft(goal: Goal, have: Long?): String? {
+    if (have == null || have >= goal.amount) return null
+    val rate = Goals.perHour(goal) ?: return null
+    return Times.minutes(((goal.amount - have) / rate * Tally.HOUR).toLong() + 60_000)
+}
+
 private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LOW, 0) {
     override val kind get() = PartKind.VALUE
     private var texts = List<Component>(3) { Component.empty() }
@@ -77,6 +96,7 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
     override val forms get() = 2
     override val width get() = minOf(across, Minecraft.getInstance().font.width(text) + 3)
     override val height get() = 9
+    override val click get() = ::open
     override val comes get() = TEXT + (Style.NUMBERS to "short")
 
     fun read() {
@@ -85,16 +105,10 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
         if (goal == null) return
         val have = Goals.have(goal)
         val count = if (goal.amount == 0L) "" else " §f${have?.let(look::number) ?: "?"}/${look.number(goal.amount)}"
-        val time = if (goal.amount == 0L) "" else time(goal, have)
+        val time = if (hasTime()) timeLeft(goal, have)?.let { " §8$it" }.orEmpty() else ""
         // Without room first the time goes and then the name, if there is a number.
         texts = listOf("§7${goal.item}$count$time", "§7${goal.item}$count", count.ifEmpty { "§7${goal.item}" })
             .map { Theme.paint(it, look.ink) }
-    }
-
-    private fun time(goal: Goal, have: Long?): String {
-        if (!hasTime() || have == null || have >= goal.amount) return ""
-        val rate = Goals.perHour(goal) ?: return ""
-        return " §8" + Times.minutes(((goal.amount - have) / rate * Tally.HOUR).toLong() + 60_000)
     }
 
     override fun Canvas.draw() = text(font.short(text, across - 3), 3, 0)

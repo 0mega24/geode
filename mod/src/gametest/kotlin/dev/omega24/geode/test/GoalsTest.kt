@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
@@ -35,6 +36,8 @@ class GoalsTest : FabricClientGameTest {
             old()
             kinds()
             profiles()
+            screen()
+            sizes()
             Fits.checkScreens()
         }
     }
@@ -86,6 +89,76 @@ class GoalsTest : FabricClientGameTest {
         waitFor(context, { "another profile has ${Goals.all}" }) { Goals.all.isEmpty() }
         play("Mango")
         waitFor(context, { "${Goals.all} in place of $before" }) { Goals.all == before }
+    }
+
+    /** Every way to add, change and take away a goal, as you would do it with the mouse. */
+    private fun screen() {
+        open()
+        Fits.find(context, "Enchanted Diamond")
+        context.takeScreenshot("goals")
+        context.input.typeChars("2 aspect of the end")
+        context.settle()
+        context.takeScreenshot("goals-search")
+        click("Aspect of the End")
+        check(first("Aspect of the End") == Goal("Aspect of the End", 2)) { "added: ${Goals.all}" }
+        // The number has the focus now, and what you write counts at once.
+        context.input.typeChars("0")
+        context.settle()
+        check(first("Aspect of the End")?.amount == 20L) { "the number is ${first("Aspect of the End")}" }
+        context.takeScreenshot("goals-item")
+        click("Count from now on")
+        check(first("Aspect of the End")?.got == 0.0) { "it still counts all: ${Goals.all}" }
+        click("Track")
+        check(context.on { Goals.now }?.item == "Aspect of the End") { "not on top: ${Goals.all}" }
+        val before = context.on { Goals.all }
+        click("Remove")
+        check(first("Aspect of the End") == null) { "it is still there" }
+        click("Undo")
+        check(context.on { Goals.all } == before) { "${Goals.all} in place of $before" }
+        // Words that fit nothing are a note.
+        open()
+        context.input.typeChars("ask Jax about arrows")
+        context.settle()
+        click("ask Jax about arrows")
+        check(first("ask Jax about arrows")?.amount == 0L) { "no note: ${Goals.all}" }
+        context.takeScreenshot("goals-note")
+    }
+
+    private fun first(name: String) = context.on { Goals.all.firstOrNull { it.item == name } }
+
+    /** With none, with a few and with forty, in each window without a fault. */
+    private fun sizes() {
+        val few = context.on { Goals.all }
+        val many = List(40) { Goal("Enchanted Diamond of the longest name that anybody wrote $it", 123_456_789) }
+        for ((name, goals) in listOf("none" to emptyList(), "few" to few, "many" to many)) {
+            context.on { Goals.change { goals } }
+            for ((width, height, scale) in listOf(Triple(2576, 1415, 4), Triple(2576, 1415, 5), Triple(960, 720, 3))) {
+                context.window(width, height, scale)
+                open()
+                context.input.setCursorPos(1.0, 1.0)
+                context.settle()
+                context.takeScreenshot("goals-$name-${width / scale}")
+                val faults = Fits.measure(context).faults()
+                check(faults.isEmpty()) { "$name goals in $width x $height at $scale: $faults" }
+            }
+        }
+        context.on { Goals.change { few } }
+        context.setScreen { null }
+    }
+
+    private fun open() {
+        context.setScreen { null }
+        context.command("goals")
+        context.settle()
+        Fits.screen(context, "goals")
+    }
+
+    private fun click(words: String) {
+        val (x, y) = Fits.find(context, words)
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
     }
 
     private companion object {

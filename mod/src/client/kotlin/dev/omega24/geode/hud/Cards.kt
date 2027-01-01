@@ -59,6 +59,9 @@ object Cards {
         return CardRow("§f$name", "§${powder.color}${write(name, amount)}", icon = powder.icon)
     }
 
+    /** The picture of a powder such as `Mithril Powder`. */
+    fun powderIcon(name: String) = POWDERS.getValue(name.substringBefore(' ')).icon
+
     private fun pet(section: Section): List<CardRow> {
         val pet = section.lines.firstNotNullOfOrNull { PET.find(keepName(it)) }
             ?: return listOf(head("Pet")) + section.lines.map(CardRow::of)

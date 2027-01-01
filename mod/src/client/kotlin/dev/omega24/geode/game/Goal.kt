@@ -4,12 +4,17 @@ import com.google.gson.JsonObject
 import dev.omega24.geode.core.grouped
 
 /** What a goal counts. Its name tells it, so a goal from before there were kinds has one too. */
-enum class GoalKind(vararg val names: String) {
-    ITEM,
-    COINS("Coins"),
-    POWDER(*listOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }.toTypedArray()),
-    COMMISSIONS("Commissions"),
-    NOTE,
+enum class GoalKind(
+    val title: String,
+    /** How many a new goal wants until you write a number. */
+    val usual: Long,
+    val names: List<String> = emptyList(),
+) {
+    ITEM("Item", 1),
+    COINS("Coins", 1_000_000, listOf("Coins")),
+    POWDER("Powder", 100_000, listOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }),
+    COMMISSIONS("Commissions", 10, listOf("Commissions")),
+    NOTE("Note", 0),
     ;
 
     companion object {

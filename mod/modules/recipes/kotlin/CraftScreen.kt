@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.recipes
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.Catalog
@@ -21,12 +22,24 @@ import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.OriginalButton
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.Placed
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.StillParts
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.bare
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.gap
+import dev.omega24.geode.ui.components.itemTip
+import dev.omega24.geode.ui.components.picture
+import dev.omega24.geode.ui.components.placed
+import dev.omega24.geode.ui.components.plate
 import net.minecraft.client.gui.screens.Screen
-import kotlin.math.max
 
 /**
  * What a craft takes: how many you have, where they are, and what the missing ones are made of. As the "Craft helper"
@@ -41,10 +54,13 @@ class CraftScreen(
     CoversHud,
     StandsFor {
     override val command = "/craft"
-    override val spare get() = OriginalButton.beside(left, top)
+    override val spare get() = page.spare
 
-    private class Line(val need: Need, val depth: Int, val name: String, val places: List<Owned.HeldAt>) {
-        val picture = ItemPicture()
+    /** One that is missing has below it the [parts] that it is made of. */
+    private class Line(val need: Need, val parts: List<Line>) {
+        val name = SkyItems.name(need.id)
+        val places = Owned.places(need.id)
+        val all: List<Line> get() = listOf(this) + parts.flatMap { it.all }
         val stack = SkyItems.stack(need.id)
         val chest = places.firstOrNull { it.isChest }
 
@@ -53,25 +69,27 @@ class CraftScreen(
             places.filter { it.isAtHand }.sumOf { it.count } < need.wanted
         val where = places
             .sortedByDescending { needsFetch && !it.isAtHand }
-            .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${"%,d".format(it.count)}" }
+            .joinToString("  ") { "${it.shelf?.at?.run { "Chest $x $y $z" } ?: it.name}: ${grouped(it.count)}" }
     }
 
     private val crafts = MissingIngredients(catalog, Owned::count)
     private val near = MissingIngredients(catalog) { id -> Owned.places(id).filter { it.isAtHand }.sumOf { it.count } }
     private val isForge = crafts.recipe(id)?.kind == Recipe.RecipeKind.FORGE
-    private val shown = Theme.paint(catalog.items[id]?.name ?: id)
-    private val head = ItemPicture()
     private val scope = Scope("craft") { log.error("The craft helper did not hear about new items", it) }
 
-    /** Lines, and between them the headings of parts that have to be made first. */
-    private var rows = emptyList<Any>()
-    private var notes = emptyList<Pair<String, Int>>()
+    private val page = MenuPage(
+        Rail(hasSpare = true),
+        WIDTH..WIDTH,
+        still = StillParts(top = { head() }, foot = { groups(rows(notes.map { text(it) }), flow(buttons())) }),
+    ) { lines(parts) }
+
+    private var parts = emptyList<Line>()
+    private var notes = emptyList<String>()
     private var most = 0L
 
     /** What the forge takes. */
     private var coins = 0L
     private var needsHome = false
-    private var scroll = 0
     private var ticks = 0
 
     override fun init() {
@@ -94,67 +112,40 @@ class CraftScreen(
 
     private fun read() {
         val plan = crafts.plan(id, amount)
-        rows = buildList { add(plan.parts, 0) }
+        parts = plan.parts.map(::line)
         coins = plan.coins
         most = near.most(id)
         val all = crafts.most(id)
-        val fetch = rows.filterIsInstance<Line>().filter { it.needsFetch }
+        val fetch = parts.flatMap { it.all }.filter { it.needsFetch }
         needsHome = fetch.any { it.chest != null } && Boards.place.area != StorageContents.ISLAND
         val taken = Goals.all.filter { goal ->
             val used = plan.parts.firstOrNull { it.id == Goals.id(goal) } ?: return@filter false
             used.have - used.wanted < goal.amount
         }
         notes = buildList {
-            add("${if (isForge) "The forge" else "Supercraft"} can finish ${"%,d".format(most)} now." to Theme.text)
+            add("${if (isForge) "The forge" else "Supercraft"} can finish ${grouped(most)} now.")
             if (all > most) {
-                add("With what is in your chests and bags it can finish ${"%,d".format(all)}." to Theme.title)
+                add("§eWith what is in your chests and bags it can finish ${grouped(all)}.")
             } else if (fetch.isNotEmpty()) {
                 val from = fetch
                     .flatMap { it.places }
                     .filterNot { it.isAtHand }
                     .map { it.name }
                     .distinct()
-                add("Fetch ${fetch.joinToString { it.name }} first, from: ${from.joinToString()}." to Theme.title)
+                add("§eFetch ${fetch.joinToString { it.name }} first, from: ${from.joinToString()}.")
             }
             if (taken.isEmpty()) {
-                add("Nothing here is needed for a goal of yours." to Theme.quiet)
+                add("§7Nothing here is needed for a goal of yours.")
             } else {
-                add("This takes from your goal: ${taken.joinToString()}" to Theme.red)
+                add("§cThis takes from your goal: ${taken.joinToString()}")
             }
         }
-        place()
+        page.renew()
     }
 
-    private fun MutableList<Any>.add(needs: List<Need>, depth: Int) {
-        for (need in needs) {
-            add(Line(need, depth, SkyItems.name(need.id), Owned.places(need.id)))
-            if (need.parts.isEmpty()) continue
-            add(Heading("For ${"%,d".format(need.missing)} more ${SkyItems.name(need.id)}", depth + 1))
-            add(need.parts, depth + 1)
-        }
-    }
+    private fun line(need: Need): Line = Line(need, need.parts.map(::line))
 
-    private class Heading(val text: String, val depth: Int)
-
-    private fun heightOf(row: Any) = if (row is Line) ROW + GAP else HEADING
-
-    private val left get() = (width - WIDTH) / 2
-    private val rowsHeight get() = rows.sumOf(::heightOf)
-
-    /** The part of the window that the rows may take. */
-    private val room get() = minOf(rowsHeight, height - 2 * EDGE - HEAD - FOOT - STRIP)
-    private val panelHeight get() = HEAD + room + FOOT
-    private val top get() = (height - STRIP - panelHeight) / 2
-
-    private fun place() {
-        scroll = scroll.coerceIn(0, max(0, rowsHeight - room))
-    }
-
-    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        scroll -= (amount * (ROW + GAP)).toInt()
-        place()
-        return true
-    }
+    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     override fun onClose() = minecraft.gui.setScreen(parent)
 
@@ -164,123 +155,106 @@ class CraftScreen(
         read()
     }
 
-    override fun Canvas.draw() {
-        at(left.toFloat(), top.toFloat()) { tile(WIDTH, panelHeight, Theme.panel) }
-        at(left + 6f, top + 6f, 1.5f) { head.draw(graphics, SkyItems.stack(id), 0, 0) }
-        text(shown, left + 35, top + 10)
-        val what = "${if (isForge) "Forge" else "Craft"} ${"%,d".format(amount)}" + if (coins > 0) " for " else ""
-        text(what, left + 35, top + 21, Theme.quiet)
-        if (coins > 0) {
-            val purse = ScreenTextReader.purse?.let(::readNumber)
-            val color = if (purse != null && purse < coins) Theme.red else Theme.coins
-            text("${short(coins.toDouble())} coins", left + 35 + font.width(what), top + 21, color)
-        }
-        val right = left + WIDTH - 7
-        val number = "%,d".format(amount)
-        val numberWidth = max(20, font.width(number) + 8)
-        button("Most I can: ${"%,d".format(most)}", right - 84, top + 10, 84, 17) { change(most) }
-        button("+", right - 107, top + 10, 17, 17) { change(amount + 1) }
-        text(number, right - 107 - (numberWidth + font.width(number)) / 2, top + 15)
-        button("-", right - 107 - numberWidth - 17, top + 10, 17, 17) { change(amount - 1) }
+    override fun Canvas.draw() = page.draw(this, this@CraftScreen)
 
-        val first = top + HEAD
-        graphics.enableScissor(left, first, left + WIDTH, first + room)
-        var y = first - scroll
-        for (row in rows) {
-            val isSeen = y + heightOf(row) > first && y < first + room
-            if (isSeen && row is Line) line(row, y, first)
-            if (isSeen && row is Heading) text(row.text, left + 7 + row.depth * INDENT, y + 3, Theme.title)
-            y += heightOf(row)
-        }
-        graphics.disableScissor()
-
-        y = first + room + 5
-        for ((note, color) in notes) {
-            text(font.plainSubstrByWidth(note, WIDTH - 20), left + 9, y, color)
-            y += 10
-        }
-        buttons(top + panelHeight - 25)
+    private fun StyledComponents.head(): Box {
+        val purse = ScreenTextReader.purse?.let(::readNumber)
+        val color = if (purse != null && purse < coins) "§c" else "§6"
+        val price = if (coins > 0) " for $color${short(coins.toDouble())} coins" else ""
+        val what = "§7${if (isForge) "Forge" else "Craft"} ${grouped(amount)}$price"
+        val stack = SkyItems.stack(id)
+        val words = groups(row(catalog.items[id]?.name ?: id), row(what))
+        return headline(
+            bare(pictured(picture(stack), words), Press(itemTip(stack))),
+            beside(
+                button("-") { change(amount - 1) },
+                wide(centred(row(grouped(amount))), NUMBER),
+                button("+") { change(amount + 1) },
+                button("Most I can: ${grouped(most)}") { change(most) },
+            ),
+        )
     }
 
-    private fun Canvas.line(line: Line, y: Int, first: Int) {
+    private fun StyledComponents.lines(all: List<Line>): Box = rows(
+        all.flatMap { line ->
+            val more = "§eFor ${grouped(line.need.missing)} more ${line.name}"
+            val below = if (line.parts.isEmpty()) null else rows(row(more), lines(line.parts)).indented(gap().need)
+            listOfNotNull(line(line), below)
+        },
+    )
+
+    /**
+     * All of a line is as high as a picture, so it has one middle. Where it lies stands below when there is no room for
+     * all of it.
+     */
+    private fun StyledComponents.line(line: Line): Box {
         val need = line.need
-        val x = left + 7 + line.depth * INDENT
-        val right = left + WIDTH - 7
-        spot(x, y, right - x, ROW, Theme.slot)
-        line.picture.draw(graphics, line.stack, x + 5, y + 3)
-        text(font.plainSubstrByWidth(line.name, COUNT - 30), x + 26, y + 7)
         val color = if (need.missing > 0) {
-            Theme.red
+            "§c"
         } else if (line.needsFetch) {
-            Theme.coins
+            "§6"
         } else {
-            Theme.green
+            "§a"
         }
-        text("${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}", x + COUNT, y + 7, color)
-        text(font.plainSubstrByWidth(line.where, right - x - WHERE - ACTION - 8), x + WHERE, y + 7, Theme.quiet)
-        if (mouseY in first until first + room && over(x, y, COUNT, ROW)) {
-            graphics.setTooltipForNextFrame(font, line.stack, mouseX, mouseY)
-        }
+        val count = row("$color${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}")
+        val item = bare(pictured(picture(line.stack), row(line.name)), Press(itemTip(line.stack)))
+        val action = beside(action(line), gap())
+        val where = "§7${line.where}"
+
+        fun plate(beside: String) =
+            plate(
+                ends(beside(wide(item, ITEM), wide(count, COUNT), row(beside)), wide(action, ACTION)),
+                around = Space.NEAR,
+            )
+        return plate(where).or(rows(plate(""), text(where).indented(gap().need)))
+    }
+
+    /** What you can do about it, or how much is missing. */
+    private fun StyledComponents.action(line: Line): Box {
+        val need = line.need
+        val missing = short(need.missing.toDouble())
         val chest = line.chest?.shelf?.at
-        val at = right - ACTION - 2
-        // Behind the edge of the list nothing can be clicked.
-        val isWhole = y >= first && y + ROW <= first + room
-        when {
-            need.missing > 0 && need.parts.isNotEmpty() && isWhole -> {
-                button("Craft ${short(need.missing.toDouble())} more", at, y + 2, ACTION, ROW - 4) {
+        return when {
+            line.parts.isNotEmpty() -> {
+                button("Craft $missing more") {
                     minecraft.gui.setScreen(CraftScreen(catalog, need.id, need.missing, this@CraftScreen))
                 }
             }
 
-            line.needsFetch && chest != null && isWhole -> {
-                button("Mark the chest", at, y + 2, ACTION, ROW - 4) {
+            line.needsFetch && chest != null -> {
+                button("Mark the chest") {
                     Waypoints.mark("Chest", chest, StorageContents.ISLAND)
                     minecraft.gui.setScreen(null)
                 }
             }
 
-            need.missing > 0 -> {
-                text("${short(need.missing.toDouble())} missing", at + 2, y + 7, Theme.red)
-            }
-
             else -> {
-                text("enough", at + 2, y + 7, Theme.green)
+                row(if (need.missing > 0) "§c$missing missing" else "§aenough")
             }
         }
     }
 
-    private fun Canvas.buttons(y: Int) {
-        val all = buildList<Triple<String, Boolean, () -> Unit>> {
-            if (!isForge) {
-                add(Triple("Supercraft", most > 0) { RecipePageOpener.open(id) })
-            }
-            if (RecipePageOpener.hasButtons) add(Triple("Recipe book", false) { RecipePageOpener.openBook() })
-            if (needsHome) add(Triple("Warp home for the chest", false) { Chats.send("/is") })
-            val isGoal = Goals.all.any { it.item == SkyItems.name(id) }
-            add(
-                Triple(if (isGoal) "Is one of your goals" else "Add to my goals", false) {
-                    if (!isGoal) Goals.add(Goal(SkyItems.name(id), amount))
-                },
-            )
-        }
-        val wide = (WIDTH - 14 - (all.size - 1) * 4) / all.size
-        all.forEachIndexed { i, (text, isMain, click) ->
-            button(text, left + 7 + i * (wide + 4), y, wide, 18, isMain, click)
-        }
+    private fun StyledComponents.wide(box: Box, wide: Int) = placed(wide, listOf(Placed(0, 0, wide, box)))
+
+    private fun StyledComponents.buttons() = buildList {
+        if (!isForge) add(button("Supercraft", isChosen = most > 0) { RecipePageOpener.open(id) })
+        if (RecipePageOpener.hasButtons) add(button("Recipe book") { RecipePageOpener.openBook() })
+        if (needsHome) add(button("Warp home for the chest") { Chats.send("/is") })
+        val isGoal = Goals.all.any { it.item == SkyItems.name(id) }
+        add(
+            button(if (isGoal) "Is one of your goals" else "Add to my goals") {
+                if (!isGoal) Goals.add(Goal(SkyItems.name(id), amount))
+                read()
+            },
+        )
     }
 
     private companion object {
+        /** All in pixels of the game. */
         const val WIDTH = 480
-        const val EDGE = 6
-        const val STRIP = 14
-        const val HEAD = 36
-        const val FOOT = 66
-        const val ROW = 22
-        const val GAP = 3
-        const val HEADING = 14
-        const val INDENT = 20
-        const val COUNT = 158
-        const val WHERE = 220
+        const val NUMBER = 44
+        const val ITEM = 150
+        const val COUNT = 62
         const val ACTION = 88
         const val MOST = 100_000L
     }

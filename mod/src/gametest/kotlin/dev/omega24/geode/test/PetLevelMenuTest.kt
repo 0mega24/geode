@@ -158,9 +158,8 @@ class PetLevelMenuTest : FabricClientGameTest {
             for (gear in listOf("on", "off")) {
                 context.command("gear pet $gear")
                 fake.tab("§b§lInfo", "Area: §bPrivate Island", "", "§e§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
-                waitFor(context, { "$way, gear $gear: ${Fits.all(context)}" }) {
-                    Fits.says(context, if (gear == "on") "level $shown max" else "level $shown Bal max")
-                }
+                val said = if (gear == "on") "level $shown max" else "level $shown Bal max"
+                check(Fits.says(context, said)) { "$way, gear $gear: ${Fits.all(context)}" }
                 context.takeScreenshot("pet-level-hud-$gear $shown")
             }
             val wanted = listOf("[Lv$shown] Bal", "[Lv100] Bal")

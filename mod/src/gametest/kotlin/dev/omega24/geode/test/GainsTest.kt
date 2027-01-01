@@ -135,10 +135,17 @@ class GainsTest : FabricClientGameTest {
     private fun table(context: ClientGameTestContext) {
         context.runOnClient<RuntimeException> {
             val names = listOf("§aEnchanted Diamond", "§fHard Stone", "§9Bejeweled Handle", "§5Flawless Jade Gemstone")
-            for (i in 1..40) Session.items.add(names.getOrNull(i - 1) ?: "§fThing $i", i * 37.0, Dates.now())
+            for (i in 1..40) Session.items.add(names.getOrNull(i - 1) ?: "§fThing $i", i * 37.0, Dates.now() + 100_000)
         }
         context.command("session table")
-        waitFor(context, { "no table" }) { Minecraft.getInstance().gui.screen()?.title?.string == "Session items" }
+        waitFor(context, { "no table" }) {
+            Minecraft
+                .getInstance()
+                .gui
+                .screen()
+                ?.title
+                ?.string == "Session items"
+        }
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)

@@ -153,7 +153,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
 
         private const val MINUTE = 60_000L
         private const val WIDE = 290
-        private const val COLUMN = 54
+        private const val COLUMN = 58
         private const val ICON = 8 + Space.APART
         private const val DROPS = 15
         private const val ANY = 10_000

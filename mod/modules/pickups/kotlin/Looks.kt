@@ -137,13 +137,12 @@ class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, 
         val isCountFirst = pickups.isCountFirst(false)
         val rows = pickups.all.asReversed().map {
             val count = it.color + grouped(it.count)
-            val have = it.have?.let { have -> "§8(${grouped(have)})" }
             CardRow(
                 if (isCountFirst) "$count ${it.name}" else it.name,
-                listOfNotNull(count.takeIf { !isCountFirst }, have).joinToString(" "),
+                if (isCountFirst) "" else count,
                 icon = pickups.icon(it),
                 mark = if (it.isSacked) SACK else null,
-            )
+            ).apply { aside = it.have?.let { have -> "§8(${look.number(have)})" }.orEmpty() }
         }
         val more = pickups.lines.more
         return if (more == 0) rows else rows + CardRow("§8$more more").apply { stands = more }

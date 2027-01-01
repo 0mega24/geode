@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.sacks
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Calculator
@@ -14,22 +15,30 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
-import dev.omega24.geode.hud.ItemPicture
-import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.OriginalButton
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.PageTip
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.StillParts
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.picture
+import dev.omega24.geode.ui.components.plate
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import kotlin.math.max
 
 /** An item that you may want out of the sacks. A [wanted] of 0 is one without a number to reach. */
 internal class Wish(val id: String, val wanted: Long) {
     val stack = SkyItems.stack(id)
     val name = SkyItems.name(id)
-    val picture = ItemPicture()
     val here = Owned.carried(id)
     val stored = Sacks.count(id) ?: 0
 
@@ -53,12 +62,12 @@ internal class Wish(val id: String, val wanted: Long) {
 }
 
 /** The "Pull from sacks" screen of the look board. One click is one `/gfs`, and nothing follows by itself. */
-internal class PullScreen(private val search: String) :
+internal class PullScreen(search: String) :
     CanvasScreen("Pull from sacks"),
     CoversHud,
     StandsFor {
     override val command = "/sacks"
-    override val spare get() = OriginalButton.beside(left, top)
+    override val spare get() = page.spare
 
     private enum class From(val title: String) {
         GOAL("My goal"),
@@ -82,34 +91,40 @@ internal class PullScreen(private val search: String) :
     }
     private var take = Take.FILL
     private var wishes = emptyList<Wish>()
-    private var scroll = 0
     private var ticks = 0
-    private lateinit var words: EditBox
-    private lateinit var amount: EditBox
-    private val scope = Scope("pull") { log.error("The sacks screen did not hear about new items", it) }
+    private val words = box("Search") { read() }
+    private val amount = box("Amount") { page.renew() }
 
-    private val left get() = (width - WIDTH) / 2
-    private val top get() = (height - HEIGHT) / 2 - 7
-    private val list get() = top + 50
+    /** What a right click on a card marks. */
+    private val marks = HashMap<Press, String>()
+    private val scope = Scope("pull") { log.error("The sacks screen did not hear about new items", it) }
+    private val page = MenuPage(
+        Rail(hasSpare = true),
+        WIDTH..WIDTH,
+        still = StillParts(top = { head() }, foot = { foot() }),
+        fit = PageFit(isFull = true, most = HEIGHT),
+    ) {
+        if (wishes.isEmpty()) text("§7${nothing()}") else grid(wishes.map { card(it) }, COLUMNS)
+    }
+
+    private fun box(name: String, changed: () -> Unit) =
+        EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, Component.literal(name)).apply {
+            setBordered(false)
+            setResponder { changed() }
+        }
+
+    init {
+        words.value = search
+    }
 
     override fun init() {
-        super.init()
-        val font = Minecraft.getInstance().font
-        val typed = if (::words.isInitialized) words.value else search
-        words = EditBox(font, left + 184, top + 6, WIDTH - 191, 16, Component.literal("Search"))
-        words.setHint(Component.literal("Name of the item"))
-        words.value = typed
-        words.setResponder {
-            scroll = 0
-            read()
-        }
-        amount = EditBox(font, left + 7, top + HEIGHT - 20, 120, 14, Component.literal("Amount"))
-        amount.setHint(Component.literal("such as 2x64"))
-        addRenderableWidget(words)
-        addRenderableWidget(amount)
         scope.stop()
         with(scope) { StorageContents.changed.listen { read() } }
-        choose(from)
+        read()
+    }
+
+    override fun setInitialFocus() {
+        focused = if (take == Take.TYPED) amount else words.takeIf { from == From.SEARCH }
     }
 
     override fun removed() {
@@ -124,10 +139,7 @@ internal class PullScreen(private val search: String) :
 
     private fun choose(new: From) {
         from = new
-        scroll = 0
-        words.visible = from == From.SEARCH
-        amount.visible = take == Take.TYPED
-        focused = if (words.visible) words else null
+        focused = words.takeIf { from == From.SEARCH }
         read()
     }
 
@@ -138,7 +150,8 @@ internal class PullScreen(private val search: String) :
             From.FAVOURITES -> Favourites.all.map { Wish(it, 0) }
             From.SEARCH -> found()
         }
-        scroll = scroll.coerceIn(0, max(0, (wishes.size + COLUMNS - 1) / COLUMNS - ROWS))
+        marks.clear()
+        page.renew()
     }
 
     /** The most first, as that is what you mostly look for. */
@@ -177,40 +190,37 @@ internal class PullScreen(private val search: String) :
         return (0 until 36).map(inventory::getItem).count { it.isEmpty }.toLong() * wish.stack.maxStackSize
     }
 
-    override fun Canvas.draw() {
-        at(left.toFloat(), top.toFloat()) { tile(WIDTH, HEIGHT, Theme.panel) }
-        at(left + 7f, top + 6f, 2f) { text("Pull from sacks", 0, 0) }
-        text("Fill for", left + 7, top + 31, Theme.quiet)
-        val wide = (WIDTH - 14 - 40 - 3 * GAP) / 4
-        From.entries.forEachIndexed { i, one ->
-            button(one.title, left + 47 + i * (wide + GAP), top + 27, wide, 17, one == from) { choose(one) }
+    override fun Canvas.draw() = page.draw(this, this@PullScreen)
+
+    private fun StyledComponents.head(): Box {
+        val goal = when (from) {
+            From.GOAL -> Goals.all.firstOrNull()
+            From.RECIPE -> Goals.looked
+            From.FAVOURITES, From.SEARCH -> null
         }
-        wishes.drop(scroll * COLUMNS).take(ROWS * COLUMNS).forEachIndexed { i, wish ->
-            wish(wish, left + 7 + i % COLUMNS * (CARD + GAP), list + i / COLUMNS * (CARD_HEIGHT + GAP))
-        }
-        if (wishes.isEmpty()) text(nothing(), left + 9, list + 6, Theme.quiet)
-        val y = list + ROWS * (CARD_HEIGHT + GAP) + 2
-        val each = (WIDTH - 14 - 3 * GAP) / 4
-        Take.entries.forEachIndexed { i, one ->
-            button(one.title, left + 7 + i * (each + GAP), y, each, 17, one == take) {
+        val ways = From.entries.map { one -> button(one.title, one == from) { choose(one) } }
+        val parts = listOfNotNull(
+            headline("Pull from sacks", goal?.let { "§7$it" }.orEmpty()),
+            pictured(row("§7Fill for"), flow(ways)),
+            if (from == From.SEARCH) field(words, "Name of the item") else null,
+        )
+        return groups(*parts.toTypedArray())
+    }
+
+    private fun StyledComponents.foot(): Box {
+        val ways = Take.entries.map { one ->
+            button(one.title, one == take) {
                 take = one
-                amount.visible = one == Take.TYPED
-                focused = if (amount.visible) amount else null
+                focused = amount.takeIf { one == Take.TYPED }
+                page.renew()
             }
         }
-        val help = if (take == Take.TYPED) "" else "One click sends one /gfs. Right click marks it for the HUD."
-        text(help, left + 8, y + 23, Theme.quiet)
-        val goal = if (from == From.GOAL) {
-            Goals.all.firstOrNull()
-        } else if (from == From.RECIPE) {
-            Goals.looked
+        val below = if (take == Take.TYPED) {
+            field(amount, "such as 2x64")
         } else {
-            null
+            text("§7One click sends one /gfs. Right click marks it for the HUD.")
         }
-        goal?.let {
-            val name = font.plainSubstrByWidth("$it", 170)
-            textRight(name, left + WIDTH - 8, top + 10, Theme.quiet)
-        }
+        return groups(flow(ways), below)
     }
 
     private fun nothing() = when (from) {
@@ -220,62 +230,48 @@ internal class PullScreen(private val search: String) :
         From.SEARCH -> "Nothing with this name. Geode knows a sack once you have opened it."
     }
 
-    private fun Canvas.wish(wish: Wish, x: Int, y: Int) {
+    private fun StyledComponents.card(wish: Wish): Box {
         val count = count(wish)
         val isDone = wish.wanted > 0 && wish.here >= wish.wanted
-        val isOver = count > 0 && over(x, y, CARD, CARD_HEIGHT)
-        spot(x, y, CARD, CARD_HEIGHT, if (isOver) Theme.cardEdge else Theme.slot)
-        wish.picture.draw(graphics, wish.stack, x + 5, y + 5)
-        val isMarked = wish.id in Favourites.all
-        val color = if (isMarked) {
-            Theme.title
+        val color = if (wish.id in Favourites.all) {
+            "§e"
         } else if (count > 0) {
-            Theme.text
+            "§f"
         } else {
-            Theme.dark
+            "§8"
         }
-        text(font.plainSubstrByWidth(wish.name, CARD - 28), x + 25, y + 4, color)
-        val have = short(wish.here.toDouble()) + if (wish.wanted > 0) "/${short(wish.wanted.toDouble())}" else ""
-        text(
-            have,
-            x + 25,
-            y + 14,
-            if (isDone) {
-                Theme.green
-            } else if (wish.wanted > 0) {
-                Theme.title
+        val have = if (isDone) {
+            "§a"
+        } else {
+            if (wish.wanted > 0) {
+                "§e"
             } else {
-                Theme.quiet
-            },
-        )
+                "§7"
+            } + short(wish.here.toDouble()) + if (wish.wanted > 0) "/${short(wish.wanted.toDouble())}" else ""
+        }
         val stored = when {
-            isOver -> "take ${short(count.toDouble())}"
             isDone -> "done"
             wish.stored == 0L -> "none left"
             else -> "${Sacks.sign(wish.id)}${short(wish.stored.toDouble())} in sacks"
         }
-        textRight(stored, x + CARD - 5, y + 14, if (isOver) Theme.aqua else Theme.quiet)
-        if (count > 0) spot(x, y, CARD, CARD_HEIGHT) { wish.pull(count) }
-        if (over(x, y, CARD - 28, CARD_HEIGHT) && font.width(wish.name) > CARD - 28) {
-            graphics.setTooltipForNextFrame(font, wish.stack, mouseX, mouseY)
+        val tip = PageTip(if (count > 0) "${wish.name}: take ${short(count.toDouble())}" else wish.name)
+        val press = Press(tip) {
+            wish.pull(count)
+            read()
         }
+        marks[press] = wish.id
+        val lines = rows(row(color + wish.name), ends(row(have), row("§7$stored")))
+        return plate(pictured(picture(wish.stack), lines), press = press, around = Space.NEAR)
     }
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
-        if (event.button() != RIGHT) return super.mouseClicked(event, isDouble)
-        val column = (event.x().toInt() - left - 7).floorDiv(CARD + GAP)
-        val row = (event.y().toInt() - list).floorDiv(CARD_HEIGHT + GAP)
-        if (column !in 0 until COLUMNS || row !in 0 until ROWS) return false
-        wishes.getOrNull((scroll + row) * COLUMNS + column)?.let { Favourites.turn(it.id) }
+        if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return super.mouseClicked(event, isDouble)
+        Favourites.turn(marks[page.pointed?.press ?: return false] ?: return false)
         read()
         return true
     }
 
-    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        scroll -= amount.toInt()
-        read()
-        return true
-    }
+    override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     override fun keyPressed(event: KeyEvent): Boolean {
         // Enter in a box means "I am done with typing".
@@ -287,14 +283,10 @@ internal class PullScreen(private val search: String) :
     }
 
     private companion object {
-        const val WIDTH = 416
-        const val HEIGHT = 190
+        /** In pixels of the game. */
+        const val WIDTH = 420
+        const val HEIGHT = 200
         const val COLUMNS = 3
-        const val ROWS = 3
-        const val GAP = 4
-        const val CARD = (WIDTH - 14 - (COLUMNS - 1) * GAP) / COLUMNS
-        const val CARD_HEIGHT = 27
         const val MOST = 60
-        const val RIGHT = 3
     }
 }

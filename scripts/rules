@@ -25,7 +25,7 @@ LIMITS = {
     "server-text": 47,
     "item-by-name": 31,
     "silent-catch": 5,
-    "blocking": 41,
+    "blocking": 40,
     "no-real-line": 56,
     "untested-module": 1,
     "fixed-wait": 197,

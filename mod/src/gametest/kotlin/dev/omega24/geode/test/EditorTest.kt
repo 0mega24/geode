@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
@@ -13,6 +14,7 @@ import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.Weight
+import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.EditedHud
 import dev.omega24.geode.hud.Hud
@@ -97,6 +99,7 @@ class EditorTest : FabricClientGameTest {
             // Its alert would come again in the middle of the test and need more room.
             world.server.runCommand("kill @e[type=armor_stand]")
             everyPart()
+            hidesSmall()
             // Without any module on there is no part, and it opens all the same.
             context.on { Modules.runOnly("nothing") }
             context.setScreen { HudEditor(null) }
@@ -685,6 +688,61 @@ class EditorTest : FabricClientGameTest {
         press("Back", scale)
         press("Reset all", scale)
         context.window(1920, 1056, scale)
+        context.settle()
+    }
+
+    /** As wide as the screen, so that two of them have room only below each other. */
+    private class Wide(name: String, override val kind: PartKind, private val heights: List<Int>) :
+        HudPart(name, Zone.LEFT, 0) {
+        override var visible = true
+        var grown = 0
+        override val width = Minecraft.getInstance().window.guiScaledWidth - 20
+        override val height get() = heights[form] + grown
+        override val hasForms = true
+        override val forms = heights.size - 1
+
+        override fun Canvas.draw() = fill(0, 0, width, height, Theme.slot)
+    }
+
+    /** A part that gave way to another one that you placed hides, and then the other one grows. */
+    private fun hidesSmall() {
+        val scope = Scope("crowd")
+        val (large, small) = context.on {
+            val high = it.window.guiScaledHeight
+            Wide("large", PartKind.CALL, listOf(high * 6 / 10)) to
+                Wide("small", PartKind.LIST, listOf(high * 6 / 10, high / 10))
+        }
+        context.on {
+            for (part in listOf(large, small)) {
+                Hud.show(scope, part)
+                part.layout.place.set("left top 0.0 0.0")
+            }
+        }
+
+        fun stand(name: String, wanted: List<HudPart>) {
+            context.settle()
+            same(
+                context.on {
+                    Hud.taken
+                        .filterKeys { it in Hud.drawn }
+                        .keys
+                        .filter { it is Wide }
+                },
+                wanted,
+            ) { name }
+            same(context.on { Hud.taken.getValue(large).height() }, large.height) { "$name: the large one" }
+            same(small.form, 1) { "$name: the form of the small one" }
+        }
+        stand("with little room", listOf(large, small))
+        small.visible = false
+        large.grown = 4
+        stand("one hides and the other grows", listOf(large))
+        small.visible = true
+        stand("it comes again", listOf(large, small))
+        context.on {
+            listOf(large, small).forEach { it.layout.place.set("reset") }
+            scope.stop()
+        }
         context.settle()
     }
 

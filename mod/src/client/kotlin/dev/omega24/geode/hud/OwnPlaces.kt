@@ -47,15 +47,21 @@ internal object OwnPlaces {
         return was.place == place && was.width == width && was.height == height && was.least == least
     }
 
+    /** A hidden part says no size, so it keeps its step and the room of before. */
+    private val PlacedPart.isThere get() = isShown || isSample
+
     private fun arrange(frame: HudFrame) {
         Hud.placed.forEach { it.room = null }
         val asking = Hud.placed.filter { it.wish != null }
         val (area, limit) = Hud.area(frame.width, frame.height) to Hud.limit(frame.width, frame.height)
 
-        fun rooms() = HudPositions.arrange(asking.map { it.wish!! }, area, limit)
+        fun rooms(): List<ScreenRectangle?> {
+            val found = HudPositions.arrange(asking.mapNotNull { it.wish }, area, limit).iterator()
+            return asking.map { it.wish?.let { found.next() } }
+        }
         var rooms = rooms()
         HudSpace.choose(asking.map { if (it.isShown) it.last else 0 }) { steps ->
-            asking.zip(steps).filter { (entry, step) -> entry.step != step }.forEach { (entry, step) ->
+            asking.zip(steps).filter { (entry, step) -> entry.isThere && entry.step != step }.forEach { (entry, step) ->
                 entry.step = step
                 entry.mostWidth = 0
                 entry.mostHeight = 0
@@ -76,7 +82,7 @@ internal object OwnPlaces {
         if (isBehindChat(room)) return
         Hud.taken[entry.part] = room
         val place = entry.wish?.place
-        if (place == null || (!entry.isShown && !entry.isSample)) return
+        if (place == null || !entry.isThere) return
         val height = minOf(entry.height, room.height())
         val at = ScreenRectangle(
             room.left() + place.side.start(room.width(), entry.width),

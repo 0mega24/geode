@@ -75,7 +75,6 @@
     <ID>UnsafeCallOnNullableType:Main.kt:Main$shelf.at!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$target()!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$turns.merge(bind, 1, Int::plus)!!</ID>
-    <ID>UnsafeCallOnNullableType:OwnPlaces.kt:OwnPlaces$it.wish!!</ID>
     <ID>UnsafeCallOnNullableType:Packing.kt:Packing$it!!</ID>
     <ID>UnsafeCallOnNullableType:Paint.kt:Paint$given.color!!</ID>
     <ID>UnsafeCallOnNullableType:Precise.kt:Precise$game.level!!</ID>

@@ -292,7 +292,7 @@ private class Board(private val sources: Sources, private val options: Options) 
                 val row = if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
                 if (line.kind == SidebarLineKind.OBJECTIVE) row.command = "/quests"
                 if (line.kind == SidebarLineKind.UNKNOWN) row.unknown = line.text.plain.trim()
-                group += row
+                group += row.withGain()
             }
         }
         return groups.apply { add(short(group)) }
@@ -318,8 +318,10 @@ private class Board(private val sources: Sources, private val options: Options) 
     }
 
     private fun coins(kind: SidebarLineKind, value: String?, name: String, color: Char) = listOfNotNull(
-        value?.takeIf { !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") },
+        value?.takeIf { !Sidebars.isOwned(kind) }?.let { CardRow("§f$name", "§$color$it") }?.withGain(),
     )
+
+    private fun CardRow.withGain() = apply { aside = Sidebars.gains[left.plain].orEmpty() }
 
     private fun amount(kind: String, now: String) = BoardLines.amount(options.amount, now, sources.spent.of(kind))
 

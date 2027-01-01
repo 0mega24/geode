@@ -43,6 +43,7 @@ class CraftTest : FabricClientGameTest {
             waitFor(context, { "eyes: ${Owned.places(EYE).map { "${it.name} ${it.count}" }}" }) {
                 Owned.count(EYE) == 68L
             }
+            sizes()
             click("Add to my goals")
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
 
@@ -78,7 +79,7 @@ class CraftTest : FabricClientGameTest {
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             vault(fake)
             open("craft 3 Travel Scroll to the Dwarven Forge")
-            Fits.find(context, "75k coins")
+            Fits.find(context, "Forge 3 for 75k coins")
             context.takeScreenshot("craft-coins")
             context.command("goals remove Aspect of the End")
             Fits.checkScreens()
@@ -108,6 +109,33 @@ class CraftTest : FabricClientGameTest {
         waitFor(context, { "the chest is not remembered" }) { StorageContents.shelves.any { it.at != null } }
         context.setScreen { null }
         context.settle()
+    }
+
+    /** In each window without a fault, and its foot stays in sight. */
+    private fun sizes() {
+        for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
+            context.window(width, height, 3)
+            open("craft 2 Aspect of the End")
+            context.input.setCursorPos(1.0, 1.0)
+            context.settle()
+            context.on { it.gui.toastManager().clear() }
+            context.takeScreenshot("craft ${width / 3}x${height / 3}")
+            check("Add to my goals" in Fits.all(context)) { "no foot in $width x $height" }
+            val faults = Fits.measure(context).faults()
+            check(faults.isEmpty()) { "the craft page in $width x $height: $faults" }
+        }
+        // More lines than there is room for.
+        context.window(960, 240, 3)
+        open("craft 1 Titanium Drill DR-X655")
+        context.on { it.gui.toastManager().clear() }
+        context.takeScreenshot("craft many")
+        check("Add to my goals" in Fits.all(context)) { "no foot below many lines" }
+        val before = Fits.all(context)
+        context.input.scroll(-3.0)
+        context.settle()
+        check(Fits.all(context) != before) { "the wheel moves nothing" }
+        context.window(2576, 1415, 4)
+        open("craft 2 Aspect of the End")
     }
 
     private fun original() {

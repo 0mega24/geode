@@ -120,6 +120,10 @@ class GoalsTest {
         assertEquals(0, file.json.size())
         assertEquals("""{"Purse":7}""", written())
         assertEquals(listOf("Mango"), folder.listDirectoryEntries().map { it.name })
+        playing = "Mango"
+        purse(8)
+        ProfileFile.readAgain()
+        assertEquals(7, file.json["Purse"].asInt, "what came in wins")
     }
 
     /** The goal, and how many it has after two hearts and three commissions. */

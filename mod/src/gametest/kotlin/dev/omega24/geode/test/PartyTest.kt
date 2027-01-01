@@ -4,8 +4,12 @@ import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Modules
+import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Countdowns
 import dev.omega24.geode.game.Due
+import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.hud.ChatBox
@@ -182,6 +186,34 @@ class PartyTest : FabricClientGameTest {
         val back = run("restore $day")
         check("Settings are from" in back) { "restore says $back" }
         check("clipboard" in run("share")) { "share says ${run("share")}" }
+        transfer(context, fake)
+    }
+
+    /** What you lost after the export is back after the import, at once, and every module runs as before. */
+    private fun transfer(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun run(line: String) = context.on { Commands.run(line) }
+
+        fun running() = context.on { Modules.all().map { it.module.id }.filter(Modules::isRunning) }
+        fake.chat("§aYou are playing on profile: §eMango")
+        waitFor(context, { "no profile" }) { StorageContents.profile.isNotEmpty() }
+        run("goals add 80 Flawless Ruby")
+        val (goals, modules) = context.on { Goals.all } to running()
+        val file = run("export settings").substringAfterLast('/')
+        run("goals remove ${goals.single().item}")
+        run("goals add 7 Glacite Jewel")
+        val answer = run("import $file")
+        check("Your progress is from" in answer) { answer }
+        check(context.on { Goals.all } == goals) { "the goals are ${context.on { Goals.all }}" }
+        val copy = answer.substringAfter("backups/").substringBefore('\n')
+        val before = dataDir
+            .resolve("backups/$copy/stock")
+            .toFile()
+            .walk()
+            .filter { it.name == "goals.json" }
+        check(before.any { "Glacite Jewel" in it.readText() }) { "the copy $copy is not what was there: $answer" }
+        check(running() == modules) { "not all modules run again: ${modules - running().toSet()}" }
+        check("No file" in run("import ../$file")) { "it takes a file from elsewhere" }
+        run("goals remove ${goals.single().item}")
     }
 
     /** Two sources in one list, each told once, and the list is still there after the module comes back. */

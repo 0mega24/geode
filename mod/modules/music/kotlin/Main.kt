@@ -7,11 +7,12 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.ScrollingText
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
-import dev.omega24.geode.hud.short
 import dev.omega24.geode.hud.show
-import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -86,10 +87,10 @@ private class Player {
 private class Playing : HudPart("music", Zone.RIGHT, 4) {
     override val kind get() = PartKind.VALUE
     private var song: Song? = null
-    private var line = ""
-    private var artist = ""
+    private var heading: ScrollingText? = null
+    private var artist: ScrollingText? = null
 
-    override val width get() = WIDTH
+    override val width get() = maxOf(heading?.width ?: 0, artist?.width ?: 0)
     override val height get() = 19
     override val visible get() = song != null
     override val inMenus get() = false
@@ -97,14 +98,15 @@ private class Playing : HudPart("music", Zone.RIGHT, 4) {
     fun read(new: Song?) {
         if (new == song) return
         song = new
-        val font = Minecraft.getInstance().font
-        line = font.short(new?.title.orEmpty(), WIDTH)
-        artist = font.short(new?.artist.orEmpty(), WIDTH)
+        heading = new?.let { line(it.title) }
+        artist = new?.let { line(it.artist) }
     }
 
+    private fun line(text: String) = ScrollingText(Component.literal(text), WIDTH, Util.getMillis())
+
     override fun Canvas.draw() {
-        textRight(line, WIDTH, 0)
-        textRight(artist, WIDTH, 10, Theme.quiet)
+        heading?.draw(this, 0, 0)
+        artist?.draw(this, 0, 10, Theme.quiet)
     }
 
     private companion object {

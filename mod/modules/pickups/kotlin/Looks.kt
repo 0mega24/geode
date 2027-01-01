@@ -15,15 +15,14 @@ import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.ScrollingText
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
-import dev.omega24.geode.hud.short
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -131,7 +130,7 @@ class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, 
         if (made == pickups.version && ofLook === look) return
         made = pickups.version
         ofLook = look
-        list = CardRows(rows(), wide(CardRows.CARD), look)
+        list = CardRows(rows(), wide(CardRows.CARD), look, scrolls = true)
     }
 
     private fun rows(): List<CardRow> {
@@ -172,7 +171,7 @@ class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, 
 
 /** Loose text above the hotbar at the right. The newest stands at the bottom. */
 class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, LAST) {
-    private class Row(val pickup: Pickups.Pickup, val text: FormattedCharSequence)
+    private class Row(val pickup: Pickups.Pickup, val text: ScrollingText)
 
     override val kind get() = PartKind.PASSING
     override val comes get() = TEXT + (Style.NUMBERS to "full")
@@ -193,15 +192,14 @@ class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, 
         if (made == pickups.version && ofLook === look) return
         made = pickups.version
         ofLook = look
-        val font = Minecraft.getInstance().font
         val isCountFirst = pickups.isCountFirst(true)
         rows = pickups.all.map {
             val count = it.color + look.number(it.count.toLong())
             val have = it.have?.let { have -> " §8(${look.number(have)})" }.orEmpty()
             val text = Theme.paint((if (isCountFirst) "$count ${it.name}" else "${it.name} $count") + have, look.ink)
-            Row(it, font.short(text, MOST_WIDE))
+            Row(it, ScrollingText(text, MOST_WIDE))
         }
-        widest = rows.maxOfOrNull { font.width(it.text) + indent(it) } ?: 0
+        widest = rows.maxOfOrNull { it.text.width + indent(it) } ?: 0
     }
 
     private fun indent(row: Row) = if (pickups.icon(row.pickup) == null) 0 else ICON
@@ -221,7 +219,7 @@ class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, 
             pickups.icon(row.pickup)?.let { icon ->
                 at(0f, y.toFloat(), 0.5f) { row.pickup.picture.draw(graphics, icon, 0, 0) }
             }
-            text(row.text, x, y)
+            row.text.draw(this, x, y)
             y += CardRow.LINE
         }
     }

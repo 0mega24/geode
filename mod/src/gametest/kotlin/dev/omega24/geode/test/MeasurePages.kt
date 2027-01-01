@@ -40,6 +40,8 @@ private object Parts {
 /** Our own screens, and that the test finds what it looks for. */
 class MeasureScreensTest : MeasurePages(Parts.SCREENS) {
     override fun before() {
+        val lost = Parts.ALL - listOf(this, MeasureMenusTest(), MeasureLooksTest()).flatMap { it.mine }.toSet()
+        check(lost.isEmpty()) { "no test measures $lost" }
         Plant.entries.forEach(::finds)
         small()
     }
@@ -56,7 +58,7 @@ class MeasureLooksTest : MeasurePages(Parts.LOOKS)
  * new fault is red, and so is a line of a fault that is gone. What is there of [mine] now is `page-faults.tsv` in the
  * run folder. All pages are open once before that, because the inventory shows what other menus told.
  */
-abstract class MeasurePages(private val mine: List<String>) : FabricClientGameTest {
+abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
     private lateinit var replay: Replay

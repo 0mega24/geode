@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.MenuItemState
@@ -92,7 +93,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
 
         fun of(screen: GeodeMenu): Pets? {
             val how = screen.style.pets()
-            if (how == "chest" || !TITLE.matches(screen.name)) return null
+            if (how == VANILLA || !TITLE.matches(screen.name)) return null
             val slots = (0 until screen.size).filter { LEVEL.containsMatchIn(screen.stack(it).plainName) }
             return if (slots.isEmpty()) null else Pets(screen, slots, how == "list")
         }

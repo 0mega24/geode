@@ -3,6 +3,7 @@ package dev.omega24.geode.module.gamehud
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.GameHud
@@ -83,11 +84,11 @@ class Main : Module() {
             if (look.isOfGame) return
             own.redraw(VanillaHudElements.CROSSHAIR) { graphics, draw -> look.draw(graphics, draw) }
         }
-        val shape = setting("cross", "Crosshair", AS_GAME, Kind.Choice(listOf(AS_GAME) + Crosshair.SHAPES)) {
+        val shape = setting("cross", "Crosshair", VANILLA, Kind.Choice(listOf(VANILLA) + Crosshair.SHAPES)) {
             look.shape = it
             use()
         }
-        val color = setting("crossColor", "Crosshair color", AS_GAME, COLORS) {
+        val color = setting("crossColor", "Crosshair color", VANILLA, COLORS) {
             look.color = Theme.named(it)
             use()
         }
@@ -116,7 +117,7 @@ class Main : Module() {
             if (color == GREEN && hasOutline) return
             own.redraw(VanillaHudElements.EXPERIENCE_LEVEL) { graphics, _ -> level(graphics, color, hasOutline) }
         }
-        val chosen = setting("level", "Level number color", AS_GAME, COLORS) {
+        val chosen = setting("level", "Level number color", VANILLA, COLORS) {
             color = Theme.named(it) ?: GREEN
             use()
         }
@@ -154,8 +155,7 @@ class Main : Module() {
         const val OFF = "off"
         const val SHAKE = "color and shake"
         val PULSES = listOf("color", SHAKE)
-        const val AS_GAME = "as in the game"
-        val COLORS = Kind.Choice(listOf(AS_GAME) + Theme.names)
+        val COLORS = Kind.Choice(listOf(VANILLA) + Theme.names)
         val LEVEL_BAR = setOf(
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,

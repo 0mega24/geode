@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
@@ -40,7 +41,7 @@ class Main : Module() {
         val seconds by setting("seconds", "Shown for", 3, Kind.Number(1..10, unit = " s"))
         val titles by setting("titles", "Hypixel titles", "small", TITLES)
         look(WorldRenderTweaks::titleSize) {
-            if (titles == "normal") {
+            if (titles == VANILLA) {
                 1f
             } else if (titles == "small") {
                 SMALL_TITLE
@@ -101,7 +102,7 @@ private const val SMALL_TITLE = 0.4f
 /** 30 seconds, and one until the worm is there. After ScathaMining of NoFrills (GPL-3.0). */
 private const val WORMS = 31_000L
 private const val LOW_FUEL = 0.1f
-private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
+private val TITLES = Kind.Choice(listOf(VANILLA, "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {

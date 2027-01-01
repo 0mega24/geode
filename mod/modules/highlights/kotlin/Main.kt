@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
@@ -39,7 +40,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val line by switch("line", "Outline")
-        val body by setting("body", "Fill", "own", Kind.Choice(DETAIL.keys.toList())) {
+        val body by setting("body", "Fill", VANILLA, Kind.Choice(DETAIL.keys.toList())) {
             TintedMobs.detail = DETAIL.getValue(it)
         }
         TintedMobs.detail = DETAIL.getValue(body)
@@ -131,7 +132,7 @@ class Main : Module() {
 
         fun now(entity: Entity) = lit.get(entity.id).let { if (it == RAINBOW) Theme.rainbow() else it }
         glow(outlined)
-        look(TintedMobs::color) { if (body == "own") 0 else now(it) }
+        look(TintedMobs::color) { if (body == VANILLA) 0 else now(it) }
     }
 
     /** What is to be done twice a second. */
@@ -202,7 +203,7 @@ class Main : Module() {
         val MOBS = ListSetting("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
 
         /** How much of the light and shade of the mob stays. */
-        val DETAIL = linkedMapOf("own" to 1f, "soft" to 0.55f, "flat" to 0.12f)
+        val DETAIL = linkedMapOf(VANILLA to 1f, "soft" to 0.55f, "flat" to 0.12f)
 
         fun color(name: String) = if (name == "rainbow") RAINBOW else Theme.named(name)
 

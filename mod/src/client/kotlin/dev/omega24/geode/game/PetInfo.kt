@@ -47,7 +47,6 @@ class PetInfo(private val data: CompoundTag) {
         /** How a level past the highest one is shown: the choices are what a pet of level 134 has. It was a switch. */
         val LEVEL = Kind.Choice(
             listOf(TRUE, REST, BOTH, WRITTEN),
-            old = mapOf("true" to TRUE, "on" to TRUE, "false" to WRITTEN, "off" to WRITTEN),
             names =
                 mapOf(TRUE to "True level", REST to "100 + extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )

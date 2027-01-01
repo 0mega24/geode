@@ -44,6 +44,9 @@ object GameHud {
     private const val HOTBAR = 22
     private const val LEVEL = 12
 
+    /** From the bottom of the screen to the top of what stands over the hearts: armor, or a second row of them. */
+    private const val HEARTS = 49
+
     /** Those that the game has above its bars. They go up when a bar gets larger. */
     internal val ABOVE = setOf(
         VanillaHudElements.HEALTH_BAR,
@@ -111,6 +114,16 @@ object GameHud {
         val wide = maxOf(WIDE, byId[id]?.width ?: 0)
         return if (high > 0) ScreenRectangle((width - wide) / 2, bottom - high, wide, high) else null
     }
+
+    /** The hearts of the game, which stand there also without its hotbar; null while they do not show. */
+    internal fun hearts(width: Int, height: Int): ScreenRectangle? {
+        if (!hasHearts) return null
+        val high = HEARTS + rise
+        return ScreenRectangle((width - WIDE) / 2, height - high, WIDE, high)
+    }
+
+    val hasHearts get() = Minecraft.getInstance().gameMode?.canHurtPlayer() == true &&
+        !VanillaHud.covers(VanillaHudElements.HEALTH_BAR)
 
     /** Where a part stands as long as you did not move it. One that is ours stands beside the crosshair. */
     internal fun home(entry: PlacedPart, graphics: GuiGraphicsExtractor): ScreenRectangle {

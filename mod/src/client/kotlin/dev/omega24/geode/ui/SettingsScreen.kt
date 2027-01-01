@@ -33,6 +33,7 @@ import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.link
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.wanted
+import dev.omega24.geode.ui.options.OptionList
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
@@ -255,7 +256,7 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     private fun StyledComponents.list(settings: List<Setting<*>>) = listOfNotNull(
         settings.distinct().takeIf { it.isNotEmpty() }?.let { all ->
-            controls({ options.height(all, it) }) { clicks, wide -> options.draw(this, clicks, all, 0, 0, wide) }
+            controls({ options.height(all, it) }) { clicks, wide -> with(options) { draw(clicks, all, 0, 0, wide) } }
         },
     )
 

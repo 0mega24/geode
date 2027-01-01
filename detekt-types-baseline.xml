@@ -24,18 +24,11 @@
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Bars$when (color) { BossBarColor.RED -> Theme.red BossBarColor.GREEN -> Theme.green BossBarColor.BLUE -> Theme.aqua BossBarColor.YELLOW -> Theme.yellow BossBarColor.WHITE -> Theme.text else -> Theme.pink }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (rule.action) { Action.HIDE -> message.isHidden = true Action.TEXT -> message.shown = Theme.paint(done) else -> Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (state) { MenuItemState.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title) MenuItemState.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade) else -> MenuTheme.color(state)?.let { view.graphics.frame(x, y, size, it, MenuTheme.BREATH) } }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:OptionList.kt:OptionList$when (of) { is Kind.Choice -> { of.choices[(of.choices.indexOf(row.second) + by).mod(of.choices.size)] } is Kind.Number -> { "${((of.parse(row.second) ?: 0) + by * of.step).coerceIn(of.range)}${of.unit}" } else -> { row.second } }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:OptionList.kt:OptionList$when (val kind = setting.kind) { is Kind.Fold -> { val rows = inside(setting) val head = if (isTall(setting, width)) 2 * LINE else LINE head + if (rows.isEmpty()) 0 else LINE + rows.sumOf { height(it, width - INSIDE) } } is Kind.Order -> { LINE + kind.items.size * ROW + 3 } is ListSetting -> { LINE + (kind.split(setting.shown).size + ends(kind, setting.shown).size) * ROW + 3 } else -> { if (isTall(setting, width)) 2 * LINE else LINE } }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Outfits.kt:Doll$when (slot) { EquipmentSlot.HEAD -> armor.getOrNull(0) EquipmentSlot.CHEST -> armor.getOrNull(1) EquipmentSlot.LEGS -> armor.getOrNull(2) EquipmentSlot.FEET -> armor.getOrNull(3) else -> null }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:View.kt:View$when (block.section) { Section.RARITY -> block.lines.map(::rarity) Section.LOOK -> block.lines.map(::look) Section.STATS -> listOf(Line.Numbers(block.lines.map(::cell), way.stats)) Section.METER -> counters.lines(block, current) Section.BOOSTERS -> listOf(boosters(block.lines[0], block.lines.drop(1))) Section.GEMS -> gems(block.lines.single()) Section.ENCHANTS -> enchants(block.lines) Section.TEXT, Section.ACTION, Section.NEEDS, Section.LIMIT -> texts(block.lines) Section.BUILT_IN -> builtIn(block.lines) Section.PART -> part(block.lines[0], block.lines.drop(1)) Section.ABILITY -> ability(block.lines[0], block.lines.drop(1)) Section.BONUS -> bonus(block.lines[0], block.lines.drop(1)) else -> block.lines.map { Line.Words(it, Size.TEXT) } }</ID>
     <ID>HasPlatformType:Sessions.kt:Run$val title get() = name.ifEmpty { Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).format(DAY) }</ID>
     <ID>HasPlatformType:Watcher.kt:Watcher$fun stop</ID>
     <ID>HasPlatformType:Web.kt:Web$fun text</ID>
-    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(all)</ID>
-    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(amount)</ID>
-    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(most)</ID>
-    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen$"%,d".format(need.missing)</ID>
-    <ID>ImplicitDefaultLocale:CraftScreen.kt:CraftScreen.Line$"%,d".format(it.count)</ID>
     <ID>ImplicitDefaultLocale:Main.kt:Main$"%,.2f".format(it)</ID>
     <ID>NoNameShadowing:Ability.kt:Ability${ Wait(now + it, it, isSure = true) }</ID>
     <ID>NoNameShadowing:Catalog.kt:Catalog${ Amount(it.id, it.count * at.count) }</ID>
@@ -96,7 +89,6 @@
     <ID>UnsafeCallOnNullableType:View.kt:View$COST.find(line.plain)!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$color(level.getBlockState(it))!!</ID>
     <ID>UnsafeCallOnNullableType:Work.kt:Work$vein!!</ID>
-    <ID>UnusedPrivateProperty:Main.kt:Bars$val</ID>
     <ID>UnusedPrivateProperty:Reader.kt:Reader$val</ID>
     <ID>UnusedPrivateProperty:Screens.kt:StorageScreen$val</ID>
     <ID>UnusedPrivateProperty:Side.kt:Side$private val style: Style</ID>

@@ -12,10 +12,7 @@
     <ID>CognitiveComplexMethod:Fits.kt$Fits$fun start()</ID>
     <ID>CognitiveComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CognitiveComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
-    <ID>CognitiveComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
     <ID>CognitiveComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
-    <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
-    <ID>CognitiveComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
     <ID>CognitiveComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
     <ID>CognitiveComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
     <ID>CognitiveComplexMethod:Raw.kt$RawServer$private fun play()</ID>
@@ -33,21 +30,16 @@
     <ID>CyclomaticComplexMethod:Finds.kt$Finds$fun look(game: Minecraft, wants: (What) -&gt; Boolean)</ID>
     <ID>CyclomaticComplexMethod:Fits.kt$Fits$fun start()</ID>
     <ID>CyclomaticComplexMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
-    <ID>CyclomaticComplexMethod:Hud.kt$Hud$fun drawVanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun beside(canvas: Canvas, entries: List&lt;PlacedPart&gt;, covered: Boolean)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
-    <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$override fun Canvas.draw()</ID>
     <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$private fun Canvas.outline(part: HudPart)</ID>
     <ID>CyclomaticComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
-    <ID>CyclomaticComplexMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun change(line: String): String</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$private fun mobs(game: Minecraft)</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Rates$fun read()</ID>
     <ID>CyclomaticComplexMethod:OldSettings.kt$OldSettings$fun carry(all: JsonObject): JsonObject?</ID>
-    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
-    <ID>CyclomaticComplexMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
     <ID>CyclomaticComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
     <ID>CyclomaticComplexMethod:Pathfinder.kt$Pathfinder$private fun spread(spot: Int, x: Int, y: Int, z: Int)</ID>
     <ID>CyclomaticComplexMethod:Raw.kt$RawServer$private fun play()</ID>
@@ -77,7 +69,6 @@
     <ID>LargeClass:CompactTest.kt$CompactTest</ID>
     <ID>LargeClass:EditorTest.kt$EditorTest : FabricClientGameTest</ID>
     <ID>LargeClass:Hud.kt$Hud</ID>
-    <ID>LargeClass:OptionList.kt$OptionList</ID>
     <ID>LargeClass:StorageTest.kt$StorageTest : FabricClientGameTest</ID>
     <ID>LargeClass:TooltipRules.kt$TooltipRules</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `rewards add up in one line for each word`()</ID>
@@ -87,10 +78,7 @@
     <ID>LongMethod:GainsTest.kt$GainsTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:Geode.kt$Geode$override fun start(keptAcrossReload: MutableMap&lt;String, Any&gt;)</ID>
     <ID>LongMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
-    <ID>LongMethod:KeysScreen.kt$KeysScreen$private fun Canvas.key(index: Int, bind: Bind, top: Int): Int</ID>
     <ID>LongMethod:Main.kt$Main$override fun Scope.start()</ID>
-    <ID>LongMethod:OptionList.kt$OptionList$private fun &lt;T : Any&gt; Canvas.option( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
-    <ID>LongMethod:OptionList.kt$OptionList$private fun Canvas.list(setting: Setting&lt;*&gt;, kind: ListSetting, x: Int, top: Int, width: Int)</ID>
     <ID>LongMethod:PartyTest.kt$PartyTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:RecipesTest.kt$RecipesTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:SharedGoalsTest.kt$SharedGoalsTest$@TestFactory fun `the sum and my part`()</ID>
@@ -117,11 +105,6 @@
     <ID>LongParameterList:Main.kt$Style$( val hidesPanes: () -&gt; Boolean, val sky: () -&gt; String, val hasShops: () -&gt; Boolean, val hasLists: () -&gt; Boolean, val hasOutfits: () -&gt; Boolean, val hasTrees: () -&gt; Boolean, val perks: () -&gt; String, val hasPowers: () -&gt; Boolean, val hasMinions: () -&gt; Boolean, val hasAnvil: () -&gt; Boolean, val hasStash: () -&gt; Boolean, val outfits: Outfits, private val details: Setting&lt;String&gt;, val hasRewards: () -&gt; Boolean, val hasCraft: () -&gt; Boolean, val bagSide: Setting&lt;Boolean&gt;, val hasQuick: () -&gt; Boolean, val beside: () -&gt; String, val jumps: () -&gt; String, val buttons: () -&gt; String, val hasNames: () -&gt; Boolean, val strip: Setting&lt;Boolean&gt;, val view: Setting&lt;String&gt;, val empty: Setting&lt;Boolean&gt;, val edit: () -&gt; String, val hasPen: () -&gt; Boolean, val otherSets: () -&gt; String, val pets: () -&gt; String, val petLevel: Setting&lt;String&gt;, val hasClaimKeys: () -&gt; Boolean, val hasTips: () -&gt; Boolean, val preview: PlayerPreview, )</ID>
     <ID>LongParameterList:MenuKeys.kt$Rack$( press: MenuKey, items: List&lt;ItemStack&gt;, order: List&lt;Int&gt;?, picks: List&lt;String&gt;, pages: List&lt;String&gt;, off: List&lt;String&gt;, )</ID>
     <ID>LongParameterList:MenuPage.kt$(x: Int, top: Int, view: Int, content: Int, from: Int, unit: Int)</ID>
-    <ID>LongParameterList:OptionList.kt$OptionList$( canvas: Canvas, clicks: Clickable, settings: List&lt;Setting&lt;*&gt;&gt;, x: Int, top: Int, width: Int, )</ID>
-    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, isSecond: Boolean, value: String, x: Int, y: Int, width: Int, color: Int, )</ID>
-    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, row: ListSetting.SettingRow, x: Int, y: Int, width: Int, )</ID>
-    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;*&gt;, kind: ListSetting, at: Int, row: ListSetting.SettingRow, x: Int, y: Int, width: Int, color: Int, )</ID>
-    <ID>LongParameterList:OptionList.kt$OptionList$( setting: Setting&lt;T&gt;, x: Int, y: Int, width: Int, line: Int, list: Int, )</ID>
     <ID>LongParameterList:Options.kt$Design$(stats: String, rarity: String, scroll: String, name: Int, size: Int, enchants: Int, text: Int)</ID>
     <ID>LongParameterList:Options.kt$Options$(id: String, title: String, start: Int, range: IntRange, step: Int = 1, unit: String = "")</ID>
     <ID>LongParameterList:Pathfinder.kt$Pathfinder$(x: Int, y: Int, z: Int, dx: Int, dz: Int, cost: Float, spot: Int)</ID>
@@ -188,6 +171,5 @@
     <ID>UnusedPrivateMember:LiveTest.kt$LiveTest$private fun without(line: String, text: ByteArray)</ID>
     <ID>UnusedPrivateProperty:Side.kt$Side$private val style: Style</ID>
     <ID>UseIfInsteadOfWhen:Location.kt$Boards$when (val title = sidebar.firstOrNull()) { null -&gt; Dates.now() - since &lt; SILENT else -&gt; SKYBLOCK.containsMatchIn(title.plain) }</ID>
-    <ID>UseIfInsteadOfWhen:SetsEdit.kt$SetsEdit$when (how) { "columns" -&gt; Sets.COLUMNS else -&gt; ((screen.width - 46) / (MODEL + GAP)).coerceIn(3, Sets.COLUMNS) }</ID>
   </CurrentIssues>
 </SmellBaseline>

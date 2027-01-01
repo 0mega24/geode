@@ -6,18 +6,22 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
+import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
     override val title = "Saved waypoints"
-    override val help = "/geode waypoint. Reads Skyblocker, Skytils and Coleweight"
+    override val help = "/geode waypoint. Reads what other mods copy, and coordinates"
 
     private lateinit var groups: Groups
 
@@ -25,6 +29,7 @@ class Main : Module() {
     private var chosen: String? = null
     private val turns = HashMap<String, Int>()
     private var shown = emptyList<Waypoint>()
+    private lateinit var form: () -> Form
 
     private val island get() = Boards.place.island
     private val here get() = groups.all.filter { it.island == island }
@@ -38,6 +43,14 @@ class Main : Module() {
             Kind.Number(2..10, 1, " blocks"),
         )
         val through by switch("through", "See them through blocks")
+        val names = Form.entries.associate { it.word to it.title }
+        val copies by setting(
+            "form",
+            "Copy waypoints for",
+            Form.SKYBLOCKER.word,
+            Kind.Choice(names.keys.toList(), names = names),
+        )
+        form = { Form.entries.first { it.word == copies } }
         var ticks = 0
 
         command("waypoint", "your own places on this island", ::next) { run(it) }
@@ -131,23 +144,80 @@ class Main : Module() {
         if (island.isEmpty()) return "§cOnly in SkyBlock"
         val rest = line.substringAfter(' ', "").trim()
         return when (line.substringBefore(' ')) {
-            "" -> list()
-            "add" -> add(rest)
-            "remove" -> remove(rest)
-            "go" -> go(rest)
-            "group" -> choose(rest)
-            "show" -> change(rest) { it.copy(shown = true) }
-            "hide" -> change(rest) { it.copy(shown = false) }
-            "order" -> change(rest) { it.copy(ordered = !it.ordered) }
-            "next" -> move(rest) { it + 1 }
-            "back" -> move(rest) { it - 1 }
-            "restart" -> move(rest) { 0 }
-            "color" -> color(rest)
-            "delete" -> delete(rest)
-            "import" -> import()
-            "export" -> export(rest)
-            else -> "§cUnknown. §7One of: ${WORDS.joinToString()}"
+            "" -> {
+                Chats.tell(buttons())
+                list()
+            }
+
+            "add" -> {
+                add(rest)
+            }
+
+            "remove" -> {
+                remove(rest)
+            }
+
+            "go" -> {
+                go(rest)
+            }
+
+            "group" -> {
+                choose(rest)
+            }
+
+            "show" -> {
+                change(rest) { it.copy(shown = true) }
+            }
+
+            "hide" -> {
+                change(rest) { it.copy(shown = false) }
+            }
+
+            "order" -> {
+                change(rest) { it.copy(ordered = !it.ordered) }
+            }
+
+            "next" -> {
+                move(rest) { it + 1 }
+            }
+
+            "back" -> {
+                move(rest) { it - 1 }
+            }
+
+            "restart" -> {
+                move(rest) { 0 }
+            }
+
+            "color" -> {
+                color(rest)
+            }
+
+            "delete" -> {
+                delete(rest)
+            }
+
+            "import" -> {
+                import()
+            }
+
+            "export" -> {
+                export(rest)
+            }
+
+            else -> {
+                "§cUnknown. §7One of: ${WORDS.joinToString()}"
+            }
         }
+    }
+
+    private fun buttons(): Component {
+        val line = Component.empty().append(Theme.paint("§7Places on this island"))
+        for ((word, title) in listOf("import" to "Paste", "export" to "Copy for ${form().title}")) {
+            val click = ClickEvent.RunCommand("/geode waypoint $word")
+            line.append(Theme.paint(" §8[§a$title§8]").copy().withStyle { it.withClickEvent(click) })
+        }
+        return line
     }
 
     private fun list(): String {
@@ -221,25 +291,25 @@ class Main : Module() {
     private fun delete(name: String): String {
         val group = find(name) ?: return "§cNo group $name here"
         // The way back for a mistake.
-        copy(Formats.write(listOf(group)))
+        copy(Form.SKYBLOCKER.write(listOf(group)))
         groups.change { all -> all.filter { it !== group } }
         return "§f${group.name} §7is gone. It is in your clipboard: §f/geode waypoint import§7 brings it back"
     }
 
     private fun import(): String {
-        val text = Minecraft.getInstance().keyboardHandler.clipboard
-        if (Formats.isNewSkytils(text)) return "§cGeode cannot read the newer format of Skytils, V2"
-        val new = try {
-            Formats.read(text, island)
+        val feet = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
+        val found = try {
+            Formats.read(Minecraft.getInstance().keyboardHandler.clipboard, Formats.Here(island, feet))
         } catch (e: Exception) {
             log.info("The clipboard has no waypoints: {}", e.message)
-            return "§cNo waypoints in your clipboard. §7Copy the text of Skyblocker, Skytils or Coleweight first"
+            return "§cNo waypoints in your clipboard. §7Copy them in the other mod first, or coordinates from the chat"
         }
+        val new = found.groups
         groups.change { all ->
             new.fold(all) { sum, group -> sum + group.copy(name = free(group, sum)) }
         }
         val elsewhere = new.map { it.island }.filter { it != island }.distinct()
-        return "§7Added §f${new.sumOf { it.points.size }} places §7in ${new.size} groups" +
+        return "§7Added §f${new.sumOf { it.points.size }} places §7from ${found.form} in ${new.size} groups" +
             if (elsewhere.isEmpty()) "" else ", also for ${elsewhere.joinToString()}"
     }
 
@@ -253,8 +323,12 @@ class Main : Module() {
     private fun export(name: String): String {
         val out = if (name.isEmpty()) here else listOf(find(name) ?: return "§cNo group $name here")
         if (out.isEmpty()) return "§cNo places here"
-        copy(Formats.write(out))
-        return "§f${out.sumOf { it.points.size }} places §7are in your clipboard, for Geode and Skyblocker"
+        val form = form()
+        if (form.holdsOne && out.size > 1) {
+            return "§c${form.title} takes one group at a time. §7/geode waypoint export ${out.first().name}"
+        }
+        copy(form.write(out))
+        return "§f${out.sumOf { it.points.size }} places §7are in your clipboard, for Geode and ${form.title}"
     }
 
     private fun copy(text: String) {

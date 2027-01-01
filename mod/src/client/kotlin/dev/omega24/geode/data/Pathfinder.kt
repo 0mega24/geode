@@ -265,7 +265,13 @@ class Pathfinder(private val ground: Ground) {
     private fun work(from: BlockPos, to: BlockPos): Float {
         val wide = middle(from).subtract(middle(to)).horizontalDistance().toFloat()
         val rise = (middle(to).y - middle(from).y).toFloat()
-        val extra = if (wide == 0f) CLIMB else if (wide >= 2) LEAPING else 0f
+        val extra = if (wide == 0f) {
+            CLIMB
+        } else if (wide >= 2) {
+            LEAPING
+        } else {
+            0f
+        }
         return wide + climb(rise, isStairs(to.x, from.y, to.z)) + extra + if (isWater(to.x, to.y, to.z)) SWIM else 0f
     }
 

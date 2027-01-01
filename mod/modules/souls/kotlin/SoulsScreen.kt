@@ -25,7 +25,7 @@ class SoulsScreen(private val counts: SoulCounts, private val enigmas: Int, priv
         widths = WIDTH..WIDTH,
         still = StillParts(top = { head() }),
         fit = PageFit(isFull = true),
-    ) { rows(rows()) }
+    ) { rows(islands()) }
 
     override fun init() {
         if (fairies == null) {
@@ -56,7 +56,7 @@ class SoulsScreen(private val counts: SoulCounts, private val enigmas: Int, priv
         )
     }
 
-    private fun StyledComponents.rows(): List<Box> {
+    private fun StyledComponents.islands(): List<Box> {
         val all = counts.counts(fairies ?: return listOf(text("§7Reading the maps")))
         val rift = counts.of(RIFT).size
         return all.map { soul(it.island, it.have, it.all, it.unknown) } +

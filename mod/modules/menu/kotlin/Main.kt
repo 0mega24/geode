@@ -174,7 +174,9 @@ class Main : Module() {
         Menus.key.listen { if (claimKeys) Tasks.press(it) }
         Menus.tooltip.listen { tip ->
             if (Menus.title == PastSkill.MENU && tip.lines.isNotEmpty()) {
-                PastSkill.of(tip.stack, petLevel.value)?.let { tip.lines[0] = Component.literal(it.title(petLevel.value)) }
+                PastSkill.of(tip.stack, petLevel.value)?.let {
+                    tip.lines[0] = Component.literal(it.title(petLevel.value))
+                }
             }
             if (tips && Menus.title == Tasks.MENU) Tasks.tip(tip.stack)?.let { tip.lines += Theme.paint("§b$it") }
         }

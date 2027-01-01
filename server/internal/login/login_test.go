@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/q"
 )
@@ -43,8 +44,9 @@ func (m *mojang) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"id": id, "name": r.FormValue("username")})
 }
 
-func (m *mojang) join(name, account, address, word string) {
-	m.joined[name+" "+join(address, word)] = strings.ReplaceAll(account, "-", "")
+// join is what the game of Anna does.
+func (m *mojang) join(address, word string) {
+	m.joined["Anna "+join(address, word)] = strings.ReplaceAll(anna, "-", "")
 }
 
 func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
@@ -52,16 +54,16 @@ func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
 	m := &mojang{joined: map[string]string{}}
 	fake := httptest.NewServer(m)
 	t.Cleanup(fake.Close)
-	s := New(db, here, fake.URL, []string{anna, ben})
+	s := New(db, []byte("key"), here, fake.URL, []string{anna, ben})
 	s.client.Timeout = 200 * time.Millisecond
 	return s, m
 }
 
 func TestSignIn(t *testing.T) {
-	db := q.New(pgtest.New(t))
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
 	s, m := start(t, db)
 	word := s.Word()
-	m.join("Anna", anna, here, word)
+	m.join(here, word)
 	got, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +79,7 @@ func TestSignIn(t *testing.T) {
 	}
 
 	word = s.Word()
-	m.join("Anna", anna, here, word)
+	m.join(here, word)
 	next, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +87,7 @@ func TestSignIn(t *testing.T) {
 	if _, err := s.Account(t.Context(), got.Token); !errors.Is(err, ErrNo) {
 		t.Error("the token before the last sign-in:", err)
 	}
-	off := New(db, here, "", []string{ben})
+	off := New(db, []byte("key"), here, "", []string{ben})
 	if _, err := off.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
 		t.Error("taken off the list:", err)
 	}
@@ -97,8 +99,32 @@ func TestSignIn(t *testing.T) {
 	}
 }
 
+// An update starts the server anew between the word and the check.
+func TestSignInGoesOnOverANewStart(t *testing.T) {
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
+	first, err := Key(t.Context(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := Key(t.Context(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, m := start(t, db)
+	before.key = first
+	after := New(db, second, here, before.mojang, []string{anna})
+	word := before.Word()
+	m.join(here, word)
+	if _, err := after.SignIn(t.Context(), Check{"Anna", anna, word}); err != nil {
+		t.Error("the new one does not take the word:", err)
+	}
+	if _, err := before.SignIn(t.Context(), Check{"Anna", anna, word}); !errors.Is(err, ErrNo) {
+		t.Error("the word is good twice:", err)
+	}
+}
+
 func TestExpiredToken(t *testing.T) {
-	db := q.New(pgtest.New(t))
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
 	s, _ := start(t, db)
 	for text, end := range map[string]time.Duration{"old": -time.Second, "good": time.Minute} {
 		if err := db.SetToken(t.Context(), q.SetTokenParams{Account: anna, Hash: hash(text), Until: time.Now().Add(end)}); err != nil {
@@ -110,8 +136,8 @@ func TestExpiredToken(t *testing.T) {
 	}
 }
 
-// None of these gets as far as a token, so there is no database.
 func TestRefused(t *testing.T) {
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
 	status := func(code int) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(code) }
 	}
@@ -134,7 +160,7 @@ func TestRefused(t *testing.T) {
 		"Mojang is silent":          {answer: func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }, want: ErrSilent, asked: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s, m := start(t, nil)
+			s, m := start(t, db)
 			m.answer = c.answer
 			if c.who.Name == "" {
 				c.who = Check{Name: "Anna", ID: anna}
@@ -145,7 +171,7 @@ func TestRefused(t *testing.T) {
 			if c.address == "" {
 				c.address = here
 			}
-			m.join("Anna", anna, c.address, c.who.Word)
+			m.join(c.address, c.who.Word)
 			if _, err := s.SignIn(t.Context(), c.who); !errors.Is(err, c.want) {
 				t.Errorf("%v, want %v", err, c.want)
 			}
@@ -158,10 +184,10 @@ func TestRefused(t *testing.T) {
 
 func TestWordLastsHalfAMinute(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		s, other := New(nil, here, "", nil), New(nil, here, "", nil)
+		s, other := New(nil, []byte("key"), here, "", nil), New(nil, []byte("other"), here, "", nil)
 		word := s.Word()
 		if _, good := other.end(word); good {
-			t.Error("another server takes our word")
+			t.Error("another key takes our word")
 		}
 		time.Sleep(29 * time.Second)
 		if _, good := s.end(word); !good {

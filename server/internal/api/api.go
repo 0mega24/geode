@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -22,63 +21,53 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/ingest"
-	"github.com/0mega24/geode/server/internal/login"
+	"github.com/0mega24/geode/server/internal/limit"
 	"github.com/0mega24/geode/server/internal/message"
-	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
-	"github.com/0mega24/geode/server/internal/shared"
 )
 
 // mostBody is one batch: a full stock is the largest event, some hundred KB.
 const mostBody = 4 << 20
 
 const (
-	atOnce    = 8   // requests of the owner that run at the same time
-	perMinute = 600 // requests of the owner; the mod sends some twenty a round when it catches up
+	atOnce       = 8   // requests of the owner that run at the same time
+	ownerAMinute = 600 // requests of the owner; the mod sends some twenty a round when it catches up
 )
 
-type API struct {
-	Pool    *pgxpool.Pool
-	DB      *q.Queries
-	Prices  *prices.Service
-	Profile *profile.Puller // nil without a key
-	Token   string
-	Web     fs.FS
-
-	Login   *login.Service // nil without a list of players
-	Party   *party.Rooms
-	Shared  *shared.Service
-	Closing context.Context // ends the long answers when the server stops
+// Home is what the owner's mod, page and charts ask, on an address of the home network.
+type Home struct {
+	Pool   *pgxpool.Pool
+	Prices *prices.Board
+	Token  string
+	Web    fs.FS
+	// Words go to the jobs. One that waits already is enough, so nobody waits for the jobs.
+	Words chan<- string
 }
 
-func (a *API) Handler() http.Handler {
+func (h *Home) Handler() http.Handler {
+	db := q.New(h.Pool)
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer, headers)
-	r.Get("/healthz", a.health)
+	r.Get("/healthz", health(h.Pool))
 	r.Group(func(r chi.Router) {
 		// The limits come behind the token, so a stranger cannot use them up.
-		r.Use(a.onlyOwner, limit(perMinute), middleware.ThrottleBacklog(atOnce, 4*atOnce, 10*time.Second))
-		r.Get("/metrics", a.metrics)
-		r.Post("/v1/events", a.events)
-		r.Get("/v1/prices", a.prices)
-		r.Get("/v1/prices/{item}/history", a.history)
-		r.Get("/v1/goals", list(a.DB.Goals))
-		r.Get("/v1/stock", list(a.DB.Stock))
-		r.Get("/v1/days", list(a.DB.Days))
-		r.Get("/v1/progress", list(a.DB.Progress))
-		r.Get("/v1/patterns", list(a.DB.Patterns))
-		r.Get("/v1/suggestions", list(a.DB.Suggestions))
-		r.Post("/v1/suggestions", a.suggest)
-		r.Post("/v1/suggestions/{id}/{answer}", a.answer)
+		r.Use(h.onlyOwner, perMinute(ownerAMinute, everyone), middleware.ThrottleBacklog(atOnce, 4*atOnce, 10*time.Second))
+		r.Get("/metrics", h.metrics)
+		r.Post("/v1/events", h.events)
+		r.Get("/v1/prices", h.prices)
+		r.Get("/v1/goals", list(db.Goals))
+		r.Get("/v1/stock", list(db.Stock))
+		r.Get("/v1/days", list(db.Days))
+		r.Get("/v1/progress", list(db.Progress))
+		r.Get("/v1/patterns", list(db.Patterns))
+		r.Get("/v1/suggestions", list(db.Suggestions))
+		r.Post("/v1/suggestions", h.suggest)
+		r.Post("/v1/suggestions/{id}/{answer}", h.answer)
 	})
-	if a.Login != nil {
-		a.together(r)
-		a.sharedGoals(r)
-	}
 	// The page itself holds no data; it asks for the token.
-	r.Handle("/*", http.FileServerFS(a.Web))
+	r.Handle("/*", http.FileServerFS(h.Web))
 	return r
 }
 
@@ -93,12 +82,12 @@ func headers(next http.Handler) http.Handler {
 }
 
 // onlyOwner wants the token in a header. There is no cookie, so another web site cannot act as the owner.
-func (a *API) onlyOwner(next http.Handler) http.Handler {
-	want := sha256.Sum256([]byte(a.Token))
+func (h *Home) onlyOwner(next http.Handler) http.Handler {
+	want := sha256.Sum256([]byte(h.Token))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		got := sha256.Sum256([]byte(token))
-		if a.Token == "" || !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
+		if h.Token == "" || !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 			http.Error(w, "wrong token", http.StatusUnauthorized)
 			return
 		}
@@ -106,23 +95,13 @@ func (a *API) onlyOwner(next http.Handler) http.Handler {
 	})
 }
 
-// limit counts in fixed minutes. The mod takes 429 as "later" and keeps its events.
-func limit(most int) func(http.Handler) http.Handler {
-	var lock sync.Mutex
-	var minute int64
-	count := 0
+// perMinute is a limit for each name that who finds. The mod takes 429 as "later" and keeps its events.
+func perMinute(most int, who func(*http.Request) string) func(http.Handler) http.Handler {
+	count := limit.New(most)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			lock.Lock()
-			if now := time.Now().Unix() / 60; now != minute {
-				minute, count = now, 0
-			}
-			count++
-			over := count > most
-			lock.Unlock()
-			if over {
-				w.Header().Set("Retry-After", "60")
-				http.Error(w, "too many requests", http.StatusTooManyRequests)
+			if count.Over(who(r)) {
+				tooMany(w)
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -130,17 +109,26 @@ func limit(most int) func(http.Handler) http.Handler {
 	}
 }
 
-func (a *API) health(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-	if err := a.Pool.Ping(ctx); err != nil {
-		http.Error(w, "no database", http.StatusServiceUnavailable)
-		return
-	}
-	_, _ = w.Write([]byte("ok\n"))
+func everyone(*http.Request) string { return "" }
+
+func tooMany(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "60")
+	http.Error(w, "too many requests", http.StatusTooManyRequests)
 }
 
-func (a *API) events(w http.ResponseWriter, r *http.Request) {
+func health(pool *pgxpool.Pool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := pool.Ping(ctx); err != nil {
+			http.Error(w, "no database", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok\n"))
+	}
+}
+
+func (h *Home) events(w http.ResponseWriter, r *http.Request) {
 	var b message.Batch
 	if !read(w, r, &b) {
 		return
@@ -150,17 +138,20 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 		return
 	}
-	fresh, err := ingest.Save(r.Context(), a.Pool, b.Events)
+	fresh, err := ingest.Save(r.Context(), h.Pool, b.Events)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	if a.Profile != nil {
-		a.Profile.Saw(b.Events, now)
+	if word := profile.Word(b.Events, now); word != "" {
+		select {
+		case h.Words <- word:
+		default:
+		}
 	}
 	// The mod takes goals only for the profile it plays now, so the answer names whose they are.
 	of := b.Events[len(b.Events)-1].Profile
-	goals, err := a.DB.Accepted(r.Context(), of)
+	goals, err := q.New(h.Pool).Accepted(r.Context(), of)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -168,8 +159,8 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 	write(w, map[string]any{"new": fresh, "profile": of, "goals": goals})
 }
 
-func (a *API) prices(w http.ResponseWriter, r *http.Request) {
-	l := a.Prices.List()
+func (h *Home) prices(w http.ResponseWriter, r *http.Request) {
+	l := h.Prices.List()
 	if l == nil {
 		http.Error(w, "no prices yet", http.StatusServiceUnavailable)
 		return
@@ -183,20 +174,7 @@ func (a *API) prices(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(l.Body)
 }
 
-func (a *API) history(w http.ResponseWriter, r *http.Request) {
-	days, err := strconv.ParseInt(r.URL.Query().Get("days"), 10, 32)
-	if err != nil || days < 1 || days > 180 {
-		days = 7
-	}
-	rows, err := a.DB.PriceHistory(r.Context(), q.PriceHistoryParams{Item: chi.URLParam(r, "item"), Days: int32(days)})
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	write(w, rows)
-}
-
-func (a *API) suggest(w http.ResponseWriter, r *http.Request) {
+func (h *Home) suggest(w http.ResponseWriter, r *http.Request) {
 	var s struct {
 		Profile string `json:"profile"`
 		Item    string `json:"item"`
@@ -214,7 +192,7 @@ func (a *API) suggest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "needs profile, item, amount and reason", http.StatusUnprocessableEntity)
 		return
 	}
-	id, err := a.DB.Suggest(r.Context(), q.SuggestParams{
+	id, err := q.New(h.Pool).Suggest(r.Context(), q.SuggestParams{
 		Profile: s.Profile, Item: s.Item, Amount: s.Amount, Reason: s.Reason,
 	})
 	if err != nil {
@@ -226,14 +204,14 @@ func (a *API) suggest(w http.ResponseWriter, r *http.Request) {
 
 var answers = map[string]string{"accept": "accepted", "refuse": "refused"}
 
-func (a *API) answer(w http.ResponseWriter, r *http.Request) {
+func (h *Home) answer(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	state := answers[chi.URLParam(r, "answer")]
 	if err != nil || state == "" {
 		http.NotFound(w, r)
 		return
 	}
-	rows, err := a.DB.Answer(r.Context(), q.AnswerParams{ID: id, State: state})
+	rows, err := q.New(h.Pool).Answer(r.Context(), q.AnswerParams{ID: id, State: state})
 	if err != nil {
 		fail(w, r, err)
 		return

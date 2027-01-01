@@ -1,0 +1,316 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/0mega24/geode/server/internal/jobs"
+	"github.com/0mega24/geode/server/internal/party"
+	"github.com/0mega24/geode/server/internal/pg"
+	"github.com/0mega24/geode/server/internal/pgtest"
+	"github.com/0mega24/geode/server/internal/q"
+)
+
+const (
+	isServer = "GEODE_TEST_IS_SERVER"
+	badJob   = "GEODE_TEST_BAD_JOB"
+)
+
+// TestMain makes the test program the server itself when a test starts it again, so a test can kill one and look at it.
+func TestMain(m *testing.M) {
+	if os.Getenv(isServer) == "" {
+		os.Exit(m.Run())
+	}
+	bad := badJobs[os.Getenv(badJob)]
+	if bad == nil {
+		main()
+		return
+	}
+	silent = time.Second
+	if !slices.Contains(os.Args, "jobs") {
+		main()
+		return
+	}
+	take := func(context.Context, string) error { return nil }
+	if err := doJobs(context.Background(), []jobs.Job{{Name: "bad", Do: bad}}, take); err != nil {
+		panic(err)
+	}
+}
+
+var badJobs = map[string]func(context.Context) error{
+	"crashes": func(context.Context) error {
+		go func() { panic("on a goroutine, where nothing catches it") }()
+		select {}
+	},
+	"fills its memory": func(context.Context) error {
+		if err := syscall.Setrlimit(syscall.RLIMIT_AS, &syscall.Rlimit{Cur: 1 << 30, Max: 1 << 30}); err != nil {
+			panic(err)
+		}
+		for all := [][]byte{}; ; {
+			all = append(all, make([]byte, 64<<20))
+		}
+	},
+	"hangs": func(context.Context) error { select {} },
+}
+
+func account(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
+
+// server is a process of its own. What it would ask on the internet goes to a closed door on this PC.
+type server struct {
+	t       testing.TB
+	db      string
+	home    string
+	players string
+	log     string // a file
+	process *os.Process
+}
+
+func startServer(tb testing.TB, players int, settings ...string) *server {
+	tb.Helper()
+	ids := make([]string, players)
+	for n := range ids {
+		ids[n] = account(n)
+	}
+	dir := tb.TempDir()
+	secret := filepath.Join(dir, "token")
+	if err := os.WriteFile(secret, []byte(strings.Repeat("test-", 8)), 0o600); err != nil {
+		tb.Fatal(err)
+	}
+	home, open := freeAddress(tb), freeAddress(tb)
+	s := &server{t: tb, db: pgtest.New(tb), home: "http://" + home, players: "http://" + open, log: filepath.Join(dir, "log")}
+	log, err := os.Create(s.log)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	defer log.Close()
+	cmd := exec.Command(os.Args[0])
+	cmd.Stderr = log
+	cmd.Env = append(os.Environ(), isServer+"=1", "GEODE_DB="+s.db, "GEODE_TOKEN_FILE="+secret,
+		"GEODE_LISTEN_HOME="+home, "GEODE_LISTEN_PLAYERS="+open, "GEODE_ADDRESS="+open,
+		"GEODE_PLAYERS="+strings.Join(ids, " "), "HTTPS_PROXY=http://127.0.0.1:1")
+	cmd.Env = append(cmd.Env, settings...)
+	if err := cmd.Start(); err != nil {
+		tb.Fatal(err)
+	}
+	s.process = cmd.Process
+	tb.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		if tb.Failed() {
+			tb.Log(s.logged())
+		}
+	})
+	eventually(tb, "the server listens", func() bool {
+		answer, err := http.Get(s.players + "/healthz")
+		if err != nil {
+			return false
+		}
+		answer.Body.Close()
+		return answer.StatusCode == http.StatusOK
+	})
+	return s
+}
+
+func (s *server) logged() string {
+	text, err := os.ReadFile(s.log)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return string(text)
+}
+
+func freeAddress(tb testing.TB) string {
+	tb.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		tb.Fatal(err)
+	}
+	defer l.Close()
+	return l.Addr().String()
+}
+
+// player is a game with a token that is in the database already, as a sign-in has limits and tests of its own.
+type player struct {
+	s     *server
+	id    string
+	token string
+	run   string
+	party []string
+	heard func(from string, f party.Fact)
+	lost  atomic.Int32 // lines that ended
+}
+
+// signedIn gives players in parties of so many.
+func (s *server) signedIn(count, each int) []*player {
+	s.t.Helper()
+	pool := pgtest.As(s.t, s.db, pg.Players)
+	all := make([]*player, count)
+	for n := range all {
+		first := n / each * each
+		p := &player{s: s, id: account(n), token: fmt.Sprintf("token-%d", n), run: fmt.Sprintf("m%d", first)}
+		for other := range each {
+			p.party = append(p.party, account(first+other))
+		}
+		hash := sha256.Sum256([]byte(p.token))
+		err := q.New(pool).SetToken(s.t.Context(), q.SetTokenParams{
+			Account: p.id, Hash: hash[:], Until: time.Now().Add(time.Hour),
+		})
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		all[n] = p
+	}
+	return all
+}
+
+var client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 2000}}
+
+func (p *player) ask(ctx context.Context, method, body string) (*http.Response, error) {
+	r, err := http.NewRequestWithContext(ctx, method, p.s.players+"/v1/party", strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	r.Header.Set("Authorization", "Bearer "+p.token)
+	return client.Do(r)
+}
+
+// listen calls open when the line is there, and ends with it.
+func (p *player) listen(ctx context.Context, open func()) {
+	answer, err := p.ask(ctx, http.MethodGet, "")
+	open()
+	if err != nil {
+		p.s.t.Error(err)
+		return
+	}
+	defer answer.Body.Close()
+	for in := bufio.NewScanner(answer.Body); in.Scan(); {
+		text, is := strings.CutPrefix(in.Text(), "data: ")
+		var told party.Told
+		if !is || json.Unmarshal([]byte(text), &told) != nil || told.From == p.id {
+			continue
+		}
+		for _, f := range told.Facts {
+			p.heard(told.From, f)
+		}
+	}
+	p.lost.Add(1)
+}
+
+func (p *player) say(facts ...party.Fact) {
+	text, err := json.Marshal(party.Say{Schema: 1, Server: p.run, Party: p.party, Facts: append([]party.Fact{}, facts...)})
+	if err != nil {
+		p.s.t.Error(err)
+		return
+	}
+	answer, err := p.ask(p.s.t.Context(), http.MethodPost, string(text))
+	if err != nil {
+		p.s.t.Error(err)
+		return
+	}
+	answer.Body.Close()
+	if answer.StatusCode != http.StatusNoContent {
+		p.s.t.Error("refused:", answer.Status)
+	}
+}
+
+// secret is another fact for each n up to 23.
+func secretFact(n int) party.Fact {
+	room := []string{"Cathedral", "Layers", "Waterfall"}[n/8]
+	return party.Fact{Scope: "dungeon", Kind: "secret", Key: fmt.Sprintf("%s/%d", room, n%8+1), Value: 1}
+}
+
+// Two play while the jobs of the server die again and again. Each fact arrives and no line breaks.
+func TestPlayersDoNotNoticeABadJob(t *testing.T) {
+	for what, sign := range map[string]string{
+		"crashes": "where nothing catches it", "fills its memory": "fatal error", "hangs": "no sign of life",
+	} {
+		t.Run(what, func(t *testing.T) {
+			t.Parallel()
+			s := startServer(t, 2, badJob+"="+what)
+			two := s.signedIn(2, 2)
+			heard := make(chan party.Fact, 100)
+			for _, p := range two {
+				p.heard = func(_ string, f party.Fact) { heard <- f }
+			}
+			ctx, stop := context.WithCancel(t.Context())
+			var lines, open sync.WaitGroup
+			defer lines.Wait()
+			defer stop()
+			for _, p := range two {
+				p.say()
+				open.Add(1)
+				lines.Go(func() { p.listen(ctx, open.Done) })
+			}
+			open.Wait()
+			n := 0
+			for ; strings.Count(s.logged(), "a child ended") < 2; n++ {
+				if n == 24 {
+					t.Fatal("the jobs did not die twice")
+				}
+				two[n%2].say(secretFact(n))
+				select {
+				case f := <-heard:
+					if f != secretFact(n) {
+						t.Errorf("heard %v, want %v", f, secretFact(n))
+					}
+				case <-time.After(10 * time.Second):
+					t.Fatal("not heard:", secretFact(n))
+				}
+				time.Sleep(200 * time.Millisecond)
+			}
+			if got := two[0].lost.Load() + two[1].lost.Load(); got != 0 {
+				t.Errorf("%d lines broke", got)
+			}
+			if !strings.Contains(s.logged(), sign) {
+				t.Errorf("the jobs died of something else, not %q", sign)
+			}
+		})
+	}
+}
+
+// What is killed hard leaves no jobs behind.
+func TestTheJobsEndWithTheServer(t *testing.T) {
+	s := startServer(t, 1)
+	children := func() string {
+		text, _ := os.ReadFile(fmt.Sprintf("/proc/%d/task/%d/children", s.process.Pid, s.process.Pid))
+		tasks, _ := filepath.Glob(fmt.Sprintf("/proc/%d/task/*/children", s.process.Pid))
+		for _, task := range tasks {
+			more, _ := os.ReadFile(task)
+			text = append(text, more...)
+		}
+		return strings.TrimSpace(string(text))
+	}
+	eventually(t, "the jobs run", func() bool { return children() != "" })
+	child := strings.Fields(children())[0]
+	if err := s.process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the jobs are gone", func() bool {
+		status, err := os.ReadFile("/proc/" + child + "/status")
+		return err != nil || strings.Contains(string(status), "State:\tZ")
+	})
+}
+
+func eventually(tb testing.TB, what string, is func() bool) {
+	tb.Helper()
+	for end := time.Now().Add(30 * time.Second); !is(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			tb.Fatal("not in 30 seconds: ", what)
+		}
+	}
+}

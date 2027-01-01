@@ -13,15 +13,6 @@ import (
 	"github.com/0mega24/geode/server/internal/q"
 )
 
-// How often to look. Hypixel says in lastUpdated when the data changed; the log shows it, so these can follow it.
-// shortcut: the pace is a guess until it was measured on the running server.
-const (
-	bazaarEvery  = time.Minute
-	auctionEvery = 5 * time.Minute // all pages, a few hundred MB an hour
-	itemEvery    = 24 * time.Hour
-	retryAfter   = 10 * time.Minute // for the item list, which has no second chance for a day
-)
-
 // Price of one item. What is not known is left out.
 type Price struct {
 	Buy  *float64 `json:"buy,omitempty"`
@@ -39,66 +30,22 @@ type List struct {
 	Body []byte
 }
 
-type Service struct {
+// Fetcher belongs to the jobs: it asks Hypixel and writes what is new to the database.
+type Fetcher struct {
 	db   *q.Queries
-	list atomic.Pointer[List]
 	seen struct{ bazaar, auctions int64 }
+
+	// Alive is called before each page of the auctions, as all of them together take long.
+	Alive func()
+	// Changed is called when the database has new prices.
+	Changed func()
 }
 
-func New(db *q.Queries) *Service { return &Service{db: db} }
-
-// List is nil until there are prices.
-func (s *Service) List() *List { return s.list.Load() }
-
-// Run fetches until ctx ends. Everything happens on this one goroutine, so nothing is fetched twice at once.
-func (s *Service) Run(ctx context.Context) {
-	if err := s.publish(ctx); err != nil {
-		slog.Error("no saved prices", "err", err)
-	}
-	var bazaarAt, auctionAt, itemAt time.Time // the next time of each
-	tick := time.NewTicker(5 * time.Second)
-	defer tick.Stop()
-	for {
-		now := time.Now()
-		changed := false
-		if now.After(itemAt) {
-			itemAt = now.Add(itemEvery)
-			if err := s.items(ctx); err != nil {
-				itemAt = now.Add(retryAfter)
-				slog.Warn("no item list", "err", err)
-			}
-			changed = true
-		}
-		if now.After(bazaarAt) {
-			bazaarAt = now.Add(bazaarEvery)
-			isNew, err := s.bazaar(ctx)
-			if err != nil {
-				slog.Warn("no bazaar", "err", err)
-			}
-			changed = changed || isNew
-		}
-		if now.After(auctionAt) {
-			auctionAt = now.Add(auctionEvery)
-			isNew, err := s.auctions(ctx)
-			if err != nil {
-				slog.Warn("no auctions", "err", err)
-			}
-			changed = changed || isNew
-		}
-		if changed {
-			if err := s.keep(ctx); err != nil {
-				slog.Error("prices not saved", "err", err)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-	}
+func NewFetcher(db *q.Queries) *Fetcher {
+	return &Fetcher{db: db, Alive: func() {}, Changed: func() {}}
 }
 
-func (s *Service) items(ctx context.Context) error {
+func (s *Fetcher) Items(ctx context.Context) error {
 	var all items
 	if err := get(ctx, "/resources/skyblock/items", &all); err != nil {
 		return err
@@ -119,27 +66,30 @@ func (s *Service) items(ctx context.Context) error {
 	if len(p.Items) == 0 {
 		return errors.New("the item list is empty")
 	}
-	return s.db.SetItems(ctx, p)
+	if err := s.db.SetItems(ctx, p); err != nil {
+		return err
+	}
+	return s.keep(ctx)
 }
 
-func (s *Service) bazaar(ctx context.Context) (bool, error) {
+func (s *Fetcher) Bazaar(ctx context.Context) error {
 	var b bazaar
 	if err := get(ctx, "/skyblock/bazaar", &b); err != nil {
-		return false, err
+		return err
 	}
 	offers := b.offers()
 	if b.LastUpdated == s.seen.bazaar || len(offers) == 0 {
-		return false, nil
+		return nil
 	}
 	slog.Debug("bazaar changed", "ms", b.LastUpdated-s.seen.bazaar)
 	if err := s.saveBazaar(ctx, offers); err != nil {
-		return false, err
+		return err
 	}
 	s.seen.bazaar = b.LastUpdated
-	return true, nil
+	return s.keep(ctx)
 }
 
-func (s *Service) saveBazaar(ctx context.Context, offers map[string]offer) error {
+func (s *Fetcher) saveBazaar(ctx context.Context, offers map[string]offer) error {
 	var p q.SetBazaarParams
 	for id, o := range offers {
 		p.Items = append(p.Items, id)
@@ -152,25 +102,26 @@ func (s *Service) saveBazaar(ctx context.Context, offers map[string]offer) error
 	return s.db.MarkGone(ctx, p.Items)
 }
 
-// auctions reads all pages. When one of them fails the old prices stay, because the lowest of a part is not the lowest.
-func (s *Service) auctions(ctx context.Context) (bool, error) {
+// Auctions reads all pages. When one of them fails the old prices stay, because the lowest of a part is not the lowest.
+func (s *Fetcher) Auctions(ctx context.Context) error {
 	found := map[string][]float64{}
 	first := int64(0)
 	for page, pages := 0, 1; page < pages; page++ {
+		s.Alive()
 		var a auctionPage
 		if err := get(ctx, fmt.Sprintf("/skyblock/auctions?page=%d", page), &a); err != nil {
-			return false, err
+			return err
 		}
 		if page == 0 {
 			if first = a.LastUpdated; first == s.seen.auctions {
-				return false, nil
+				return nil
 			}
 			pages = a.Pages
 		}
 		a.plain(found, time.Now())
 	}
 	if len(found) == 0 {
-		return false, nil
+		return nil
 	}
 	var p q.SetBinsParams
 	for id, prices := range found {
@@ -178,25 +129,44 @@ func (s *Service) auctions(ctx context.Context) (bool, error) {
 		p.Bins = append(p.Bins, lowest(prices))
 	}
 	if err := s.db.SetBins(ctx, p); err != nil {
-		return false, err
+		return err
 	}
 	s.seen.auctions = first
-	return true, s.db.ClearBins(ctx, p.Items)
+	if err := s.db.ClearBins(ctx, p.Items); err != nil {
+		return err
+	}
+	return s.keep(ctx)
 }
 
-// keep writes the point of this hour for the graph and makes the new answer.
-func (s *Service) keep(ctx context.Context) error {
+// keep writes the point of this hour for the graph.
+func (s *Fetcher) keep(ctx context.Context) error {
 	if err := s.db.KeepHour(ctx); err != nil {
 		return err
 	}
 	if err := s.db.DropOldHours(ctx); err != nil {
 		return err
 	}
-	return s.publish(ctx)
+	s.Changed()
+	return nil
 }
 
-func (s *Service) publish(ctx context.Context) error {
-	rows, err := s.db.Prices(ctx)
+// Thin leaves one point a day of the hours older than 14 days.
+func (s *Fetcher) Thin(ctx context.Context) error { return s.db.ThinHours(ctx) }
+
+// Board is the list that the server shows.
+type Board struct {
+	db   *q.Queries
+	list atomic.Pointer[List]
+}
+
+func NewBoard(db *q.Queries) *Board { return &Board{db: db} }
+
+// List is nil until there are prices.
+func (b *Board) List() *List { return b.list.Load() }
+
+// Read takes the prices of the database.
+func (b *Board) Read(ctx context.Context) error {
+	rows, err := b.db.Prices(ctx)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
@@ -215,9 +185,6 @@ func (s *Service) publish(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	s.list.Store(&List{At: now, Tag: fmt.Sprintf(`"%d"`, now.UnixNano()), Body: body})
+	b.list.Store(&List{At: now, Tag: fmt.Sprintf(`"%d"`, now.UnixNano()), Body: body})
 	return nil
 }
-
-// Thin leaves one point a day of the hours older than 14 days.
-func (s *Service) Thin(ctx context.Context) error { return s.db.ThinHours(ctx) }

@@ -53,6 +53,16 @@ type Goal struct {
 	Goals   json.RawMessage `json:"goals"`
 }
 
+type LoginKey struct {
+	One bool   `json:"one"`
+	Key []byte `json:"key"`
+}
+
+type LoginWord struct {
+	Word  string    `json:"word"`
+	Until time.Time `json:"until"`
+}
+
 type Price struct {
 	Item      string     `json:"item"`
 	Name      string     `json:"name"`

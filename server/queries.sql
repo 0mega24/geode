@@ -134,10 +134,6 @@ WHERE p.hour < date_trunc('day', now() - interval '14 days') AND EXISTS (
 -- name: Prices :many
 SELECT item, buy, sell, bin, npc, gone_at FROM prices ORDER BY item;
 
--- name: PriceHistory :many
-SELECT hour, buy, sell, bin FROM price_hours
-WHERE item = @item AND hour > now() - make_interval(days => @days::integer) ORDER BY hour;
-
 -- name: SetProfile :exec
 INSERT INTO profile_latest (profile, taken_at, member, museum) VALUES (@profile, @taken_at, @member, @museum)
 ON CONFLICT (profile) DO UPDATE SET taken_at = excluded.taken_at, member = excluded.member,
@@ -179,6 +175,18 @@ SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
 
 -- name: EndToken :exec
 DELETE FROM tokens WHERE account = @account::text::uuid;
+
+-- name: AddLoginKey :exec
+INSERT INTO login_key (key) VALUES (@key) ON CONFLICT DO NOTHING;
+
+-- name: LoginKey :one
+SELECT key FROM login_key;
+
+-- name: UseWord :execrows
+INSERT INTO login_words (word, until) VALUES (@word, @until) ON CONFLICT DO NOTHING;
+
+-- name: DropOldWords :exec
+DELETE FROM login_words WHERE until < now();
 
 -- name: SharedGoals :many
 SELECT g.id::text AS id, g.maker::text AS maker, g.owned, g.items, g.started_at

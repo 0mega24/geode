@@ -256,3 +256,32 @@ func TestTheNewestListenerCounts(t *testing.T) {
 		}
 	})
 }
+
+// A flood of listeners takes no memory without end. Who listens anew is no one more, and a place that gets free is free.
+func TestSoManyListenAndNoMore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := New()
+		nothing := func() error { return nil }
+		listens := func(id string) error {
+			ctx, stop := context.WithTimeout(t.Context(), time.Second)
+			defer stop()
+			return r.Listen(ctx, id, nil, nothing)
+		}
+		_, leave := listen(t, r, playerID(0))
+		for n := 1; n < mostLines; n++ {
+			listen(t, r, playerID(n))
+		}
+		synctest.Wait()
+		if err := listens(playerID(mostLines)); !errors.Is(err, ErrFull) {
+			t.Error("one too many:", err)
+		}
+		if err := listens(playerID(1)); !errors.Is(err, context.DeadlineExceeded) {
+			t.Error("one of them again:", err)
+		}
+		leave()
+		synctest.Wait()
+		if err := listens(playerID(mostLines)); !errors.Is(err, context.DeadlineExceeded) {
+			t.Error("after one left:", err)
+		}
+	})
+}

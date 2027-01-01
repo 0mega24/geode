@@ -18,18 +18,19 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/0mega24/geode/server/internal/limit"
 	"github.com/0mega24/geode/server/internal/q"
 )
 
 const (
-	wordLasts  = 30 * time.Second
-	tokenLasts = 30 * 24 * time.Hour
-	mostAnswer = 64 << 10 // bytes from Mojang; a profile with its skin has about 2 KB
+	wordLasts   = 30 * time.Second
+	tokenLasts  = 30 * 24 * time.Hour
+	asksAMinute = 300      // of Mojang, for all players together; only who is on the list gets this far
+	mostAnswer  = 64 << 10 // bytes from Mojang; a profile with its skin has about 2 KB
 )
 
 // Mojang is the address that vanilla servers ask too.
@@ -63,15 +64,22 @@ type Service struct {
 	allowed map[string]bool
 	client  *http.Client
 	key     []byte
+	asks    *limit.Minute
+}
 
-	lock sync.Mutex
-	used map[string]time.Time // words that were checked, until they are too old anyway
+// Key signs the words. All servers on one database share it, so a sign-in goes on over a new start.
+func Key(ctx context.Context, db *q.Queries) ([]byte, error) {
+	if err := db.AddLoginKey(ctx, random(32)); err != nil {
+		return nil, err
+	}
+	return db.LoginKey(ctx)
 }
 
 // New takes the address that players dial, from the settings: a Host header can be a lie.
-func New(db *q.Queries, address, mojang string, accounts []string) *Service {
+func New(db *q.Queries, key []byte, address, mojang string, accounts []string) *Service {
 	s := &Service{
-		db: db, address: address, mojang: mojang, allowed: map[string]bool{}, key: random(32), used: map[string]time.Time{},
+		db: db, address: address, mojang: mojang, allowed: map[string]bool{}, key: key,
+		asks: limit.New(asksAMinute),
 		client: &http.Client{
 			Timeout:       5 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -101,7 +109,7 @@ func (s *Service) sign(body []byte) []byte {
 	return mac.Sum(nil)
 }
 
-// end says until when the word is good. Only a word of this server since its last start has one.
+// end says until when the word is good. Only a word that this key signed has one.
 func (s *Service) end(word string) (time.Time, bool) {
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(word)
 	if err != nil || len(raw) != 16+8+sha256.Size || !hmac.Equal(raw[24:], s.sign(raw[:24])) {
@@ -112,23 +120,28 @@ func (s *Service) end(word string) (time.Time, bool) {
 }
 
 // use is true once for each word.
-func (s *Service) use(word string, end time.Time) bool {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-	for old, end := range s.used {
-		if time.Now().After(end) {
-			delete(s.used, old)
-		}
+func (s *Service) use(ctx context.Context, word string, end time.Time) (bool, error) {
+	if err := s.db.DropOldWords(ctx); err != nil {
+		return false, err
 	}
-	_, before := s.used[word]
-	s.used[word] = end
-	return !before
+	rows, err := s.db.UseWord(ctx, q.UseWordParams{Word: word, Until: end})
+	return rows == 1, err
 }
 
 // SignIn asks Mojang only about accounts on the list, with a word of ours that nobody used before.
 func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	end, good := s.end(c.Word)
-	if !good || !name.MatchString(c.Name) || !s.allowed[c.ID] || !s.use(c.Word, end) {
+	if !good || !name.MatchString(c.Name) || !s.allowed[c.ID] {
+		return Token{}, ErrNo
+	}
+	if s.asks.Over("") {
+		return Token{}, ErrSilent
+	}
+	fresh, err := s.use(ctx, c.Word, end)
+	if err != nil {
+		return Token{}, err
+	}
+	if !fresh {
 		return Token{}, ErrNo
 	}
 	id, err := s.joined(ctx, c.Name, join(s.address, c.Word))

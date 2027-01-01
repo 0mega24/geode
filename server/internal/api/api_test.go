@@ -3,11 +3,13 @@ package api
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -26,9 +28,9 @@ func ask(h http.Handler, method, path, auth, body string) int {
 }
 
 func TestOnlyOwner(t *testing.T) {
-	h := (&API{Token: token, Web: fstest.MapFS{}}).Handler()
+	h := (&Home{Token: token, Web: fstest.MapFS{}}).Handler()
 	for _, route := range []string{
-		"GET /metrics", "POST /v1/events", "GET /v1/prices", "GET /v1/prices/LEATHER/history", "GET /v1/goals",
+		"GET /metrics", "POST /v1/events", "GET /v1/prices", "GET /v1/goals",
 		"GET /v1/stock", "GET /v1/days", "GET /v1/progress", "GET /v1/patterns", "GET /v1/suggestions",
 		"POST /v1/suggestions", "POST /v1/suggestions/1/accept",
 	} {
@@ -39,14 +41,14 @@ func TestOnlyOwner(t *testing.T) {
 			}
 		}
 	}
-	closed := (&API{Web: fstest.MapFS{}}).Handler()
+	closed := (&Home{Web: fstest.MapFS{}}).Handler()
 	if got := ask(closed, "GET", "/v1/goals", "Bearer ", ""); got != http.StatusUnauthorized {
 		t.Errorf("no token set: %d", got)
 	}
 }
 
 func TestIngestLimits(t *testing.T) {
-	h := (&API{Token: token, Web: fstest.MapFS{}}).Handler()
+	h := (&Home{Token: token, Web: fstest.MapFS{}}).Handler()
 	for name, c := range map[string]struct {
 		body string
 		want int
@@ -62,15 +64,49 @@ func TestIngestLimits(t *testing.T) {
 	}
 }
 
-func TestLimit(t *testing.T) {
-	h := limit(2)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	last := 0
-	// Five, because a new minute may begin in between.
-	for range 5 {
-		last = ask(h, "GET", "/", "", "")
-	}
-	if last != http.StatusTooManyRequests {
-		t.Fatal(last)
+// One address at its limit stops nobody else, and nobody can say that they are somebody else. 198.51.100.1 is a proxy.
+func TestLimitForEachAddress(t *testing.T) {
+	const most = 3
+	for name, c := range map[string]struct {
+		first, second string // the peer, then what it says for whom it asks
+		proxies       []string
+		same          bool
+	}{
+		"two players":                    {first: "192.0.2.1", second: "192.0.2.2"},
+		"one player":                     {first: "192.0.2.1", second: "192.0.2.1", same: true},
+		"two of one home, with IPv6":     {first: "2001:db8::1", second: "2001:db8::2", same: true},
+		"two homes, with IPv6":           {first: "2001:db8::1", second: "2001:db8:0:1::1"},
+		"a player lies, no proxy":        {first: "192.0.2.1 203.0.113.1", second: "192.0.2.1 203.0.113.2", same: true},
+		"two players behind the proxy":   {first: "198.51.100.1 192.0.2.1", second: "198.51.100.1 192.0.2.2", proxies: []string{"198.51.100.0/24"}},
+		"a player lies to the proxy":     {first: "198.51.100.1 203.0.113.1, 192.0.2.1", second: "198.51.100.1 203.0.113.2, 192.0.2.1", proxies: []string{"198.51.100.0/24"}, same: true},
+		"a player beside the proxy lies": {first: "192.0.2.1 203.0.113.1", second: "192.0.2.1 203.0.113.2", proxies: []string{"198.51.100.0/24"}, same: true},
+	} {
+		// A new minute may begin in between, and then the count begins anew.
+		for range 2 {
+			p := &Players{Proxies: c.proxies}
+			h := p.caller()(perMinute(most, home)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
+			from := func(who string) int {
+				peer, says, _ := strings.Cut(who, " ")
+				r := httptest.NewRequest(http.MethodGet, "/", nil)
+				r.RemoteAddr = net.JoinHostPort(peer, "1")
+				r.Header.Set("X-Forwarded-For", says)
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, r)
+				return w.Code
+			}
+			minute := time.Now().Unix() / 60
+			for range most {
+				from(c.first)
+			}
+			got := from(c.second) == http.StatusTooManyRequests
+			if time.Now().Unix()/60 != minute {
+				continue
+			}
+			if got != c.same {
+				t.Errorf("%s: stopped %v, want %v", name, got, c.same)
+			}
+			break
+		}
 	}
 }
 

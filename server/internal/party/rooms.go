@@ -16,11 +16,14 @@ const (
 	forgotten   = time.Hour
 	keepalive   = 20 * time.Second
 	sweepsEvery = time.Minute
+	mostLines   = 2000 // players who listen at the same time
 )
 
 var (
 	// ErrFast means later, with the same message.
 	ErrFast = errors.New("too many facts, send them again later")
+	// ErrFull means that nobody more can listen now.
+	ErrFull = errors.New("the server is full, try again later")
 	// ErrReplaced ends an answer when the same player listens anew.
 	ErrReplaced = errors.New("this player listens somewhere else")
 )
@@ -50,6 +53,7 @@ type Rooms struct {
 	runs    map[string]run
 	players map[string]*player
 	swept   time.Time
+	lines   int
 }
 
 func New() *Rooms {
@@ -179,8 +183,14 @@ func (r *Rooms) Listen(ctx context.Context, id string, send func(Told) error, al
 		return context.Cause(ctx)
 	}
 	p := r.player(id)
+	if p.stop == nil && r.lines == mostLines {
+		r.lock.Unlock()
+		return ErrFull
+	}
 	if p.stop != nil {
 		p.stop(ErrReplaced)
+	} else {
+		r.lines++
 	}
 	p.wake, p.stop = wake, stop
 	r.lock.Unlock()
@@ -189,6 +199,7 @@ func (r *Rooms) Listen(ctx context.Context, id string, send func(Told) error, al
 		defer r.lock.Unlock()
 		if p.wake == wake {
 			p.wake, p.stop = nil, nil
+			r.lines--
 		}
 	}()
 

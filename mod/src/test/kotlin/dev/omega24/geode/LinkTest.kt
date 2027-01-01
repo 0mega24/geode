@@ -441,7 +441,8 @@ class LinkTest {
                     environment() += mapOf(
                         "GEODE_DB" to System.getenv("GEODE_TEST_DB"),
                         "GEODE_TOKEN_FILE" to secret.path,
-                        "GEODE_LISTEN" to "127.0.0.1:$port",
+                        "GEODE_LISTEN_HOME" to "127.0.0.1:0",
+                        "GEODE_LISTEN_PLAYERS" to "127.0.0.1:$port",
                         "GEODE_ADDRESS" to "127.0.0.1:$port",
                         "GEODE_PLAYERS" to players.joinToString(" "),
                         "GEODE_MOJANG" to "$mojang",

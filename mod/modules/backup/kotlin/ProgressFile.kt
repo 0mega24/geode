@@ -2,6 +2,7 @@ package dev.omega24.geode.module.backup
 
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.SafeFile
@@ -77,9 +78,15 @@ object ProgressFile {
                 .flatMap { it.items }
                 .filter { !it.isEmpty }
                 .groupingBy(SkyItems::id)
-                .fold(0L) { sum, it -> sum + it.count }
+                .fold(0L) { sum, stack -> sum + stack.count }
         }
-        return if (name == null) emptyMap() else mapOf("$name/$STORAGE" to GSON.toJson(pages + ("Sacks" to Sacks.all)))
+        return if (name ==
+            null
+        ) {
+            emptyMap()
+        } else {
+            mapOf("$name/$STORAGE" to GSON.toJson(mapOf("pages" to pages, "sacks" to Sacks.all)))
+        }
     }
 
     fun write(to: Path, files: Map<String, String>, version: String) {
@@ -124,14 +131,18 @@ object ProgressFile {
 
     private fun check(all: Map<String, String>) {
         val version = try {
-            val json = all.mapValues { JsonParser.parseString(it.value).asJsonObject }
-            json[ABOUT]?.get("version")?.asInt
-        } catch (e: RuntimeException) {
-            throw IOException("a file in it is broken", e)
+            all.mapValues { JsonParser.parseString(it.value).asJsonObject }[ABOUT]?.get("version")?.asInt
+        } catch (e: JsonParseException) {
+            broken(e)
+        } catch (e: IllegalStateException) {
+            broken(e)
         }
-        if (version == null) throw IOException("it is no file of export")
-        if (version > VERSION) throw IOException("it is from a newer Geode")
+        if (version != VERSION) {
+            throw IOException(if (version == null) "it is no file of export" else "it is from a newer Geode")
+        }
     }
+
+    private fun broken(e: RuntimeException): Nothing = throw IOException("a file in it is broken", e)
 
     /** Each file takes the place of the one that is there. */
     fun put(files: Map<String, String>, data: Path, folderOf: (String) -> Path) {

@@ -40,17 +40,17 @@ class MenuTextTest {
         "Glossy Mineral" gives listOf("Mineral"),
         "Divan" gives emptyList(),
     ) { name ->
-        Pins.shorter(
-            name,
-            listOf(
-                "Light Young Dragon",
-                "Fierce Unstable Dragon",
-                "Fierce Mastiff",
-                "Glossy Mineral",
-                "Glossy",
-                "Divan",
-            ),
-        )
+        Pins.shorter(name, NAMES)
+    }
+
+    @TestFactory
+    fun `a name that is cut begins with a word of its own`() = table(
+        "Fierce Mastiff" gives "Mastiff",
+        "Light Young Dragon" gives "Light",
+        "Fierce Unstable Dragon" gives "Unstable Dragon",
+        "Divan" gives "Divan",
+    ) { name ->
+        Pins.shortest(name, NAMES)
     }
 
     @TestFactory
@@ -172,6 +172,7 @@ class MenuTextTest {
     }
 
     private companion object {
+        val NAMES = "Light Young Dragon,Fierce Unstable Dragon,Fierce Mastiff,Glossy Mineral,Glossy,Divan".split(",")
         val TASK =
             listOf("by the king", "rewards.", "", "§9Royal Mines Titanium", "§7Mine §a10", "", "§9Rewards", "§7- x")
     }

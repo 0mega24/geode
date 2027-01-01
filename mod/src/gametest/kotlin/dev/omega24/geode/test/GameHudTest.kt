@@ -168,6 +168,14 @@ class GameHudTest : FabricClientGameTest {
         bar(790, 490)
         context.settle()
         check(context.on { now()?.shown } == null) { "one percent shows" }
+        context.command("grid on")
+        context.settle()
+        bar(300, 490)
+        change("grid")
+        val edge = place("grid").let { picture("pulse-edge").getRGB(it.left() * SCALE, it.top() * SCALE + 30) }
+        check(ARGB.red(edge) > ARGB.green(edge) + NEAR) { "no red on our grid, but ${edge.toHexString()}" }
+        calm()
+        context.command("grid off")
         context.command("gamehud pulse reset")
         check(now() == null) { "it is still there" }
     }

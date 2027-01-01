@@ -56,7 +56,7 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         val counts = listOf(row("")) + ids.map { ends(row("§7You have"), row("§b${grouped(Owned.count(it))}")) }
         val count = oneOf(counts) { ids.indexOf(screen.hovered?.item?.let(SkyItems::id)) + 1 }
         val own = groups(yours(), if (Sidebars.isOwned(SidebarLineKind.PURSE)) count else rows(purse, count))
-        return groups(headline(screen.name), columns(grid(lists, columns, Space.APART), middle(own)))
+        return groups(headline(screen.heading), columns(grid(lists, columns, Space.APART), middle(own)))
     }
 
     private fun StyledComponents.line(offer: Offer) = line(

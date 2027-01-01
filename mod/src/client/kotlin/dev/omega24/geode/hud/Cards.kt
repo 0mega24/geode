@@ -5,6 +5,7 @@ import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.OwnPet
+import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
@@ -50,7 +51,9 @@ object Cards {
                     CardRow("§f${it.name}", "§f$percent%", CardRow.LINE + 5, meter = it.percent / 100)
                 }
             } +
-            (if (showDone) done else emptyList()).map { CardRow("§f${it.name}", "§adone") }
+            (if (showDone) done else emptyList()).map { work ->
+                CardRow("§f${work.name}", "§adone").also { it.command = Phone.claim().orEmpty() }
+            }
     }
 
     /** Null when the line is not about powder. [write] makes the text from the kind and how much you have. */

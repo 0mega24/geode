@@ -526,7 +526,9 @@ class EditorTest : FabricClientGameTest {
         }
         feed()
         val names = context.on { Hud.movable.map { it.name } }
-        val bare = names.filter { Samples.of(it).isEmpty() }
+        // Where the game has its bars stand ours, so those of the game have only a frame.
+        val ours = context.on { Hud.movable.filter { it.zone != Zone.GAME }.map { it.name } }
+        val bare = ours.filter { Samples.of(it).isEmpty() }
         check(bare.isEmpty()) { "no made-up values for $bare" }
         val empty = mutableSetOf<String>()
         context.input.holdAlt()
@@ -551,8 +553,8 @@ class EditorTest : FabricClientGameTest {
         context.input.releaseAlt()
         fake.sidebar(*SIDEBAR)
         everySetting()
-        // No test has music or a list of favourite items.
-        val unseen = empty - setOf("music", "sacks")
+        // No test has music, a horse or a list of favourite items, and here the grid and the bars take the place of the game's.
+        val unseen = empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar")
         check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)

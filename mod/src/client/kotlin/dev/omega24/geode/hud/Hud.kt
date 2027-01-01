@@ -505,6 +505,10 @@ object Hud {
     fun covers(vanilla: Identifier) = Boards.place.inSkyBlock &&
         ((vanilla in hidden && !isOnHotbar(vanilla)) || (vanilla == VanillaHudElements.CROSSHAIR && isCovered()))
 
+    /** Hearts, hotbar and XP of the game would look out from under a page. They keep their room, so nothing moves. */
+    fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock && isUnder(Minecraft.getInstance().gui.screen()) &&
+        (vanilla == VanillaHudElements.HOTBAR || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
+
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */
     private fun isOnHotbar(vanilla: Identifier) = vanilla in EXPERIENCE && hasHotbar && !hasStrip
 

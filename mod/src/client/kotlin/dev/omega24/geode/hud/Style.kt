@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.Settings
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.hud.Style.CARD
@@ -240,7 +241,7 @@ class PartStyle(looks: Looks) {
     /** [color] as the ground of a card. */
     fun fill(color: Int) = ARGB.color((ARGB.alpha(color) * solid).toInt(), color)
 
-    fun number(value: Double) = if (isShort) shortNumber(value) else "%,.0f".format(Locale.ROOT, value)
+    fun number(value: Double) = if (isShort) shortNumber(value) else grouped(Math.round(value))
 
     fun number(value: Long) = number(value.toDouble())
 

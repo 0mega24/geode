@@ -19,6 +19,8 @@ class ListSetting(
     val key: ((String) -> String)? = null,
     /** More than so many do nothing. */
     val most: Int = Int.MAX_VALUE,
+    /** A whole row, which stands in an empty one until you write. */
+    val example: String = "",
     private val fits: (String) -> Boolean = { true },
 ) : Kind<String>() {
     /** [second] is empty when a row has none. One that is not [isRead] does nothing, and stays. */
@@ -48,11 +50,12 @@ class ListSetting(
         return SettingRow(first, if (hasSecond) last else start, isRead)
     }
 
-    /** What you typed can hold no sign that would make two rows of it. */
+    /** What you typed can hold no sign that would make two rows of it. All of `name = command` may be the name. */
     fun write(first: String, second: String): String {
         val name = first.replace(between, ' ').trim()
         val rest = second.replace(between, ' ').trim()
         return when {
+            isPair && rest.isEmpty() -> "${name.substringBefore('=').trim()} = ${name.substringAfter('=', "").trim()}"
             isPair -> "${name.replace("=", "").trim()} = $rest"
             this.second != null -> "$name $rest"
             else -> name

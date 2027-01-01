@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.boss
 
-import dev.omega24.geode.core.Kind as SettingKind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.IslandEvents
@@ -20,6 +19,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.BossEvent.BossBarColor
+import dev.omega24.geode.core.Kind as SettingKind
 
 /** Boss bars as a name over a thin line. Hypixel also uses them for events, where the line says nothing. */
 class Main : Module() {

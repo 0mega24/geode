@@ -86,7 +86,11 @@ class Pickups(val lines: Lines, private val hasPicture: () -> Boolean, private v
 class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, LAST) {
     override val kind get() = PartKind.PASSING
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full", Style.WIDE to "100", Style.TALL to "100")
+    override val comes get() = mapOf<Trait<*>, String>(
+        Style.NUMBERS to "full",
+        Style.WIDE to "100",
+        Style.TALL to "100",
+    )
     override val visible get() = !pickups.isEmpty
     override val hasForms get() = true
     override val forms get() = 1

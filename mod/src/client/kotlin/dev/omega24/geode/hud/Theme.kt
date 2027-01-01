@@ -17,7 +17,6 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
-import java.util.Locale
 import kotlin.math.pow
 
 /**
@@ -134,9 +133,6 @@ object Theme {
 
     /** The colour with this name, or of a text such as `#FF88CC`; null for anything else. */
     fun named(name: String) = named[name]?.argb ?: if (name.startsWith("#")) parse(name) else null
-
-    /** As [named] reads it. */
-    fun hex(color: Int) = "#%06X".format(Locale.ROOT, color and 0xFFFFFF)
 
     /** What a card or a page is filled with. */
     val ground get() = ARGB.opaque(panel)

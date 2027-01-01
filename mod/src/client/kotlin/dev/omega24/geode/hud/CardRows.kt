@@ -264,6 +264,7 @@ class CardRows(private val rows: List<CardRow>, val width: Int, private val look
         /** With more or less room between the lines than usual when you want that. */
         internal fun high(row: CardRow, look: PartStyle?) =
             if (look == null) row.height else (row.height * look.tall).roundToInt()
+
         private const val ICON = 11
 
         /** Between a name and the value right beside it. */

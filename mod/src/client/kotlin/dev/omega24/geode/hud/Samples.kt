@@ -27,7 +27,14 @@ object Samples {
         if (!isOn()) return null
         made[part]?.takeIf { it.look === part.look }?.let { return it.rows }
         val rows = of(part.name).ifEmpty { return null }
-        val width = if (part.hasCard) (CardRows.CARD * part.look.wide).roundToInt() else minOf(CardRows.CARD, CardRows.wish(rows))
+        val width = if (part.hasCard) {
+            (CardRows.CARD * part.look.wide).roundToInt()
+        } else {
+            minOf(
+                CardRows.CARD,
+                CardRows.wish(rows),
+            )
+        }
         return CardRows(rows, width, part.look).also { made[part] = Made(part.look, it) }
     }
 

@@ -77,6 +77,7 @@ class OptionList {
 
     /** What has the keyboard while [isWriting]. */
     val writes get() = if (picker.box.isFocused) picker.box else field
+
     private var held: Held? = null
 
     /** Whether a row follows the mouse now. */
@@ -146,9 +147,9 @@ class OptionList {
         }
 
         else -> {
-            (if (isTall(setting, width)) 2 * LINE else LINE) + if (picker.setting === setting) PICKER else 0
+            if (isTall(setting, width)) 2 * LINE else LINE
         }
-    } + below(setting, width) + notes(setting, width).size * 10
+    } + below(setting, width) + notes(setting, width).size * 10 + if (picker.setting === setting) PICKER else 0
 
     /** The name beside its switch or its Reset; in a narrow page it goes on below. */
     private fun title(setting: Setting<*>, width: Int) = game.font.split(

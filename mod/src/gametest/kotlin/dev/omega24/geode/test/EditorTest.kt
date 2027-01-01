@@ -363,7 +363,7 @@ class EditorTest : FabricClientGameTest {
         // Two rows say so, and the lower one is the text color.
         press("theme", scale)
         // The button stands at the lower right of the wheel.
-        val (left, top) = Fits.find(context, "Default").let { (x, y) -> x / scale - 122 to y / scale - 66 }
+        val (left, top) = Fits.find(context, "Default").let { (x, y) -> x / scale - 124 to y / scale - 66 }
 
         fun mouse(x: Double, y: Double) = context.input.setCursorPos(x * scale, y * scale)
         context.shot("editor-wheel")

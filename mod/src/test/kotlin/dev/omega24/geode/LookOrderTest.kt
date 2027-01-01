@@ -110,7 +110,11 @@ class LookOrderTest {
             listOf("B0121216", "FFFFFFFF", "1.0", "1.0"),
         ),
         Case("no color", """{"lines.ground": "#12"}""", listOf("B0121216", "FFFFFFFF", "1.0", "1.0")),
-        Case("wider and lower", """{"lines.wide": 150, "lines.tall": 80}""", listOf("B0121216", "FFFFFFFF", "1.5", "0.8")),
+        Case(
+            "wider and lower",
+            """{"lines.wide": 150, "lines.tall": 80}""",
+            listOf("B0121216", "FFFFFFFF", "1.5", "0.8"),
+        ),
     ) { text ->
         theme(null)
         val part = object : HudPart("lines", Zone.LEFT, 0) {

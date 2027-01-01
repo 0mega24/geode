@@ -1,7 +1,6 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.NativeImage
-import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Space
@@ -82,7 +81,7 @@ internal class ColorPicker {
             null -> now?.let(::read)
         }
         val mixed = AwtColor.HSBtoRGB(hue, strength, bright)
-        if (grip != null && mixed != now) setting.set(Theme.hex(mixed))
+        if (grip != null && mixed != now) setting.set(Theme.write(mixed))
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0f, 0f, SIZE, SIZE, SIZE, SIZE)
         val turn = hue * 2 * PI
@@ -103,7 +102,7 @@ internal class ColorPicker {
     /** The hex, the colours of the theme, and the way back. */
     private fun Canvas.words(setting: Setting<*>, clicks: Clickable, x: Int, y: Int, now: Int) {
         fill(x, y, HEX + 2 * Space.APART, TALL + 2, Theme.meter)
-        if (!box.isFocused) box.value = if (Theme.named(setting.now()) == null) "" else Theme.hex(now)
+        if (!box.isFocused) box.value = if (Theme.named(setting.now()) == null) "" else Theme.write(now)
         box.setTextColor(Theme.text)
         field(box, x + Space.APART, y + 3, HEX, clicks)
         Theme.names.forEachIndexed { i, name ->

@@ -60,7 +60,7 @@ class SettingPlacesTest : FabricClientGameTest {
 
     private companion object {
         /** Only there for those who had it apart from the one for menus, or who have the bars apart. */
-        val RARE = Regex("tooltips.petLevel|bars.(health|mana|defense)(Number)?(Looks|Hidden|Least)")
+        val RARE = Regex("tooltips.petLevel|bars.(health|mana|defense|panel)(Number)?(Looks|Hidden|Least)")
 
         /** In percent. */
         const val ENOUGH = 80

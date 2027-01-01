@@ -47,10 +47,13 @@ class BarsTest : FabricClientGameTest {
                 shows("$name-strip", *parts)
             }
             both("together", "bars")
+            run("bars together panel")
+            both("panel", "panel")
+            panel(context, fake, ::run)
             run("bars together bar and number")
             both("apart", "health", "defense", "mana")
             run("bars together nothing")
-            both("single", *(ALL - "bars").toTypedArray())
+            both("single", *(ALL - "bars" - "panel").toTypedArray())
             run("bars number off")
             shows("no-numbers", "health", "defense", "mana")
             run("bars number above")
@@ -64,10 +67,43 @@ class BarsTest : FabricClientGameTest {
             run("bars manaPlace middle middle 0.1 0.1")
             run("bars manaNumberPlace middle middle 0.1 0.06")
             run("bars defensePlace middle middle 0 0.1")
-            shows("placed", *(ALL - "bars").toTypedArray())
+            shows("placed", *(ALL - "bars" - "panel").toTypedArray())
             run("bars together all")
             shows("again", "bars")
         }
+    }
+
+    /** All that the panel can show, with each place of the numbers, and with the longest numbers in the smallest window. */
+    private fun panel(context: ClientGameTestContext, fake: FakeSkyBlock, run: (String) -> Unit) {
+        fun shows(name: String, text: String) {
+            fake.actionBar(text)
+            context.settle()
+            val extras = context.on {
+                Hud.drawn
+                    .filterKeys { it.name == "extras" }
+                    .values
+                    .any { it.width() > 0 }
+            }
+            check(!extras) { "$name: the vitality is there twice" }
+            Fits.check(context)
+            context.takeScreenshot("bars-panel-$name")
+        }
+        fake.level(34, 0.6f)
+        for (style in listOf("line", "frame", "glass")) {
+            run("bars style $style")
+            for (number in listOf("above", "inside", "off")) {
+                run("bars number $number")
+                shows("$style-$number", FULL)
+            }
+        }
+        listOf("bars style line", "bars number above").forEach(run)
+        shows("long", LONG)
+        context.window(320 * SCALE, 240 * SCALE, SCALE)
+        shows("small", LONG)
+        run("bars number inside")
+        shows("small-inside", LONG)
+        run("bars number above")
+        context.window(1920, 1056, SCALE)
     }
 
     /** In Move HUD they go beside the hotbar and above it, each dropped near its place, and lines pull it there. */
@@ -118,6 +154,11 @@ class BarsTest : FabricClientGameTest {
 
         /** So near that the lines still pull. */
         const val OFF = 2
-        val ALL = listOf("bars", "health", "defense", "mana", "healthNumber", "manaNumber")
+        val ALL = listOf("bars", "health", "defense", "mana", "healthNumber", "manaNumber", "panel")
+
+        /** Absorption, vitality and overflow mana too. */
+        const val FULL = "§61,900/1,700\uE010     §a336\uE008     §b848/848\uE003 §3150\uE017     §d210/400\uE028"
+        const val LONG = "§6145,456/123,456\uE010     §a123,456\uE008     " +
+            "§b123,456/123,456\uE003 §312,345\uE017     §d12,345/123,456\uE028"
     }
 }

@@ -129,9 +129,19 @@ object Goals {
 
     /** Where it is, with how much of it is there. */
     fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind) {
-        GoalKind.ITEM -> id(goal)?.let(Owned::places).orEmpty().map { it.name to it.count }
-        GoalKind.COINS -> coins()
-        GoalKind.POWDER, GoalKind.COMMISSIONS, GoalKind.NOTE -> emptyList()
+        GoalKind.ITEM -> {
+            id(goal)?.let(Owned::places).orEmpty().map {
+                (if (it.shelf == null && it.name == "here") "With you" else it.name) to it.count
+            }
+        }
+
+        GoalKind.COINS -> {
+            coins()
+        }
+
+        GoalKind.POWDER, GoalKind.COMMISSIONS, GoalKind.NOTE -> {
+            emptyList()
+        }
     }
 
     /** Without the item data that is what you carry with that name. */

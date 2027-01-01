@@ -16,7 +16,6 @@ import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.Waypoints
-import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
@@ -52,8 +51,8 @@ internal class GoalDetails(
     fun StyledComponents.all(goal: Goal?): Box {
         if (goal == null) return text("§7Write on top what you work for")
         val parts = listOfNotNull(
-            pictured(picture(picture(goal)), text(goal.item)),
-            toolbar(listOf(row("§7Amount")), field(amount, "such as 2x64"), emptyList()).takeIf { canCount(goal) },
+            pictured(picture(picture(goal)), text("$goal")),
+            pictured(row("§7Amount"), field(amount, "such as 2x64")).takeIf { canCount(goal) },
             progress(goal).takeIf { goal.kind != GoalKind.NOTE },
             ways(goal).takeIf { goal.kind == GoalKind.ITEM },
             needed(goal),
@@ -110,7 +109,7 @@ internal class GoalDetails(
                     Goals.add(new)
                     choose(new)
                 }
-                line(SkyItems.stack(part.id), LineText(new.item, "§c${short(part.missing.toDouble())}"), press = press)
+                line(SkyItems.stack(part.id), LineText("§c${grouped(part.missing)} §f${new.item}"), press = press)
             },
         )
     }

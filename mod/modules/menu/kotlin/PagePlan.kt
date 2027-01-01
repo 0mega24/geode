@@ -5,6 +5,8 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.SideCard
+import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.slot
@@ -30,7 +32,11 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
 
     private val page by lazy {
         val theirs = away.filter(::isButton).map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
-        MenuPage(PageRail(buttons = theirs + extra, hasSpare = true), widths, side) { content() }
+        MenuPage(
+            PageRail(buttons = theirs + extra, hasSpare = true),
+            widths,
+            Sides(right = side?.let { SideCard(content = it) }),
+        ) { content() }
     }
 
     override val isWhole get() = true

@@ -21,6 +21,8 @@ import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Placed
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.SideCard
+import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tag
 import dev.omega24.geode.ui.components.Window
@@ -77,7 +79,7 @@ class Bag(
     private fun page() = MenuPage(
         Rail(buttons = folds(), hasSpare = true),
         if (isLight) WIDE..WIDE else CARD..CARD,
-        if (style.bagSide.value) ({ with(vitals) { content() } }) else null,
+        Sides(right = SideCard { with(vitals) { content() } }.takeIf { style.bagSide.value }),
         fit = PageFit(fixed = HIGH + lines.size * PITCH, hasGround = !isLight),
     ) { if (isLight) field() else groups(headline("Inventory", purse), field()) }
 

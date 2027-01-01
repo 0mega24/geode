@@ -10,6 +10,8 @@ import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.SideCard
+import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tip
@@ -127,10 +129,13 @@ class ComponentsTest : FabricClientGameTest {
                 listOf(press(Items.MAP, "page 1", isChosen = true), press(Items.MAP, "page 2")),
                 listOf(press(Items.HOPPER, "sort"), press(Items.BARRIER, "close")),
             ),
-            side = {
-                val lines = listOf("§7What a thing says about itself, in the size that you read second.", "", "§eClick")
-                details(ItemStack(Items.DIAMOND_PICKAXE), "§6Details of a thing", lines)
-            },
+            sides = Sides(
+                right = SideCard {
+                    val lines =
+                        listOf("§7What a thing says about itself, in the size that you read second.", "", "§eClick")
+                    details(ItemStack(Items.DIAMOND_PICKAXE), "§6Details of a thing", lines)
+                },
+            ),
         ) { all() }
 
         override fun Canvas.draw() {

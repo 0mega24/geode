@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.Weight
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import dev.omega24.geode.ui.Clickable
@@ -520,7 +521,12 @@ object Hud {
         (vanilla == VanillaHudElements.EXPERIENCE_LEVEL || Minecraft.getInstance().player?.jumpableVehicle() == null)
 
     /** Hearts, hotbar and XP of the game would look out from under a page. They keep their room, so nothing moves. */
-    fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock && isUnder(Minecraft.getInstance().gui.screen()) &&
+    fun isUnderPage(vanilla: Identifier) = Boards.place.inSkyBlock &&
+        Minecraft
+            .getInstance()
+            .gui
+            .screen()
+            .let { it is StandsFor || isUnder(it) } &&
         (vanilla == VanillaHudElements.HOTBAR || vanilla in EXPERIENCE || vanilla in GameHud.ABOVE)
 
     /** The XP bar of the game stays with its hotbar, but for when the strip has one. */

@@ -173,6 +173,12 @@ class MeasureTest : FabricClientGameTest {
             context.openTable()
         }
 
+        "Wiki" -> {
+            WikiSample.write()
+            context.command("wiki-page ${WikiSample.NAME}")
+            check(Fits.says(context, "Shop Purchase")) { "the page of the wiki is not read" }
+        }
+
         "Inventory" -> {
             context.on { it.gui.setScreen(InventoryScreen(it.player!!)) }
         }
@@ -183,17 +189,17 @@ class MeasureTest : FabricClientGameTest {
 
         else -> {
             val (menu, look) = "$page as ".split(" as ")
-            val setting = if ("Pets" in menu) {
-                "pets"
-            } else if ("Sets" in menu) {
-                "edit"
-            } else {
-                "skyLook"
-            }
-            if (look.isNotEmpty()) context.command("menu $setting $look")
+            if (look.isNotEmpty()) context.command("menu ${setting(menu)} $look")
             val full = FullMenus.all[menu]
             if (full != null) fake.menu(menu, full) else check(replay.show("menu", menu)) { "$menu is not recorded" }
         }
+    }
+
+    /** What the look of a menu is called in the settings. */
+    private fun setting(menu: String) = when {
+        "Pets" in menu -> "pets"
+        "Sets" in menu -> "edit"
+        else -> "skyLook"
     }
 
     /** The page of one part, by a click on each of [words]. */
@@ -240,6 +246,6 @@ class MeasureTest : FabricClientGameTest {
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
         val PAGES =
             listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part", "Session items") +
-                EDITOR.keys + replayed
+                "Wiki" + EDITOR.keys + replayed
     }
 }

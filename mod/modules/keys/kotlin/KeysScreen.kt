@@ -140,7 +140,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     }
 
     private fun StyledComponents.ours(key: Pair<String, Setting<*>>, cap: Box) =
-        plate(beside(cap, ends(row("§7${key.second.title}"), row("§8${key.first}"))), around = Space.NEAR)
+        plate(pictured(cap, ends(row("§7${key.second.title}"), row("§8${key.first}"))), around = Space.NEAR)
 
     private fun StyledComponents.cap(setting: Setting<*>): Box {
         val isWrong = Keys.refusal(setting.kind, setting.shown) != null
@@ -178,7 +178,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     private fun StyledComponents.key(index: Int, bind: Bind, clash: Clash, caps: Box): Box {
         val what = row(if (bind.line.isEmpty()) "§8write a command" else "§b${bind.line}")
         val place = row(if (clash.wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
-        val line = beside(caps, ends(what, place))
+        val line = pictured(caps, ends(what, place))
         if (index != row) return line(index, line)
         val places = Bind.Place.entries.map { one ->
             button(one.title, bind.place == one) { change(bind.copy(place = one)) }

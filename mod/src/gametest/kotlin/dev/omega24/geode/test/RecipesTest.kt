@@ -1,7 +1,6 @@
 package dev.omega24.geode.test
 
 import com.google.gson.JsonArray
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
@@ -45,7 +44,6 @@ import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.outputStream
-import kotlin.io.path.writeText
 import kotlin.math.abs
 
 /** R and U on an item from Hypixel, and what each kind of recipe looks like in REI. */
@@ -247,31 +245,7 @@ class RecipesTest : FabricClientGameTest {
 
     /** A shop is a table, one click makes a part of a tree your goal, and a long id stays on one line. */
     private fun wiki(context: ClientGameTestContext) {
-        fun link(name: String) = "<a href='/w/${name.replace(' ', '_')}'>$name</a>"
-
-        fun item(count: String, name: String) =
-            "<span class='spriteicon'><a href='/w/${name.replace(' ', '_')}'><img src='a.png' /></a></span> " +
-                "<span class='color-green'>$count</span>&#160;${link(name)}"
-
-        fun slot(name: String, count: Int) = "<span class='invslot'><span class='invslot-item' " +
-            "data-minetip-title='$name'><img alt='$name.png' /><span class='invslot-stacksize'>$count</span></span></span>"
-        val html = "<div class='infobox'><div class='infobox-header'>Item Metadata</div>" +
-            "<div class='infobox-row-label'>Item ID</div><div class='infobox-row-value'>" +
-            "<code>ASPECT_OF_THE_END_WITH_A_VERY_LONG_NAME</code></div></div>" +
-            "<h3>Shop Purchase</h3><table class='wikitable'><tr><th>Merchant</th><th>Cost</th><th>Stock</th></tr>" +
-            "<tr><td>${item("", "Tomioka")}</td><td>${item("1", "Enchanted Diamond")}<br />" +
-            "${item("16", "Enchanted Eye of Ender")}</td><td>5</td></tr></table>" +
-            "<h3>Forging Tree</h3><ul><li>${item("1", "Bejeweled Handle")}<ul><li>${item("3", "Glacite Jewel")}" +
-            "</li><li>${item("20,480", "Diamond")}</li></ul></li></ul><h3>Crafting</h3>" +
-            "<div class='mcui'><div class='mcui-row'>${slot("Enchanted Eye of Ender", 16)}</div>" +
-            "<div class='mcui-row'>${slot("Enchanted Diamond", 1)}</div>" +
-            "<div class='mcui-output'>${slot("Aspect of the End", 1)}</div></div>"
-        val page = JsonObject().apply {
-            addProperty("title", "Aspect of the End")
-            addProperty("text", html.replace('\'', '"'))
-        }
-        val folder = dataDir.resolve("wiki").createDirectories()
-        folder.resolve("aspect+of+the+end.json").writeText(JsonObject().apply { add("parse", page) }.toString())
+        val folder = WikiSample.write()
 
         fun open(name: String) {
             context.runOnClient<RuntimeException> { Commands.run("wiki-page $name") }
@@ -283,23 +257,25 @@ class RecipesTest : FabricClientGameTest {
         open("Aspect of the End")
         context.shot("wiki-table")
 
-        fun click(x: Double, y: Double) {
+        fun click(words: String) {
+            val (x, y) = Fits.find(context, words)
             context.input.setCursorPos(x, y)
             context.waitTicks(2)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.waitTicks(2)
         }
-        // The + behind the diamonds, and the id at the right.
-        click(1174.0, 647.0)
+        // The last one is the + behind the diamonds, and after the click it is a -.
+        click("+")
         val goal = context.computeOnClient<String, RuntimeException> { "${Goals.all.firstOrNull()}" }
         check(goal == "20,480 Diamond") { "the goal is $goal" }
-        click(2220.0, 371.0)
+        click("ASPECT_OF_THE_END_WITH_A_VERY_LONG_NAME")
         val copied = context.computeOnClient<String, RuntimeException> { it.keyboardHandler.clipboard }
         check(copied.isEmpty() || copied == "ASPECT_OF_THE_END_WITH_A_VERY_LONG_NAME") { "copied: $copied" }
         context.shot("wiki-clicked")
-        click(1174.0, 647.0)
+        click("-")
         val left = context.computeOnClient<Int, RuntimeException> { Goals.all.size }
         check(left == 0) { "the goal is still there" }
+        scrolls(context)
         // Pages of the real wiki on this machine; they are not a part of this repository.
         val real = System.getenv("GEODE_WIKI")?.let { Path.of(it).listDirectoryEntries("*.json") }.orEmpty()
         for ((i, file) in real.withIndex()) {
@@ -313,6 +289,32 @@ class RecipesTest : FabricClientGameTest {
             }
         }
         context.setScreen { null }
+    }
+
+    /** In each size all gaps are right, and the wheel moves the card under the mouse while the others stay. */
+    private fun scrolls(context: ClientGameTestContext) {
+        fun top(words: String) = Fits.find(context, words).second
+        for ((width, height) in listOf(1920 to 1053, 1440 to 792, 960 to 720)) {
+            context.window(width, height, 3)
+            context.settle()
+            val (x, y) = Fits.find(context, "Shop Purchase")
+            context.input.setCursorPos(x, y)
+            val faults = Fits.measure(context).faults()
+            context.shot("wiki-${width / 3}")
+            // In a smaller window rows break, and what is beside a broken row has no step to the next one.
+            if (width == 1920) check(faults.isEmpty()) { "the wiki with its items: $faults" }
+        }
+        context.window(1440, 792, 3)
+        context.settle()
+        for ((mine, other) in listOf("Merchant" to "Fact 3", "Fact 3" to "Merchant")) {
+            val (x, y) = Fits.find(context, mine)
+            val (before, still) = top(mine) to top(other)
+            context.input.setCursorPos(x, y)
+            context.settle()
+            context.on { it.gui.screen()!!.mouseScrolled(0.0, 0.0, 0.0, -1.0) }
+            check(top(mine) < before && top(other) == still) { "the wheel on $mine moves $other" }
+        }
+        context.shot("wiki-scrolled")
     }
 
     /** Pressed diamonds count for the collection of diamonds, and the sword says that the museum has none. */

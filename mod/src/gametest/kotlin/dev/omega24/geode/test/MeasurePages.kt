@@ -103,7 +103,15 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
 
     private fun components(number: String, plant: Plant?): Measured {
         context.on { it.gui.setScreen(ComponentsTest.AllPieces(number, plant)) }
-        return Fits.measure(context)
+        // As in the own inventory, or what is right only there would not be tried.
+        return Fits.measure(context) { game ->
+            Measured(
+                game,
+                game.player!!
+                    .inventoryMenu.slots
+                    .map { it.y },
+            )
+        }
     }
 
     /** The page of all components has no such fault, and has it when it is planted. */
@@ -255,7 +263,7 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
     private fun compare(now: List<String>) {
         Path.of(FILE).writeLines(now)
         // A line of a page that no test has is red in each of them.
-        val known = recorded(FILE).filter { it.substringBefore('\t') !in Parts.ALL - mine }
+        val known = recorded(FILE).filter { it.isNotEmpty() && it.substringBefore('\t') !in Parts.ALL - mine }
         val (new, gone) = (now - known.toSet()) to (known - now.toSet())
         check(new.isEmpty() && gone.isEmpty()) {
             (new.map { "new: $it" } + gone.map { "gone, take its line out: $it" }).joinToString("\n", "$FILE:\n")

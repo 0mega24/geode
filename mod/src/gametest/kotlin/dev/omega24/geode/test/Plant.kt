@@ -2,11 +2,13 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.MenuTheme
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.FinishedLayout
 import dev.omega24.geode.ui.components.Picture
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
 import net.minecraft.world.item.ItemStack
@@ -32,6 +34,12 @@ enum class Plant(
         at(0f, 0f, 1f / guiScale) { fill(SIDE, graphics.guiHeight() * guiScale - 1, 1, 4, MenuTheme.panel) }
     }),
     TITLE_TWICE("the same text 2 times", { headline("Details of a thing") }),
+    BUTTON_TWICE("the same text 2 times", { below(button("The same") {}, button("The same") {}, Space.NEAR) }),
+    LINE_TWICE("the same text 2 times", { rows(fact("is in me"), fact("is in me or in it")) }),
+    CARD_BELOW_SLOTS(
+        "a gap of 6",
+        { below(slots(List(3) { slot(ItemStack(Items.COAL)) }, 3), plate(row("A card")), 6) },
+    ),
     GROWING("a box jumps when a number grows", { button(it) {} }),
     GROUND_TWICE("a ground lies on itself", ground = { pieces(-1) }),
     LINE_IN_GROUND("a ground has a line in it", ground = { pieces(1) }),
@@ -49,6 +57,12 @@ enum class Plant(
                 val under = next.lay(room).moved(0, above.low + gap * unit)
                 FinishedLayout(above.marks + under.marks, room, under.height, under.low)
             }
+        }
+
+        /** A card with a text that is broken into lines, of which the first is always the same. */
+        fun StyledComponents.fact(more: String): Box {
+            val (all, room) = text("One fact $more") to text("One fact").need
+            return plate(Box(room) { all.lay(room) })
         }
 
         fun StyledComponents.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }

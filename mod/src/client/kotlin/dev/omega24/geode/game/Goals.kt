@@ -81,6 +81,9 @@ object Goals {
         return if (new.kind == GoalKind.COMMISSIONS && new.got == null) new.copy(got = 0.0) else new
     }
 
+    /** Before somebody reads the file: what was gained last is not in it yet. */
+    fun save() = file.save()
+
     private fun set(goals: List<Goal>, write: (JsonObject.() -> Unit) -> Unit = file::change) {
         write { add(LIST, JsonArray().apply { goals.forEach { add(it.json()) } }) }
         changed.send(Unit)

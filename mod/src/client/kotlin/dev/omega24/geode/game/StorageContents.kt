@@ -241,13 +241,20 @@ object StorageContents {
 
     private fun folder(profile: String) = dataDir.resolve("stock").resolve(profile)
 
+    private val account get() = Minecraft
+        .getInstance()
+        .user.profileId
+        .toString()
+
+    /** The folder of each profile of this account that you have played with Geode. */
+    fun profiles(): Map<String, Path> = folders.all(account).mapValues { folder(it.value) }
+
+    /** The same for one that you may not have played on this PC yet. */
+    fun folderOf(name: String): Path = folder(folders.of(name, account, null))
+
     /** [name] may have signs behind it, such as `Coconut ♲` or `Coconut (Co-op)`. */
     private fun choose(text: String) {
         playing = NAME.find(text.plain)?.value ?: return
-        val account = Minecraft
-            .getInstance()
-            .user.profileId
-            .toString()
         val new = folders.of(playing, account, said.first.takeIf { said.second == playing && it.isNotEmpty() })
         if (new == profile) return
         save()

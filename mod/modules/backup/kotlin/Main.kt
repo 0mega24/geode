@@ -6,12 +6,20 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.core.dataDir
+import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.ProfileFile
+import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.StorageContents
 import net.minecraft.client.Minecraft
+import java.io.IOException
 import java.nio.file.Path
 import java.time.format.DateTimeFormatter
+import kotlin.io.path.createDirectories
+import kotlin.io.path.name
 
 /** Keeps copies of all that you set and collected, and puts your settings in the clipboard for a friend. */
 class Main : Module() {
@@ -32,9 +40,10 @@ class Main : Module() {
                 "§7Copies: §f${copies.names().joinToString().ifEmpty { "none yet" }}§7. All files are in geode/backups"
             } else {
                 val old = copies.settings(name)
-                if (old == null) "§cNo copy $name with settings that can be read" else take(old, copies, keep, name)
+                if (old == null) "§cNo copy $name with settings that can be read" else take(old, copies.now(keep), name)
             }
         }
+        transfer(copies) { keep }
         command(
             "share",
             "your settings to the clipboard; share take uses those in the clipboard",
@@ -48,7 +57,7 @@ class Main : Module() {
                 ) {
                     "§cNo settings of Geode in your clipboard"
                 } else {
-                    take(new, copies, keep, "the clipboard")
+                    take(new, copies.now(keep), "the clipboard")
                 }
             } else {
                 keyboard.clipboard = Shared.write(settings.all())
@@ -57,9 +66,63 @@ class Main : Module() {
         }
     }
 
-    private fun take(new: JsonObject, copies: Copies, keep: Int, from: String): String {
-        val before = Dates.local().format(TIME)
-        copies.make(before, keep)
+    private fun Scope.transfer(copies: Copies, keep: () -> Int) {
+        val folder = dataDir.resolve("export")
+        command(
+            "export",
+            "one file with your progress; export settings has those in it too",
+            { if (it.isEmpty()) listOf("settings") else emptyList() },
+        ) { word ->
+            val to = folder.createDirectories().resolve("${Dates.local().format(TIME)}.zip")
+            Goals.save()
+            val files = ProgressFile.files(StorageContents.profiles(), dataDir) + ProgressFile.storage()
+            val mine = if (word ==
+                "settings"
+            ) {
+                mapOf(ProgressFile.SETTINGS to Shared.write(settings.all()))
+            } else {
+                emptyMap()
+            }
+            ProgressFile.write(to, files + mine, ScreenTextReader.version)
+            "§7Your progress is in §fgeode/export/${to.name}"
+        }
+        command(
+            "import",
+            "takes a file of export from geode/export; without a name it lists them",
+            { if (it.isEmpty()) ProgressFile.names(folder) else emptyList() },
+        ) { name ->
+            val names = ProgressFile.names(folder)
+            when (name) {
+                "" -> "§7Files: §f${names.joinToString().ifEmpty { "none yet" }}§7. Put one into geode/export first"
+                in names -> import(folder.resolve(name), copies, keep())
+                else -> "§cNo file $name in geode/export"
+            }
+        }
+    }
+
+    /** One copy for progress and settings: a second one in the same second would take its name, and hold what came in. */
+    private fun import(file: Path, copies: Copies, keep: Int): String {
+        val files = try {
+            ProgressFile.read(file)
+        } catch (e: IOException) {
+            return "§c${file.name}: ${e.message.orEmpty()}. Nothing is changed"
+        }
+        val before = Modules.pausedFor(id) {
+            val name = copies.now(keep)
+            ProgressFile.put(files, dataDir, StorageContents::folderOf)
+            ProfileFile.readAgain()
+            name
+        }
+        StorageContents.changed.send(Unit)
+        val from = "§7Your progress is from §f${file.name}§7. What was there before is in §fgeode/backups/$before"
+        val new = files[ProgressFile.SETTINGS]?.let(Shared::read) ?: return from
+        return from + "\n" + take(new, before, file.name)
+    }
+
+    private fun Copies.now(keep: Int) = Dates.local().format(TIME).also { make(it, keep) }
+
+    /** [before] is the copy to go back to. */
+    private fun take(new: JsonObject, before: String, from: String): String {
         Shared.keepOwn(new, settings.all())
         if (!settings.replace(new)) return "§cA value in $from does not fit this version. Nothing is changed"
         val commands = new.entrySet().filter { '/' in it.value.asString }.map { it.key }

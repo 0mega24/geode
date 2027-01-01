@@ -82,7 +82,7 @@ private class Line(private val hasTime: () -> Boolean) : HudPart("goal", Zone.LO
         val time = if (goal.amount == 0L) "" else time(goal, have)
         // Without room first the time goes and then the name, if there is a number.
         texts = listOf("§7${goal.item}$count$time", "§7${goal.item}$count", count.ifEmpty { "§7${goal.item}" })
-            .map(Theme::paint)
+            .map { Theme.paint(it, look.ink) }
     }
 
     private fun time(goal: Goal, have: Long): String {

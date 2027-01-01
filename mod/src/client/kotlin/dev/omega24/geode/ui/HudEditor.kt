@@ -28,11 +28,14 @@ import kotlin.math.sign
  * never cover another. [parent] comes back after it.
  */
 class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
-    private enum class Page { SETTINGS, PLACE, EXACT, ISLANDS }
+    private enum class Page { SETTINGS, STYLE, PLACE, EXACT, ISLANDS }
 
     private var page = Page.SETTINGS
     private val options = OptionList()
     private var scroll = 0
+
+    /** Whose color wheel was open: the page goes to a new one, which would not be seen low on it. */
+    private var picked: Setting<*>? = null
 
     /** Whether the arrow keys move something. The panel is away until the mouse moves, or it would lie on that. */
     private var isNudged = false
@@ -162,13 +165,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun Canvas.one(part: HudPart, top: Int) {
         val info = settings(part)
+        val style = part.layout.style
         val pages = listOfNotNull(
             (Page.SETTINGS to "Settings").takeIf { info != null },
+            (Page.STYLE to "Style").takeIf { style.isNotEmpty() },
             Page.PLACE to "Place",
             (Page.EXACT to "Exact").takeIf { part.zone != Zone.STRIP },
         )
         val now = when {
             page == Page.SETTINGS && info == null -> Page.PLACE
+            page == Page.STYLE && style.isEmpty() -> Page.PLACE
             page == Page.EXACT && part.zone == Zone.STRIP -> Page.PLACE
             else -> page
         }
@@ -176,12 +182,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         for ((one, name) in pages.reversed()) {
             val width = font.width(name) + 10
             x -= width
-            button(name, x, top + 6, width, 14, now == one) { page = one }
+            button(name, x, top + 6, width, 14, now == one) {
+                page = one
+                scroll = 0
+            }
             x -= 2
         }
         text(font.short(note ?: part.title, x - panelX - PAD), panelX + PAD, top + 10, Theme.title)
         when (now) {
             Page.SETTINGS -> settings(info.orEmpty(), top + 26)
+            Page.STYLE -> settings(style, top + 26)
             Page.PLACE -> with(places) { choices(part, panelX + PAD, top + 28) { page = Page.ISLANDS } }
             Page.ISLANDS -> with(places) { islands(part.layout, panelX + PAD, top + 28) }
             Page.EXACT -> exact(part, top + 28)
@@ -199,6 +209,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val room = HEIGHT - 26 - 24
         val width = WIDTH - 2 * PAD - 4
         val height = options.height(settings, width)
+        if (options.picks !== picked) {
+            picked = options.picks
+            picked?.let { scroll = options.height(settings.takeWhile { one -> one !== it }, width) }
+        }
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
         options.keep(settings)
@@ -210,30 +224,20 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         }
     }
 
+    /** The hotbar stands at the edge of the window, and its frame stays inside. */
     private fun Canvas.outline(part: HudPart) {
         val rect = seen(part) ?: return
         val isChosen = part in hand.all
         val lifted = Hud.lifted?.takeIf { part in it.parts }
-        val x = rect.left() - 2 + (lifted?.x ?: 0)
-        val y = rect.top() - 2 + (lifted?.y ?: 0)
-        val width = rect.width() + 4
-        val height = rect.height() + 4
+        val left = rect.left() + (lifted?.x ?: 0)
+        val top = rect.top() + (lifted?.y ?: 0)
+        val x = maxOf(left - Space.NEAR, 0)
+        val y = maxOf(top - Space.NEAR, 0)
+        val width = minOf(left + rect.width() + Space.NEAR, this@HudEditor.width) - x
+        val height = minOf(top + rect.height() + Space.NEAR, this@HudEditor.height) - y
         val color = if (isChosen) Theme.title else Theme.quiet
-        for (i in 0 until width step 4) {
-            val dash = minOf(2, width - i)
-            fill(x + i, y, dash, 1, color)
-            fill(x + i, y + height - 1, dash, 1, color)
-        }
-        for (i in 0 until height step 4) {
-            val dash = minOf(2, height - i)
-            fill(x, y + i, 1, dash, color)
-            fill(x + width - 1, y + i, 1, dash, color)
-        }
-        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) {
-            for (cornerX in listOf(x - 1, x + width - 2)) {
-                for (cornerY in listOf(y - 1, y + height - 2)) fill(cornerX, cornerY, 3, 3, Theme.text)
-            }
-        }
+        dashes(x, y, width, height, color)
+        if (isChosen && hand.all.size == 1 && part.zone != Zone.STRIP) grips(x, y, width, height)
         spot(x, y, width, height) {
             val isMore = minecraft.hasControlDown() && hand.chosen?.zone != Zone.STRIP && part.zone != Zone.STRIP
             if (isMore) {
@@ -258,6 +262,28 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         text(part.title, nameX + 2, nameY + 1, color)
     }
 
+    private fun Canvas.dashes(x: Int, y: Int, width: Int, height: Int, color: Int) {
+        for (i in 0 until width step 4) {
+            val dash = minOf(2, width - i)
+            fill(x + i, y, dash, 1, color)
+            fill(x + i, y + height - 1, dash, 1, color)
+        }
+        for (i in 0 until height step 4) {
+            val dash = minOf(2, height - i)
+            fill(x, y + i, 1, dash, color)
+            fill(x + width - 1, y + i, 1, dash, color)
+        }
+    }
+
+    /** At the corners of the one that you chose. */
+    private fun Canvas.grips(x: Int, y: Int, width: Int, height: Int) {
+        for (cornerX in listOf(maxOf(x - 1, 0), minOf(x + width - 2, this@HudEditor.width - 3))) {
+            for (cornerY in listOf(maxOf(y - 1, 0), minOf(y + height - 2, this@HudEditor.height - 3))) {
+                fill(cornerX, cornerY, 3, 3, Theme.text)
+            }
+        }
+    }
+
     private fun choose(parts: List<HudPart>) {
         hand.all = parts
         note = null
@@ -272,8 +298,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
         val step = minOf(16, (HEIGHT - 32 - 28) / rows)
-        val low = HEIGHT - BUTTONS - PAD - font.lineHeight + 1
-        val first = top + minOf(FIRST, low - rows * step)
+        val low = HEIGHT - BUTTONS - PAD - font.lineHeight + 1 - rows * step
+        val first = top + if (low > FIRST + PAD) FIRST else low
         at(panelX + PAD.toFloat(), first - TITLE, 2f) { text("Move HUD", 0, 0) }
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
@@ -460,7 +486,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         const val PAD = Space.EDGE
         const val GAP = 8
 
-        /** How far down the first name starts, and the title above that. */
+        /** How far down the first name starts when there is room left over, and the title above that. */
         const val FIRST = 29
         const val TITLE = 23f
 

@@ -73,7 +73,7 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** The game would go on to the next field when the window changes while you write. */
     override fun setInitialFocus() {
-        focused = if (options.isWriting) options.field else search
+        focused = if (options.isWriting) options.writes else search
     }
 
     override fun onClose() = minecraft.gui.setScreen(parent)

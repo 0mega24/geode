@@ -341,7 +341,7 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
         Skills.keep(skill.name)
         // Pink for a level that Hypixel does not give you, because the skill ends before it.
         val number = level?.let { " ${if (it.over) "§d" else "§f"}${it.level}" }.orEmpty()
-        val new = Theme.paint("§7${skill.name}$number")
+        val new = Theme.paint("§7${skill.name}$number", look.ink)
         if (new != label) filled = 0f
         label = new
         gain = "+${look.numbers(skill.gain)}"

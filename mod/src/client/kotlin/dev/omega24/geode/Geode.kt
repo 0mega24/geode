@@ -55,6 +55,7 @@ import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WornEquipment
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatMotion
+import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
@@ -277,7 +278,7 @@ class Geode : MixinCalls {
     override fun covers(vanilla: Identifier) = Hud.covers(vanilla)
 
     override fun vanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) =
-        Hud.drawVanilla(vanilla, graphics, draw)
+        GameHud.draw(vanilla, graphics, draw)
 
     override fun packet(packet: Packet<*>) = GameEvents.handled(packet)
 
@@ -438,7 +439,9 @@ class Geode : MixinCalls {
     override fun menuDim() = WorldRenderTweaks.menuDim()
 
     /** On SkyBlock the vanilla effects are always the same few, and their list stands in the way of the item list. */
-    override fun hidesEffects() = Boards.place.inSkyBlock
+    override fun hidesEffects() = Boards.place.inSkyBlock && GameHud.hidesEffects
+
+    override fun hasLineShadow() = !GameHud.isFlat
 
     override fun titleSize() = WorldRenderTweaks.titles()
 

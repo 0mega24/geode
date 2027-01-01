@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Texts
@@ -119,7 +120,10 @@ object Fits {
         return Hud.drawn.filterValues { it.width() > 0 }.mapKeys { it.key.name } +
             ("chat" to chat) +
             listOfNotNull(itemList(game)?.let { "the item list" to it }) +
-            own.filterKeys { !Hud.covers(it) }.mapKeys { "the game's ${it.key.path}" }
+            own
+                .filterKeys {
+                    !Hud.covers(it) && (it == VanillaHudElements.CROSSHAIR || !Modules.isRunning("gamehud"))
+                }.mapKeys { "the game's ${it.key.path}" }
     }
 
     /** Where REI draws its list beside the open menu; it asks the same ones whether it may. */

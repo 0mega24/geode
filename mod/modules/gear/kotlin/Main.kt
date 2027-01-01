@@ -136,7 +136,7 @@ private class Quiver : HudPart("quiver", Zone.RIGHT, 3) {
             ?.drop(1)
             ?.first(String::isNotEmpty) ?: "${stack.count}"
         val few = (left.replace(",", "").toIntOrNull() ?: 0) < FEW
-        text = Theme.paint("§7${stack.plainName} ${if (few) "§c" else "§f"}${look.numbers(left)}")
+        text = Theme.paint("§7${stack.plainName} ${if (few) "§c" else "§f"}${look.numbers(left)}", look.ink)
     }
 
     override fun Canvas.draw() = text(text, width - font.width(text), 0)

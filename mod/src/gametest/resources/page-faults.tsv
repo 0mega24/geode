@@ -120,7 +120,6 @@ SkyBlock Menu as you	320x240 at 6	default	a gap of 11	6
 (1/2) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 5.8	1
 (1/1) Pets as grid	320x240 at 6	default	lists of the same kind have gaps of 10.8 and 8.3	1
 Settings	640x351 at 3	strip	a gap of 4.7	1
-HUD editor	640x351 at 3	strip	a box leaves the window	1
 Inventory	640x351 at 3	strip	a gap of 6	1
 Storage	640x351 at 3	strip	a gap of 1	4
 Storage	640x351 at 3	strip	a gap of 3	2
@@ -142,7 +141,6 @@ SkyBlock Menu as list	640x351 at 3	strip	lists of the same kind have gaps of 2 a
 (1/1) Pets as grid	640x351 at 3	strip	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	640x351 at 3	strip	the same text 2 times	1
 Settings	640x351 at 6	strip	a gap of 4.3	1
-HUD editor	640x351 at 6	strip	a box leaves the window	1
 Inventory	640x351 at 6	strip	a gap of 6	1
 Storage	640x351 at 6	strip	a gap of 1	4
 Storage	640x351 at 6	strip	a gap of 3	2
@@ -168,7 +166,6 @@ SkyBlock Menu as list	640x351 at 6	strip	lists of the same kind have gaps of 2 a
 Cow Minion XI	640x351 at 6	strip	a gap of 11	1
 Cow Minion XI	640x351 at 6	strip	the same text 2 times	1
 Settings	480x264 at 3	strip	a gap of 2.5	2
-HUD editor	480x264 at 3	strip	a box leaves the window	1
 Inventory	480x264 at 3	strip	a gap of 6	1
 Storage	480x264 at 3	strip	a text lies on a text	1
 Storage	480x264 at 3	strip	a box lies on a text	1
@@ -191,7 +188,6 @@ SkyBlock Menu as list	480x264 at 3	strip	lists of the same kind have gaps of 2 a
 Cow Minion XI	480x264 at 3	strip	the same text 2 times	1
 Settings	480x264 at 6	strip	a gap of 3.2	1
 Settings	480x264 at 6	strip	a gap of 3.8	1
-HUD editor	480x264 at 6	strip	a box leaves the window	1
 Inventory	480x264 at 6	strip	a gap of 6	1
 Storage	480x264 at 6	strip	a text lies on a text	1
 Storage	480x264 at 6	strip	a box lies on a text	1
@@ -215,7 +211,6 @@ SkyBlock Menu as map	480x264 at 6	strip	a gap of 3	1
 Cow Minion XI	480x264 at 6	strip	a gap of 11	1
 Cow Minion XI	480x264 at 6	strip	the same text 2 times	1
 Settings	320x240 at 3	strip	a gap of 2.5	2
-HUD editor	320x240 at 3	strip	a box leaves the window	1
 Inventory	320x240 at 3	strip	a gap of 6	1
 Storage	320x240 at 3	strip	a text lies on a text	2
 Storage	320x240 at 3	strip	a gap of 1	4
@@ -233,7 +228,6 @@ Cow Minion XI	320x240 at 3	strip	the same text 2 times	1
 Settings	320x240 at 6	strip	a gap of 0.8	1
 Settings	320x240 at 6	strip	a gap of 3	1
 Settings	320x240 at 6	strip	a gap of 3.8	1
-HUD editor	320x240 at 6	strip	a box leaves the window	1
 Inventory	320x240 at 6	strip	a gap of 6	1
 Storage	320x240 at 6	strip	a text lies on a text	2
 Storage	320x240 at 6	strip	a gap of 1	4

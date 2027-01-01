@@ -18,6 +18,7 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.loader.HotReloader
 import dev.omega24.geode.ui.EditorKeys
@@ -184,6 +185,7 @@ class EditorTest : FabricClientGameTest {
         keys(scale, before)
         gaps(scale, before)
         sees(scale, before)
+        styles(scale, before)
         context.setScreen { null }
         leaves(before, usual, scale)
     }
@@ -354,6 +356,53 @@ class EditorTest : FabricClientGameTest {
         same(Hud.only, null) { "all kinds again" }
     }
 
+    /** A color by the wheel and by its hex, a wider card and more room between its lines, all on the page "Style". */
+    private fun styles(scale: Int, before: Map<String, ScreenRectangle>) {
+        val look = { context.on { part("scoreboard").look } }
+        press("Style", scale)
+        // Two rows say so, and the lower one is the text color.
+        press("theme", scale)
+        // The button stands at the lower right of the wheel.
+        val (left, top) = Fits.find(context, "Default").let { (x, y) -> x / scale - 124 to y / scale - 66 }
+
+        fun mouse(x: Double, y: Double) = context.input.setCursorPos(x * scale, y * scale)
+        context.shot("editor-wheel")
+        check(Theme.write(Theme.text) in Fits.frame(context)) { "the color of the theme is not in the field" }
+        // Its right end is a full red; then down with the button held, which is another color.
+        mouse(left + 70, top + 36)
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        val red = look().ink
+        check(red shr 16 and 0xFF == 0xFF && red and 0xFF < 0x20) { "the right end is %08X".format(red) }
+        mouse(left + 14, top + 14)
+        context.settle()
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        check(look().ink != red) { "the wheel does not follow the mouse" }
+        control { pressKey(InputConstants.KEY_Z) }
+        same(look().ink, Theme.text) { "Undo of the wheel" }
+
+        mouse(left + 112, top + 6)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        context.input.typeChars("#FFD0A0")
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.settle()
+        same("%08X".format(look().ink), "FFFFD0A0") { "the hex" }
+        context.command("scoreboard ground #203860")
+        context.command("scoreboard wide 120")
+        context.command("scoreboard tall 150")
+        context.settle()
+        val board = before.getValue("scoreboard")
+        val now = place("scoreboard")
+        check(now.width() > board.width() && now.height() > board.height()) { "$board became $now" }
+        apart("wider")
+        context.shot("editor-colors")
+        listOf("ink", "ground", "wide", "tall").forEach { context.command("scoreboard $it reset") }
+        press("Place", scale)
+        same(places(), before) { "after the looks" }
+    }
+
     private fun HudPart.isEmptyNow() = !visible && Samples.card(this) != null
 
     private fun control(press: TestInput.() -> Unit) {
@@ -477,7 +526,9 @@ class EditorTest : FabricClientGameTest {
         }
         feed()
         val names = context.on { Hud.movable.map { it.name } }
-        val bare = names.filter { Samples.of(it).isEmpty() }
+        // Where the game has its bars stand ours, so those of the game have only a frame.
+        val ours = context.on { Hud.movable.filter { it.zone != Zone.GAME }.map { it.name } }
+        val bare = ours.filter { Samples.of(it).isEmpty() }
         check(bare.isEmpty()) { "no made-up values for $bare" }
         val empty = mutableSetOf<String>()
         context.input.holdAlt()
@@ -502,8 +553,8 @@ class EditorTest : FabricClientGameTest {
         context.input.releaseAlt()
         fake.sidebar(*SIDEBAR)
         everySetting()
-        // No test has music or a list of favourite items.
-        val unseen = empty - setOf("music", "sacks")
+        // No test has music, a horse or a list of favourite items, and here the grid and the bars take the place of the game's.
+        val unseen = empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar")
         check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)

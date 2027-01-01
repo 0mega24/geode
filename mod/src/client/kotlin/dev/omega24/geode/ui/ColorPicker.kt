@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.NativeImage
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Space
@@ -73,15 +74,16 @@ internal class ColorPicker {
 
     fun Canvas.draw(clicks: Clickable, x: Int, y: Int) {
         val setting = setting ?: return
-        val now = Theme.named(setting.now())
+        val own = Theme.named(setting.now())
+        val now = own ?: (setting.control as Kind.Tint).usual()
         val middle = y + RADIUS
         when (grip) {
             Grip.WHEEL -> wheel(clicks.mouseX - x - RADIUS, clicks.mouseY - middle)
             Grip.BRIGHT -> bright = (1 - (clicks.mouseY - y) / (2f * RADIUS)).coerceIn(0f, 1f)
-            null -> now?.let(::read)
+            null -> read(now)
         }
         val mixed = AwtColor.HSBtoRGB(hue, strength, bright)
-        if (grip != null && mixed != now) setting.set(Theme.write(mixed))
+        if (grip != null && mixed != own) setting.set(Theme.write(mixed))
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0f, 0f, SIZE, SIZE, SIZE, SIZE)
         val turn = hue * 2 * PI
@@ -96,14 +98,14 @@ internal class ColorPicker {
         mark(bar + BAR / 2, y + ((1 - bright) * SIZE).roundToInt())
         clicks.spot(bar, y, BAR, SIZE) { grip = Grip.BRIGHT }
 
-        words(setting, clicks, bar + BAR + Space.EDGE, y, now ?: mixed)
+        words(setting, clicks, bar + BAR + Space.EDGE, y, now)
     }
 
-    /** The hex, the colours of the theme, and the way back. */
+    /** The hex, quiet while it is only what the theme has there, the colours of the theme, and the way back. */
     private fun Canvas.words(setting: Setting<*>, clicks: Clickable, x: Int, y: Int, now: Int) {
         fill(x, y, HEX + 2 * Space.APART, TALL + 2, Theme.meter)
-        if (!box.isFocused) box.value = if (Theme.named(setting.now()) == null) "" else Theme.write(now)
-        box.setTextColor(Theme.text)
+        if (!box.isFocused) box.value = Theme.write(now)
+        box.setTextColor(if (Theme.named(setting.now()) == null) Theme.quiet else Theme.text)
         field(box, x + Space.APART, y + 3, HEX, clicks)
         Theme.names.forEachIndexed { i, name ->
             val (left, top) = x + i % ACROSS * SWATCH to y + TALL + 6 + i / ACROSS * SWATCH

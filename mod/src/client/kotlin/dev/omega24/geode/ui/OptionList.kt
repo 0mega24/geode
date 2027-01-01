@@ -115,9 +115,6 @@ class OptionList {
         }
     }
 
-    /** What you set it with: also for one that can leave it to others. */
-    private val Setting<*>.control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
-
     /** The row whose own rows you see, by its key, and whether those are the ones for this island. */
     private var open = ""
     private var isHereOnly = false
@@ -763,3 +760,6 @@ fun Canvas.toggle(x: Int, y: Int, on: Boolean) {
     fill(knob, y, 8, 8, if (on) Theme.selectedTop else Theme.dark)
     fill(knob + 3, y + 3, 2, 2, if (on) Theme.defense else darker(Theme.dark))
 }
+
+/** What you set it with: also for one that can leave it to others. */
+internal val Setting<*>.control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind

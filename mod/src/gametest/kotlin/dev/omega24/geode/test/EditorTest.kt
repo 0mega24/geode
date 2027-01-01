@@ -367,6 +367,7 @@ class EditorTest : FabricClientGameTest {
 
         fun mouse(x: Double, y: Double) = context.input.setCursorPos(x * scale, y * scale)
         context.shot("editor-wheel")
+        check(Theme.write(Theme.text) in Fits.frame(context)) { "the color of the theme is not in the field" }
         // Its right end is a full red; then down with the button held, which is another color.
         mouse(left + 70, top + 36)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)

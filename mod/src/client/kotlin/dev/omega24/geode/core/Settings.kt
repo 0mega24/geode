@@ -250,8 +250,8 @@ sealed class Kind<T : Any> {
         }
     }
 
-    /** A colour: `theme` for what the theme has there, one of its [names], or `#RRGGBB`. */
-    class Tint(private val names: List<String>) : Kind<String>() {
+    /** A colour: `theme` for what the theme has there, which [usual] says, one of its [names], or `#RRGGBB`. */
+    class Tint(private val names: List<String>, val usual: () -> Int) : Kind<String>() {
         override fun parse(text: String) =
             text.takeIf { it == OF_THEME || it in names } ?: text.uppercase().takeIf(HEX::matches)
 

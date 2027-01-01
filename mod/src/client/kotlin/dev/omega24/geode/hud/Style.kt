@@ -71,8 +71,9 @@ object Style {
     val MINUTES = Trait("minutes", "SkyBlock minutes", Kind.Choice(listOf("every ten", "each"))) { "every ten" }
     val VALUES = Trait("values", "Values in lists", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
     val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
-    val GROUND = Trait("ground", "Card color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
-    val INK = Trait("ink", "Text color", Kind.Tint(Theme.names)) { Kind.Tint.OF_THEME }
+    val GROUND =
+        Trait("ground", "Card color", Kind.Tint(Theme.names) { ARGB.opaque(Theme.card) }) { Kind.Tint.OF_THEME }
+    val INK = Trait("ink", "Text color", Kind.Tint(Theme.names) { Theme.text }) { Kind.Tint.OF_THEME }
 
     /** All lists have these two, and of the other kinds only some parts. */
     val WIDE = Trait("wide", "Width", Kind.Number(60..200, 10, "%")) { 100 }

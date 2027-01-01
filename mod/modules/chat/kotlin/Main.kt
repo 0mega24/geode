@@ -87,7 +87,7 @@ class Main : Module() {
                         Alerts.toast(late.text, late.key)
                     }
 
-                    else -> {
+                    is Compact.Hide, is Compact.Hold, is Compact.Own, is Compact.Short -> {
                         error("$late is never late")
                     }
                 }

@@ -639,8 +639,13 @@ object Hud {
                 entry.look(entry.part.layout.isHere, canvas.guiScale)
                 if (!entry.isShown && !entry.isSample) return@run
                 val at = GameHud.home(entry, canvas.graphics)
-                if (entry.part !is GamePart) taken[entry.part] = at
-                draw(canvas, entry, at, entry.scale)
+                if (entry.part is GamePart) {
+                    drawn[entry.part] = at
+                    seen?.invoke(entry.part)
+                } else {
+                    taken[entry.part] = at
+                    draw(canvas, entry, at, entry.scale)
+                }
             }
         }
     }

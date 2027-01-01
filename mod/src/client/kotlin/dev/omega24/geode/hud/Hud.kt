@@ -614,6 +614,7 @@ object Hud {
         val now = Util.getNanos()
         val seconds = ((now - lastFrame) / 1e9f).coerceIn(0f, LONGEST_FRAME)
         lastFrame = now
+        GameHud.pulse?.step(seconds, Minecraft.getInstance().window.guiScale)
         leftBottom = 0
         lowBottom = if (hasFloor) STRIP_HEIGHT else MARGIN
         rightTop = graphics.guiHeight() - STRIP_HEIGHT
@@ -658,13 +659,10 @@ object Hud {
                 entry.look(entry.part.layout.isHere, canvas.guiScale)
                 if (!entry.isShown && !entry.isSample) return@run
                 val at = GameHud.home(entry, canvas.graphics)
-                if (entry.part is GamePart) {
-                    drawn[entry.part] = at
-                    seen?.invoke(entry.part)
-                } else {
-                    taken[entry.part] = at
-                    draw(canvas, entry, at, entry.scale)
-                }
+                if (entry.part !is GamePart) taken[entry.part] = at
+                if (entry.part !is GamePart || GameHud.pulse != null) return@run draw(canvas, entry, at, entry.scale)
+                drawn[entry.part] = at
+                seen?.invoke(entry.part)
             }
         }
     }
@@ -798,20 +796,24 @@ object Hud {
         val (byX, byY) = lifted?.takeIf { part in it.parts }?.let { it.x to it.y } ?: (0 to 0)
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
-            // The panel stands at one side of the screen and hides that end of the part that it is about.
-            val free = panel?.first?.takeIf { it.overlaps(at) }?.let { over ->
-                val isLeft = over.left() <= at.left()
-                val from = if (isLeft) over.right() else at.left()
-                val end = if (isLeft) maxOf(from, at.right()) else over.left()
-                ScreenRectangle(from, at.top(), end - from, at.height())
-            }
-            canvas.graphics.clip(free) {
-                canvas.at((at.left() + byX).toFloat(), (at.top() + byY).toFloat(), scale) {
+            canvas.graphics.clip(besidePanel(at)) {
+                val pulse = if (part.holdsItems) GameHud.pulse else null
+                val sway = pulse?.right ?: 0f
+                canvas.at(at.left() + byX + sway, (at.top() + byY).toFloat(), scale) {
                     entry.sample?.let { canvas.sample(part, it) } ?: canvas.part(part)
+                    pulse?.draw(canvas, part.fullWidth, part.fullHeight)
                 }
             }
         }
         seen?.invoke(part)
+    }
+
+    /** The panel stands at one side of the screen and hides that end of the part that it is about. */
+    private fun besidePanel(at: ScreenRectangle) = panel?.first?.takeIf { it.overlaps(at) }?.let { over ->
+        val isLeft = over.left() <= at.left()
+        val from = if (isLeft) over.right() else at.left()
+        val end = if (isLeft) maxOf(from, at.right()) else over.left()
+        ScreenRectangle(from, at.top(), end - from, at.height())
     }
 
     /** The chat stands between the parts that you put at its side, as low as it can. */

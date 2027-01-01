@@ -10,6 +10,7 @@ import dev.omega24.geode.game.bossEvents
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.hide
@@ -43,7 +44,9 @@ private class Bars(private val most: () -> Int, private val full: () -> Boolean,
 
     private var bars = emptyList<Bar>()
 
-    override val width get() = maxOf(LINE, bars.maxOf { Minecraft.getInstance().font.width(it.name) })
+    override val comes get() = TEXT + (Style.WIDE to "100")
+    private val line get() = wide(LINE)
+    override val width get() = maxOf(line, bars.maxOf { Minecraft.getInstance().font.width(it.name) })
     override val height get() = bars.sumOf(::height)
     override val visible: Boolean get() {
         val own = slayer()?.let { Bar(it.text, it.now?.share ?: 1f, Theme.red) }
@@ -64,7 +67,7 @@ private class Bars(private val most: () -> Int, private val full: () -> Boolean,
         var y = 0
         for (bar in bars) {
             text(bar.name, (width - font.width(bar.name)) / 2, y)
-            if (hasLine(bar)) meter((width - LINE) / 2, y + 10, LINE, bar.share, bar.color)
+            if (hasLine(bar)) meter((width - line) / 2, y + 10, line, bar.share, bar.color)
             y += height(bar)
         }
     }

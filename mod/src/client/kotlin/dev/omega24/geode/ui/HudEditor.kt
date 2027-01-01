@@ -28,11 +28,14 @@ import kotlin.math.sign
  * never cover another. [parent] comes back after it.
  */
 class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
-    private enum class Page { SETTINGS, PLACE, EXACT, ISLANDS }
+    private enum class Page { SETTINGS, STYLE, PLACE, EXACT, ISLANDS }
 
     private var page = Page.SETTINGS
     private val options = OptionList()
     private var scroll = 0
+
+    /** Whose color wheel was open: the page goes to a new one, which would not be seen low on it. */
+    private var picked: Setting<*>? = null
 
     /** Whether the arrow keys move something. The panel is away until the mouse moves, or it would lie on that. */
     private var isNudged = false
@@ -162,13 +165,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun Canvas.one(part: HudPart, top: Int) {
         val info = settings(part)
+        val style = part.layout.style
         val pages = listOfNotNull(
             (Page.SETTINGS to "Settings").takeIf { info != null },
+            (Page.STYLE to "Style").takeIf { style.isNotEmpty() },
             Page.PLACE to "Place",
             (Page.EXACT to "Exact").takeIf { part.zone != Zone.STRIP },
         )
         val now = when {
             page == Page.SETTINGS && info == null -> Page.PLACE
+            page == Page.STYLE && style.isEmpty() -> Page.PLACE
             page == Page.EXACT && part.zone == Zone.STRIP -> Page.PLACE
             else -> page
         }
@@ -176,12 +182,16 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         for ((one, name) in pages.reversed()) {
             val width = font.width(name) + 10
             x -= width
-            button(name, x, top + 6, width, 14, now == one) { page = one }
+            button(name, x, top + 6, width, 14, now == one) {
+                page = one
+                scroll = 0
+            }
             x -= 2
         }
         text(font.short(note ?: part.title, x - panelX - PAD), panelX + PAD, top + 10, Theme.title)
         when (now) {
             Page.SETTINGS -> settings(info.orEmpty(), top + 26)
+            Page.STYLE -> settings(style, top + 26)
             Page.PLACE -> with(places) { choices(part, panelX + PAD, top + 28) { page = Page.ISLANDS } }
             Page.ISLANDS -> with(places) { islands(part.layout, panelX + PAD, top + 28) }
             Page.EXACT -> exact(part, top + 28)
@@ -199,6 +209,10 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val room = HEIGHT - 26 - 24
         val width = WIDTH - 2 * PAD - 4
         val height = options.height(settings, width)
+        if (options.picks !== picked) {
+            picked = options.picks
+            picked?.let { scroll = options.height(settings.takeWhile { one -> one !== it }, width) }
+        }
         scroll = scroll.coerceIn(0, maxOf(0, height - room))
         val x = panelX + PAD
         options.keep(settings)

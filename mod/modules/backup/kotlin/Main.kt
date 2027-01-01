@@ -98,6 +98,7 @@ class Main : Module() {
         }
     }
 
+    /** One copy for progress and settings: a second one in the same second would take its name, and hold what came in. */
     private fun import(file: Path, copies: Copies, keep: Int): String {
         val files = try {
             ProgressFile.read(file)
@@ -113,7 +114,6 @@ class Main : Module() {
         StorageContents.changed.send(Unit)
         val from = "§7Your progress is from §f${file.name}§7. What was there before is in §fgeode/backups/$before"
         val new = files[ProgressFile.SETTINGS]?.let(Shared::read) ?: return from
-        // The same copy: one more in this second would have its name, and hold what came in.
         return from + "\n" + take(new, before, file.name)
     }
 

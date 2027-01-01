@@ -10,7 +10,7 @@ import org.junit.jupiter.api.TestFactory
 class ChartTest {
     private fun fits(vararg at: Pair<Int, Int>): Boolean {
         val spots = at.map { (x, y) -> Spot(x, y, ItemStack.EMPTY, "Hub", null, false) {} }
-        return StyledComponents(TooltipItems.font, 1, 1).chart(WIDTH, 100, spots).run { least <= need }
+        return StyledComponents(TooltipItems.font, 1, 1).chart(WIDTH, spots).run { least <= need }
     }
 
     @TestFactory

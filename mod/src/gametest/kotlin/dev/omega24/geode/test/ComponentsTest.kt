@@ -180,7 +180,7 @@ class ComponentsTest : FabricClientGameTest {
                     listOf(line(ItemStack(Items.BONE), LineText("Pets", note = "§7Mole"), press = touch("note"))),
                 ),
             ),
-            chart(WIDTH, HEIGHT, spots()),
+            chart(WIDTH, spots()),
             beside(
                 button("Button", click = press("button")),
                 button("Chosen", isChosen = true, click = press("chosen")),
@@ -219,7 +219,6 @@ class ComponentsTest : FabricClientGameTest {
                 .toSet()
         const val WIDE = 9
         const val WIDTH = 200
-        const val HEIGHT = 57
         const val STEP = 6
         const val GRAY = 0xFF808080.toInt()
         const val FAR = 1000.0

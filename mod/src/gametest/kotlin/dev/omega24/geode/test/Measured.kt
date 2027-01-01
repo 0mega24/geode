@@ -42,7 +42,8 @@ data class Area(val left: Float, val top: Float, val right: Float, val bottom: F
     val turned get() = Area(top, left, bottom, right)
 }
 
-enum class Kind { TEXT, PICTURE, BOX }
+/** A [PLACE] is a picture with its name below it, where it lies on a chart. */
+enum class Kind { TEXT, PICTURE, BOX, PLACE }
 
 /** A thing of a page: all of it in [at], and what the edge of a list leaves of it in [seen]. */
 class Thing(val kind: Kind, val at: Area, val seen: Area, val words: String = "", val letter: Float = 0f) {
@@ -72,6 +73,9 @@ class Measured(game: Minecraft) {
 
     /** Texts, pictures and boxes; what lies in the same place is one. */
     val things: List<Thing>
+
+    /** Dotted lines go from one thing to another. */
+    private var isChart = false
 
     /** Pixels of the window for one of the game, as large as this page is drawn. */
     val unit: Float
@@ -122,13 +126,14 @@ class Measured(game: Minecraft) {
         return Thing(Kind.PICTURE, at, at.cut(state.scissorArea()?.area()))
     }
 
-    /** Null for what is no thing of the page: its ground over the whole window, and where a list fades out. */
+    /** Null for what is no thing of the page: its ground over the whole window, where a list fades out, and a dotted line. */
     private fun box(state: GuiElementRenderState): Thing? {
         val corners = Corners().also(state::buildVertices)
         val quads = corners.quads()
         if (quads.isEmpty()) return null
         val clip = state.scissorArea()?.area()
         val at = quads.map { it.at }.reduce(Area::with)
+        if (isDotted(quads, at)) return null.also { isChart = true }
         val isFlat = state.textureSetup() == TextureSetup.noTexture()
         if (isInPicture(at) || at.cut(window) == window || corners.isFading ||
             quads.all { ARGB.alpha(it.color) == 0 }
@@ -141,6 +146,10 @@ class Measured(game: Minecraft) {
         }
         return Thing(Kind.BOX, at, at.cut(clip))
     }
+
+    /** The dots between the things on a chart. An icon is made of dots too, but is no larger than a slot. */
+    private fun isDotted(quads: List<Patch>, all: Area) = minOf(all.width, all.height) > SLOT * unit &&
+        quads.all { maxOf(it.at.width, it.at.height) <= DASH * unit + TINY }
 
     private inner class Corners : VertexConsumer {
         private val at = mutableListOf<Vector2f>()
@@ -234,13 +243,34 @@ class Measured(game: Minecraft) {
         val runs = mutableListOf<Run>()
         val wrong = inside.values.flatMap { all ->
             val outer = all.filter { one -> slots.none { it.at != one.at && it.at.holds(one.at, unit) } }
-            split(outer.distinctBy { it.at }, isDown = true, isLast = false, runs)
+            val (named, places) = named(outer.distinctBy { it.at })
+            named + split(places, isDown = true, isLast = false, runs)
         }
         val uneven = runs.groupBy { it.of }.mapValues { (_, all) -> all.map { it.gap }.toSortedSet() }
         return wrong + uneven.filterValues { it.size > 1 }.map { (of, gaps) ->
             Fault("lists of the same kind have gaps of ${gaps.joinToString(" and ")}", of)
         }
     }
+
+    /**
+     * Things with their names on a chart lie where they are in the world, so only what is between each and its own name
+     * is a gap. Returns those that are wrong, and all with each name taken as one with its thing.
+     */
+    private fun named(all: List<Thing>): Pair<List<Fault>, List<Thing>> {
+        val pairs = all.filter { it.kind == Kind.PICTURE }.mapNotNull { one ->
+            all.firstOrNull { it.isNameOf(one) }?.let { one to it }
+        }
+        if (!isChart) return emptyList<Fault>() to all
+        val places = pairs.map { (one, name) ->
+            val at = one.at.with(name.at).copy(bottom = name.end(isDown = true))
+            Thing(Kind.PLACE, at, at, name.words)
+        }
+        val wrong = pairs.mapNotNull { (one, name) -> wrong(listOf(one), listOf(name), isDown = true) }
+        return wrong to all - pairs.flatMap { it.toList() }.toSet() + places
+    }
+
+    private fun Thing.isNameOf(one: Thing) = kind == Kind.TEXT && at.top - one.at.bottom in 0f..STEPS.last() * unit &&
+        abs(at.left + at.right - one.at.left - one.at.right) <= 2 * (unit + TINY)
 
     /** Boxes with their corners cut are drawn as three. */
     private fun whole(): List<Thing> {
@@ -342,7 +372,8 @@ class Measured(game: Minecraft) {
         val first = next.minBy { it.start(isDown) }
         val unit = unitOf(last)
         val isFine =
-            isOnPage(last) != isOnPage(first) || gap < TINY || gap > FREE * unit ||
+            isOnPage(last) != isOnPage(first) || (last.kind == Kind.PLACE && first.kind == Kind.PLACE) ||
+                gap < TINY || gap > FREE * unit ||
                 STEPS.any { abs(gap - it * unit) < TINY } ||
                 (isWindow(last, first) && STEPS.any { gap - it * unit in -scale + TINY..0f }) ||
                 (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)

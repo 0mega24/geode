@@ -4,11 +4,13 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine
+import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.hud.show
 
 /** After Skyblocker's ItemPickupWidget (LGPL-3.0): one line per item, which adds up while it stays. */
@@ -42,12 +44,33 @@ class Main : Module() {
             val shown = all.firstOrNull { it.kind == SidebarLine.SidebarLineKind.PURSE } ?: return@listen
             purse.read(shown.value)?.let { lines.add(it, Dates.now()) }
         }
+        board({ coins }) { seconds * 1000L }
         val place = part()
         val style = setting("style", "Style", CARD, Kind.Choice(listOf(CARD, "text", "tiles"))) {
             place.stop()
             place.show(pickups.look(it))
         }
         place.show(pickups.look(style.value))
+    }
+
+    /** Beside the values of the scoreboard, but for the [coins] while the list of pickups has them. */
+    private fun Scope.board(coins: () -> Boolean, lifetime: () -> Long) {
+        val gains = BoardGains(lifetime)
+        val isShown by switch("board", "On the scoreboard", false) {
+            gains.clear()
+            Sidebars.gains = emptyMap()
+        }
+        GameEvents.world.listen { gains.clear() }
+        ScreenTextReader.sidebarRead.listen { all ->
+            if (isShown) all.forEach { gains.read(it.text.plain.trim(), Dates.now()) }
+        }
+        GameEvents.tick.listen {
+            if (isShown) {
+                Sidebars.gains =
+                    gains.shown(Dates.now()) - if (coins()) setOf(BoardGains.PURSE) else emptySet()
+            }
+        }
+        onStop { Sidebars.gains = emptyMap() }
     }
 
     /** Each look has a place of its own on the screen, so another one is another part. */

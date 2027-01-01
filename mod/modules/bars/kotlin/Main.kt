@@ -40,12 +40,12 @@ class Main : Module() {
         val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
         val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))
         val effects by switch("effects", "Poison and wither color")
-        var together = ALL
+        var together = Piece.ALL
 
         fun bars(piece: Piece? = null) = Bars(
             { icons },
             { effects },
-            BarLook({ style }, { thick }, { wide }) { piece?.number(number, together == NOTHING) ?: number },
+            BarLook({ style }, { thick }, { wide }) { piece?.number(number, together == Piece.NOTHING) ?: number },
             piece,
         )
         val bars = bars()
@@ -55,7 +55,7 @@ class Main : Module() {
         val wantsExtras by switch("extras", "Vitality, healing, air and pressure")
         val riftTime by switch("riftTime", "Rift time")
         val speed by switch("speed", "Speed when it changes", false)
-        val extras = Extras({ wantsExtras }, { speed }, { riftTime }, { bars.now })
+        val extras = Extras({ wantsExtras }, { together != Piece.IN_PANEL }, { speed }, { riftTime }, { bars.now })
         val more = setting("more", "More numbers", "", MORE) { extras.pick(it) }
         extras.pick(more.value)
         onStop { ScreenTextReader.ownsTrueDefense = false }
@@ -81,11 +81,11 @@ class Main : Module() {
         fun put(kept: String) {
             together = kept
             parts.stop()
-            val own = pieces.filter { kept == NOTHING || (kept != ALL && it.piece?.isNumber == false) }
+            val own = pieces.filter { it.piece?.isIn(kept) == true }
             all = own + bars
             own.ifEmpty { all }.forEach { parts.show(it) }
         }
-        put(setting("together", "Keep together", ALL, Kind.Choice(listOf(ALL, "bar and number", NOTHING)), ::put).value)
+        put(setting("together", "Keep together", Piece.ALL, Kind.Choice(Piece.KEPT), ::put).value)
         show(skill)
         show(extras)
     }
@@ -96,8 +96,6 @@ class Main : Module() {
     }
 
     private companion object {
-        const val ALL = "all"
-        const val NOTHING = "nothing"
         val MORE = ListSetting("Add a number", known = Extras.MORE)
     }
 

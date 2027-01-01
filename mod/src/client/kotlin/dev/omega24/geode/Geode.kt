@@ -20,6 +20,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Bags
 import dev.omega24.geode.game.Beams
+import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Commissions
@@ -143,6 +144,7 @@ class Geode : MixinCalls {
         ScreenTextReader.start(core)
         Chats.start()
         Commissions.start(core)
+        BlockLooks.start(core)
         Menus.start()
         StorageContents.start(core)
         Owned.start(core)

@@ -23,7 +23,9 @@ object BlockLooks {
     /** How many parts of the world were drawn anew. */
     var redrawn = 0
         private set
-    val isDone get() = chunks.isEmpty()
+
+    /** Whether all of the world that you see is looked through. */
+    val isDone get() = changed.isEmpty()
 
     fun of(block: BlockState) = looks[block] ?: block
 

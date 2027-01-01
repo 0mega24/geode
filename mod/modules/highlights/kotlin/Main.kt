@@ -55,7 +55,7 @@ class Main : Module() {
         val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
         val corpseMarks by switch("corpseMarks", "Mark the corpses that you have seen")
         val carpets by switch("carpets", "Carpets in mithril")
-        ores()
+        val recolor = ores()
         val finds = Finds()
         val seen = Corpses()
         waypoints { if (corpseMarks && corpses != "off") seen.marks else emptyList() }
@@ -76,7 +76,11 @@ class Main : Module() {
         }
         command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
         var ticks = 0
-        GameEvents.tick.listen { if (++ticks % EVERY == 0) finds.look(it) { what -> color(what) != null } }
+        GameEvents.tick.listen {
+            if (++ticks % EVERY != 0) return@listen
+            recolor()
+            finds.look(it) { what -> color(what) != null }
+        }
         scenery {
             for ((what, area) in finds.areas) {
                 val color = color(what)?.let { if (it == RAINBOW) Theme.rainbow() else it } ?: continue
@@ -130,25 +134,26 @@ class Main : Module() {
         look(TintedMobs::color) { if (body == "own") 0 else now(it) }
     }
 
-    private fun Scope.ores() {
+    /** What is to be done twice a second. */
+    private fun Scope.ores(): () -> Unit {
         val blocks by setting("blocks", "Blocks of your commissions", "off", BLOCKS)
         val dye by setting("blockColor", "Color of these blocks", DyeColor.PINK.serializedName, DYES)
         val plain by setting("plain", "True colors of blocks key", "", Kind.Key)
         var isPlain = false
         GameEvents.key.listen { if (it == plain) isPlain = !isPlain }
-        var ticks = 0
-        var before: Any? = null
-        GameEvents.tick.listen {
-            if (++ticks % EVERY != 0) return@listen
-            val place = Boards.place
-            val isOn = blocks != "off" && !isPlain
-            val wanted = if (isOn) Commissions.open().mapNotNull { Ores.wanted(it.name, place.area) }.toSet() else emptySet()
-            val now = listOf(wanted, place, dye, blocks)
-            if (now == before) return@listen
-            before = now
-            BlockLooks.show(Ores.looks(wanted, place, DyeColor.byName(dye, DyeColor.PINK), blocks == GRAY))
-        }
         onStop { BlockLooks.show(emptyMap()) }
+        var before: Any? = null
+        return {
+            val place = Boards.place
+            val open = if (blocks == "off" || isPlain) emptyList() else Commissions.open()
+            val wanted = open.mapNotNull { Ores.wanted(it.name, place.area) }.toSet()
+            val now = listOf(wanted, place, dye, blocks)
+            if (now != before) {
+                before = now
+                val color = DyeColor.entries.first { it.serializedName == dye }
+                BlockLooks.show(Ores.looks(wanted, place, color, blocks == GRAY))
+            }
+        }
     }
 
     private fun Brush.cross(carpet: BlockPos, color: Int) {

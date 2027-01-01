@@ -435,7 +435,12 @@ class EditorTest : FabricClientGameTest {
         }
         press("Undo", scale)
         same(free(), own) { "Undo of Reset" }
-        context.on { part("scoreboard").layout.all.filter { '@' in it.key }.forEach { it.set("reset") } }
+        context.on {
+            part("scoreboard")
+                .layout.all
+                .filter { '@' in it.key }
+                .forEach { it.set("reset") }
+        }
         same(free(), usual) { "without a place of an island" }
     }
 

@@ -177,7 +177,12 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
             }
             x -= 2
         }
-        text(font.short(note ?: now.title.takeIf { now.parent != null } ?: part.title, x - panelX - PAD), panelX + PAD, top + 10, Theme.title)
+        text(
+            font.short(note ?: now.title.takeIf { now.parent != null } ?: part.title, x - panelX - PAD),
+            panelX + PAD,
+            top + 10,
+            Theme.title,
+        )
         when (now) {
             EditorPage.SETTINGS -> {
                 settings(info.orEmpty(), top + 26)

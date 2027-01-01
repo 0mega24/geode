@@ -18,7 +18,7 @@ text	the names of the pieces	beside their slots (edit one)	-	0	SetsEdit.kt:135
 text	Empty slot	a set without items (edit one)	-	0	SetsEdit.kt:122
 click	the name of a set	a field for the name (edit columns, models)	-	0	SetsEdit.kt:188
 click	pin, pinned	pins the set (edit columns)	-	0	SetsEdit.kt:159
-click	wear, worn	wears the set (edit columns)	-	0	SetsEdit.kt:160
+click	the card	wears the set (edit columns)	-	0	SetsEdit.kt:160
 click	the model	wears the set (edit models)	-	0	SetsEdit.kt:86
 click	the dot	pins the set (edit models)	-	0	SetsEdit.kt:170
 key	Enter while you type	keeps the name; an empty one gives the old name back	-	0	GeodeMenu.kt:203

@@ -145,13 +145,7 @@ object GameHud {
 
     /** The game draws [vanilla] by itself; this puts it where it belongs. In Move HUD the keys stand over the name. */
     fun draw(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
-        val own = drawings[vanilla]
-        val sway = if (vanilla == VanillaHudElements.HOTBAR) pulse?.right ?: 0f else 0f
-        val drawn = when {
-            own != null -> Runnable { own(graphics, draw) }
-            sway != 0f -> Runnable { graphics.moved(sway, 0f, draw) }
-            else -> draw
-        }
+        val drawn = ours(vanilla, graphics, draw)
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
         if (part?.layout?.isHere == false) return
@@ -185,6 +179,17 @@ object GameHud {
             }
         }
         isFlat = false
+    }
+
+    /** [draw], or what a module draws in its place; a hotbar that shakes is beside its place. */
+    private fun ours(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable): Runnable {
+        val own = drawings[vanilla]
+        val sway = if (vanilla == VanillaHudElements.HOTBAR) pulse?.right ?: 0f else 0f
+        return when {
+            own != null -> Runnable { own(graphics, draw) }
+            sway != 0f -> Runnable { graphics.moved(sway, 0f, draw) }
+            else -> draw
+        }
     }
 
     private fun GamePart.left(graphics: GuiGraphicsExtractor) = graphics.guiWidth() / 2 - width / 2

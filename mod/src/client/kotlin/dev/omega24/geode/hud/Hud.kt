@@ -792,14 +792,7 @@ object Hud {
         val (byX, byY) = lifted?.takeIf { part in it.parts }?.let { it.x to it.y } ?: (0 to 0)
         val isUnder = panel?.let { (panel, about) -> about !== part && panel.overlaps(at) } == true
         if (!isUnder) {
-            // The panel stands at one side of the screen and hides that end of the part that it is about.
-            val free = panel?.first?.takeIf { it.overlaps(at) }?.let { over ->
-                val isLeft = over.left() <= at.left()
-                val from = if (isLeft) over.right() else at.left()
-                val end = if (isLeft) maxOf(from, at.right()) else over.left()
-                ScreenRectangle(from, at.top(), end - from, at.height())
-            }
-            canvas.graphics.clip(free) {
+            canvas.graphics.clip(besidePanel(at)) {
                 val pulse = if (part.holdsItems) GameHud.pulse else null
                 val sway = pulse?.right ?: 0f
                 canvas.at(at.left() + byX + sway, (at.top() + byY).toFloat(), scale) {
@@ -809,6 +802,14 @@ object Hud {
             }
         }
         seen?.invoke(part)
+    }
+
+    /** The panel stands at one side of the screen and hides that end of the part that it is about. */
+    private fun besidePanel(at: ScreenRectangle) = panel?.first?.takeIf { it.overlaps(at) }?.let { over ->
+        val isLeft = over.left() <= at.left()
+        val from = if (isLeft) over.right() else at.left()
+        val end = if (isLeft) maxOf(from, at.right()) else over.left()
+        ScreenRectangle(from, at.top(), end - from, at.height())
     }
 
     /** The chat stands between the parts that you put at its side, as low as it can. */

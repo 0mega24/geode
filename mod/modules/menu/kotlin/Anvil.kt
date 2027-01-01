@@ -2,24 +2,22 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Canvas
-import dev.omega24.geode.hud.Theme
-import dev.omega24.geode.hud.back
-import dev.omega24.geode.hud.cell
-import dev.omega24.geode.hud.row
+import dev.omega24.geode.ui.components.Box
+import dev.omega24.geode.ui.components.Placed
+import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.centred
+import dev.omega24.geode.ui.components.middle
+import dev.omega24.geode.ui.components.placed
+import dev.omega24.geode.ui.components.plate
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.Items
 
 /** Left and right make the result; below it stands what is new on it and what it costs. */
-class Anvil private constructor(screen: GeodeMenu) : Plan(screen) {
+class Anvil private constructor(screen: GeodeMenu) : PagePlan(screen) {
     private val hasResult = screen.stack(RESULT).let { !it.isEmpty && it.item != Items.BARRIER }
-    private val combine = Tile(COMBINE_X, 72, COMBINE_X, 72, COMBINE_WIDTH, 16)
-    private val news = if (hasResult) news() else emptyList()
     private val cost = Costs.of(screen.stack(COMBINE).lore)
-
-    override val isWhole get() = true
-    override val width = 176
-    override val height = BAG + 76 + PAD
+    override val away = emptyList<Int>()
 
     /** The lines of the result that the item at the left does not have. */
     private fun news(): List<String> {
@@ -29,56 +27,47 @@ class Anvil private constructor(screen: GeodeMenu) : Plan(screen) {
             .lore
             .takeWhile { !it.startsWith("Cost") }
             .filter { it.isNotBlank() && it !in old }
-            .take(2)
+            .take(NEWS)
     }
 
-    override fun place(move: (Int, Int, Int) -> Unit) {
-        move(LEFT, FIRST, ITEMS)
-        move(RIGHT, SECOND, ITEMS)
-        if (hasResult) move(RESULT, THIRD, ITEMS)
-        tiles += combine
-        move(COMBINE, combine.x, combine.y)
-        yours(PAD + 1, BAG, move)
+    override fun StyledComponents.content(): Box {
+        val news = if (hasResult) news() else emptyList()
+        val combine = plate(centred(row(screen.stack(COMBINE).plainName)), press = Press(slot = COMBINE))
+        return groups(
+            headline(screen.name, price()),
+            places(),
+            rows(List(NEWS) { i -> centred(row(news.getOrNull(i)?.let { "§a+ $it" }.orEmpty(), isSmall = true)) }),
+            middle(combine),
+            middle(yours()),
+        )
     }
 
-    override fun Canvas.draw() {
-        back(width, height)
-        text(screen.name, PAD, PAD)
-        for ((x, name) in listOf(FIRST to "Item", SECOND to "Sacrifice", THIRD to "Result")) {
-            cell(x, ITEMS)
-            small(name, x - 17, ITEMS + 19, 50, isCentered = true)
-        }
-        fitted("+", (FIRST + SECOND) / 2 - 2, ITEMS + 4, 20, Theme.quiet)
-        fitted("=", (SECOND + THIRD) / 2 - 2, ITEMS + 4, 20, Theme.quiet)
-        price()
-        at(combine.x.toFloat(), combine.y.toFloat()) {
-            row(combine.width, combine.height, screen.isOver(combine))
-            fitted(screen.stack(COMBINE).plainName, 2, 4, combine.width - 4, isCentered = true)
-        }
-        drawYours()
-        screen.drawSlots(graphics, listOfNotNull(LEFT, RIGHT, RESULT.takeIf { hasResult }))
+    private fun StyledComponents.place(name: String, slot: Int) =
+        centred(live(listOf(slot), 1) { it == RESULT && !hasResult }, row("§7$name", isSmall = true))
+
+    private fun StyledComponents.places(): Box {
+        val places = listOf(place("Item", LEFT), place("Sacrifice", RIGHT), place("Result", RESULT))
+            .mapIndexed { i, place -> Placed(i * WIDE, 0, WIDE, place) }
+        val signs = listOf("+", "=")
+            .mapIndexed { i, sign -> Placed(i * WIDE + WIDE / 2, SIGN, WIDE, centred(row("§7$sign"))) }
+        return middle(placed(places.size * WIDE, places + signs))
     }
 
-    private fun Canvas.price() {
-        // What it costs first, or a long list of news would push it away.
+    private fun price(): String {
         val levels = Minecraft.getInstance().player?.experienceLevel ?: 0
         val isEnough = cost == null || (cost.substringBefore(' ').toIntOrNull() ?: 0) <= levels
-        cost?.let { textRight(Theme.paint("${if (isEnough) "§a" else "§c"}$it §7of $levels"), width - PAD, PAD) }
-        news.forEachIndexed { i, line ->
-            small("+ $line", PAD, NEWS + i * 8, width - 2 * PAD, Theme.green, isCentered = true)
-        }
+        return cost?.let { "${if (isEnough) "§a" else "§c"}$it §7of $levels" }.orEmpty()
     }
 
     companion object {
-        private const val PAD = 7
-        private const val ITEMS = 23
-        private const val NEWS = 53
-        private const val BAG = 95
-        private const val FIRST = 30
-        private const val SECOND = 80
-        private const val THIRD = 130
-        private const val COMBINE_WIDTH = 84
-        private const val COMBINE_X = (176 - COMBINE_WIDTH) / 2
+        /** As many rows, also without any news, so that the button stays where it is. */
+        private const val NEWS = 2
+
+        /** Three places are as wide as nine slots. */
+        private const val WIDE = 54
+
+        /** So far below the top of a slot a word is in its middle. */
+        private const val SIGN = 5
         private const val RESULT = 13
         private const val COMBINE = 22
         private const val LEFT = 29

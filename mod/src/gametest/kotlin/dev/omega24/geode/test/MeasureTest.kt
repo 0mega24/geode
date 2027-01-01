@@ -223,7 +223,7 @@ class MeasureTest : FabricClientGameTest {
         const val MENUS = "(1/3) Armor Sets,(1/3) Loadouts,Commissions,Heart of the Mountain,View Stash"
         val looks = listOf("you", "map", "list").map { "SkyBlock Menu as $it" } +
             listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
-        val full = listOf("Cow Minion XI", "Your Skills", "Lumber Merchant")
+        val full = listOf("Cow Minion XI", "Your Skills", "Lumber Merchant", "Accessory Bag Thaumaturgy", "Anvil")
         val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
 
         /** The pages for one part, and what you click for each. */

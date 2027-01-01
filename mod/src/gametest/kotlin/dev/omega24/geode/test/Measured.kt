@@ -64,6 +64,9 @@ class Measured(game: Minecraft) {
     /** The small HUD in the settings is a picture: its gaps are those of the HUD, only smaller. */
     private val picture = (game.gui.screen() as? SettingsScreen)?.picture?.area()
 
+    /** What the item list of REI draws is not ours. */
+    private val itemList = Fits.itemList(game)?.area()
+
     /** The window without the strip, which has its own size: a page can be drawn smaller above it. */
     private val room = Hud.limit(game.window.guiScaledWidth, game.window.guiScaledHeight).area()
 
@@ -93,7 +96,7 @@ class Measured(game: Minecraft) {
     private fun isDash(one: Thing) =
         one.kind == Kind.BOX && maxOf(one.at.width, one.at.height) <= DASH * unit + TINY
 
-    private fun isInPicture(at: Area) = picture?.holds(at, scale) == true
+    private fun isInPicture(at: Area) = listOfNotNull(picture, itemList).any { it.holds(at, scale) }
 
     private fun Matrix3x2fc.area(left: Float, top: Float, right: Float, bottom: Float): Area {
         val from = transformPosition(Vector2f(left, top)).mul(scale)

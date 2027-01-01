@@ -402,6 +402,7 @@ paths.signs = waypoints markers locations where quests tasks comms labels area d
 paths.through = walls xray esp visible hidden behind occlusion depth terrain seethrough trail route waypoint
 paths.width = thickness thick thin size bold trail route waypoint guide wide skinny
 pickups = pickup pickups items drops loot collected gained log notifications sacks
+pickups.board = scoreboard sidebar gain gained lost change plus minus purse coins money bits motes rift
 pickups.coins = purse money coin balance spent earned gain loss wallet piggy
 pickups.column = pickup items drops column left right side position align
 pickups.hidden = pickup items drops loot hide disable islands area location

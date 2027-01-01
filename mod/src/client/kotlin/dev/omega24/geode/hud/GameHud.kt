@@ -45,7 +45,7 @@ object GameHud {
     private const val LEVEL = 12
 
     /** Those that the game has above its bars. They go up when a bar gets larger. */
-    private val ABOVE = setOf(
+    internal val ABOVE = setOf(
         VanillaHudElements.HEALTH_BAR,
         VanillaHudElements.ARMOR_BAR,
         VanillaHudElements.FOOD_BAR,

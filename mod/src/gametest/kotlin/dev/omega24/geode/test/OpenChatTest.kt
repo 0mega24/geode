@@ -85,10 +85,10 @@ class OpenChatTest : FabricClientGameTest {
         }
     }
 
-    /** Where each part stands that the chat does not need the room of. */
+    /** Where each part stands that the chat does not need the room of. A notice slides in and out by itself. */
     private fun parts() = context.on {
         Hud.drawn
-            .filter { (part, at) -> part.zone !in UNDER_CHAT && at.height() > 0 }
+            .filter { (part, at) -> part.zone !in UNDER_CHAT && part.name != "notes" && at.height() > 0 }
             .entries
             .associate { it.key.name to it.value }
     }
@@ -103,8 +103,7 @@ class OpenChatTest : FabricClientGameTest {
         context.settle()
         context.takeScreenshot(picture)
         val after = parts()
-        // A notice may come or go in the meantime.
-        val moved = before.keys.filter { it in stays || it in after }.filter { before[it] != after[it] }
+        val moved = before.keys.filter { before[it] != after[it] }
         check(moved.isEmpty()) { "$where: opening the chat moves $moved: $before to $after" }
         context.on { game ->
             val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight

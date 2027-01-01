@@ -35,12 +35,7 @@ enum class Plant(
     }),
     TITLE_TWICE("the same text 2 times", { headline("Details of a thing") }),
     BUTTON_TWICE("the same text 2 times", { below(button("The same") {}, button("The same") {}, Space.NEAR) }),
-    LINE_TWICE("the same text 2 times", {
-        groups(
-            plate(rows(row("One fact"), row("of a card"))),
-            plate(rows(row("One fact"), row("of another"), row("card"))),
-        )
-    }),
+    LINE_TWICE("the same text 2 times", { rows(fact("is in me"), fact("is in me or in it")) }),
     CARD_BELOW_SLOTS(
         "a gap of 6",
         { below(slots(List(3) { slot(ItemStack(Items.COAL)) }, 3), plate(row("A card")), 6) },
@@ -62,6 +57,12 @@ enum class Plant(
                 val under = next.lay(room).moved(0, above.low + gap * unit)
                 FinishedLayout(above.marks + under.marks, room, under.height, under.low)
             }
+        }
+
+        /** A card with a text that is broken into lines, of which the first is always the same. */
+        fun StyledComponents.fact(more: String): Box {
+            val (all, room) = text("One fact $more") to text("One fact").need
+            return plate(Box(room) { all.lay(room) })
         }
 
         fun StyledComponents.wide(words: String) = row(words.repeat(3)).let { all -> Box { all.lay(all.need) } }

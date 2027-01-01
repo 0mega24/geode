@@ -171,7 +171,9 @@ class SetsEdit private constructor(
         private const val PIECES = 124
         private const val OPEN = 46
         private const val OPEN_HIGH = 78
-        private const val MODEL = 36
+
+        /** All nine stand in one row of the widest page. */
+        private const val MODEL = 34
         private const val MODEL_HIGH = 70
 
         fun of(screen: GeodeMenu): SetsEdit? {

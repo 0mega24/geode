@@ -33,7 +33,10 @@ class Main : Module() {
         Session.changed.listen { line.read() }
         Goals.changed.listen { line.read() }
         Theme.changed.listen { line.read() }
-        Goals.follow(this) { if (tells) Chats.tell("§aYou have reached your goal: §f$it") }
+        Goals.follow(this) { reached ->
+            if (tells) reached.forEach { Chats.tell("§aYou have reached your goal: §f$it") }
+            line.read()
+        }
         show(line)
         line.read()
         command("goals", "what you work for: add 80 Flawless Ruby, remove, first", { typed ->

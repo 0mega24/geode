@@ -92,8 +92,8 @@ class PathTest : FabricClientGameTest {
         fly("-15 91 94")
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context, { Commands.run("soul") }) { "§f1§7/§f52" in Commands.run("soul") }
-        context.command("souls off")
         page()
+        context.command("souls off")
     }
 
     /** What you have on each island, in each window without a fault. */

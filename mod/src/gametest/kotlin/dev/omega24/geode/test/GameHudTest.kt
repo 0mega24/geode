@@ -42,6 +42,7 @@ class GameHudTest : FabricClientGameTest {
             crosshair()
             level()
             pulse()
+            rows()
             world.server.runCommand("effect give @p minecraft:speed 60")
             hidden()
             world.server.runCommand("summon horse ~ ~ ~ {Tame:1b,NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\"}}}")
@@ -97,6 +98,43 @@ class GameHudTest : FabricClientGameTest {
         check(place("actionbar").bottom() < place("xpbar").top()) { "the line is at ${place("actionbar")}" }
         context.takeScreenshot("gamehud-large")
         listOf("hotbar", "xpbar", "actionbar").forEach { context.command("gamehud ${it}Size reset") }
+    }
+
+    /** The grid has four rows, one or three. With only the inventory the hotbar of the game stays, and nothing is on it. */
+    private fun rows() {
+        for (slot in 9..11) fake.give(slot, ItemStack(Items.EMERALD, 64))
+        context.command("grid on")
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            for (strip in listOf("on", "off")) {
+                context.command("strip $strip")
+                for ((rows, count) in mapOf("hotbar" to 1, "inventory" to 3, "both" to 4)) {
+                    row(rows, count, strip == "on", "$rows-$name-$strip")
+                }
+            }
+        }
+        listOf("grid rows reset", "grid off", "strip off").forEach(context::command)
+        context.window(1920, 1056, SCALE)
+        context.settle()
+    }
+
+    private fun row(rows: String, count: Int, hasStrip: Boolean, where: String) {
+        context.command("grid rows $rows")
+        context.settle()
+        val parts = context.on { Hud.drawn.entries.associate { it.key.name to it.value } }
+        val grid = checkNotNull(parts["grid"]) { "$where: no grid in ${parts.keys}" }
+        val high = grid.height().toDouble() / grid.width()
+        check(abs(high - (count * 19 - 1) / 170.0) < 0.02) { "$where: it is $grid" }
+        val isOfGame = rows == "inventory"
+        check(context.on { Hud.hasHotbar } == isOfGame) { "$where: the hotbar of the game" }
+        val (right, low) = context.on { it.window.guiScaledWidth to it.window.guiScaledHeight }
+        check(grid.left() >= 0 && grid.right() <= right && grid.bottom() <= low) { "$where: it is $grid" }
+        for ((other, at) in parts - "grid") check(!at.overlaps(grid)) { "$where: $other is on it: $at" }
+        val hearts = checkNotNull(context.on { GameHud.hearts(right, low) }) { "$where: no hearts" }
+        check((hearts.height() > HEARTS) == (isOfGame && hasStrip)) { "$where: the hearts are $hearts" }
+        check(!hearts.overlaps(grid)) { "$where: the hearts are on it: $hearts, it is $grid" }
+        context.takeScreenshot("grid-$where")
     }
 
     private fun crosshair() {
@@ -265,6 +303,9 @@ class GameHudTest : FabricClientGameTest {
     private companion object {
         const val SCALE = 3
         const val NEAR = 6
+
+        /** How high the hearts of the game stand in the game. */
+        const val HEARTS = 49
 
         /** A quarter of the yellow of the line, as the game has it. */
         val SHADOW = ARGB.color(63, 63, 21)

@@ -54,7 +54,11 @@ class OpenChatTest : FabricClientGameTest {
         fake.brand()
         fake.noSidebar()
         say(LOBBY.first())
-        fake.sidebar(listOf("§707/01/27  §8L4", "§fRank: §bMVP", "§ewww.hypixel.net").map(Component::literal), "§e§lHYPIXEL")
+        fake
+            .sidebar(
+                listOf("§707/01/27  §8L4", "§fRank: §bMVP", "§ewww.hypixel.net").map(Component::literal),
+                "§e§lHYPIXEL",
+            )
         LOBBY.drop(1).forEach(::say)
         fake.noSidebar()
         BANK.forEach { say(it to null) }
@@ -76,7 +80,9 @@ class OpenChatTest : FabricClientGameTest {
 
     /** Where each part stands that the chat does not need the room of. */
     private fun parts() = context.on {
-        Hud.drawn.filter { (part, at) -> part.zone !in UNDER_CHAT && at.width() > 0 }.entries
+        Hud.drawn
+            .filter { (part, at) -> part.zone !in UNDER_CHAT && at.width() > 0 }
+            .entries
             .associate { it.key.name to it.value }
     }
 
@@ -84,7 +90,9 @@ class OpenChatTest : FabricClientGameTest {
         context.setScreen { null }
         context.settle()
         val before = parts()
-        check("off" in where || setOf("strip", "grid", "bars").all(before::containsKey)) { "$where: only ${before.keys}" }
+        check("off" in where || setOf("strip", "grid", "bars").all(before::containsKey)) {
+            "$where: only ${before.keys}"
+        }
         context.input.pressKey { it.keyChat }
         context.settle()
         context.takeScreenshot(picture)
@@ -95,8 +103,13 @@ class OpenChatTest : FabricClientGameTest {
             val input = ScreenRectangle(2, screen.height - 14, screen.width - 4, 12)
             val hotbar = ScreenRectangle(width / 2 - 91, height - 22, 182, 22).takeIf { Hud.hasHotbar && !Hud.hasStrip }
             val hearts = ScreenRectangle(width / 2 - 91, height - 39, 81, 9).takeIf { GameHud.hasHearts }
-            val others = Hud.drawn.entries.associate { it.key.name to it.value } + ("hotbar" to hotbar) + ("hearts" to hearts)
-            for ((name, at) in others) check(at == null || !at.overlaps(input)) { "$where: $input lies on $name at $at" }
+            val others =
+                Hud.drawn.entries.associate { it.key.name to it.value } + ("hotbar" to hotbar) + ("hearts" to hearts)
+            for ((name, at) in others) {
+                check(at == null || !at.overlaps(input)) {
+                    "$where: $input lies on $name at $at"
+                }
+            }
             check(input.width() >= LEAST) { "$where: no room to write in $input" }
             check(height - ChatBox.bottom() <= input.top()) { "$where: lines on the line that you write" }
             check(ChatBox.height(MOST) in 1..MOST) { "$where: the chat is ${ChatBox.height(MOST)} high" }

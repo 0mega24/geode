@@ -388,7 +388,7 @@ class Geode : MixinCalls {
 
     override fun chatWidth(width: Int) = if (ChatBox.isOurs) ChatBox.width(width) else width
 
-    override fun chatBottom(bottom: Int) = if (ChatBox.isOurs) ChatBox.bottom() else bottom
+    override fun chatBottom(bottom: Int) = ChatBox.bottom(bottom)
 
     override fun chatPeeks() = ChatBox.isPeeking
 

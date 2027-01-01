@@ -286,6 +286,10 @@ class Compact(
             Rule(Topic.CLAIMS, "unclaimed_ends") { found, _ ->
                 More("§c${found.value}", "unclaimed ${found.groupValues[1].lowercase()}")
             },
+            Rule(Topic.CLAIMS, "traps") { found, _ ->
+                val (count, traps) = found.destructured
+                Own(toDo(traps, count, "collect"), "hunting traps")
+            },
             gone(Topic.CLAIMS, "claim_click"),
             same(Topic.CLAIMS, "claims"),
             same(Topic.SACKS, "sacks"),

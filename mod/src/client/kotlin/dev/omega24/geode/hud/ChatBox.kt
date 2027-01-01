@@ -122,19 +122,16 @@ object ChatBox {
     /** The second size of text, for what you read second. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
-    /** Where the hearts begin, from the left. */
-    val beforeHearts get() = game.window.guiScaledWidth / 2 - HEARTS
-
     /**
-     * More tabs than fit before the hearts stand in rows. In a small window three are not enough, and then all are in one
-     * over the whole width. A count is not reckoned with, or the lines would jump when a message comes.
+     * More tabs than fit above the line that you write stand in rows. Where three are not enough, all are in one and the
+     * last ones go. A count is not reckoned with, or the lines would jump when a message comes.
      */
     val tabRows: Int get() {
         val titles =
             (listOf(null) + OpenTabs.all).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
         val widths = titles.map { game.font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
         return (1..3).firstOrNull { rows ->
-            ChatTab.rows(widths, rows).all { it.sum() <= beforeHearts }
+            ChatTab.rows(widths, rows).all { it.sum() <= ChatInput.right }
         } ?: 1
     }
 
@@ -179,6 +176,13 @@ object ChatBox {
         scope.onStop { owners-- }
     }
 
+    /** The same for the chat of the game, which would lie on a line that stands higher than its own. */
+    fun bottom(vanilla: Int) = when {
+        isOurs -> bottom()
+        isOpen -> vanilla + ChatInput.floor
+        else -> vanilla
+    }
+
     /** From the bottom of the screen to the lowest line, in screen units. */
     fun bottom() = lowest() + if (hasBoxes && isUpper) lower(whole()) + BETWEEN else 0
 
@@ -186,9 +190,9 @@ object ChatBox {
     private fun lowest() = if (!isOpen) {
         ChatRoom.lowBottom
     } else if (split == Split.TABS) {
-        OPEN_BOTTOM + (tabRows - 1) * ChatTab.PITCH
+        ChatInput.floor + OPEN_BOTTOM + (tabRows - 1) * ChatTab.PITCH
     } else {
-        OPEN_BOTTOM - 14
+        ChatInput.floor + OPEN_BOTTOM - 14
     }
 
     /** People get two of five lines. Over the game the other box must not jump when a line of theirs fades. */
@@ -243,7 +247,8 @@ object ChatBox {
         val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else ChatRoom.leftBottom + APART
         // What you put at this side goes before the chat, which has all of the side again when you open it.
         if (ChatRoom.isTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
-        return if (isTall) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
+        val most = if (isTall) ChatComponent.getHeight(game.options.chatHeightFocused().get()) else vanilla
+        return free.coerceIn(LEAST, most.coerceAtLeast(LEAST))
     }
 
     /** Never as far as the crosshair, or what else stands in the middle. */
@@ -368,7 +373,6 @@ object ChatBox {
     const val KEPT = 500
     private const val LINE = 9
     private const val MIDDLE = 132
-    private const val HEARTS = 95
     private const val APART = 6
 
     /** A window without room for this is smaller than the game allows. */
@@ -377,5 +381,4 @@ object ChatBox {
     private const val OPEN_BOTTOM = 40
     private const val OPEN_TOP = 6
     private const val LEAST = 18
-    private const val MOST = 260
 }

@@ -377,21 +377,27 @@
       "[58] Somebody: Event rewards are deleted after 10 SkyBlock years!"
     ]
   },
-  "claim_click": {
-    "match": "^>>> CLICK HERE to claim(?: them| it)?! <<<$",
+  "traps": {
+    "match": "^HUNT - ([\\d,]+) of your (Hunting Traps?) caught something!$",
     "yes": [
+      "HUNT - 5 of your Hunting Traps caught something!"
+    ]
+  },
+  "claim_click": {
+    "match": [
+      "^>>> CLICK HERE to claim(?: them| it)?! <<<$",
+      "^Click here to view (?:it|them)!$",
+      "^\\[Click here to collect (?:it|them)\\.]$"
+    ],
+    "yes": [
+      "Click here to view them!",
+      "[Click here to collect them.]",
       ">>> CLICK HERE to claim it! <<<",
       ">>> CLICK HERE to claim! <<<"
     ]
   },
   "claims": {
-    "match": [
-      "^Click here to view (?:it|them)!$",
-      "^You have unspent Tokens of the "
-    ],
-    "yes": [
-      "Click here to view them!"
-    ]
+    "match": "^You have unspent Tokens of the "
   },
   "sacks": {
     "match": "^\\[Sacks]",

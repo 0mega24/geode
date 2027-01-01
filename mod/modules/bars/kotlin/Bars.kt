@@ -15,6 +15,7 @@ import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.PartStyle
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Trait
@@ -35,9 +36,18 @@ enum class Piece(val part: String, val title: String) {
     DEFENSE("defense", "Defense"),
     MANA("mana", "Mana"),
     MANA_NUMBER("manaNumber", "Mana number"),
+    PANEL("panel", "Health and mana panel"),
     ;
 
     val isNumber get() = this == HEALTH_NUMBER || this == MANA_NUMBER
+
+    /** Whether it is there when you keep so much together. */
+    fun isIn(kept: String) = when (kept) {
+        ALL -> false
+        IN_PANEL -> this == PANEL
+        NUMBERED -> this != PANEL && !isNumber
+        else -> this != PANEL
+    }
 
     /** Where the number stands when you chose [number], and [isApart] from its bar or not. */
     fun number(number: String, isApart: Boolean) = when {
@@ -45,6 +55,14 @@ enum class Piece(val part: String, val title: String) {
         isNumber -> "alone"
         isApart -> "off"
         else -> number
+    }
+
+    companion object {
+        const val ALL = "all"
+        const val IN_PANEL = "panel"
+        const val NUMBERED = "bar and number"
+        const val NOTHING = "nothing"
+        val KEPT = listOf(ALL, IN_PANEL, NUMBERED, NOTHING)
     }
 }
 
@@ -58,25 +76,29 @@ class Bars(
     override val title get() = piece?.title ?: super.title
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
-    override val comes get() = listOfNotNull(Style.NUMBERS to "full", piece?.let { Style.CARD to "off" })
-        .toMap<Trait<*>, String>()
+    override val comes get() = listOfNotNull(
+        Style.NUMBERS to "full",
+        (Style.CARD to "off").takeIf { piece != null && !isPanel },
+    ).toMap<Trait<*>, String>()
+    private val isPanel get() = piece == Piece.PANEL
     private val side get() = if (card) SIDE else 0
     override val width get() = 2 * side + when {
         piece == null -> maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE)
-        piece == Piece.DEFENSE -> ICON + Minecraft.getInstance().font.width(defense)
+        piece == Piece.DEFENSE -> defenseWide
         else -> bar.width
     }
 
     /** Above the hotbar of the game they are as wide as that, in place of the hearts and the food. */
     private val isAtHotbar get() = piece == null && Hud.hasHotbar && !Hud.hasStrip && !isPlaced
     private val narrowest get() = if (isAtHotbar) HOTBAR else 0
-    override val height get() = high + 2 * side
+    override val height get() = 2 * side + if (isPanel) panelHigh else high
     private val high get() = if (shape.number() == "above") LINE + shape.thick else maxOf(LEAST, shape.thick)
 
     /** Where the bar and the numbers start, from the top. */
     private val line get() = if (shape.number() == "above") LINE else (high - shape.thick) / 2
     private val words get() = if (shape.number() == "above") TEXT else (high - 7) / 2
     override val inStrip get() = piece == null
+    override val saysLevel get() = isPanel
     override val weight get() = Weight.BIG
     override val visible get() = when {
         piece == null -> health.amount != null
@@ -84,11 +106,37 @@ class Bars(
         else -> bar.amount != null && !(piece.isNumber && shape.number() == "off")
     }
 
-    private val health = Bar(Icon.HEART, hasIcons, ::healthColor)
+    private val health = Bar(Icon.HEART, hasIcons, color = ::healthColor)
     private val mana = Bar(Icon.STAR, hasIcons) { BarText.mana }
+    private val vitality = Bar(Icon.HEART, { true }, isWarning = false) { Theme.purple }
+    private val level = Bar(Icon.BITS, hasIcons, isWarning = false) { Theme.experience }
+
+    /** What the panel has below each other; one without an amount is not there. */
+    private val rows = listOf(health, vitality, mana, level)
+    private var vitalityTicks = 0
+    private var absorption = ""
+        set(new) {
+            if (new == field) return
+            field = new
+            absorptionWide = wide(new)
+        }
+    private var absorptionWide = 0
+    private val hasTop get() = defense.isNotEmpty() || absorption.isNotEmpty()
+    private val panelHigh get() = rows.count { it.amount != null } * (high + Space.APART) - Space.APART +
+        if (hasTop) TOP else 0
+    private val panelWide get() = maxOf(
+        shape.width(),
+        rows.maxOf { it.letters },
+        defenseWide + GAP + absorptionWide,
+    )
     private val bar get() = if (piece == Piece.MANA || piece == Piece.MANA_NUMBER) mana else health
     private val guess = ManaGuess()
     private var defense = ""
+        set(new) {
+            field = new
+            defenseWide = wide(new)
+        }
+    private var defenseWide = 0
 
     /** The look that the health was written in. */
     private var shown: PartStyle? = null
@@ -131,6 +179,10 @@ class Bars(
         guess.read(bar, Dates.now())
         showMana()
         bar.defense?.let { defense = look.number(it.toLong()) }
+        bar.vitality?.let {
+            vitality.set(it, BarText.write(look.number(it.now.toLong()), look.number(it.max.toLong())))
+            vitalityTicks = VITALITY_TICKS
+        }
     }
 
     /** The action bar comes twice a second at best, and not always with everything. */
@@ -142,6 +194,14 @@ class Bars(
         healthNow.tick(player.health, player.maxHealth, Boards.place.island == "The Rift")
         now?.let { healthCount.step(it.now) }
         showHealth()
+        if (isPanel) tickPanel(player)
+    }
+
+    private fun tickPanel(player: LocalPlayer) {
+        if (vitalityTicks > 0 && --vitalityTicks == 0) vitality.set(null, "")
+        val over = now?.let { it.now - it.max } ?: 0
+        absorption = if (over > 0) "+${look.number(over.toLong())}" else ""
+        level.set(NowAndMax((player.experienceProgress * FINE).toInt(), FINE), player.experienceLevel.toString())
     }
 
     private fun showHealth() {
@@ -169,7 +229,8 @@ class Bars(
         at(side.toFloat(), side.toFloat()) {
             when {
                 piece == null -> bars()
-                piece == Piece.DEFENSE -> defense(0)
+                isPanel -> panel()
+                piece == Piece.DEFENSE -> defense(0, words)
                 else -> with(bar) { draw(0) }
             }
         }
@@ -185,26 +246,52 @@ class Bars(
             } else {
                 health.width + GAP
             }
-            defense(x)
+            defense(x, words)
         }
         with(mana) { draw(manaX) }
     }
 
-    private fun Canvas.defense(x: Int) {
-        Icon.SHIELD.draw(this, x, words, Theme.green)
-        text(defense, x + ICON, words, Theme.green)
+    private fun Canvas.defense(x: Int, y: Int) {
+        Icon.SHIELD.draw(this, x, y, Theme.green)
+        text(defense, x + ICON, y, Theme.green)
     }
 
-    private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
+    /** Defense and absorption in a line, and the bars below it. */
+    private fun Canvas.panel() {
+        if (defense.isNotEmpty()) defense(0, 0)
+        if (absorption.isNotEmpty()) {
+            val x = panelWide - absorptionWide
+            Icon.HEART.draw(this, x, 0, Theme.coins)
+            text(absorption, x + ICON, 0, Theme.coins)
+        }
+        var y = if (hasTop) TOP else 0
+        for (row in rows) {
+            if (row.amount == null) continue
+            at(0f, y.toFloat()) { with(row) { draw(0) } }
+            y += high + Space.APART
+        }
+    }
+
+    /** A text with its sign; nothing for none. */
+    private fun wide(text: String) = if (text.isEmpty()) 0 else ICON + Minecraft.getInstance().font.width(text)
+
+    private inner class Bar(
+        private val icon: Icon,
+        private val hasIcon: () -> Boolean,
+        private val isWarning: Boolean = true,
+        private val color: () -> Int,
+    ) {
         var amount: NowAndMax? = null
             private set
         private var text = ""
         private var filled = -1f
 
-        private var letters = 0
+        var letters = 0
+            private set
 
         /** Large numbers need more than the usual room. */
         val width: Int get() {
+            if (isPanel) return panelWide
             val line = if (isAtHotbar) AT_HOTBAR else shape.width()
             return when (shape.number()) {
                 "off" -> line
@@ -249,7 +336,7 @@ class Bars(
             val color = color()
             // Low: the number and its sign beat like a heart.
             val turn = Dates.now() % BEAT * 2 * PI / BEAT
-            val beat = if (amount.share >= LOW) 0f else (sin(turn) + 1).toFloat() / 2
+            val beat = if (amount.share >= LOW || !isWarning) 0f else (sin(turn) + 1).toFloat() / 2
             val shade = ARGB.srgbLerp(beat, Theme.letters(color), Theme.text)
             shape.draw(this, 0, line, width, parts(amount, color))
             if (shape.number() != "off") number(shade, beat > 0)
@@ -275,6 +362,13 @@ class Bars(
         const val AT_HOTBAR = 65
         const val DEFENSE = 36
         const val GAP = 8
+
+        /** From the line of the panel to its first bar. */
+        const val TOP = 11
+
+        /** As long as in [Extras]. */
+        const val VITALITY_TICKS = 40
+        const val FINE = 10_000
 
         /** As far from its sign, and as high, as the other numbers of the strip. */
         const val ICON = 10

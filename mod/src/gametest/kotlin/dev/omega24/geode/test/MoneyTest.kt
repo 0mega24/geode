@@ -107,7 +107,10 @@ class MoneyTest : FabricClientGameTest {
         context.runOnClient<RuntimeException> { it.gui.setScreen(InventoryScreen(it.player!!)) }
         context.settle()
         Fits.screen(context, "money-$size-inventory")
-        Fits.find(context, "$COINS coins")
+        // The strip has them already.
+        val (_, coins) = Fits.find(context, COINS)
+        val strip = context.on { (it.window.guiScaledHeight - Hud.STRIP_HEIGHT) * it.window.guiScale }
+        check(Fits.all(context).split(COINS).size == 2 && coins > strip) { "$size: coins in the inventory" }
         // So many digits leave the bars no room in the strip of a small window, and above it is the menu.
         val isOnMenu = context.computeOnClient<Boolean, RuntimeException> { game ->
             val top = game.window.guiScaledHeight - Hud.STRIP_HEIGHT

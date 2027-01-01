@@ -39,6 +39,7 @@ class GoalsTest : FabricClientGameTest {
             screen()
             sizes()
             pointed()
+            context.on { Goals.change { emptyList() } }
             Fits.checkScreens()
         }
     }

@@ -32,6 +32,7 @@ class ModulesTest : FabricClientGameTest {
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
             check(Boards.place == Location("Crystal Hollows", "Jungle Temple")) { "read ${Boards.place}" }
 
+            AROUND.forEach { world.server.runCommand("execute at @p run $it") }
             context.runOnClient<RuntimeException> { Commands.run("recorder on") }
             context.waitTick()
             check(Modules.isRunning("recorder"))
@@ -48,7 +49,7 @@ class ModulesTest : FabricClientGameTest {
                             },
                     ),
                 )
-            context.waitTicks(10)
+            context.waitTicks(ROUND)
             context.takeScreenshot("recorder-menu")
             context.setScreen { null }
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bMithril Deposits")
@@ -75,7 +76,7 @@ class ModulesTest : FabricClientGameTest {
         val file = newest()
         val lines = file.readLines().map { JsonParser.parseString(it).asJsonObject }
         val kinds = lines.map { it.get("kind").asString }.toSet()
-        listOf("place", "actionbar", "chat", "menu", "inventory", "sidebar", "counts").forEach {
+        listOf("place", "actionbar", "chat", "menu", "inventory", "sidebar", "mob", "thing", "gem", "counts").forEach {
             check(it in kinds) { "no $it in $file" }
         }
         val text = file.readText()
@@ -132,5 +133,15 @@ class ModulesTest : FabricClientGameTest {
             Thread.sleep(100)
         }
         error("nothing changed in 5 seconds")
+    }
+
+    private companion object {
+        /** So many ticks until the recorder looked at all that is around you. */
+        const val ROUND = 25
+        val AROUND = listOf(
+            "fill ~-6 ~ ~5 ~6 ~5 ~5 minecraft:red_stained_glass",
+            "summon minecraft:cow ~2 ~ ~3 {NoAI:1b}",
+            "summon minecraft:item ~-2 ~ ~3 {Item:{id:\"minecraft:diamond\",count:1}}",
+        )
     }
 }

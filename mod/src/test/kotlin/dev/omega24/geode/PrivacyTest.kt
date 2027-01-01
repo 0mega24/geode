@@ -5,6 +5,7 @@ import dev.omega24.geode.game.Privacy
 import org.junit.jupiter.api.TestFactory
 import java.util.Base64
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -45,6 +46,13 @@ class PrivacyTest {
         // The number of a person is the order in which they came.
         privacy.hide("Steve_01 Finder")
         privacy.hide(line)
+    }
+
+    @Test
+    fun `two that ask at once get a number of its own for each id`() {
+        val ids = List(2_000) { "%08x-0000-4000-8000-000000000000".format(it) }
+        val hidden = ids.parallelStream().map(privacy::hide).toList()
+        assertEquals(ids.size, hidden.toSet().size)
     }
 
     @Test

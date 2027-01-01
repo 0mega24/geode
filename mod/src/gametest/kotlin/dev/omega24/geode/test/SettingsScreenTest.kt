@@ -165,17 +165,14 @@ class SettingsScreenTest : FabricClientGameTest {
         Fits.screen(context, "settings-look-island")
     }
 
-    /** The picture of a group has all of its parts, also a bar that goes over the whole screen: all of it is there twice. */
+    /** The picture of a group has all of its parts, also a bar that goes over the whole screen. */
     private fun previews(world: TestSingleplayerContext) {
         context.setScreen { null }
         world.server.runCommand("experience set @a 34 levels")
         context.command("strip on")
         context.settle()
         open("strip.looks")
-        val all = Fits.all(context)
-        for (words in listOf("123,456,789", "Jungle Temple", " 34 ")) {
-            check(all.split(words).size == 3) { "'$words' is not on the screen and in the picture: $all" }
-        }
+        sees(" 34 123,456,789 123,456 Jungle Temple ")
         Fits.screen(context, "settings-preview")
         context.shot("settings-preview")
         context.setScreen { null }

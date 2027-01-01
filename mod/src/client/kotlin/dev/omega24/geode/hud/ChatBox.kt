@@ -218,12 +218,16 @@ object ChatBox {
         return if (isTall) room else room - cutRows(room / rowHeight) * rowHeight
     }
 
-    /** How many of the highest [rows] belong to a message that starts above them; 0 when it is longer than all of them. */
+    /**
+     * How many of the highest [rows] belong to a message that starts above them; 0 when it is longer than all of them. Asked
+     * for many times in a frame, so it makes nothing new.
+     */
     private fun cutRows(rows: Int): Int {
         val all = part(lines.`geode$lines`())
-        val first = scroll(lines.`geode$scroll`())
-        val start = (first + rows - 1 downTo first).firstOrNull { all.getOrNull(it + 1)?.endOfEntry() != false }
-        return if (start == null) 0 else first + rows - 1 - start
+        val above = scroll(lines.`geode$scroll`()) + rows
+        var cut = 0
+        while (cut < rows && all.getOrNull(above - cut)?.endOfEntry() == false) cut++
+        return if (cut < rows) cut else 0
     }
 
     private fun room(vanilla: Int): Int {

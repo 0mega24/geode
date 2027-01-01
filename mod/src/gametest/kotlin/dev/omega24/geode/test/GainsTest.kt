@@ -1,15 +1,18 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Gained
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.Items
@@ -63,6 +66,16 @@ class GainsTest : FabricClientGameTest {
             run("rates view both")
             context.waitTicks(25)
             context.takeScreenshot("rates")
+
+            fun high() = Hud.drawn.entries
+                .single { it.key.name == "rates" }
+                .value
+                .height()
+            val before = high()
+            run("rates recent 5")
+            waitFor(context, { "no recent drops" }) { high() > before }
+            context.takeScreenshot("rates-recent")
+            run("rates recent reset")
             run("rates view reset")
             context.runOnClient<RuntimeException> {
                 check(Session.items.total("§5Flawless Ruby") == 2.0) { Session.items.names() }
@@ -108,6 +121,7 @@ class GainsTest : FabricClientGameTest {
                 .single()
                 .readText()
             check(""""kind":"kill","name":"Ghost kills","count":1.0}""" in written) { "not in the log: $written" }
+            table(context)
             pickups(context, fake)
             shards(context, fake)
             var picture = 0
@@ -117,6 +131,34 @@ class GainsTest : FabricClientGameTest {
             }
         }
         listOf("strip off", "grid off", "gear off", "info off", "goals remove Flawless Ruby").forEach(::run)
+    }
+
+    /** The items of the session as a table, which a click on a heading sorts and a word makes shorter. */
+    private fun table(context: ClientGameTestContext) {
+        context.openTable()
+        for ((name, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            context.settle()
+            context.shot("table-$name")
+        }
+        context.window(1920, 1056, 3)
+
+        fun sort(heading: String, first: String) {
+            val (x, y) = Fits.find(context, heading)
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+            // The rows are drawn from the top, after the recent drops.
+            val shown = Fits.all(context).substringAfter("+962 Thing 26 ")
+            check(shown.startsWith(first)) { "after a click on $heading the first row is no $first: $shown" }
+        }
+        sort("Item", "Bejeweled Handle")
+        sort("Item ▲", "Thing 9")
+        context.input.typeChars("diamond")
+        context.settle()
+        context.shot("table-search")
+        context.setScreen { null }
     }
 
     private fun dropsOneLine(context: ClientGameTestContext) {
@@ -193,6 +235,13 @@ class GainsTest : FabricClientGameTest {
             }
         }
         context.window(1920, 1056, 3)
+        context.command("pickups have on")
+        for (style in listOf("text", "card")) {
+            context.command("pickups style $style")
+            fake.chat(sacks(*many))
+            picture("pickups-have-$style")
+        }
+        context.command("pickups have reset")
         listOf("pickups style reset", "pickups seconds reset", "pickups coins reset")
             .forEach(context::command)
         waitForNone()
@@ -217,4 +266,26 @@ class GainsTest : FabricClientGameTest {
             it.withHoverEvent(HoverEvent.ShowText(Component.literal(all)))
         },
     )
+}
+
+/** The table of a session that has 40 things, and the last of them as recent drops. */
+fun ClientGameTestContext.openTable() {
+    command("session new")
+    on {
+        val names = listOf("§aEnchanted Diamond", "§fHard Stone", "§9Bejeweled Handle", "§5Flawless Jade Gemstone")
+        for (i in 1..40) {
+            val name = names.getOrNull(i - 1) ?: "§fThing $i"
+            Session.items.add(name, i * 37.0, Dates.now() + 100_000)
+            Session.gained.send(Gained("item", name, i * 37.0))
+        }
+    }
+    command("session table")
+    waitFor(this, { "no table" }) {
+        Minecraft
+            .getInstance()
+            .gui
+            .screen()
+            ?.title
+            ?.string == "Session items"
+    }
 }

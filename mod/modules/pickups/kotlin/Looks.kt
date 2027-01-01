@@ -6,6 +6,7 @@ import dev.omega24.geode.core.withoutSign
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
@@ -27,9 +28,24 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
 /** What came in, ready to draw. Each look asks for it in each frame, and it is made again only when it changed. */
-class Pickups(val lines: Lines, private val hasPicture: () -> Boolean, private val order: () -> String) {
-    /** [name] has its colour. [isTold] when a picture alone would not say what it is, or it is rare. */
-    class Pickup(val name: String, val count: Int, val icon: ItemStack, val isSacked: Boolean, val isTold: Boolean) {
+class Pickups(
+    val lines: Lines,
+    private val hasPicture: () -> Boolean,
+    private val hasTotal: () -> Boolean,
+    private val order: () -> String,
+) {
+    /**
+     * [name] has its colour. [isTold] when a picture alone would not say what it is, or it is rare. You [have] so many
+     * now; null when nobody asks or knows.
+     */
+    class Pickup(
+        val name: String,
+        val count: Int,
+        val icon: ItemStack,
+        val isSacked: Boolean,
+        val isTold: Boolean,
+        val have: Long? = null,
+    ) {
         val picture = ItemPicture()
         val color get() = if (count > 0) "§a+" else "§c"
     }
@@ -68,6 +84,7 @@ class Pickups(val lines: Lines, private val hasPicture: () -> Boolean, private v
             item?.let { SkyItems.stack(it.id) } ?: SkyItems.named(line.name, 1),
             line.isSacked,
             item?.rarity?.let { it >= Rarity.RARE } ?: true,
+            item?.takeIf { hasTotal() }?.let { Owned.count(it.id) },
         )
     }
 
@@ -125,7 +142,7 @@ class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, 
                 if (isCountFirst) "" else count,
                 icon = pickups.icon(it),
                 mark = if (it.isSacked) SACK else null,
-            )
+            ).apply { aside = it.have?.let { have -> "§8(${look.number(have)})" }.orEmpty() }
         }
         val more = pickups.lines.more
         return if (more == 0) rows else rows + CardRow("§8$more more").apply { stands = more }
@@ -179,7 +196,8 @@ class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, 
         val isCountFirst = pickups.isCountFirst(true)
         rows = pickups.all.map {
             val count = it.color + look.number(it.count.toLong())
-            val text = Theme.paint(if (isCountFirst) "$count ${it.name}" else "${it.name} $count", look.ink)
+            val have = it.have?.let { have -> " §8(${look.number(have)})" }.orEmpty()
+            val text = Theme.paint((if (isCountFirst) "$count ${it.name}" else "${it.name} $count") + have, look.ink)
             Row(it, font.short(text, MOST_WIDE))
         }
         widest = rows.maxOfOrNull { font.width(it.text) + indent(it) } ?: 0

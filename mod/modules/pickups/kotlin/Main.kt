@@ -27,7 +27,8 @@ class Main : Module() {
         val lines = Lines({ most }) { seconds * 1000L }
         val picture by switch("picture", "Picture") { lines.redo() }
         val order by setting("order", "Order", Pickups.AUTO, Kind.Choice(Pickups.ORDERS)) { lines.redo() }
-        val pickups = Pickups(lines, { picture }) { order }
+        val have by switch("have", "How many you have now", false) { lines.redo() }
+        val pickups = Pickups(lines, { picture }, { have }) { order }
         InventoryChanges.changed.listen {
             val isWanted = when (it.source) {
                 Gain.ChangeSource.INVENTORY -> true

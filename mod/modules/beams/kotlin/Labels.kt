@@ -3,7 +3,7 @@ package dev.omega24.geode.module.beams
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.coded
+import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
@@ -51,7 +51,7 @@ class Labels(private val look: Look) {
         val size: Float
     }
 
-    private class Lying(val entity: ItemEntity, val stack: ItemStack, val rarity: Rarity, val name: String) {
+    private class Lying(val entity: ItemEntity, val stack: ItemStack, val color: Int, val rank: Int, val name: String) {
         val wide = Minecraft.getInstance().font.width(name)
         var isSeen = false
 
@@ -90,7 +90,7 @@ class Labels(private val look: Look) {
             ?.filterIsInstance<ItemEntity>()
             ?.filter { !it.item.isEmpty && !it.isCustomNameVisible && it.distanceToSqr(player) < FAR * FAR }
             ?.map { entity -> old[entity]?.takeIf { it.stack === entity.item } ?: read(entity) }
-            ?.filter { it.rarity.ordinal >= look.least }
+            ?.filter { it.rank >= look.least }
             .orEmpty()
     }
 
@@ -98,7 +98,7 @@ class Labels(private val look: Look) {
         val stack = entity.item
         val rarity = Rarity.of(stack) ?: Rarity.COMMON
         val count = if (stack.count > 1) " §7x${stack.count}" else ""
-        return Lying(entity, stack, rarity, rarity.code.orEmpty() + stack.hoverName.coded + count)
+        return Lying(entity, stack, rarity.color or OPAQUE, rarity.ordinal, stack.plainName + count)
     }
 
     fun draw(brush: Brush) {
@@ -106,10 +106,15 @@ class Labels(private val look: Look) {
         if (look.hasBox) {
             for (one in all) {
                 if (!one.isSeen || one.entity.isRemoved) continue
-                brush.box(AROUND.move(one.entity.getPosition(part)), one.rarity.color or OPAQUE, EDGE, INSIDE)
+                brush.box(AROUND.move(one.entity.getPosition(part)), one.color, EDGE, INSIDE)
             }
         }
-        for (one in named) if (!one.entity.isRemoved) brush.text(one.name, one.above(part), look.size)
+        for (one in named) {
+            if (!one.entity.isRemoved) {
+                brush
+                    .text(one.name, one.above(part), look.size, color = one.color)
+            }
+        }
     }
 
     private companion object {
@@ -118,7 +123,7 @@ class Labels(private val look: Look) {
         const val OPAQUE = 0xFF shl 24
 
         /** Blocks: how far above its feet the name is, and the box around it, in which it goes up and down. */
-        const val ABOVE = 0.85
+        const val ABOVE = 0.95
         val AROUND = AABB(-0.25, 0.0, -0.25, 0.25, 0.6, 0.25)
         const val EDGE = 2f
         const val INSIDE = 0.1f

@@ -119,9 +119,9 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
 
     private fun Int.fade(share: Double) = (this and 0xFFFFFF) or ((share * 255).toInt() shl 24)
 
-    /** [text] may have `§` colours. It turns to you. */
-    fun text(text: String, at: Vec3, size: Float = 0.4f, through: Boolean = false) =
-        Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(-1).withScale(size)).show(through)
+    /** [text] may have `§` colours, and is in this [color] where it has none. It turns to you. */
+    fun text(text: String, at: Vec3, size: Float = 0.4f, through: Boolean = false, color: Int = -1) =
+        Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(color).withScale(size)).show(through)
 
     private fun GizmoProperties.show(through: Boolean) {
         if (through) setAlwaysOnTop()

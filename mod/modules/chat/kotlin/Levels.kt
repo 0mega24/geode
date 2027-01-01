@@ -3,7 +3,7 @@ package dev.omega24.geode.module.chat
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
-import dev.omega24.geode.game.roman
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.Thing
@@ -45,7 +45,7 @@ class Levels(private val now: () -> Long = Dates::now) {
 
     private fun start(plain: String, head: MatchResult) {
         title = head.groupValues[1]
-        head.groupValues[2].takeIf(String::isNotEmpty)?.let { subjects += inNumbers(it) }
+        head.groupValues[2].takeIf(String::isNotEmpty)?.let { subjects += RomanLevels.inNumbers(it) }
         isCentered = plain.startsWith(CENTERED)
         isOpen = true
         last = now()
@@ -53,7 +53,7 @@ class Levels(private val now: () -> Long = Dates::now) {
 
     /** False when the line is the title of something else. */
     private fun add(plain: String): Boolean {
-        val line = inNumbers(plain.replace(ICON, " ").trim())
+        val line = RomanLevels.inNumbers(plain.replace(ICON, " ").trim())
         val isSubject = STEP.matches(line)
         when {
             line.isEmpty() -> Unit
@@ -110,13 +110,9 @@ class Levels(private val now: () -> Long = Dates::now) {
         private const val REWARDS = "REWARDS"
         private val TITLE by HypixelValues.pattern("chat.level_title")
         private val STEP by HypixelValues.pattern("chat.level_step")
-        private val LEVEL by HypixelValues.pattern("chat.level_roman")
         private val DIVIDER = Regex("^▬{20,}$")
         private val ICON = Regex(" ?[\\uE000-\\uF8FF] ?")
         private val ARROW = Regex(" ?[➜➡] ?")
         private val BRACKETS = Regex("[\\[\\]]")
-
-        /** `Sunflower XX➜XXI` as `Sunflower 20➜21`. */
-        fun inNumbers(line: String) = LEVEL.replace(line) { "${roman(it.value) ?: it.value}" }
     }
 }

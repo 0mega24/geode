@@ -357,7 +357,7 @@ private class Board(private val sources: Sources, private val options: Options) 
             }
 
     private fun pinned(tab: TabList, title: String): List<CardRow>? {
-        if (title in EVENTS && Sidebars.isOwned(SidebarLineKind.HAPPENING)) return null
+        if (title in Sidebars.blocks || (title in EVENTS && Sidebars.isOwned(SidebarLineKind.HAPPENING))) return null
         val section = tab.section(title) ?: return null
         if (Cards.isIdle(section.value)) return null
         val rows = Cards.of(tab, section).let { if (options.merge) CardRow.merge(it) else it }

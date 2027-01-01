@@ -15,6 +15,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
@@ -255,7 +256,22 @@ class GainsTest : FabricClientGameTest {
         fake.chat(sacks(*few))
         // The diamonds are in the enchanted ones.
         waitForLines(2)
+        waitForNone()
+        fake.give(10, FakeSkyBlock.item(Items.BOW, "JUJU_SHORTBOW", "§6Rapid Juju Shortbow ✪✪✪", "§6§lLEGENDARY BOW"))
+        waitFor(context, { "no picture of its own: ${icon()}" }) { icon()?.item == Items.BOW }
+        context.takeScreenshot("pickups-reforged")
         listOf("pickups losses reset", "rates shown on").forEach(context::command)
+    }
+
+    /** The picture of the last thing that came in; a module has classes that a test cannot name. */
+    private fun icon(): ItemStack? {
+        fun Any.get(name: String) = javaClass.getMethod(name).invoke(this)
+        val part = Hud.drawn.keys.firstOrNull { it.name == "pickups" } ?: return null
+        val pickups = part.javaClass
+            .getDeclaredField("pickups")
+            .apply { isAccessible = true }
+            .get(part)
+        return (pickups.get("getAll") as List<*>).last()?.get("getIcon") as ItemStack
     }
 
     /** As Hypixel sends it: the items stand in the text that shows when you point at it. */

@@ -2,13 +2,17 @@ package dev.omega24.geode.module.pickups
 
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.game.Gain
+import net.minecraft.world.item.ItemStack
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** One line per item, which adds up while it stays. Of more than [most] only the newest show. */
 class Lines(private val most: () -> Int, private val lifetime: () -> Long) {
     /** The last of it [isSacked] when it went to a sack and not into the inventory. */
-    class Line(val name: String, var count: Int, var time: Long, var isSacked: Boolean = false)
+    class Line(val name: String, var count: Int, var time: Long, var isSacked: Boolean = false) {
+        /** The item itself, where it was in the inventory. */
+        var stack: ItemStack? = null
+    }
 
     private val all = mutableListOf<Line>()
 
@@ -30,6 +34,7 @@ class Lines(private val most: () -> Int, private val lifetime: () -> Long) {
         if (old == null && gain.isTurned) return
         val line = old ?: Line(gain.name, 0, 0).also { all += it }
         line.count += gain.count
+        gain.stack?.let { line.stack = it }
         line.isSacked = gain.source == Gain.ChangeSource.SACKS
         if (gain.isTurned && line.count <= 0) {
             all -= line

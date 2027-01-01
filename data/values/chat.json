@@ -397,7 +397,10 @@
     ]
   },
   "claims": {
-    "match": "^You have unspent Tokens of the "
+    "match": "^You have unspent Tokens of the ",
+    "yes": [
+      "You have unspent Tokens of the Mountain! Use /hotm to assign them!"
+    ]
   },
   "sacks": {
     "match": "^\\[Sacks]",

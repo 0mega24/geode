@@ -37,7 +37,7 @@ class OpenChatTest : FabricClientGameTest {
                     opens("$name, bottom bar $parts", "open-chat-$name-$parts")
                 }
             }
-            for (name in listOf("strip", "grid", "timers")) context.command("$name reset")
+            for (line in listOf("strip off", "grid off", "timers on")) context.command(line)
         }
     }
 
@@ -66,6 +66,9 @@ class OpenChatTest : FabricClientGameTest {
         fake.tab("§b§lInfo", "Area: §bPrivate Island")
         LINES.forEach(::say)
         waitFor(context, { "${messages()}" }) { messages().any { "collect" in it } && context.on { ChatBox.isOurs } }
+        context.input.pressKey { it.keyChat }
+        context.settle()
+        context.takeScreenshot("open-chat-arrived")
         val seen = messages()
         for (gone in listOf("Sending to server", "Click here", "CLICK HERE", "-----")) {
             check(seen.none { gone in it }) { "still there: $gone in $seen" }
@@ -81,7 +84,7 @@ class OpenChatTest : FabricClientGameTest {
     /** Where each part stands that the chat does not need the room of. */
     private fun parts() = context.on {
         Hud.drawn
-            .filter { (part, at) -> part.zone !in UNDER_CHAT && at.width() > 0 }
+            .filter { (part, at) -> part.zone !in UNDER_CHAT && at.height() > 0 }
             .entries
             .associate { it.key.name to it.value }
     }
@@ -90,13 +93,15 @@ class OpenChatTest : FabricClientGameTest {
         context.setScreen { null }
         context.settle()
         val before = parts()
-        check("off" in where || setOf("strip", "grid", "bars").all(before::containsKey)) {
-            "$where: only ${before.keys}"
-        }
+        val stays = if ("off" in where) setOf("hotbar", "bars") else setOf("strip", "grid", "bars")
+        check(before.keys.containsAll(stays)) { "$where: only ${before.keys}" }
         context.input.pressKey { it.keyChat }
         context.settle()
         context.takeScreenshot(picture)
-        check(parts() == before) { "$where: opening the chat moves $before to ${parts()}" }
+        val after = parts()
+        // A notice may come or go in the meantime.
+        val moved = before.keys.filter { it in stays || it in after }.filter { before[it] != after[it] }
+        check(moved.isEmpty()) { "$where: opening the chat moves $moved: $before to $after" }
         context.on { game ->
             val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight
             val screen = checkNotNull(game.gui.screen())

@@ -110,28 +110,31 @@ class GameHudTest : FabricClientGameTest {
             for (strip in listOf("on", "off")) {
                 context.command("strip $strip")
                 for ((rows, count) in mapOf("hotbar" to 1, "inventory" to 3, "both" to 4)) {
-                    context.command("grid rows $rows")
-                    context.settle()
-                    val where = "$rows, window $name, strip $strip"
-                    val parts = context.on { Hud.drawn.entries.associate { it.key.name to it.value } }
-                    val grid = checkNotNull(parts["grid"]) { "$where: no grid in ${parts.keys}" }
-                    val high = grid.height().toDouble() / grid.width()
-                    check(abs(high - (count * 19 - 1) / 170.0) < 0.02) { "$where: it is $grid" }
-                    check(context.on { Hud.hasHotbar } == (rows == "inventory")) { "$where: the hotbar of the game" }
-                    val (right, low) = context.on { it.window.guiScaledWidth to it.window.guiScaledHeight }
-                    check(grid.left() >= 0 && grid.right() <= right && grid.bottom() <= low) { "$where: it is $grid" }
-                    for ((other, at) in parts - "grid") check(!at.overlaps(grid)) { "$where: $other is on it: $at" }
-                    val hearts = context.on { GameHud.hearts(right, low) }
-                    val isLifted = strip == "on" && rows == "inventory"
-                    check(hearts == null || (hearts.height() > HEARTS) == isLifted) { "$where: the hearts are $hearts" }
-                    check(hearts?.overlaps(grid) != true) { "$where: the hearts are on it: $hearts, it is $grid" }
-                    context.takeScreenshot("grid-$rows-$name-$strip")
+                    row(rows, count, strip == "on", "$rows-$name-$strip")
                 }
             }
         }
         listOf("grid rows reset", "grid off", "strip off").forEach(context::command)
         context.window(1920, 1056, SCALE)
         context.settle()
+    }
+
+    private fun row(rows: String, count: Int, hasStrip: Boolean, where: String) {
+        context.command("grid rows $rows")
+        context.settle()
+        val parts = context.on { Hud.drawn.entries.associate { it.key.name to it.value } }
+        val grid = checkNotNull(parts["grid"]) { "$where: no grid in ${parts.keys}" }
+        val high = grid.height().toDouble() / grid.width()
+        check(abs(high - (count * 19 - 1) / 170.0) < 0.02) { "$where: it is $grid" }
+        val isOfGame = rows == "inventory"
+        check(context.on { Hud.hasHotbar } == isOfGame) { "$where: the hotbar of the game" }
+        val (right, low) = context.on { it.window.guiScaledWidth to it.window.guiScaledHeight }
+        check(grid.left() >= 0 && grid.right() <= right && grid.bottom() <= low) { "$where: it is $grid" }
+        for ((other, at) in parts - "grid") check(!at.overlaps(grid)) { "$where: $other is on it: $at" }
+        val hearts = checkNotNull(context.on { GameHud.hearts(right, low) }) { "$where: no hearts" }
+        check((hearts.height() > HEARTS) == (isOfGame && hasStrip)) { "$where: the hearts are $hearts" }
+        check(!hearts.overlaps(grid)) { "$where: the hearts are on it: $hearts, it is $grid" }
+        context.takeScreenshot("grid-$where")
     }
 
     private fun crosshair() {

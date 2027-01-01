@@ -26,9 +26,9 @@ import kotlin.math.sign
 
 /**
  * Moves the parts of the real HUD. A part stays where you drop it, or beside what is there already, so one part can
- * never cover another. [parent] comes back after it.
+ * never cover another. [parent] comes back after it. The panel is about the [first] one at once.
  */
-class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
+class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScreen("Move HUD") {
     private var page = EditorPage.SETTINGS
     private val options = OptionList()
     private var scroll = 0
@@ -50,7 +50,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.movable.flatMap { it.layout.all } + own + own.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
     }
 
-    private val hand = PartsInHand(steps)
+    private val hand = PartsInHand(steps).apply { all = listOfNotNull(first) }
     private val places = PlacePages(steps, this, WIDTH - 2 * PAD)
     private val exact = ExactPlace { place ->
         steps.change {
@@ -487,7 +487,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private companion object {
         const val WIDTH = 248
-        const val HEIGHT = 156
+        const val HEIGHT = 157
         const val PAD = Space.EDGE
         const val GAP = 8
 

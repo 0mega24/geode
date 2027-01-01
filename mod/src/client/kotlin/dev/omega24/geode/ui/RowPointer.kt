@@ -5,7 +5,9 @@ import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.MenuSizeAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -39,16 +41,22 @@ object RowPointer {
 
     /** At the last moment before the hover text of the game: a text that comes later is not drawn. */
     internal fun look(graphics: GuiGraphicsExtractor) {
-        if (!pointed.isHeard) return
+        if (!pointed.isHeard || PartMenu.isOpen) return
         val game = Minecraft.getInstance()
         if (!isFree(game.gui.screen())) return
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
         pointed.send(PointedRow(at(x, y) ?: return, graphics, x, y))
     }
 
-    private fun isFree(screen: Screen?) = screen is ChatScreen || screen is AbstractContainerScreen<*>
+    internal fun isFree(screen: Screen?) = screen is ChatScreen || screen is AbstractContainerScreen<*>
 
-    private fun at(x: Int, y: Int): CardRow? = Hud.drawn.entries
+    /** The part that stands there, when nothing else lies on it. */
+    internal fun part(x: Int, y: Int): HudPart? = Hud.drawn.entries
+        .lastOrNull { (part, at) -> part.zone != Zone.OVER && at.containsPoint(x, y) }
+        ?.key
+        ?.takeUnless { isUnder(x, y) }
+
+    internal fun at(x: Int, y: Int): CardRow? = Hud.drawn.entries
         .firstOrNull { (part, at) -> part is ListPart && at.containsPoint(x, y) }
         ?.let { (part, at) -> (part as ListPart).rowAt((y - at.top()).toFloat() / at.height()) }
         ?.takeUnless { isUnder(x, y) }

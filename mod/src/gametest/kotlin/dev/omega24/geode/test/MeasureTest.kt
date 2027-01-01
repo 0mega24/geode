@@ -7,6 +7,7 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.item.ItemStack
@@ -111,6 +112,7 @@ class MeasureTest : FabricClientGameTest {
             if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
             if (page in editors) edit()
             close()
+            context.command("scoreboard column reset")
         }
     }
 
@@ -149,16 +151,18 @@ class MeasureTest : FabricClientGameTest {
             context.setScreen { HudEditor(null) }
         }
 
-        "HUD editor: color wheel" -> {
-            part("Style", "theme")
+        in EDITOR -> {
+            part(EDITOR.getValue(page))
         }
 
-        "HUD editor: place" -> {
-            part("Place")
-        }
-
-        "HUD editor: when" -> {
-            part("When")
+        "Menu of a part" -> {
+            // The open chat takes the left side.
+            listOf("editor menu on", "scoreboard column right").forEach(context::command)
+            context.setScreen { ChatScreen("", false) }
+            val (x, y) = Fits.find(context, "Hub")
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
+            context.settle()
         }
 
         "Components" -> {
@@ -189,7 +193,7 @@ class MeasureTest : FabricClientGameTest {
     }
 
     /** The page of one part, by a click on each of [words]. */
-    private fun part(vararg words: String) {
+    private fun part(words: List<String>) {
         context.setScreen { HudEditor(null) }
         for (word in listOf("Scoreboard") + words) {
             val (x, y) = Fits.find(context, word)
@@ -221,8 +225,17 @@ class MeasureTest : FabricClientGameTest {
             listOf("(1/2) Pets", "(1/1) Pets").flatMap { listOf("$it as grid", "$it as list") }
         val full = listOf("Cow Minion XI", "Your Skills", "Lumber Merchant")
         val editors = listOf("one", "columns", "models").map { "(1/3) Armor Sets as $it" }
-        val hud = listOf("color wheel", "place", "when").map { "HUD editor: $it" }
+
+        /** The pages for one part, and what you click for each. */
+        val EDITOR = mapOf(
+            "HUD editor: color wheel" to listOf("Style", "theme"),
+            "HUD editor: place" to listOf("Place"),
+            "HUD editor: when" to listOf("When"),
+            "HUD editor: islands" to listOf("When", "Choose"),
+        )
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
-        val PAGES = listOf("Components", "Settings", "HUD editor", "Inventory", "Storage") + hud + replayed
+        val PAGES =
+            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part") + EDITOR.keys +
+                replayed
     }
 }

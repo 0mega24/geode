@@ -15,6 +15,7 @@ import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.PartAction
 import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
@@ -69,6 +70,11 @@ class Main : Module() {
                 override val align by align
             },
         )
+        board.offers = { row ->
+            listOfNotNull(row?.section?.ifEmpty { null }).map { section ->
+                PartAction("Hide: $section") { order.value = (BoardLines.read(order.value) - section).joinToString() }
+            }
+        }
         hide(VanillaHudElements.SCOREBOARD)
         ScreenTextReader.sidebarRead.listen { board.changed() }
         ScreenTextReader.tabRead.listen { board.changed() }
@@ -102,6 +108,9 @@ private class Board(private val sources: Sources, private val options: Options) 
     override val comes get() = super.comes + (Style.CLOCK to "12 h") + (Style.MINUTES to "every ten")
     override val hasMenuChoice get() = true
     override val inMenus get() = false
+
+    /** The list of its lines and their order says it. */
+    override val hidesLines get() = false
 
     private var all: List<CardRow>? = null
     private var owners = -1
@@ -181,6 +190,7 @@ private class Board(private val sources: Sources, private val options: Options) 
     }
 
     private fun List<CardRow>.leadTo(name: String) = onEach { row ->
+        row.section = name
         if (row.command.isEmpty()) row.command = BoardLines.COMMANDS[name].orEmpty()
     }
 

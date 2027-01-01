@@ -16,6 +16,7 @@ import dev.omega24.geode.game.Weight
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Layout
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Samples
 import dev.omega24.geode.hud.Texts
@@ -416,6 +417,9 @@ class EditorTest : FabricClientGameTest {
         val own = free()
         check(own != usual && context.on { part("scoreboard").layout.place.value } == usual) { "$usual became $own" }
         press("Copy to", scale)
+        val names = Fits.all(context)
+        val cut = Layout.ISLANDS.filter { it !in names }
+        check(cut.isEmpty()) { "cut: $cut in $names" }
         press("Hub", scale)
         context.shot("editor-copy")
         for ((island, wanted) in listOf("Hub" to own, "Garden" to usual, "Crystal Hollows" to own)) {

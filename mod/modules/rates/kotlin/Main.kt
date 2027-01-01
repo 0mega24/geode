@@ -20,10 +20,12 @@ import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.PartAction
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
+import dev.omega24.geode.hud.turned
 
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
@@ -36,6 +38,7 @@ class Main : Module() {
         val view = setting("view", "Show per", "hour", VIEWS) { rates.read() }
         val unit =
             setting("unit", "Count items as", "received", UNITS) { rates.read() }
+        val sort = setting("sort", "Order of the items", "most", SORTS) { rates.read() }
         val levels = switch("levels", "Time to next collection level") { rates.read() }
         val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
         val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
@@ -51,6 +54,7 @@ class Main : Module() {
                 override val hasPowderCard get() = Hud.drawn.keys.any { it.name == "powder" } &&
                     settings.of("powder").any { it.name == "powder" && it.value == true }
                 override val unit by unit
+                override val sort by sort
                 override val levels by levels
                 override val isShown by shown
             },
@@ -82,6 +86,8 @@ class Main : Module() {
             Session.isPaused = false
             rates.read()
         }
+
+        rates.offers = { listOf(view.turned(), sort.turned(), PartAction("New session", asks = true, run = ::renew)) }
 
         fun begin(): String {
             renew()
@@ -210,6 +216,7 @@ class Main : Module() {
 
 private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
 private val UNITS = Kind.Choice(listOf("received", "raw", "enchanted", "coins"))
+private val SORTS = Kind.Choice(listOf("most", "name"))
 private val COINS = Kind.Choice(listOf("npc", "purse", "both", "off"))
 
 private interface Options {
@@ -220,6 +227,7 @@ private interface Options {
     val procs: Int
     val hasPowderCard: Boolean
     val unit: String
+    val sort: String
     val levels: Boolean
     val isShown: Boolean
 }
@@ -249,7 +257,9 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
         val items = Session.items
         val units = Units(SkyItems.catalog)
         val color = if (options.unit == "coins") "§6" else "§f"
-        for ((name, total) in units.read(items, options.unit).take(options.items)) add(name, items, total, color)
+        val most = units.read(items, options.unit).filterNot { hides(it.first) }
+        val shownItems = if (options.sort == "name") most.sortedBy { it.first.withoutColors } else most
+        for ((name, total) in shownItems.take(options.items)) add(name, items, total, color)
         if (options.levels) lines += levels(units)
         if (options.coins == "npc" || options.coins == "both") {
             add("§7NPC value", items, items.names().sumOf { items.total(it) * NpcPrices.of(it) }, "§6")
@@ -261,9 +271,23 @@ private class Rates(private val options: Options) : ListPart("rates", Zone.NOTES
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
         val kills = Session.kills
-        for (name in kills.names().take(options.kills)) add("§7$name", kills, kills.total(name), "§c")
+        for (name in kills.names().filterNot(::hides).take(options.kills)) {
+            add(
+                "§7$name",
+                kills,
+                kills.total(name),
+                "§c",
+            )
+        }
         val procs = Session.procs
-        for (name in procs.names().take(options.procs)) add("§7$name", procs, procs.total(name), "§e")
+        for (name in procs.names().filterNot(::hides).take(options.procs)) {
+            add(
+                "§7$name",
+                procs,
+                procs.total(name),
+                "§e",
+            )
+        }
         if (lines.isEmpty()) return
         val head =
             CardRow(if (Session.isPaused) "§ePaused" else "§eSession", "§7" + Times.minutes(all.maxOf { it.busy }))

@@ -53,11 +53,14 @@ class SeenSet(val kind: String, val page: Int, val column: Int, val items: List<
 }
 
 /**
- * One that is too long is small; then it loses whole words while it is still the only one of [all] with that name, and
- * else it ends with dots. All that have the same [need] get small together.
+ * One that is too long is small; then it loses whole words while it is still the only one of [all] with that name. With
+ * no room for that it ends with dots, and begins with a word that the others do not have. All that have the same [need]
+ * get small together.
  */
 fun StyledComponents.setName(name: String, all: List<String>, color: String, need: Int = 0): Box {
-    val small = (listOf(name) + Pins.shorter(name, all) + name).map { row(color + it, isSmall = true) }
+    val shorter = Pins.shorter(name, all)
+    val cut = shorter.firstOrNull { ' ' !in it } ?: shorter.lastOrNull() ?: name
+    val small = (listOf(name) + shorter + cut).map { row(color + it, isSmall = true) }
     val full = row(color + name)
     return Box(maxOf(need, full.need), lay = full.lay).or(small.reduceRight(Box::or)).modest
 }

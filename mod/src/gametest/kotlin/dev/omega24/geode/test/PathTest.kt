@@ -93,6 +93,26 @@ class PathTest : FabricClientGameTest {
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context, { Commands.run("soul") }) { "§f1§7/§f52" in Commands.run("soul") }
         context.command("souls off")
+        page()
+    }
+
+    /** What you have on each island, in each window without a fault. */
+    private fun page() {
+        for ((width, height, scale) in listOf(Triple(2576, 1415, 4), Triple(2576, 1415, 5), Triple(960, 720, 3))) {
+            context.window(width, height, scale)
+            context.setScreen { null }
+            context.command("soul all")
+            context.settle()
+            context.input.setCursorPos(1.0, 1.0)
+            context.waitTicks(20)
+            context.settle()
+            context.takeScreenshot("souls-${width / scale}")
+            val all = Fits.all(context)
+            check("1/81" in all.replace(Regex("§."), "") && "Enigma Souls" in all) { "the page has: $all" }
+            val faults = Fits.measure(context).faults()
+            check(faults.isEmpty()) { "the souls page in $width x $height at $scale: $faults" }
+        }
+        context.setScreen { null }
     }
 
     /** The nearest place for a commission. */

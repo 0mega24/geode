@@ -53,13 +53,18 @@ class GoalsTest : FabricClientGameTest {
     private fun old() {
         val wanted = listOf(Goal("Enchanted Diamond", 3), Goal("Talk to Jax", 0))
         waitFor(context, { "the goals are ${Goals.all}" }) { Goals.all == wanted }
-        waitFor(context, { "the line is not there" }) { "Enchanted Diamond" in Fits.all(context) }
+        line("Enchanted Diamond")
         context.takeScreenshot("goal-old")
         fake.give(9, item(Items.DIAMOND, "ENCHANTED_DIAMOND", "§aEnchanted Diamond").copyWithCount(3))
         // It is reached once, and the line goes on to the next one.
         waitFor(context, { "the goals are ${Goals.all}" }) { Goals.all.first().isReached }
-        waitFor(context, { "the line still has the old goal" }) { "Talk to Jax" in Fits.all(context) }
+        line("Talk to Jax")
         context.takeScreenshot("goal-reached")
+    }
+
+    private fun line(goal: String) {
+        context.settle()
+        check(goal in Fits.all(context)) { "the line has no $goal: ${Fits.all(context)}" }
     }
 
     private fun kinds() {

@@ -1,5 +1,16 @@
 {
   "around_name": "^(?:﴾ )?\\[Lv\\d+]\\s*|[✯☠⚔♨☮✰⊙♣⛨\\ue000-\\uf8ff]+|(?: [\\d.,]+[kMB]?/?[\\d.,]*[kMB]?❤.*| [\\d.,]+ Hits?.*)$",
+  "level": {
+    "match": "^(?:﴾ )?\\[Lv\\d+]",
+    "yes": [
+      "[Lv55] ✯ Zealot 12k/13k❤",
+      "﴾ [Lv200] Boss Corleone 1M/1M❤ ﴿"
+    ],
+    "no": [
+      "[Lvl 100] Golden Dragon",
+      "[NPC] Odawa"
+    ]
+  },
   "starred": {
     "match": "✯ .*\\d[kMB]?❤$",
     "yes": [

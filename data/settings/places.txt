@@ -51,7 +51,7 @@ theme.valueLooks=Numbers and values | theme.listLooks=Lists | theme.passingLooks
 ## Font
 font | font.letters=Font
 ## Menu background
-menu.looks=Appearance | dim.menus=Menu background darkness
+menu.looks=Appearance | dim.menus=Menu background darkness | dim.blur=Menu background blur | dim.where=Darken and blur menus in
 ## Menu size
 menu.size=Menu size
 ## Other colors

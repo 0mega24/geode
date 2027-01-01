@@ -375,6 +375,10 @@ public interface MixinCalls {
         return -1;
     }
 
+    default int menuBlur() {
+        return 0;
+    }
+
     default boolean hidesEffects() {
         return false;
     }

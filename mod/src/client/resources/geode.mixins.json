@@ -6,6 +6,7 @@
     "ArmorMixin",
     "BitmapGlyphMixin",
     "BlocksMixin",
+    "BlurMixin",
     "BodyMixin",
     "BossBarsAccessor",
     "BrokenPageMixin",

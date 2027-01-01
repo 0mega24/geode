@@ -446,6 +446,8 @@ class Geode : MixinCalls {
 
     override fun menuDim() = WorldRenderTweaks.menuDim()
 
+    override fun menuBlur() = WorldRenderTweaks.menuBlur()
+
     /** On SkyBlock the vanilla effects are always the same few, and their list stands in the way of the item list. */
     override fun hidesEffects() = Boards.place.inSkyBlock && GameHud.hidesEffects
 

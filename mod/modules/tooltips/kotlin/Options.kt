@@ -38,7 +38,6 @@ class Design(val stats: String, val rarity: String, val scroll: String, val size
 /** From which rarity up a card shines. It was a switch for Mythic and up. */
 val SHINES = Kind.Choice(
     listOf("off") + (Rarity.entries - Rarity.ULTIMATE).map { it.name.lowercase() },
-    old = mapOf("true" to "mythic", "on" to "mythic", "false" to "off"),
 )
 
 /** All that you can change, as it stands on the page of the module: one line for each. */

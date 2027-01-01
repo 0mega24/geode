@@ -49,9 +49,8 @@ class TooltipShineTest {
 
     /** What the file says, and the rarities that shine with it. */
     @TestFactory
-    fun `it shines from the chosen rarity up, and an old switch keeps what it did`() = table(
-        "true" gives listOf(Rarity.MYTHIC, Rarity.DIVINE, Rarity.SPECIAL, Rarity.ULTIMATE),
-        "false" gives emptyList(),
+    fun `it shines from the chosen rarity up`() = table(
+        "mythic" gives listOf(Rarity.MYTHIC, Rarity.DIVINE, Rarity.SPECIAL, Rarity.ULTIMATE),
         "off" gives emptyList(),
         "divine" gives listOf(Rarity.DIVINE, Rarity.SPECIAL, Rarity.ULTIMATE),
         "common" gives Rarity.entries.toList(),

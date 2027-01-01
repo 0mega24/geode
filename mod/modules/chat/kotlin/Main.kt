@@ -31,7 +31,7 @@ class Main : Module() {
     override fun Scope.start() {
         ChatBox.own(this)
         val words = ChatBox.Split.entries.map { it.word }
-        val split = setting("split", "Players, server and mods", words[0], Kind.Choice(words, OLD)) { word ->
+        val split = setting("split", "Players, server and mods", words[0], Kind.Choice(words)) { word ->
             ChatBox.split = ChatBox.Split.entries.first { it.word == word }
         }
         ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
@@ -120,9 +120,6 @@ class Main : Module() {
     }
 
     private companion object {
-        /** A third way was a coloured line before each message. */
-        val OLD = mapOf("lines" to "tabs")
-
         /** A line of a block: the same one in another block is not a repeat. */
         const val INDENT = "  "
     }

@@ -140,7 +140,7 @@ class GameHudTest : FabricClientGameTest {
     private fun crosshair() {
         val red = context.on { Theme.named("red")!! }
         context.command("gamehud crossColor red")
-        for (shape in listOf("cross", "open cross", "dot", "as in the game")) {
+        for (shape in listOf("cross", "open cross", "dot", "vanilla")) {
             context.command("gamehud cross $shape")
             context.settle()
             val picture = picture("cross-${shape.replace(' ', '-')}")

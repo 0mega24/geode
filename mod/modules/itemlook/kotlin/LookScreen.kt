@@ -173,7 +173,7 @@ class LookScreen(private val parent: Screen?) :
     }
 
     private fun StyledComponents.glint(): Box {
-        val ways = listOf("As sent" to null, "On" to true, "Off" to false)
+        val ways = listOf("Vanilla" to null, "On" to true, "Off" to false)
         return flow(ways.map { (title, way) -> button(title, look.glint == way) { change { copy(glint = way) } } })
     }
 

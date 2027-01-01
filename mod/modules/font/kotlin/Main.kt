@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.FontTextureSwap
 import net.fabricmc.loader.api.FabricLoader
 
@@ -26,7 +27,7 @@ class Main : Module() {
 
 /** How each choice makes its letters out of those of the game. */
 private val LETTERS: Map<String, ((NativeImage) -> NativeImage)?> = mapOf(
-    "vanilla" to null,
+    VANILLA to null,
     "smooth" to Smooth::draw,
     "geode" to Own::pixels,
     "smooth geode" to Own::smooth,

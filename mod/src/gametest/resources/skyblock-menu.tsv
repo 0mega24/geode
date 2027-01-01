@@ -1,25 +1,25 @@
 # What the SkyBlock menu can do. kind, what you press or read, where it leads, the looks that have it, which recorded menu (1 is the one before the last)
-slot	10	Heart of the Mountain	you map list chest	0
-slot	13	Stats & Equipment	you map list chest	0
-slot	19	Your Skills	you map list chest	0
-slot	20	Collections	you map list chest	0
-slot	21	Recipe Book	you map list chest	0
-slot	22	SkyBlock Leveling	you map list chest	0
-slot	23	Quests & Chapters	you map list chest	0
-slot	24	Calendar and Events	you map list chest	0
-slot	25	Storage	you map list chest	0
-slot	29	Your Bags	you map list chest	0
-slot	30	Pets	you map list chest	0
-slot	31	Crafting Table	you map list chest	0
-slot	32	Loadouts	you map list chest	0
-slot	33	Personal Bank	you map list chest	0
-slot	45	Advent Calendar 2026	you map list chest	0
-slot	47	Fast Travel	you map list chest	0
-slot	48	Profile Management	you map list chest	0
-slot	49	Close	chest	0
-slot	50	Settings	you map list chest	0
-slot	51	Booster Cookie	you map list chest	0
-right	47	Fast Travel	you map list chest	0
+slot	10	Heart of the Mountain	you map list vanilla	0
+slot	13	Stats & Equipment	you map list vanilla	0
+slot	19	Your Skills	you map list vanilla	0
+slot	20	Collections	you map list vanilla	0
+slot	21	Recipe Book	you map list vanilla	0
+slot	22	SkyBlock Leveling	you map list vanilla	0
+slot	23	Quests & Chapters	you map list vanilla	0
+slot	24	Calendar and Events	you map list vanilla	0
+slot	25	Storage	you map list vanilla	0
+slot	29	Your Bags	you map list vanilla	0
+slot	30	Pets	you map list vanilla	0
+slot	31	Crafting Table	you map list vanilla	0
+slot	32	Loadouts	you map list vanilla	0
+slot	33	Personal Bank	you map list vanilla	0
+slot	45	Advent Calendar 2026	you map list vanilla	0
+slot	47	Fast Travel	you map list vanilla	0
+slot	48	Profile Management	you map list vanilla	0
+slot	49	Close	vanilla	0
+slot	50	Settings	you map list vanilla	0
+slot	51	Booster Cookie	you map list vanilla	0
+right	47	Fast Travel	you map list vanilla	0
 command	HotM	hotm	you map list	1
 command	HotF	hotf	you map list	0
 command	Garden	desk	you map list	0
@@ -61,4 +61,4 @@ text	7 hours	what is going on	you	0
 text	average 50.5	the note of a button	you list	0
 text	79/84	the note of a button	you list	0
 text	interest in 7 hours	the note of a button	list	0
-yours	0	your own items	chest	0
+yours	0	your own items	vanilla	0

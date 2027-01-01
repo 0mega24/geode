@@ -58,7 +58,7 @@ class Main : Module() {
         ItemLooks.set(stack, new)
         ItemLooks.save()
         return "§f${stack.hoverName.string}§7: " +
-            if (new == ItemLook()) "as Hypixel sends it" else "changed, for you only"
+            if (new == ItemLook()) "vanilla" else "changed, for you only"
     }
 
     private fun trim(value: String) =

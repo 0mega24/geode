@@ -50,6 +50,6 @@ object ChatInput {
     private fun isUnderChat(part: HudPart, left: Int) = ChatBox.isOurs &&
         if (part.layout.free == null) part.zone in HudDrawing.UNDER_CHAT else left < ChatBox.right
 
-    /** The line, and two rows of tabs on it. */
-    private const val HIGH = 54
+    /** The line, and three rows of tabs on it. */
+    private const val HIGH = 70
 }

@@ -98,7 +98,7 @@ private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     var isWanted = { true }
     private var rows: CardRows? = null
 
-    override val width get() = 120
+    override val width get() = rows?.width ?: LEAST
     override val comes get() = TEXT + (Style.NUMBERS to "full")
     override val height get() = rows?.height ?: 0
     override val visible get() = isWanted() && rows != null
@@ -108,11 +108,15 @@ private class Pet : HudPart("pet", Zone.RIGHT, 2) {
     val isHere get() = visible && layout.isHere
 
     fun read() {
-        rows = Cards.petLine(ScreenTextReader.tab)?.let { CardRows(it, width, look) }
+        rows = Cards.petLine(ScreenTextReader.tab)?.let { CardRows(it, maxOf(LEAST, CardRows.wish(it)), look) }
     }
 
     override fun Canvas.draw() {
         rows?.draw(this, 0, 0)
+    }
+
+    private companion object {
+        const val LEAST = 120
     }
 }
 

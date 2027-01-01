@@ -34,10 +34,10 @@ class MenuTextTest {
 
     @TestFactory
     fun `the name of a set loses words while it is the only one with that name`() = table(
-        "Light Young Dragon" gives listOf("Light Young", "Light"),
-        "Fierce Unstable Dragon" gives listOf("Fierce Unstable"),
-        "Fierce Mastiff" gives emptyList(),
-        "Glossy Mineral" gives emptyList(),
+        "Light Young Dragon" gives listOf("Light Young", "Light", "Young Dragon"),
+        "Fierce Unstable Dragon" gives listOf("Fierce Unstable", "Unstable Dragon"),
+        "Fierce Mastiff" gives listOf("Mastiff"),
+        "Glossy Mineral" gives listOf("Mineral"),
         "Divan" gives emptyList(),
     ) { name ->
         Pins.shorter(

@@ -74,8 +74,8 @@ object FullMenus {
     private fun shop(): Map<Int, ItemStack> {
         val costs =
             listOf("§6${5 * 7} Coins", "§625,000 Coins", "§342 Exp Levels", "§fEnchanted Oak Log §8x10", "§61 Coin")
-        val things =
-            listOf("Oak Log", "Jungle Sapling", "Promising Axe", "Treecapitator Fragment", "Enchanted Dark Oak Log")
+        val woods = listOf("Oak", "Jungle", "Enchanted Dark Oak", "Birch")
+        val things = listOf("Log", "Sapling", "Axe", "Carpentry Table").flatMap { thing -> woods.map { "$it $thing" } }
         return (0 until GOODS).associate { i ->
             val cost = costs[i % costs.size]
             inner(i) to

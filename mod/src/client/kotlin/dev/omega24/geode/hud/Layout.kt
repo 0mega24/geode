@@ -29,6 +29,9 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     val look get() = looks.now()
     val card = rows.getOrNull(traits.indexOf(Style.CARD))
     val size = rows[traits.indexOf(Style.SIZE)]
+
+    /** The rows without those two, which the Move HUD screen has beside the place. */
+    val style get() = rows - setOfNotNull(card, size)
     private val fold = Style
         .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
         .also { it.isLayout = true }

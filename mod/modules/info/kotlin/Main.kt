@@ -45,6 +45,7 @@ class Main : Module() {
                     if (day) "§7day §f${(game.level?.gameTime ?: 0) / DAY}" else null,
                     if (clock) "§f${line.look.clock(LocalTime.now().format(CLOCK))}" else null,
                 ).joinToString("  "),
+                line.look.ink,
             )
         }
         show(line)

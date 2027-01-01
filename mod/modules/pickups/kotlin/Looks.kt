@@ -86,17 +86,21 @@ class Pickups(val lines: Lines, private val hasPicture: () -> Boolean, private v
 class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, LAST) {
     override val kind get() = PartKind.PASSING
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
+    override val comes get() = mapOf<Trait<*>, String>(
+        Style.NUMBERS to "full",
+        Style.WIDE to "100",
+        Style.TALL to "100",
+    )
     override val visible get() = !pickups.isEmpty
     override val hasForms get() = true
     override val forms get() = 1
     private val isShort get() = form > 0
-    private val tiles = TileRows(pickups, CardRows.CARD)
+    private var tiles = TileRows(pickups, CardRows.CARD)
     private var made = -1
     private var ofLook: Any? = null
     private var list = CardRows(emptyList(), CardRows.CARD)
 
-    override val width get() = CardRows.CARD + 2 * SIDE
+    override val width get() = wide(CardRows.CARD) + 2 * SIDE
     override val height: Int get() {
         read()
         return if (isShort) tiles.height + 2 * SIDE else list.height + 2 * SIDE - UNDER
@@ -104,11 +108,12 @@ class PickupCard(private val pickups: Pickups) : HudPart("pickups", Zone.NOTES, 
     override val least get() = if (isShort) TileRows.CELL + 2 * SIDE else CardRows.LEAST
 
     private fun read() {
+        if (ofLook !== look) tiles = TileRows(pickups, wide(CardRows.CARD))
         tiles.read()
         if (made == pickups.version && ofLook === look) return
         made = pickups.version
         ofLook = look
-        list = CardRows(rows(), CardRows.CARD, look)
+        list = CardRows(rows(), wide(CardRows.CARD), look)
     }
 
     private fun rows(): List<CardRow> {
@@ -174,7 +179,7 @@ class PickupText(private val pickups: Pickups) : HudPart("pickups", Zone.RIGHT, 
         val isCountFirst = pickups.isCountFirst(true)
         rows = pickups.all.map {
             val count = it.color + look.number(it.count.toLong())
-            val text = Theme.paint(if (isCountFirst) "$count ${it.name}" else "${it.name} $count")
+            val text = Theme.paint(if (isCountFirst) "$count ${it.name}" else "${it.name} $count", look.ink)
             Row(it, font.short(text, MOST_WIDE))
         }
         widest = rows.maxOfOrNull { font.width(it.text) + indent(it) } ?: 0

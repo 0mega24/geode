@@ -17,7 +17,9 @@ import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Trait
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.approach
 import dev.omega24.geode.hud.show
@@ -160,7 +162,8 @@ private class Notes(private val lifetime: () -> Long) : HudPart("notes", Zone.NO
 
     private val notes = mutableListOf<Note>()
 
-    override val width = CardRows.CARD + 12
+    override val comes get() = mapOf<Trait<*>, String>(Style.WIDE to "100")
+    override val width get() = wide(CardRows.CARD) + 12
     override val height get() = notes.size * (HEIGHT + 3) - 3
     override val visible: Boolean get() {
         val now = Dates.now()

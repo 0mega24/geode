@@ -27,8 +27,6 @@ SkyBlock Menu as list	480x264 at 3	default	lists of the same kind have gaps of 2
 (1/2) Pets as list	480x264 at 3	default	the same text 2 times	1
 (1/1) Pets as grid	480x264 at 3	default	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	480x264 at 3	default	the same text 2 times	1
-Settings	480x264 at 6	default	a gap of 3	1
-Settings	480x264 at 6	default	a gap of 3.2	1
 Inventory	480x264 at 6	default	a gap of 6	1
 Cow Minion X	480x264 at 6	default	a gap of 11	1
 Cow Minion X	480x264 at 6	default	the same text 2 times	1
@@ -46,8 +44,6 @@ Cow Minion X	320x240 at 3	default	the same text 2 times	1
 (1/1) Pets as grid	320x240 at 3	default	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	320x240 at 3	default	the same text 2 times	1
 Settings	320x240 at 6	default	a gap of 0.8	1
-Settings	320x240 at 6	default	a gap of 3	1
-Settings	320x240 at 6	default	a gap of 3.8	1
 Inventory	320x240 at 6	default	a gap of 6	1
 Cow Minion X	320x240 at 6	default	the same text 2 times	1
 (1/2) Pets as grid	320x240 at 6	default	a gap of 1	1
@@ -80,8 +76,6 @@ SkyBlock Menu as list	480x264 at 3	strip	lists of the same kind have gaps of 2 a
 (1/2) Pets as list	480x264 at 3	strip	the same text 2 times	1
 (1/1) Pets as grid	480x264 at 3	strip	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	480x264 at 3	strip	the same text 2 times	1
-Settings	480x264 at 6	strip	a gap of 3.2	1
-Settings	480x264 at 6	strip	a gap of 3.8	1
 Inventory	480x264 at 6	strip	a gap of 6	1
 Cow Minion X	480x264 at 6	strip	a gap of 11	1
 Cow Minion X	480x264 at 6	strip	the same text 2 times	1
@@ -99,8 +93,6 @@ Cow Minion X	320x240 at 3	strip	the same text 2 times	1
 (1/1) Pets as grid	320x240 at 3	strip	lists of the same kind have gaps of 10.7 and 12.7	1
 Cow Minion XI	320x240 at 3	strip	the same text 2 times	1
 Settings	320x240 at 6	strip	a gap of 0.8	1
-Settings	320x240 at 6	strip	a gap of 3	1
-Settings	320x240 at 6	strip	a gap of 3.8	1
 Inventory	320x240 at 6	strip	a gap of 6	1
 Cow Minion X	320x240 at 6	strip	the same text 2 times	1
 (1/2) Pets as grid	320x240 at 6	strip	a gap of 1	1

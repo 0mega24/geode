@@ -127,12 +127,11 @@ class Measured(game: Minecraft) {
     private fun box(state: GuiElementRenderState): Thing? {
         val corners = Corners().also(state::buildVertices)
         val quads = corners.quads()
-        if (quads.isEmpty()) return null
+        if (quads.isEmpty() || isDotted(quads)) return null
         val clip = state.scissorArea()?.area()
         val at = quads.map { it.at }.reduce(Area::with)
         val isFlat = state.textureSetup() == TextureSetup.noTexture()
-        val isDotted = quads.size > 1 && quads.all { maxOf(it.at.width, it.at.height) <= DASH * unit + TINY }
-        if (isInPicture(at) || at.cut(window) == window || corners.isFading || isDotted ||
+        if (isInPicture(at) || at.cut(window) == window || corners.isFading ||
             quads.all { ARGB.alpha(it.color) == 0 }
         ) {
             return null
@@ -143,6 +142,9 @@ class Measured(game: Minecraft) {
         }
         return Thing(Kind.BOX, at, at.cut(clip))
     }
+
+    private fun isDotted(quads: List<Patch>) =
+        quads.size > 1 && quads.all { maxOf(it.at.width, it.at.height) <= DASH * unit + TINY }
 
     private inner class Corners : VertexConsumer {
         private val at = mutableListOf<Vector2f>()
@@ -367,7 +369,9 @@ class Measured(game: Minecraft) {
         val isFine =
             isOnPage(last) != isOnPage(first) || (last.kind == Kind.PLACE && first.kind == Kind.PLACE) || gap < TINY ||
                 gap > FREE * unit ||
-                STEPS.any { abs(gap - it * unit) < TINY || (gap - it * unit in -scale..0f && isWindow(last, first)) } ||
+                STEPS.any {
+                    abs(gap - it * unit) < TINY || (gap - it * unit in -scale + TINY..0f && isWindow(last, first))
+                } ||
                 (if (isDown) isWritten(one + next, gap) else last.kind == Kind.TEXT && gap > STEPS[1] * unit)
         val way = if (isDown) "below" else "beside"
         return Fault("a gap of ${size(gap, unit)}", "$first $way $last at ${place(last.at)}").takeIf { !isFine }

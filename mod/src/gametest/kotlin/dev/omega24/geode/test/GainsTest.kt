@@ -149,8 +149,8 @@ class GainsTest : FabricClientGameTest {
             context.input.setCursorPos(x, y)
             context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
             context.settle()
-            // The rows are drawn from the top.
-            val shown = Fits.all(context).substringAfter("NPC value ")
+            // The rows are drawn from the top, after the recent drops.
+            val shown = Fits.all(context).substringAfterLast(" Thing 26 now ")
             check(shown.startsWith(first)) { "after a click on $heading the first row is no $first: $shown" }
         }
         sort("Item", "Bejeweled Handle")

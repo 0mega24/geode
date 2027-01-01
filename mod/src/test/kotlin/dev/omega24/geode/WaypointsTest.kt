@@ -70,6 +70,10 @@ class WaypointsTest {
             ) to "The Park",
             "Skyblocker, The Park ordered: 1 at 46, 169, 44",
         ),
+    ) { (text, island) -> read(text, island).show() }
+
+    @TestFactory
+    fun `files and lists of other mods are read`() = table(
         Case(
             "Skyblocker, its file",
             """[{"name":"Route","island":"foraging_1","waypoints":[{"pos":[30,80,40],"name":{"text":"First"},
@@ -117,6 +121,10 @@ class WaypointsTest {
             "x: 1, y: 70, z: -3 | Mines of Divan\nno place\nRuby 12 71 4\n(5, 72, 6)" to "Hub",
             "the coordinates, Hub: Mines of Divan at 1, 70, -3; Ruby at 12, 71, 4; 3 at 5, 72, 6",
         ),
+    ) { (text, island) -> read(text, island).show() }
+
+    @TestFactory
+    fun `what a copy from a chat has around it does no harm`() = table(
         Case("in a fence, with colours", "§7```json\n$PLAIN\n```" to "Hub", "Skytils, $ONE"),
         Case("with a sentence around it", "[MVP+] try this: $PLAIN have fun" to "Hub", "Skytils, $ONE"),
         Case(
@@ -218,8 +226,13 @@ class WaypointsTest {
         const val PLAIN = """[{"x":1,"y":2,"z":3,"name":"a"}]"""
         const val ONE = "Hub: a at 1, 2, 3"
         const val MINE = "Dwarven Mines ordered #8EF08E: Ruby at -5, 100, 30"
-        const val SKYTILS_BROTLI = "ocgHAOA4sGOZpY10cHqQg4Bukh//mA1MeE0rbLtUdKfForPu7ge1f9/hp0tbJYWJZWEEQeIBpje8yCWKMLI9uMHyoWUwU8EJM/m0tq2t53L0V6O55Off79sMThoVBRet4KYMCWYgfMDAH5RZ6nzmnMkFq94KtKkx6RNj3E0wy+gWL/J5SmdJjD7RXn/1Bw=="
-        const val SOOPY = "AQAAAAIAAmExQjgAAEMpAADCMAAAfz8AAA9DcnlzdGFsIEhvbGxvd3MAB8KnYVZlaW4AAmIywOAAAEKMAABBEAAAAD9/AANIdWIAAA=="
+        const val SKYTILS_BROTLI =
+            "ocgHAOA4sGOZpY10cHqQg4Bukh//mA1MeE0rbLtUdKfForPu7ge1f9/hp0tbJYWJZWEEQeIBpje8yCWKMLI9uMHyoW" +
+                "UwU8EJM/m0tq2t53L0V6O55Off79sMThoVBRet4KYMCWYgfMDAH5RZ6nzmnMkFq94KtKkx6RNj3E0wy+gWL/J5SmdJ" +
+                "jD7RXn/1Bw=="
+        const val SOOPY =
+            "AQAAAAIAAmExQjgAAEMpAADCMAAAfz8AAA9DcnlzdGFsIEhvbGxvd3MAB8KnYVZlaW4AAmIywOAAAEKMAABBEAAAAD" +
+                "9/AANIdWIAAA=="
         const val CAT = "Dwarven Mines: one at 0, 1, -1 #0080FF; 2 at 1, 2, 3"
     }
 }

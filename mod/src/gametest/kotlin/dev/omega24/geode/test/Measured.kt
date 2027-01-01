@@ -64,6 +64,9 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
     private val window = Area(0f, 0f, game.window.guiScaledWidth * scale, game.window.guiScaledHeight * scale)
     private val patches = mutableListOf<Patch>()
 
+    /** All that something is drawn in, pictures too. */
+    val colors = mutableSetOf<Int>()
+
     /** The small HUD in the settings is a picture: its gaps are those of the HUD, only smaller. */
     private val picture = (game.gui.screen() as? SettingsScreen)?.picture?.area()
 
@@ -143,6 +146,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
             return null
         }
         val isLarge = isFlat && at.width > LARGE * unit && at.height > LARGE * unit
+        quads.mapTo(colors) { it.color }
         if (isFlat) {
             quads.filter { ARGB.alpha(it.color) > 0 }.mapTo(patches) { Patch(it.at.cut(clip), it.color, isLarge) }
         }

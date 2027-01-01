@@ -280,7 +280,7 @@ sealed class Kind<T : Any> {
 
         override fun show(value: String): String {
             val own = all.count { it.isChanged }
-            return if (own == 0) "as everywhere" else "$own of its own"
+            return if (own == 0) "Shared" else "$own custom"
         }
     }
 }

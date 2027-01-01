@@ -144,71 +144,28 @@ class Main : Module() {
         if (island.isEmpty()) return "§cOnly in SkyBlock"
         val rest = line.substringAfter(' ', "").trim()
         return when (line.substringBefore(' ')) {
-            "" -> {
-                Chats.tell(buttons())
-                list()
-            }
-
-            "add" -> {
-                add(rest)
-            }
-
-            "remove" -> {
-                remove(rest)
-            }
-
-            "go" -> {
-                go(rest)
-            }
-
-            "group" -> {
-                choose(rest)
-            }
-
-            "show" -> {
-                change(rest) { it.copy(shown = true) }
-            }
-
-            "hide" -> {
-                change(rest) { it.copy(shown = false) }
-            }
-
-            "order" -> {
-                change(rest) { it.copy(ordered = !it.ordered) }
-            }
-
-            "next" -> {
-                move(rest) { it + 1 }
-            }
-
-            "back" -> {
-                move(rest) { it - 1 }
-            }
-
-            "restart" -> {
-                move(rest) { 0 }
-            }
-
-            "color" -> {
-                color(rest)
-            }
-
-            "delete" -> {
-                delete(rest)
-            }
-
-            "import" -> {
-                import()
-            }
-
-            "export" -> {
-                export(rest)
-            }
-
-            else -> {
-                "§cUnknown. §7One of: ${WORDS.joinToString()}"
-            }
+            "" -> overview()
+            "add" -> add(rest)
+            "remove" -> remove(rest)
+            "go" -> go(rest)
+            "group" -> choose(rest)
+            "show" -> change(rest) { it.copy(shown = true) }
+            "hide" -> change(rest) { it.copy(shown = false) }
+            "order" -> change(rest) { it.copy(ordered = !it.ordered) }
+            "next" -> move(rest) { it + 1 }
+            "back" -> move(rest) { it - 1 }
+            "restart" -> move(rest) { 0 }
+            "color" -> color(rest)
+            "delete" -> delete(rest)
+            "import" -> import()
+            "export" -> export(rest)
+            else -> "§cUnknown. §7One of: ${WORDS.joinToString()}"
         }
+    }
+
+    private fun overview(): String {
+        Chats.tell(buttons())
+        return list()
     }
 
     private fun buttons(): Component {

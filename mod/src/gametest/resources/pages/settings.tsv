@@ -31,7 +31,7 @@ click	- and + of a number	one step	-	0	Stepper.kt
 click	a key	waits for the new key; also says what else has it, and why the game keeps it	-	0	KeyPicker.kt
 click	a text	the chat line with its command	-	0	ChatText.kt
 click	a fold	shows its rows, such as Look	-	0	FoldedRows.kt
-click	As everywhere	the rows of a fold as the global ones	-	0	FoldedRows.kt
+click	Shared	the rows of a fold as the global ones	-	0	FoldedRows.kt
 click	the name of the island	only for the island you are on	-	0	FoldedRows.kt
 drag	a row of an order or a list	moves it, and at the edge the page goes along	-	0	RowMover.kt
 key	up and down	move the row that you picked	-	0	RowMover.kt

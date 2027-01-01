@@ -129,6 +129,10 @@ class PagesTest : FabricClientGameTest {
             row.leads
         }
 
+        "gone" -> {
+            if (row.what in Fits.all(context)) "it is there" else row.leads
+        }
+
         else -> {
             "no such kind"
         }

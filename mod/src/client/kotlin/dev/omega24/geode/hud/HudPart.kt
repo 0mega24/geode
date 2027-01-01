@@ -26,7 +26,7 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** Whether it draws its own ground. All others have none as Geode comes, and get one from the HUD when you want. */
     open val hasCard get() = false
 
-    /** How it looks as Geode comes, where that is not as everywhere. Numbers and a clock stand here when it has some. */
+    /** How it looks as Geode comes, where that is not the shared look. Numbers and a clock stand here when it has some. */
     open val comes: Map<Trait<*>, String> get() = if (hasCard) emptyMap() else TEXT
 
     /** What its module offers for it over a menu, and for the line that you point at. */

@@ -1,7 +1,9 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.Pulse
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -39,6 +41,7 @@ class GameHudTest : FabricClientGameTest {
             larger()
             crosshair()
             level()
+            pulse()
             world.server.runCommand("effect give @p minecraft:speed 60")
             hidden()
             world.server.runCommand("summon horse ~ ~ ~ {Tame:1b,NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\"}}}")
@@ -129,6 +132,54 @@ class GameHudTest : FabricClientGameTest {
         listOf("level", "outline").forEach { context.command("gamehud $it reset") }
     }
 
+    /** A hit colors the hotbar red and moves it, and it comes back; mana colors it too, and little of it does not. */
+    private fun pulse() {
+        fun bar(
+            health: Int,
+            mana: Int,
+        ) = fake.actionBar("§c$health/1,000\uE010     §a336\uE008     §b$mana/1,000\uE003")
+
+        fun now() = context.on { GameHud.pulse }
+
+        /** The change that shows, once it does. */
+        fun change(name: String): Pulse.Change? {
+            waitFor(context, { "$name: nothing shows" }) { context.on { now()?.shown != null } }
+            context.takeScreenshot("gamehud-pulse-$name")
+            return context.on { now()?.shown }
+        }
+
+        fun calm() = waitFor(context, { "it does not end" }) {
+            context.on { now()?.shown == null && now()?.right == 0f }
+        }
+        check(now() == null) { "it is there at first" }
+        context.command("gamehud pulse color and shake")
+        bar(900, 900)
+        context.settle()
+        check(context.on { now()?.shown } == null) { "something shows without a change" }
+        bar(600, 900)
+        check(change("damage") == Pulse.Change.DAMAGE) { "no damage" }
+        calm()
+        bar(800, 900)
+        check(change("healing") == Pulse.Change.HEALING) { "no healing" }
+        calm()
+        bar(800, 500)
+        check(change("mana") == Pulse.Change.MANA) { "no mana" }
+        calm()
+        bar(790, 490)
+        context.settle()
+        check(context.on { now()?.shown } == null) { "one percent shows" }
+        context.command("grid on")
+        context.settle()
+        bar(300, 490)
+        change("grid")
+        val edge = place("grid").let { picture("pulse-edge").getRGB(it.left() * SCALE, it.top() * SCALE + 30) }
+        check(ARGB.red(edge) > ARGB.green(edge) + NEAR) { "no red on our grid, but ${edge.toHexString()}" }
+        calm()
+        context.command("grid off")
+        context.command("gamehud pulse reset")
+        check(now() == null) { "it is still there" }
+    }
+
     private fun horse() {
         waitFor(context, { "not on the horse" }) { context.on { it.player?.jumpableVehicle() != null } }
         check(context.on { Hud.drawn.keys.none { it.name == "jump" } }) { "our jump bar is there at first" }
@@ -159,6 +210,26 @@ class GameHudTest : FabricClientGameTest {
         check(!near(corner("hidden"), icon)) { "the icon of the effect is still there" }
         check(shadows("no-shadow") == 0) { "the line still has a shadow" }
         listOf("effects", "itemName", "actionbarShadow").forEach { context.command("gamehud $it reset") }
+        behind()
+    }
+
+    /** The game draws nothing of its hotbar while F3 is open, when you want that. */
+    private fun behind() {
+        fun corner(name: String) = place("xpbar").let { at ->
+            picture(name).getRGB(at.left() * SCALE + 1, (at.bottom() + 3) * SCALE)
+        }
+
+        fun toggle() = context.on<Unit> { it.debugEntries.toggleDebugOverlay() }
+        val bar = corner("hotbar-there")
+        context.command("gamehud hotbarBehindF3 on")
+        context.settle()
+        check(near(corner("hotbar-still-there"), bar)) { "the hotbar is away before F3" }
+        toggle()
+        context.settle()
+        check(!near(corner("hotbar-away"), bar)) { "the hotbar stays behind F3" }
+        check(context.on { Hud.drawn.keys.none { it.name == "hotbar" } }) { "the hotbar has a place while it is away" }
+        toggle()
+        context.command("gamehud hotbarBehindF3 reset")
     }
 
     private fun place(name: String) = context.on {

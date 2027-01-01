@@ -25,12 +25,14 @@ class GamePart(
     override val visible get() = if (isLine) width > 0 else !Hud.covers(first)
     override val kind get() = PartKind.PICTURE
     override val comes get() = TEXT + (Style.SHADOW to "on")
-    override val traits get() = if (isLine) listOf(Style.SIZE, Style.SHADOW) else listOf(Style.SIZE)
+    override val traits get() = listOf(Style.SIZE) + listOf(Style.SHADOW).filter { isLine } + Style.AWAY
     override val isOfGame get() = !isPlaced
     override val holdsItems = VanillaHudElements.HOTBAR in shows
 
     /** Where it stood in the last frame; the game draws it before ours are worked out. */
     internal var at: ScreenRectangle? = null
+
+    internal val isAway get() = !layout.isHere || Behind.hides(this)
 
     override fun Canvas.draw() = Unit
 }
@@ -50,6 +52,9 @@ object GameHud {
         VanillaHudElements.AIR_BAR,
         VanillaHudElements.MOUNT_HEALTH,
     )
+
+    /** Colors and moves what shows your items; null while nobody asks for it. */
+    var pulse: Pulse? = null
 
     /** Whether the list of effects beside the inventory is away. */
     var hidesEffects = true
@@ -142,11 +147,10 @@ object GameHud {
 
     /** The game draws [vanilla] by itself; this puts it where it belongs. In Move HUD the keys stand over the name. */
     fun draw(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) {
-        val own = drawings[vanilla]
-        val drawn = if (own == null) draw else Runnable { own(graphics, draw) }
+        val drawn = ours(vanilla, graphics, draw)
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
-        if (part?.layout?.isHere == false) return
+        if (part?.isAway == true) return
         if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && Hud.panel != null) return
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]
@@ -179,6 +183,17 @@ object GameHud {
         isFlat = false
     }
 
+    /** [draw], or what a module draws in its place; a hotbar that shakes is beside its place. */
+    private fun ours(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable): Runnable {
+        val own = drawings[vanilla]
+        val sway = if (vanilla == VanillaHudElements.HOTBAR) pulse?.right ?: 0f else 0f
+        return when {
+            own != null -> Runnable { own(graphics, draw) }
+            sway != 0f -> Runnable { graphics.moved(sway, 0f, draw) }
+            else -> draw
+        }
+    }
+
     private fun GamePart.left(graphics: GuiGraphicsExtractor) = graphics.guiWidth() / 2 - width / 2
 
     private fun GamePart.top(graphics: GuiGraphicsExtractor) = graphics.guiHeight() - top
@@ -199,9 +214,11 @@ object GameHud {
         graphics.from(part.left(graphics), part.top(graphics), at, entry.scale, draw)
     }
 
-    private fun GuiGraphicsExtractor.up(by: Int, draw: Runnable) {
+    private fun GuiGraphicsExtractor.up(by: Int, draw: Runnable) = moved(0f, -by.toFloat(), draw)
+
+    private fun GuiGraphicsExtractor.moved(x: Float, y: Float, draw: Runnable) {
         pose().pushMatrix()
-        pose().translate(0f, -by.toFloat())
+        pose().translate(x, y)
         draw.run()
         pose().popMatrix()
     }

@@ -235,7 +235,7 @@ class OptionList {
 
             is Kind.Tint -> {
                 tint(setting, now, right, line)
-                if (picker.setting === setting) with(picker) { draw(clicks, x + INSIDE, line + LINE + 2) }
+                if (picker.setting === setting) with(picker) { draw(clicks, x + INSIDE, line + LINE + 3) }
             }
 
             is Kind.Order -> {
@@ -726,7 +726,7 @@ class OptionList {
 
     companion object {
         const val LINE = 16
-        private const val PICKER = ColorPicker.SIZE + 2 * Space.APART
+        private const val PICKER = ColorPicker.SIZE + Space.NEAR + Space.APART
 
         /** The button of a row that opens, and how far what is in it stands to the right. */
         private const val FOLD = 90

@@ -14,7 +14,6 @@ import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
-import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ListPart
 import dev.omega24.geode.hud.Sections
 import dev.omega24.geode.hud.Style
@@ -45,7 +44,6 @@ class Main : Module() {
         val merge = option("merge", "Combine repeated lines")
         val gaps = option("gaps", "Space between sections")
         val lines = setting("lines", "Lines at most (0 = all)", 0, SettingKind.Number(0..40)) { board.changed() }
-        val behind = setting("behind", "Hide while open", "", BoardLines.BEHIND)
         val heading = setting("title", "Own title", "", SettingKind.Text) { board.changed() }
         val footer = setting("footer", "Own footer", "", SettingKind.Text) { board.changed() }
         val sides = SettingKind.Choice(BoardLines.SIDES.keys.toList())
@@ -66,7 +64,6 @@ class Main : Module() {
                 override val merge by merge
                 override val gaps by gaps
                 override val lines by lines
-                override val behind by behind
                 override val title by heading
                 override val footer by footer
                 override val align by align
@@ -92,7 +89,6 @@ private interface Options {
     val merge: Boolean
     val gaps: Boolean
     val lines: Int
-    val behind: String
     val title: String
     val footer: String
     val align: String
@@ -106,16 +102,11 @@ private class Board(private val sources: Sources, private val options: Options) 
     override val comes get() = super.comes + (Style.CLOCK to "12 h") + (Style.MINUTES to "every ten")
     override val hasMenuChoice get() = true
     override val inMenus get() = false
-    override val visible get() = !isHidden && super.visible
 
     private var all: List<CardRow>? = null
     private var owners = -1
     private var minute = -1
     private var hasTime = false
-
-    /** Asked in each frame. */
-    private val isHidden get() = (BoardLines.CHAT in options.behind && ChatBox.isOpen) ||
-        (BoardLines.DEBUG in options.behind && Minecraft.getInstance().debugEntries.isOverlayVisible)
 
     fun changed() {
         all = null

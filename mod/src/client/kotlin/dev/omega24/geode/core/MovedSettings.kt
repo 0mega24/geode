@@ -12,6 +12,10 @@ fun interface MovedSettings {
             RowsOfSwitches.BOARD,
             SplitSetting("outline.tools", listOf("outline.pickobulus", "outline.logs", "outline.wands")),
             KeptOn("recorder"),
+            SwitchesOfRows(
+                "scoreboard.behind",
+                mapOf("chat" to "scoreboard.behindChat", "F3" to "scoreboard.behindF3"),
+            ),
         )
     }
 }
@@ -52,6 +56,23 @@ class JoinedSetting<T : Any>(
         val own = value(extra)
         if (!settings.has(extra) || (own != null && own != (value(main) ?: usual))) return false
         settings.remove(extra)
+        return true
+    }
+}
+
+/** Each row of the list [old] is a switch of its own now; [switches] has the key of it. */
+class SwitchesOfRows(private val old: String, private val switches: Map<String, String>) : MovedSettings {
+    override fun move(settings: JsonObject): Boolean {
+        val rows = settings.remove(old) ?: return false
+        val on = rows
+            .takeIf { it.isJsonPrimitive }
+            ?.asString
+            .orEmpty()
+            .split(',')
+            .map(String::trim)
+        for ((row, key) in switches) {
+            if (!settings.has(key) && on.any { it.equals(row, ignoreCase = true) }) settings.addProperty(key, true)
+        }
         return true
     }
 }

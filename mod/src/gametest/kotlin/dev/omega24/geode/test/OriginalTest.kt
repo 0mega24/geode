@@ -114,20 +114,20 @@ class OriginalTest : FabricClientGameTest {
 
     /** Old chat lines and the sign of a waypoint are not below the texts of a page; what comes now still shows. */
     private fun under() {
-        fake.chat("The line from before")
+        fake.chat("An old line")
         context.on { game ->
             val player = checkNotNull(game.player)
             Waypoints.mark("The far place", BlockPos.containing(player.eyePosition.add(player.lookAngle.scale(20.0))))
         }
-        val old = listOf("The line from before", "The far place")
+        val old = listOf("An old line", "20 m")
         chest("Pets")
         check(context.on { screen() } is StandsFor) { "the page is not ours" }
-        fake.chat("The line of now")
+        fake.chat("A new line")
         context.settle()
         shot("under")
         val page = Fits.frame(context)
         check(old.none { it in page }) { "below the page is: $page" }
-        check("The line of now" in page) { "a new line is not there: $page" }
+        check("A new line" in page) { "a new line is not there: $page" }
         press()
         shot("under, original")
         val original = Fits.frame(context)

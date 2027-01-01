@@ -1,5 +1,15 @@
 {
   "around_name": "^(?:﴾ )?\\[Lv\\d+]\\s*|[✯☠⚔♨☮✰⊙♣⛨\\ue000-\\uf8ff]+|(?: [\\d.,]+[kMB]?/?[\\d.,]*[kMB]?❤.*| [\\d.,]+ Hits?.*)$",
+  "pet": {
+    "match": "^\\[Lv(\\d+)] [^\\d❤/]+$",
+    "yes": [
+      "[Lv100] Bal",
+      "[Lv100] Armadillo ✦"
+    ],
+    "no": [
+      "[Lv55] Star Sentry 10/10❤"
+    ]
+  },
   "starred": {
     "match": "✯ .*\\d[kMB]?❤$",
     "yes": [

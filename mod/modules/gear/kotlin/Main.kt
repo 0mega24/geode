@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.WornEquipment
@@ -43,6 +44,7 @@ class Main : Module() {
             quiver.read(slot)
         }
         ScreenTextReader.tabRead.listen { petLine.read() }
+        OwnPet.changed.listen { petLine.read() }
         Theme.changed.listen { petLine.read() }
         petLine.read()
         show(Armor { armor })

@@ -79,7 +79,7 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${property("kotlin_loader_version")}")
 
-    // The newer texts of Skytils are packed with it, and Java has none. It only unpacks (MIT).
+    // The newer texts of Skytils are packed with it, and Java has none. It only unpacks (MIT, brotli-LICENSE.txt).
     "clientImplementation"("org.brotli:dec:0.1.2")
     include("org.brotli:dec:0.1.2")
 

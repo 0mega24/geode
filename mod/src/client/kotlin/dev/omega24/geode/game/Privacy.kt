@@ -8,19 +8,24 @@ import com.google.gson.JsonPrimitive
 import dev.omega24.geode.data.HypixelValues
 import java.util.Base64
 
-/** Takes other people out of a recording before it is written: their names, their ids and what they said. */
+/**
+ * Takes other people out of a recording before it is written: their names, their ids and what they said. The game and
+ * the writer of a recording both ask it, so only one at a time gets in.
+ */
 class Privacy(ownName: String) {
     private val names = hashMapOf(ownName.lowercase() to "Me")
     private val ids = HashMap<String, String>()
     private val lobbies = HashMap<String, String>()
     private var players = 0
 
+    @Synchronized
     fun online(name: String) {
         // Hypixel fills the tab list with made-up players such as "!A-a"; those are lines of text, not people.
         if (NAME.matches(name) && name.lowercase() !in names) names[name.lowercase()] = "Player${++players}"
     }
 
     /** True for what a player typed, in any channel. */
+    @Synchronized
     fun isChat(line: String): Boolean {
         if (CHANNEL.containsMatchIn(line)) return true
         val said = SAID.find(line) ?: return false
@@ -30,6 +35,7 @@ class Privacy(ownName: String) {
 
     fun learn(line: String) = ranked(line).forEach(::online)
 
+    @Synchronized
     fun hide(text: String): String {
         if (text.length > 200 && BASE64.matches(text)) return hideSkin(text)
         return text

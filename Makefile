@@ -30,6 +30,11 @@ NAME ?= geode
 # More Gradle flags, e.g. ARGS=-PwithoutGeode.
 ARGS ?=
 
+# Every clone that ran a target once refuses to push a private address. In a worktree .git is a file.
+ifneq ($(wildcard .git),)
+$(shell [ "$$(git config core.hooksPath)" = scripts/hooks ] || git config core.hooksPath scripts/hooks)
+endif
+
 NOUNS := code copies files format full game java kotlin pack publish record rules scripts server together types words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)

@@ -263,7 +263,7 @@ class SettingsScreenTest : FabricClientGameTest {
         fun run(line: String) = shown(line)
         context.on { Commands.run("bars off") }
         check("off" in run("bars")) { run("bars") }
-        check(run("bars on") == "§fbars is now set to §aon") { run("bars on") }
+        check(run("bars on") == "§fbars is now §aon") { run("bars on") }
         run("scoreboard card off")
         check("off" in run("scoreboard card"))
         run("scoreboard card on")
@@ -271,8 +271,8 @@ class SettingsScreenTest : FabricClientGameTest {
         check(Commands.complete("scoreboard ca") == listOf("card"))
         check(Commands.complete("scoreboard card o") == listOf("on", "off"))
         for (what in listOf("bars", "scoreboard card")) {
-            check(run("$what toggle") == "§f$what is now set to §7off") { run(what) }
-            check(run("$what toggle") == "§f$what is now set to §aon") { run(what) }
+            check(run("$what toggle") == "§f$what is now §7off") { run(what) }
+            check(run("$what toggle") == "§f$what is now §aon") { run(what) }
             check("toggle" in Commands.complete("$what t")) { "no toggle behind $what" }
         }
         check(run("tooltips design toggle").startsWith("§c")) { "a choice was toggled" }

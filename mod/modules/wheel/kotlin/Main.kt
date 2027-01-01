@@ -25,24 +25,21 @@ import net.minecraft.world.item.Items
 
 /** Hold the key, move the mouse a little, let go: that is one press and sends one command. */
 class Main : Module() {
-    override val title = "Command wheel"
-
     private val memory = Memory()
 
     override fun Scope.start() {
         val wheel = Wheel()
-        val key by setting("key", "Wheel key", "key.keyboard.g", Kind.Key)
+        val key by setting("key", "key.keyboard.g", Kind.Key)
         val entries by setting(
             "entries",
-            "Entries",
             ENTRIES,
-            ListSetting("Add an entry", isPair = true, most = Wheel.MOST),
+            ListSetting("Add entry", isPair = true, most = Wheel.MOST),
         )
-        setting("radius", "Size", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
-        setting("reach", "Mouse distance", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
+        setting("radius", 44, Kind.Number(36..80, 4)) { wheel.radius = it }.also { wheel.radius = it.value }
+        setting("reach", 12, Kind.Number(4..40, 2)) { wheel.reach = it }
             .also { wheel.reach = it.value }
-        switch("pointer", "Show the pointer") { wheel.hasPointer = it }.also { wheel.hasPointer = it.value }
-        setting("wait", "Next wheel after", 350, Kind.Number(100..1000, 50, " ms")) {
+        switch("pointer") { wheel.hasPointer = it }.also { wheel.hasPointer = it.value }
+        setting("wait", 350, Kind.Number(100..1000, 50, " ms")) {
             wheel.wait = it / 1000f
         }.also { wheel.wait = it.value / 1000f }
 
@@ -75,9 +72,9 @@ class Main : Module() {
             memory.readWarps(it)
         }
         with(pick) { start() }
-        command("warp", "opens the list of warps", { Warps.entries.map { it.word } }) { words ->
+        command("warp", "open the warp list", { Warps.entries.map { it.word } }) { words ->
             openWarps(words)
-            "§7Opening the warps"
+            "§7Opening warps"
         }
     }
 
@@ -95,13 +92,13 @@ class Main : Module() {
         val kind = Memory.Kind.entries.firstOrNull { it.id == what }
         return when {
             kind != null -> {
-                Entry(name, Icons.of(what), "Let go for ${kind.command}, stay for the wheel", { sub(kind, pick) }) {
+                Entry(name, Icons.of(what), "Release: ${kind.command}, hold: wheel", { sub(kind, pick) }) {
                     Chats.send(kind.command)
                 }
             }
 
             what == WarpScreen.WARPS -> {
-                Entry(name, Icons.of(what), "Let go for the list, stay for the wheel", ::warps) { openWarps() }
+                Entry(name, Icons.of(what), "Release: list, hold: wheel", ::warps) { openWarps() }
             }
 
             else -> {
@@ -126,7 +123,7 @@ class Main : Module() {
         val places = Memory.often(open, Wheel.MOST - 1) {
             2 * memory.uses(WarpScreen.WARPS, it.word) + if (it in Warps.FIRST) 1 else 0
         }
-        return listOf(Entry("All warps", ItemStack(Items.COMPASS), "The list") { openWarps() }) +
+        return listOf(Entry("All warps", ItemStack(Items.COMPASS), "Warp list") { openWarps() }) +
             places.map { warp ->
                 Entry(warp.title, ItemStack(warp.icon()), "/warp ${warp.word}") {
                     if (Chats.send("/warp ${warp.word}")) memory.use(WarpScreen.WARPS, warp.word)

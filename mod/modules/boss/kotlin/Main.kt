@@ -23,13 +23,11 @@ import dev.omega24.geode.core.Kind as SettingKind
 
 /** Boss bars as a name over a thin line. Hypixel also uses them for events, where the line says nothing. */
 class Main : Module() {
-    override val title = "Boss bar"
-
     override fun Scope.start() {
-        val most by setting("most", "Bars at once", 2, SettingKind.Number(0..5))
-        val full by switch("full", "Full bars under events", false)
+        val most by setting("most", 2, SettingKind.Number(0..5))
+        val full by switch("full", false)
         hide(VanillaHudElements.BOSS_BAR)
-        val own by switch("slayer", "Slayer boss")
+        val own by switch("slayer")
         val slayer = Slayer()
         mobs { slayer.look() }
         show(Bars({ most }, { full }, { slayer.takeIf { own && it.now != null } }))

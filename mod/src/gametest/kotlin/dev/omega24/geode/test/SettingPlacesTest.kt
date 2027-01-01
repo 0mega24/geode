@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.RenamedValues
 import dev.omega24.geode.core.SettingPlaces
@@ -20,6 +21,7 @@ class SettingPlacesTest : FabricClientGameTest {
             for ((words, key) in WORDS) find(context, words, key)
             context.on { places() }
             context.on { renamed() }
+            context.on { choices() }
             context.on { searches() }
             context.setScreen { null }
         }
@@ -47,6 +49,18 @@ class SettingPlacesTest : FabricClientGameTest {
         check(lost.isEmpty()) { "these are no values: $lost" }
     }
 
+    /** A choice has one or two words, or a reason in [LONG]. */
+    private fun choices() {
+        val kinds = Modules.all().flatMap { it.settings }.associate { it.key to (it.control as? Kind.Choice) }
+        val words = kinds.mapValues { (_, kind) -> kind?.choices.orEmpty().map { kind!!.name(it) } }
+        words.filterValues { it.isNotEmpty() }.forEach { (key, all) ->
+            println("CHOICES $key = ${all.joinToString(" | ")}")
+        }
+        val long =
+            words.flatMap { (key, all) -> all.filter { it.split(' ').size > 2 && it !in LONG }.map { "$key: $it" } }
+        check(long.isEmpty()) { long.joinToString("\n", "These have more than two words:\n") }
+    }
+
     /** What people typed who did not know our names, and what they looked for. */
     private fun searches() {
         val titles = Modules.all().flatMap { info -> info.settings.map { it.key to it.title } }.toMap()
@@ -72,6 +86,9 @@ class SettingPlacesTest : FabricClientGameTest {
     private companion object {
         /** Only there for those who had it apart from the one for menus, or who have the bars apart. */
         val RARE = Regex("tooltips.petLevel|bars.(health|mana|defense|panel)(Number)?(Looks|Hidden|Least)")
+
+        /** Choices that need a third word, and why. */
+        val LONG = emptyMap<String, String>()
 
         /** In percent. */
         const val ENOUGH = 80

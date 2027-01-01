@@ -65,8 +65,6 @@ private class Hotspot(val id: Int, val at: Vec3) {
 
 /** The edge of a hotspot, the place that a radar points to, and a line to share one. */
 class Main : Module() {
-    override val title = "Fishing hotspots"
-
     private var spots = emptyMap<Int, Hotspot>()
     private val curve = Curve()
     private var used = 0L
@@ -75,11 +73,11 @@ class Main : Module() {
     private val lastFished = LastFished()
 
     override fun Scope.start() {
-        val ring by setting("ring", "Ring", "pink", COLOR)
-        val width by setting("width", "Line width", 10, Kind.Number(1..20))
-        val radar by switch("radar", "Waypoint from the Hotspot Radar")
-        val key by setting("share", "Share nearest hotspot key", "", Kind.Key)
-        val gone by switch("gone", "Tell when your hotspot is gone")
+        val ring by setting("ring", "pink", COLOR)
+        val width by setting("width", 10, Kind.Number(1..20))
+        val radar by switch("radar")
+        val key by setting("share", "", Kind.Key)
+        val gone by switch("gone")
         mobs {
             look()
             aim()
@@ -123,7 +121,7 @@ class Main : Module() {
             GameEvents.takeKey()
             Chats.tell(share())
         }
-        command("hotspot", "writes the nearest fishing hotspot in the chat; you send it") { share() }
+        command("hotspot", "puts the nearest fishing hotspot in chat") { share() }
     }
 
     private fun clear() {
@@ -208,7 +206,7 @@ class Main : Module() {
         // The signs of Hypixel's own font are not for a chat line.
         val bonus = spot.bonus.filter { it.code in ' '.code..'~'.code }.trim()
         game.schedule { Chats.write("x: ${at.x}, y: ${at.y}, z: ${at.z} Hotspot $bonus".trim()) }
-        return "§7Enter sends it"
+        return "§7Press Enter to send"
     }
 
     private fun String.plain() = replace(CODE, "").trim()

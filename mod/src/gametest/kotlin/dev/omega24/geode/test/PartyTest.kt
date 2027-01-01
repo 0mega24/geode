@@ -184,7 +184,7 @@ class PartyTest : FabricClientGameTest {
         run("clipboard reset")
         val day = Regex("""\d{4}-\d\d-\d\d""").find(run("restore"))?.value ?: error("no copy: ${run("restore")}")
         val back = run("restore $day")
-        check("Settings are from" in back) { "restore says $back" }
+        check("Settings loaded from" in back) { "restore says $back" }
         check("clipboard" in run("share")) { "share says ${run("share")}" }
         transfer(context, fake)
     }
@@ -202,7 +202,7 @@ class PartyTest : FabricClientGameTest {
         run("goals remove ${goals.single().item}")
         run("goals add 7 Glacite Jewel")
         val answer = run("import $file")
-        check("Your progress is from" in answer) { answer }
+        check("Progress loaded from" in answer) { answer }
         check(context.on { Goals.all } == goals) { "the goals are ${context.on { Goals.all }}" }
         val copy = answer.substringAfter("backups/").substringBefore('\n')
         val before = dataDir

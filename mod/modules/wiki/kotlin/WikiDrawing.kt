@@ -118,7 +118,7 @@ internal class WikiDrawing(private val goals: WikiGoals, private val open: (Stri
         key(PLUS, PLUS, isOver || isMine)
         text(if (isMine) "-" else "+", 3, 2, if (isOver) Theme.text else Theme.quiet)
         clicks.spot(0, 0, PLUS, PLUS) { goals.turn(goal) }
-        if (isOver) tip(if (isMine) "No longer my goal" else "Make it my goal: $goal", clicks)
+        if (isOver) tip(if (isMine) "Remove goal" else "Add goal: $goal", clicks)
     }
 
     private fun Canvas.tip(stack: ItemStack, clicks: Clickable) = tip(clicks) { x, y ->

@@ -30,7 +30,7 @@ data class Bind(
     }
 
     /** Who gets the key when the game uses it too. */
-    enum class Winner(val title: String) { GAME("the game"), BOTH("both"), MINE("only this") }
+    enum class Winner(val title: String) { GAME("vanilla"), BOTH("both"), MINE("only this") }
 
     val lines get() = line.split(" | ").map { it.trim() }.filter { it.isNotEmpty() }
 }

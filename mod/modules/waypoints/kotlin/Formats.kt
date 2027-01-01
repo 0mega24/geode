@@ -68,7 +68,7 @@ object Formats {
 
             SKYTILS_NEW in plain -> {
                 throw Unread(
-                    "Skytils V2 is not read yet. §7Pick V1 where you share in Skytils, and copy again",
+                    "Skytils V2 is not supported. §7Export as V1 in Skytils and copy again",
                 )
             }
 
@@ -92,7 +92,7 @@ object Formats {
                 Found("the coordinates", coordinates(plain, here))
             }
         }
-        require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
+        require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no waypoints, or too many" }
         return found
     }
 

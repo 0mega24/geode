@@ -160,7 +160,7 @@ class LinkTest {
         val link = link(address, 1, Player("P1", account(1)) {}, "w".repeat(43))
         link.enter(PartyRun("m1", setOf(account(2))))
         eventually("the good one is taken") { link.facts.value(found(1)) == 4 }
-        assertEquals(4, logs.count { "left out" in it })
+        assertEquals(4, logs.count { "Skipped" in it })
     }
 
     @Test
@@ -277,7 +277,7 @@ class LinkTest {
         allKnow(all, "at the end")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
         assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
-        assertEquals(listOf(), logs.filter { "left out" in it || "understand" in it })
+        assertEquals(listOf(), logs.filter { "Skipped" in it || "understand" in it })
     }
 
     @Test

@@ -35,7 +35,7 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
     private val page = MenuPage(
         Rail(hasSpare = true),
         WIDTH..WIDTH,
-        still = StillParts(top = { groups(headline("Warp", "§7${hint()}"), field(search, "Type a few letters")) }),
+        still = StillParts(top = { groups(headline("Warp", "§7${hint()}"), field(search, "Search warps")) }),
     ) { lists() }
     private val search = EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, 9, title).apply {
         setBordered(false)
@@ -62,7 +62,7 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     private fun hint() = found.firstOrNull()?.let { "Enter sends /warp ${it.word}" }
-        ?: "Enter goes to what you typed. A dark place is not unlocked."
+        ?: "Enter warps to what you typed. Dark ones are locked."
 
     private fun StyledComponents.lists(): Box {
         val all = grid(

@@ -103,7 +103,7 @@ abstract class ListPart(name: String, home: Zone, order: Int) : HudPart(name, ho
         const val SIDE = 6
         val COMES = mapOf<Trait<*>, String>(
             Style.NUMBERS to "full",
-            Style.VALUES to "at the edge",
+            Style.VALUES to "at edge",
             Style.WIDE to "100",
             Style.TALL to "100",
         )

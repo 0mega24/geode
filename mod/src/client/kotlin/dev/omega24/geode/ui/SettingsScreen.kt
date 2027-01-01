@@ -49,10 +49,11 @@ class SettingsScreen(private val parent: Screen? = null) :
     CanvasScreen("Geode"),
     CoversHud {
     private val options = OptionList()
-    private val search = EditBox(Minecraft.getInstance().font, 0, 0, 10, 9, Component.literal("Find a setting")).apply {
-        setBordered(false)
-        setResponder { find(it) }
-    }
+    private val search =
+        EditBox(Minecraft.getInstance().font, 0, 0, 10, 9, Component.literal("Search settings")).apply {
+            setBordered(false)
+            setResponder { find(it) }
+        }
 
     /** The keys that fit what you typed. They stay until you type more. */
     private var found = emptyList<String>()
@@ -200,7 +201,7 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** What is in a closed group. */
     private fun inside(group: SettingGroup): List<String> {
-        if (group.hasKeys) return listOf("Each key in one list")
+        if (group.hasKeys) return listOf("All key binds")
         val names = group.places.filter { it.key != group.module }.mapNotNull(::title) + group.links
         return names.distinct()
     }
@@ -222,13 +223,13 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     /** What the name of a module does not say, and why it does nothing. */
     private fun StyledComponents.about(info: Modules.Info?, group: SettingGroup) = listOfNotNull(
-        info?.error?.let { "§cIt stopped: $it" },
+        info?.error?.let { "§cCrashed: $it" },
         info
             ?.module
             ?.help
             ?.takeIf { it.isNotEmpty() }
             ?.let { "§7$it" },
-        "§8Switch it on for ${named(group.places).joinToString()}".takeIf { info?.isOn == false },
+        "§8Turn on for ${named(group.places).joinToString()}".takeIf { info?.isOn == false },
     ).map { text(it, isSmall = true) }
 
     /** The rows of [places], and a card with a switch for each module that is off and has made none. */
@@ -292,7 +293,7 @@ class SettingsScreen(private val parent: Screen? = null) :
     }
 
     private fun StyledComponents.changes(keys: List<String>) =
-        results(if (keys.isEmpty()) "Nothing is changed" else "Changed by you", keys, isBack = true)
+        results(if (keys.isEmpty()) "Nothing changed" else "Changed by you", keys, isBack = true)
 
     /** The row itself, and where it stands. */
     private fun StyledComponents.result(key: String, setting: Setting<*>, isBack: Boolean): Box {
@@ -307,7 +308,7 @@ class SettingsScreen(private val parent: Screen? = null) :
         val isLong = setting.kind is ListSetting || setting.kind is Kind.Order
         val own = when {
             setting.key != key -> listOfNotNull(place?.let { sleeping(setting.key, listOf(it)) })
-            isLong -> listOf(link("§f${SettingPlaces.title(setting)} §7open the list", ::go))
+            isLong -> listOf(link("§f${SettingPlaces.title(setting)} §7click to open", ::go))
             else -> list(listOf(setting))
         }
         return rows(own + if (isBack && setting.isChanged) ends(path, back) else path)

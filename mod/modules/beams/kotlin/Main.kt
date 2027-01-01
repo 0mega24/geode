@@ -20,12 +20,10 @@ import net.minecraft.world.item.ItemStack
 
 /** Light on things that lie around, in the colour of their rarity, as in the Loot Beams mods. And a box and a name. */
 class Main : Module() {
-    override val title = "Loot beams"
-
     override fun Scope.start() {
-        val tickets by switch("tickets", "Raffle tickets")
-        val least by setting("least", "From rarity", "legendary", LEAST)
-        val height by setting("height", "Height", 4, Kind.Number(1..20, unit = " blocks"))
+        val tickets by switch("tickets")
+        val least by setting("least", "legendary", LEAST)
+        val height by setting("height", 4, Kind.Number(1..20, unit = " blocks"))
         var found = emptyList<Beam>()
         var ticks = 0
         GameEvents.world.listen { found = emptyList() }
@@ -51,9 +49,9 @@ class Main : Module() {
     }
 
     private fun Scope.labels() {
-        val shown by setting("labels", "Box and name", "off", Kind.Choice(listOf("off", "box", "name", "both")))
-        val rarity by setting("labelLeast", "Box and name from rarity", "common", LABELED)
-        val percent by setting("labelSize", "Name size", 100, Kind.Number(50..300, unit = " %"))
+        val shown by setting("labels", "off", Kind.Choice(listOf("off", "box", "name", "both")))
+        val rarity by setting("labelLeast", "common", LABELED)
+        val percent by setting("labelSize", 100, Kind.Number(50..300, unit = " %"))
         val labels = Labels(
             object : Labels.Look {
                 override val hasBox get() = shown == "box" || shown == "both"

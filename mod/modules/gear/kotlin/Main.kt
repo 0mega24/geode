@@ -29,14 +29,13 @@ import net.minecraft.world.item.Items
 
 /** Armor, equipment, pet and arrows above the item grid. */
 class Main : Module() {
-    override val title = "Armor, equipment and pet"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val armor by switch("armor", "Armor")
-        val equipment by switch("equipment", "Equipment")
-        val pet by switch("pet", "Active pet and its level")
-        val arrows by switch("arrows", "Arrows left, red when few")
+        val armor by switch("armor")
+        val equipment by switch("equipment")
+        val pet by switch("pet")
+        val arrows by switch("arrows")
         val quiver = Quiver()
         val petLine = Pet()
         GameEvents.tick.listen { game ->

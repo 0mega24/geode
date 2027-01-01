@@ -41,21 +41,16 @@ object Keys {
 
 /** The tooltips of items as cards of ours. */
 class Main : Module() {
-    override val title = "Item tooltips"
-
     private val enchants = Enchants.load()
 
     override fun Scope.start() {
         carry()
         val options = Options()
         var last: Tip? = null
-        for ((title, all) in options.groups) {
-            group(title)
-            all.forEach { follow(it) { last = null } }
-        }
+        options.all.forEach { follow(it) { last = null } }
         if (PetInfo.hasOwn(settings)) {
             val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.tooltipWay(settings) }
-            setting("petLevel", "Level of a pet in tooltips past its highest", "", kind)
+            setting("petLevel", "", kind)
         }
         MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) }, { options.hasPlace })
         val museum = Museum()
@@ -103,7 +98,7 @@ class Main : Module() {
 
     /** The [option] has the value of its setting from now on. */
     private fun <T : Any> Scope.follow(option: Option<T>, changed: () -> Unit) {
-        val setting = setting(option.id, option.title, option.value, option.kind) {
+        val setting = setting(option.id, option.value, option.kind) {
             option.value = it
             changed()
         }

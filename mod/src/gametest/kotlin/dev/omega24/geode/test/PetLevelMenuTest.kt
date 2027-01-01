@@ -240,7 +240,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         const val BAL = 10
         const val SCALE = 3
         const val STRENGTH = 40
-        const val OWN = "Pet level in tooltips"
-        val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
+        const val OWN = "Pet level"
+        val NAMES = listOf("true level", "100 +extra", "100 (true)", "SkyBlock level")
     }
 }

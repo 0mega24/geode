@@ -42,7 +42,7 @@ object EditorKeys {
     private class HelpKey(val key: String, val isOn: () -> Boolean = { true }, val words: () -> String)
 
     private val hints = listOf(
-        HelpKey("Arrows") { "move, with Shift by 10" },
+        HelpKey("Arrows") { "move; Shift: 10 pixels" },
         HelpKey("+ -") { "size" },
         HelpKey("Ctrl click") { "several" },
         HelpKey("Alt") { "free" },
@@ -51,7 +51,7 @@ object EditorKeys {
         HelpKey("B", ::isBlurred) { "blur" },
         HelpKey("V", { isOn(SAMPLES) }) { "values" },
         HelpKey("C", { ground != WORLD }) { "background: $ground" },
-        HelpKey("K", { EditedHud.only != null }) { "only ${EditedHud.only?.title?.lowercase() ?: "one kind"}" },
+        HelpKey("K", { EditedHud.only != null }) { "only ${EditedHud.only?.word ?: "one kind"}" },
         HelpKey("Ctrl Z") { "undo" },
         HelpKey("Ctrl Y") { "redo" },
         HelpKey("H") { "hide this" },

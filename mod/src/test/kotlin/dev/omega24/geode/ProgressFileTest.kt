@@ -63,7 +63,7 @@ class ProgressFileTest {
         Case("a file of its own", listOf(about, "Mango/coop.json" to "{}"), "it has a file that is not from Geode"),
         Case("broken", listOf(about, "Mango/souls.json" to "{ oops"), "a file in it is broken"),
         Case("newer", listOf("geode.json" to """{"version":2}"""), "it is from a newer Geode"),
-        Case("another zip", listOf("Mango/souls.json" to "{}"), "it is no file of export"),
+        Case("another zip", listOf("Mango/souls.json" to "{}"), "not an export file"),
         Case("too large", listOf(about, "Mango/souls.json" to " ".repeat(20_000_001)), "it is too large"),
     ) { files ->
         val zip = createTempDirectory("geode").resolve("in.zip")
@@ -79,7 +79,7 @@ class ProgressFileTest {
     @Test
     fun `no zip at all is refused too`() {
         val file = data.resolve("in.zip").apply { writeText("hello") }
-        assertEquals("it is no file of export", refusal(file))
+        assertEquals("not an export file", refusal(file))
     }
 
     private fun refusal(file: Path): String? = try {

@@ -16,19 +16,17 @@ import dev.omega24.geode.hud.show
 
 /** After Skyblocker's ItemPickupWidget (LGPL-3.0): one line per item, which adds up while it stays. */
 class Main : Module() {
-    override val title = "Item pickups"
-
     override fun Scope.start() {
-        val sacks by switch("sacks", "Sacks")
-        val shards by switch("shards", "Shards")
-        val losses by switch("losses", "Lost items", false)
-        val coins by switch("coins", "Coins", false)
-        val seconds by setting("seconds", "Shown for", 4, Kind.Number(1..15, unit = " s"))
-        val most by setting("lines", "Lines at once", MOST, Kind.Number(1..MOST))
+        val sacks by switch("sacks")
+        val shards by switch("shards")
+        val losses by switch("losses", false)
+        val coins by switch("coins", false)
+        val seconds by setting("seconds", 4, Kind.Number(1..15, unit = " s"))
+        val most by setting("lines", MOST, Kind.Number(1..MOST))
         val lines = Lines({ most }) { seconds * 1000L }
-        val picture by switch("picture", "Picture") { lines.redo() }
-        val order by setting("order", "Order", Pickups.AUTO, Kind.Choice(Pickups.ORDERS)) { lines.redo() }
-        val have by switch("have", "How many you have now", false) { lines.redo() }
+        val picture by switch("picture") { lines.redo() }
+        val order by setting("order", Pickups.AUTO, Kind.Choice(Pickups.ORDERS)) { lines.redo() }
+        val have by switch("have", false) { lines.redo() }
         val pickups = Pickups(lines, { picture }, { have }) { order }
         val addShard = shards { lines.add(it, Dates.now()) }
         InventoryChanges.changed.listen {
@@ -50,7 +48,7 @@ class Main : Module() {
         }
         board({ coins }) { seconds * 1000L }
         val place = part()
-        val style = setting("style", "Style", CARD, Kind.Choice(listOf(CARD, "text", "tiles"))) {
+        val style = setting("style", CARD, Kind.Choice(listOf(CARD, "text", "tiles"))) {
             place.stop()
             place.show(pickups.look(it))
         }
@@ -74,7 +72,7 @@ class Main : Module() {
     /** Beside the values of the scoreboard, but for the [coins] while the list of pickups has them. */
     private fun Scope.board(coins: () -> Boolean, lifetime: () -> Long) {
         val gains = BoardGains(lifetime)
-        val isShown by switch("board", "On the scoreboard", false) {
+        val isShown by switch("board", false) {
             gains.clear()
             Sidebars.gains = emptyMap()
         }

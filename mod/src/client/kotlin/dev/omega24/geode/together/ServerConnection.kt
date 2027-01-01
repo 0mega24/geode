@@ -75,8 +75,8 @@ class ServerConnection(
 
     init {
         val isHere = address.scheme == "http" && address.host in HERE
-        require(address.scheme == "https" || isHere) { "Only https, but for a server on this PC" }
-        require(address.host != null && address.userInfo == null) { "This is no address of a server" }
+        require(address.scheme == "https" || isHere) { "HTTPS only, except on this PC" }
+        require(address.host != null && address.userInfo == null) { "Not a server address" }
         for (work in listOf(::listen, ::speak, ::watch, ::share)) Thread.ofVirtual().name("geode-together").start(work)
     }
 
@@ -112,7 +112,7 @@ class ServerConnection(
                 open(body)
                 body.reader().buffered().let { generateSequence { it.shortLine() }.forEach(::hear) }
             } catch (e: IOException) {
-                log("The line to the server broke: ${e.message}")
+                log("Connection lost: ${e.message}")
             } finally {
                 lock.withLock { state = ConnectionState.APART }
             }
@@ -135,7 +135,7 @@ class ServerConnection(
         try {
             facts.take(Messages.told(Messages.parse(text.removePrefix(DATA))))
         } catch (e: IllegalArgumentException) {
-            log("A message of the server is left out: ${e.message}")
+            log("Skipped a server message: ${e.message}")
         }
     }
 
@@ -185,7 +185,7 @@ class ServerConnection(
             BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_LINE.toLong()),
         )
         if (answer.statusCode() in NEVER) {
-            log("The server does not take this for a goal: ${answer.statusCode()} ${answer.body().trim()}")
+            log("Server rejected the goal: ${answer.statusCode()} ${answer.body().trim()}")
             return null
         }
         accept(answer, pass)
@@ -270,11 +270,11 @@ class ServerConnection(
             return true
         } catch (e: Refused) {
             lock.withLock { state = ConnectionState.REFUSED }
-            log("No sharing: ${e.message}")
+            log("Sharing failed: ${e.message}")
         } catch (e: IOException) {
-            log("No answer from the server: ${e.message}")
+            log("Server not responding: ${e.message}")
         } catch (e: IllegalArgumentException) {
-            log("The server says what we do not understand: ${e.message}")
+            log("Unreadable server reply: ${e.message}")
         }
         return false
     }

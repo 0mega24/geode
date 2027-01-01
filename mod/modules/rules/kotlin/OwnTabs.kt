@@ -48,6 +48,6 @@ class OwnTabs {
         /** The last `> /`, with a letter right behind it. */
         private val ANSWER = Regex("""^(.*\S)\s*> /(\p{L}.*)$""")
         val ROWS =
-            ListSetting("Add a tab", isPair = true, most = MOST, example = "Trades = /lowball|selling/ public > /ac")
+            ListSetting("Add tab", isPair = true, most = MOST, example = "Trades = /lowball|selling/ public > /ac")
     }
 }

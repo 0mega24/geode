@@ -44,7 +44,7 @@ class CraftTest : FabricClientGameTest {
                 Owned.count(EYE) == 68L
             }
             sizes()
-            click("Add to my goals")
+            click("Add to goals")
             check(context.on { Goals.all } == listOf(Goal("Aspect of the End", 2))) { "the goals are ${Goals.all}" }
 
             original()
@@ -112,7 +112,7 @@ class CraftTest : FabricClientGameTest {
         // A right click marks it, and then it is one of the favourites.
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
         context.settle()
-        click("Favourites")
+        click("Favorites")
         Fits.find(context, "100 in sacks")
         context.takeScreenshot("pull favourites")
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
@@ -180,7 +180,7 @@ class CraftTest : FabricClientGameTest {
             context.settle()
             context.on { it.gui.toastManager().clear() }
             context.takeScreenshot("craft ${width / 3}x${height / 3}")
-            check("Add to my goals" in Fits.all(context)) { "no foot in $width x $height" }
+            check("Add to goals" in Fits.all(context)) { "no foot in $width x $height" }
             val faults = Fits.measure(context).faults()
             check(faults.isEmpty()) { "the craft page in $width x $height: $faults" }
         }
@@ -189,7 +189,7 @@ class CraftTest : FabricClientGameTest {
         open("craft 1 Titanium Drill DR-X655")
         context.on { it.gui.toastManager().clear() }
         context.takeScreenshot("craft many")
-        check("Add to my goals" in Fits.all(context)) { "no foot below many lines" }
+        check("Add to goals" in Fits.all(context)) { "no foot below many lines" }
         val before = Fits.all(context)
         context.input.scroll(-3.0)
         context.settle()

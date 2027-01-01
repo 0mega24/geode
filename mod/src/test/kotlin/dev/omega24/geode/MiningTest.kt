@@ -116,9 +116,9 @@ class MiningTest {
 
     @TestFactory
     fun `a question about a chance is answered`() = table(
-        "1/500 mf 150" gives "§f0.5% §7for each try",
+        "1/500 mf 150" gives "§f0.5% §7per try",
         "1/500 Ghost meter 50% got 2" gives
-            "§f0.4% §7for each try / §7With §f2§7: §a40.546% §7have fewer, §c32.332% §7have more",
+            "§f0.4% §7per try / §7With §f2§7: §a40.546% §7have fewer, §c32.332% §7have more",
         "" gives null,
         "1/0" gives null,
         "200%" gives null,

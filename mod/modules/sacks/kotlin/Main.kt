@@ -22,13 +22,12 @@ import net.minecraft.client.Minecraft
 
 /** What is in your sacks: some items on the HUD, and a screen to take out what you need. */
 class Main : Module() {
-    override val title = "Sacks"
     override val help = "/geode pull"
 
     override fun Scope.start() {
-        val open by setting("key", "Sacks key", "", Kind.Key)
-        val next by setting("next", "Take out next goal item key", "", Kind.Key)
-        val low = setting("low", "Low at", 64, Kind.Number(0..10_000))
+        val open by setting("key", "", Kind.Key)
+        val next by setting("next", "", Kind.Key)
+        val low = setting("low", 64, Kind.Number(0..10_000))
         val card = Card { low.value }
 
         fun open(search: String) = Minecraft.getInstance().let {
@@ -45,7 +44,7 @@ class Main : Module() {
             if (key == open) open("")
             if (key == next) Wish.goal(Goals.now).firstOrNull { it.fill > 0 }?.let { it.pull(it.fill) }
         }
-        command("pull", "takes items out of your sacks; words behind it are searched") { words ->
+        command("pull", "take items from your sacks, with search") { words ->
             open(words)
             ""
         }

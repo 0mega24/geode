@@ -50,7 +50,7 @@ class GoalsScreen(private val parent: Screen?) :
         widths = LIST..LIST,
         sides = Sides(right = SideCard(DETAILS..DETAILS, isFull = true) { with(details) { all(goal) } }),
         still = StillParts(
-            top = { groups(headline("Goals"), field(search, "Add goal, such as 80 flawless ruby")) },
+            top = { groups(headline("Goals"), field(search, "Add goal, e.g. 80 Flawless Ruby")) },
         ),
         fit = PageFit(isFull = true),
     ) { if (search.value.isBlank()) goals() else hits() }

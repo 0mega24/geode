@@ -15,11 +15,9 @@ import net.minecraft.world.phys.Vec3
 
 /** What the two riddles of the Dwarven Mines mean. You bring the item and hit the block. */
 class Main : Module() {
-    override val title = "Fetchur and Puzzler"
-
     override fun Scope.start() {
-        val fetchur by switch("fetchur", "Fetchur")
-        val puzzler by switch("puzzler", "Puzzler")
+        val fetchur by switch("fetchur")
+        val puzzler by switch("puzzler")
         var block: BlockPos? = null
 
         Chats.heard.listen { message ->

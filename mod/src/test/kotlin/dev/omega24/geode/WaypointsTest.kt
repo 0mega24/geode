@@ -183,7 +183,7 @@ class WaypointsTest {
     @Test
     fun `the packed text of Skytils says what to do`() {
         val answer = runCatching { read("<Skytils-Waypoint-Data>(V2):ocgHAOA4", "Hub") }.exceptionOrNull()?.message
-        check(answer.orEmpty().startsWith("Skytils V2 is not read yet")) { "$answer" }
+        check(answer.orEmpty().startsWith("Skytils V2 is not supported")) { "$answer" }
     }
 
     @Test

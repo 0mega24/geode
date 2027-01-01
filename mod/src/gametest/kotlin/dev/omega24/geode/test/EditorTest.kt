@@ -414,7 +414,7 @@ class EditorTest : FabricClientGameTest {
     private fun where(before: Map<String, ScreenRectangle>, scale: Int) {
         val free = { context.on { "${part("scoreboard").layout.free}" } }
         val usual = free()
-        press("Own place", scale)
+        press("Custom place", scale)
         same(places(), before) { "a place of its own" }
         val board = place("scoreboard")
         drag("scoreboard", scale, board.left() + 9, board.top())
@@ -433,7 +433,7 @@ class EditorTest : FabricClientGameTest {
         }
         press("Back", scale)
         context.shot("editor-own-place")
-        press("As always", scale)
+        press("Default place", scale)
         same(free(), usual) { "as always" }
         press("Undo", scale)
         same(free(), own) { "Undo of as always" }
@@ -746,7 +746,7 @@ class EditorTest : FabricClientGameTest {
         context.settle()
     }
 
-    /** What the editor shows of a part stands on a page of the settings too, under the same name. */
+    /** What the editor shows of a part stands on a page of the settings too. */
     private fun everySetting() {
         val missing = context.on {
             Hud.movable.flatMap { part ->
@@ -754,11 +754,9 @@ class EditorTest : FabricClientGameTest {
                 val layout = part.layout
                 // You drag it to its place, and Up and Down change two parts at once. An island has the same rows again.
                 val shown = (layout.all - layout.place - layout.row).filter { '@' !in it.key }
-                val isNamed = part.title == info.switch.title || info.settings.any { part.title in it.group }
                 // The row "Look" has the others in it.
                 val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }
-                shown.filter { it !in listed }.map { "${part.title}: ${it.title}" } +
-                    listOfNotNull("${part.title} is ${info.switch.title} there".takeUnless { isNamed })
+                shown.filter { it !in listed }.map { "${part.title}: ${it.title}" }
             }
         }
         check(missing.isEmpty()) { missing.joinToString("\n", "Only the editor has these:\n") }

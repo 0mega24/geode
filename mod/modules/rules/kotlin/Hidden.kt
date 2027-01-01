@@ -21,7 +21,7 @@ class Hidden {
     companion object {
         private const val ANY = "any"
         val ROWS =
-            ListSetting("Add a text, * for all", Kind.Choice(listOf(ANY) + ChatSource.entries.map { it.word }), ANY)
+            ListSetting("Add text, * for all", Kind.Choice(listOf(ANY) + ChatSource.entries.map { it.word }), ANY)
 
         /** `*` without a source is not finished yet: nobody wants all of the chat gone. */
         private fun rows(text: String) = ROWS

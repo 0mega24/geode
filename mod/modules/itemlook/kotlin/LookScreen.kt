@@ -99,7 +99,7 @@ class LookScreen(private val parent: Screen?) :
     }
 
     private fun StyledComponents.item(): Box {
-        if (stack.isEmpty) return text("§7Wear an item of SkyBlock or put one in your hotbar.")
+        if (stack.isEmpty) return text("§7Wear a SkyBlock item or put one in your hotbar.")
         val others = all.map { one ->
             val state = MenuItemState.CHOSEN.takeIf { one.uuid == stack.uuid }
             slot(one, state, press = Press(wordTip(one.hoverName.string)) { pick(one) })
@@ -157,7 +157,7 @@ class LookScreen(private val parent: Screen?) :
     private fun StyledComponents.models(): Box {
         val found = Wardrobe.models(search.value)
         val shown = found.take(MOST)
-        val list = if (shown.isEmpty()) text("§7No item has this name") else choices(shown, look.model) { model(it) }
+        val list = if (shown.isEmpty()) text("§7No such item") else choices(shown, look.model) { model(it) }
         val more = found.size - shown.size
         return rows(listOfNotNull(field(search, "Search"), list, row("§8$more more").takeIf { more > 0 }))
     }

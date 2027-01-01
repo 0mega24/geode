@@ -10,7 +10,7 @@ import kotlin.math.ceil
 enum class PathStyle(val word: String, val starts: Double, val isFlat: Boolean) {
     LINE("line", 0.0, false),
     BAND("band", 1.1, true),
-    EDGED("line with edge", 1.6, false),
+    EDGED("outlined line", 1.6, false),
     ARROWS("arrows", 1.1, true),
 }
 

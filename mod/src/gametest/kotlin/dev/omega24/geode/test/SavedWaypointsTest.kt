@@ -33,7 +33,7 @@ class SavedWaypointsTest : FabricClientGameTest {
 
     private fun paste(context: ClientGameTestContext, mod: String) {
         val answer = context.command("waypoint import")
-        check("2 places" in answer && "from $mod" in answer) { answer }
+        check("2 waypoints" in answer && "from $mod" in answer) { answer }
     }
 
     private companion object {

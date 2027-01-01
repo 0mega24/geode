@@ -45,7 +45,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
             val names = way.kind.choices.map { pick(way, it.replaceFirstChar(Char::uppercase), it) }
             row(x, "No room", *names.toTypedArray())
         }
-        layout.least?.let { row(x, "Smallest", pick(it, "Three quarters", "small"), pick(it, "As its size", "size")) }
+        layout.least?.let { row(x, "Smallest", pick(it, "Three quarters", "small"), pick(it, "Full size", "size")) }
         val exact = opens(EditorPage.EXACT, open)
         val column = layout.column?.takeIf { layout.free == null }
         if (column != null) {
@@ -53,7 +53,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
             val down = OneOf("Down", false) { step(part, 1) }
             row(x, "Column", pick(column, "Left", "left"), pick(column, "Right", "right"), up, down, exact)
         } else if (layout.free != null) {
-            val name = if (layout.column != null) "To its column" else "Usual place"
+            val name = if (layout.column != null) "To its column" else "Default place"
             row(x, "Place", OneOf(name, false) { steps.change { layout.stand("") } }, exact)
         } else {
             row(x, "Place", exact)
@@ -69,7 +69,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
         fun own(isOn: Boolean) = { if (isOn != isOwn) steps.change { layout.copy(island, isOn) } }
         val copy = opens(EditorPage.COPY, open).takeIf { isOwn }
         val choices =
-            listOfNotNull(OneOf("As always", !isOwn, own(false)), OneOf("Own place", isOwn, own(true)), copy)
+            listOfNotNull(OneOf("Default place", !isOwn, own(false)), OneOf("Custom place", isOwn, own(true)), copy)
         row(x, island, *choices.toTypedArray())
     }
 
@@ -178,8 +178,8 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
         /** Six of them have room above the buttons. */
         const val STEP = 14 + Space.NEAR
         val WHY_FIXED = listOf(
-            "It is as wide as the screen. The chat,",
-            "the menus and the item list stand on it,",
+            "Full screen width. Chat, menus",
+            "and the item list sit on it,",
             "so it stays at the bottom.",
         )
     }

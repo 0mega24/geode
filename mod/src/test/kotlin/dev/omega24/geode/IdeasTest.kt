@@ -22,8 +22,8 @@ class IdeasTest {
                 page(2, "Opal" to 64, "Jade" to 20, "Jade" to 20, "Egg" to 5, "Egg" to 16),
             ),
             listOf(
-                "Egg into the sack: 2 stacks, frees 2 slots",
-                "Merge split stacks: 2 part stacks, frees 1",
+                "Egg to sacks: 2 stacks, frees 2 slots",
+                "Merge split stacks: 2 partial stacks, frees 1",
                 "Opal to Ender Chest 1: 1 stack, Ender Chest 2",
             ),
         ),

@@ -147,7 +147,7 @@ class MinesTest : FabricClientGameTest {
             axes.indices.map(::lit).let { check(it == wanted.toList()) { "$name $it logs, not ${wanted.toList()}" } }
 
         fun why() = context.on { game ->
-            (game.gui.hud.chat as ChatAccessor).`geode$all`().count { "No logs lit" in it.content().plain }
+            (game.gui.hud.chat as ChatAccessor).`geode$all`().count { "No logs highlighted" in it.content().plain }
         }
         lit(0)
         waitFor(context, { "it does not say why nothing is lit" }) { why() > 0 }
@@ -299,7 +299,7 @@ class MinesTest : FabricClientGameTest {
         gemstone("171,902")
         powderOnce()
         context.command("loot new")
-        check(context.command("loot") == "§7No powder and no chest yet") { "the old count stays" }
+        check(context.command("loot") == "§7No powder or chests yet") { "the old count stays" }
         context.command("powder off")
     }
 

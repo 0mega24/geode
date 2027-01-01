@@ -88,7 +88,7 @@ class GainsTest : FabricClientGameTest {
             run("session pause")
             fake.give(9, gem(41))
             context.waitTicks(5)
-            check(run("session pause") == "§7The session goes on") { "it did not pause" }
+            check(run("session pause") == "§7Session resumed") { "it did not pause" }
             context.runOnClient<RuntimeException> {
                 check(Session.items.total("§5Flawless Ruby") == 2.0) { "it counts while it is paused" }
             }

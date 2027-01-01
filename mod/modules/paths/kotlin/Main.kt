@@ -22,23 +22,22 @@ import net.minecraft.core.BlockPos
 
 /** The way to the place that you marked, as a line in front of you. */
 class Main : Module() {
-    override val title = "Paths"
     override val help = "/geode go <place> or <x y z>"
 
     private val sameName = SameName()
 
     override fun Scope.start() {
-        val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
-        val style by setting("style", "Path style", PathStyle.LINE.word, Kind.Choice(PathStyle.entries.map { it.word }))
-        val width by setting("width", "Path width", 7, Kind.Number(1..10))
-        val height by setting("height", "Height of a line", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
-        val moves by switch("moves", "Light that runs along it")
-        val through by switch("through", "Through blocks", false)
-        val next by setting("next", "Next commission key", "", Kind.Key)
-        val goesOn by switch("goesOn", "Path to the next commission", false)
-        val signs by setting("signs", "Signs for open commissions", "nearest", Kind.Choice(Places.WHICH))
-        val emissary by setting("emissary", "Emissaries while one waits", "outline", Kind.Choice(Claims.LOOKS))
-        val leads by switch("leads", "Path to the nearest emissary", false)
+        val ahead by setting("ahead", 64, Kind.Number(16..128, 16, " blocks"))
+        val style by setting("style", PathStyle.LINE.word, Kind.Choice(PathStyle.entries.map { it.word }))
+        val width by setting("width", 7, Kind.Number(1..10))
+        val height by setting("height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
+        val moves by switch("moves")
+        val through by switch("through", false)
+        val next by setting("next", "", Kind.Key)
+        val goesOn by switch("goesOn", false)
+        val signs by setting("signs", "nearest", Kind.Choice(Places.WHICH))
+        val emissary by setting("emissary", "outline", Kind.Choice(Claims.LOOKS))
+        val leads by switch("leads", false)
         val follow = RouteUpdater()
         val claims = Claims(part())
         claims.read(ScreenTextReader.tab)
@@ -46,7 +45,7 @@ class Main : Module() {
 
         command(
             "commission",
-            "the way to a vein in sight or the nearest place for a commission; again shows the next one",
+            "path to your commission; repeat for the next",
             { if (it.isEmpty()) ScreenTextReader.tab.commissions.map { work -> work.name } else emptyList() },
             Work::next,
         )
@@ -59,8 +58,8 @@ class Main : Module() {
         }
         val places = Places()
         waypoints { places.marks }
-        command("emissary", "the way to the nearest emissary, when a commission is done") { Work.toEmissary() }
-        command("go", "shows the way to a place or to coordinates; stop ends it", { names(it) }) { go(it) }
+        command("emissary", "path to the nearest emissary after a commission") { Work.toEmissary() }
+        command("go", "path to a place or coordinates; stop ends it", { names(it) }) { go(it) }
         GameEvents.world.listen {
             follow.forget()
             Work.forget()
@@ -123,12 +122,12 @@ class Main : Module() {
     private fun go(text: String): String {
         if (text == "stop" || text.isEmpty()) {
             Waypoints.clear()
-            return "§7No way shown"
+            return "§7No path shown"
         }
         if (Boards.place.island.isEmpty()) return "§cOnly in SkyBlock"
         val name = coordinates(text)?.let { Waypoints.mark("${it.x} ${it.y} ${it.z}", it, untilThere = true).name }
             ?: search(text)
-            ?: return "§cNo place like that on this island. §7Coordinates work too: /geode go 10 70 -20"
+            ?: return "§cUnknown place on this island. §7Or use coordinates: /geode go 10 70 -20"
         return "§7To §f$name§7. /geode go stop ends it"
     }
 

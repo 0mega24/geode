@@ -25,26 +25,25 @@ import java.util.Optional
 
 /** The chat in its own place, with spam as one small line and repeats counted. */
 class Main : Module() {
-    override val title = "Chat window"
-    override val help = "Right click copies a message"
+    override val help = "Right-click copies message"
 
     override fun Scope.start() {
         ChatBox.own(this)
         val words = ChatBox.Split.entries.map { it.word }
-        val split = setting("split", "Players, server and mods", words[0], Kind.Choice(words)) { word ->
+        val split = setting("split", words[0], Kind.Choice(words)) { word ->
             ChatBox.split = ChatBox.Split.entries.first { it.word == word }
         }
         ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
         onStop { ChatBox.split = ChatBox.Split.TABS }
         look()
-        val stack by switch("stack", "Count repeats in one line")
-        val next by switch("next", "Only repeats right after each other", false)
+        val stack by switch("stack")
+        val next by switch("next", false)
         val topics = Topic.entries.associateWith {
-            setting(it.name.lowercase(), it.title, it.default.word, if (it == Topic.DEATHS) DEATHS else SHOW)
+            setting(it.name.lowercase(), it.default.word, if (it == Topic.DEATHS) DEATHS else SHOW)
         }
-        val adds by switch("adds", "One line for rewards that come again")
-        val near by switch("near", "Sky Mall and Lottery only on islands of their skill")
-        val claim = setting("claim", "Click on a commission that is done", Phone.HOW[0], Kind.Choice(Phone.HOW)) {
+        val adds by switch("adds")
+        val near by switch("near")
+        val claim = setting("claim", Phone.HOW[0], Kind.Choice(Phone.HOW)) {
             Phone.how = it
         }
         Phone.how = claim.value
@@ -63,10 +62,10 @@ class Main : Module() {
                 if (show == Show.TOAST && !Alerts.raised.isHeard) Show.SMALL else show
             }
         val repeats = Repeats()
-        val ranks by setting("ranks", "Player ranks", "full", Names.RANKS)
-        val levels by switch("levels", "SkyBlock levels of players")
-        val channels by setting("channels", "Channel names", "full", Names.CHANNELS)
-        val peek by setting("peek", "Show history key", "key.keyboard.z", Kind.Key)
+        val ranks by setting("ranks", "full", Names.RANKS)
+        val levels by switch("levels")
+        val channels by setting("channels", "full", Names.CHANNELS)
+        val peek by setting("peek", "key.keyboard.z", Kind.Key)
         ChatBox.peek = { GameEvents.isHeld(peek) }
         onStop { ChatBox.peek = { false } }
 
@@ -126,13 +125,13 @@ class Main : Module() {
 
     private fun Scope.look() {
         val looks = ChatLines.ChatLineStyle.entries
-        val look = setting("look", "Our lines", looks[0].word, Kind.Choice(looks.map { it.word })) { word ->
+        val look = setting("look", looks[0].word, Kind.Choice(looks.map { it.word })) { word ->
             ChatLines.look = looks.first { it.word == word }
         }
         ChatLines.look = looks.first { it.word == look.value }
         val ways = ChatLines.Together.entries
         val kind = Kind.Choice(ways.map { it.word })
-        val together = setting("together", "Things that belong together", ways[0].word, kind) { word ->
+        val together = setting("together", ways[0].word, kind) { word ->
             ChatLines.together = ways.first { it.word == word }
         }
         ChatLines.together = ways.first { it.word == together.value }

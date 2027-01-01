@@ -15,11 +15,9 @@ import java.net.URI
 
 /** Pages of the SkyBlock Wiki inside the game. */
 class Main : Module() {
-    override val title = "Wiki"
-
     override fun Scope.start() {
-        val key by setting("key", "Wiki key", "key.keyboard.w", Kind.Key.MENU)
-        val reader by setting("reader", "Open in", "game", Kind.Choice(listOf("game", "browser")))
+        val key by setting("key", "key.keyboard.w", Kind.Key.MENU)
+        val reader by setting("reader", "game", Kind.Choice(listOf("game", "browser")))
 
         fun open(what: String) {
             val game = Minecraft.getInstance()
@@ -37,10 +35,10 @@ class Main : Module() {
             press.isUsed = true
             open(name(stack))
         }
-        command("wiki-page", "opens the wiki page of what you write, or of the item in your hand") { words ->
+        command("wiki-page", "open the wiki page of a name or held item") { words ->
             val held = Minecraft.getInstance().player?.mainHandItem
             val what = words.ifEmpty { held?.takeIf { it.skyId.isNotEmpty() }?.let(::name) }
-                ?: return@command "§cWrite what to look for, such as /geode wiki-page Hyperion, or hold an item"
+                ?: return@command "§cName a page, e.g. /geode wiki-page Hyperion, or hold an item"
             open(what)
             "§7Opening the wiki"
         }

@@ -139,7 +139,7 @@ class OverMenuTest : FabricClientGameTest {
     /** What you collected goes only with a second click. */
     private fun again() {
         open("Powder")
-        click("Start again")
+        click("Reset")
         says("Sludge Juice")
         context.shot("over-menu-sure")
         click("Sure?")

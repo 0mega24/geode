@@ -30,7 +30,6 @@ import net.minecraft.network.chat.Component
 
 /** Purse, bits or gems, area, date and time along the bottom edge, with your experience on top of it. */
 class Main : Module() {
-    override val title = "Status bar"
     override val onByDefault = false
 
     override fun Scope.start() {

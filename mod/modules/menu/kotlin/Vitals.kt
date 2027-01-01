@@ -90,6 +90,6 @@ class Vitals {
 
         /** The menu of slot 9 has them too, so nobody has to change the tab list. */
         val HINT =
-            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they stand here").map { CardRow(it) }
+            listOf("§fStats", "§7Open the SkyBlock", "§7menu once, then", "§7they show here").map { CardRow(it) }
     }
 }

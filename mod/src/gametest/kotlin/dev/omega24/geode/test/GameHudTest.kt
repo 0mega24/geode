@@ -210,6 +210,26 @@ class GameHudTest : FabricClientGameTest {
         check(!near(corner("hidden"), icon)) { "the icon of the effect is still there" }
         check(shadows("no-shadow") == 0) { "the line still has a shadow" }
         listOf("effects", "itemName", "actionbarShadow").forEach { context.command("gamehud $it reset") }
+        behind()
+    }
+
+    /** The game draws nothing of its hotbar while F3 is open, when you want that. */
+    private fun behind() {
+        fun corner(name: String) = place("xpbar").let { at ->
+            picture(name).getRGB(at.left() * SCALE + 1, (at.bottom() + 3) * SCALE)
+        }
+
+        fun toggle() = context.on<Unit> { it.debugEntries.toggleDebugOverlay() }
+        val bar = corner("hotbar-there")
+        context.command("gamehud hotbarBehindF3 on")
+        context.settle()
+        check(near(corner("hotbar-still-there"), bar)) { "the hotbar is away before F3" }
+        toggle()
+        context.settle()
+        check(!near(corner("hotbar-away"), bar)) { "the hotbar stays behind F3" }
+        check(context.on { Hud.drawn.keys.none { it.name == "hotbar" } }) { "the hotbar has a place while it is away" }
+        toggle()
+        context.command("gamehud hotbarBehindF3 reset")
     }
 
     private fun place(name: String) = context.on {

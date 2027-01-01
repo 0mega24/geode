@@ -98,7 +98,7 @@ internal class ColorPicker {
 
         val bar = x + SIZE + Space.EDGE
         graphics.fillGradient(bar, y, bar + BAR, y + SIZE, AwtColor.HSBtoRGB(hue, strength, 1f), Theme.BLACK)
-        mark(bar + BAR / 2, y + ((1 - bright) * SIZE).roundToInt())
+        mark(bar + BAR / 2, y + 2 + ((1 - bright) * (SIZE - 5)).roundToInt())
         clicks.spot(bar, y, BAR, SIZE) { grip = Grip.BRIGHT }
 
         words(setting, clicks, bar + BAR + Space.EDGE, y, now)

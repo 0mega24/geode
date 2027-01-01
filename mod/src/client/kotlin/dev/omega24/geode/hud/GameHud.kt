@@ -25,12 +25,14 @@ class GamePart(
     override val visible get() = if (isLine) width > 0 else !Hud.covers(first)
     override val kind get() = PartKind.PICTURE
     override val comes get() = TEXT + (Style.SHADOW to "on")
-    override val traits get() = if (isLine) listOf(Style.SIZE, Style.SHADOW) else listOf(Style.SIZE)
+    override val traits get() = listOf(Style.SIZE) + listOf(Style.SHADOW).filter { isLine } + Style.AWAY
     override val isOfGame get() = !isPlaced
     override val holdsItems = VanillaHudElements.HOTBAR in shows
 
     /** Where it stood in the last frame; the game draws it before ours are worked out. */
     internal var at: ScreenRectangle? = null
+
+    internal val isAway get() = !layout.isHere || Behind.hides(this)
 
     override fun Canvas.draw() = Unit
 }
@@ -148,7 +150,7 @@ object GameHud {
         val drawn = ours(vanilla, graphics, draw)
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
-        if (part?.layout?.isHere == false) return
+        if (part?.isAway == true) return
         if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && Hud.panel != null) return
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]

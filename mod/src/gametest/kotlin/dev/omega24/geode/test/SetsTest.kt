@@ -47,6 +47,7 @@ class SetsTest : FabricClientGameTest {
             check(Fits.all(context).contains("${NEAR.first()} ")) { "no piece is named: ${Fits.all(context)}" }
             context.takeScreenshot("sets with the mouse on a piece")
             scroll()
+            edit()
             context.setScreen { null }
         }
     }
@@ -66,6 +67,49 @@ class SetsTest : FabricClientGameTest {
         click()
         check(context.on { ProfileFile("sets.json").json.toString() }.contains(""""9":{"pin":true}""")) { "no pin" }
         check(Fits.find(context, LINES.last()).second == y) { "the page went back to its top" }
+    }
+
+    /** All three ways to change the sets do the same. Each leaves the editor again, as it stays while you turn pages. */
+    private fun edit() {
+        for (how in listOf("one", "columns", "models")) {
+            context.command("menu edit $how")
+            for ((width, height) in listOf(1920 to 1053, 1440 to 792)) {
+                context.window(width, height, 3)
+                open("(1/2) Armor Sets", NEAR, ARMOR)
+                hit("Edit")
+                context.takeScreenshot("sets to edit in $how ${width / 3}x${height / 3}")
+                Fits.screen(context, "sets to edit in $how")
+                hit("Edit")
+            }
+        }
+        context.window(1920, 1053, 3)
+        open("(1/2) Armor Sets", NEAR, ARMOR)
+        hit("Edit")
+        named("Tarantula", "Spider") { context.input.pressKey(InputConstants.KEY_RETURN) }
+        check("Spider" in Fits.all(context)) { "Enter does not keep the name" }
+        named("Superior", "Old") { hit("Divan") }
+        check("Old" in Fits.all(context)) { "a click on another name does not keep the name" }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        named("Mastiff", "Dog") { context.input.pressKey(InputConstants.KEY_ESCAPE) }
+        check("Mastiff" in Fits.all(context)) { "Escape changes the name" }
+        hit("Edit")
+        context.command("menu edit reset")
+    }
+
+    private fun named(old: String, new: String, end: () -> Unit) {
+        hit(old)
+        context.takeScreenshot("sets while you name $old")
+        context.input.typeChars("s")
+        check("${old}s" in Fits.frame(context)) { "the line does not begin with the old name" }
+        repeat(20) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
+        context.input.typeChars(new)
+        end()
+        context.settle()
+    }
+
+    private fun hit(words: String) {
+        point(words)
+        click()
     }
 
     private fun open(title: String, names: List<String>, pieces: List<Pair<Item, String>>) {

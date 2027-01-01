@@ -283,9 +283,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val columns = columns
         // With all modules on there are many, and a line of text follows them.
         val rows = columns.firstOrNull()?.size ?: 1
-        val step = minOf(16, (HEIGHT - 32 - 28) / rows)
+        val step = minOf(ROW, (HEIGHT - 32 - 28) / rows)
         val low = HEIGHT - BUTTONS - PAD - font.lineHeight + 1
-        val first = top + minOf(FIRST, low - rows * step)
+        val first = top + if (step < ROW) low - rows * step else FIRST
         at(panelX + PAD.toFloat(), first - TITLE, 2f) { text("Move HUD", 0, 0) }
         var x = panelX + PAD
         for ((column, width) in columns.zip(widths(columns))) {
@@ -474,6 +474,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
         /** How far down the first name starts, and the title above that. */
         const val FIRST = 29
+
+        /** From one of its rows to the next, as long as all have room. */
+        const val ROW = 16
         const val TITLE = 23f
 
         /** From the buttons to the lower end of the panel. */

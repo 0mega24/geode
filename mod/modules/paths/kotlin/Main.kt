@@ -30,8 +30,8 @@ class Main : Module() {
     override fun Scope.start() {
         val ahead by setting("ahead", "Visible length", 64, Kind.Number(16..128, 16, " blocks"))
         val style by setting("style", "Path style", PathStyle.LINE.word, Kind.Choice(PathStyle.entries.map { it.word }))
-        val width by setting("width", "Line width", 7, Kind.Number(1..10))
-        val height by setting("height", "Height", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
+        val width by setting("width", "Path width", 7, Kind.Number(1..10))
+        val height by setting("height", "Height of a line", "eyes", Kind.Choice(HEIGHTS.keys.toList()))
         val moves by switch("moves", "Light that runs along it")
         val through by switch("through", "Through blocks", false)
         val next by setting("next", "Next commission key", "", Kind.Key)

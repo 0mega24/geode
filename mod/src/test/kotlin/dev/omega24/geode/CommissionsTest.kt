@@ -4,9 +4,9 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Commissions
 import dev.omega24.geode.game.Happening
+import dev.omega24.geode.game.Phone
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.TabList
-import dev.omega24.geode.module.chat.Phone
 import dev.omega24.geode.module.paths.Places
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
@@ -127,8 +127,8 @@ class CommissionsTest {
         Triple(listOf("Jax", "Queen Mismyla"), 3, "call") gives "/call mismyla",
         Triple(listOf("Jax", "Maddox"), 2, "call") gives "/geode emissary",
         // The rest of the list is not there yet.
-        Triple(listOf("Jax"), 2, "call") gives "/call mismyla",
-        Triple(emptyList<String>(), null, "call") gives "/call mismyla",
+        Triple(listOf("Jax"), 2, "call") gives "/geode emissary",
+        Triple(emptyList<String>(), null, "call") gives "/geode emissary",
         Triple(listOf("Queen Mismyla"), 1, "path") gives "/geode emissary",
         Triple(listOf("Queen Mismyla"), 1, "nothing") gives null,
     ) { (people, all, how) -> Phone.claim(how, Phone.has(people, all)) }

@@ -204,7 +204,9 @@ object Menus {
     internal fun start() =
         SwappableListener.of(ItemTooltipCallback.EVENT).register { stack, _, _, lines ->
             // REI also asks on threads of its own, to search in the text; there no text can be measured.
-            if (isActive && Minecraft.getInstance().isSameThread) tooltip.send(Tooltip(stack, lines))
+            if (!isActive || !Minecraft.getInstance().isSameThread) return@register
+            tooltip.send(Tooltip(stack, lines))
+            lines.replaceAll(RomanLevels::inNumbers)
         }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {

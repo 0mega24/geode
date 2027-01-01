@@ -49,6 +49,7 @@ class PetLevelMenuTest : FabricClientGameTest {
                 fake.closeMenu()
             }
             rarity(fake)
+            skills(fake)
             button(fake)
             settings()
             apart(fake)
@@ -72,6 +73,32 @@ class PetLevelMenuTest : FabricClientGameTest {
             }
         }
         listOf("slots rarity", "slots strength").forEach { context.command("$it reset") }
+    }
+
+    /** Each skill with a number, and with all that it has past its highest level or past the one that you may have. */
+    private fun skills(fake: FakeSkyBlock) {
+        val ways = mapOf(
+            PetInfo.TRUE to listOf("Mining 71", "Taming 69", "Foraging 55"),
+            PetInfo.REST to listOf("Mining 60 +11", "Taming 50 +19", "Foraging 54 +1"),
+            PetInfo.BOTH to listOf("Mining 60 (71)", "Taming 50 (69)", "Foraging 54 (55)"),
+            PetInfo.WRITTEN to listOf("Mining 60", "Taming 50", "Foraging 54"),
+        )
+        for ((way, names) in ways) {
+            context.command("menu petLevel $way")
+            fake.menu("Your Skills", FullMenus.skillsPast())
+            val all = texts("skills $way")
+            val lost = (names + "Runecrafting 17" + "Carpentry 40") - all.toSet()
+            check(lost.isEmpty()) { "$way: the skills have no $lost but $all" }
+            context.hover(BAL)
+            val tip = texts("skills $way tooltip")
+            check(tip.count { it == names[0] } > 1) { "$way: the tooltip has $tip" }
+            fake.closeMenu()
+        }
+        context.command("menu numbers off")
+        fake.menu("Your Skills", FullMenus.skillsPast())
+        texts("skills roman").let { check("Carpentry XL" in it) { "with Roman numerals the skills have $it" } }
+        fake.closeMenu()
+        context.command("menu numbers reset")
     }
 
     /** The mouse goes to the button once: each click takes the next way, and nothing moves away from under it. */

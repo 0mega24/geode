@@ -8,12 +8,10 @@ import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.StandsFor
 import dev.omega24.geode.game.TallTooltip
-import dev.omega24.geode.hud.redraw
 import dev.omega24.geode.ui.OriginalButton
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -82,7 +80,9 @@ class OriginalTest : FabricClientGameTest {
         val size = context.on { it.window.run { "${guiScaledWidth}x$guiScaledHeight" } }
         shot("$name $size ours")
         hints(name, "Vanilla menu")
-        check(draws().sum() == 0) { "$name: hearts and crosshair of the game are drawn under our page: ${draws()}" }
+        check(Fits.draws(context).sum() == 0) {
+            "$name: hearts and crosshair of the game are drawn under our page: ${Fits.draws(context)}"
+        }
         fake.carry(ItemStack(Items.COMPASS))
         waitFor(context, { "$name: nothing on the mouse" }) { mouse() == Items.COMPASS }
         press()
@@ -96,31 +96,17 @@ class OriginalTest : FabricClientGameTest {
         check(carried() == Items.COMPASS) { "$name: on the way there the mouse lost its item and has ${carried()}" }
         shot("$name $size original")
         hints(name, "Back to Geode")
-        check(draws().all { it > 0 }) { "$name: on the original something of the game is gone: ${draws()}" }
+        check(
+            Fits.draws(context).all {
+                it > 0
+            },
+        ) { "$name: on the original something of the game is gone: ${Fits.draws(context)}" }
         press()
         val back = context.on { screen() }
         check(back is StandsFor) { "$name: no way back from $back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
         close()
-    }
-
-    /** How often the game draws the hearts and the crosshair in a moment. */
-    private fun draws(): List<Int> {
-        val parts = listOf(VanillaHudElements.HEALTH_BAR, VanillaHudElements.CROSSHAIR)
-        val counts = IntArray(parts.size)
-        val scope = Scope("draws")
-        context.on {
-            parts.forEachIndexed { i, part ->
-                scope.redraw(part) { _, draw ->
-                    counts[i]++
-                    draw.run()
-                }
-            }
-        }
-        context.settle()
-        context.on { scope.stop() }
-        return counts.toList()
     }
 
     /** It holds for the next menu, until you close it. Nothing of ours is on it. */

@@ -485,9 +485,9 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
 
     /** Rule 3.1. Values below each other in a list may be the same, and a sentence of a longer text; a title may not. */
     private fun twice() = texts
-        .filter { text -> text.words.count(Char::isLetter) >= LETTERS && !isValue(text) }
+        .filter { text -> text.words.count(Char::isLetter) >= LETTERS }
         .groupBy { it.words }
-        .filterValues { it.size > 1 && !isListed(it) && !isInText(it) }
+        .filterValues { it.size > 1 && !it.all(::isValue) && !isAbout(it) && !isListed(it) && !isInText(it) }
         .map { (words, all) -> Fault("the same text ${all.size} times", "'$words'") }
 
     /** Each on a button of its own, all as large, that says something else too: two pets of one kind. */
@@ -502,6 +502,18 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         return buttons.distinctBy { it.at }.size == all.size &&
             (others.distinct().size == all.size || all[0].words == FREE_PLACE) &&
             sizes.all { (width, height) -> abs(width - sizes[0].first) <= unit && abs(height - sizes[0].second) < TINY }
+    }
+
+    /** A card at the side with what one of the buttons is about begins with the name of that. */
+    private fun isAbout(all: List<Thing>) = all.size == 2 && all.any { title ->
+        val button = all.first { it !== title }
+        val ground = things.filter { it.kind == Kind.BOX && it.at.holds(button.at, unit) }.minByOrNull {
+            it.at.width * it.at.height
+        }
+        val card = cardOf(title)
+        ground != null && card != null && !card.at.holds(ground.at, unit) &&
+            texts.count { ground.at.holds(it.at, unit) } == 1 &&
+            texts.filter { card.at.holds(it.at, unit) }.minBy { it.at.top } === title
     }
 
     /** Lines of one text on one card: each has the next one right above or below it. */

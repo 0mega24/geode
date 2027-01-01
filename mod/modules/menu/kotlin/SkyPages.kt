@@ -93,7 +93,7 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         val spots = LinkedHashMap<Warps, Spot>()
         for (it in ISLANDS) spots[it.warp] = spot(it, spots[it.from])
         val rest = listOf(STATS) + YOU + PROGRESS + ITEMS + TRAVEL + MORE
-        val chart = chart(WIDTH, HEIGHT, spots.values.toList())
+        val chart = chart(WIDTH, spots.values.toList())
         val page = groups(head(), chart, signs(rest))
         val list = listed()
         // Only the chart says when there is no room for it: the signs give way by themselves.
@@ -109,26 +109,25 @@ class SkyMap(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     private companion object {
         const val WIDTH = 376
-        const val HEIGHT = 128
 
         /** After where the islands lie in the world of the game: the mines north, the park west, the farms north-east. */
         val ISLANDS = listOf(
-            Island(Warps.HUB, 190, 80, null),
-            Island(Warps.HOME, 156, 113, Warps.HUB),
-            Island(Warps.GARDEN, 226, 113, Warps.HUB),
-            Island(Warps.DEEP, 190, 47, Warps.HUB),
-            Island(Warps.MINES, 190, 14, Warps.DEEP),
-            Island(Warps.CRYSTALS, 260, 14, Warps.MINES),
-            Island(Warps.SPIDER, 118, 43, Warps.HUB),
-            Island(Warps.NETHER, 104, 14, Warps.SPIDER),
-            Island(Warps.END, 38, 30, Warps.SPIDER),
-            Island(Warps.PARK, 104, 80, Warps.HUB),
-            Island(Warps.BAYOU, 38, 96, Warps.PARK),
-            Island(Warps.BARN, 262, 47, Warps.HUB),
-            Island(Warps.DESERT, 338, 30, Warps.BARN),
-            Island(Warps.DUNGEONS, 270, 80, Warps.HUB),
-            Island(Warps.RIFT, 340, 66, null),
-            Island(Warps.JERRY, 340, 102, null),
+            Island(Warps.HUB, 190, 81, null),
+            Island(Warps.HOME, 156, 114, Warps.HUB),
+            Island(Warps.GARDEN, 226, 114, Warps.HUB),
+            Island(Warps.DEEP, 190, 48, Warps.HUB),
+            Island(Warps.MINES, 190, 15, Warps.DEEP),
+            Island(Warps.CRYSTALS, 260, 15, Warps.MINES),
+            Island(Warps.SPIDER, 118, 44, Warps.HUB),
+            Island(Warps.NETHER, 104, 15, Warps.SPIDER),
+            Island(Warps.END, 38, 31, Warps.SPIDER),
+            Island(Warps.PARK, 104, 81, Warps.HUB),
+            Island(Warps.BAYOU, 38, 97, Warps.PARK),
+            Island(Warps.BARN, 262, 48, Warps.HUB),
+            Island(Warps.DESERT, 338, 31, Warps.BARN),
+            Island(Warps.DUNGEONS, 270, 81, Warps.HUB),
+            Island(Warps.RIFT, 340, 67, null),
+            Island(Warps.JERRY, 340, 103, null),
         )
     }
 }

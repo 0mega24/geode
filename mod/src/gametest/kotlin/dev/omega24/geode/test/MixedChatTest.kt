@@ -80,17 +80,17 @@ class MixedChatTest : FabricClientGameTest {
 
     /** Each level up is one small line with its click and all of its block; whole, no line of it counts as a repeat. */
     private fun levels() {
-        fun blocks() {
+        fun blocks(end: String) {
             for ((crop, lines) in CROPS) {
                 fake.chat(LINE)
                 fake.chat(clickable("  §b§lGARDEN MILESTONE §3$crop", MILESTONES))
                 lines.forEach(fake::chat)
                 fake.chat(LINE)
             }
-            fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: what a harvest")
-            waitFor(context, { "${messages().take(6)}" }) { "a harvest" in messages().first() }
+            fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: $end")
+            waitFor(context, { "${messages().take(6)}" }) { end in messages().first() }
         }
-        blocks()
+        blocks("what a harvest")
         context.takeScreenshot("chat-levels")
         val seen = messages().take(3)
         check("Moonflower milestone 22 > 23: +230 Garden XP" in seen[1]) { "not one line each: $seen" }
@@ -101,7 +101,7 @@ class MixedChatTest : FabricClientGameTest {
             check(part in "${style.hoverEvent}") { "no $part in ${style.hoverEvent}" }
         }
         context.command("chat milestones full")
-        blocks()
+        blocks("and one more")
         context.takeScreenshot("chat-levels-full")
         val whole = messages().take(13)
         check(whole.count { it.endsWith("+§b1 SkyBlock XP") } == 2) { "counted with another block: $whole" }

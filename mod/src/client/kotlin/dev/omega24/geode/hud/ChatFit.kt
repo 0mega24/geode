@@ -16,7 +16,7 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
     val parts = HashMap<IntRange, String>()
     var start = 0
     for (row in whole.split('\n')) {
-        parts += Row(whole, start, row, room) { from, to ->
+        parts += FittedRow(whole, start, row, room) { from, to ->
             width(text.without(listOf(0 until from, to until whole.length)))
         }.parts()
         start += row.length + 1
@@ -25,7 +25,7 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
 }
 
 /** One [row] of the [whole], from its letter [start] on; [wide] is the width between two letters of the whole. */
-private class Row(
+private class FittedRow(
     private val whole: String,
     private val start: Int,
     private val row: String,

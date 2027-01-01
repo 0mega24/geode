@@ -70,6 +70,10 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
      * end and where it comes near your eyes, so it never hides what is in front of you.
      */
     fun path(from: Vec3, points: List<Vec3>, next: Int, look: PathLook) {
+        if (PathDraft.told != PathDraft.look) {
+            PathDraft.told = PathDraft.look
+            println("PATHDRAFT ${PathDraft.look} eye $eye from $from next $next points ${points.take(6)}")
+        }
         if (PathDraft.look != 0) return draft(from, points, next, look)
         val line = raise(from, points, next, look.height)
         var gone = 0.0
@@ -250,4 +254,5 @@ private const val STEP = 1.26
 /** Looks to choose from, not for main. */
 object PathDraft {
     var look = 0
+    var told = -1
 }

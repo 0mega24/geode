@@ -184,7 +184,7 @@ object ChatBox {
 
     // Only the tabs need room between the lines and what you write.
     private fun lowest() = if (!isOpen) {
-        Hud.lowBottom
+        ChatRoom.lowBottom
     } else if (split == Split.TABS) {
         OPEN_BOTTOM + (tabRows - 1) * ChatTab.PITCH
     } else {
@@ -216,21 +216,21 @@ object ChatBox {
         val all = whole(vanilla)
         if (!hasBoxes) return all
         // Without room for both there is one, for people.
-        if (Hud.isChatTight && !isTall && all < LEAST + 2 * BETWEEN + LINE) return if (isUpper) 0 else all
+        if (ChatRoom.isTight && !isTall && all < LEAST + 2 * BETWEEN + LINE) return if (isUpper) 0 else all
         val lower = lower(all)
         return if (isUpper) (all - lower - 2 * BETWEEN).coerceAtLeast(LINE) else lower
     }
 
     private fun whole(vanilla: Int): Int {
-        val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else Hud.leftBottom + APART
+        val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else ChatRoom.leftBottom + APART
         // What you put at this side goes before the chat, which has all of the side again when you open it.
-        if (Hud.isChatTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
+        if (ChatRoom.isTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
         return if (isTall) free.coerceIn(LEAST, MOST) else free.coerceIn(LEAST, vanilla.coerceAtLeast(LEAST))
     }
 
     /** Never as far as the crosshair, or what else stands in the middle. */
     fun width(vanilla: Int) =
-        minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2, maxOf(NARROW, Hud.chatRight - 2 * APART))
+        minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2, maxOf(NARROW, ChatRoom.right - 2 * APART))
 
     /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
     val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART

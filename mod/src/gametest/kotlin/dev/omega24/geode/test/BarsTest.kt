@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Texts
+import dev.omega24.geode.hud.VanillaHud
 import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -122,7 +123,7 @@ class BarsTest : FabricClientGameTest {
             context.settle()
             Texts.seen = null
             // The number of the game is no text of ours, so it is not among them.
-            val isOfGame = context.on { !Hud.covers(VanillaHudElements.EXPERIENCE_LEVEL) }
+            val isOfGame = context.on { !VanillaHud.covers(VanillaHudElements.EXPERIENCE_LEVEL) }
             check(isOfGame == ("xpbar" in others)) {
                 "$name: the level of the game is ${if (isOfGame) "there" else "away"}"
             }

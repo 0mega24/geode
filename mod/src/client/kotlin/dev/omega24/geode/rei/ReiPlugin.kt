@@ -10,6 +10,7 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.RecipeViewer
 import dev.omega24.geode.loader.ReiEntry
 import dev.omega24.geode.loader.SwappableListener
 import me.shedaniel.math.Point
@@ -65,13 +66,13 @@ class ReiPlugin(scope: Scope) :
                 ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())?.value as? ItemStack
             }
         }
-        Hud.hasList = {
+        RecipeViewer.hasList = {
             val screen = Minecraft.getInstance().gui.screen()
             screen != null && hasList(screen) && REIRuntime.getInstance().isOverlayVisible
         }
-        Hud.isOnList = { x, y ->
+        RecipeViewer.isOnList = { x, y ->
             val list = REIRuntime.getInstance().overlay.orElse(null)
-            list != null && Hud.hasList() && (
+            list != null && RecipeViewer.hasList() && (
                 list.bounds.contains(x, y) || list.favoritesList.orElse(null)?.containsMouse(Point(x, y)) == true
             )
         }

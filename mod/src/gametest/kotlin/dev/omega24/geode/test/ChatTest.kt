@@ -7,8 +7,8 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatMotion
+import dev.omega24.geode.hud.ChatRoom
 import dev.omega24.geode.hud.ChatTab
-import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.ui.TabWriter
@@ -101,7 +101,7 @@ class ChatTest : FabricClientGameTest {
         check(seen.any { it.startsWith("Stash: materials x31,361") }) { "no stash: $seen" }
         context.on { game ->
             val top = game.window.guiScaledHeight - ChatBox.bottom() - ChatBox.height(180)
-            check(top >= Hud.leftBottom) { "the chat starts at $top, the card ends at ${Hud.leftBottom}" }
+            check(top >= ChatRoom.leftBottom) { "the chat starts at $top, the card ends at ${ChatRoom.leftBottom}" }
         }
     }
 

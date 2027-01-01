@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui
 
+import dev.omega24.geode.hud.EditedHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.HudPosition
@@ -84,9 +85,9 @@ class PartsInHand(private val steps: EditorSteps) {
         return grip?.target(seen, size, drag, holds)
     }
 
-    fun lifted(target: HudTarget): Hud.Lifted? {
+    fun lifted(target: HudTarget): EditedHud.Lifted? {
         val box = box(rects() ?: return null)
-        return Hud.Lifted(all, target.snap.x - box.left(), target.snap.y - box.top())
+        return EditedHud.Lifted(all, target.snap.x - box.left(), target.snap.y - box.top())
     }
 
     /** Lets go of all; false when you dragged them to where they have no room. */

@@ -5,6 +5,7 @@ import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
@@ -39,7 +40,7 @@ internal fun CanvasScreen.hud(
     val canvas = Canvas(graphics, game.font, game.window.guiScale, 0f)
     val at = small(hole)
     val scale = at.width() / width.toFloat()
-    canvas.at(at.left().toFloat(), at.top().toFloat(), scale) { Hud.picture(graphics) }
+    canvas.at(at.left().toFloat(), at.top().toFloat(), scale) { HudDrawing.picture(graphics) }
     val places = Hud.drawn
         .filter { (part, it) -> part !is GamePart && it.width() > 0 && it.height() > 0 }
         .toList()

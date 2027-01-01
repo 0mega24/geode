@@ -58,11 +58,13 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
+import dev.omega24.geode.hud.VanillaHud
 import dev.omega24.geode.loader.MixinCalls
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.rei.ListLook
@@ -268,18 +270,18 @@ class Geode : MixinCalls {
     }
 
     override fun hudLast(graphics: GuiGraphicsExtractor) {
-        Hud.drawLast(graphics)
+        HudDrawing.drawLast(graphics)
         TallTooltip.frame()
         Perf.frame(Minecraft.getInstance())
     }
 
     override fun underTooltip(graphics: GuiGraphicsExtractor) {
-        Hud.drawUnderTooltip(graphics)
+        HudDrawing.drawUnderTooltip(graphics)
         OriginalButton.look(graphics)
         RowPointer.look(graphics)
     }
 
-    override fun covers(vanilla: Identifier) = Hud.covers(vanilla) || Hud.isUnderPage(vanilla)
+    override fun covers(vanilla: Identifier) = VanillaHud.covers(vanilla) || VanillaHud.isUnderPage(vanilla)
 
     override fun vanilla(vanilla: Identifier, graphics: GuiGraphicsExtractor, draw: Runnable) =
         GameHud.draw(vanilla, graphics, draw)

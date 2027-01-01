@@ -20,7 +20,6 @@
     <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$// The table that is being read, and what is in the place of it that is open. private var table: MutableList&lt;MutableList&lt;Field>>? = null</ID>
     <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$private var field: MutableList&lt;Block>? = null</ID>
     <ID>DoubleMutabilityForCollection:WikiPage.kt:Reader$private var spans = mutableListOf&lt;Span>()</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:Hud.kt:Hud$when (zone) { Zone.LEFT, Zone.CORNER, Zone.LOW -> MARGIN Zone.ALERT, Zone.TOP -> middle // On a narrow screen the middle gives way to the others. Zone.MIDDLE -> minOf(middle, right - width) Zone.RIGHT, Zone.NOTES -> all - width - MARGIN else -> 0 }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Bars$when (color) { BossBarColor.RED -> Theme.red BossBarColor.GREEN -> Theme.green BossBarColor.BLUE -> Theme.aqua BossBarColor.YELLOW -> Theme.yellow BossBarColor.WHITE -> Theme.text else -> Theme.pink }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (rule.action) { Action.HIDE -> message.isHidden = true Action.TEXT -> message.shown = Theme.paint(done) else -> Alerts.raise(done.ifEmpty { message.coded.trim() }, rule.action.weight) }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:Main.kt:Main$when (state) { MenuItemState.NEW -> view.graphics.spot(x + size - 6, y + 1, 5, 5, Theme.title) MenuItemState.LOCKED -> view.graphics.fill(x, y, x + size, y + size, Theme.shade) else -> MenuTheme.color(state)?.let { view.graphics.frame(x, y, size, it, MenuTheme.BREATH) } }</ID>
@@ -68,8 +67,6 @@
     <ID>UnsafeCallOnNullableType:Counters.kt:Counters$CURRENT.find(current.plain)!!</ID>
     <ID>UnsafeCallOnNullableType:Cues.kt:game.level!!</ID>
     <ID>UnsafeCallOnNullableType:Digging.kt:Digging$state!!</ID>
-    <ID>UnsafeCallOnNullableType:Hud.kt:Hud$entry.wish!!</ID>
-    <ID>UnsafeCallOnNullableType:Hud.kt:Hud$it.wish!!</ID>
     <ID>UnsafeCallOnNullableType:Location.kt:ChatFormatting.getByCode(it)!!</ID>
     <ID>UnsafeCallOnNullableType:Location.kt:TextColor.fromLegacyFormat(ChatFormatting.getByCode(it)!!)!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$Routes.graph!!</ID>
@@ -78,6 +75,7 @@
     <ID>UnsafeCallOnNullableType:Main.kt:Main$shelf.at!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$target()!!</ID>
     <ID>UnsafeCallOnNullableType:Main.kt:Main$turns.merge(bind, 1, Int::plus)!!</ID>
+    <ID>UnsafeCallOnNullableType:OwnPlaces.kt:OwnPlaces$it.wish!!</ID>
     <ID>UnsafeCallOnNullableType:Packing.kt:Packing$it!!</ID>
     <ID>UnsafeCallOnNullableType:Paint.kt:Paint$given.color!!</ID>
     <ID>UnsafeCallOnNullableType:Precise.kt:Precise$game.level!!</ID>

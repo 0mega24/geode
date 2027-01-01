@@ -10,7 +10,6 @@
     <ID>CognitiveComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
     <ID>CognitiveComplexMethod:Columns.kt$Column$private fun lay(around: Around, isLast: Boolean, isStrict: Boolean = false): List&lt;ScreenRectangle?&gt;</ID>
     <ID>CognitiveComplexMethod:Fits.kt$Fits$fun start()</ID>
-    <ID>CognitiveComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
     <ID>CognitiveComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CognitiveComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
     <ID>CognitiveComplexMethod:Pairs.kt$internal fun Scope.pairs(key: () -&gt; String)</ID>
@@ -20,7 +19,6 @@
     <ID>CognitiveComplexMethod:TooltipDesignTest.kt$PickedTooltips$private fun pictures(context: ClientGameTestContext, fake: FakeSkyBlock, slot: Int, key: String, item: RealItem)</ID>
     <ID>CognitiveComplexMethod:Wheel.kt$Wheel$override fun Canvas.draw()</ID>
     <ID>CognitiveComplexMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
-    <ID>ComplexCondition:Hud.kt$Hud$was?.place == place &amp;&amp; (was == null || (was.width == width &amp;&amp; was.height == height &amp;&amp; was.least == least))</ID>
     <ID>CyclomaticComplexMethod:ActionBar.kt$ActionBar.Companion$fun read(text: String): ActionBar</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$fun of( blocks: Collection&lt;BlockPos&gt;, onlyRim: Boolean = false, shape: (BlockPos) -&gt; VoxelShape = { Shapes.block() }, isOpen: (BlockPos, Direction) -&gt; Boolean = { _, _ -&gt; true }, ): BlockGroupOutline</ID>
     <ID>CyclomaticComplexMethod:BlockGroupOutline.kt$BlockGroupOutline.Companion$private fun piece( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
@@ -30,9 +28,6 @@
     <ID>CyclomaticComplexMethod:Finds.kt$Finds$fun look(game: Minecraft, wants: (What) -&gt; Boolean)</ID>
     <ID>CyclomaticComplexMethod:Fits.kt$Fits$fun start()</ID>
     <ID>CyclomaticComplexMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>
-    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun beside(canvas: Canvas, entries: List&lt;PlacedPart&gt;, covered: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun draw(graphics: GuiGraphicsExtractor)</ID>
-    <ID>CyclomaticComplexMethod:Hud.kt$Hud$private fun placed(canvas: Canvas)</ID>
     <ID>CyclomaticComplexMethod:HudEditor.kt$HudEditor$private fun Canvas.outline(part: HudPart)</ID>
     <ID>CyclomaticComplexMethod:KeepMenuUntilLoaded.kt$KeepMenuUntilLoaded$internal fun start(scope: Scope)</ID>
     <ID>CyclomaticComplexMethod:Main.kt$Main$override fun Scope.start()</ID>
@@ -60,7 +55,6 @@
     <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var x: Int</ID>
     <ID>DataClassShouldBeImmutable:Shape.kt$Texts.ShapeKey$var y: Int</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:Main.kt$Chance.Companion$val (one, percent, typed, mob, magicFind, meter, got) = LINE.matchEntire(text.trim().lowercase())?.destructured ?: return null</ID>
-    <ID>DoubleNegativeLambda:Hud.kt$Hud$none { entry -&gt; taken[entry.part].let { it != null &amp;&amp; it.left() &lt; right } }</ID>
     <ID>DoubleNegativeLambda:Measured.kt$Measured$none { it.at != one.at &amp;&amp; it.at.holds(one.at, unit) }</ID>
     <ID>ExplicitGarbageCollectionCall:Bench.kt$Bench$gc()</ID>
     <ID>ExplicitItLambdaParameter:Geode.kt$Geode${ _, it -&gt; GameEvents.world.send(it) }</ID>
@@ -68,7 +62,6 @@
     <ID>ForbiddenImport:Packets.kt$import java.lang.reflect.Modifier</ID>
     <ID>LargeClass:CompactTest.kt$CompactTest</ID>
     <ID>LargeClass:EditorTest.kt$EditorTest : FabricClientGameTest</ID>
-    <ID>LargeClass:Hud.kt$Hud</ID>
     <ID>LargeClass:StorageTest.kt$StorageTest : FabricClientGameTest</ID>
     <ID>LargeClass:TooltipRules.kt$TooltipRules</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `rewards add up in one line for each word`()</ID>
@@ -89,13 +82,12 @@
     <ID>LongMethod:WikiPage.kt$Reader$private fun open(tag: String, classes: List&lt;String&gt;, attributes: String)</ID>
     <ID>LongParameterList:BlockGroupOutline.kt$BlockGroupOutline.Companion$( pos: BlockPos, side: Direction, u: Direction.Axis, a: Int, v: Direction.Axis, b: Int, )</ID>
     <ID>LongParameterList:BlockGroupOutline.kt$BlockGroupOutline.Companion$( shape: VoxelShape, skin: MutableList&lt;Vec3&gt;, edges: MutableList&lt;Vec3&gt;, corner: Vec3, open: Set&lt;Direction&gt;, joined: Set&lt;Direction&gt;, )</ID>
+    <ID>LongParameterList:Canvas.kt$Canvas$( width: Int, height: Int, fill: Int = look.fill(look.ground), edge: Int = if (look.hasEdge) Theme.cardEdge else fill, lowEdge: Int = edge, cut: Int = look.corners, )</ID>
+    <ID>LongParameterList:Canvas.kt$Canvas$( x: Int, y: Int, width: Int, share: Float, color: Int, hasGround: Boolean = true, thick: Int = 2, )</ID>
     <ID>LongParameterList:Catalog.kt$Catalog$( val items: Map&lt;String, SkyItem&gt;, val groups: Map&lt;String, List&lt;String&gt;&gt;, recipes: List&lt;Recipe&gt;, /** The ids of all that the museum takes, each piece of a set on its own. */ val museum: Set&lt;String&gt; = emptySet(), /** By the type of the gem, such as `RUBY`. */ val gems: Map&lt;String, Gem&gt; = emptyMap(), /** The colours of each dye by its id, as `0xRRGGBB`: one, or all that it runs through. */ val dyes: Map&lt;String, List&lt;Int&gt;&gt; = emptyMap(), val pets: PetLevels? = null, )</ID>
     <ID>LongParameterList:Chart.kt$Spot$( val x: Int, val y: Int, val stack: ItemStack, val name: String, val from: Spot?, val isChosen: Boolean, val click: () -&gt; Unit, )</ID>
     <ID>LongParameterList:Clicks.kt$Clickable$( text: String, x: Int, y: Int, width: Int, height: Int, chosen: Boolean = false, click: () -&gt; Unit, )</ID>
     <ID>LongParameterList:Enchants.kt$Enchants.Enchant$( val name: String, /** The highest level of the enchanting table. */ val good: Int, val max: Int, @SerializedName("on") val items: List&lt;String&gt;, val kind: String? = null, /** Where the item counts for an enchant that grows with use, and what each level needs. */ val counter: String? = null, val steps: List&lt;Int&gt;? = null, )</ID>
-    <ID>LongParameterList:Hud.kt$Canvas$( width: Int, height: Int, fill: Int = look.fill(look.ground), edge: Int = if (look.hasEdge) Theme.cardEdge else fill, lowEdge: Int = edge, cut: Int = look.corners, )</ID>
-    <ID>LongParameterList:Hud.kt$Canvas$( x: Int, y: Int, width: Int, share: Float, color: Int, hasGround: Boolean = true, thick: Int = 2, )</ID>
-    <ID>LongParameterList:Hud.kt$Hud$( canvas: Canvas, zone: Zone, entries: List&lt;PlacedPart&gt;, column: Column, inMenu: Boolean, covered: Boolean, )</ID>
     <ID>LongParameterList:HudPositions.kt$HudPositions$( want: ScreenRectangle, isUpward: Boolean, from: Int, to: Int, least: Int, taken: List&lt;ScreenRectangle&gt;, )</ID>
     <ID>LongParameterList:Layout.kt$Frame$( val options: Options, val screen: Screen, val rarity: Rarity? = null, val chroma: Chroma = Chroma.ALL, val item: Thing? = null, data: CompoundTag = CompoundTag(), val given: Map&lt;String, Component&gt; = emptyMap(), private val isWhole: Boolean = false, private val thing: (String) -&gt; Thing? = { null }, )</ID>
     <ID>LongParameterList:LinkTest.kt$LinkTest$( address: URI, n: Int, player: Player, token: String? = null, waits: Waits = this.waits, clock: TestClock = this.clock, goals: SharedGoals? = null, )</ID>
@@ -121,7 +113,6 @@
     <ID>LongParameterList:Waypoints.kt$Sign$( val name: String, val distance: String, val color: Int, val metres: Double, val x: Int, val y: Int, val isOneOfMany: Boolean = false, )</ID>
     <ID>LongParameterList:WorldDrawing.kt$Brush$(from: Vec3, to: Vec3, color: Int, strength: Double, width: Float, through: Boolean)</ID>
     <ID>LoopWithTooManyJumpStatements:Countdowns.kt$Countdowns$for</ID>
-    <ID>LoopWithTooManyJumpStatements:Hud.kt$Hud$for</ID>
     <ID>LoopWithTooManyJumpStatements:Main.kt$Main$for</ID>
     <ID>LoopWithTooManyJumpStatements:Modules.kt$Modules$for</ID>
     <ID>LoopWithTooManyJumpStatements:Raw.kt$RawServer$while</ID>

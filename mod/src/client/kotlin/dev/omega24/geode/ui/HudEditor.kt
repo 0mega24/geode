@@ -6,6 +6,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
 import dev.omega24.geode.hud.Behind
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.EditedHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.HudPosition
@@ -88,7 +89,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         }
 
     /** Those of the kind that you want to see, and what you hold. */
-    private val shown get() = parts.filter { Hud.only == null || it.kind == Hud.only || it in hand.all }
+    private val shown get() = parts.filter { EditedHud.only == null || it.kind == EditedHud.only || it in hand.all }
 
     /** All of them by name, in columns. */
     private val columns get() = shown.sortedBy { it.title }.let { it.chunked(maxOf(1, (it.size + 2) / 3)) }
@@ -112,10 +113,10 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
     }
 
     override fun removed() {
-        Hud.lifted = null
-        Hud.panel = null
-        Hud.sample = { false }
-        Hud.only = null
+        EditedHud.lifted = null
+        EditedHud.panel = null
+        EditedHud.sample = { false }
+        EditedHud.only = null
         Behind.isEdited = false
         super.removed()
     }
@@ -123,7 +124,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
     override fun init() {
         // An empty part has a frame too, or you could not take hold of it.
         Behind.isEdited = true
-        Hud.sample = { it === hand.chosen || it.layout.free != null || Samples.card(it) != null }
+        EditedHud.sample = { it === hand.chosen || it.layout.free != null || Samples.card(it) != null }
     }
 
     override fun Canvas.draw() {
@@ -131,17 +132,17 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         if (EditorKeys.hasGrid) grid(Hud.area(this@HudEditor.width, this@HudEditor.height))
         val part = hand.chosen
         val target = hand.target()
-        Hud.lifted = target?.let(hand::lifted)
+        EditedHud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
         for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {
-            Hud.panel = null
+            EditedHud.panel = null
             target?.let { guides(it) }
             return
         }
         val top = panelY
-        Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
+        EditedHud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
         at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.ground) }
         spot(panelX, top, panelWidth, HEIGHT) {}
         val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
@@ -239,7 +240,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
     private fun Canvas.outline(part: HudPart) {
         val rect = seen(part) ?: return
         val isChosen = part in hand.all
-        val lifted = Hud.lifted?.takeIf { part in it.parts }
+        val lifted = EditedHud.liftedWith(part)
         val left = rect.left() + (lifted?.x ?: 0)
         val top = rect.top() + (lifted?.y ?: 0)
         val x = maxOf(left - Space.NEAR, 0)
@@ -414,7 +415,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         steps.pause()
         // All until the mouse is up again is one step.
         steps.begin()
-        val isOnPanel = Hud.panel?.first?.containsPoint(x, y) == true
+        val isOnPanel = EditedHud.panel?.first?.containsPoint(x, y) == true
         if (!isOnPanel && event.button() == InputConstants.MOUSE_BUTTON_LEFT && hand.takesCorner(event)) return true
         if (focused is EditBox && !options.isWriting) focused = null
         val isDone = options.mouseClicked(event) || super.mouseClicked(event, isDouble)
@@ -424,7 +425,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
 
     /** All settings of the part at the mouse, on their own screen; this one comes back after it. */
     private fun openSettings(x: Int, y: Int): Boolean {
-        if (Hud.panel?.first?.containsPoint(x, y) == true) return false
+        if (EditedHud.panel?.first?.containsPoint(x, y) == true) return false
         val part = shown.lastOrNull { seen(it)?.containsPoint(x, y) == true } ?: return false
         SettingsScreen.show(part)
         minecraft.gui.setScreen(SettingsScreen(this))
@@ -432,7 +433,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
     }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double): Boolean {
-        val isOnPanel = Hud.panel?.first?.containsPoint(x.toInt(), y.toInt()) == true
+        val isOnPanel = EditedHud.panel?.first?.containsPoint(x.toInt(), y.toInt()) == true
         val part = shown.lastOrNull { !isOnPanel && seen(it)?.containsPoint(x.toInt(), y.toInt()) == true }
         if (part == null) {
             scroll -= (amount * OptionList.LINE).toInt()

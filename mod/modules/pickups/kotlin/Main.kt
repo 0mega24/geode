@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.plain
+import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.InventoryChanges
@@ -29,13 +30,16 @@ class Main : Module() {
         val order by setting("order", "Order", Pickups.AUTO, Kind.Choice(Pickups.ORDERS)) { lines.redo() }
         val have by switch("have", "How many you have now", false) { lines.redo() }
         val pickups = Pickups(lines, { picture }, { have }) { order }
+        val addShard = shards { lines.add(it, Dates.now()) }
         InventoryChanges.changed.listen {
             val isWanted = when (it.source) {
                 Gain.ChangeSource.INVENTORY -> true
                 Gain.ChangeSource.SACKS -> sacks
                 Gain.ChangeSource.SHARDS -> shards
             }
-            if (isWanted && (losses || it.count > 0 || it.isTurned)) lines.add(it, Dates.now())
+            if (isWanted && (losses || it.count > 0 || it.isTurned)) {
+                if (it.source == Gain.ChangeSource.SHARDS) addShard(it) else lines.add(it, Dates.now())
+            }
         }
         val purse = Purse()
         GameEvents.world.listen { purse.forget() }
@@ -51,6 +55,20 @@ class Main : Module() {
             place.show(pickups.look(it))
         }
         place.show(pickups.look(style.value))
+    }
+
+    /**
+     * The chat tells of a shard, and may do so as a toast. You asked for that one and it says more, so then the shard is
+     * not in the list too. Until the end of the tick it is not known.
+     */
+    private fun Scope.shards(add: (Gain) -> Unit): (Gain) -> Unit {
+        val told = mutableListOf<Gain>()
+        Alerts.toasted.listen { text -> told.removeAll { it.plainName in text.plain } }
+        GameEvents.tick.listen {
+            told.forEach(add)
+            told.clear()
+        }
+        return { told += it }
     }
 
     /** Beside the values of the scoreboard, but for the [coins] while the list of pickups has them. */

@@ -11,7 +11,7 @@ from pathlib import Path
 
 LIMITS = {
     "space-steps": 32,
-    "shared-components": 3,
+    "shared-components": 2,
     "kit-word": 0,
     "one-name": 0,
     "two-sizes": 0,

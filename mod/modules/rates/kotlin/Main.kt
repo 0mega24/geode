@@ -21,10 +21,12 @@ import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.ListPart
+import dev.omega24.geode.hud.PartAction
 import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
+import dev.omega24.geode.hud.turned
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 
@@ -111,10 +113,14 @@ class Main : Module() {
             if (it.kind == "item" && !Session.isPaused) recent.add(it.name, it.amount, Dates.now())
         }
 
-        fun table(): String {
+        fun table(parent: Screen?): String {
             val game = Minecraft.getInstance()
-            game.schedule { game.gui.setScreen(screen(null)) }
+            game.schedule { game.gui.setScreen(screen(parent)) }
             return "§7Opening the items of this session"
+        }
+        rates.offers = {
+            val all = PartAction("All items") { table(Minecraft.getInstance().gui.screen()) }
+            listOf(view.turned(), all, PartAction("New session", asks = true, run = ::renew))
         }
         val help = "what you got; table, start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
         command("session", help, ::next) { line ->
@@ -125,7 +131,7 @@ class Main : Module() {
                 }
 
                 "table" -> {
-                    table()
+                    table(null)
                 }
 
                 "start" -> {
@@ -276,7 +282,9 @@ private class Rates(private val options: Options, private val recent: Recent) : 
         val items = Session.items
         val units = Units(SkyItems.catalog)
         val color = if (options.unit == "coins") "§6" else "§f"
-        for ((name, total) in units.read(items, options.unit).take(options.items)) add(name, items, total, color)
+        for ((name, total) in units.read(items, options.unit).filterNot { hides(it.first) }.take(options.items)) {
+            add(name, items, total, color)
+        }
         if (options.levels) lines += levels(units)
         if (options.coins == "npc" || options.coins == "both") {
             add("§7NPC value", items, items.names().sumOf { items.total(it) * NpcPrices.of(it) }, "§6")
@@ -288,9 +296,17 @@ private class Rates(private val options: Options, private val recent: Recent) : 
             add("§7$name", Session.points, Session.points.total(name), if ("XP" in name) "§b" else "§d")
         }
         val kills = Session.kills
-        for (name in kills.names().take(options.kills)) add("§7$name", kills, kills.total(name), "§c")
+        kills
+            .names()
+            .filterNot(::hides)
+            .take(options.kills)
+            .forEach { add("§7$it", kills, kills.total(it), "§c") }
         val procs = Session.procs
-        for (name in procs.names().take(options.procs)) add("§7$name", procs, procs.total(name), "§e")
+        procs
+            .names()
+            .filterNot(::hides)
+            .take(options.procs)
+            .forEach { add("§7$it", procs, procs.total(it), "§e") }
         if (lines.isEmpty()) return
         lines += latest(now)
         val head =
@@ -300,7 +316,7 @@ private class Rates(private val options: Options, private val recent: Recent) : 
     }
 
     private fun latest(now: Long): List<CardRow> {
-        val drops = recent.last(options.latest) { Session.items.total(it) <= 0 }
+        val drops = recent.last(options.latest) { hides(it) || Session.items.total(it) <= 0 }
         if (drops.isEmpty()) return emptyList()
         return listOf(CardRow("§eRecent")) +
             drops.map { CardRow(it.name, "§a+${look.number(it.count)} §8${TableScreen.ago(now - it.time)}") }

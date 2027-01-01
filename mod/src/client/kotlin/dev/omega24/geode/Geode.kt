@@ -72,6 +72,7 @@ import dev.omega24.geode.ui.ChatButtons
 import dev.omega24.geode.ui.Clicks
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.OriginalButton
+import dev.omega24.geode.ui.PartMenu
 import dev.omega24.geode.ui.RowPointer
 import dev.omega24.geode.ui.SettingsScreen
 import dev.omega24.geode.ui.TabWriter
@@ -184,6 +185,7 @@ class Geode : MixinCalls {
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
         Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
+        PartMenu.start()
         ChatButtons.start()
         TabWriter.start()
         OriginalButton.start()

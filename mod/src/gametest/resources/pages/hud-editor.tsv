@@ -37,4 +37,6 @@ click	Undo	one step back; many arrow keys are one step	-	0	HudEditor.kt:337
 click	Back, Done	the list, then the screen before	-	0	HudEditor.kt:338
 wheel	the settings	more of them	-	0	HudEditor.kt:405
 text	Click a part to change it.	while none is chosen	-	0	HudEditor.kt:246
+right click	a part, while a menu or the chat is open	a small list: its view, order, lines, settings, Move HUD; only with editor.menu on	-	0	PartMenu.kt
+key	editor.over	opens this screen over the open menu, with the part under the mouse chosen	-	0	PartMenu.kt
 see	the panel	beside the chosen part, so you see it change	-	0	HudEditor.kt:149

@@ -180,6 +180,11 @@ class GainsTest : FabricClientGameTest {
         fake.chat("§6§lCHARM! §7You charmed the §fSlug §7and received §b2 §fKeeled Slug Shards§7!")
         waitFor(context, { "no shard" }) { Hud.drawn.keys.any { it.name == "pickups" } }
         context.takeScreenshot("shard-and-alert")
+        fake.chat("§b§lCOMPACT! §fYou found an §9Enchanted Mithril§f!")
+        fake.chat("§b§lCOMPACT! §fYou found an §5Enchanted Titanium§f!")
+        check(Fits.says(context, "COMPACT! Enchanted Titanium")) { "no alert for a find: ${Fits.all(context)}" }
+        check(Fits.says(context, "COMPACT! Enchanted Mithril", wanted = false)) { "an alert for what is not rare" }
+        context.takeScreenshot("rare-find")
     }
 
     /**

@@ -20,6 +20,7 @@ alerts.notesLooks = notes toast size background corners scale style appearance
 alerts.orb = deployable flux overflux plasmaflux radiant mana expired duration timer warning replace
 alerts.raffle = ticket box deadline ending alert notification reminder lottery deposit draw dwarven
 alerts.rareDrop = rng rngesus loot lucky magicfind notify ping sound title announcement jackpot pet
+alerts.rareFind = compact pristine tree gift proc treasure enchanted titanium flawless gemstone loot toast lucky minimum rarity
 alerts.seconds = duration time length seconds long stay linger fade display popup disappear
 alerts.sound = audio noise ding ping volume pitch mute notification chime effect loud
 alerts.stash = space slots storage items lost drops pickup overflow sacks bags inv stuck warning

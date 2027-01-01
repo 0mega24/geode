@@ -78,8 +78,10 @@ class MoneyTest : FabricClientGameTest {
     private fun menus(context: ClientGameTestContext, fake: FakeSkyBlock, size: String) {
         fun offer(name: String, vararg cost: String): ItemStack =
             item(Items.COMPASS, "WISHING_COMPASS", name, "", "§7Cost", *cost, "", "§eClick to trade!")
-        // While you gather, powder stands in the place of the purse; the menus still tell what you have.
+        // While you gather, powder stands in the place of the purse; the menus still tell what you have. The shop leaves
+        // that to the strip when it is there.
         fake.sidebar(*lines("§2᠅ §fMithril: §24,012,554"))
+        context.command("strip off")
         fake.menu(
             "Gemstone Trader",
             mapOf(
@@ -93,6 +95,7 @@ class MoneyTest : FabricClientGameTest {
         for (text in listOf(COINS, "123,456 Bits")) Fits.find(context, text)
         check(tops(context, "Purse").any { it in tops(context, COINS) }) { "$size: no purse in the shop" }
         fake.closeMenu()
+        context.command("strip on")
 
         fake.menu("Auction View", mapOf(13 to offer("§dDivan's Drill", "§6$COINS Coins", "§b123,456 Bits")))
         context.hover(13)

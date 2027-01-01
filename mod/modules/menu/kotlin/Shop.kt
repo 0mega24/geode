@@ -6,6 +6,8 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.SidebarLine.SidebarLineKind
+import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -53,7 +55,7 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         val purse = ends(row("§7Purse"), row("§6${ScreenTextReader.purse.orEmpty()}"))
         val counts = listOf(row("")) + ids.map { ends(row("§7You have"), row("§b${grouped(Owned.count(it))}")) }
         val count = oneOf(counts) { ids.indexOf(screen.hovered?.item?.let(SkyItems::id)) + 1 }
-        val own = groups(yours(), rows(purse, count))
+        val own = groups(yours(), if (Sidebars.isOwned(SidebarLineKind.PURSE)) count else rows(purse, count))
         return groups(headline(screen.name), columns(grid(lists, columns, Space.APART), middle(own)))
     }
 

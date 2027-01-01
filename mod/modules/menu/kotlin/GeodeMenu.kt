@@ -65,17 +65,6 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** Its own free place for the button to the menu of the server; null leaves that to the [Rail]. */
     open val spare: ScreenRectangle? get() = null
 
-    /** Your own slots, as in every menu of the game. */
-    protected fun yours(x: Int, y: Int, move: (Int, Int, Int) -> Unit) {
-        for (i in 0 until YOURS) move(screen.size + i, x + i % 9 * 18, y + i / 9 * 18 + if (i >= 27) 4 else 0)
-    }
-
-    protected fun Canvas.drawYours() {
-        val all = (screen.size until screen.size + YOURS).toList()
-        for (slot in all.map(screen.menu.slots::get)) cell(slot.x, slot.y)
-        screen.drawSlots(graphics, all)
-    }
-
     /** The slots for the keys of the first, second and so on; null leaves it to the menu of Hypixel. */
     open val order: List<Int>? get() = null
 
@@ -90,10 +79,6 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     /** The item whose tooltip shows, empty for none; null leaves it to the slot under the mouse. */
     open val tip: ItemStack? get() = null
-
-    private companion object {
-        const val YOURS = 36
-    }
 }
 
 /** Every slot where it was, but for the way back and the pages. */
@@ -241,14 +226,8 @@ class GeodeMenu(
         isWaiting = !menu.carried.isEmpty
         if (isWaiting) return
         val old = plan as? PagePlan
-        val page = SkyMenu.of(this, style.sky()) ?: page()
-        if (old != null) page?.follow(old)
-        val found = page ?: (
-            listOfNotNull(
-                if (style.hasPowers()) Powers.of(this) else null,
-                if (style.hasAnvil()) Anvil.of(this) else null,
-            )
-        ).firstOrNull { rail(it).width + it.width <= width - 2 * EDGE && it.height <= height - 2 * EDGE }
+        val found = SkyMenu.of(this, style.sky()) ?: page()
+        if (old != null) found?.follow(old)
         // While the server changes many slots, the card may miss some for a moment. The chest must not flash up then.
         if (found == null && plan !is Plain && !isSure) {
             if (doubt == 0) doubt = DOUBT
@@ -270,6 +249,8 @@ class GeodeMenu(
             isEditing -> SetsEdit.of(this)
             else -> Loadouts.of(this, style.outfits) ?: Sets.of(this, style.outfits)
         },
+        if (style.hasPowers()) Powers.of(this) else null,
+        if (style.hasAnvil()) Anvil.of(this) else null,
         if (style.hasMinions()) Minion.of(this) else null,
         if (style.hasStash()) Stash.of(this) else null,
         if (style.hasTrees() && !isEditing) Tree.of(this, style.outfits) else null,
@@ -412,13 +393,6 @@ class GeodeMenu(
     fun drawSlot(canvas: Canvas, index: Int) {
         val slot = menu.slots[index]
         canvas.at(-slot.x.toFloat(), -slot.y.toFloat()) { extractSlot(canvas.graphics, slot, mouseX, mouseY) }
-    }
-
-    fun drawSlots(graphics: GuiGraphicsExtractor, slots: List<Int>) {
-        for (slot in slots.map(menu.slots::get)) {
-            if (slot === hoveredSlot) Canvas(graphics, font, 1, 0f).light(slot.x, slot.y)
-            extractSlot(graphics, slot, mouseX, mouseY)
-        }
     }
 
     override fun extractSlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {

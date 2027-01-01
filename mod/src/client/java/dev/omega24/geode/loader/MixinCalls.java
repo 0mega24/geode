@@ -1,6 +1,8 @@
 package dev.omega24.geode.loader;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -377,6 +379,10 @@ public interface MixinCalls {
 
     default int menuBlur() {
         return 0;
+    }
+
+    default boolean drawMenuBlur(RenderTarget main, GraphicsResourceAllocator pool) {
+        return false;
     }
 
     default boolean hidesEffects() {

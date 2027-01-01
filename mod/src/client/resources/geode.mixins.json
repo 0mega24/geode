@@ -42,6 +42,7 @@
     "LineShadowMixin",
     "LoudMixin",
     "MenuBackMixin",
+    "MenuBlurMixin",
     "MenuMixin",
     "MenuSizeAccessor",
     "ModelsMixin",

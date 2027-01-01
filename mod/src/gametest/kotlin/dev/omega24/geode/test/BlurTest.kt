@@ -8,6 +8,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.PopupScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.chat.Component
+import javax.imageio.ImageIO
+import kotlin.math.abs
 
 /** The world behind a menu is blurred and dark where it is safe, and clear where you have to see it. */
 class BlurTest : FabricClientGameTest {
@@ -19,28 +21,29 @@ class BlurTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             build(world)
             for (line in listOf("dim on", "dim menus 30", "dim where safe places")) context.command(line)
-            check(blur(context) == null) { "it is blurred by itself" }
+            check(!isBlurred(context)) { "it is blurred by itself" }
             context.command("dim blur $STRENGTH")
             fake.tab("Area: §bHub")
             context.settle()
-            check(blur(context) == STRENGTH) { "no blur in the hub: ${blur(context)}" }
+            check(isBlurred(context)) { "no blur in the hub" }
             check(context.on { WorldRenderTweaks.menuDim() } > 0) { "not dark in the hub" }
             context.takeScreenshot("blur-hub")
             twice(context)
             comes(context, world)
             fake.tab("Dungeon: §cCatacombs")
             context.settle()
-            check(blur(context) == null) { "blurred in a dungeon" }
+            check(!isBlurred(context)) { "blurred in a dungeon" }
             check(context.on { WorldRenderTweaks.menuDim() } == 0f) { "dark in a dungeon" }
             context.takeScreenshot("blur-dungeon")
             context.command("dim where everywhere")
-            check(blur(context) == STRENGTH) { "not everywhere" }
+            check(isBlurred(context)) { "not everywhere" }
+            context.window(1280, 720, 2)
+            check(isBlurred(context)) { "no blur in a smaller window" }
             context.setScreen { null }
         }
     }
 
-    /** What the game blurs your bag with; null when nothing asked for it. */
-    private fun blur(context: ClientGameTestContext): Int? {
+    private fun isBlurred(context: ClientGameTestContext): Boolean {
         context.setScreen { null }
         context.settle()
         context.setScreen { InventoryScreen(Minecraft.getInstance().player!!) }
@@ -48,12 +51,13 @@ class BlurTest : FabricClientGameTest {
         return now(context)
     }
 
-    private fun now(context: ClientGameTestContext) = context
-        .on {
-            it.gameRenderer
-                .gameRenderState()
-                .optionsRenderState.menuBackgroundBlurriness
-        }.takeIf { it != context.on { game -> game.options.menuBackgroundBlurriness } }
+    /** The edges of the yellow wool and the books, left of the menu, are no longer steps from one pixel to the next. */
+    private fun now(context: ClientGameTestContext): Boolean {
+        val picture = ImageIO.read(context.takeScreenshot("blur-look").toFile())
+        val y = picture.height * 2 / 5
+        val greens = (picture.width / 10..picture.width / 4).map { picture.getRGB(it, y) shr 8 and 0xFF }
+        return greens.zipWithNext { one, next -> abs(one - next) }.max() < STEP
+    }
 
     /** The game stops when it has to blur a second time. */
     private fun twice(context: ClientGameTestContext) {
@@ -64,20 +68,21 @@ class BlurTest : FabricClientGameTest {
                 .build()
         }
         context.settle()
-        check(now(context) == STRENGTH) { "no blur behind a window over your bag" }
+        check(now(context)) { "no blur behind a window over your bag" }
     }
 
     private fun comes(context: ClientGameTestContext, world: TestSingleplayerContext) {
-        check(blur(context) == STRENGTH) { "no blur before it comes" }
+        check(isBlurred(context)) { "no blur before it comes" }
 
         fun summon(tag: String) = world.server.runCommand(
             "execute at @p run summon armor_stand ~ ~ ~9 " +
                 "{NoGravity:1b,CustomNameVisible:1b,CustomName:\"$tag\",Tags:[\"foe\"]}",
         )
         summon("[Lv100] Bal")
-        check(blur(context) == STRENGTH) { "a pet counts as a monster" }
+        check(isBlurred(context)) { "a pet counts as a monster" }
         summon("[Lv55] Zealot 12k/13k❤")
-        waitFor(context, { "still blurred beside a monster" }) { now(context) == null }
+        context.waitTicks(20)
+        check(!now(context)) { "still blurred beside a monster" }
         world.server.runCommand("kill @e[tag=foe]")
     }
 
@@ -90,5 +95,6 @@ class BlurTest : FabricClientGameTest {
 
     private companion object {
         const val STRENGTH = 9
+        const val STEP = 15
     }
 }

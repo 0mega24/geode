@@ -434,7 +434,9 @@ class EditorTest : FabricClientGameTest {
             "Reset leaves a place of an island"
         }
         press("Undo", scale)
-        press("As always", scale)
+        same(free(), own) { "Undo of Reset" }
+        context.on { part("scoreboard").layout.all.filter { '@' in it.key }.forEach { it.set("reset") } }
+        same(free(), usual) { "without a place of an island" }
     }
 
     /** While you edit it you see it, whatever you hold. */
@@ -682,8 +684,8 @@ class EditorTest : FabricClientGameTest {
             Hud.movable.flatMap { part ->
                 val info = Modules.all().first { it.module.id == Hud.owner(part) }
                 val layout = part.layout
-                // You drag it to its place, also to the one of an island, and Up and Down change two parts at once.
-                val shown = (layout.all - layout.row).filterNot { it.key.startsWith(layout.place.key) }
+                // You drag it to its place, and Up and Down change two parts at once. An island has the same rows again.
+                val shown = (layout.all - layout.place - layout.row).filter { '@' !in it.key }
                 val isNamed = part.title == info.switch.title || info.settings.any { part.title in it.group }
                 // The row "Look" has the others in it.
                 val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }

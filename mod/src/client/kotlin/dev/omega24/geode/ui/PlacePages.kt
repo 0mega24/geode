@@ -125,7 +125,7 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
         val wide = (width - 4) / 3
         Layout.ISLANDS.forEachIndexed { i, island ->
             val isLit = isOn(island)
-            button(island, x + i % 3 * (wide + 2), top + i / 3 * 14, wide, 13, isLit) { click(island, isLit) }
+            button(font.short(island, wide - 2), x + i % 3 * (wide + 2), top + i / 3 * 14, wide, 13, isLit) { click(island, isLit) }
         }
     }
 

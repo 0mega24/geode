@@ -53,6 +53,16 @@
     ]
   },
   "address": "^(?:www|alpha)\\.hypixel\\.net$",
+  "slay": {
+    "match": "^\\s*Slay the boss!\\s*$",
+    "yes": [
+      "Slay the boss!"
+    ],
+    "no": [
+      "Boss slain!",
+      "Slayer Quest"
+    ]
+  },
   "cold": {
     "match": "^\\s*Cold: -?(\\d+)",
     "yes": [

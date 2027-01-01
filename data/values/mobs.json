@@ -1,5 +1,17 @@
 {
   "around_name": "^(?:﴾ )?\\[Lv\\d+]\\s*|[✯☠⚔♨☮✰⊙♣⛨\\ue000-\\uf8ff]+|(?: [\\d.,]+[kMB]?/?[\\d.,]*[kMB]?❤.*| [\\d.,]+ Hits?.*)$",
+  "level": {
+    "match": "^(?:﴾ )?\\[Lv\\d+].*(?:❤| Hits?\\b)",
+    "yes": [
+      "[Lv55] ✯ Zealot 12k/13k❤",
+      "[Lv655] ☠ Voidgloom Seraph IV 94 Hits",
+      "﴾ [Lv200] Boss Corleone 1M/1M❤ ﴿"
+    ],
+    "no": [
+      "[Lv100] Bal",
+      "[NPC] Odawa"
+    ]
+  },
   "pet": {
     "match": "^\\[Lv(\\d+)] [^\\d❤/]+$",
     "yes": [

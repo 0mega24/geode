@@ -127,6 +127,9 @@ object WorldRenderTweaks {
     /** How dark the world is behind a menu; negative for that of the game. */
     var menuDim: () -> Float = NONE
 
+    /** How blurred it is there, as in the video settings of the game; 0 is not at all. */
+    var menuBlur: () -> Int = { 0 }
+
     /** The GUI scale while a menu with items is open; null for that of the game. */
     var menuScale: () -> Int? = SAME
 

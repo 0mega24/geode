@@ -1,7 +1,9 @@
 package dev.omega24.geode
 
 import com.google.gson.JsonPrimitive
+import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.NativeImage
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.MovedSettings
@@ -34,6 +36,7 @@ import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.LockedItems
+import dev.omega24.geode.game.MenuBlur
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.MixinEvents
 import dev.omega24.geode.game.Mobs
@@ -450,6 +453,10 @@ class Geode : MixinCalls {
     override fun isFlat() = Layers.isFlat
 
     override fun menuDim() = WorldRenderTweaks.menuDim()
+
+    override fun menuBlur() = MenuBlur.ask(WorldRenderTweaks.menuBlur())
+
+    override fun drawMenuBlur(main: RenderTarget, pool: GraphicsResourceAllocator) = MenuBlur.draw(main, pool)
 
     /** On SkyBlock the vanilla effects are always the same few, and their list stands in the way of the item list. */
     override fun hidesEffects() = Boards.place.inSkyBlock && GameHud.hidesEffects

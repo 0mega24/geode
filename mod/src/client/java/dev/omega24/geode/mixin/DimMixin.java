@@ -14,6 +14,9 @@ import org.spongepowered.asm.mixin.Mixin;
 abstract class DimMixin {
     @WrapMethod(method = "extractTransparentBackground")
     private void geode$dim(GuiGraphicsExtractor graphics, Operation<Void> draw) {
+        if (HotReloader.mixinCalls.menuBlur() > 0) {
+            graphics.blurBeforeThisStratum();
+        }
         float dark = HotReloader.mixinCalls.menuDim();
         if (dark < 0) {
             draw.call(graphics);

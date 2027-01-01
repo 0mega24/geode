@@ -70,7 +70,7 @@ fun Canvas.light(x: Int, y: Int, width: Int = 16, height: Int = 16) = at(x - 1f,
 }
 
 /** The ground of a slot, also of an empty one. */
-fun Canvas.cell(x: Int, y: Int) = spot(x, y, 16, 16, Theme.selected)
+fun Canvas.cell(x: Int, y: Int) = spot(x, y, 16, 16, Theme.cell)
 
 /** A line of a list, or a card with one thing. All of it takes the click. */
 fun Canvas.row(width: Int, height: Int, isLit: Boolean, state: MenuItemState? = null) {

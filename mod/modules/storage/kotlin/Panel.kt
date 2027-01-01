@@ -94,7 +94,7 @@ class Panel(val shelf: Shelf, val isServed: Boolean, private val view: View, pri
             shelf.items.forEachIndexed { i, stack ->
                 val left = i % 9 * SLOT
                 val top = i / 9 * SLOT
-                spot(left, top, 17, 17, Theme.slot)
+                spot(left, top, 17, 17, Theme.cell)
                 if (isTinted) Rarity.of(stack)?.let { spot(left, top, 17, 17, ARGB.color(TINT, it.color)) }
             }
         }

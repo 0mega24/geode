@@ -73,7 +73,7 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
         val GROUND by lazy {
             Shape(Room.OWN_WIDTH, Room.OWN_HEIGHT, SLOTS * 3).apply {
                 for (i in 0 until SLOTS) {
-                    spot(Room.OWN_PAD + i % 9 * SLOT, Room.OWN_PAD + i / 9 * SLOT, 17, 17, Theme.slot)
+                    spot(Room.OWN_PAD + i % 9 * SLOT, Room.OWN_PAD + i / 9 * SLOT, 17, 17, Theme.cell)
                 }
             }
         }

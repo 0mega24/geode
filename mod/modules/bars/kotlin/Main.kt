@@ -59,7 +59,17 @@ class Main : Module() {
         val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
         val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))
         val effects by switch("effects", "Poison and wither color")
-        val bars = Bars({ icons }, { effects }, BarLook({ style }, { thick }, { wide }, { number }))
+        var together = ALL
+
+        fun bars(piece: Piece? = null) = Bars(
+            { icons },
+            { effects },
+            BarLook({ style }, { thick }, { wide }) { piece?.number(number, together == NOTHING) ?: number },
+            piece,
+        )
+        val bars = bars()
+        val pieces = Piece.entries.map(::bars)
+        var all = listOf(bars)
         val skill = SkillGain()
         val wantsExtras by switch("extras", "Vitality, healing, air and pressure")
         val riftTime by switch("riftTime", "Rift time")
@@ -69,23 +79,32 @@ class Main : Module() {
         extras.pick(more.value)
         onStop { ScreenTextReader.ownsTrueDefense = false }
         ScreenTextReader.actionBarChanged.listen {
-            bars.read(it)
+            for (one in all) one.read(it)
             skill.read(it)
             extras.read(it)
         }
         val instantMana by switch("instantMana", "Instant mana use")
-        GameEvents.used.listen { if (instantMana) bars.used() }
+        GameEvents.used.listen { if (instantMana) all.forEach(Bars::used) }
         GameEvents.world.listen {
-            bars.leave()
+            all.forEach(Bars::leave)
             extras.leave()
         }
         hideHeartsWhile { bars.visible }
         GameEvents.tick.listen {
-            bars.tick(it.player)
+            for (one in all) one.tick(it.player)
             skill.tick()
             extras.tick(it.player)
         }
-        show(bars)
+        val parts = part()
+
+        fun put(kept: String) {
+            together = kept
+            parts.stop()
+            val own = pieces.filter { kept == NOTHING || (kept != ALL && it.piece?.isNumber == false) }
+            all = own + bars
+            own.ifEmpty { all }.forEach { parts.show(it) }
+        }
+        put(setting("together", "Keep together", ALL, Kind.Choice(listOf(ALL, "bar and number", NOTHING)), ::put).value)
         show(skill)
         show(extras)
     }
@@ -96,6 +115,8 @@ class Main : Module() {
     }
 
     private companion object {
+        const val ALL = "all"
+        const val NOTHING = "nothing"
         val MORE = ListSetting("Add a number", known = Extras.MORE)
     }
 
@@ -111,19 +132,47 @@ class Main : Module() {
     }
 }
 
+/** What of the bars can have a place of its own. [part] is the name of it in the settings. */
+private enum class Piece(val part: String, val title: String) {
+    HEALTH("health", "Health"),
+    HEALTH_NUMBER("healthNumber", "Health number"),
+    DEFENSE("defense", "Defense"),
+    MANA("mana", "Mana"),
+    MANA_NUMBER("manaNumber", "Mana number"),
+    ;
+
+    val isNumber get() = this == HEALTH_NUMBER || this == MANA_NUMBER
+
+    /** Where the number stands when you chose [number], and [isApart] from its bar or not. */
+    fun number(number: String, isApart: Boolean) = when {
+        number == "off" -> number
+        isNumber -> "alone"
+        isApart -> "off"
+        else -> number
+    }
+}
+
+/** All of them, or only one [piece]. */
 private class Bars(
     private val hasIcons: () -> Boolean,
     private val hasEffects: () -> Boolean,
     private val shape: BarLook,
-) : HudPart("bars", Zone.MIDDLE, 0) {
+    val piece: Piece?,
+) : HudPart(piece?.part ?: "bars", Zone.MIDDLE, 0) {
+    override val title get() = piece?.title ?: super.title
     override val kind get() = PartKind.VALUE
     override val hasCard get() = true
-    override val comes get() = mapOf<Trait<*>, String>(Style.NUMBERS to "full")
+    override val comes get() = listOfNotNull(Style.NUMBERS to "full", if (piece == null) null else Style.CARD to "off")
+        .toMap<Trait<*>, String>()
     private val side get() = if (card) SIDE else 0
-    override val width get() = maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE) + 2 * side
+    override val width get() = 2 * side + when (piece) {
+        null -> maxOf(narrowest, health.width + mana.width + 2 * GAP + DEFENSE)
+        Piece.DEFENSE -> ICON + Minecraft.getInstance().font.width(defense)
+        else -> bar.width
+    }
 
     /** Above the hotbar of the game they are as wide as that, in place of the hearts and the food. */
-    private val isAtHotbar get() = Hud.hasHotbar && !Hud.hasStrip && !isPlaced
+    private val isAtHotbar get() = piece == null && Hud.hasHotbar && !Hud.hasStrip && !isPlaced
     private val narrowest get() = if (isAtHotbar) HOTBAR else 0
     override val height get() = high + 2 * side
     private val high get() = if (shape.number() == "above") LINE + shape.thick else maxOf(LEAST, shape.thick)
@@ -131,12 +180,17 @@ private class Bars(
     /** Where the bar and the numbers start, from the top. */
     private val line get() = if (shape.number() == "above") LINE else (high - shape.thick) / 2
     private val words get() = if (shape.number() == "above") TEXT else (high - 7) / 2
-    override val inStrip get() = true
+    override val inStrip get() = piece == null
     override val weight get() = Weight.BIG
-    override val visible get() = health.amount != null
+    override val visible get() = when (piece) {
+        null -> health.amount != null
+        Piece.DEFENSE -> defense.isNotEmpty()
+        else -> bar.amount != null && !(piece.isNumber && shape.number() == "off")
+    }
 
     private val health = Bar(Icon.HEART, hasIcons, ::healthColor)
     private val mana = Bar(Icon.STAR, hasIcons) { BarText.mana }
+    private val bar get() = if (piece == Piece.MANA || piece == Piece.MANA_NUMBER) mana else health
     private val guess = ManaGuess()
     private var defense = ""
 
@@ -216,7 +270,13 @@ private class Bars(
 
     override fun Canvas.draw() {
         if (card) tile(width, height)
-        at(side.toFloat(), side.toFloat()) { bars() }
+        at(side.toFloat(), side.toFloat()) {
+            when (piece) {
+                null -> bars()
+                Piece.DEFENSE -> defense(0)
+                else -> with(bar) { draw(0) }
+            }
+        }
     }
 
     private fun Canvas.bars() {
@@ -229,10 +289,14 @@ private class Bars(
             } else {
                 health.width + GAP
             }
-            Icon.SHIELD.draw(this, x, words, Theme.green)
-            text(defense, x + ICON, words, Theme.green)
+            defense(x)
         }
         with(mana) { draw(manaX) }
+    }
+
+    private fun Canvas.defense(x: Int) {
+        Icon.SHIELD.draw(this, x, words, Theme.green)
+        text(defense, x + ICON, words, Theme.green)
     }
 
     private inner class Bar(private val icon: Icon, private val hasIcon: () -> Boolean, private val color: () -> Int) {
@@ -246,7 +310,11 @@ private class Bars(
         /** Large numbers need more than the usual room. */
         val width: Int get() {
             val line = if (isAtHotbar) AT_HOTBAR else shape.width()
-            return if (shape.number() == "off") line else maxOf(line, letters)
+            return when (shape.number()) {
+                "off" -> line
+                "alone" -> if (hasIcon()) letters else letters - ICON
+                else -> maxOf(line, letters)
+            }
         }
 
         /** Runs behind the bar, so a hit stays visible for a moment. */

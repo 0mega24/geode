@@ -3,8 +3,11 @@ package dev.omega24.geode.module.gamehud
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.GamePart
+import dev.omega24.geode.hud.Pulse
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.hide
 import dev.omega24.geode.hud.redraw
@@ -46,6 +49,29 @@ class Main : Module() {
             }
         }
         level()
+        pulse()
+    }
+
+    private fun Scope.pulse() {
+        val least by setting("pulseFrom", "Hotbar animation from", 5, Kind.Number(1..50, 1, "%"))
+        val own = part()
+
+        fun use(look: String) {
+            own.stop()
+            if (look !in PULSES) return
+            val pulse = Pulse(shakes = look == SHAKE)
+            val changes = Changes()
+            GameHud.pulse = pulse
+            own.onStop { GameHud.pulse = null }
+            with(own) {
+                GameEvents.world.listen { changes.leave() }
+                ScreenTextReader.actionBarChanged.listen { bar ->
+                    changes.read(bar, least)?.let { (change, share) -> pulse.start(change, share) }
+                }
+            }
+        }
+        val look = setting("pulse", "Hotbar animation", OFF, Kind.Choice(listOf(OFF) + PULSES), ::use)
+        use(look.value)
     }
 
     private fun Scope.crosshair() {
@@ -125,6 +151,9 @@ class Main : Module() {
     }
 
     private companion object {
+        const val OFF = "off"
+        const val SHAKE = "color and shake"
+        val PULSES = listOf("color", SHAKE)
         const val AS_GAME = "as in the game"
         val COLORS = Kind.Choice(listOf(AS_GAME) + Theme.names)
         val LEVEL_BAR = setOf(

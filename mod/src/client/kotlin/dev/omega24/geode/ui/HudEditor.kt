@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.hud.Behind
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
@@ -28,9 +29,7 @@ import kotlin.math.sign
  * never cover another. [parent] comes back after it.
  */
 class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
-    private enum class Page { SETTINGS, STYLE, PLACE, EXACT, ISLANDS }
-
-    private var page = Page.SETTINGS
+    private var page = EditorPage.SETTINGS
     private val options = OptionList()
     private var scroll = 0
 
@@ -57,8 +56,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         steps.change {
             hand.chosen
                 ?.layout
-                ?.place
-                ?.set("$place")
+                ?.stand("$place")
         }
     }
 
@@ -115,11 +113,13 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.panel = null
         Hud.sample = { false }
         Hud.only = null
+        Behind.isEdited = false
         super.removed()
     }
 
     override fun init() {
         // An empty part has a frame too, or you could not take hold of it.
+        Behind.isEdited = true
         Hud.sample = { it === hand.chosen || it.layout.free != null || Samples.card(it) != null }
     }
 
@@ -165,36 +165,40 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun Canvas.one(part: HudPart, top: Int) {
         val info = settings(part)
-        val style = part.layout.style
-        val pages = listOfNotNull(
-            (Page.SETTINGS to "Settings").takeIf { info != null },
-            (Page.STYLE to "Style").takeIf { style.isNotEmpty() },
-            Page.PLACE to "Place",
-            (Page.EXACT to "Exact").takeIf { part.zone != Zone.STRIP },
-        )
-        val now = when {
-            page == Page.SETTINGS && info == null -> Page.PLACE
-            page == Page.STYLE && style.isEmpty() -> Page.PLACE
-            page == Page.EXACT && part.zone == Zone.STRIP -> Page.PLACE
-            else -> page
-        }
+        val pages = EditorPage.of(part, info != null)
+        val now = page.takeIf { it.tab in pages } ?: EditorPage.PLACE
         var x = panelX + WIDTH - PAD
-        for ((one, name) in pages.reversed()) {
-            val width = font.width(name) + 10
+        for (one in pages.reversed()) {
+            val width = font.width(one.title) + 10
             x -= width
-            button(name, x, top + 6, width, 14, now == one) {
+            button(one.title, x, top + 6, width, 14, now.tab == one) {
                 page = one
                 scroll = 0
             }
             x -= 2
         }
-        text(font.short(note ?: part.title, x - panelX - PAD), panelX + PAD, top + 10, Theme.title)
+        text(
+            font.short(note ?: now.title.takeIf { now.parent != null } ?: part.title, x - panelX - PAD),
+            panelX + PAD,
+            top + 10,
+            Theme.title,
+        )
         when (now) {
-            Page.SETTINGS -> settings(info.orEmpty(), top + 26)
-            Page.STYLE -> settings(style, top + 26)
-            Page.PLACE -> with(places) { choices(part, panelX + PAD, top + 28) { page = Page.ISLANDS } }
-            Page.ISLANDS -> with(places) { islands(part.layout, panelX + PAD, top + 28) }
-            Page.EXACT -> exact(part, top + 28)
+            EditorPage.SETTINGS -> {
+                settings(info.orEmpty(), top + 26)
+            }
+
+            EditorPage.STYLE -> {
+                settings(part.layout.style, top + 26)
+            }
+
+            EditorPage.EXACT -> {
+                exact(part, top + 27)
+            }
+
+            EditorPage.PLACE, EditorPage.SHOWS, EditorPage.COPY, EditorPage.ISLANDS -> {
+                with(places) { draw(now, part, panelX + PAD, top + 27) { page = it } }
+            }
         }
     }
 
@@ -206,8 +210,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     }
 
     private fun Canvas.settings(settings: List<Setting<*>>, top: Int) {
-        val room = HEIGHT - 26 - 24
-        val width = WIDTH - 2 * PAD - 4
+        val room = HEIGHT - BUTTONS - 27 - Space.EDGE
+        val width = WIDTH - 2 * PAD - Space.APART - 1
         val height = options.height(settings, width)
         if (options.picks !== picked) {
             picked = options.picks
@@ -219,8 +223,8 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         options.draw(this, clicks, settings, x, top - scroll, width, top - 1..top + room + 1)
         // How far down you are, when it is longer than the panel.
         if (height > room) {
-            fill(x + width + 3, top, 1, room, Theme.meter)
-            fill(x + width + 3, top + scroll * room / height, 1, room * room / height, Theme.quiet)
+            fill(x + width + Space.APART, top + 1, 1, room, Theme.meter)
+            fill(x + width + Space.APART, top + 1 + scroll * room / height, 1, room * room / height, Theme.quiet)
         }
     }
 
@@ -287,7 +291,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
     private fun choose(parts: List<HudPart>) {
         hand.all = parts
         note = null
-        if (page == Page.ISLANDS) page = Page.PLACE
+        page.parent?.let { page = it }
         scroll = 0
         isNudged = false
     }
@@ -335,8 +339,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         button(2, "Undo") { undo() }
         button(3, "Redo") { redo() }
         button(4, if (part == null) "Done" else "Back") {
-            if (page == Page.ISLANDS) {
-                page = Page.PLACE
+            val above = page.parent
+            if (above != null) {
+                page = above
             } else if (part != null) {
                 choose(emptyList())
             } else {
@@ -434,7 +439,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !hand.isHeld) return false
         if (hand.chosen?.zone == Zone.STRIP) {
             note = "It cannot be moved"
-            page = Page.PLACE
+            page = EditorPage.PLACE
             return true
         }
         note = null
@@ -482,7 +487,7 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private companion object {
         const val WIDTH = 248
-        const val HEIGHT = 154
+        const val HEIGHT = 156
         const val PAD = Space.EDGE
         const val GAP = 8
 

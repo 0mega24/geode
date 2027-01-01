@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.Ability
 import dev.omega24.geode.game.Alerts
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Gain
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.Session
@@ -171,7 +172,7 @@ class EditorTest : FabricClientGameTest {
         same(places(), before) { "Undo of the drop on the grid" }
 
         press("Place", scale)
-        press("Back to its column", scale)
+        press("To its column", scale)
         same(place("scoreboard"), usual.getValue("scoreboard")) { "back to its column" }
         press("Undo", scale)
         same(places(), before) { "Undo of back to its column" }
@@ -186,7 +187,8 @@ class EditorTest : FabricClientGameTest {
         gaps(scale, before)
         sees(scale, before)
         styles(scale, before)
-        context.setScreen { null }
+        where(before, scale)
+        shows(scale)
         leaves(before, usual, scale)
     }
 
@@ -401,6 +403,61 @@ class EditorTest : FabricClientGameTest {
         listOf("ink", "ground", "wide", "tall").forEach { context.command("scoreboard $it reset") }
         press("Place", scale)
         same(places(), before) { "after the looks" }
+    }
+
+    /** A place of its own on this island: the usual one stays for the others, but for the one that gets a copy. */
+    private fun where(before: Map<String, ScreenRectangle>, scale: Int) {
+        val free = { context.on { "${part("scoreboard").layout.free}" } }
+        val usual = free()
+        press("Own place", scale)
+        same(places(), before) { "a place of its own" }
+        val board = place("scoreboard")
+        drag("scoreboard", scale, board.left() + 9, board.top())
+        val own = free()
+        check(own != usual && context.on { part("scoreboard").layout.place.value } == usual) { "$usual became $own" }
+        press("Copy to", scale)
+        press("Hub", scale)
+        context.shot("editor-copy")
+        for ((island, wanted) in listOf("Hub" to own, "Garden" to usual, "Crystal Hollows" to own)) {
+            fake.tab("§b§lInfo", "Area: §b$island")
+            waitFor(context, { "not in $island" }) { Boards.place.island == island }
+            same(free(), wanted) { "the place in $island" }
+        }
+        press("Back", scale)
+        context.shot("editor-own-place")
+        press("As always", scale)
+        same(free(), usual) { "as always" }
+        press("Undo", scale)
+        same(free(), own) { "Undo of as always" }
+        press("Reset", scale)
+        check(context.on { part("scoreboard").layout.all.none { it.isChanged } }) {
+            "Reset leaves a place of an island"
+        }
+        press("Undo", scale)
+        same(free(), own) { "Undo of Reset" }
+        context.on {
+            part("scoreboard")
+                .layout.all
+                .filter { '@' in it.key }
+                .forEach { it.set("reset") }
+        }
+        same(free(), usual) { "without a place of an island" }
+    }
+
+    /** While you edit it you see it, whatever you hold. */
+    private fun shows(scale: Int) {
+        val isThere = { Hud.drawn.any { it.key.name == "scoreboard" && it.value.width() > 0 } }
+        press("When", scale)
+        press("Rogue Sword", scale)
+        context.shot("editor-when")
+        fake.select(0)
+        context.settle()
+        check(context.on { isThere() }) { "gone while you edit it" }
+        context.setScreen { null }
+        waitFor(context, { "it stays with another item" }) { !isThere() }
+        fake.select(1)
+        waitFor(context, { "it is not there with its item" }) { isThere() }
+        context.command("scoreboard hand reset")
     }
 
     private fun HudPart.isEmptyNow() = !visible && Samples.card(this) != null
@@ -632,8 +689,8 @@ class EditorTest : FabricClientGameTest {
             Hud.movable.flatMap { part ->
                 val info = Modules.all().first { it.module.id == Hud.owner(part) }
                 val layout = part.layout
-                // You drag it to its place, and Up and Down change two parts at once.
-                val shown = layout.all - layout.place - layout.row
+                // You drag it to its place, and Up and Down change two parts at once. An island has the same rows again.
+                val shown = (layout.all - layout.place - layout.row).filter { '@' !in it.key }
                 val isNamed = part.title == info.switch.title || info.settings.any { part.title in it.group }
                 // The row "Look" has the others in it.
                 val listed = info.settings + info.settings.mapNotNull { it.kind as? Kind.Fold }.flatMap { it.all }

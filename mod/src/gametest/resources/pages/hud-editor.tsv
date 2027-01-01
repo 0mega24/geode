@@ -12,15 +12,22 @@ see	a frame	where it lands	-	0	HudEditor.kt:487
 text	No room there	it goes back	-	0	HudEditor.kt:433
 text	It cannot be moved	a part of the strip	-	0	HudEditor.kt:415
 click	Settings	the settings of the module of this part	-	0	HudEditor.kt:157
+click	Style	its colors and the rest of its look	-	0	HudEditor.kt
+click	When	on which islands it is there, and behind what it goes away	-	0	HudEditor.kt
 click	Place	where it stands and how it looks	-	0	HudEditor.kt:158
 click	Card, Text only	row Look	-	0	HudEditor.kt:271
 click	Small, Normal, Large	row Size	-	0	HudEditor.kt:273
 click	the ways without room	row No room	-	0	HudEditor.kt:276
 click	Three quarters, As its size	row Smallest	-	0	HudEditor.kt:283
-click	Back to its column, Back to its usual place	row Place	-	0	HudEditor.kt:285
+click	To its column, Usual place	row Place	-	0	HudEditor.kt:285
 click	Left, Right, Up, Down	row Column	-	0	HudEditor.kt:291
 click	Stays, Goes away	row In menus	-	0	HudEditor.kt:294
 click	Everywhere, Choose	row Show in	-	0	HudEditor.kt:298
+click	Exact	the place as numbers	-	0	PlacePages.kt
+click	As always, Own place	whether it has a place of its own on this island	-	0	PlacePages.kt
+click	Copy to	the islands that get that place too	-	0	PlacePages.kt
+click	Chat, Tab list, F3	row Hide behind	-	0	PlacePages.kt
+click	Any item, the name of an item	row In hand; your own item stands there to choose	-	0	PlacePages.kt
 click	an island	shows or hides the part there	-	0	HudEditor.kt:309
 click	Snap: on, Snap: off	whether parts go to lines	-	0	HudEditor.kt:328
 click	Reset all	all parts	-	0	HudEditor.kt:329

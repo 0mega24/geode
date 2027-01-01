@@ -77,10 +77,6 @@ object BoardLines {
     const val BOTH = "available / total"
     val AMOUNTS = Kind.Choice(listOf(AVAILABLE, TOTAL, BOTH))
 
-    /** What can be open in front of it. */
-    const val CHAT = "chat"
-    const val DEBUG = "F3"
-    val BEHIND = ListSetting("Add one", known = listOf(CHAT, DEBUG))
     val SIDES = mapOf("left" to 0f, "middle" to 0.5f, "right" to 1f)
 
     private val COLOR = Regex("&(?=[0-9a-fk-or])")

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 LIMITS = {
-    "space-steps": 58,
+    "space-steps": 56,
     "shared-components": 10,
     "kit-word": 0,
     "one-name": 0,

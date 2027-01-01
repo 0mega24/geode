@@ -298,13 +298,15 @@ class StyleTest : FabricClientGameTest {
         fake.closeMenu()
     }
 
-    /** The slots of the set that is open are the real ones, and a name is typed in its place. */
+    /** The slots of the set that is open are the real ones, and its name is typed in the headline. */
     private fun rename() {
-        val width = context.on { field(it.gui.screen() as AbstractContainerScreen<*>, "imageWidth") }
-        press(width - 20, 10)
-        // The third line of the list, then "Rename" on its card.
-        press(60, 63)
-        press(width - 30, 50)
+        for (words in listOf("Edit", "Wise Yog", "Rename")) {
+            val (x, y) = Fits.find(context, words)
+            context.input.setCursorPos(x, y)
+            context.settle()
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+        }
         repeat(20) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
         context.input.typeChars("Eel")
         context.input.pressKey(InputConstants.KEY_RETURN)

@@ -9,17 +9,6 @@ import net.minecraft.network.chat.Component
 /** A word in the headline that says what the menu shows. */
 class Tab(val text: String, val isOn: Boolean, val click: () -> Unit)
 
-/** The last one ends at [right]. */
-fun Canvas.tabs(screen: GeodeMenu, right: Int, tabs: List<Tab>) = at(-screen.left.toFloat(), -screen.top.toFloat()) {
-    var x = screen.left + right
-    for (tab in tabs.asReversed()) {
-        val width = font.width(tab.text) + 10
-        x -= width
-        with(screen) { button(tab.text, x, top + 3, width, 14, tab.isOn, tab.click) }
-        x -= 2
-    }
-}
-
 /** Smaller when it is too wide, and then without its last words. */
 fun Canvas.fitted(text: String, x: Int, y: Int, room: Int, color: Int = Theme.text, isCentered: Boolean = false) {
     val scale = if (font.width(text) <= room) 1f else MenuTheme.small(guiScale)
@@ -54,11 +43,3 @@ private fun Canvas.words(text: String, room: Int): String {
     val cut = font.plainSubstrByWidth(text, room)
     return if (cut.length == text.length || text[cut.length] == ' ') cut else cut.substringBeforeLast(' ')
 }
-
-/** The dot of a pinned thing. It is there for others while the mouse is on them, and a click changes it. */
-fun Canvas.pin(screen: GeodeMenu, x: Int, y: Int, isPinned: Boolean, isOver: Boolean, click: () -> Unit) {
-    if (isPinned || isOver) spot(x + 3, y + 3, 5, 5, if (isPinned) Theme.pink else Theme.dark)
-    screen.spot(screen.left + x, screen.top + y, PIN, PIN, click)
-}
-
-const val PIN = 11

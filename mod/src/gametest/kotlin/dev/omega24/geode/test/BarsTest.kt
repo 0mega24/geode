@@ -11,6 +11,8 @@ class BarsTest : FabricClientGameTest {
         if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             context.window(1920, 1056, 3)
+            // The same light in every run, so that two pictures can be compared.
+            listOf("gamerule advance_time false", "time set noon").forEach(world.server::runCommand)
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             fake.tab("§b§lInfo", "Area: §bCrystal Hollows")

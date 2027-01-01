@@ -89,6 +89,10 @@ class Measured(game: Minecraft) {
                 }.distinctBy { listOf(it.kind, it.at, it.words) }
     }
 
+    /** One dash of a frame has no gaps: each would cut what stands beside the frame into rows of its own. */
+    private fun isDash(one: Thing) =
+        one.kind == Kind.BOX && maxOf(one.at.width, one.at.height) <= DASH * unit + TINY
+
     private fun isInPicture(at: Area) = picture?.holds(at, scale) == true
 
     private fun Matrix3x2fc.area(left: Float, top: Float, right: Float, bottom: Float): Area {
@@ -218,7 +222,7 @@ class Measured(game: Minecraft) {
 
     /** Rules 1.1 and 1.2. Each card is cut into rows and those into columns, as you see them, until one thing is left. */
     private fun gaps(): List<Fault> {
-        val boxes = whole().filter { !isEdge(it) }
+        val boxes = whole().filter { !isEdge(it) && !isDash(it) }
         val cards = boxes.filter { it.kind == Kind.BOX && it.at.height > SLOT * unit }
         val inside = boxes.groupBy { one ->
             cards.filter { it.at != one.at && it.at.holds(one.at, TINY) }.minByOrNull { it.at.width * it.at.height }
@@ -400,6 +404,7 @@ class Measured(game: Minecraft) {
 
         /** Of a pixel of the window: what adding up may cost. */
         const val TINY = 0.3f
+        const val DASH = 2
 
         /** What you see of a letter, of one that goes below its line, and one row of them. */
         const val LOW = 7

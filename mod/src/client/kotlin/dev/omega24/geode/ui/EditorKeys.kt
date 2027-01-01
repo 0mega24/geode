@@ -88,10 +88,10 @@ object EditorKeys {
 
     private class KeyCard(val rows: List<List<HelpKey>>, val at: ScreenRectangle)
 
-    /** Where nothing of [taken] is, as near to the top as that goes; nowhere without room. */
-    fun Canvas.draw(limit: ScreenRectangle, taken: List<ScreenRectangle>) {
+    /** Right above the [panel], or as near to that as nothing of [taken] is; nowhere without room. */
+    fun Canvas.draw(limit: ScreenRectangle, panel: ScreenRectangle, taken: List<ScreenRectangle>) {
         if (!hasList) return
-        val card = place(limit, taken) ?: return
+        val card = place(limit, panel, taken + panel) ?: return
         val (left, top) = card.at.left() to card.at.top()
         fill(left, top, card.at.width(), card.at.height(), Theme.strip)
         card.rows.forEachIndexed { i, row ->
@@ -105,14 +105,16 @@ object EditorKeys {
         }
     }
 
-    private fun Canvas.place(limit: ScreenRectangle, taken: List<ScreenRectangle>): KeyCard? {
+    private fun Canvas.place(limit: ScreenRectangle, panel: ScreenRectangle, taken: List<ScreenRectangle>): KeyCard? {
         val all = (1..MOST).map { card(limit, limit.width() / it, hints) } + card(limit, limit.width(), few)
         return all.firstNotNullOfOrNull { card ->
-            HudPositions.beside(card.at, taken, limit)?.let { KeyCard(card.rows, it) }
+            val top = panel.top() - Space.APART - card.at.height()
+            val want = ScreenRectangle(card.at.left(), top, card.at.width(), card.at.height())
+            HudPositions.beside(want, taken, limit)?.let { KeyCard(card.rows, it) }
         }
     }
 
-    /** At the top, in the middle, in as many rows as it takes for this [width]. */
+    /** In the middle, in as many rows as it takes for this [width]. */
     private fun Canvas.card(limit: ScreenRectangle, width: Int, hints: List<HelpKey>): KeyCard {
         val rows = mutableListOf(mutableListOf<HelpKey>())
         for (hint in hints) {

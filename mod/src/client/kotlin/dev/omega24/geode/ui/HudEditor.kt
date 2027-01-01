@@ -127,10 +127,6 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         val target = hand.target()
         Hud.lifted = target?.let(hand::lifted)
         val isAway = target != null || hand.isPulling || (part != null && isNudged)
-        if (!isAway) {
-            val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
-            with(EditorKeys) { draw(area, Hud.taken.values.map(::framed) + listOfNotNull(Hud.panel?.first)) }
-        }
         for (one in shown) outline(one)
         // The panel would lie where you want to go.
         if (isAway) {
@@ -142,6 +138,9 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
         Hud.panel = ScreenRectangle(panelX, top, panelWidth, HEIGHT) to part
         at(panelX.toFloat(), top.toFloat()) { tile(panelWidth, HEIGHT, Theme.ground) }
         spot(panelX, top, panelWidth, HEIGHT) {}
+        val area = Hud.area(this@HudEditor.width, this@HudEditor.height)
+        val own = ScreenRectangle(panelX, top, panelWidth, HEIGHT)
+        with(EditorKeys) { draw(area, own, Hud.taken.values.map(::framed)) }
         when {
             part == null -> all(top)
             hand.all.size > 1 -> several(top)
@@ -251,14 +250,14 @@ class HudEditor(private val parent: Screen?) : CanvasScreen("Move HUD") {
 
     private fun Canvas.dashes(x: Int, y: Int, width: Int, height: Int, color: Int) {
         for (i in 0 until width step 4) {
-            val long = minOf(2, width - i)
-            fill(x + i, y, long, 1, color)
-            fill(x + i, y + height - 1, long, 1, color)
+            val dash = minOf(2, width - i)
+            fill(x + i, y, dash, 1, color)
+            fill(x + i, y + height - 1, dash, 1, color)
         }
         for (i in 0 until height step 4) {
-            val long = minOf(2, height - i)
-            fill(x, y + i, 1, long, color)
-            fill(x + width - 1, y + i, 1, long, color)
+            val dash = minOf(2, height - i)
+            fill(x, y + i, 1, dash, color)
+            fill(x + width - 1, y + i, 1, dash, color)
         }
     }
 

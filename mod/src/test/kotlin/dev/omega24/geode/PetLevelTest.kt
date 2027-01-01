@@ -44,15 +44,6 @@ class PetLevelTest {
     }
 
     @TestFactory
-    fun `who had the switch keeps what it said`() = table(
-        "true" gives PetInfo.TRUE,
-        "false" gives PetInfo.WRITTEN,
-        "off" gives PetInfo.WRITTEN,
-        "100 (134)" gives PetInfo.BOTH,
-        "maybe" gives null,
-    ) { PetInfo.LEVEL.parse(it) }
-
-    @TestFactory
     fun `the colour of the name counts more than the hidden rarity`() = table(
         "§7[Lvl 100] §6Bal" gives Rarity.LEGENDARY,
         "Bal" gives Rarity.EPIC,

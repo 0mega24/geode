@@ -20,7 +20,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val light by setting("light", "Brightness boost", 100, Kind.Number(0..1000, 50, "%"))
-        val time by setting("time", "Time of day", VANILLA, Kind.Choice(TIMES.keys.toList(), mapOf("real" to VANILLA)))
+        val time by setting("time", "Time of day", VANILLA, Kind.Choice(TIMES.keys.toList()))
         val front by switch("front", "Front view with F5", false)
         look(WorldRenderTweaks::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(WorldRenderTweaks::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }

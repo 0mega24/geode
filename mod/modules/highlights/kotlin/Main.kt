@@ -40,7 +40,7 @@ class Main : Module() {
 
     override fun Scope.start() {
         val line by switch("line", "Outline")
-        val body by setting("body", "Fill", VANILLA, Kind.Choice(DETAIL.keys.toList(), mapOf("own" to VANILLA))) {
+        val body by setting("body", "Fill", VANILLA, Kind.Choice(DETAIL.keys.toList())) {
             TintedMobs.detail = DETAIL.getValue(it)
         }
         TintedMobs.detail = DETAIL.getValue(body)

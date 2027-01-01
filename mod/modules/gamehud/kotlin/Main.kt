@@ -84,7 +84,7 @@ class Main : Module() {
             if (look.isOfGame) return
             own.redraw(VanillaHudElements.CROSSHAIR) { graphics, draw -> look.draw(graphics, draw) }
         }
-        val shape = setting("cross", "Crosshair", VANILLA, Kind.Choice(listOf(VANILLA) + Crosshair.SHAPES, OLD)) {
+        val shape = setting("cross", "Crosshair", VANILLA, Kind.Choice(listOf(VANILLA) + Crosshair.SHAPES)) {
             look.shape = it
             use()
         }
@@ -155,8 +155,7 @@ class Main : Module() {
         const val OFF = "off"
         const val SHAKE = "color and shake"
         val PULSES = listOf("color", SHAKE)
-        val OLD = mapOf("as in the game" to VANILLA)
-        val COLORS = Kind.Choice(listOf(VANILLA) + Theme.names, OLD)
+        val COLORS = Kind.Choice(listOf(VANILLA) + Theme.names)
         val LEVEL_BAR = setOf(
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,

@@ -32,7 +32,7 @@ class Main : Module() {
             "size",
             "Menu size",
             VANILLA,
-            Kind.Choice(listOf(VANILLA, "1", "2", "3", "4", "5", "6"), OLD),
+            Kind.Choice(listOf(VANILLA, "1", "2", "3", "4", "5", "6")),
         ) {
             Minecraft.getInstance().resizeGui()
         }
@@ -48,7 +48,7 @@ class Main : Module() {
             "skyLook",
             "SkyBlock menu",
             "you",
-            Kind.Choice(listOf("you", "map", "list", VANILLA), OLD),
+            Kind.Choice(listOf("you", "map", "list", VANILLA)),
         ) { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed(isSure = true) }
         val shops by switch("shops", "Shops")
         val lists by switch("lists", "Commissions, slayer and quests")
@@ -58,7 +58,7 @@ class Main : Module() {
             "inventory",
             "Inventory",
             "dark",
-            Kind.Choice(listOf(VANILLA, "light", "dark"), OLD),
+            Kind.Choice(listOf(VANILLA, "light", "dark")),
         )
         val bagSide = setting("bagSide", "Inventory side bar", true, Kind.Switch)
         val previewPet by switch("previewPet", "Pet in player preview")
@@ -71,7 +71,7 @@ class Main : Module() {
             "edit",
             "Edit sets",
             "one",
-            Kind.Choice(listOf("one", "columns", "models", VANILLA), OLD),
+            Kind.Choice(listOf("one", "columns", "models", VANILLA)),
         )
         val pen by switch("pen", "+ in place of Edit", false)
         val other by setting("otherSets", "Armor and equipment command", "/loadouts", Kind.Text)
@@ -79,7 +79,7 @@ class Main : Module() {
             "pets",
             "Pets",
             "grid",
-            Kind.Choice(listOf("grid", "list", VANILLA), OLD),
+            Kind.Choice(listOf("grid", "list", VANILLA)),
         )
         val petLevel = setting("petLevel", "Level of a pet or skill past its highest", PetInfo.TRUE, PetInfo.LEVEL)
         val trees by switch("trees", "Whole Heart of the Mountain and Forest")
@@ -196,7 +196,6 @@ class Main : Module() {
     }
 
     private companion object {
-        val OLD = mapOf("game" to VANILLA, "chest" to VANILLA)
         const val BUTTONS = "Craft = /craft, Storage = /storage, Sacks = /sacks, Pets = /pets, " +
             "Loadouts = /loadout, Skills = /skills, HotM = /hotm, HotF = /hotf"
 

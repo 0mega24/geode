@@ -189,16 +189,15 @@ sealed class Kind<T : Any> {
     }
 
     /**
-     * One of [choices], or what you can only write and [also] takes. [old] has what they were called before,
-     * and [names] what you read where the value itself says too little.
+     * One of [choices], or what you can only write and [also] takes. [names] has what you read where the value itself
+     * says too little.
      */
     class Choice(
         override val choices: List<String>,
-        private val old: Map<String, String> = emptyMap(),
         private val names: Map<String, String> = emptyMap(),
         private val also: (String) -> Boolean = { false },
     ) : Kind<String>() {
-        override fun parse(text: String) = (old[text] ?: text).takeIf { it in choices || also(it) }
+        override fun parse(text: String) = text.takeIf { it in choices || also(it) }
 
         fun name(value: String) = names[value] ?: value
     }

@@ -102,7 +102,7 @@ private const val SMALL_TITLE = 0.4f
 /** 30 seconds, and one until the worm is there. After ScathaMining of NoFrills (GPL-3.0). */
 private const val WORMS = 31_000L
 private const val LOW_FUEL = 0.1f
-private val TITLES = Kind.Choice(listOf(VANILLA, "small", "off"), mapOf("normal" to VANILLA))
+private val TITLES = Kind.Choice(listOf(VANILLA, "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {

@@ -42,7 +42,7 @@ class Main : Module() {
 
         lateinit var tint: () -> Unit
         val hit =
-            setting("hit", "Hit mob colour", VANILLA, Kind.Choice(listOf(VANILLA, "off") + Theme.names, OLD)) {
+            setting("hit", "Hit mob colour", VANILLA, Kind.Choice(listOf(VANILLA, "off") + Theme.names)) {
                 tint()
             }
         val strength = setting("hitStrength", "Hit mob colour strength", 30, Kind.Number(10..100, 5, "%")) { tint() }
@@ -58,8 +58,6 @@ class Main : Module() {
     }
 
     private companion object {
-        val OLD = mapOf("game" to VANILLA)
-
         /** The game takes the alpha as how much of the mob is left. */
         const val NOTHING = -1
     }

@@ -271,7 +271,7 @@ class Geode : MixinCalls {
     override fun hudFirst(graphics: GuiGraphicsExtractor) {
         WorldRenderTweaks.dim(graphics)
         WorldRenderTweaks.freeze(graphics)
-        Waypoints.draw(graphics)
+        if (!VanillaHud.isPageOpen) Waypoints.draw(graphics)
     }
 
     override fun hudLast(graphics: GuiGraphicsExtractor) {

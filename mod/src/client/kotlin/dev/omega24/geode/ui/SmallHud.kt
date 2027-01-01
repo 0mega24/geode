@@ -7,8 +7,10 @@ import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.HudPositions
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.controls
@@ -19,6 +21,9 @@ import net.minecraft.network.chat.Component
 
 /** The highest that a part is on the page of its settings. */
 private const val SIGHT = 90f
+
+/** How long a line is there that goes over all of the screen: all that stands in it has room. */
+private const val LINE_WIDE = 440
 
 /** The largest place in the middle of [hole] with the shape of the window. */
 internal fun CanvasScreen.small(hole: ScreenRectangle): ScreenRectangle {
@@ -70,16 +75,29 @@ internal val HudPart.group: SettingGroup? get() {
     return SettingPlaces.find { it.title == place?.group }?.second
 }
 
-internal val HudPart.isSeen get() = this !is GamePart && visible && width > 0 && height > 0
+private val HudPart.isLine get() = zone == Zone.STRIP
 
-/** [part] as it looks at this moment, in a frame. */
-internal fun StyledComponents.sight(part: HudPart): Box {
-    fun scale(wide: Int) = minOf(1f, (wide - 2f * Space.EDGE) / part.fullWidth, SIGHT / part.fullHeight)
+internal val HudPart.isSeen get() = this !is GamePart && visible && (width > 0 || isLine) && height > 0
 
-    fun high(wide: Int) = (part.fullHeight * scale(wide)).toInt() + 2 * Space.EDGE
+/** [parts] as they look at this moment, in a frame, one below the other in their order on the screen. */
+internal fun StyledComponents.sight(parts: List<HudPart>): Box {
+    val sorted = parts.sortedBy { Hud.drawn[it]?.top() ?: 0 }
+
+    fun wide(part: HudPart) = if (part.isLine) LINE_WIDE else part.fullWidth
+
+    fun full() = sorted.sumOf { it.fullHeight } + (sorted.size - 1) * HudPositions.GAP
+
+    fun scale(wide: Int) = minOf(1f, (wide - 2f * Space.EDGE) / sorted.maxOf(::wide), SIGHT / full())
+
+    fun high(wide: Int) = (full() * scale(wide)).toInt() + 2 * Space.EDGE
     return controls(::high) { _, wide ->
         val scale = scale(wide)
         tile(wide, high(wide), Theme.slot, Theme.accent, cut = 1)
-        at((wide - part.fullWidth * scale) / 2, Space.EDGE.toFloat(), scale) { part(part) }
+        screenWidth = LINE_WIDE
+        var y = Space.EDGE.toFloat()
+        for (part in sorted) {
+            at((wide - wide(part) * scale) / 2, y, scale) { part(part) }
+            y += (part.fullHeight + HudPositions.GAP) * scale
+        }
     }
 }

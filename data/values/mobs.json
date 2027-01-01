@@ -20,6 +20,21 @@
       "✯3470472✯"
     ]
   },
+  "hollows_tag": {
+    "match": "^(?:\\[(?:NPC|Lv\\d+)] )?[^\\w\\[]*(Keeper of (?:Diamond|Lapis|Emerald|Gold)|Kalhuiki Door Guardian|Goblin Queen|Professor Robot|Golden Dragon|Boss Corleone|King Yolkar|Odawa|Key Guardian|Xalx|Bal)(?: .*❤.*)?$",
+    "yes": [
+      "Keeper of Gold",
+      "[NPC] Odawa",
+      "[Lv200] Boss Corleone 1M/1M❤",
+      "[Lv100] ✯ Key Guardian 100,000❤"
+    ],
+    "no": [
+      "[Lvl 100] Golden Dragon",
+      "[Lvl 100] Somebody's Golden Dragon",
+      "Keeper of Secrets",
+      "Goblin Queen's Den"
+    ]
+  },
   "health": {
     "match": "([\\d.,]+[kMB]?)(?:/([\\d.,]+[kMB]?))?❤",
     "yes": [

@@ -169,6 +169,10 @@ class MeasureTest : FabricClientGameTest {
             context.setScreen { ComponentsTest.AllPieces() }
         }
 
+        "Session items" -> {
+            context.openTable()
+        }
+
         "Inventory" -> {
             context.on { it.gui.setScreen(InventoryScreen(it.player!!)) }
         }
@@ -235,7 +239,7 @@ class MeasureTest : FabricClientGameTest {
         )
         val replayed = "$MENUS,Cow Minion X".split(",") + looks + full + editors
         val PAGES =
-            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part") + EDITOR.keys +
-                replayed
+            listOf("Components", "Settings", "HUD editor", "Inventory", "Storage", "Menu of a part", "Session items") +
+                EDITOR.keys + replayed
     }
 }

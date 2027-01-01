@@ -27,7 +27,7 @@ gear.pet=Active pet | gear.petLooks=Appearance + gear.petHidden=Hide on islands 
 ## Arrows
 gear.arrows=Arrows left | gear.quiverLooks=Appearance + gear.quiverHidden=Hide on islands | gear.quiverLeast=Minimum size
 ## Item pickup log
-pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
+pickups | pickups.style=Pickup style | pickups.sacks=Sack items | pickups.shards=Hunting Box shards | pickups.losses=Lost items | pickups.coins=Coins gained and lost | pickups.picture=Item icons | pickups.order=Name and count order | pickups.have=Total you have now | pickups.seconds=Display time | pickups.lines=Max lines | pickups.looks=Appearance + pickups.hidden=Hide on islands | pickups.least=Minimum size | pickups.column=Screen side
 ## Island events
 events | events.zone=Event location | events.looks=Appearance + events.without=Hidden lines | events.hidden=Hide on islands | events.least=Minimum size | events.column=Screen side | events.way=When space is limited
 > Calendar events
@@ -207,7 +207,7 @@ timers.own=Custom timer alert
 ## Goals
 goal | goal.time=Time left | goal.looks=Appearance + goal.hidden=Hide on islands | goal.least=Minimum size | goal.way=When space is limited
 ## Items per hour
-rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.looks=Appearance + rates.sort=Sort items by | rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.without=Hidden lines | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
+rates | rates.shown=Session tracker | rates.view=Show rates per | rates.items=Max items | rates.coins=Price source | rates.unit=Count in enchanted items | rates.procs=Max procs | rates.recent=Max recent drops | rates.looks=Appearance + rates.kills=Max mobs | rates.levels=Time to next collection level | rates.next=Next view key | rates.pause=Start and pause session key | rates.log=Save session log | rates.without=Hidden lines | rates.hidden=Hide on islands | rates.least=Minimum size | rates.column=Screen side | rates.way=When space is limited | rates.menus=Show in menus
 ## Drop chances
 luck
 # Waypoints and paths | compass | Waypoints, paths and souls

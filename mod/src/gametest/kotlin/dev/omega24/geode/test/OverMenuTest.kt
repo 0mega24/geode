@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.game.Gained
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.ui.HudEditor
@@ -145,23 +146,36 @@ class OverMenuTest : FabricClientGameTest {
         waitFor(context, { "the count stays" }) { "powder" !in parts() }
     }
 
+    /** A hidden thing is away from the recent drops too, and the list of all leads back to the menu. */
     private fun rates() {
         context.on {
             Session.clear()
-            for ((name, count) in ITEMS) Session.items.add(name, count, Dates.now())
+            for ((name, count) in ITEMS) {
+                Session.items.add(name, count, Dates.now())
+                Session.gained.send(Gained("item", name, count))
+            }
         }
-        listOf("rates view total", "rates menus on", "rates shown on").forEach(context::command)
+        listOf("rates view total", "rates recent 3", "rates menus on", "rates shown on").forEach(context::command)
         waitFor(context, { "no rates" }) { "rates" in parts() }
-        val names = ITEMS.keys.map { it.drop(2) }
-        check(ordered(names) == listOf("Redstone", "Diamond", "Coal")) { "the most first: ${ordered(names)}" }
+        says("Recent")
         open("Session")
         context.shot("over-menu-rates")
-        click("Sort items by: most")
-        check(ordered(names) == names.sorted()) { "by name: ${ordered(names)}" }
+        click("Hide: Session")
+        says("Session", wanted = false)
+        open("Diamond")
+        click("Hide: Diamond")
+        says("Diamond", wanted = false)
+        says("Redstone")
+        open("Recent")
+        click("All items")
+        waitFor(context, { "no table: ${screen()}" }) { screen()?.title?.string == "Session items" }
+        says("Diamond")
+        back()
+        open("Recent")
         click("New session")
         click("Sure?")
         waitFor(context, { "the old session stays" }) { "rates" !in parts() }
-        listOf("shown", "menus", "view", "sort").forEach { context.command("rates $it reset") }
+        listOf("shown", "menus", "view", "recent", "without").forEach { context.command("rates $it reset") }
     }
 
     /** The scoreboard has a list of its lines already, and that is what changes. */

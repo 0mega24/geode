@@ -48,20 +48,6 @@ interface Clickable {
     }
 }
 
-/** What [clicks] has of a list that scrolls: only from the first to the last of [seen], as no more of it is drawn. */
-class SeenClicks(private val clicks: Clickable, val seen: IntRange) : Clickable {
-    override val mouseX get() = clicks.mouseX
-    override val mouseY get() = clicks.mouseY
-
-    override fun over(x: Int, y: Int, width: Int, height: Int) = mouseY in seen && clicks.over(x, y, width, height)
-
-    override fun spot(x: Int, y: Int, width: Int, height: Int, click: () -> Unit) {
-        val top = maxOf(y, seen.first)
-        val bottom = minOf(y + height, seen.last + 1)
-        if (bottom > top) clicks.spot(x, top, width, bottom - top, click)
-    }
-}
-
 class Clicks : Clickable {
     private class ClickArea(val x: Int, val y: Int, val width: Int, val height: Int, val click: () -> Unit) {
         fun has(mouseX: Int, mouseY: Int) = mouseX in x until x + width && mouseY in y until y + height

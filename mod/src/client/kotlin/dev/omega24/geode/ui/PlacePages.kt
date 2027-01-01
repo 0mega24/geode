@@ -123,14 +123,13 @@ class PlacePages(private val steps: EditorSteps, clicks: Clickable, private val 
 
     private fun Canvas.islands(x: Int, top: Int, isOn: (String) -> Boolean, click: (String, Boolean) -> Unit) {
         val wide = (width - 4) / 3
-        val small = Layout.ISLANDS.minOf { fit(it, wide - 2) }
+        val size = Layout.ISLANDS.minOf { fit(it, wide - 2) }
         Layout.ISLANDS.forEachIndexed { i, island ->
             val isLit = isOn(island)
             val (left, y) = x + i % 3 * (wide + 2) to top + i / 3 * (13 + Space.NEAR)
             button("", left, y, wide, 13, isLit) { click(island, isLit) }
-            val scale = if (font.width(island) <= wide - 2) 1f else small
-            val start = left + maxOf(1, (wide - (font.width(island) * scale).toInt() + 1) / 2)
-            fitted(island, start, y + 2, scale, if (isLit || over(left, y, wide, 13)) Theme.text else Theme.quiet)
+            val start = left + maxOf(1, (wide - (font.width(island) * size).toInt() + 1) / 2)
+            fitted(island, start, y + 2, size, if (isLit || over(left, y, wide, 13)) Theme.text else Theme.quiet)
         }
     }
 

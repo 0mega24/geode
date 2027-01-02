@@ -170,7 +170,9 @@ class RoutesTest {
     fun `only the last blocks of it bend, and without a jump as you walk`() {
         val goal = Vec3(10.0, 0.5, 2.0)
 
-        fun bent(from: Double) = bend(raise(Vec3(from, 0.0, 0.0), listOf(Vec3.ZERO, Vec3(10.0, 0.0, 0.0)), 1, 1.35), goal, 1.35)
+        fun line(from: Double) = raise(Vec3(from, 0.0, 0.0), listOf(Vec3.ZERO, Vec3(10.0, 0.0, 0.0)), 1, 1.35)
+
+        fun bent(from: Double) = bend(line(from), goal, 1.35)
 
         fun List<Vec3>.at(x: Double) = zipWithNext().first { (a, b) -> x in a.x..b.x }.let { (a, b) ->
             a.lerp(b, (x - a.x) / (b.x - a.x))
@@ -183,7 +185,7 @@ class RoutesTest {
         }
         // Where you stand at its end, it still leads from you to the block.
         assertEquals(listOf(Vec3(10.0, 1.35, 0.0), goal), bent(10.0))
-        assertEquals(raise(Vec3.ZERO, listOf(Vec3.ZERO, goal), 1, 1.35), bend(raise(Vec3.ZERO, listOf(Vec3.ZERO, goal), 1, 1.35), null, 1.35))
+        assertEquals(line(0.0), bend(line(0.0), null, 1.35))
     }
 
     /** A way with a corner, and how far in front of you the line begins. */

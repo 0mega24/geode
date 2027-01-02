@@ -301,8 +301,8 @@ class Setting<T : Any> internal constructor(
     var isLayout = false
         internal set
 
-    /** The heading that it stands under on the page of the module; empty for none. */
-    var group = ""
+    /** Whether one that is [isLayout] is on the page of the module too. */
+    var hasRow = false
         internal set
 
     /** As you type it behind the name of the module. */
@@ -321,7 +321,7 @@ class Setting<T : Any> internal constructor(
     val shown get() = kind.show(current)
 
     /** What you set it with: also for one that can leave it to others. */
-    internal val control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
+    val control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
 
     /** What counts now, when this one leaves it to others. */
     fun now() = (kind as? Kind.Own<*>)?.now?.invoke() ?: shown

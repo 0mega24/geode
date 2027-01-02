@@ -26,7 +26,6 @@ private class Souls(val name: String, val new: String, val old: String, val reac
 
 /** The souls that you do not have yet, one after the other. Places from SkyHanni-REPO (MIT). */
 class Main : Module() {
-    override val title = "Fairy and Enigma Souls"
     override val help = "/geode soul"
     override val onByDefault get() = false
     override val screen: (Screen?) -> Screen get() = { SoulsScreen(counts, enigmas.size, it) }
@@ -64,11 +63,11 @@ class Main : Module() {
     private fun found(): Set<String> = counts.of(Routes.map ?: return emptySet())
 
     override fun Scope.start() {
-        val near by setting("near", "Mark souls closer than", 48, Kind.Number(0..128, 16, " blocks"))
-        val leads by switch("leads", "Path to the next soul")
+        val near by setting("near", 48, Kind.Number(0..128, 16, " blocks"))
+        val leads by switch("leads")
         var ticks = 0
 
-        val help = "how many you have here; all islands, next, skip or reset"
+        val help = "souls found here; all islands, next, skip or reset"
         command("soul", help, { if (it.isEmpty()) WORDS else emptyList() }) {
             when (it) {
                 "all" -> open()
@@ -110,7 +109,7 @@ class Main : Module() {
 
     /** The one that is the least to walk from here. */
     private fun next(isAsked: Boolean): String {
-        val here = Minecraft.getInstance().player?.position() ?: return "§cYou are nowhere"
+        val here = Minecraft.getInstance().player?.position() ?: return "§cLocation unknown"
         if (Routes.graph == null) return "§cNo map of this island"
         if (isAsked) {
             skipped.clear()
@@ -132,7 +131,7 @@ class Main : Module() {
     }
 
     private fun skip(): String {
-        val now = missing.firstOrNull { it.at == Waypoints.goal?.at } ?: return "§cNo way to a soul is shown"
+        val now = missing.firstOrNull { it.at == Waypoints.goal?.at } ?: return "§cNo path to a soul shown"
         skipped += now.key
         goal = null
         Waypoints.clear()
@@ -169,14 +168,14 @@ class Main : Module() {
 
     private fun reset(): String {
         Routes.map?.let(counts::forget)
-        return "§7All souls of this island count as missing"
+        return "§7All souls here marked missing"
     }
 
     private fun tell(): String {
         val all = all().size
-        if (all == 0) return "§cNo souls are known here"
+        if (all == 0) return "§cNo known souls here"
         return "§d${souls.name}s §7on this map: §f${all - missing.size}§7/§f$all\n" +
-            "§8Geode learns of each when you click it, and of those that you had before from Hypixel's guide menus"
+            "§8Counts each soul you click, and older ones from the guide menus"
     }
 
     private companion object {

@@ -24,12 +24,12 @@ class TooltipRowsTest {
         Case(
             "the enchant that has no number in its book",
             Given("§7Mining Speed: §6+410", "§7Mining Speed: §6+300", emptyList(), efficiency = 5),
-            "§eWhere it comes from|§7Mining Speed: §f+300 §7base§8, §f+110 §7enchants",
+            "§eSources|§7Mining Speed: §f+300 §7base§8, §f+110 §7enchants",
         ),
         Case(
             "an enchant that gives more",
             Given("§7Sweep: §2+25.5", "§7Sweep: §2+25", listOf(listOf("§7Grants §a+5 §2Sweep"))),
-            "§eWhere it comes from|§7Sweep: §f+25 §7base§8, §f+0.5 §7upgrades",
+            "§eSources|§7Sweep: §f+25 §7base§8, §f+0.5 §7upgrades",
         ),
         rule = { given ->
             Sources.read(listOf(given.now), listOf(given.base), given.texts, given.efficiency).joinToString("|")

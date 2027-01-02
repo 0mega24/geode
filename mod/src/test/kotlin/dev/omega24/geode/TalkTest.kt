@@ -43,8 +43,8 @@ class TalkTest {
     @TestFactory
     fun `parts of a name go and its colour stays`() = table(
         Triple("full", true, "full") gives LINE,
-        Triple("colour", true, "full") gives "§9Party §8> §8[§b201§8] §bStranger§f: [VIP] is what I say",
-        Triple("colour", false, "short") gives "§9P §8> §8§bStranger§f: [VIP] is what I say",
+        Triple("color", true, "full") gives "§9Party §8> §8[§b201§8] §bStranger§f: [VIP] is what I say",
+        Triple("color", false, "short") gives "§9P §8> §8§bStranger§f: [VIP] is what I say",
     ) { (ranks, levels, channels) ->
         Component.literal(LINE).without(Names.extra(LINE, ranks, levels, channels)).string
     }

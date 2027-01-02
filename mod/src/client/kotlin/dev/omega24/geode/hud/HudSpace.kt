@@ -5,24 +5,24 @@ import kotlin.math.roundToInt
 
 /** What a part of the HUD is. That says how it gives way when there is not enough room. */
 enum class PartKind(
-    /** What the settings call all of them. */
-    val title: String,
+    /** What the editor calls all of them. */
+    val word: String,
     /** What you can choose for it when there is no room; the first is the default, and one alone is no choice. */
     val ways: List<ShrinkStep>,
     val shrinks: Boolean = true,
 ) {
     /** One thing that you look up, such as your coins. */
-    VALUE("Values", listOf(ShrinkStep.SHORTER, ShrinkStep.SMALLER)),
+    VALUE("values", listOf(ShrinkStep.SHORTER, ShrinkStep.SMALLER)),
 
     /** Lines about the place or your work. */
-    LIST("Lists", listOf(ShrinkStep.SHORTER, ShrinkStep.FOLDED, ShrinkStep.SMALLER)),
+    LIST("lists", listOf(ShrinkStep.SHORTER, ShrinkStep.FOLDED, ShrinkStep.SMALLER)),
 
     /** Comes and goes. */
-    PASSING("What comes and goes", listOf(ShrinkStep.SMALLER)),
-    PICTURE("Items and pictures", listOf(ShrinkStep.SMALLER)),
+    PASSING("pop-ups", listOf(ShrinkStep.SMALLER)),
+    PICTURE("pictures", listOf(ShrinkStep.SMALLER)),
 
     /** Calls you now, so the others give way. */
-    CALL("Alerts and boss bars", listOf(ShrinkStep.SMALLER), shrinks = false),
+    CALL("alerts", listOf(ShrinkStep.SMALLER), shrinks = false),
 }
 
 enum class ShrinkStep(val word: String) { SHORTER("shorter"), FOLDED("folded"), SMALLER("smaller") }

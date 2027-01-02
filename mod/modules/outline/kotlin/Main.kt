@@ -22,7 +22,6 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
 class Main : Module() {
-    override val title = "Block outline"
     override val onByDefault get() = false
 
     override fun Scope.start() {
@@ -34,15 +33,15 @@ class Main : Module() {
             WorldRenderTweaks.outline = MixinCalls.Outline(line, width.toFloat())
         }
         lateinit var refresh: () -> Unit
-        val color by setting("color", "Colour", "pink", Kind.Choice(Theme.names)) { refresh() }
-        val width by setting("width", "Line width", 3, Kind.Number(1..8)) { refresh() }
-        val fill by setting("fill", "Fill strength", 10, Kind.Number(0..60, 5, "%"))
-        val etherwarp by switch("etherwarp", "Etherwarp target")
-        val tools = Tool.entries.associateWith { switch(it.id, it.title) }
+        val color by setting("color", "pink", Kind.Choice(Theme.names)) { refresh() }
+        val width by setting("width", 3, Kind.Number(1..8)) { refresh() }
+        val fill by setting("fill", 10, Kind.Number(0..60, 5, "%"))
+        val etherwarp by switch("etherwarp")
+        val tools = Tool.entries.associateWith { switch(it.id) }
 
         fun isOn(tool: Tool) = tools.getValue(tool).value
-        val toolColor by setting("toolColor", "Colour with the right tool", "aqua", Kind.Choice(Theme.names))
-        val precision by switch("precision", "Precision Mining")
+        val toolColor by setting("toolColor", "aqua", Kind.Choice(Theme.names))
+        val precision by switch("precision")
         var area = BlockGroupOutline.NONE
         val spot = Precise()
         GameEvents.packet.listen { if (precision && Boards.place.inSkyBlock) spot.hear(it, Minecraft.getInstance()) }
@@ -73,7 +72,7 @@ class Main : Module() {
             refresh()
             area = BlockGroupOutline.of(level, new, onlyRim = true)
         }
-        command("reach", "how many blocks the tool takes now") { "${reached.size}" }
+        command("reach", "blocks the tool breaks") { "${reached.size}" }
         refresh = { set(color, width) }
         refresh()
         Theme.changed.listen { refresh() }

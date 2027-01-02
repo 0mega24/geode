@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft
 
 /** For streams and pictures. The idea of doing it where text is drawn is from Odin (BSD-3) and NoFrills (GPL-3.0). */
 class Main : Module() {
-    override val title = "Streamer mode"
     override val onByDefault get() = false
 
     /** As they are written: a player called Gold must not change each `gold` in the game. */
@@ -23,9 +22,9 @@ class Main : Module() {
     private var players = 0
 
     override fun Scope.start() {
-        val own by setting("name", "Your name as", "Me", Kind.Text) { TextReplacements.forget() }
-        val others by switch("others", "Names of others too") { TextReplacements.forget() }
-        val lobby by switch("lobby", "Number of the lobby") { TextReplacements.forget() }
+        val own by setting("name", "Me", Kind.Text) { TextReplacements.forget() }
+        val others by switch("others") { TextReplacements.forget() }
+        val lobby by switch("lobby") { TextReplacements.forget() }
         val me = Minecraft.getInstance().user.name
 
         fun learn(name: String) {

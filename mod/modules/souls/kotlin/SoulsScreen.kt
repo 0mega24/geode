@@ -30,7 +30,7 @@ class SoulsScreen(private val counts: SoulCounts, private val enigmas: Int, priv
     override fun init() {
         if (fairies == null) {
             CompletableFuture
-                .supplyAsync { Perf.work("Counting the souls of all maps", ::count) }
+                .supplyAsync { Perf.work("Counting souls on all islands", ::count) }
                 .whenCompleteAsync({ all: Map<String, Int>?, error: Throwable? ->
                     if (error != null) log.error("The souls of the maps could not be counted", error)
                     fairies = all
@@ -52,7 +52,7 @@ class SoulsScreen(private val counts: SoulCounts, private val enigmas: Int, priv
         if (counts.isGuideSeen) return head
         return groups(
             head,
-            text("§eOpen the Fairy Souls Guide once to count the souls from before Geode", isSmall = true),
+            text("§eOpen the Fairy Souls Guide once to count older souls", isSmall = true),
         )
     }
 

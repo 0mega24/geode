@@ -11,12 +11,10 @@ import net.minecraft.client.Minecraft
 
 /** What the mouse does on the lines of the scoreboard while the chat or a menu is open, as CustomScoreboard has it. */
 class Main : Module() {
-    override val title = "Clicks on the scoreboard"
-
     override fun Scope.start() {
-        val runs by switch("commands", "A click runs the command of a line", true)
-        val hints by switch("hints", "A text when you point at a line", true)
-        val copies by switch("copy", "A click copies a line that Geode does not know", true)
+        val runs by switch("commands", true)
+        val hints by switch("hints", true)
+        val copies by switch("copy", true)
         RowPointer.pressed.listen { press ->
             val row = press.row
             press.isUsed = true
@@ -38,8 +36,8 @@ class Main : Module() {
     private fun ends(row: CardRow, runs: Boolean, copies: Boolean) = when {
         row.unknown.isNotEmpty() && copies -> {
             listOf(
-                "§7Geode does not know this line",
-                "§eClick to copy it for a report",
+                "§7Unknown line",
+                "§eClick to copy for a report",
             )
         }
 
@@ -54,7 +52,7 @@ class Main : Module() {
 
     private fun copy(line: String) {
         Minecraft.getInstance().keyboardHandler.clipboard = ScreenTextReader.report(line)
-        Chats.tell("§7The line is copied, without names")
+        Chats.tell("§7Copied, without names")
     }
 
     private companion object {

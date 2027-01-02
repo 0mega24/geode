@@ -255,7 +255,7 @@ class PetLevelMenuTest : FabricClientGameTest {
 
         /** The names stand at the left of the button, so their middles are not the same. */
         const val WIDEST = 20
-        const val OWN = "Pet level in tooltips"
-        val NAMES = listOf("True level", "100 + extra", "100 (true)", "SkyBlock level")
+        const val OWN = "Pet level"
+        val NAMES = listOf("true level", "100 +extra", "100 (true)", "SkyBlock level")
     }
 }

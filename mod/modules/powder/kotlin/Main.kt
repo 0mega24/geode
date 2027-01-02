@@ -23,19 +23,17 @@ import dev.omega24.geode.hud.turned
 
 /** The powder that you get, the chests that you open and what was in them. */
 class Main : Module() {
-    override val title = "Powder tracker"
-
     private val chests = Chests()
     private val powder = Tally()
 
     override fun Scope.start() {
         lateinit var card: Card
-        val view = setting("view", "Totals or per hour", "both", VIEWS) { card.read() }
-        val gains = switch("powder", "Powder you get") { card.read() }
-        val opened = switch("chests", "Chests opened") { card.read() }
-        val most = setting("loot", "Kinds of loot at most", 5, Kind.Number(0..20)) { card.read() }
-        val sort = setting("sort", "Order of the loot", "rarest", SORTS) { card.read() }
-        val keeps by switch("keeps", "Stays when you stop mining", false)
+        val view = setting("view", "both", VIEWS) { card.read() }
+        val gains = switch("powder") { card.read() }
+        val opened = switch("chests") { card.read() }
+        val most = setting("loot", 5, Kind.Number(0..20)) { card.read() }
+        val sort = setting("sort", "rarest", SORTS) { card.read() }
+        val keeps by switch("keeps", false)
         card = Card {
             val numbers = (if (gains.value) powder(view.value) else emptyList()) +
                 if (opened.value) opened(view.value) else emptyList()
@@ -65,12 +63,12 @@ class Main : Module() {
             card.read()
         }
         card.offers =
-            { listOf(view.turned(), sort.turned(), PartAction("Start again", asks = true, run = ::renew)) }
-        val help = "all that you got from powder chests; new starts again"
+            { listOf(view.turned(), sort.turned(), PartAction("Reset", asks = true, run = ::renew)) }
+        val help = "powder from chests; new resets it"
         command("loot", help, { if (it.isEmpty()) listOf("new") else emptyList() }) { word ->
             if (word == "new") {
                 renew()
-                "§7The powder tracker starts again"
+                "§7Powder tracker reset"
             } else {
                 list()
             }
@@ -96,12 +94,12 @@ class Main : Module() {
     private fun list(): String {
         val numbers = powder.names().map { it to powder.total(it) } + ("Chests" to chests.count)
         val all = numbers.filter { it.second > 0 }.map { (name, count) -> "§f$name §7${grouped(count)}" }
-        return (all + chests.loot.map { it.text }).joinToString("\n").ifEmpty { "§7No powder and no chest yet" }
+        return (all + chests.loot.map { it.text }).joinToString("\n").ifEmpty { "§7No powder or chests yet" }
     }
 
     private companion object {
         const val POWDER = " powder"
-        val VIEWS = Kind.Choice(listOf("both", "hour", "total"))
+        val VIEWS = Kind.Choice(listOf("both", "per hour", "total"))
         val SORTS = Kind.Choice(listOf("rarest", "most", "name"))
         val MINES by HypixelValues.pattern("islands.mining")
     }
@@ -131,7 +129,7 @@ private class Card(private val make: Card.() -> List<List<CardRow>>) : ListPart(
             name,
             when (view) {
                 "total" -> "§f" + look.number(total)
-                "hour" -> "§f" + (hourly ?: "-")
+                "per hour" -> "§f" + (hourly ?: "-")
                 else -> "§f" + look.number(total) + hourly?.let { " §8$it" }.orEmpty()
             },
         )

@@ -190,7 +190,7 @@ class GameHudTest : FabricClientGameTest {
             context.on { now()?.shown == null && now()?.right == 0f }
         }
         check(now() == null) { "it is there at first" }
-        context.command("gamehud pulse color and shake")
+        context.command("gamehud pulse color, shake")
         bar(900, 900)
         context.settle()
         check(context.on { now()?.shown } == null) { "something shows without a change" }

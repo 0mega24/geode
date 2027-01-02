@@ -17,13 +17,12 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val title = "Sounds"
     override val help = "/geode last-sounds"
 
     override fun Scope.start() {
-        val foraging by switch("foraging", "Mute phantoms and falling trees", false)
+        val foraging by switch("foraging", false)
         var list: Loudness
-        val text = setting("muted", "Mute or change the volume", "", Loudness.ROWS) {
+        val text = setting("muted", "", Loudness.ROWS) {
             list = Loudness(it)
             refresh()
         }
@@ -39,7 +38,7 @@ class Main : Module() {
         }
         Boards.placeChanged.listen { refresh() }
         onStop(::refresh)
-        command("last-sounds", "the sounds you just heard, with what was there; a click mutes one") {
+        command("last-sounds", "the sounds you just heard; click to mute one") {
             val heard = WorldRenderTweaks.lastSounds.entries.reversed()
             heard.forEach { (name, at) -> Chats.tell(line(name, source(at))) }
             if (heard.isEmpty()) "§7Nothing yet" else ""

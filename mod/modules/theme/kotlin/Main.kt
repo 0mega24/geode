@@ -8,12 +8,11 @@ import dev.omega24.geode.hud.Theme
 
 /** The colours of everything. What you write into `theme.json` counts more than the theme that you pick here. */
 class Main : Module() {
-    override val title = "Theme"
-    override val help = "Your own go into config/geode/themes"
+    override val help = "Custom themes go in config/geode/themes"
 
     override fun Scope.start() {
-        val theme = setting("colors", "Colors", Theme.DARK, Kind.Choice(Theme.all())) { Theme.use(it) }
-        val accent = setting("accent", "Accent", OF_THEME, Kind.Choice(listOf(OF_THEME) + Theme.names)) {
+        val theme = setting("colors", Theme.DARK, Kind.Choice(Theme.all())) { Theme.use(it) }
+        val accent = setting("accent", OF_THEME, Kind.Choice(listOf(OF_THEME) + Theme.names)) {
             Theme.accentName = it
         }
         Theme.accentName = accent.value

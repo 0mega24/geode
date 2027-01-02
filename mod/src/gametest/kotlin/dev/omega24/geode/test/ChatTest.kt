@@ -244,7 +244,7 @@ class ChatTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_RETURN)
         context.settle()
         val (words, target) = context.on { game -> input(game)?.value to TabWriter.target }
-        check(words == "not for strangers" && target == "nobody has written to you yet") { "$words, $target" }
+        check(words == "not for strangers" && target == "no messages yet") { "$words, $target" }
         context.on { game -> game.player?.connection?.sendChat("by another way") }
         waitFor(context, { "not told: ${context.on { ChatBox.all.take(3) }}" }) {
             context.on { ChatBox.all.any { "Not sent" in it.string } }

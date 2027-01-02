@@ -99,7 +99,7 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         if (!MenuTips.hasSet() && cards.any { it.slot == screen.hovered?.index }) ItemStack.EMPTY else super.tip
 
     override fun StyledComponents.content(): Box {
-        val worn = list("Worn now", listOf(live(WORN, WORN_WIDE) { it % ROW == WORN_WIDE - 1 && it != PET }))
+        val worn = list("Equipped", listOf(live(WORN, WORN_WIDE) { it % ROW == WORN_WIDE - 1 && it != PET }))
         val sets = if (cards.isEmpty()) emptyList() else listOf(grid(cards.map { card(it) }, minOf(cards.size, MOST)))
         val rest = if (empty.isEmpty()) emptyList() else listOf(list("Empty", listOf(numbers())))
         return groups(

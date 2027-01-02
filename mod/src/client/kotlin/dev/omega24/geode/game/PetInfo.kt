@@ -48,7 +48,7 @@ class PetInfo(private val data: CompoundTag) {
         val LEVEL = Kind.Choice(
             listOf(TRUE, REST, BOTH, WRITTEN),
             names =
-                mapOf(TRUE to "True level", REST to "100 + extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
+                mapOf(TRUE to "true level", REST to "100 +extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )
 
         private const val EVERYWHERE = "menu.petLevel"

@@ -6,7 +6,7 @@ import dev.omega24.geode.game.Rarity
 import kotlin.reflect.KProperty
 
 /** Something that you can change. It has its [value] from the start until the module gives it that of a setting. */
-class Option<T : Any>(val id: String, val title: String, var value: T, val kind: Kind<T>) {
+class Option<T : Any>(val id: String, var value: T, val kind: Kind<T>) {
     operator fun getValue(self: Any?, property: KProperty<*>) = value
 
     operator fun setValue(self: Any?, property: KProperty<*>, new: T) {
@@ -42,78 +42,56 @@ val SHINES = Kind.Choice(
 
 /** All that you can change, as it stands on the page of the module: one line for each. */
 class Options {
-    /** Under their headings. */
-    val groups = LinkedHashMap<String, MutableList<Option<*>>>()
+    val all = mutableListOf<Option<*>>()
     val whens = LinkedHashMap<Area, Option<String>>()
 
     fun shines(rarity: Rarity) = shinesFrom != "off" && rarity >= Rarity.valueOf(shinesFrom.uppercase())
 
-    private fun group(title: String, vararg areas: Area) {
-        groups[title] = mutableListOf()
-        shows(*areas)
-    }
+    private fun <T : Any> option(id: String, start: T, kind: Kind<T>) =
+        Option(id, start, kind).also { all += it }
 
-    private fun <T : Any> option(id: String, title: String, start: T, kind: Kind<T>) =
-        Option(id, title, start, kind).also { groups.values.last() += it }
+    private fun switch(id: String, start: Boolean = true) = option(id, start, Kind.Switch)
 
-    private fun switch(id: String, title: String, start: Boolean = true) = option(id, title, start, Kind.Switch)
-
-    private fun number(id: String, title: String, start: Int, range: IntRange, step: Int = 1, unit: String = "") =
-        option(id, title, start, Kind.Number(range, step, unit))
+    private fun number(id: String, start: Int, range: IntRange, step: Int = 1, unit: String = "") =
+        option(id, start, Kind.Number(range, step, unit))
 
     /** The first one counts at the start. */
-    private fun choice(id: String, title: String, all: List<String>, start: String = all[0]) =
-        option(id, title, start, Kind.Choice(all))
+    private fun choice(id: String, all: List<String>, start: String = all[0]) =
+        option(id, start, Kind.Choice(all))
 
-    private fun design(id: String, title: String, all: List<String>) = choice(id, title, listOf(Design.OWN) + all)
+    private fun design(id: String, all: List<String>) = choice(id, listOf(Design.OWN) + all)
 
-    private fun order(id: String, title: String) =
-        Kind.Order(Area.ORDER.associate { it.id to it.title }).let { option(id, title, it.items.keys.toList(), it) }
+    private fun order(id: String) =
+        Kind.Order(Area.ORDER.associate { it.id to it.title }).let { option(id, it.items.keys.toList(), it) }
 
     private fun shows(vararg areas: Area) =
-        areas.forEach { whens[it] = choice(it.id, it.title, When.TITLES, it.start.title) }
+        areas.forEach { whens[it] = choice(it.id, When.TITLES, it.start.title) }
 
-    init {
-        group("Card")
-    }
+    var design by choice("design", Design.ALL.keys.toList())
+    var rarity by design("rarity", RARITY)
+    var shinesFrom by option("shines", "mythic", SHINES)
+    var nameSize by design("nameSize", PERCENTS)
+    var size by design("size", PERCENTS)
+    var textSize by design("textSize", PERCENTS)
+    var narrowest by number("narrowest", 100, 80..200, 10, " px")
+    var widest by number("widest", 200, 100..300, 10, " px")
+    var height by number("height", 75, 40..100, 5, "%")
+    var scroll by design("scroll", SCROLL)
+    var hasButtons by switch("buttons")
 
-    var design by choice("design", "Design", Design.ALL.keys.toList())
-    var rarity by design("rarity", "Rarity shown as", RARITY)
-    var shinesFrom by option("shines", "Shine from this rarity up", "mythic", SHINES)
-    var nameSize by design("nameSize", "Size of the name", PERCENTS)
-    var size by design("size", "Size of stats and titles", PERCENTS)
-    var textSize by design("textSize", "Size of descriptions", PERCENTS)
-    var narrowest by number("narrowest", "Smallest width", 100, 80..200, 10, " px")
-    var widest by number("widest", "Largest width", 200, 100..300, 10, " px")
-    var height by number("height", "Highest height", 75, 40..100, 5, "%")
-    var scroll by design("scroll", "Tall tooltips", SCROLL)
-    var hasButtons by switch("buttons", "Buttons in our style")
+    var wholeKey by option("wholeKey", "key.keyboard.left.alt", Kind.Key.MENU)
+    var adviceKey by option("adviceKey", "key.keyboard.left.shift", Kind.Key.MENU)
+    var hasHint by switch("hint", false)
+    var needsKeyForSet by switch("wornSet")
+    var hasPlace by switch("where")
 
-    init {
-        group("Keys")
-    }
+    var order by order("order")
+    var altOrder by order("altOrder")
 
-    var wholeKey by option("wholeKey", "Key for the whole item", "key.keyboard.left.alt", Kind.Key.MENU)
-    var adviceKey by option("adviceKey", "Key for what you can do", "key.keyboard.left.shift", Kind.Key.MENU)
-    var hasHint by switch("hint", "Name the keys", false)
-    var needsKeyForSet by switch("wornSet", "Full set with Shift")
-    var hasPlace by switch("where", "Where you have it")
-
-    init {
-        group("Order")
-    }
-
-    var order by order("order", "Without Alt")
-    var altOrder by order("altOrder", "With Alt")
-
-    init {
-        group("Head")
-    }
-
-    var hasPicture by switch("picture", "Picture of the item")
-    var pictureSize by number("pictureSize", "Size of the picture", 100, 50..200, 25, "%")
-    var hasStars by switch("stars", "Stars")
-    var hasDyeColors by switch("dyeColors", "Dye in its colours")
+    var hasPicture by switch("picture")
+    var pictureSize by number("pictureSize", 100, 50..200, 25, "%")
+    var hasStars by switch("stars")
+    var hasDyeColors by switch("dyeColors")
 
     /** As the setting of the menus has it, so it is none of these. */
     var petLevel = PetInfo.TRUE
@@ -122,100 +100,96 @@ class Options {
         shows(Area.LOOK, Area.NOTE)
     }
 
-    var line by choice("line", "Line under the head", LINE)
+    var line by choice("line", LINE)
 
     init {
         shows(Area.TIER)
     }
 
     init {
-        group("Stats", Area.STATS)
+        shows(Area.STATS)
     }
 
-    var stats by design("layout", "Style without Alt", STATS)
-    var altStats by choice("altLayout", "Style with Alt", STATS, start = LIST)
-    var brackets by choice("brackets", "Values in brackets", listOf("with names", When.ALT.title, When.NEVER.title))
-    var hasDots by switch("dots", "Dots in gaps")
-    var columns by number("columns", "Most beside each other", 4, 1..6)
-    var sources by choice("sources", "Where stats come from", listOf("shift", "always", "off"), start = "off")
+    var stats by design("layout", STATS)
+    var altStats by choice("altLayout", STATS, start = LIST)
+    var brackets by choice("brackets", listOf("with names", When.ALT.title, When.NEVER.title))
+    var hasDots by switch("dots")
+    var columns by number("columns", 4, 1..6)
+    var sources by choice("sources", listOf("with Shift", "always", "off"), start = "off")
 
     init {
-        group("Gems and boosters", Area.BOOSTERS, Area.GEMS)
+        shows(Area.BOOSTERS, Area.GEMS)
     }
 
-    var boosters by choice("boosterStyle", "Boosters without Alt", listOf(NUMBERS, "slots"))
-    var hasItems by switch("shortItems", "Items without Alt", false)
-    var hasAltItems by switch("altItems", "Items with Alt")
-    var hasLocked by switch("locked", "Locked slots")
-    var hasOpen by switch("open", "Mark empty slots")
-    var hasGemStats by switch("gemStats", "What a gem gives")
+    var boosters by choice("boosterStyle", listOf(NUMBERS, "slots"))
+    var hasItems by switch("shortItems", false)
+    var hasAltItems by switch("altItems")
+    var hasLocked by switch("locked")
+    var hasOpen by switch("open")
+    var hasGemStats by switch("gemStats")
 
     init {
-        group("Enchants", Area.ENCHANTS)
+        shows(Area.ENCHANTS)
     }
 
-    var hasEnchantTexts by switch("enchantTexts", "Texts without Alt", false)
-    var hasAltEnchantTexts by switch("altEnchantTexts", "Texts with Alt")
-    var enchantSize by design("enchantSize", "Size of enchants", listOf(AUTO) + PERCENTS)
-    var hasColors by switch("colors", "Colour by level")
-    var hasChroma by switch("chroma", "Rainbow at the top")
+    var hasEnchantTexts by switch("enchantTexts", false)
+    var hasAltEnchantTexts by switch("altEnchantTexts")
+    var enchantSize by design("enchantSize", listOf(AUTO) + PERCENTS)
+    var hasColors by switch("colors")
+    var hasChroma by switch("chroma")
 
     init {
-        group("Texts", Area.TEXT, Area.NEEDS, Area.CLICKS, Area.LIMIT, Area.COST)
+        shows(Area.TEXT, Area.NEEDS, Area.CLICKS, Area.LIMIT, Area.COST)
     }
 
-    var hasSigns by switch("signs", "Signs of stats")
-    var isTold by switch("told", "Year and source")
+    var hasSigns by switch("signs")
+    var isTold by switch("told")
 
     init {
-        group("Installed parts", Area.PARTS)
+        shows(Area.PARTS)
     }
 
-    var hasPartTexts by switch("partTexts", "In full without Alt", false)
-    var hasPartItems by switch("partItems", "Boxes with pictures")
+    var hasPartTexts by switch("partTexts", false)
+    var hasPartItems by switch("partItems")
 
     init {
         shows(Area.HELP)
     }
 
     init {
-        group("Counters and levels", Area.COUNTERS)
+        shows(Area.COUNTERS)
     }
 
-    var hasBars by switch("bars", "Bars")
-    var hasGives by switch("gives", "What it gives")
-    var hasQuality by switch("quality", "Dungeon quality")
-    var hasColor by switch("color", "Dye colour with Alt")
-    var hasId by switch("id", "SkyBlock id", false)
+    var hasBars by switch("bars")
+    var hasGives by switch("gives")
+    var hasQuality by switch("quality")
+    var hasColor by switch("color")
+    var hasId by switch("id", false)
 
     init {
-        group("Abilities and bonuses", Area.ABILITIES)
+        shows(Area.ABILITIES)
     }
 
-    var hasAbilityTexts by switch("abilityTexts", "Ability texts always")
-    var costs by choice("costs", "Cost and cooldown", listOf(RIGHT, "below"))
-    var click by choice("click", "How you use it", When.TITLES, When.ALT.title)
+    var hasAbilityTexts by switch("abilityTexts")
+    var costs by choice("costs", listOf(RIGHT, "below"))
+    var click by choice("click", When.TITLES, When.ALT.title)
 
     init {
         shows(Area.BONUSES)
     }
 
-    var hasBonusTexts by switch("bonusTexts", "Bonus texts always")
+    var hasBonusTexts by switch("bonusTexts")
+
+    var hasMissing by switch("missingEnchants")
+    var hasGrowing by switch("growing")
+    var hasMissingBoosters by switch("missingBoosters")
+    var hasMuseum by switch("museum", false)
 
     init {
-        group("What you can do, with Shift")
+        shows(Area.REFORGE, Area.SOULBOUND, Area.FOOT)
     }
 
-    var hasMissing by switch("missingEnchants", "Missing enchants")
-    var hasGrowing by switch("growing", "Enchant progress")
-    var hasMissingBoosters by switch("missingBoosters", "Missing boosters")
-    var hasMuseum by switch("museum", "Not in the museum", false)
-
-    init {
-        group("Foot", Area.REFORGE, Area.SOULBOUND, Area.FOOT)
-    }
-
-    var isCalm by switch("calm", "Small without Alt")
+    var isCalm by switch("calm")
 
     init {
         shows(Area.DATE)

@@ -10,7 +10,6 @@ import dev.omega24.geode.hud.approach
 import net.minecraft.util.Util
 
 class Main : Module() {
-    override val title = "Zoom"
     override val help = "Scroll to zoom more"
 
     private var level = 1f
@@ -18,8 +17,8 @@ class Main : Module() {
     private var lastFrame = 0L
 
     override fun Scope.start() {
-        val key by setting("key", "Zoom key", "key.keyboard.c", Kind.Key)
-        val start by setting("start", "Zoom", 4, Kind.Number(2..10, unit = "x"))
+        val key by setting("key", "key.keyboard.c", Kind.Key)
+        val start by setting("start", 4, Kind.Number(2..10, unit = "x"))
 
         look(WorldRenderTweaks::zoom) {
             val held = GameEvents.isHeld(key)

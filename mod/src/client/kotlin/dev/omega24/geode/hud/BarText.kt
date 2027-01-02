@@ -3,7 +3,7 @@ package dev.omega24.geode.hud
 /** How the bars of health and mana are drawn and written; the module of the bars asks for it. */
 object BarText {
     /** Where a bar is full last. */
-    enum class Fill(val word: String) { LEFT("from the left"), RIGHT("from the right"), MIDDLE("from the middle") }
+    enum class Fill(val word: String) { LEFT("from left"), RIGHT("from right"), MIDDLE("from middle") }
 
     /** What stands between the amount and its maximum. */
     enum class Between(val word: String, val text: String?) {

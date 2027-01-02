@@ -55,7 +55,7 @@ object ScreenTextReader {
     fun start(scope: Scope) {
         privacy = Privacy(Minecraft.getInstance().user.name)
         unknown = UnknownLines(dataDir.resolve("unknown.json"), version, privacy)
-        Commands.add("unknown", "lines from Hypixel that Geode does not know") { unknown.report() }
+        Commands.add("unknown", "unknown Hypixel lines") { unknown.report() }
         with(scope) {
             Boards.tabChanged.listen { lines ->
                 tab = TabList.read(lines.map { it.coded })

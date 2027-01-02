@@ -14,9 +14,6 @@ abstract class Module {
     lateinit var settings: Settings
         internal set
 
-    /** The name in the settings. */
-    abstract val title: String
-
     /** How you use it, in one line, where the screen does not show it. Warnings and explanations go to the README. */
     open val help get() = ""
     open val onByDefault get() = true
@@ -26,24 +23,16 @@ abstract class Module {
 
     abstract fun Scope.start()
 
-    private var group = ""
-
-    /** All settings after this stand under [title] in the settings. */
-    protected fun group(title: String) {
-        group = title
-    }
-
+    /** Its name stands in `places.txt`. */
     protected fun <T : Any> Scope.setting(
         name: String,
-        title: String,
         default: T,
         kind: Kind<T>,
         changed: (T) -> Unit = {},
-    ) = settings.add("$id.$name", title, default, kind, changed).also {
-        it.group = group
-        onStop(it::forget)
-    }
+    ) = settings
+        .add("$id.$name", SettingPlaces.name("$id.$name"), default, kind, changed)
+        .also { onStop(it::forget) }
 
-    protected fun Scope.switch(name: String, title: String, default: Boolean = true, changed: (Boolean) -> Unit = {}) =
-        setting(name, title, default, Kind.Switch, changed)
+    protected fun Scope.switch(name: String, default: Boolean = true, changed: (Boolean) -> Unit = {}) =
+        setting(name, default, Kind.Switch, changed)
 }

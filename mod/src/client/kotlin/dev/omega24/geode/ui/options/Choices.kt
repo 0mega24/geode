@@ -60,7 +60,7 @@ internal fun colorName(name: String): Component {
         }
     }
     val color = if (name == "off") Theme.quiet else named(name)?.let(Theme::readable) ?: Theme.text
-    return Component.literal(name).withColor(color)
+    return Component.literal(name.replace('_', ' ')).withColor(color)
 }
 
 private fun named(name: String) =

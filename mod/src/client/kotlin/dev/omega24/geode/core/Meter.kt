@@ -265,12 +265,12 @@ object Perf {
         " §7new memory §f%.1f KB".format(Locale.ROOT, scope.meter.bytes / 1024.0 / frames)
 
     fun report(): String {
-        val head = "§eGeode §f%.3f ms§7 a frame, 1 of 100 is over §f%.3f§7, most §f%.2f".format(
+        val head = "§eGeode §f%.3f ms§7 per frame, slowest 1% §f%.3f§7, worst §f%.2f".format(
             Locale.ROOT,
             geode.millis(0.5),
             geode.millis(0.99),
             geode.most / 1e6,
-        ) + "\n§eGame §f%.2f ms§7 a frame, 1 of 100 is over §f%.2f§7, most §f%.1f§7, memory §f%d MB".format(
+        ) + "\n§eGame §f%.2f ms§7 per frame, slowest 1% §f%.2f§7, worst §f%.1f§7, memory §f%d MB".format(
             Locale.ROOT,
             frames.millis(0.5),
             frames.millis(0.99),
@@ -290,7 +290,7 @@ object Perf {
                     it.meter.worst / 1e6,
                 ) +
                     if (countsMemory) memory(it, frame) else ""
-            } + works.map { (name, millis) -> "§7$name: §f$millis ms §7beside the game" }
+            } + works.map { (name, millis) -> "§7$name: §f$millis ms §7in the background" }
         ).joinToString("\n")
     }
 }

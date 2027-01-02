@@ -15,11 +15,10 @@ import net.minecraft.world.entity.decoration.ArmorStand
 
 /** Hypixel shows damage as the name of an armor stand. After CompactDamage of Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val title = "Damage numbers"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val style by setting("style", "Damage numbers", "short", Kind.Choice(listOf("short", "hidden")))
+        val style by setting("style", "short", Kind.Choice(listOf("short", "hidden")))
         GameEvents.packet.listen { packet ->
             if (packet !is ClientboundSetEntityDataPacket || !Boards.place.inSkyBlock) return@listen
             val stand = Minecraft.getInstance().level?.getEntity(packet.id) as? ArmorStand ?: return@listen

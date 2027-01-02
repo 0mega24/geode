@@ -107,12 +107,12 @@ class RecipeCategory(val kind: RecipeKind) : DisplayCategory<RecipeDisplay> {
         )
         val made = recipe.outputs.firstOrNull()?.takeIf { RecipePageOpener.makes(recipe) }
         val craft = made?.let {
-            button(CRAFT, Items.CRAFTING_TABLE, bounds.x + EDGE, "Opens it on Hypixel's page, where you can craft it") {
+            button(CRAFT, Items.CRAFTING_TABLE, bounds.x + EDGE, "Opens it in the vanilla crafting menu") {
                 RecipePageOpener.open(it.id)
             }
         }
         val book =
-            button(BOOK, Items.KNOWLEDGE_BOOK, bounds.maxX - EDGE - width(BOOK), "Opens Hypixel's list of recipes") {
+            button(BOOK, Items.KNOWLEDGE_BOOK, bounds.maxX - EDGE - width(BOOK), "Opens the vanilla recipe book") {
                 RecipePageOpener.openBook()
             }
         return craft.orEmpty() + book

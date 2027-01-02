@@ -10,8 +10,8 @@ rules = SourceFileLoader("rules", str(Path(__file__).with_name("rules"))).load_m
 CORE = "mod/src/client/kotlin/dev/omega24/geode/A.kt"
 MAIN = "mod/modules/x/kotlin/Main.kt"
 TEST = "mod/src/test/kotlin/ATest.kt"
-MANY = "".join(f'setting(k{i}, "Name {i}")\n' for i in range(13))
-TWICE = 'switch("a", "Sound")\nswitch("b", "sound")\n'
+MANY = "".join(f'setting("k{i}", 1)\n' for i in range(13))
+TWICE = 'switch("a")\nswitch("b")\n'
 
 # rule, the planted file, its text, the line that must be named
 CASES = [
@@ -66,6 +66,9 @@ class RulesTest(unittest.TestCase):
                 root = Path(folder)
                 (root / file).parent.mkdir(parents=True)
                 (root / file).write_text(text)
+                places = root / "data/settings/places.txt"
+                places.parent.mkdir(parents=True)
+                places.write_text("x.a=Sound | x.b=sound\n")
                 out = rules.check({rule: rules.scan(root)[rule]}, {rule: 0})
                 self.assertIn(f"  {file}:{line}  ", "\n".join(out))
 

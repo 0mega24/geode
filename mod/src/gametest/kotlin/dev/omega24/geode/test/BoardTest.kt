@@ -34,7 +34,7 @@ class BoardTest : FabricClientGameTest {
             check("\uE098" !in Fits.all(context)) { "a sign that the font does not have" }
             context.shot("board-usual")
             gains(fake)
-            context.command("scoreboard amount available / total")
+            context.command("scoreboard amount both")
             stands("Mithril", "99,918 / ?")
             val replay = Replay(context, world, fake, recorded("menus.jsonl"))
             replay.show("menu", "Heart of the Mountain")
@@ -85,7 +85,7 @@ class BoardTest : FabricClientGameTest {
         context.command("pickups board on")
         have("1,234,567,890", "123,456")
         have("1,235,802,457", "123,206")
-        for (place in listOf("at the edge", "behind the name", "before the name")) {
+        for (place in listOf("at edge", "after name", "before name")) {
             context.command("scoreboard values $place")
             stands("Purse", "Bits")
             check(Fits.says(context, "+1.2M") && Fits.says(context, "-250")) {
@@ -115,7 +115,7 @@ class BoardTest : FabricClientGameTest {
         check(Fits.says(context, "Sighted")) { "the power of the chat is not there" }
         check(Fits.says(context, "10:50") && Fits.says(context, "10:50am", wanted = false)) { "no 24 hours" }
         context.shot("board-extras")
-        for (place in listOf("behind the name", "before the name")) {
+        for (place in listOf("after name", "before name")) {
             context.command("scoreboard values $place")
             context.settle()
             context.shot("board-${place.substringBefore(' ')}")
@@ -144,7 +144,7 @@ class BoardTest : FabricClientGameTest {
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         waitFor(context, { "the click sent $sent" }) { sent == listOf("hotm") }
         point("Strange new thing")
-        check("Click to copy it for a report" in Fits.frame(context)) { "no text at a line that nobody knows" }
+        check("Click to copy for a report" in Fits.frame(context)) { "no text at a line that nobody knows" }
         context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.settle()
         val copied = context.on { it.keyboardHandler.clipboard }

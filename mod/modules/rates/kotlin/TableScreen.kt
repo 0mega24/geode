@@ -46,7 +46,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
     private val icons = HashMap<String, Icon>()
     private var rows = emptyList<DropTable.Row>()
     private var drops = emptyList<Recent.Drop>()
-    private val search = EditBox(Minecraft.getInstance().font, 0, 0, 10, 9, Component.literal("Find an item")).apply {
+    private val search = EditBox(Minecraft.getInstance().font, 0, 0, 10, 9, Component.literal("Search items")).apply {
         setBordered(false)
         setResponder {
             table.words = it

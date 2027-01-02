@@ -70,6 +70,9 @@ object SettingPlaces {
     fun title(setting: Setting<*>) =
         nameOf(setting.key) ?: of(setting.key)?.name.orEmpty().ifEmpty { setting.title }
 
+    /** What [key] is called; for one without a name here its own word. */
+    fun name(key: String) = of(key)?.name.orEmpty().ifEmpty { key.substringAfter('.') }
+
     /** The group with the switch of [module] beside its title, which is then the name of the module there. */
     fun groupOf(module: String) = leads[module]?.group
 

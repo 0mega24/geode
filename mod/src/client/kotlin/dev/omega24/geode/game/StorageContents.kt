@@ -267,7 +267,7 @@ object StorageContents {
         Sacks.load(folder(new))
         val registries = Minecraft.getInstance().level?.registryAccess() ?: return
         CompletableFuture
-            .supplyAsync({ Perf.work("Reading the storage") { load(folder(new), registries) } }, disk)
+            .supplyAsync({ Perf.work("Loading storage") { load(folder(new), registries) } }, disk)
             .whenCompleteAsync({ found: List<Shelf>?, error: Throwable? ->
                 if (error != null) log.error("The storage of {} could not be read", new, error)
                 if (found == null || profile != new) return@whenCompleteAsync

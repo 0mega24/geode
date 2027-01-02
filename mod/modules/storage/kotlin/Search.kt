@@ -48,7 +48,7 @@ class Search(private val view: View) {
         return when {
             sum != null -> "= " + number(sum)
             !hasWords -> ""
-            places.isEmpty() -> "Nowhere"
+            places.isEmpty() -> "Not found"
             places.size == 1 -> "${grouped(places[0].count)} in 1 place"
             else -> "${grouped(places.sumOf { it.count })} in ${places.size} places"
         }

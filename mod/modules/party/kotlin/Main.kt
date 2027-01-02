@@ -28,7 +28,6 @@ import net.minecraft.world.phys.Vec3
 
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
-    override val title = "Party and shared waypoints"
     override val help = "/geode coords, /geode ping"
 
     private class Shared(val point: Waypoint, val until: Long) {
@@ -43,27 +42,27 @@ class Main : Module() {
     }
 
     override fun Scope.start() {
-        val from by setting("from", "Waypoints from", "all", Kind.Choice(listOf("all", "party", "off")))
-        val blocked by setting("blocked", "Never from these players", "", BLOCKED)
-        val time by setting("time", "Waypoint stays", 120, Kind.Number(30..600, 30, " s"))
-        val key by setting("key", "Send coordinates key", "", Kind.Key)
-        val to by setting("to", "Send to", "party", Kind.Choice(COMMANDS.keys.toList()))
-        val buttons by switch("buttons", "!warp and !inv buttons", false)
-        val way by switch("way", "Path to party waypoints")
-        val ping by setting("ping", "Send looked-at block key", "", Kind.Key)
+        val from by setting("from", "all", Kind.Choice(listOf("all", "party", "off")))
+        val blocked by setting("blocked", "", BLOCKED)
+        val time by setting("time", 120, Kind.Number(30..600, 30, " s"))
+        val key by setting("key", "", Kind.Key)
+        val to by setting("to", "party", Kind.Choice(COMMANDS.keys.toList()))
+        val buttons by switch("buttons", false)
+        val way by switch("way")
+        val ping by setting("ping", "", Kind.Key)
         var shared = emptyList<Shared>()
         var led: Shared? = null
         val flood = Flood()
 
         fun send(): String {
-            val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
+            val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cLocation unknown"
             return if (Chats.send("/${COMMANDS.getValue(to)} ${Coordinates.write(at)}")) "" else "§cNot sent"
         }
 
         /** A far place too, as it is what you see and not what you reach. */
         fun point(word: String): String {
             val game = Minecraft.getInstance()
-            val player = game.player ?: return "§cYou are nowhere"
+            val player = game.player ?: return "§cLocation unknown"
             val hit = player.pick(FAR, 1f, false) as? BlockHitResult
             if (hit == null || hit.type == HitResult.Type.MISS) return "§cNothing there within ${FAR.toInt()} blocks"
             val note = word.ifEmpty { "look here" }
@@ -74,14 +73,14 @@ class Main : Module() {
         fun clear(): String {
             shared = emptyList()
             Waypoints.clear()
-            return "§7No places from chat"
+            return "§7No waypoints from chat"
         }
         command(
             "coords",
-            "sends where you are to the $to chat; clear takes the places from chat away",
+            "sends your coordinates to $to chat; clear removes waypoints from chat",
             { if (it.isEmpty()) listOf("clear") else emptyList() },
         ) { if (it == "clear") clear() else send() }
-        command("ping", "sends the place you look at to the $to chat, with a word if you like") { point(it) }
+        command("ping", "sends the block you look at to $to chat") { point(it) }
         GameEvents.key.listen {
             if (!Boards.place.inSkyBlock) return@listen
             if (it == key) send()
@@ -136,7 +135,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val BLOCKED = ListSetting("Add a player")
+        val BLOCKED = ListSetting("Add player")
         const val ARRIVED = 6.0
         const val FAR = 120.0
         val COMMANDS = linkedMapOf("party" to "pc", "guild" to "gc", "co-op" to "cc", "all" to "ac")

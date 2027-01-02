@@ -20,15 +20,14 @@ import java.util.Locale
 
 /** FPS, TPS, ping and the clock in one line. */
 class Main : Module() {
-    override val title = "FPS, TPS, ping and clock"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val fps by switch("fps", "FPS")
-        val tps by switch("tps", "TPS")
-        val ping by switch("ping", "Ping")
-        val clock by switch("clock", "Clock")
-        val day by switch("day", "Server age (days)", false)
+        val fps by switch("fps")
+        val tps by switch("tps")
+        val ping by switch("ping")
+        val clock by switch("clock")
+        val day by switch("day", false)
         val line = Line()
         val server = ServerSpeed()
         var ticks = 0

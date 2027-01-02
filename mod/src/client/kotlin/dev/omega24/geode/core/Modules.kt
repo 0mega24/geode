@@ -47,8 +47,8 @@ object Modules {
             // A path is also a list of its parts, so it must be wrapped to be added as one.
             listOf(dataDir.resolve("modules").createDirectories())
         folders.forEach { watcher.watch(it, ::refresh) }
-        Commands.add("modules", "list the modules") { report() }
-        Commands.add("perf", "time that each module uses; with memory: also what it allocates", { listOf("memory") }) {
+        Commands.add("modules", "list modules") { report() }
+        Commands.add("perf", "time per module; with memory: also memory use", { listOf("memory") }) {
             if (it == "memory") Perf.countsMemory = !Perf.countsMemory
             Perf.report()
         }
@@ -118,7 +118,12 @@ object Modules {
         module.settings = settings
         val entry = LoadedModule(module, hash)
         entry.switch =
-            settings.add(module.id, SettingPlaces.groupOf(module.id) ?: module.title, module.onByDefault, Kind.Switch) {
+            settings.add(
+                module.id,
+                SettingPlaces.groupOf(module.id) ?: SettingPlaces.name(module.id),
+                module.onByDefault,
+                Kind.Switch,
+            ) {
                 if (it) start(entry) else stop(entry)
             }
         Commands.add(module.id, SettingPlaces.title(entry.switch), { complete(entry, it) }) { command(entry, it) }
@@ -184,25 +189,29 @@ object Modules {
         if (line.isEmpty()) {
             val title = SettingPlaces.title(entry.switch)
             val about = listOf(title, entry.module.help).filter { it.isNotEmpty() }.joinToString(". ")
-            val state = "§f$id is currently ${colored(entry.switch.shown)}§7: $about"
+            val state = "§f$id is ${colored(entry.switch.shown)}§7: $about"
             return (
                 listOf(state) +
                     settings.of(id).filter { !it.isFolded || it.isChanged }.map {
-                        "§7  ${it.name} §f${it.shown} §8${it.title}"
+                        "§7  ${it.name} §f${it.shown} §8${SettingPlaces.title(it)}"
                     }
-            ).joinToString("\n") + entry.error?.let { "\n§cIt stopped: ${it.message}" }.orEmpty()
+            ).joinToString("\n") + entry.error?.let { "\n§cCrashed: ${it.message}" }.orEmpty()
         }
         Kind.Switch.parse(entry.switch.turned(line))?.let { on ->
             switch(entry, on)
             entry.error?.let { return "§c$id failed: ${it.message}" }
-            return "§f$id is now set to ${colored(entry.switch.shown)}"
+            return "§f$id is now ${colored(entry.switch.shown)}"
         }
         val setting = settings.of(id).firstOrNull { it.name == name }
-            ?: return "§c$id has no setting $name" + if (entry.scope == null) " while it is off" else ""
-        if (value.isEmpty()) return "§f$id $name is currently ${colored(setting.shown)}§7: ${setting.title}"
+            ?: return "§c$id has no setting $name" + if (entry.scope == null) " while off" else ""
+        if (value.isEmpty()) {
+            return "§f$id $name is currently ${colored(setting.shown)}§7: ${SettingPlaces.title(
+                setting,
+            )}"
+        }
         Keys.refusal(setting.kind, value)?.let { return "§c$it" }
-        if (!setting.set(setting.turned(value))) return "§c$value does not fit $id $name"
-        return "§f$id $name is now set to ${colored(setting.shown)}"
+        if (!setting.set(setting.turned(value))) return "§c$value is not valid for $id $name"
+        return "§f$id $name is now ${colored(setting.shown)}"
     }
 
     private fun colored(value: String) = if (value == "off") "§7off" else "§a$value"
@@ -230,7 +239,7 @@ object Modules {
     fun all() = entries.values.map {
         val rows = settings.of(it.module.id).filterNot { s -> s.isFolded }
         val (layout, own) = rows.partition { s -> s.isLayout }
-        Info(it.module, it.switch, it.error?.message, own + layout.filter { s -> s.group.isNotEmpty() })
+        Info(it.module, it.switch, it.error?.message, own + layout.filter { s -> s.hasRow })
     }
 
     fun set(id: String, on: Boolean) = entries[id]?.let { switch(it, on) }

@@ -18,7 +18,6 @@ import kotlin.concurrent.thread
 
 /** What Spotify plays, as the desktop tells it. No account and no web address is asked. */
 class Main : Module() {
-    override val title = "Spotify"
     override val onByDefault get() = false
 
     override fun Scope.start() {

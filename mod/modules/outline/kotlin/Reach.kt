@@ -25,11 +25,11 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import java.util.ArrayDeque
 
-/** What a tool takes or places; each kind has a switch with this [id] and [title]. */
-enum class Tool(val id: String, val title: String) {
-    PICKOBULUS("pickobulus", "Pickobulus area"),
-    AXE("logs", "Logs an axe takes"),
-    WAND("wands", "Blocks a wand places"),
+/** What a tool takes or places; each kind has a switch with this [id]. */
+enum class Tool(val id: String) {
+    PICKOBULUS("pickobulus"),
+    AXE("logs"),
+    WAND("wands"),
 }
 
 /**

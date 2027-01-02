@@ -63,7 +63,7 @@ class Run(val start: Long, val name: String, val totals: Map<String, Total>) {
                     val percent = Math.round((after / before - 1) * 100)
                     if (percent < 0) " §c$percent%" else " §a+$percent%"
                 }
-                "§f$what §7${before?.let(::short) ?: "-"} §8> §7${after?.let(::short) ?: "-"} §8an hour$change"
+                "§f$what §7${before?.let(::short) ?: "-"} §8> §7${after?.let(::short) ?: "-"} §8per hour$change"
             }
 
         private const val ROWS = 12

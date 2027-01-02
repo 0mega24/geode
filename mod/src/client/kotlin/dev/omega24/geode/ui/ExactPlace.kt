@@ -79,7 +79,7 @@ class ExactPlace(private val write: (HudPosition) -> Unit) {
     }
 
     private companion object {
-        const val HOW = "In pixels from there. Press a number to type."
+        const val HOW = "Pixels from there. Type a number."
         const val CELL = 28
         const val LOW = 18
         const val INNER = 3

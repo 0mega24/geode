@@ -31,13 +31,13 @@ internal fun Scope.pairs(key: () -> String) {
             ) {
                 first = slot
             } else {
-                Chats.tell("§7No longer a pair").also { LockedItems.part(slot) }
+                Chats.tell("§7Pair removed").also { LockedItems.part(slot) }
             }
         } else if (slot >= HOTBAR && other >= HOTBAR) {
-            Chats.tell("§cOne of the two has to be in the hotbar")
+            Chats.tell("§cOne slot must be in the hotbar")
         } else {
             if (slot < HOTBAR) LockedItems.pair(other, slot) else LockedItems.pair(slot, other)
-            Chats.tell("§aA pair: §7a shift click on one of them swaps them")
+            Chats.tell("§aPaired: §7shift-click one to swap")
         }
     }
     Menus.slotUsed.listen { use ->

@@ -446,7 +446,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
     override fun mouseDragged(event: MouseButtonEvent, byX: Double, byY: Double): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !hand.isHeld) return false
         if (hand.chosen?.zone == Zone.STRIP) {
-            note = "It cannot be moved"
+            note = "Cannot be moved"
             page = EditorPage.PLACE
             return true
         }
@@ -512,7 +512,7 @@ class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScr
         /** So many rows of names have room. */
         const val NAMED = 6
         const val WHAT_NOW = "Click a part to change it."
-        val SEVERAL = listOf("Drag one and all go with it. The arrow keys", "and the size keys count for all of them.")
+        val SEVERAL = listOf("Drag one to move all. Arrow keys", "and size keys change all of them.")
     }
 }
 

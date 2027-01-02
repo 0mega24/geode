@@ -19,7 +19,6 @@ import net.minecraft.world.phys.EntityHitResult
 
 /** What the server really sent, for the clipboard. The parts are those of Firmament (GPL-3.0) and SkyHanni (LGPL-2.1). */
 class Main : Module() {
-    override val title = "Copy game data"
     override val help = "/geode copy item, menu, tab list, sidebar, sounds, mob"
     override val onByDefault get() = false
 
@@ -47,7 +46,7 @@ class Main : Module() {
     private val game get() = Minecraft.getInstance()
 
     override fun Scope.start() {
-        val key by setting("key", "Copy item key", "", Kind.Key)
+        val key by setting("key", "", Kind.Key)
         command("copy", "to the clipboard: ${sources.keys.joinToString()}", { sources.keys.toList() }, ::copy)
         GameEvents.key.listen { if (it == key) Alerts.raise(copy("item"), Weight.SMALL) }
         Menus.key.listen {
@@ -59,9 +58,9 @@ class Main : Module() {
 
     private fun copy(what: String): String {
         val text = sources[what.ifEmpty { "item" }]?.invoke() ?: return "§cOne of: ${sources.keys.joinToString()}"
-        if (text.isBlank() || text == "{}") return "§cNothing there"
+        if (text.isBlank() || text == "{}") return "§cNothing to copy"
         game.keyboardHandler.clipboard = text
-        return "§7Copied §f${what.ifEmpty { "item" }}§7, ${text.length} letters"
+        return "§7Copied §f${what.ifEmpty { "item" }}§7, ${text.length} characters"
     }
 
     private fun json(item: JsonElement): String = GSON.toJson(item)

@@ -336,29 +336,33 @@ func TestCardWithTwoNames(t *testing.T) {
 	}
 }
 
-// With a new chat key each day or two the card of a PC is another one and says the same.
+// With a new chat key each day or two the card of a PC is another one and says the same. The server takes it only once in 30
+// days, and the others hear of it with something else or over their next line.
 func TestNewSignatureIsNoNews(t *testing.T) {
 	p := players(t, 2)
 	maker, ben := p[0], p[1]
-	card := func(signs, signature string) {
-		ben.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(fmt.Sprintf(`{"pc":"b","signs":%q,"signature":%q}`, signs, signature))})
+	day := (24 * time.Hour).Milliseconds()
+	card := func(signs, signature, kept string, until int64, news int32) {
+		before := maker.heard.Load()
+		data := fmt.Sprintf(`{"pc":"b","signs":%q,"signature":%q,"until":%d}`, signs, signature, until)
+		ben.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(data)})
 		if got := <-ben.said; got.Kind != "done" {
 			t.Fatal(got.Kind)
 		}
+		if n := maker.quiet(before); n != news {
+			t.Errorf("%s: the maker heard %d times of Ben, not %d", signature, n, news)
+		}
+		if _, text := ben.ask("GET", "/v1/me", ""); !strings.Contains(text, `"signature":"`+kept+`"`) {
+			t.Errorf("%s: %q is not kept in %s", signature, kept, text)
+		}
 	}
 	maker.goal("done", 1, "set", wanting("w", 1))
-	card("s", "one")
+	card("s", "one", "one", 0, 0)
 	ben.goal("done", 1, "take", nil)
 	maker.quiet(0)
-	before := maker.heard.Load()
-	card("s", "two")
-	if n := maker.quiet(before); n != 0 {
-		t.Errorf("the maker heard %d times that Ben plays", n)
-	}
-	card("another", "three")
-	if n := maker.quiet(before); n != 1 {
-		t.Errorf("another PC is told %d times", n)
-	}
+	card("s", "two", "one", 29*day, 0)
+	card("s", "three", "three", 30*day, 0)
+	card("another", "four", "four", 31*day, 1)
 }
 
 // A second PC signs in while the first one deletes all.

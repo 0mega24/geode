@@ -253,10 +253,13 @@ DELETE FROM shared_goals WHERE id = @id::text::uuid;
 
 -- name: SetPlayerPC :exec
 -- Minecraft has a new chat key every day or two, and each card with it says the same. A new one would tell all members of
--- the goals that the player is there.
+-- the goals that the player is there. Once in 30 days it is taken, or all cards would end with the key of Mojang that signed
+-- them.
 INSERT INTO player_pcs (account, pc, card) VALUES (@account::text::uuid, @pc, @card)
 ON CONFLICT (account, pc) DO UPDATE SET seen_at = now(), card = CASE
-  WHEN player_pcs.card::jsonb ->> 'signs' = excluded.card::jsonb ->> 'signs' THEN player_pcs.card ELSE excluded.card
+  WHEN player_pcs.card::jsonb ->> 'signs' = excluded.card::jsonb ->> 'signs'
+    AND (excluded.card::jsonb ->> 'until')::numeric - (player_pcs.card::jsonb ->> 'until')::numeric < 30 * 86400000::numeric
+  THEN player_pcs.card ELSE excluded.card
 END;
 
 -- name: KeepPlayerPCs :exec

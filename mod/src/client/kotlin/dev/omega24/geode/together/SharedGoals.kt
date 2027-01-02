@@ -14,7 +14,7 @@ enum class GoalMembership { INVITED, JOINED, LEFT }
 data class GoalMember(val state: GoalMembership, val report: OwnedItems?)
 
 /**
- * A goal of several players, by SkyBlock ids. Who did not join sees no [members]. Its maker also sees who is [asked] and has
+ * A goal of several players, by SkyBlock ids. Who joined on no PC sees no [members]. Its maker also sees who is [asked] and has
  * not joined. It has no name, as players send each other no free text.
  */
 data class SharedGoal(
@@ -300,12 +300,18 @@ class SharedGoals(
         counted -= id
     }
 
-    /** A member without a report keeps the one from before. Where I did not join, my part starts anew. */
+    /** I am in it on another PC of mine, and not on this one. */
+    fun isElsewhere(goal: SharedGoal) = goal.state == GoalMembership.INVITED && me in goal.members
+
+    /**
+     * A member without a report keeps the one from before. Where I am in it on no PC, my part starts anew. Where I am on
+     * another one it stays, as the server tells me my own part only once, and "Join" here goes on from it.
+     */
     @Synchronized
     fun hear(told: SharedGoal) {
         val goal = told.copy(items = told.items.filterKeys(isItem))
         if (goal.items.isEmpty()) return
-        val before = counted[goal.id]?.takeIf { goal.state == GoalMembership.JOINED }
+        val before = counted[goal.id]?.takeIf { goal.state == GoalMembership.JOINED || isElsewhere(goal) }
         val one = before ?: Counted(goal)
         val reports = before?.goal?.members.orEmpty()
         one.goal = goal.copy(

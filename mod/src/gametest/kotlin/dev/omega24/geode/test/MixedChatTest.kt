@@ -121,6 +121,8 @@ class MixedChatTest : FabricClientGameTest {
         waitFor(context, { "${messages().take(4)}" }) {
             messages().take(2).let { said in it && "Combat Wisdom" in it[0] }
         }
+        val (combo, level) = context.on { ChatBox.all.take(2) }
+        check(combo.isSmall() && !level.isSmall()) { "not as large as they should be: $combo, $level" }
         val high = context.on { game ->
             listOf("☯", "A").map { (game.font.prepareText(it, 0f, 0f, -1, false, 0).bounds() ?: error(it)).height() }
         }
@@ -157,6 +159,8 @@ class MixedChatTest : FabricClientGameTest {
         val lines = context.on { (it.gui.hud.chat as ChatAccessor).`geode$lines`().toList() }
         check(lines.any { !it.endOfEntry() }) { "no line wraps" }
     }
+
+    private fun Component.isSmall() = toFlatList().any { it.style.font == ChatBox.SMALL }
 
     private fun clickable(line: String, command: String) =
         Component.literal(line).withStyle { it.withClickEvent(ClickEvent.RunCommand(command)) }

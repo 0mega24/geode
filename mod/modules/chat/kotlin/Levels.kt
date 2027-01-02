@@ -104,7 +104,7 @@ class Levels(private val now: () -> Long = Dates::now) {
         val about = if (one == null) subjects.map { Thing(steps(it), '6') } else emptyList()
         val head = if (one == null) kind else named(one.groupValues[1], kind) + " " + steps(one.groupValues[2])
         val start = head.replaceFirstChar(Char::uppercase).replace("Skyblock", "SkyBlock")
-        return ChatLine(About.LEVEL, "§l$start", about + rewards)
+        return ChatLine(About.LEVEL, start, about + rewards)
     }
 
     /** `Farming`, `Sunflower milestone`, `Bestiary milestone` or `SkyBlock level`. */

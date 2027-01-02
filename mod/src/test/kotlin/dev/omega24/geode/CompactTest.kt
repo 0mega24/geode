@@ -293,8 +293,8 @@ class CompactTest {
         "§f                               §8+§b1 SkyBlock XP",
     )
     private val sunflowers =
-        "§b§lSunflower milestone 20 > 21§8: §2+210 Garden XP§8, §3+50,000 Farming XP§8, §b+1 SkyBlock XP"
-    private val worms = "§b§lFlaming Worm bestiary 14 > 15§8: §b+3 Magic Find§8, §c+3 Strength§8, §6+2% coins§8, " +
+        "§bSunflower milestone 20 > 21§8: §2+210 Garden XP§8, §3+50,000 Farming XP§8, §b+1 SkyBlock XP"
+    private val worms = "§bFlaming Worm bestiary 14 > 15§8: §b+3 Magic Find§8, §c+3 Strength§8, §6+2% coins§8, " +
         "§a+50% XP Orbs§8, §b+1 SkyBlock XP"
 
     @TestFactory
@@ -313,7 +313,7 @@ class CompactTest {
                 "   §7§8+§b20 SkyBlock XP",
                 line,
             ),
-            listOf("§b§lCombat 33 > 34§8: §9+0.5% Crit Chance§8, §6+450,000 Coins§8, §b+20 SkyBlock XP"),
+            listOf("§bCombat 33 > 34§8: §9+0.5% Crit Chance§8, §6+450,000 Coins§8, §b+20 SkyBlock XP"),
         ),
         Case("a crop, while you were away", listOf(line) + sunflower + line, listOf(sunflowers)),
         Case("a mob, with its text in the middle", listOf(line) + worm + line, listOf(worms)),
@@ -351,17 +351,17 @@ class CompactTest {
                 "    §7§8+§b4 SkyBlock XP",
                 line,
             ),
-            listOf("§b§lSlimeball collection 7 > 8§8: §9Enchanted Slime Block Recipe§8, §b+4 SkyBlock XP"),
+            listOf("§bSlimeball collection 7 > 8§8: §9Enchanted Slime Block Recipe§8, §b+4 SkyBlock XP"),
         ),
         Case(
             "an attribute",
             listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Magic Find §3VI", "  §a§lREWARDS", xp, line),
-            listOf("§b§lMagic Find attribute 6§8: §b+1 SkyBlock XP"),
+            listOf("§bMagic Find attribute 6§8: §b+1 SkyBlock XP"),
         ),
         Case(
             "attributes",
             listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Bayou Hook §8I➜§3III", "  §6Echo of Resistance §3II", line),
-            listOf("§b§lAttribute§8: §6Bayou Hook 1 > 3§8, §6Echo of Resistance 2"),
+            listOf("§bAttribute§8: §6Bayou Hook 1 > 3§8, §6Echo of Resistance 2"),
         ),
         Case(
             "SkyBlock",
@@ -372,7 +372,7 @@ class CompactTest {
                 "§f                                 §8+§c5§c\ue010 Health",
                 line,
             ),
-            listOf("§b§lSkyBlock level 210 > 211§8: §c+5 Health"),
+            listOf("§bSkyBlock level 210 > 211§8: §c+5 Health"),
         ),
         Case(
             "the bestiary",
@@ -383,12 +383,12 @@ class CompactTest {
                 "§f                               §8+§b5 SkyBlock XP",
                 line,
             ),
-            listOf("§b§lBestiary milestone 119 > 124§8: §b+5 SkyBlock XP"),
+            listOf("§bBestiary milestone 119 > 124§8: §b+5 SkyBlock XP"),
         ),
         Case(
             "a family of mobs",
             listOf("  §3§lBESTIARY FAMILY UNLOCKED §bScarecrow", line),
-            listOf("§b§lBestiary family unlocked§8: §6Scarecrow"),
+            listOf("§bBestiary family unlocked§8: §6Scarecrow"),
         ),
     ) { lines -> blocks(Compact(), lines) }
 
@@ -402,12 +402,12 @@ class CompactTest {
                 "   §8+§64 ☘ Farming Fortune",
                 line,
             ),
-            listOf("§b§lFarming 20 > 21§8: §6+4 ☘ Farming Fortune"),
+            listOf("§bFarming 20 > 21§8: §6+4 ☘ Farming Fortune"),
         ),
         Case(
             "a slayer",
             listOf("  §a§lLVL UP! §5➜ §aWolf Slayer LVL 7", "  §a§lREWARDS", "    §8+§b25 SkyBlock XP", line),
-            listOf("§b§lWolf slayer 7§8: §b+25 SkyBlock XP"),
+            listOf("§bWolf slayer 7§8: §b+25 SkyBlock XP"),
         ),
     ) { lines -> blocks(Compact(), lines) }
 
@@ -421,7 +421,7 @@ class CompactTest {
                 "    §7§8+§b4 SkyBlock XP",
                 line,
             )
-        assertEquals(listOf("§b§lSlimeball collection VII > VIII§8: §b+4 SkyBlock XP"), blocks(Compact(), block))
+        assertEquals(listOf("§bSlimeball collection VII > VIII§8: §b+4 SkyBlock XP"), blocks(Compact(), block))
     }
 
     @Test
@@ -469,8 +469,8 @@ class CompactTest {
         ),
         Case(
             "compact",
-            List(2) { "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
-                "§b§lCOMPACT! §fYou found an §9Enchanted Mithril§f!",
+            List(2) { "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
+                "§bCOMPACT! §fYou found an §9Enchanted Mithril§f!",
             listOf("§bCompact §7x3§8: §9Enchanted Mithril§8, §aEnchanted Hard Stone §7x2"),
         ),
         Case(
@@ -512,9 +512,9 @@ class CompactTest {
             ),
             listOf("§dWow§8: §aRusty Coin §7x3§8, §aBusted Belt Buckle§8, §aOld Leather Boot"),
         ),
-        same("a portal", "§b§lWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
+        same("a portal", "§bWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
         same("a drop", "§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"),
-        same("a charm", "§b§lCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
+        same("a charm", "§bCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
         same("a gift of another", "§f§lCOMMON! §6+2,000 Coins §egift with §7Somebody§e!"),
         same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
         same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
@@ -741,7 +741,7 @@ class CompactTest {
 
     @Test
     fun `a kind that you want whole or gone is not added up`() {
-        val compact = "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
+        val compact = "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
         assertEquals(null, Compact({ true }) { Show.FULL }.read(compact))
         assertEquals(HIDE, said(Compact({ true }) { Show.HIDDEN }.read(compact)))
         assertEquals(

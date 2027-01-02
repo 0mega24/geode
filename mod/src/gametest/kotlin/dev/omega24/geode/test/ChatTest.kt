@@ -372,8 +372,7 @@ class ChatTest : FabricClientGameTest {
         fake.chat(Component.literal("§eAnother race? ").append(yes).append(no))
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "Another race" in it } }
         context.takeScreenshot("chat-yes")
-        val besideChat = context.on { ChatBox.right + 20.0 }
-        repeat(2) { press(besideChat, 1, InputConstants.MOUSE_BUTTON_LEFT) }
+        repeat(2) { press(context.on { ChatBox.right + 20.0 }, 1, InputConstants.MOUSE_BUTTON_LEFT) }
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "chatprompt a yes" in it } }
         check(lines().none { "prompt a yes" in it && "x2" in it }) { "sent twice: ${lines().take(4)}" }
         context.setScreen { null }

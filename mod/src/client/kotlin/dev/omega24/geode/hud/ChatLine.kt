@@ -141,8 +141,9 @@ data class ChatLine(
         }
     }
 
+    /** In small letters, but for a level up, which is rare and worth reading. */
     fun component(): Component {
-        val line = Component.empty().withStyle { it.withFont(ChatBox.SMALL) }
+        val line = Component.empty().withStyle { if (about == About.LEVEL) it else it.withFont(ChatBox.SMALL) }
         rows().forEachIndexed { i, row ->
             if (i > 0) line.append("\n")
             if (ChatLines.look == ChatLines.ChatLineStyle.PICTURE) line.append(picture()).append(" ")

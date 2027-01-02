@@ -13,6 +13,22 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse.BodyHandlers
 import java.time.Duration
 
+/** [done] comes in every case, also after a fault that nobody thought of; that one goes on to the log. */
+fun answered(ask: () -> List<String>, done: (isDone: Boolean, said: List<String>) -> Unit) {
+    var isDone = false
+    var said = listOf("§cThat did not work. §7The log says why")
+    try {
+        said = ask()
+        isDone = true
+    } catch (e: IOException) {
+        said = listOf("§cThat did not work: §7${e.message.orEmpty()}")
+    } catch (e: IllegalArgumentException) {
+        said = listOf("§c${e.message.orEmpty()}")
+    } finally {
+        done(isDone, said)
+    }
+}
+
 /** All that a server keeps of you: to read it, and to have it gone. Each waits for the network, and fails with an [IOException]. */
 class OwnData(private val server: URI, private val token: String) {
     fun read(): String = ask("GET")

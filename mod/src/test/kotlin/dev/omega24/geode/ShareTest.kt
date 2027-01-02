@@ -5,6 +5,7 @@ import dev.omega24.geode.data.Amount
 import dev.omega24.geode.module.together.Kept
 import dev.omega24.geode.module.together.OwnData
 import dev.omega24.geode.module.together.Portions
+import dev.omega24.geode.module.together.answered
 import dev.omega24.geode.module.together.runAt
 import dev.omega24.geode.module.together.serverOf
 import dev.omega24.geode.together.PartyRun
@@ -14,9 +15,13 @@ import net.hypixel.data.type.ServerType
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.net.URI
+import java.nio.file.FileSystems
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.exists
+import kotlin.io.path.getPosixFilePermissions
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.test.Test
@@ -78,6 +83,34 @@ class ShareTest {
         kept.keep("late")
         assertFalse(folder.resolve("one.example.json").exists())
         assertFalse(Kept(folder, URI("https://one.example")).isAllowed)
+    }
+
+    @Test
+    fun `only you get into the folder`() {
+        Kept(folder, URI("https://one.example"))
+        assertEquals("rwx------", PosixFilePermissions.toString(folder.getPosixFilePermissions()))
+    }
+
+    /** As on Windows: the file system of a zip has no such rights. */
+    @Test
+    fun `it also keeps where no folder can be closed`() {
+        val zip = URI("jar:${folder.resolve("files.zip").toUri()}")
+        FileSystems.newFileSystem(zip, mapOf("create" to "true")).use { files ->
+            val inside = files.getPath("/together")
+            Kept(inside, URI("https://one.example")).allow(5)
+            assertTrue(Kept(inside, URI("https://one.example")).isAllowed)
+        }
+    }
+
+    @Test
+    fun `a wish has an end in every case`() {
+        val heard = ArrayList<Boolean>()
+
+        fun wish(ask: () -> List<String>) = answered(ask) { isDone, _ -> heard += isDone }
+        wish { emptyList() }
+        wish { throw IOException("no line") }
+        assertFailsWith<IllegalStateException> { wish { error("nobody thought of it") } }
+        assertEquals(listOf(true, false, false), heard)
     }
 
     @Test

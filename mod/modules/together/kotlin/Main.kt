@@ -21,7 +21,6 @@ import dev.omega24.geode.together.Ping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.BlockPos
-import java.io.IOException
 import java.net.URI
 import java.util.UUID
 import kotlin.io.path.writeText
@@ -191,12 +190,12 @@ class Main : Module() {
         wish({ isDone ->
             isDeleting = false
             if (isDone) {
-                kept.forget()
                 Chats.tell("§aAll is deleted on the server and on this PC. §7Sharing is off")
                 stop()
             }
         }) {
             it.delete()
+            kept.forget()
             emptyList()
         }
     }
@@ -212,14 +211,7 @@ class Main : Module() {
         }
         answer = listOf("§7Asks the server..")
         Thread.ofVirtual().name("geode-own-data").start {
-            val (isDone, said) = try {
-                true to ask(OwnData(server, token))
-            } catch (e: IOException) {
-                false to listOf("§cThat did not work: §7${e.message.orEmpty()}")
-            } catch (e: IllegalArgumentException) {
-                false to listOf("§c${e.message.orEmpty()}")
-            }
-            game.execute { done(isDone, said) }
+            answered({ ask(OwnData(server, token)) }) { isDone, said -> game.execute { done(isDone, said) } }
         }
     }
 

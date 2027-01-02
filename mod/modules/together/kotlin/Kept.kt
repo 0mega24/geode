@@ -5,8 +5,13 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.SafeFile
+import dev.omega24.geode.core.log
+import java.io.IOException
 import java.net.URI
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 
@@ -19,6 +24,17 @@ fun serverOf(text: String): URI? {
 
 /** Without locks only to this PC. */
 private val SERVER = Regex("""(https://[a-z0-9.-]+|http://(localhost|127\.0\.0\.1|\[::1]))(:\d{1,5})?""")
+
+/** Only you get in, where the file system can say that; on Windows your own folder is closed already. */
+private fun close(folder: Path) {
+    try {
+        Files.getFileAttributeView(folder, PosixFileAttributeView::class.java)?.setPermissions(OWNER)
+    } catch (e: IOException) {
+        log.warn("{} stays open to other users of this PC", folder, e)
+    }
+}
+
+private val OWNER = PosixFilePermissions.fromString("rwx------")
 
 /**
  * What belongs to one server: your yes, the sign-in, the keys of this PC and the goals. Another server begins with
@@ -36,7 +52,7 @@ class Kept(folder: Path, server: URI) {
 
     init {
         folder.createDirectories()
-        folder.toFile().let { closed -> check(closed.setExecutable(false, false) && closed.setExecutable(true, true)) }
+        close(folder)
         all = file.read { JsonParser.parseString(it).asJsonObject } ?: JsonObject()
     }
 

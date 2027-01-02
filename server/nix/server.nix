@@ -20,7 +20,7 @@ buildGoModule {
       (fileset.fileFilter isCode ../schema)
     ];
   };
-  vendorHash = "sha256-EwinXnq/oghj8hAcS5bDioDIOTHK1to7ap1EhptC0iU=";
+  vendorHash = "sha256-7ID1I8TesS1S2BtzkswgBblnVMFXEQnmDhY/liSS408=";
   subPackages = [ "cmd/geode-server" ];
   env.CGO_ENABLED = "0";
 

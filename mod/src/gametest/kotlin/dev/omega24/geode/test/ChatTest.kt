@@ -218,7 +218,7 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "pc " + "a wave ".repeat(LONG).trim() }
 
         open()
-        press(context.on { it.font.width("AllPl") + 19.0 }, null, InputConstants.MOUSE_BUTTON_RIGHT, SECOND_ROW)
+        press(context.on { it.font.width("AllPl") + 19.0 }, null, InputConstants.MOUSE_BUTTON_RIGHT, TABS)
         check(context.on { OpenTabs.beside } == setOf(ChatTab.PLAYERS)) { "beside: ${OpenTabs.beside}" }
         check(lines().any { "not seen at all" in it } && lines().none { "Stash" in it }) { "both: ${lines()}" }
         context.takeScreenshot("chat-tabs-both")
@@ -498,8 +498,8 @@ class ChatTest : FabricClientGameTest {
         const val LONG = 24
         val SWITCHES = listOf("keep", "send", "combine")
 
-        /** The middle of the upper row of tabs, from the bottom of the screen. */
-        const val SECOND_ROW = 42.5
+        /** The middle of the upper row of tabs: two rows, 20 lines and what you write are below its top. */
+        const val TABS = 217.0
 
         /** 1, 10 to 19, 21 and 31. */
         const val HITS = 13

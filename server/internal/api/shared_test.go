@@ -214,7 +214,7 @@ func TestKeysOfAGoal(t *testing.T) {
 	anna.goal("refused", 1, "keys", keys(1, "0 a old"))
 	stranger.uses("done", "s")
 	stranger.goal("refused", 1, "keys", keys(3, "3 s mine"))
-	anna.goal("refused", 1, "keys", keys(3, "0 a "+strings.Repeat("a", 3<<10)))
+	anna.goal("refused", 1, "keys", keys(3, "0 a "+strings.Repeat("a", 5<<10)))
 	anna.ring(`2 "three" 0a`)
 
 	stranger.uses("refused", "")

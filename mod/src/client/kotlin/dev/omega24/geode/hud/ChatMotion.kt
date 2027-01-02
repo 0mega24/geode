@@ -36,7 +36,7 @@ object ChatMotion {
     }
 
     /** How far below its place the line stands that you write; on the bottom line it would come up through that. */
-    fun input() = if (speed != null && ChatBox.isOurs && ChatInput.floor == 0) INPUT * left(opened) else 0f
+    fun input() = if (speed != null && ChatBox.isOurs && ChatInput.overParts == 0) INPUT * left(opened) else 0f
 
     private const val LENGTH_MS = 200f
 

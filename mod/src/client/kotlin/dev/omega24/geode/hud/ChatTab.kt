@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component
 import java.util.IdentityHashMap
 
 /**
- * A tab below the open chat: all of one [source], or the lines that come [from] one channel, with what the server says
+ * A tab of the open chat: all of one [source], or the lines that come [from] one channel, with what the server says
  * there. [writes] is the command that sends words to it. One of your own [finds] its lines by their words, too.
  */
 class ChatTab(

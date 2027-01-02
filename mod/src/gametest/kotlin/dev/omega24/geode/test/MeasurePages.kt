@@ -160,6 +160,7 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
             if (page in Parts.editors) edit()
             close()
             listOf("scoreboard column", "storage ideas").forEach { context.command("$it reset") }
+            context.on { it.options.chatWidth().set(1.0) }
         }
     }
 
@@ -203,8 +204,9 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
         }
 
         "Menu of a part" -> {
-            // The open chat takes the left side.
+            // The open chat takes the left side, and a narrow one leaves the card its place in a small window.
             listOf("editor menu on", "scoreboard column right").forEach(context::command)
+            context.on { it.options.chatWidth().set(0.2) }
             context.setScreen { ChatScreen("", false) }
             val (x, y) = Fits.find(context, "Hub")
             context.input.setCursorPos(x, y)

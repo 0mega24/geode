@@ -2,6 +2,7 @@ package dev.omega24.geode.hud
 
 import dev.omega24.geode.game.ChatSource
 import dev.omega24.geode.game.plain
+import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.network.chat.Component
 
@@ -54,6 +55,26 @@ object OpenTabs {
             changed()
         }
     val all get() = tabs + own
+
+    val areShown get() = ChatBox.split != ChatBox.Split.BOXES && all.isNotEmpty()
+
+    /** Whether they stand along the top edge of the open chat, or below the lines. */
+    val areOnTop get() = ChatBox.split == ChatBox.Split.TOP
+
+    /**
+     * More than fit along the chat stand in rows. Where three are not enough, all are in one and the last ones go. A count
+     * is not reckoned with, or the lines would jump when a message comes.
+     */
+    val rows: Int get() {
+        val titles = (listOf(null) + all).map(ChatTab::title) + listOf(ChatTab.SEARCH).filter { ChatBox.canSearch }
+        val font = Minecraft.getInstance().font
+        val widths = titles.map { font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
+        return (1..3).firstOrNull { rows -> ChatTab.rows(widths, rows).all { it.sum() <= ChatBox.right } } ?: 1
+    }
+    internal val high get() = rows * ChatTab.PITCH
+
+    /** From the top of the screen to the first row; [line] is where the line that you write starts. */
+    fun top(line: Int) = if (areOnTop) ChatInput.top else line - high
 
     private fun changed() {
         beside = beside.intersect(all.toSet())

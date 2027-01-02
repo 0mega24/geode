@@ -51,7 +51,6 @@ object Messages {
     private const val MOST_FACTS = 2000
     private const val MOST_ITEMS = 32
     private const val MOST_PCS = 4
-    private const val MOST_KEYS = 16
 
     /** All whom a maker ever asked. */
     private const val MOST_ASKED = 100
@@ -210,13 +209,13 @@ object Messages {
         addProperty("at", wanted.at)
     }
 
-    /** What is in the seal of a ring: the round, and the keys with the newest last. */
+    /** What is in the seal of a ring: the round, and the keys as one text. */
     fun ring(json: JsonElement) =
-        requireNotNull(json.field("round").whole()) { "bad round" } to texts(json.field("keys"), MOST_KEYS)
+        requireNotNull(json.field("round").whole()) { "bad round" } to json.text("keys")
 
-    fun ring(round: Int, keys: List<String>) = JsonObject().apply {
+    fun ring(round: Int, keys: String) = JsonObject().apply {
         addProperty("round", round)
-        add("keys", texts(keys))
+        addProperty("keys", keys)
     }
 
     fun keys(round: Int, rings: List<Pair<PcCard, String>>) = JsonObject().apply {

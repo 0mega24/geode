@@ -72,7 +72,7 @@ class PcCard private constructor(val account: String, val pc: String, val signs:
 }
 
 /** What was in a seal, and the key that signed it. */
-class Opened(val signs: String, val body: String)
+class Unsealed(val signs: String, val body: String)
 
 /**
  * The keys of this PC. The private halves never leave it, so a new PC has new ones. What it seals is signed first and then
@@ -104,7 +104,7 @@ class PcKeys private constructor(private val locks: KeyPair, private val signs: 
         (from + lock(signed(body, what), what, agreed(once.private, public(X, pc.bytes()), from + pc.bytes()))).text()
     }
 
-    fun openMine(text: String, what: String): Opened = known {
+    fun openMine(text: String, what: String): Unsealed = known {
         val all = text.bytes()
         val from = all.copyOf(PUBLIC)
         val key = agreed(locks.private, public(X, from), from + locks.public.encoded)
@@ -140,7 +140,7 @@ class PcKeys private constructor(private val locks: KeyPair, private val signs: 
         }
 
         /** Opens what [seal] made with one of the [keys]. */
-        fun open(text: String, what: String, keys: List<SecretKey>): Opened = known {
+        fun open(text: String, what: String, keys: List<SecretKey>): Unsealed = known {
             val all = text.bytes()
             val name = all.copyOf(NAME)
             val key = requireNotNull(keys.find { it.name().contentEquals(name) }) { "no key for the $what" }
@@ -151,12 +151,12 @@ class PcKeys private constructor(private val locks: KeyPair, private val signs: 
 
         private fun said(what: String, body: String) = "geode\n$what\n$body".toByteArray()
 
-        private fun unsigned(all: ByteArray, what: String): Opened {
+        private fun unsigned(all: ByteArray, what: String): Unsealed {
             val signs = all.copyOf(PUBLIC)
             val body = all.drop(PUBLIC + SIGNATURE).decodeToString()
             val signature = all.copyOfRange(PUBLIC, PUBLIC + SIGNATURE)
             require(isSigned(ED, public(ED, signs), said(what, body), signature)) { "a wrong signature" }
-            return Opened(signs.text(), body)
+            return Unsealed(signs.text(), body)
         }
 
         private fun lock(open: ByteArray, what: String, key: SecretKey): ByteArray {

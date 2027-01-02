@@ -162,7 +162,7 @@ class LockedGoals(
         return safe.wanted?.takeIf { it.at > wanted.at } ?: wanted
     }
 
-    private fun Safe.signed(account: String, opened: Opened) = cards[account].orEmpty().any { it.signs == opened.signs }
+    private fun Safe.signed(account: String, opened: Unsealed) = cards[account].orEmpty().any { it.signs == opened.signs }
 
     private fun readReport(safe: Safe, id: String, account: String): OwnedItems? {
         val text = safe.unread[account] ?: return null

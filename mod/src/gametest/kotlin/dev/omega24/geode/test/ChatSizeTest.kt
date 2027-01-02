@@ -150,8 +150,8 @@ class ChatSizeTest : FabricClientGameTest {
     }
 
     private fun isBelowMessages(words: String) {
-        val (scale, low) = context.on { it.window.guiScale to it.window.guiScaledHeight - ChatBox.bottom() }
-        val top = Fits.find(context, words).second / scale - HALF_LINE
+        val low = context.on { it.window.guiScaledHeight - ChatBox.bottom() }
+        val top = checkNotNull(Fits.top(context, words)) { "no $words: ${Fits.frame(context)}" }
         if (top < low) wrong += "$words starts at $top, and the messages end at $low"
     }
 
@@ -278,7 +278,6 @@ class ChatSizeTest : FabricClientGameTest {
         const val MANY = 30
         const val FEW = 2
         const val LINE = 9
-        const val HALF_LINE = 5
 
         /** From the middle of the words of a tab or of a box to the message below it. */
         const val NEXT = 10

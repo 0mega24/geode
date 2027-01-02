@@ -90,7 +90,9 @@ class BlurTest : FabricClientGameTest {
         val (sharp, soft) = listOf(clear, blurred).map { steps(it.row(TEXT, right - TEXT)) }
         check(sharp > 2 * soft) { "behind the chat the steps are $sharp, and $soft with blur" }
         val end = clear.width / scale
-        check(clear.row(right + 2, end) == blurred.row(right + 2, end)) { "it is blurred beside the chat" }
+        val beside = listOf(clear, blurred).map { it.row(right + 2, end) }
+        val most = beside[0].zip(beside[1]) { one, other -> abs(one - other) }.max()
+        check(most <= DAYLIGHT) { "beside the chat it is another picture by $most" }
         context.command("dim blur $STRENGTH")
     }
 
@@ -132,6 +134,9 @@ class BlurTest : FabricClientGameTest {
     private companion object {
         const val STRENGTH = 9
         const val STEP = 15
+
+        /** The sun goes on between two pictures. */
+        const val DAYLIGHT = 3
 
         /** Messages of one or two letters. */
         const val LINES = 25

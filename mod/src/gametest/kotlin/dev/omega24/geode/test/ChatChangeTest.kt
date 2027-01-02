@@ -102,7 +102,7 @@ class ChatChangeTest : FabricClientGameTest {
         check(lines().count { it.startsWith("There are blocks") } == 1) { "twice: ${lines()}" }
     }
 
-    private fun pristine(count: Int) = "§d§lPRISTINE! §fYou found §aFlawed Ruby Gemstone §8x$count§f!"
+    private fun pristine(count: Int) = "§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!"
 
     private companion object {
         const val BLOCKS = "§cThere are blocks in the way!"

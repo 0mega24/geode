@@ -10,8 +10,8 @@ import kotlin.io.path.inputStream
 import kotlin.io.path.name
 
 /** Which of the [count] pictures in a file is seen when. Each is in [shown] with the time at which the next one comes. */
-class TrimFrames private constructor(val count: Int, private val shown: List<Shown>) {
-    private class Shown(val frame: Int, val until: Long)
+class TrimFrames private constructor(val count: Int, private val shown: List<FrameTime>) {
+    private class FrameTime(val frame: Int, val until: Long)
 
     fun at(millis: Long): Int {
         if (shown.size == 1) return shown[0].frame
@@ -20,7 +20,7 @@ class TrimFrames private constructor(val count: Int, private val shown: List<Sho
     }
 
     companion object {
-        val STILL = TrimFrames(1, listOf(Shown(0, 1)))
+        val STILL = TrimFrames(1, listOf(FrameTime(0, 1)))
         private const val TICK_MS = 50L
 
         /** As in a resource pack: `Fire.png.mcmeta` tells how `Fire.png` moves. */
@@ -51,7 +51,7 @@ class TrimFrames private constructor(val count: Int, private val shown: List<Sho
             var end = 0L
             return TrimFrames(
                 count,
-                order.map { (frame, ticks) -> Shown(frame, (ticks * TICK_MS + end).also { end = it }) },
+                order.map { (frame, ticks) -> FrameTime(frame, (ticks * TICK_MS + end).also { end = it }) },
             )
         }
     }

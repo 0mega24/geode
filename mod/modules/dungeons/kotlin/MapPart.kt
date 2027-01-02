@@ -60,11 +60,12 @@ class MapPart(private val map: RoomMap, private val isOn: () -> Boolean) : HudPa
     private companion object {
         const val SIDE = 5
         const val DOOR = 6
+        const val WITHER = 119
         const val ARROW_WIDTH = 6
         const val ARROW_HEIGHT = 8
 
-        // 36 fields with up to four pieces, 60 doors, and a sign of two times 16 dots in each field.
-        const val MOST = 36 * 4 + 60 + 36 * 32
+        // 36 fields with up to four pieces, 60 doors of two, and a sign of two times 16 dots in each field.
+        const val MOST = 36 * 4 + 60 * 2 + 36 * 32
         val TICK = listOf("......#", ".....##", "#...##.", "##.##..", ".###...", "..#....")
         val CROSS = listOf("#...#", "##.##", ".###.", "##.##", "#...#")
         val QUESTION = listOf(".##.", "#..#", "...#", "..#.", "....", "..#.")
@@ -92,16 +93,22 @@ class MapPart(private val map: RoomMap, private val isOn: () -> Boolean) : HudPa
             }
         }
 
+        /** The black one of the Wither has a light edge, as the card is dark too. */
         private fun Shape.door(rooms: Rooms, door: RoomDoor) {
+            val color = MapColor.getColorFromPackedId(door.color)
+            if (door.color == WITHER) door(rooms, door, DOOR + 2, Theme.quiet)
+            door(rooms, door, DOOR, color)
+        }
+
+        private fun Shape.door(rooms: Rooms, door: RoomDoor, wide: Int, color: Int) {
             val size = rooms.grid.size
-            val beside = (size - DOOR) / 2
+            val beside = (size - wide) / 2
             val x = rooms.grid.x(door.x) - rooms.left
             val y = rooms.grid.y(door.y) - rooms.top
-            val color = MapColor.getColorFromPackedId(door.color)
             if (door.isBelow) {
-                fill(x + beside, y + size, DOOR, RoomGrid.GAP, color)
+                fill(x + beside, y + size, wide, RoomGrid.GAP, color)
             } else {
-                fill(x + size, y + beside, RoomGrid.GAP, DOOR, color)
+                fill(x + size, y + beside, RoomGrid.GAP, wide, color)
             }
         }
 

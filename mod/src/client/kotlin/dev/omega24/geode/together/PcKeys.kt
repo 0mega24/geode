@@ -149,6 +149,7 @@ class GoalKeys private constructor(private val keys: List<Key>) {
                     .parseKeyset(text.bytes(), InsecureSecretKeyAccess.get(), RegistryConfiguration.get())
             require(all.size() <= MOST) { "too many keys of a goal" }
             val entries = (0..<all.size()).map(all::getAt)
+            require(entries.count { it.isPrimary } == 1) { "no newest key of a goal" }
             require(entries.all { it.status == KeyStatus.ENABLED && it.key.parameters == KIND }) { "bad keys of a goal" }
             GoalKeys(entries.sortedBy { it.isPrimary }.map { it.key }).also { it.lock(ByteArray(0), "") }
         }

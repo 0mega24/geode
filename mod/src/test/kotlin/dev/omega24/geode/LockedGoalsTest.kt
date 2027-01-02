@@ -308,6 +308,7 @@ class LockedGoalsTest {
         ben.hears { it.takeOver(Friend(EVE), ben, keys, 9) }
         ben.goals.gained(ITEM, 3)
         assertEquals(listOf<String>(), ben.tellsWhoHas(keys))
+        ben.safe.sayAllAgain()
         talk(anna, ben)
         assertEquals(listOf(143L, 100L), anna.shown(), "and the friends go on")
     }

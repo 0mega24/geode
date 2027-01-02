@@ -51,6 +51,7 @@ class SecretGuide {
             here = room
             val secrets = room?.let { RoomSecrets.all[it.id] }
             if (secrets != null && room !in hunts) hunts[room] = SecretHunt(secrets)
+            hunts[room]?.retry()
         }
         GameEvents.usedBlock.listen { at ->
             clicked = at

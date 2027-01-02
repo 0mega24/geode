@@ -56,6 +56,7 @@ class SecretsTest : FabricClientGameTest {
         world.server.runCommand("gamerule random_tick_speed 0")
         world.server.runCommand("gamemode creative @a")
         world.server.runCommand("effect give @a night_vision infinite 1 true")
+        context.command("light on")
     }
 
     private fun enter() {
@@ -104,10 +105,12 @@ class SecretsTest : FabricClientGameTest {
 
     /** A chest that you get to with each of the tools, and not on foot. */
     private fun tools() {
-        room = MadeRoom(world, "raccoon-4", RoomTurn.SW, RoomCell(4, 4))
+        val cell = RoomCell(4, 4)
+        room = MadeRoom(world, "mural-1", RoomTurn.SW, cell)
         room.stand(GATE, LEDGE)
         room.build()
         place(LEDGE, "chest")
+        close(cell)
         context.whole()
         tool("teleport", "Teleport > Chest", "etherwarp off", Hop.TELEPORT)
         tool("none", "Needs AOTE or AOTV > Chest", "teleport off")
@@ -116,6 +119,23 @@ class SecretsTest : FabricClientGameTest {
         tool("breaker", "Break > Chest", "breaker on", Hop.BREAK)
         context.command("dungeons breaker off")
         context.command("dungeons teleport on")
+    }
+
+    /** Walls around it, as its doors are open here and there is a way outside. */
+    private fun close(cell: RoomCell) {
+        val west = cell.west - 1
+        val north = cell.north - 1
+        val east = west + RoomCell.STEP
+        val south = north + RoomCell.STEP
+        for (side in listOf(
+            "$west $east $north $north",
+            "$west $east $south $south",
+            "$west $west $north $south",
+            "$east $east $north $south",
+        )) {
+            val (x, toX, z, toZ) = side.split(' ')
+            world.server.runCommand("fill $x 40 $z $toX 140 $toZ barrier")
+        }
     }
 
     /** With [hop] it goes to where that begins. */
@@ -186,8 +206,8 @@ class SecretsTest : FabricClientGameTest {
         val ITEM = BlockPos(4, 60, 58)
 
         /** Those of the other room: where you come in, and its chest. */
-        val GATE = BlockPos(15, 69, 6)
-        val LEDGE = BlockPos(6, 77, 24)
+        val GATE = BlockPos(14, 70, 2)
+        val LEDGE = BlockPos(26, 83, 7)
         val TOOLS = Tools(setOf(Hop.TELEPORT))
 
         /** Blocks that you stand in front of it. */

@@ -31,12 +31,12 @@ class MadeRoom(private val world: TestSingleplayerContext, id: String, turn: Roo
 
     /** Puts you on this place of the room, with your eyes on that one. */
     fun stand(at: BlockPos, look: BlockPos) {
-        val (x, y, z) = room.place(at).toList()
-        val (toX, toY, toZ) = room.place(look).toList()
-        world.server.runCommand("execute as @p run tp @s $x.5 $y $z.5 facing $toX.5 $toY.5 $toZ.5")
+        val (x, y, z) = room.place(at).middle
+        val (toX, toY, toZ) = room.place(look).middle
+        world.server.runCommand("execute as @p run tp @s $x ${y - 0.5} $z facing $toX $toY $toZ")
     }
 
-    private fun BlockPos.toList() = listOf(x, y, z)
+    private val BlockPos.middle get() = listOf(x + 0.5, y + 0.5, z + 0.5)
 
     private companion object {
         val PLANS = RoomPlans.read()

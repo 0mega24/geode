@@ -20,7 +20,7 @@ class RomanLevelsTest {
 
     @AfterTest
     fun `as it came`() {
-        RomanLevels.use(false)
+        RomanLevels.isNumber = false
     }
 
     @TestFactory
@@ -42,14 +42,14 @@ class RomanLevelsTest {
         "X Rift-Transferable X" gives "X Rift-Transferable X",
         "Abiphone XII Mega" gives "Abiphone XII Mega",
     ) {
-        RomanLevels.use(true)
+        RomanLevels.isNumber = true
         RomanLevels.inNumbers(it)
     }
 
     /** All of the item data of NotEnoughUpdates with a numeral in the name, as of 1 January 2027. */
     @Test
     fun `of all items only these keep a numeral, which is a name there`() {
-        RomanLevels.use(true)
+        RomanLevels.isNumber = true
         val numeral = Regex("(?<![\\w'’.-])[IVXLC]+(?![\\w'’.-])")
         val all = javaClass
             .getResource("/roman-names.txt")!!
@@ -67,7 +67,7 @@ class RomanLevelsTest {
         "§aMining §6LX §7of" gives "|green|Mining |gold|60 |gray|of",
         "Inventory of Village" gives "Inventory of Village",
     ) { coded ->
-        RomanLevels.use(true)
+        RomanLevels.isNumber = true
         val text = Component.literal(coded).visualOrderText
         assertEquals(seen(text), seen(TextReplacements.change(AsWritten(text))))
         seen(TextReplacements.change(text))

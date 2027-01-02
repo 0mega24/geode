@@ -29,7 +29,6 @@ class NewWords(val from: Int, val until: Int, val words: String)
 object RomanLevels {
     /** Whether the player wants to read them as numbers. */
     var isNumber = false
-        private set
     private val LEVEL by HypixelValues.pattern("items.roman_level")
     private val known = ConcurrentHashMap<String, List<NewWords>>()
     private const val MOST = 4096
@@ -37,19 +36,14 @@ object RomanLevels {
     /** One switch for all places, which works whatever modules are on. [changed] makes the finished texts anew. */
     internal fun start(scope: Scope, settings: Settings, changed: () -> Unit) {
         val numbers = settings.add(KEY, SettingPlaces.name(KEY), true, Kind.Switch) {
-            use(it)
+            isNumber = it
             changed()
         }
-        use(numbers.value)
+        isNumber = numbers.value
         scope.onStop {
             numbers.forget()
             isNumber = false
         }
-    }
-
-    internal fun use(asNumber: Boolean) {
-        isNumber = asNumber
-        known.clear()
     }
 
     /** Where a level stands in [text]; names such as Abiphone XII hold none. */

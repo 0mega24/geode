@@ -247,6 +247,17 @@ class EditorTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_MINUS)
         context.settle()
         same(places(), before) { "the key -" }
+        picks(scale)
+    }
+
+    /** What you pick from a list is one step, like a click. */
+    private fun picks(scale: Int) {
+        if ("one color" !in Fits.all(context)) return println("no list in the panel: ${Fits.all(context)}")
+        press("one color", scale)
+        press("gold", scale)
+        check(Fits.says(context, "gold")) { "the pick is not in the panel" }
+        press("Undo", scale)
+        check(Fits.says(context, "one color")) { "Undo of a pick" }
     }
 
     private fun pull(scale: Int, x: Int, y: Int, byX: Int, byY: Int) {

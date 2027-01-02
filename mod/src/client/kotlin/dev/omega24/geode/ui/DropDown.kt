@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
 import dev.omega24.geode.loader.SwappableListener
@@ -185,19 +186,19 @@ object DropDown {
         val (high, count) = list.high to list.picks.all.size
         val head = if (list.hasSearch) SEARCH else 0
         val (above, below) = list.at.top() - AWAY to screen.height - list.at.bottom() - AWAY
-        val isBelow = below >= count * high + head + 2 * EDGE || below >= above
-        val most = ((if (isBelow) below else above) - head - 2 * EDGE) / high
+        val isBelow = below >= count * high + head + 2 * Space.NEAR || below >= above
+        val most = ((if (isBelow) below else above) - head - 2 * Space.NEAR) / high
         list.seen = minOf(count, most).coerceAtLeast(1)
-        val width = minOf(maxOf(list.at.width() - 2 * EDGE, list.width + BAR), screen.width - 2 * AWAY)
-        val tall = rowCount(list, isBelow) * high + head + 2 * EDGE
-        val x = minOf(list.at.left(), screen.width - width - 2 * EDGE - AWAY).coerceAtLeast(AWAY)
+        val width = minOf(maxOf(list.at.width() - 2 * Space.NEAR, list.width + BAR), screen.width - 2 * AWAY)
+        val tall = rowCount(list, isBelow) * high + head + 2 * Space.NEAR
+        val x = minOf(list.at.left(), screen.width - width - 2 * Space.NEAR - AWAY).coerceAtLeast(AWAY)
         val y = if (isBelow) list.at.bottom() + 1 else list.at.top() - 1 - tall
-        list.box = ScreenRectangle(x, y, width + 2 * EDGE, tall)
+        list.box = ScreenRectangle(x, y, width + 2 * Space.NEAR, tall)
         at(x.toFloat(), y.toFloat()) {
             tile(list.box.width(), tall, ARGB.opaque(Theme.panel), ARGB.opaque(Theme.cardEdge))
         }
-        if (list.hasSearch) search(x + EDGE, y + EDGE, width)
-        rows(list, x + EDGE, y + EDGE + head, width)
+        if (list.hasSearch) search(x + Space.NEAR, y + Space.NEAR, width)
+        rows(list, x + Space.NEAR, y + Space.NEAR + head, width)
     }
 
     /** It ends with what is found. Above the control it keeps its height, or the search would move away. */
@@ -239,8 +240,7 @@ object DropDown {
     private const val SEARCH = 14
     private const val NOTCH = 2
 
-    /** Around the rows, and from the edge of the screen. */
-    private const val EDGE = 2
+    /** From the edge of the screen. */
     private const val AWAY = 3
 
     /** How wide the scroll bar is with the gap before it. */

@@ -53,7 +53,7 @@ internal object ChatRows {
             val isPerson = ChatBox.source(message) == ChatBox.Source.PLAYERS
             if ((if (hasBoxes) minOf(people, others) else people + others) >= most) return
             if ((if (isPerson) people else others) >= most || ChatBox.hides(message)) continue
-            val rows = ChatBox.mark(message).splitLines(Minecraft.getInstance().font, ChatBox.wide).size
+            val rows = rowsOf(ChatBox.mark(message)) { it.splitLines(Minecraft.getInstance().font, ChatBox.wide) }.size
             if (isPerson) people += rows else others += rows
         }
     }

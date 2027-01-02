@@ -21,10 +21,11 @@ object ChatInput {
     var right = Int.MAX_VALUE
         private set
 
-    /** Where the open chat starts, from the top of the screen. Parts that it covers ask for it before it is known anew. */
-    internal var top = 0
-        private set
+    /** Where the open chat ends, from the top of the screen. Parts that it covers ask for it before it is known anew. */
     private var bottom = 0
+
+    /** Where it starts. Counting the tabs takes time, so nobody asks while the chat is closed. */
+    internal val top get() = (bottom - wanted).coerceAtLeast(HudPositions.GAP)
 
     internal fun clear() {
         floor = 0
@@ -45,7 +46,6 @@ object ChatInput {
         right = ChatRoom.right
         for ((part, at) in Hud.drawn) if (isBeside(part, at, height)) right = minOf(right, at.left() - HudPositions.GAP)
         bottom = height - floor
-        top = (bottom - wanted).coerceAtLeast(HudPositions.GAP)
     }
 
     /** All of the open chat as the game would have it, with the tabs and the line that you write. */
@@ -62,7 +62,7 @@ object ChatInput {
     private fun isUnder(part: HudPart, at: ScreenRectangle, height: Int): Boolean {
         if (at.left() - HudPositions.GAP >= ChatRoom.wide || at.height() == 0) return false
         if (part is GamePart && part.isOfGame) return at.top() > height / 2
-        return part.layout.free != null && at.top() >= wanted + 2 * HudPositions.GAP
+        return part.layout.free != null && at.top() > height / 2 && at.top() >= wanted + 2 * HudPositions.GAP
     }
 
     private fun isBeside(part: HudPart, at: ScreenRectangle, height: Int) =

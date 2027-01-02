@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
@@ -176,6 +177,7 @@ class MenuPage(
         val whole = whole ?: return
         pointed = null
         mouse = ScreenPosition(clicks.mouseX, clicks.mouseY)
+        if (whole.cards.any { it.most > 0 && it.at.inGame().containsPoint(mouse.x, mouse.y) }) TallTooltip.giveWay()
         whole.still.forEach { canvas.touch(it, clicks, null, hole) }
         whole.cards.forEach { canvas.show(it, whole.unit, clicks) }
         canvas.live(whole, clicks)

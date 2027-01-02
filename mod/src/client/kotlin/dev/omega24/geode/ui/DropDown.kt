@@ -1,6 +1,7 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
@@ -205,6 +206,7 @@ object DropDown {
         }
         if (list.hasSearch) search(x + Space.NEAR, y + Space.NEAR, width)
         rows(list, x + Space.NEAR, y + Space.NEAR + head, width)
+        if (list.found.size > list.seen && list.box.containsPoint(clicks.mouseX, clicks.mouseY)) TallTooltip.giveWay()
     }
 
     /** It ends with what is found. Above the control it keeps its height, or the search would move away. */

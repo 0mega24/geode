@@ -56,7 +56,7 @@ func runJobs(ctx context.Context) error {
 		{Name: "bazaar", Every: time.Minute, Do: fetch.Bazaar},
 		{Name: "auctions", Every: 5 * time.Minute, Do: fetch.Auctions}, // all pages, a few hundred MB an hour
 		{Name: "cleaning", Every: time.Hour, Do: func(ctx context.Context) error {
-			return errors.Join(ingest.Clean(ctx, db), fetch.Thin(ctx))
+			return errors.Join(ingest.Clean(ctx, db), fetch.Thin(ctx), pg.DropOldCopies(os.Getenv("GEODE_COPIES")))
 		}},
 	}, take)
 }

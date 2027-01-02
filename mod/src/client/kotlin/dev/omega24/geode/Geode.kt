@@ -502,6 +502,8 @@ class Geode : MixinCalls {
 
     override fun tooltipWheel(by: Double) = TallTooltip.wheel(by)
 
+    override fun listScrolls() = TallTooltip.giveWay()
+
     override fun tooltipDraws(graphics: GuiGraphicsExtractor, lines: List<ClientTooltipComponent>, x: Int, y: Int) =
         TallTooltip.draw(graphics, lines, x, y)
 

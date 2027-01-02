@@ -74,12 +74,14 @@ let
       "postgresql.target"
     ];
     unitConfig.X-StopOnRemoval = false; # NixOS leaves the old one to us
+    path = [ cfg.database.package ]; # pg_dump
     environment = {
       GEODE_LISTEN_HOME = cfg.server.listen;
       GEODE_LISTEN_PLAYERS = cfg.server.players.listen;
       GEODE_PROXIES = toString cfg.server.players.proxies;
       GEODE_DB = "postgres:///${user}?host=/run/postgresql";
       GEODE_TOKEN_FILE = "%d/token";
+      GEODE_COPIES = "%S/geode"; # of the database, each from before a change of its tables
       GOMEMLIMIT = "450MiB"; # below MemoryMax, so Go cleans up in time
     }
     // lib.optionalAttrs (cfg.server.players.address != null) {
@@ -99,9 +101,12 @@ let
       ];
       Type = "notify";
       WatchdogSec = 60;
+      TimeoutStartSec = "15min"; # a copy of a large database takes its time
       Restart = "on-failure";
       RestartSec = 5;
       MemoryMax = "512M";
+      StateDirectory = "geode";
+      StateDirectoryMode = "0700";
       RuntimeDirectory = "geode"; # where the next one knocks
       RuntimeDirectoryPreserve = true;
       SyslogIdentifier = "geode-server";

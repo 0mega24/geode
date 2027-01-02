@@ -11,7 +11,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/jackc/pgx/v5"
 
@@ -68,7 +67,7 @@ func TestEveryPanelHasData(t *testing.T) {
 	page := httptest.NewRecorder()
 	ask := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 	ask.Header.Set("Authorization", "Bearer test")
-	(&api.Home{Pool: owner, Prices: prices.NewBoard(q.New(owner)), Token: "test", Web: fstest.MapFS{}}).Handler().ServeHTTP(page, ask)
+	(&api.Home{Pool: owner, Prices: prices.NewBoard(q.New(owner)), Token: "test"}).Handler().ServeHTTP(page, ask)
 	metrics := page.Body.String()
 	// For the pictures of the live dashboard.
 	if to := os.Getenv("GEODE_METRICS_OUT"); to != "" {

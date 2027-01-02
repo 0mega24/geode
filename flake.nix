@@ -1,16 +1,41 @@
 {
   description = "Geode: a SkyBlock mod, its modpack and its server";
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # One for each service of the server, so that `nix flake update nixpkgs-charts` leaves the others as they are.
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-server.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-web.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-db.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-charts.url = "github:NixOS/nixpkgs/nixos-unstable";
+  };
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }@inputs:
     let
       each =
         f: nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (s: f nixpkgs.legacyPackages.${s});
+      from = name: pkgs: inputs."nixpkgs-${name}".legacyPackages.${pkgs.stdenv.hostPlatform.system};
     in
     {
       packages = each (pkgs: {
-        server = pkgs.callPackage ./server/nix/package.nix { };
+        server = (from "server" pkgs).callPackage ./server/nix/server.nix { };
+        web = (from "web" pkgs).callPackage ./server/nix/web.nix { };
       });
+      nixosModules.default =
+        { lib, pkgs, ... }:
+        {
+          imports = [ ./server/nix/module.nix ];
+          services.geode = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
+            server.package = self.packages.${pkgs.stdenv.hostPlatform.system}.server;
+            web.package = self.packages.${pkgs.stdenv.hostPlatform.system}.web;
+            web.proxy = (from "web" pkgs).caddy;
+            database.package = (from "db" pkgs).postgresql_17;
+            charts.grafana = (from "charts" pkgs).grafana;
+            charts.prometheus = (from "charts" pkgs).prometheus;
+          };
+        };
+      checks.x86_64-linux.services = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
+        import ./server/nix/test.nix self
+      );
       devShells = each (
         pkgs:
         let

@@ -1,4 +1,5 @@
-# services.geode-server: the server with a Postgres on the same machine, over the socket and without a password.
+# services.geode: the server, its database, the web page and the charts on one machine. Each is a unit of its own with a
+# package of its own, so a switch starts anew only what has changed. The flake fills in the packages.
 {
   config,
   lib,
@@ -6,147 +7,275 @@
   ...
 }:
 let
-  cfg = config.services.geode-server;
-  inherit (lib) mkOption mkEnableOption types;
+  cfg = config.services.geode;
+  inherit (lib)
+    mkIf
+    mkOption
+    mkEnableOption
+    types
+    ;
   user = "geode"; # peer authentication maps this name to the role and the database
+  reader = "geode_read";
   credentials = lib.filterAttrs (_: file: file != null) {
     token = cfg.tokenFile;
-    hypixel-key = cfg.hypixel.keyFile;
+    hypixel-key = cfg.server.hypixel.keyFile;
+  };
+  part =
+    what:
+    mkOption {
+      type = types.bool;
+      default = cfg.enable;
+      defaultText = "services.geode.enable";
+      description = "Whether to run ${what}.";
+    };
+  package =
+    what:
+    mkOption {
+      type = types.package;
+      description = "The package of ${what}.";
+    };
+  address =
+    default: description:
+    mkOption {
+      type = types.str;
+      inherit default description;
+    };
+  hostOf = at: lib.concatStringsSep ":" (lib.init (lib.splitString ":" at));
+  portOf = at: lib.last (lib.splitString ":" at);
+  hardening = {
+    CapabilityBoundingSet = "";
+    LockPersonality = true;
+    NoNewPrivileges = true;
+    PrivateDevices = true;
+    PrivateTmp = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHome = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    ProtectSystem = "strict";
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX"
+    ];
+    RestrictNamespaces = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter = [ "@system-service" ];
   };
 in
 {
-  options.services.geode-server = {
-    enable = mkEnableOption "the home server of the Geode SkyBlock mod";
-    package = mkOption {
-      type = types.package;
-      default = pkgs.callPackage ./package.nix { };
-      description = "The server.";
-    };
-    listen = mkOption {
-      type = types.str;
-      default = "127.0.0.1:8077";
-      description = "Address and port for the owner's mod, page and charts. Use one of the home network or the VPN.";
-    };
-    players = {
-      listen = mkOption {
-        type = types.str;
-        default = "127.0.0.1:8078";
-        description = "Address and port for the games of players. A reverse proxy goes before it; the server speaks no TLS.";
-      };
-      address = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        example = "geode.example";
-        description = "The name that the games dial. Without it no players come together.";
-      };
-      file = mkOption {
-        type = types.nullOr types.path;
-        default = null;
-        description = "File with one line, `GEODE_PLAYERS=\"<uuid> <uuid>\"`: who may sign in. It is not in the store.";
-      };
-      proxies = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        example = [ "127.0.0.1/32" ];
-        description = "Networks of the proxies before it. Only they are believed when they say who calls.";
-      };
-    };
+  options.services.geode = {
+    enable = mkEnableOption "all parts of the Geode server";
     tokenFile = mkOption {
       type = types.path;
       description = "File with the token of the mod, the page and Prometheus: 32 characters or more, not in the store.";
     };
-    hypixel = {
-      keyFile = mkOption {
-        type = types.nullOr types.path;
-        default = null;
-        description = "File with the Hypixel API key. Without it no profile is pulled.";
+    server = {
+      enable = part "the server";
+      package = package "the server";
+      listen = address "127.0.0.1:8077" "Address and port for the owner's mod, web page and charts. Use one of the home network or the VPN.";
+      players = {
+        listen = mkOption {
+          type = types.str;
+          default = "127.0.0.1:8078";
+          description = "Address and port for the games of players. A reverse proxy goes before it; the server speaks no TLS.";
+        };
+        address = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "geode.example";
+          description = "The name that the games dial. Without it no players come together.";
+        };
+        file = mkOption {
+          type = types.nullOr types.path;
+          default = null;
+          description = "File with one line, `GEODE_PLAYERS=\"<uuid> <uuid>\"`: who may sign in. It is not in the store.";
+        };
+        proxies = mkOption {
+          type = types.listOf types.str;
+          default = [ ];
+          example = [ "127.0.0.1/32" ];
+          description = "Networks of the proxies before it. Only they are believed when they say who calls.";
+        };
       };
-      playerFile = mkOption {
-        type = types.nullOr types.path;
-        default = null;
-        description = "File with one line, `GEODE_PLAYER_UUID=<uuid>`, so the account is not in the store.";
+      hypixel = {
+        keyFile = mkOption {
+          type = types.nullOr types.path;
+          default = null;
+          description = "File with the Hypixel API key. Without it no profile is pulled.";
+        };
+        playerFile = mkOption {
+          type = types.nullOr types.path;
+          default = null;
+          description = "File with one line, `GEODE_PLAYER_UUID=<uuid>`, so the account is not in the store.";
+        };
       };
+    };
+    database = {
+      enable = part "Postgres for the server";
+      package = package "Postgres. Another main version needs a move of the data first";
+    };
+    web = {
+      enable = part "the web page of the owner";
+      package = package "the web page";
+      proxy = package "Caddy, which serves the page";
+      listen = address "127.0.0.1:8079" "Address and port for the page. Use one of the home network or the VPN.";
+    };
+    charts = {
+      enable = part "Grafana and Prometheus with the charts of the owner";
+      grafana = package "Grafana";
+      prometheus = package "Prometheus";
+      listen = address "127.0.0.1:3000" "Address and port for Grafana. Its first login is admin, admin: change it at once.";
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    services.postgresql = {
-      enable = true;
-      ensureDatabases = [ user ];
-      ensureUsers = [
-        {
-          name = user;
-          ensureDBOwnership = true;
-          # It makes a role for each of its parts, and takes one when it connects.
-          ensureClauses.createrole = true;
+  config = lib.mkMerge [
+    (mkIf cfg.database.enable {
+      services.postgresql = {
+        enable = true;
+        package = cfg.database.package;
+        ensureDatabases = [ user ];
+        ensureUsers = [
+          {
+            name = user;
+            ensureDBOwnership = true;
+            # It makes a role for each of its parts, and takes one when it connects.
+            ensureClauses.createrole = true;
+          }
+          # For Grafana. The migration lets it read the views only.
+          { name = reader; }
+        ];
+      };
+    })
+
+    (mkIf cfg.server.enable {
+      users.users.${user} = {
+        isSystemUser = true;
+        group = user;
+      };
+      users.groups.${user} = { };
+
+      systemd.services.geode-server = {
+        description = "Geode server";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        requires = [ "postgresql.target" ];
+        after = [
+          "network-online.target"
+          "postgresql.target"
+        ];
+        environment = {
+          GEODE_LISTEN_HOME = cfg.server.listen;
+          GEODE_LISTEN_PLAYERS = cfg.server.players.listen;
+          GEODE_PROXIES = toString cfg.server.players.proxies;
+          GEODE_DB = "postgres:///${user}?host=/run/postgresql";
+          GEODE_TOKEN_FILE = "%d/token";
+          GOMEMLIMIT = "450MiB"; # below MemoryMax, so Go cleans up in time
         }
-        # For Grafana. The migration lets it read the views only. How it logs in from another machine is a
-        # matter of that network and stands in the fleet config.
-        { name = "geode_read"; }
-      ];
-    };
-
-    users.users.${user} = {
-      isSystemUser = true;
-      group = user;
-    };
-    users.groups.${user} = { };
-
-    systemd.services.geode-server = {
-      description = "Geode home server";
-      wantedBy = [ "multi-user.target" ];
-      wants = [ "network-online.target" ];
-      requires = [ "postgresql.target" ];
-      after = [
-        "network-online.target"
-        "postgresql.target"
-      ];
-      environment = {
-        GEODE_LISTEN_HOME = cfg.listen;
-        GEODE_LISTEN_PLAYERS = cfg.players.listen;
-        GEODE_PROXIES = toString cfg.players.proxies;
-        GEODE_DB = "postgres:///${user}?host=/run/postgresql";
-        GEODE_TOKEN_FILE = "%d/token";
-        GOMEMLIMIT = "450MiB"; # below MemoryMax, so Go cleans up in time
-      }
-      // lib.optionalAttrs (cfg.players.address != null) { GEODE_ADDRESS = cfg.players.address; }
-      // lib.optionalAttrs (cfg.hypixel.keyFile != null) { GEODE_HYPIXEL_KEY_FILE = "%d/hypixel-key"; };
-      serviceConfig = {
-        ExecStart = lib.getExe cfg.package;
-        User = user;
-        Group = user;
-        LoadCredential = lib.mapAttrsToList (name: file: "${name}:${toString file}") credentials;
-        EnvironmentFile = lib.filter (file: file != null) [
-          cfg.hypixel.playerFile
-          cfg.players.file
-        ];
-        Type = "notify";
-        WatchdogSec = 60;
-        Restart = "on-failure";
-        RestartSec = 5;
-        MemoryMax = "512M";
-        OOMPolicy = "continue"; # the jobs go first, and the server starts them again
-        CapabilityBoundingSet = "";
-        LockPersonality = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectSystem = "strict";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [ "@system-service" ];
+        // lib.optionalAttrs (cfg.server.players.address != null) {
+          GEODE_ADDRESS = cfg.server.players.address;
+        }
+        // lib.optionalAttrs (cfg.server.hypixel.keyFile != null) {
+          GEODE_HYPIXEL_KEY_FILE = "%d/hypixel-key";
+        };
+        serviceConfig = hardening // {
+          ExecStart = lib.getExe cfg.server.package;
+          User = user;
+          Group = user;
+          LoadCredential = lib.mapAttrsToList (name: file: "${name}:${toString file}") credentials;
+          EnvironmentFile = lib.filter (file: file != null) [
+            cfg.server.hypixel.playerFile
+            cfg.server.players.file
+          ];
+          Type = "notify";
+          WatchdogSec = 60;
+          Restart = "on-failure";
+          RestartSec = 5;
+          MemoryMax = "512M";
+          OOMPolicy = "continue"; # the jobs go first, and the server starts them again
+        };
       };
-    };
-  };
+    })
+
+    (mkIf cfg.web.enable {
+      systemd.services.geode-web = {
+        description = "Web page of the Geode server";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "network.target" ];
+        serviceConfig = hardening // {
+          ExecStart = "${lib.getExe cfg.web.proxy} run --adapter caddyfile --config ${pkgs.writeText "geode-web" ''
+            {
+              admin off
+              auto_https off
+              persist_config off
+            }
+            http://:${portOf cfg.web.listen} {
+              bind ${hostOf cfg.web.listen}
+              # The page itself holds no data; it asks for the token.
+              header {
+                Content-Security-Policy "default-src 'self'; frame-ancestors 'none'"
+                X-Content-Type-Options nosniff
+                Referrer-Policy no-referrer
+              }
+              reverse_proxy /v1/* ${cfg.server.listen}
+              root * ${cfg.web.package}
+              file_server
+            }
+          ''}";
+          DynamicUser = true;
+          Restart = "on-failure";
+          RestartSec = 5;
+          MemoryMax = "128M";
+        };
+      };
+    })
+
+    (mkIf cfg.charts.enable {
+      services.prometheus = {
+        enable = true;
+        package = cfg.charts.prometheus;
+        listenAddress = "127.0.0.1";
+        checkConfig = "syntax-only"; # the token is not there when it is built
+        scrapeConfigs = [
+          {
+            job_name = "geode";
+            authorization.credentials_file = "/run/credentials/prometheus.service/geode-token";
+            static_configs = [ { targets = [ cfg.server.listen ]; } ];
+          }
+        ];
+      };
+      systemd.services.prometheus.serviceConfig.LoadCredential = [
+        "geode-token:${toString cfg.tokenFile}"
+      ];
+
+      services.postgresql = mkIf cfg.database.enable {
+        identMap = "geode-charts grafana ${reader}";
+        authentication = "local ${user} ${reader} peer map=geode-charts";
+      };
+      services.grafana = {
+        enable = true;
+        package = cfg.charts.grafana;
+        settings.server = {
+          http_addr = hostOf cfg.charts.listen;
+          http_port = lib.toInt (portOf cfg.charts.listen);
+        };
+        provision = {
+          enable = true;
+          datasources.path = ../grafana/datasource.yaml;
+          dashboards.settings.providers = [
+            {
+              name = "Geode";
+              options.path = ../grafana/dashboards;
+            }
+          ];
+        };
+      };
+      systemd.services.grafana.environment = {
+        GEODE_DB_HOST = "/run/postgresql";
+        GEODE_DB_SSLMODE = "disable";
+      };
+    })
+  ];
 }

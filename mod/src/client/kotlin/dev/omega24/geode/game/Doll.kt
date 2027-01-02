@@ -1,15 +1,5 @@
 package dev.omega24.geode.game
 
-import com.google.gson.JsonArray
-import com.google.gson.JsonObject
-import dev.omega24.geode.core.Dates
-import dev.omega24.geode.data.HypixelValues
-import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.FilledMenu
-import dev.omega24.geode.game.ProfileFile
-import dev.omega24.geode.game.SavedItems
-import dev.omega24.geode.game.lore
-import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
 import net.minecraft.client.entity.ClientMannequin
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -17,7 +7,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack

@@ -2,7 +2,6 @@ package dev.omega24.geode.module.itemlook
 
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
-import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.Pick
 import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.components.Box

@@ -10,16 +10,7 @@ import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.SavedItems
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
-import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.ClientMannequin
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.navigation.ScreenRectangle
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
-import net.minecraft.client.multiplayer.ClientLevel
-import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
-import net.minecraft.network.chat.Component
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 
 /** The pages of your sets, the tiers of your trees and the items in them, for each profile, from the last time that you had them open. */

@@ -21,7 +21,7 @@ object TrimTextures {
     private data class Dress(val pattern: Identifier, val layer: LayerType, val colors: List<Int>)
 
     /** A texture of its own, so a place on it is the same as on the picture. */
-    private class Own(private val name: Identifier) : Handle {
+    private class WholePicture(private val name: Identifier) : Handle {
         override fun textureLocation() = name
 
         override fun getU(offset: Float) = offset
@@ -30,10 +30,10 @@ object TrimTextures {
     }
 
     /** Its [place] is part of its name. Without a [handle] the pattern has no picture. */
-    private class Made(val place: Int, val handle: Handle?)
+    private class KeptTexture(val place: Int, val handle: Handle?)
 
     /** The one that was not drawn for the longest time comes first. */
-    private val made = LinkedHashMap<Dress, Made>(MOST, 1f, true)
+    private val made = LinkedHashMap<Dress, KeptTexture>(MOST, 1f, true)
 
     fun of(look: ItemLook, layer: LayerType): Handle? {
         val colors = look.trimColors?.ifEmpty { null } ?: return null
@@ -43,7 +43,7 @@ object TrimTextures {
             ?.value()
             ?.assetId ?: return null
         val dress = Dress(pattern, layer, colors)
-        return made.getOrPut(dress) { freePlace().let { Made(it, make(dress, it)) } }.handle
+        return made.getOrPut(dress) { freePlace().let { KeptTexture(it, make(dress, it)) } }.handle
     }
 
     /** The game remembers each name of a texture, so a new one takes that of the oldest. */
@@ -67,7 +67,7 @@ object TrimTextures {
             val picture = file.open().use(NativeImage::read).use { it.mappedCopy(mapping(gray, it, dress.colors)) }
             val name = Identifier.fromNamespaceAndPath("geode", "trim/$place")
             game.textureManager.register(name, DynamicTexture({ "$name" }, picture))
-            Own(name)
+            WholePicture(name)
         } catch (e: IOException) {
             log.warn("Could not read {}", path, e)
             null

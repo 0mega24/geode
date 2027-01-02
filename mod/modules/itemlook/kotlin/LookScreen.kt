@@ -8,8 +8,6 @@ import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.Pick
-import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
@@ -22,14 +20,12 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.controls
-import dev.omega24.geode.ui.components.dropDown
 import dev.omega24.geode.ui.components.large
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.DyedItemColor
 

@@ -114,6 +114,9 @@ class ChatSizeTest : FabricClientGameTest {
             ScreenRectangle(0, it.window.guiScaledHeight - low - high, ChatBox.right, high)
         }
         if (at?.overlaps(lines) == true) wrong += "$where: $lines lies on the action bar at $at"
+        val hearts =
+            context.on { it.window.run { ScreenRectangle(guiScaledWidth / 2 - 91, guiScaledHeight - 39, 182, 39) } }
+        if (at?.overlaps(hearts) == true) wrong += "$where: the action bar at $at lies on the hearts"
     }
 
     /** You click through the tabs, and none goes away below the mouse; they come down when you leave them or write. */

@@ -82,7 +82,7 @@ object HudDrawing {
             Perf.run(entry.scope, Cost.FRAME) {
                 part.isPlaced = false
                 entry.look(part.layout.isHere, frame.canvas.guiScale)
-                if (!entry.isShown && !entry.isSample) return@run
+                if ((!entry.isShown && !entry.isSample) || GameHud.hasNoRoom(part)) return@run
                 val at = GameHud.home(entry, frame.canvas.graphics)
                 if (part !is GamePart) Hud.taken[part] = at
                 if (part !is GamePart || GameHud.pulse != null) return@run frame.draw(entry, at)

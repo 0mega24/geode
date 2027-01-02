@@ -309,6 +309,19 @@ object GameHud {
         return ScreenRectangle(left.coerceIn(Hud.MARGIN, most), top, width, TEXT_HEIGHT)
     }
 
+    /** The line goes up or down when the chat is in its place, and then it must not end on these. */
+    private fun bars(width: Int, height: Int): List<ScreenRectangle> {
+        val low = height - if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0
+        val hotbar = high(hasLevel = true)
+            .takeIf { Hud.hasHotbar }
+            ?.let { ScreenRectangle((width - WIDE) / 2, low - it, WIDE, it) }
+        return listOfNotNull(hearts(width, height), hotbar)
+    }
+
+    /** Whether the line above the hotbar is not drawn, because all places are taken. */
+    internal fun hasNoRoom(part: HudPart) = part is GamePart && VanillaHudElements.OVERLAY_MESSAGE in part.shows &&
+        texts.getValue(VanillaHudElements.OVERLAY_MESSAGE).run { want != null && at == null }
+
     /** What else is in the way of a [text] that would be at [want]: the name of the item, and the chat left of it. */
     private fun othersOf(text: GameText, want: ScreenRectangle, lines: ScreenRectangle?): List<ScreenRectangle> {
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).takeIf { it !== text }?.at
@@ -325,6 +338,7 @@ object GameHud {
         val lines = ChatRoom.lines(graphics.guiHeight())
         val isAlone = Hud.taken.isEmpty() && lines == null && rise == 0
         if ((isAlone && scale == 1f) || player == null) {
+            text.want = null
             text.at = null
             return draw.run()
         }
@@ -338,7 +352,8 @@ object GameHud {
             ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
             ?: ChatRoom.beside(middle, lines, graphics.guiWidth())
-        val around = Hud.taken.values + othersOf(text, want, lines)
+        val around = Hud.taken.values + othersOf(text, want, lines) +
+            if (lines == null) emptyList() else bars(graphics.guiWidth(), graphics.guiHeight())
         if (want != text.want || around != text.around) {
             text.want = want
             text.around = around

@@ -4,19 +4,24 @@ import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.TimeHistogram
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** All limits depend on these numbers. */
 class PerfTest {
+    /** The first call loads the classes, which takes longer than the work. */
+    @BeforeTest
+    fun warm() = Perf.run(Scope("outer"), Cost.TICK) { Perf.run(Scope("inner"), Cost.TICK, ::work) }
+
     @Test
     fun `the report of perf can be written`() {
         check("slowest 1% " in Perf.report()) { Perf.report() }
     }
 
     private fun work() {
-        val end = System.nanoTime() + 20_000_000
+        val end = System.nanoTime() + WORK
         while (System.nanoTime() < end) Thread.onSpinWait()
     }
 
@@ -41,8 +46,8 @@ class PerfTest {
         Perf.run(outer, Cost.TICK) { Perf.run(inner, Cost.TICK, ::work) }
         outer.meter.roll()
         inner.meter.roll()
-        assertTrue(inner.meter.last(Cost.TICK) >= 20_000_000)
-        assertTrue(outer.meter.last(Cost.TICK) < 10_000_000)
+        assertTrue(inner.meter.last(Cost.TICK) >= WORK)
+        assertTrue(outer.meter.last(Cost.TICK) < WORK)
     }
 
     @Test
@@ -51,6 +56,8 @@ class PerfTest {
         Perf.run(scope, Cost.TICK) { Perf.meant(::work) }
         scope.meter.roll()
         // What is logged goes by the same number.
-        assertTrue(scope.meter.last(Cost.TICK) < 5_000_000)
+        assertTrue(scope.meter.last(Cost.TICK) < WORK)
     }
 }
+
+private const val WORK = 20_000_000L

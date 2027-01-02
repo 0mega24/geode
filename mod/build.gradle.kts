@@ -9,7 +9,7 @@ plugins {
 }
 
 val minecraft = property("minecraft_version") as String
-val hypixelApi = "1.0.3+build.1+mc26.1"
+val hypixelApi = property("hypixel_mod_api_version") as String
 // Same limits as the Prism instance, so memory numbers mean something.
 val gameLimits = listOf("-Xmx4G", "-XX:+UseZGC")
 

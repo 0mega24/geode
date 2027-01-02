@@ -55,8 +55,9 @@ Early work. What runs now:
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
-- **Dungeons**: how many secrets the room has and you found, your score with what is missing for the next letter, one line
-  with what to do next, and the end of the run as one line in the chat. It leads you to each secret of the room step by
+- **Dungeons**: the rooms of the game's own map with you and your party, how many secrets the room has and you found, your
+  score with what is missing for the next letter, one line with what to do next, and the end of the run as one line in
+  the chat. It leads you to each secret of the room step by
   step (`Lever > Chest`), on foot or with the tools that you say you have, and shows where the TNT goes. In each puzzle
   room of the Catacombs you see what to do: the next step is bright green, later steps are dim, numbers show the order,
   and the word Click marks where to click.
@@ -96,7 +97,8 @@ Early work. What runs now:
   says what is new on the result; the stash puts the same things together, as lines or as a grid when there are many.
 - **Keys in menus**: `1` to `9` pick a pet, a set or a loadout, the arrows turn the page. `B` on two slots of your
   inventory makes a pair that a shift click swaps.
-- **Rail**: the way back, pages and other buttons of a menu are at its left, so the card has only content.
+- **Buttons in the foot**: the way back, pages and other buttons of a menu are one row of small icons, centered in
+  the foot of the card, in the same order on all pages. Pointing at one shows its name right above it.
   `/geode menu card off` takes the dark card away.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.

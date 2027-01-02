@@ -31,11 +31,6 @@ object MenuTheme {
     const val BREATH = 0x24
 }
 
-/** The ground of a menu. */
-fun Canvas.back(width: Int, height: Int) {
-    if (MenuTheme.hasCard) tile(width, height, MenuTheme.panel)
-}
-
 /** Shows of [draw] only what is inside of [area]; all of it without one. */
 inline fun GuiGraphicsExtractor.clip(area: ScreenRectangle?, draw: () -> Unit) {
     if (area != null) enableScissor(area.left(), area.top(), area.right(), area.bottom())

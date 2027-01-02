@@ -22,8 +22,9 @@ import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundMapItemDataPacket
 
-/** A run of the Catacombs for somebody who is new there: secrets of the room, the score, what to do next, and the puzzles. */
+/** A run of the Catacombs for somebody who is new there: the map, secrets of the room, the score, what to do next, and the puzzles. */
 class Main : Module() {
     private var run: Run? = null
 
@@ -31,6 +32,7 @@ class Main : Module() {
         val secrets by switch("secrets")
         val score by switch("score")
         val next by switch("next")
+        val map by switch("map")
         val marks by switch("marks")
         val line by switch("line")
         val teleport by switch("teleport")
@@ -39,6 +41,8 @@ class Main : Module() {
         val guide = SecretGuide()
         val card = NoteCard("dungeons", 0)
         val step = NextLine()
+        val rooms = RoomMap()
+        val picture = MapPart(rooms) { map && run?.run { !isOver && !isInBoss } == true }
 
         fun write() {
             val now = run
@@ -62,8 +66,10 @@ class Main : Module() {
         GameEvents.world.listen {
             run = null
             guide.forget()
+            rooms.forget()
             write()
         }
+        GameEvents.packet.listen { if (it is ClientboundMapItemDataPacket) rooms.read(it) }
         with(guide) { listen() }
         GameEvents.tick.listen { game ->
             val isLeft = run?.run { !isOver && !isInBoss && !isRoomDone } == true
@@ -79,7 +85,11 @@ class Main : Module() {
         }
         waypoints { if (marks) guide.marks else emptyList() }
         scenery { guide.draw(this, marks) }
-        Theme.changed.listen { step.set("") }
+        Theme.changed.listen {
+            step.set("")
+            picture.paint()
+        }
+        show(picture)
         show(card)
         show(step)
         val isOn = Puzzle.entries.associateWith { switch(it.setting) }

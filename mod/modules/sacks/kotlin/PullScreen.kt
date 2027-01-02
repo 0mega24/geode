@@ -22,8 +22,8 @@ import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tip
@@ -102,7 +102,7 @@ internal class PullScreen(search: String) :
     private val marks = HashMap<Press, String>()
     private val scope = Scope("pull") { log.error("The sacks screen did not hear about new items", it) }
     private val page = MenuPage(
-        Rail(hasSpare = true),
+        PageFoot(hasSpare = true),
         WIDTH..WIDTH,
         still = StillParts(top = { head() }, foot = { foot() }),
         fit = PageFit(isFull = true, most = HEIGHT),

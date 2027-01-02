@@ -25,5 +25,6 @@ timers = §fForge | §ein 12m ; §fMayor | §e2d 4h
 events = §9Year of the Seal | §e2d ; §fFishing Festival | §e14h
 flowstate = §fFlowstate | §a+600 ; §fStreak | §e200
 glacite = §bGlacite Tunnels | §c-12 ; §fShaft | §e124/2,000
+rooms = §fDungeon map | §79 of 12 rooms
 dungeons = §fThis room | §f3§7/7 secrets ; §fScore | §e206 B
 next = §eBlood door: needs a key

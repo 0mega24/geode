@@ -25,6 +25,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.ActiveTextCollector
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.CommandSuggestions
 import net.minecraft.client.gui.components.EditBox
@@ -87,11 +88,17 @@ object ChatButtons {
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
             clicks.draw(mouseX, mouseY) { Canvas(graphics, game.font, game.window.guiScale, 0f).draw(screen) }
+            HeldTabs.look(screen, mouseX, mouseY)
         }
-        ScreenMouseEvents.allowMouseClick(screen).register { _, click -> !ChatBox.isOurs || !takes(screen, click) }
+        ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
+            if (!ChatBox.isOurs) return@register true
+            HeldTabs.hold(screen, click.x().toInt(), click.y().toInt())
+            !takes(screen, click)
+        }
         ScreenEvents.remove(screen).register {
             OpenTabs.closed()
             ChatInput.hint = 0
+            ChatInput.hold(false)
             ChatBox.words = emptyList()
         }
     }
@@ -119,14 +126,17 @@ object ChatButtons {
 
     /** Of the world and what the game has on it, only what is behind the chat. */
     private fun Canvas.blur(screen: Screen) {
-        val (top, low) = screen.height - ChatInput.HIGH to screen.height - BESIDE
-        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, low - ChatInput.top)
+        val (top, low) = screen.height - ChatInput.HIGH to low(screen)
+        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, top - ChatInput.top)
         val line =
-            ScreenRectangle(chat.right(), top, (screen.width - BESIDE - chat.right()).coerceAtLeast(0), low - top)
+            ScreenRectangle(0, top, maxOf(screen.width - BESIDE, minOf(screen.width, chat.right())), low - top)
         if (MenuBlur.ask(WorldRenderTweaks.menuBlur(), listOf(chat, line)) == 0) return
         graphics.nextStratum()
         graphics.blurBeforeThisStratum()
     }
+
+    /** Where its ground ends: in place of the status bar it goes down to the edge. */
+    private fun low(screen: Screen) = screen.height + if (ChatInput.isOnStrip) ChatInput.floor else -BESIDE
 
     /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
     private fun isStuck(screen: Screen, event: KeyEvent) = event.isConfirmation && TabWriter.isStuck &&
@@ -174,8 +184,11 @@ object ChatButtons {
         val line = screen.height - ChatInput.HIGH
         fill(0, line - ChatInput.overLine, ChatBox.right, ChatInput.overLine, ground)
         val end = screen.width - BESIDE
+        val right = minOf(screen.width, ChatBox.right)
         fill(0, line, BESIDE, ChatInput.HIGH - BESIDE, ground)
-        if (end < ChatBox.right) fill(end, line, ChatBox.right - end, ChatInput.HIGH - BESIDE, ground)
+        if (end < right) fill(end, line, right - end, ChatInput.HIGH - BESIDE, ground)
+        val below = screen.height - BESIDE
+        fill(0, below, maxOf(end, right), low(screen) - below, ground)
     }
 
     /** The name of each box above its lines. */
@@ -197,10 +210,13 @@ object ChatButtons {
         val isOpen: Boolean,
         val tab: ChatTab? = null,
         val hasList: Boolean = false,
+        /** What is new in the others of the list. */
+        val others: String = "",
         val open: (ScreenRectangle) -> Unit,
     ) {
-        /** What stands behind the words. */
-        val sign = if (hasList) ChatTab.ARROW else 0
+        /** How much stands behind the words in letters of this [size]. */
+        fun sign(font: Font, size: Float) =
+            (if (hasList) ChatTab.ARROW else 0) + ceil(font.width(others) * size).toInt()
     }
 
     private fun count(tabs: List<ChatTab?>): String {
@@ -218,12 +234,16 @@ object ChatButtons {
         Tab(title(tab), isOpen(tab), tab) { OpenTabs.only = tab }
     }
 
-    /** All tabs that are not in the row. It is called as the one of them that is open. */
+    /**
+     * All tabs that are not in the row. It is called as the one of them that is open, and then the count of the others
+     * stands behind the arrow, or it would look like one of that tab.
+     */
     private fun list(tabs: List<ChatTab?>): Tab? {
         if (tabs.isEmpty()) return null
         val open = tabs.indexOfFirst { it == OpenTabs.only }
-        val name = if (open < 0) ChatTab.MORE else ChatTab.title(tabs[open])
-        return Tab(name + count(tabs), tabs.any(::isOpen), hasList = true) { place ->
+        val count = count(tabs)
+        val (name, others) = if (open < 0) ChatTab.MORE + count to "" else ChatTab.title(tabs[open]) to count
+        return Tab(name, tabs.any(::isOpen), hasList = true, others = others) { place ->
             val picks = tabs.map { Pick(Component.literal(title(it))) }
             DropDown.open(place, Picks(picks, open, { combine(tabs[it]) }) { OpenTabs.only = tabs[it] })
         }
@@ -240,9 +260,9 @@ object ChatButtons {
         val search = search()
         val tabs = inRow(row) + listOfNotNull(list(OpenTabs.listed(row)), search)
         val top = OpenTabs.top(screen.height - ChatInput.HIGH) + 1
-        val end = minOf(screen.width, ChatBox.right) - LEFT
+        val end = ChatBox.right - LEFT
 
-        fun widths(size: Float) = tabs.map { ceil(font.width(it.title) * size).toInt() + it.sign }
+        fun widths(size: Float) = tabs.map { ceil(font.width(it.title) * size).toInt() + it.sign(font, size) }
         val size = if (ChatTab.wide(widths(1f)) <= end - LEFT) 1f else MenuTheme.small(guiScale)
         val widths = widths(size)
         val free = end - LEFT - ChatTab.wide(widths)
@@ -264,10 +284,13 @@ object ChatButtons {
         val isLit = tab.isOpen || over(place.left(), place.top(), place.width(), place.height())
         val color = if (isLit) Theme.text else Theme.quiet
         val wide = ceil(font.width(tab.title) * size).toInt()
-        val left = place.left() + (place.width() - tab.sign - wide + 1) / 2
+        val left = place.left() + (place.width() - tab.sign(font, size) - wide + 1) / 2
         val top = place.top() + (place.height() - ceil(LETTER * size).toInt()) / 2
         at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, color) }
-        if (tab.hasList) arrow(left + wide + tab.sign - ARROW, place.top() + place.height() / 2, color)
+        if (!tab.hasList) return@with
+        val end = left + wide + ChatTab.ARROW
+        arrow(end - ARROW, place.top() + place.height() / 2, color)
+        at(end.toFloat(), top.toFloat(), size) { text(tab.others, 0, 0, color) }
     }
 
     /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */

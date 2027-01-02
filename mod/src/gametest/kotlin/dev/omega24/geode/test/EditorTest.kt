@@ -43,12 +43,12 @@ class EditorTest : EditorStage() {
         val area = context.on {
             Hud.area(it.window.guiScaledWidth, it.window.guiScaledHeight)
         }
-        // Two pixels beside the middle, so the lines have to pull it there.
+        // Two pixels beside the middle, so the lines have to pull it there. Above it a part that comes and goes is nearer.
         choose("scoreboard", scale)
         val board = place("scoreboard")
         val middleX = area.left() + (area.width() - board.width()) / 2
         val middleY = area.top() + (area.height() - board.height()) / 2
-        drag("scoreboard", scale, middleX + 2, middleY - 2)
+        drag("scoreboard", scale, middleX + 2, middleY + 2)
         same(place("scoreboard"), at(board, middleX, middleY)) { "the scoreboard is not in the middle" }
         same(places() - "scoreboard", usual - "scoreboard") { "another part moved too" }
 

@@ -1,8 +1,8 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.ChatBox
-import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
@@ -17,7 +17,7 @@ import kotlin.math.abs
 
 /**
  * The chat is never smaller than that of the game where the window has the room and there are messages for it. Its tabs
- * stand right above the topmost one, in the same place for each tab.
+ * stand right above the topmost one on each tab, but not while you are on them.
  */
 class ChatSizeTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
@@ -57,6 +57,8 @@ class ChatSizeTest : FabricClientGameTest {
                 context.on { "number ${MANY - 1} of" in "${ChatBox.line(0)}" }
             }
             all("many")
+            clicks()
+            hearts()
             counts()
             boxes()
             level(world)
@@ -81,6 +83,72 @@ class ChatSizeTest : FabricClientGameTest {
         val (scale, topmost) = context.on { it.window.guiScale to ChatBox.boxes().first().first }
         val gap = topmost - Fits.find(context, above).second / scale
         if (gap > NEXT) wrong += "$where: $gap from $above to the topmost message"
+    }
+
+    /** Right above the hearts of the game and no higher than there, and the line above the hotbar goes out of its way. */
+    private fun hearts() {
+        for (part in listOf("strip", "grid", "bars")) context.command("$part off")
+        for (name in listOf("user", "large")) {
+            window(name)
+            fake.chat("§7Now with hearts, in $name")
+            fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
+            context.settle()
+            onHearts("$name, closed")
+            opened { onHearts("$name, open") }
+        }
+        context.command("bars on")
+        fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
+    }
+
+    private fun onHearts(where: String) {
+        context.takeScreenshot("chat-size-hearts-${where.replace(", ", "-")}")
+        val (low, hasHearts) = context.on { ChatBox.bottom() to GameHud.hasHearts }
+        if (!hasHearts || low != OF_GAME) wrong += "$where: the chat ends at $low, hearts: $hasHearts"
+        val at = context.on {
+            Hud.drawn.entries
+                .firstOrNull { it.key.name == "actionbar" }
+                ?.value
+        }
+        val lines = context.on {
+            val high = ChatBox.height(ChatComponent.getHeight(1.0))
+            ScreenRectangle(0, it.window.guiScaledHeight - low - high, ChatBox.right, high)
+        }
+        if (at?.overlaps(lines) == true) wrong += "$where: $lines lies on the action bar at $at"
+        val hearts =
+            context.on { it.window.run { ScreenRectangle(guiScaledWidth / 2 - 91, guiScaledHeight - 39, 182, 39) } }
+        if (at?.overlaps(hearts) == true) wrong += "$where: the action bar at $at lies on the hearts"
+    }
+
+    /** You click through the tabs, and none goes away below the mouse; they come down when you leave them or write. */
+    private fun clicks() {
+        for (name in listOf("user", "640")) {
+            window(name)
+            repeat(FEW) { fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: word $it in $name") }
+            opened {
+                context.on { OpenTabs.heard.unseen.clear() }
+                context.settle()
+                val high = Fits.find(context, "All")
+                for (tab in listOf("Players", "Party", "Party", "All", "Party")) {
+                    Fits.press(context, tab, InputConstants.MOUSE_BUTTON_LEFT)
+                    val now = Fits.find(context, "All")
+                    if (now != high) wrong += "$name: the tabs go from $high to $now below the mouse, on $tab"
+                }
+                context.takeScreenshot("chat-size-$name-tab-held")
+                context.input.setCursorPos(0.0, 0.0)
+                context.settle()
+                context.takeScreenshot("chat-size-$name-tab-left")
+                isRightAbove("$name, the party", "All")
+                Fits.press(context, "All", InputConstants.MOUSE_BUTTON_LEFT)
+                context.input.setCursorPos(0.0, 0.0)
+                context.settle()
+                if (Fits.find(context, "All") != high) wrong += "$name: the tabs are not back at $high"
+                Fits.press(context, "Party", InputConstants.MOUSE_BUTTON_LEFT)
+                context.input.typeChars("on my way")
+                context.settle()
+                isRightAbove("$name, while you write", "All")
+                context.on { game -> input(game).value = "" }
+            }
+        }
     }
 
     private fun fewInBoxes() {
@@ -108,7 +176,7 @@ class ChatSizeTest : FabricClientGameTest {
         }
     }
 
-    /** The open chat goes down to the status bar, and the level number above that is away for so long. */
+    /** The level number stands beside the chat, which is right on the status bar. */
     private fun level(world: TestSingleplayerContext) {
         window("user")
         for (part in listOf("strip", "grid")) context.command("$part on")
@@ -118,11 +186,20 @@ class ChatSizeTest : FabricClientGameTest {
         waitFor(context, { "no level" }) { isShown() }
         opened {
             context.takeScreenshot("chat-size-user-level")
-            val low = context.on { ChatBox.bottom() }
-            if (low != ON_BAR || isShown()) wrong += "the open chat ends at $low, the level is there: ${isShown()}"
+            beside("open")
         }
-        if (!isShown()) wrong += "the level does not come back"
+        beside("closed")
         world.server.runCommand("xp set @p 0 levels")
+    }
+
+    private fun beside(how: String) = context.on {
+        val level = Hud.drawn.entries
+            .firstOrNull { (part, _) -> part.name == "experience" }
+            ?.value
+        val low = ChatBox.bottom()
+        if (low != Hud.STRIP_HEIGHT || level == null || level.left() < ChatBox.right) {
+            wrong += "$how: the chat ends at $low and ${ChatBox.right}, the level is at $level"
+        }
     }
 
     /** What the game says about a command stands between the messages and the line that you write. */
@@ -205,6 +282,7 @@ class ChatSizeTest : FabricClientGameTest {
             context.takeScreenshot("chat-size-$name-$lines-open")
             val open = context.on { measured(it, "$name, open") }
             if (open.width() != closed.width()) wrong += "$name: $closed is not as wide as $open"
+            if (open.bottom() != closed.bottom()) wrong += "$name: the messages go from $closed to $open"
             val tabs = Fits.find(context, "All")
             val scale = context.on { it.window.guiScale }
             if (tabs.second / scale > open.top()) wrong += "$name: the tabs at $tabs are not above $open"
@@ -213,11 +291,6 @@ class ChatSizeTest : FabricClientGameTest {
             if (last.second != tabs.second) wrong += "$name: the tabs take more than one row"
             val end = context.on { (ChatBox.right - last.first / it.window.guiScale).toInt() }
             if (end > AT_END) wrong += "$name: the search stands $end before the end of the chat"
-            context.on { OpenTabs.only = ChatTab.PARTY }
-            context.settle()
-            val other = Fits.find(context, "All")
-            if (other != tabs) wrong += "$name, $lines: the tabs go from $tabs to $other in another tab"
-            context.on { OpenTabs.only = null }
         }
     }
 
@@ -235,14 +308,11 @@ class ChatSizeTest : FabricClientGameTest {
         val isSmaller = at.width() - AROUND < width || lines < usual
         if (isSmaller && wide >= ROOMY) wrong += "$name: $at is smaller than $width x $usual"
         val low = high - at.bottom()
-        val least = if (ChatBox.isOpen && Hud.hasStrip) ON_BAR else BOTTOM
-        if (low < least || (Hud.hasStrip && wide >= ROOMY && low > least)) {
-            wrong += "$name: $at is not where the game has it"
-        }
+        if (Hud.hasStrip && wide >= ROOMY && low != Hud.STRIP_HEIGHT) wrong += "$name: $at is not right on the bar"
         val cross = ScreenRectangle(wide / 2 - 7, high / 2 - 7, 15, 15)
         val own = mapOf(
             "the crosshair" to cross.takeIf { !ChatBox.isOpen },
-            "the hearts" to GameHud.hearts(wide, high),
+            "the hearts" to ScreenRectangle(wide / 2 - 91, high - 39, 81, 9).takeIf { GameHud.hasHearts },
             "the hotbar" to ScreenRectangle(wide / 2 - 91, high - 22, 182, 22).takeIf { Hud.hasHotbar },
         )
         val parts = Hud.drawn.filterValues { it.height() > 0 }.mapKeys { it.key.name } + own
@@ -274,6 +344,7 @@ class ChatSizeTest : FabricClientGameTest {
             "640" to Triple(1920, 1053, 3),
             "480" to Triple(1440, 792, 3),
             "320" to Triple(960, 720, 3),
+            "large" to Triple(2576, 1446, 6),
         )
         val BARS = mapOf("bar" to "on", "hotbar" to "off")
         const val MANY = 30
@@ -286,12 +357,10 @@ class ChatSizeTest : FabricClientGameTest {
         /** From the middle of the word at the right end of the row to the end of the chat. */
         const val AT_END = 32
 
-        /** From the lowest line of the chat to the end of the screen, as the game has it. */
-        const val BOTTOM = 40
-
-        /** The same when it is open and stands on the status bar: that and the line that you write. */
-        const val ON_BAR = 30
         const val LEVEL = 42
+
+        /** From the bottom of the screen to the lowest line in the game. */
+        const val OF_GAME = 40
 
         /** In pixels of the window. */
         const val NEAR = 16

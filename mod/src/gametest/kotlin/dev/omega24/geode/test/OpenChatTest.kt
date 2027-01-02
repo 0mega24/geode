@@ -93,17 +93,29 @@ class OpenChatTest : FabricClientGameTest {
             .associate { it.key.name to it.value }
     }
 
+    /** The line above the hotbar has to go where it has no room beside the chat. */
     private fun opens(where: String, picture: String) {
         context.setScreen { null }
         context.settle()
         val before = parts()
         val stays = if ("off" in where) setOf("hotbar", "bars") else setOf("strip", "grid", "bars")
         check(before.keys.containsAll(stays)) { "$where: only ${before.keys}" }
+        val closed = context.on { ChatBox.bottom() }
         context.input.pressKey { it.keyChat }
         context.settle()
         context.takeScreenshot(picture)
+        val low = context.on { ChatBox.bottom() }
+        check(low == closed) { "$where: the messages go from $closed to $low" }
+        val isOnBar = context.on { Hud.hasStrip && low == Hud.STRIP_HEIGHT }
+        check(isOnBar || "on" !in where || "small" in where) { "$where: the chat ends at $low and not on the bar" }
         val after = parts()
-        val moved = before.keys.filter { before[it] != after[it] }
+        val under =
+            context.on { game -> before.filterValues { isOnBar && it.bottom() > game.window.guiScaledHeight - low } }
+        check(after.keys.none { it in under }) { "$where: the line that you write is on $under" }
+        val line = before["actionbar"]?.takeIf {
+            it.width() > context.on { game -> game.window.guiScaledWidth - ChatBox.right }
+        }
+        val moved = before.filterValues { it !in under.values && it != line }.keys.filter { before[it] != after[it] }
         check(moved.isEmpty()) { "$where: opening the chat moves $moved: $before to $after" }
         context.on { game ->
             val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight

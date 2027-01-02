@@ -18,6 +18,7 @@ import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.choice
+import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.slot
@@ -62,7 +63,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         val out = pets.firstOrNull { it.state != null }
         groups(
             heading(inEachWay { row(out?.title(it).orEmpty()) }),
-            middle(grid(pets.map { small(it) }, WIDE, Space.APART)),
+            small(pets),
         )
     }
 
@@ -78,11 +79,20 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         line(pet.stack, LineText(pet.name, pet.number(it), share = pet.share), pet.state, pet.press)
     }
 
-    private fun StyledComponents.small(pet: Pet) =
-        centred(
-            slot(pet.stack, pet.state, press = pet.press),
-            inEachWay { row(pet.number(it), isSmall = true) },
+    /** As close as their slots let them be. Longer numbers make more rows and not a wider page. */
+    private fun StyledComponents.small(pets: List<Pet>): Box {
+        val all = middle(
+            grid(
+                pets.map {
+                    val number = row(it.number(screen.style.petLevel.value), isSmall = true)
+                    centred(slot(it.stack, it.state, press = it.press), number)
+                },
+                WIDE,
+                Space.APART,
+            ),
         )
+        return Box(grid(List(WIDE) { gap() }, WIDE, Space.APART).need, lay = all.lay)
+    }
 
     companion object {
         private const val WIDE = 10

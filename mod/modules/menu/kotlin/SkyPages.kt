@@ -147,10 +147,7 @@ class SkyList(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, foun
 class SkyChest(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found) {
     override val away = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
 
-    override fun StyledComponents.content(): Box {
-        val theirs = (0 until screen.size).toList()
-        return groups(headline(screen.name), live(theirs) { it in away || screen.isHidden(it) }, yours())
-    }
+    override fun StyledComponents.content() = chest((0 until screen.size).toList())
 
     private companion object {
         val NAVIGATION by HypixelValues.pattern("menus.navigation")

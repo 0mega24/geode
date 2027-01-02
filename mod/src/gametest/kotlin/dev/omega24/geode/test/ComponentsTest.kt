@@ -8,8 +8,8 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.Spot
@@ -124,10 +124,14 @@ class ComponentsTest : FabricClientGameTest {
             PageButton(ItemStack(item), name, isChosen, press(name))
 
         val page = MenuPage(
-            Rail(
-                press(Items.ARROW, "back"),
-                listOf(press(Items.MAP, "page 1", isChosen = true), press(Items.MAP, "page 2")),
-                listOf(press(Items.HOPPER, "sort"), press(Items.BARRIER, "close")),
+            PageFoot(
+                listOf(
+                    press(Items.ARROW, "back"),
+                    press(Items.MAP, "page 1", isChosen = true),
+                    press(Items.MAP, "page 2"),
+                    press(Items.HOPPER, "sort"),
+                    press(Items.BARRIER, "close"),
+                ),
             ),
             sides = Sides(
                 right = SideCard {

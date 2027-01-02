@@ -5,6 +5,7 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
+import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
@@ -24,20 +25,30 @@ import net.minecraft.world.item.ItemStack
 private const val BUTTON = 16
 private const val MAIN = 20
 
-/** A picture with one pixel around it. */
-private const val RAIL = Picture.SIDE + 2
+/** The picture of a button in the foot of a page, and the same with one pixel around it. */
+private const val ICON = 11
+internal const val KEY = ICON + 2
 
-/** What the [Rail] leaves free. */
+/** What a button with its name has beside its letters. */
+private const val NAMED = Picture.SIDE + 2 + 2 * Space.APART
+
+/** What the [PageFoot] leaves free. */
 internal val SPARE = Drawing {}
 
-/** A button that is a picture. [title] is what the mouse is told. */
+/** What a button shows: [stack], or a [sign] in its place, with a [mark] in its corner where two would look alike. */
+class Face(val stack: ItemStack, val sign: Icon? = null, val mark: String = "")
+
+/** A button that is a picture, its [face]. [title] is what the mouse is told. */
 class PageButton(
-    val stack: ItemStack,
+    val face: Face,
     val title: String,
     val isChosen: Boolean = false,
     val click: (() -> Unit)? = null,
     val slot: Int? = null,
-)
+) {
+    constructor(stack: ItemStack, title: String, isChosen: Boolean = false, click: (() -> Unit)? = null) :
+        this(Face(stack), title, isChosen, click)
+}
 
 /** Something that draws itself, as [high] as it says for a width, and takes its own clicks. */
 fun StyledComponents.controls(
@@ -126,54 +137,49 @@ fun StyledComponents.dropDown(now: Component, wide: Int, tip: Tip? = null, picks
 }
 
 /**
- * What gets you away from a page, at its left and outside of the card, so that the card has only content: the way back,
- * the pages, and the buttons of the chest. A new column begins where [height] ends; the first is next to the card.
+ * What gets you away from a page or changes it, in the middle of its last line: first the free place for the button to
+ * the menu of the server, if it has one. What has no room in the line goes into a second one.
  */
-fun StyledComponents.rail(rail: Rail, height: Int, hasNames: Boolean = false): Box {
-    val side = RAIL * unit
-    val name = if (hasNames) rail.pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
-    val broad = side + name * unit
-    val groups = listOf(listOfNotNull(rail.back), rail.pages, rail.buttons).filter { it.isNotEmpty() }
-    val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
-    var y = if (rail.hasSpare) side + Space.NEAR * unit else 0
-    for (group in groups) {
-        for (press in group) {
-            if (y + side > height && columns.last().isNotEmpty()) {
-                columns += mutableListOf<Pair<PageButton, Int>>()
-                y = 0
-            }
-            columns.last() += press to y
-            y += side + Space.NEAR * unit
-        }
-        y += (Space.APART - Space.NEAR) * unit
+internal fun StyledComponents.foot(foot: PageFoot): Box {
+    val (side, gap) = KEY * unit to Space.NEAR * unit
+    val spare = Box(side) { FinishedLayout(listOf(Mark(SPARE, 0, 0, side, side)), side, side) }
+    val all = listOfNotNull(spare.takeIf { foot.hasSpare }) + foot.buttons.map(::icon)
+    return Box(all.size * (side + gap) - gap, side) { room ->
+        val many = maxOf(1, (room + gap) / (side + gap))
+        rows(all.chunked(many).map { middle(builder.row(it, gap)) }).lay(room)
     }
-    val step = broad + Space.NEAR * unit
-    val marks = columns.asReversed().flatMapIndexed { i, column ->
-        column.flatMap { (press, top) -> press(press, broad, hasNames).moved(i * step, top).marks }
-    }
-    val spare = Mark(SPARE, (columns.size - 1) * step, 0, side, side).takeIf { rail.hasSpare }
-    val wide = columns.size * step - Space.NEAR * unit
-    val high = columns.maxOf { it.lastOrNull()?.second ?: 0 } + side
-    return Box(wide) { FinishedLayout(marks + listOfNotNull(spare), wide, high) }
 }
 
-private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolean): FinishedLayout {
+/** What a slot of the server says about itself is the tooltip of the game. */
+private fun StyledComponents.icon(button: PageButton): Box {
     val picture = ItemPicture()
-    val title = Component.literal(press.title)
-    val side = RAIL * unit
-    val hasTip = press.slot == null && !hasName
-    val frame =
-        Frame(wide, side, Press(wordTip(press.title).takeIf { hasTip }, press.slot, press.click)) {
-            width,
-            height,
-            isLit,
-            ->
-            val isBright = isLit || press.isChosen
-            key(width, height, isLit, press.isChosen)
-            val edge = (height - Picture.SIDE) / 2
-            picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
-            val y = (height - LayoutBuilder.LETTER) / 2
-            if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
+    val face = button.face
+    val tip = wordTip(button.title).takeIf { button.slot == null }
+    val side = KEY * unit
+    val frame = Frame(side, side, Press(tip, button.slot, isAtFoot = true, button.click)) { width, height, isLit ->
+        key(width, height, isLit, button.isChosen)
+        val sign = face.sign
+        if (sign == null) {
+            at(1f, 1f, ICON / Picture.SIDE.toFloat()) { picture.draw(graphics, face.stack, 0, 0) }
+        } else {
+            sign.draw(this, (width - sign.width) / 2, (height - sign.height) / 2, Theme.text)
         }
-    return FinishedLayout(listOf(frame.mark), wide, side)
+        if (face.mark.isNotEmpty()) textRight(face.mark, width, height - LayoutBuilder.LOW)
+    }
+    return Box(side) { FinishedLayout(listOf(frame.mark), side, side) }
+}
+
+/** The same buttons below each other with their names, for the side of a page that has many parts. */
+fun StyledComponents.named(all: List<PageButton>): Box {
+    val (wide, high) = all.maxOf { builder.width(Component.literal(it.title)) } + NAMED to Picture.SIDE + 2
+    return rows(
+        all.map { button ->
+            val picture = ItemPicture()
+            button(wide, high, Press(click = button.click), button.isChosen) { isLit ->
+                picture.draw(graphics, button.face.stack, 1, 1)
+                val color = if (isLit || button.isChosen) Theme.text else Theme.quiet
+                text(Component.literal(button.title), high + Space.APART, (high - LayoutBuilder.LETTER) / 2, color)
+            }
+        },
+    )
 }

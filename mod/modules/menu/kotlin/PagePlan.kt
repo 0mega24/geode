@@ -1,27 +1,26 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.game.plainName
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
-import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** A menu of the server as a page of the shared parts, which fits in every window: it can scroll. */
 abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
-    /** The slots that stand on the rail, because nothing else has a place for them. */
+    /** The slots that stand in the foot, because nothing else has a place for them. */
     protected abstract val away: List<Int>
 
     /** How wide it may be, in pixels of the game. */
     protected open val widths get() = 160..500
 
-    /** Our own buttons below them. */
+    /** Our own buttons behind them. */
     protected open val extra: List<PageButton> get() = emptyList()
 
     protected abstract fun StyledComponents.content(): Box
@@ -30,18 +29,16 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     protected open val side: (StyledComponents.() -> Box)? get() = null
 
     private val page by lazy {
-        val theirs = away.filter(::isButton).map { PageButton(screen.stack(it), screen.stack(it).plainName, slot = it) }
         MenuPage(
-            PageRail(buttons = theirs + extra, hasSpare = true),
+            PageFoot(FootButtons.of(screen, away, extra), hasSpare = true),
             widths,
             Sides(right = side?.let { SideCard(content = it) }),
         ) { content() }
     }
 
-    override val isWhole get() = true
-
     /** A piece that tells about itself does so instead of the slot around it. */
     override val isSilent get() = page.pointed?.let { it.press.slot == null } == true
+    override val isAtFoot get() = page.pointed?.press?.isAtFoot == true
     override val card get() = page.card
     override val edge get() = page.left
     override val hole get() = page.hole
@@ -80,13 +77,15 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
         return groups(live(all.dropLast(WIDE)), live(all.takeLast(WIDE)))
     }
 
+    /** The chest with its slots where Hypixel has them, but for what is in the foot, and yours below. */
+    protected fun StyledComponents.chest(theirs: List<Int>) =
+        groups(headline(screen.heading), live(theirs) { it in away || screen.isHidden(it) }, yours())
+
     /** The buttons of the chest that are not in [used]. */
-    protected fun buttons(used: Collection<Int>) = (0 until screen.size).filter { it !in used && isButton(it) }
+    protected fun buttons(used: Collection<Int>) =
+        (0 until screen.size).filter { it !in used && FootButtons.isButton(screen.stack(it)) }
 
-    private fun isButton(slot: Int) =
-        screen.stack(slot).let { !it.isEmpty && !Outfits.isPane(it) && !GeodeMenu.isFiller(it) }
-
-    private companion object {
+    protected companion object {
         const val WIDE = 9
     }
 }

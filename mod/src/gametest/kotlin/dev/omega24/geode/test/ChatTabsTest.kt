@@ -33,6 +33,11 @@ class ChatTabsTest : FabricClientGameTest {
             val counts = context.on { OpenTabs.heard.unseen.mapKeys { it.key.title } }
             check(counts == mapOf("Trades" to 1, "Waves" to 1, "Guild" to 1)) { "new: $counts" }
 
+            // The chat keeps what the test before typed and did not send.
+            context.on {
+                it.gui.hud.chat
+                    .discardDraft()
+            }
             context.input.pressKey { it.keyChat }
             context.settle()
             context.on { OpenTabs.only = OpenTabs.own.first() }
@@ -76,7 +81,14 @@ class ChatTabsTest : FabricClientGameTest {
         context.settle()
         check(context.on { OpenTabs.only } == ChatTab.PRIVATE) { "open: ${context.on { OpenTabs.only?.title }}" }
         check("a word for you" in lines(context).single()) { "private: ${lines(context)}" }
+        fake.chat("§bCo-op §8> §b[MVP§c+§b] Stranger§f: the chest is full")
+        waitFor(context, { "nothing new" }) { context.on { OpenTabs.heard.unseen[ChatTab.COOP] == 1 } }
         context.takeScreenshot("chat-tabs-list-open")
+        val (private, _) = Fits.find(context, "Private")
+        val (count, _) = Fits.find(context, " §b1")
+        val between = (count - private) / context.on { it.window.guiScale }
+        check(between > BEHIND_ARROW) { "the count of the others is $between behind the name of the open tab" }
+        context.on { OpenTabs.heard.unseen.clear() }
 
         context.command("tabs combine on")
         Fits.press(context, "Private", InputConstants.MOUSE_BUTTON_LEFT)
@@ -84,7 +96,7 @@ class ChatTabsTest : FabricClientGameTest {
         check(context.on { OpenTabs.beside } == setOf(ChatTab.COOP)) {
             "beside: ${context.on { OpenTabs.beside.size }}"
         }
-        check(lines(context).size == 2) { "both: ${lines(context)}" }
+        check(lines(context).size == 3) { "both: ${lines(context)}" }
         context.command("tabs combine reset")
 
         context.command("rules pinned co-op, all")
@@ -104,6 +116,9 @@ class ChatTabsTest : FabricClientGameTest {
     private companion object {
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
+
+        /** From the middle of `Private` to its end and over the arrow behind it. */
+        const val BEHIND_ARROW = 24
     }
 
     /** What a player meant with marks and emotes; what Hypixel says stays as it is. */

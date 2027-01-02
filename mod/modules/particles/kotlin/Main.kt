@@ -11,6 +11,8 @@ import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 
 class Main : Module() {
+    override val commands = listOf("last-particles")
+
     override fun Scope.start() {
         val explosions by switch("explosions", false)
         val hits by switch("hits", false)

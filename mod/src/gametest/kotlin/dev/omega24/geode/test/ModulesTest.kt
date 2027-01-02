@@ -5,10 +5,12 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Location
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.world.item.Items
 import java.lang.ref.WeakReference
 import java.net.URI
@@ -59,6 +61,7 @@ class ModulesTest : FabricClientGameTest {
             recording()
 
             values(context, fake)
+            off(context)
             swap(context)
             context.runOnClient<RuntimeException> { Commands.run("recorder on") }
         }
@@ -82,6 +85,28 @@ class ModulesTest : FabricClientGameTest {
         val text = file.readText()
         check("RARE DROP" in text && "DIVAN_DRILL" in text && "auspicious" in text)
         listOf("Stranger", "my island", "m123AB").forEach { check(it !in text) { "$it is in the recording" } }
+    }
+
+    /** Each word that only some feature knows says which one is off, with a button that turns it on. */
+    private fun off(context: ClientGameTestContext) {
+        val before = context.on { Modules.all().associate { it.module.id to it.isOn } }
+
+        fun all(isOn: Boolean) = context.on { before.keys.forEach { id -> Modules.set(id, isOn) } }
+        all(true)
+        val words = context.on { Commands.complete("") }
+        all(false)
+        val gone = context.on { words - Commands.complete("").toSet() }
+        check("soul" in gone && "go" in gone) { "these go with their feature: $gone" }
+        val lost = context.on { gone.filterNot { "is off. [Turn on]" in Chats.answer(it).text.string } }
+        check(lost.isEmpty()) { "these do not say what is off: $lost" }
+        val answer = context.on { Chats.answer("soul all").text }
+        context.on { Chats.tell(answer) }
+        context.settle()
+        context.takeScreenshot("command-off")
+        val click = answer.siblings.firstNotNullOf { it.style.clickEvent as? ClickEvent.RunCommand }
+        context.on { it.connection!!.sendCommand(click.command().removePrefix("/")) }
+        waitFor(context, { "the button ${click.command()} did nothing" }) { Modules.isRunning("souls") }
+        context.on { before.forEach { (id, isOn) -> Modules.set(id, isOn) } }
     }
 
     /** A new text in the values folder counts at once, and without the file it is as before. */

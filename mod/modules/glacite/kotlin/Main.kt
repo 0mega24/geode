@@ -31,6 +31,8 @@ class Main : Module() {
     private var shaft = ""
     private val isInside get() = Boards.place.island == "Mineshaft"
 
+    override val commands = listOf("mineshafts")
+
     override fun Scope.start() {
         val tell by setting("cold", Weight.BIG.word, Weight.KIND)
         val limit by setting("limit", 50, Kind.Number(5..95, 5))

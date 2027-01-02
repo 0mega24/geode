@@ -21,6 +21,7 @@ import net.minecraft.world.phys.HitResult
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
     override val help = "/geode waypoint. Imports waypoints from other mods and coordinates"
+    override val commands = listOf("waypoint")
 
     private lateinit var groups: Groups
 

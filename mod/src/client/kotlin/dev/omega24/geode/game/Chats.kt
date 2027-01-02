@@ -4,12 +4,15 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.tree.CommandNode
+import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.loader.MixinCalls
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.CommandsAccessor
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
@@ -92,6 +95,15 @@ object Chats {
             OpenTabs.wrote(message.shown, ChatSource.of(message.plain), name)
             message.shown
         }
+    }
+
+    /** What Geode says to [line], as you type it behind `/geode`. While its feature is off, one click turns that on. */
+    fun answer(line: String): MixinCalls.Answer {
+        val off = Modules.stopped(line.substringBefore(' '))
+            ?: return Commands.run(line).let { MixinCalls.Answer(Theme.paint(it), it.startsWith("§c")) }
+        val click = ClickEvent.RunCommand("/geode ${off.key} on")
+        val button = Theme.paint("§8[§aTurn on§8]").copy().withStyle { it.withClickEvent(click) }
+        return MixinCalls.Answer(Theme.paint("§f${off.title} §7is off. ").copy().append(button), false)
     }
 
     private var words: () -> Map<String, String> = { emptyMap() }

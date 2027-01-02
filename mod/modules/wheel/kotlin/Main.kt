@@ -27,6 +27,8 @@ import net.minecraft.world.item.Items
 class Main : Module() {
     private val memory = Memory()
 
+    override val commands = listOf("warp")
+
     override fun Scope.start() {
         val wheel = Wheel()
         val key by setting("key", "key.keyboard.g", Kind.Key)

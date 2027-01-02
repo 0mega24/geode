@@ -23,7 +23,7 @@ class RenamedValues(val names: Map<String, Map<String, String>>) : MovedSettings
             }?.value
 
     companion object {
-        private val LEVEL = mapOf("true" to "134", "false" to "100")
+        private val LEVEL = mapOf("true" to "134", "false" to "100", "100 +34" to "100+34")
 
         val ALL = RenamedValues(
             mapOf(

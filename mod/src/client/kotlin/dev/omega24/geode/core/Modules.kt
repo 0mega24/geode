@@ -33,6 +33,10 @@ object Modules {
 
     fun isRunning(id: String) = entries[id]?.scope != null
 
+    /** The switch of the module that adds the command [word], while that does not run. */
+    fun stopped(word: String): Setting<*>? =
+        entries.values.find { it.scope == null && word in it.module.commands }?.switch
+
     internal fun open(settings: Settings, watcher: Watcher) {
         this.settings = settings
         // The dev build adds the Gradle output, so a build is enough to update a running game. New code that came

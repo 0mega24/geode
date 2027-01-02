@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -478,8 +479,9 @@ public interface MixinCalls {
         return 1;
     }
 
-    default boolean hasFrontView() {
-        return true;
+    /** What comes after {@code now}, where the game would take {@code next}. */
+    default CameraType view(CameraType now, CameraType next) {
+        return next;
     }
 
     default @Nullable Hand hand() {
@@ -498,10 +500,8 @@ public interface MixinCalls {
         return 1;
     }
 
-    /** Where the name tag of {@code entity} hangs, from its feet; null for none. */
-    default @Nullable Vec3 nameTag(Entity entity, Vec3 at) {
-        return at;
-    }
+    /** The name that is drawn over {@code entity}, and where it hangs, may change in its state. */
+    default void nameTag(Entity entity, EntityRenderState state) {}
 
     default boolean showsOwnName() {
         return false;

@@ -40,7 +40,7 @@ class PetInfo(private val data: CompoundTag) {
     companion object {
         private val CODE = Regex("§[0-9a-f]")
         const val TRUE = "134"
-        const val REST = "100 +34"
+        const val REST = "100+34"
         const val BOTH = "100 (134)"
         const val WRITTEN = "100"
 
@@ -48,7 +48,7 @@ class PetInfo(private val data: CompoundTag) {
         val LEVEL = Kind.Choice(
             listOf(TRUE, REST, BOTH, WRITTEN),
             names =
-                mapOf(TRUE to "true level", REST to "100 +extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
+                mapOf(TRUE to "true level", REST to "100+extra", BOTH to "100 (true)", WRITTEN to "SkyBlock level"),
         )
 
         private const val EVERYWHERE = "menu.petLevel"
@@ -73,7 +73,7 @@ class PetInfo(private val data: CompoundTag) {
             return when {
                 rest <= 0 -> written
                 how == TRUE -> "$real"
-                how == REST -> "$written +$rest"
+                how == REST -> "$written+$rest"
                 how == BOTH -> "$written ($real)"
                 else -> written
             }

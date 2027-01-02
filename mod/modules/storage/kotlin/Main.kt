@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
 class Main : Module() {
     override val help = "Right-click a name to rename"
+    override val commands = listOf("find", "calc")
 
     override fun Scope.start() {
         val inMenus by switch("menus")

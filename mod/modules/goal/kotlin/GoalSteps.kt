@@ -118,10 +118,11 @@ internal class GoalSteps(
         val kind = family?.kind ?: return
         val part = search.value.trim()
         isNew = true
-        found = when (kind) {
-            GoalKind.NOTE -> listOf(part).filter(String::isNotEmpty).map { Goal(it, 0) }
-            GoalKind.ITEM -> if (part.isEmpty()) nearest(gathered(), kind) else begin(named(part), kind)
-            else -> nearest(kind.find(part), kind)
+        found = when {
+            kind == GoalKind.NOTE -> listOf(part).filter(String::isNotEmpty).map { Goal(it, 0) }
+            kind != GoalKind.ITEM -> nearest(kind.find(part), kind)
+            part.isEmpty() -> nearest(gathered(), kind)
+            else -> begin(named(part), kind)
         }
     }
 
@@ -163,11 +164,12 @@ internal class GoalSteps(
         .asReversed()
 
     fun StyledComponents.title(): Box {
+        val family = family
         val title = row(family?.title ?: "Add goal")
         val canLeave = family != null || Goals.all.isNotEmpty()
         val head = headline(title, if (canLeave) button("Back", click = ::back).new() else gap())
         if (family == null || goal != null) return head
-        val hint = if (family?.kind == GoalKind.NOTE) "e.g. ${family?.example}" else "Search"
+        val hint = if (family.kind == GoalKind.NOTE) "e.g. ${family.example}" else "Search"
         return groups(head, field(search, hint))
     }
 

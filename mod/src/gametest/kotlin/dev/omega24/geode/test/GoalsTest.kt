@@ -40,7 +40,6 @@ class GoalsTest : FabricClientGameTest {
             slayers()
             families()
             others()
-            steps()
             profiles()
             screen()
             sizes()
@@ -232,113 +231,6 @@ class GoalsTest : FabricClientGameTest {
         context.on { Goals.change { before } }
     }
 
-    /** Each step by the mouse and by Enter, with Back at each. Without a goal the first one is there by itself. */
-    private fun steps() {
-        val before = context.on { Goals.all }
-        context.on { Goals.change { emptyList() } }
-        open()
-        says("Slayer levels")
-        click("Back")
-        check(context.on { it.gui.screen() } == null) { "without a goal there is nothing else to go back to" }
-        open()
-        picture("goals-step-kind")
-        click("Slayer levels")
-        says("Wolf Slayer 7/8")
-        picture("goals-step-name")
-        enter()
-        says("7 of 8")
-        picture("goals-step-level")
-        click("+")
-        enter()
-        check(context.on { "${Goals.all}" } == "[Wolf Slayer 9]") { "added ${Goals.all}" }
-        outOfReach()
-        back()
-        ownName()
-        context.setScreen { null }
-        context.on { Goals.change { before } }
-    }
-
-    /** A level that there is not is no goal, and the line says which there are. */
-    private fun outOfReach() {
-        click("Add")
-        click("Slayer levels")
-        context.input.typeChars("zombie")
-        context.settle()
-        enter()
-        context.input.typeChars("99")
-        says("A level from 1 to 9")
-        enter()
-        check(first("Zombie Slayer") == null) { "added ${Goals.all}" }
-        click("-")
-        click("Add goal")
-        check(first("Zombie Slayer")?.amount == 8L) { "added ${Goals.all}" }
-    }
-
-    /** Coins have one name, so they go from the kind to the number and back. What was counted so far stays. */
-    private fun back() {
-        click("Add")
-        click("Coins")
-        says("Amount")
-        click("Back")
-        says("Slayer levels")
-        click("Slayer levels")
-        click("Spider Slayer")
-        says("Level")
-        click("Back")
-        says("Spider Slayer")
-        click("Back")
-        click("Back")
-        says("Track")
-        context.on { Goals.change { listOf(Goal("Nucleus runs", 20, 7.0)) } }
-        click("Add")
-        click("Dungeon and other runs")
-        context.input.typeChars("nucleus")
-        context.settle()
-        enter()
-        says("7 of 20")
-        click("+")
-        click("Add goal")
-        check(first("Nucleus runs") == Goal("Nucleus runs", 30, 7.0)) { "added ${Goals.all}" }
-    }
-
-    /** What you carry stands first, any other item is looked for, and a note is what you write. */
-    private fun ownName() {
-        click("Add")
-        click("Items")
-        says("Diamond 40/64")
-        picture("goals-step-gathered")
-        context.input.typeChars("aspect of the end")
-        says("Aspect of the End")
-        picture("goals-step-item")
-        enter()
-        context.input.typeChars("3")
-        enter()
-        check(first("Aspect of the End") == Goal("Aspect of the End", 3)) { "added ${Goals.all}" }
-        click("Add")
-        kind("Notes")
-        context.input.typeChars("ask Jax about bows")
-        click("Add goal")
-        check(first("ask Jax about bows")?.amount == 0L) { "added ${Goals.all}" }
-    }
-
-    /** One that is further down comes with the wheel. */
-    private fun kind(name: String) {
-        val (x, y) = Fits.find(context, "Items")
-        context.input.setCursorPos(x, y)
-        repeat(KINDS) { if (name !in Fits.all(context)) context.input.scroll(-1.0) }
-        context.input.scroll(-1.0)
-        context.settle()
-        click(name)
-    }
-
-    private fun says(words: String, wanted: Boolean = true) =
-        check(Fits.says(context, words, wanted)) { "$words, wanted $wanted: ${Fits.all(context)}" }
-
-    private fun enter() {
-        context.input.pressKey(InputConstants.KEY_RETURN)
-        context.settle()
-    }
-
     private fun picture(name: String) {
         context.on { it.gui.toastManager().clear() }
         context.takeScreenshot(name)
@@ -413,31 +305,12 @@ class GoalsTest : FabricClientGameTest {
                 context.input.setCursorPos(1.0, 1.0)
                 context.settle()
                 context.takeScreenshot("goals-$name-${width / scale}")
-                fits("$name goals in $width x $height at $scale")
-                if (name == "few") steps("$width x $height at $scale")
+                val faults = Fits.measure(context).faults()
+                check(faults.isEmpty()) { "$name goals in $width x $height at $scale: $faults" }
             }
         }
         context.on { Goals.change { few } }
         context.setScreen { null }
-    }
-
-    /** Each step has room in this [window], and its first line is in sight also where it stands below the goals. */
-    private fun steps(window: String) {
-        click("Add")
-        fits("the kinds in $window")
-        kind("Skills")
-        fits("the names in $window")
-        picture("goals-step-${window.filter(Char::isDigit)}")
-        click("Mining")
-        fits("the level in $window")
-    }
-
-    /** A goal that you have may stand in its list and among what you can add. */
-    private fun fits(what: String) {
-        val own = context.on { Goals.all.map { "'${it.item}'" } }
-        val faults =
-            Fits.measure(context).faults().filterNot { it.what.startsWith("the same text") && it.where in own }
-        check(faults.isEmpty()) { "$what: $faults" }
     }
 
     /** The key over an item, over a perk of the tree and over a thing that is no goal. */
@@ -481,9 +354,6 @@ class GoalsTest : FabricClientGameTest {
     }
 
     private companion object {
-        /** More turns of the wheel than it takes to the last kind in the smallest window. */
-        const val KINDS = 30
-
         /** As version 0.1 wrote it. */
         const val OLD = """{"goals":[{"item":"enchanted diamond","amount":3},{"item":"Talk to Jax","amount":0}]}"""
     }

@@ -185,7 +185,7 @@ class PartyTest : FabricClientGameTest {
         val day = Regex("""\d{4}-\d\d-\d\d""").find(run("restore"))?.value ?: error("no copy: ${run("restore")}")
         val back = run("restore $day")
         check("Settings loaded from" in back) { "restore says $back" }
-        check("clipboard" in run("share")) { "share says ${run("share")}" }
+        check("share take" in run("share")) { "share says ${run("share")}" }
         transfer(context, fake)
     }
 

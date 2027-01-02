@@ -85,11 +85,13 @@ jobs:
       - id: changed
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: scripts/changed server scripts/server-check scripts/changed Makefile flake.nix flake.lock .github/workflows/ci.yml
+        run: scripts/changed server scripts/server-check scripts/server-back scripts/changed Makefile flake.nix flake.lock .github/workflows/ci.yml
       - if: steps.changed.outputs.changed == 'true'
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - if: steps.changed.outputs.changed == 'true'
         run: make check server
+      - if: steps.changed.outputs.changed == 'true'
+        run: make check back
       - if: steps.changed.outputs.changed == 'true'
         run: make check services
 

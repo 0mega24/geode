@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -41,6 +42,7 @@ const (
 
 var (
 	errDead     = errors.New("the game does not answer")
+	errMoved    = errors.New("the next version of the server is there")
 	errNonsense = errors.New("this is no message")
 )
 
@@ -89,6 +91,9 @@ func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
 	ctx, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
 	defer context.AfterFunc(p.Closing, func() { stop(p.Closing.Err()) })() //nolint:contextcheck // the end of the server ends each line
+	defer context.AfterFunc(p.Moving, func() {                             //nolint:contextcheck // as above
+		time.AfterFunc(rand.N(LeaveWithin), func() { stop(errMoved) }) //nolint:gosec // no secret, only a spread
+	})()
 	go func() { stop(l.hear(ctx)) }()
 	err = l.tell(ctx)
 	slog.Debug("a line ended", "err", err)

@@ -126,12 +126,16 @@ class GoalsScreen(private val parent: Screen?) :
     private fun found(): List<Goal> {
         val typed = Goals.read(search.value) ?: return emptyList()
 
-        fun goal(name: String, kind: GoalKind) = Goal(name, typed.amount.takeIf { it > 0 } ?: Goals.start(name, kind))
-        val known = GoalKind.entries.flatMap { kind ->
-            kind.names.filter { it.contains(typed.item, ignoreCase = true) }.map { goal(it, kind) }
+        fun goal(name: String, kind: GoalKind, amount: Long = typed.amount) =
+            Goal(name, amount.takeIf { it > 0 } ?: Goals.start(name, kind))
+
+        fun known(kind: GoalKind): List<Goal> {
+            val asked = typed.takeIf { kind.find(it.item).isNotEmpty() } ?: Goals.numberLast(search.value) ?: typed
+            return kind.find(asked.item).map { goal(it, kind, asked.amount) }.filter(Goals::canReach)
         }
         val items = SkyItems.catalog?.run { find(typed.item, MOST).map { goal(nameOf(it), GoalKind.ITEM) } }.orEmpty()
-        return known + items + Goal(search.value.trim(), 0)
+        val (collections, others) = GoalKind.entries.partition { it == GoalKind.COLLECTION }
+        return others.flatMap(::known) + items + collections.flatMap(::known) + Goal(search.value.trim(), 0)
     }
 
     private fun StyledComponents.hits() = rows(

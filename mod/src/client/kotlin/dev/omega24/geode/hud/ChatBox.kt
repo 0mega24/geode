@@ -13,10 +13,11 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
 import net.minecraft.resources.Identifier
 import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
 
 /**
- * The place of the chat on the HUD. The game still keeps, wraps and scrolls the lines; it only gets the room
- * that is free: under the left column, or all of the left side while you write.
+ * The place of the chat on the HUD. The game still keeps, wraps and scrolls the lines. It is as large as the settings of
+ * the game say, and stands above the hotbar, the hearts and our bars; less only where the window has no room for that.
  */
 object ChatBox {
     private var owners = 0
@@ -50,10 +51,10 @@ object ChatBox {
     /** Who said a line: a person, the server, or a mod on this PC. */
     enum class Source(val title: String) { PLAYERS("Players"), SERVER("Server"), MODS("Mods") }
 
-    /** How the open chat tells them apart: tabs below, or a box for people. */
-    enum class Split(val word: String) { TABS("tabs"), BOXES("boxes") }
+    /** How the open chat tells them apart: tabs above or below the lines, or a box for people. */
+    enum class Split(val word: String) { TOP("top"), BOTTOM("bottom"), BOXES("boxes") }
 
-    var split = Split.TABS
+    var split = Split.TOP
         set(new) {
             if (field == new) return
             field = new
@@ -137,19 +138,6 @@ object ChatBox {
     /** The second size of text, for what you read second. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
-    /**
-     * More tabs than fit above the line that you write stand in rows. Where three are not enough, all are in one and the
-     * last ones go. A count is not reckoned with, or the lines would jump when a message comes.
-     */
-    val tabRows: Int get() {
-        val titles =
-            (listOf(null) + OpenTabs.all).map(ChatTab::title) + if (canSearch) listOf(ChatTab.SEARCH) else emptyList()
-        val widths = titles.map { game.font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
-        return (1..3).firstOrNull { rows ->
-            ChatTab.rows(widths, rows).all { it.sum() <= ChatInput.right }
-        } ?: 1
-    }
-
     /** Where your words go, as the open chat says it. */
     var channel: () -> String? = { null }
 
@@ -199,15 +187,12 @@ object ChatBox {
     }
 
     /** From the bottom of the screen to the lowest line, in screen units. */
-    fun bottom() = lowest() + if (hasBoxes && isUpper) lower(whole()) + BETWEEN else 0
+    fun bottom() = lowest() + if (hasBoxes && isUpper) (lower(whole()) * scale).toInt() + BETWEEN else 0
 
-    // Only the tabs need room between the lines and what you write.
-    private fun lowest() = if (!isOpen) {
-        ChatRoom.lowBottom
-    } else if (split == Split.TABS) {
-        ChatInput.floor + OPEN_BOTTOM + (tabRows - 1) * ChatTab.PITCH
-    } else {
-        ChatInput.floor + OPEN_BOTTOM - 14
+    private fun lowest() = when {
+        !isOpen -> ChatRoom.lowBottom
+        OpenTabs.areShown && !OpenTabs.areOnTop -> ChatInput.floor + ChatInput.HIGH + OpenTabs.high
+        else -> ChatInput.floor + ChatInput.HIGH
     }
 
     /** People get two of five lines. Over the game the other box must not jump when a line of theirs fades. */
@@ -216,20 +201,30 @@ object ChatBox {
         return if (isOpen) minOf(most, maxOf(1, part(lines.`geode$lines`(), false).size) * LINE) else most
     }
 
-    /** The names of both boxes, and where the first line of each starts, in screen units. */
-    fun boxes(): List<Pair<String, Int>> {
-        fun top() = game.window.guiScaledHeight - bottom() -
-            (minOf(chat.linesPerPage, part(lines.`geode$lines`()).size) * lineHeight).toInt()
-        val lower = "Players" to top()
+    /** A part of the open chat, in screen units: where it starts, and its first line, which is lower with few of them. */
+    class Lines(val name: String?, val top: Int, val first: Int)
+
+    /** With what stands above the lines of each: its name, or the tabs. */
+    fun boxes(): List<Lines> {
+        if (!hasBoxes) return listOf(Lines(null, ChatInput.top, firstLine()))
+        val lower = Lines("Players", firstLine() - BETWEEN, firstLine())
         var upper = lower
-        upper { upper = "Server and mods" to top() }
+        upper { upper = Lines("Server and mods", ChatInput.top, firstLine()) }
         return listOf(upper, lower)
     }
 
-    private val rowHeight get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt()
-    private val lineHeight get() = rowHeight * game.options.chatScale().get()
+    private fun firstLine() = game.window.guiScaledHeight - bottom() -
+        (minOf(chat.linesPerPage, part(lines.`geode$lines`()).size) * lineHeight).toInt()
 
-    private fun whole() = whole(ChatComponent.getHeight(game.options.chatHeightUnfocused().get()))
+    private val rowHeight get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt()
+    internal val scale get() = game.options.chatScale().get()
+    private val lineHeight get() = rowHeight * scale
+    private val closedHeight get() = ChatComponent.getHeight(game.options.chatHeightUnfocused().get())
+
+    private fun whole() = whole(closedHeight)
+
+    /** What the closed chat takes of the screen where it has the room. */
+    internal val usualHeight get() = (closedHeight * scale).toInt()
 
     /** Over the game no message starts in its middle; the open chat is a list that you scroll line by line. */
     fun height(vanilla: Int): Int {
@@ -255,23 +250,29 @@ object ChatBox {
         // Without room for both there is one, for people.
         if (ChatRoom.isTight && !isTall && all < LEAST + 2 * BETWEEN + LINE) return if (isUpper) 0 else all
         val lower = lower(all)
-        return if (isUpper) (all - lower - 2 * BETWEEN).coerceAtLeast(LINE) else lower
+        return if (isUpper) (all - lower - (2 * BETWEEN / scale).toInt()).coerceAtLeast(LINE) else lower
     }
 
     private fun whole(vanilla: Int): Int {
-        val free = game.window.guiScaledHeight - lowest() - if (isTall) OPEN_TOP else ChatRoom.leftBottom + APART
+        val screen = game.window.guiScaledHeight
+        val top = when {
+            isOpen -> ChatInput.linesTop
+            isTall -> HudPositions.GAP
+            ChatRoom.isTight -> ChatRoom.leftBottom + APART
+            else -> maxOf(ChatRoom.leftBottom + APART, ChatRoom.belowCrosshair(screen))
+        }
+        val free = ((screen - lowest() - top) / scale).toInt()
         // What you put at this side goes before the chat, which has all of the side again when you open it.
         if (ChatRoom.isTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
-        val most = if (isTall) ChatComponent.getHeight(game.options.chatHeightFocused().get()) else vanilla
-        return free.coerceIn(LEAST, most.coerceAtLeast(LEAST))
+        return free.coerceIn(LEAST, maxOf(LEAST, if (isTall) ChatInput.linesHeight else vanilla))
     }
 
-    /** Never as far as the crosshair, or what else stands in the middle. */
+    /** As in the game, open and closed, but for what stands at the right in a narrow window. */
     fun width(vanilla: Int) =
-        minOf(vanilla, (game.window.guiScaledWidth - MIDDLE) / 2, maxOf(NARROW, ChatRoom.right - 2 * APART))
+        minOf(vanilla, maxOf(NARROW, ZoneColumns.leftOfRight - 2 * APART - if (clock == null) 0 else TIME))
 
     /** Where it ends, from the left edge of the screen, with the ground behind the lines. */
-    val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + 2 * APART
+    val right get() = width(ChatComponent.getWidth(game.options.chatWidth().get())) + ceil(2 * APART * scale).toInt()
 
     /** The width at the last [wrap]; below zero outside of SkyBlock, where other lines show. */
     private var wrapped = 0
@@ -387,13 +388,13 @@ object ChatBox {
     /** The game keeps 100, which a busy hub fills in a minute. */
     const val KEPT = 500
     private const val LINE = 9
-    private const val MIDDLE = 132
     private const val APART = 6
 
     /** A window without room for this is smaller than the game allows. */
     private const val NARROW = 60
     private const val BETWEEN = 14
-    private const val OPEN_BOTTOM = 40
-    private const val OPEN_TOP = 6
     private const val LEAST = 18
+
+    /** For the time beside a line. */
+    private const val TIME = 36
 }

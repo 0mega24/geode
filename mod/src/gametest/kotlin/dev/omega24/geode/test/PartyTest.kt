@@ -84,8 +84,9 @@ class PartyTest : FabricClientGameTest {
         context.input.resizeWindow(1920, 1056)
     }
 
-    /** The narrow chat breaks it, and each of its parts sends the same. */
+    /** A narrow chat breaks it, and each of its parts sends the same. */
     private fun button(context: ClientGameTestContext, sent: MutableList<String>) {
+        context.on { it.options.chatWidth().set(0.6) }
         for (row in 0..1) {
             sent.clear()
             context.input.pressKey { it.keyChat }
@@ -100,6 +101,7 @@ class PartyTest : FabricClientGameTest {
             context.setScreen { null }
             context.waitTicks(3)
         }
+        context.on { it.options.chatWidth().set(1.0) }
     }
 
     /** The middle of what can be clicked in this [row] of its message, counted from the lowest, in pixels of the window. */

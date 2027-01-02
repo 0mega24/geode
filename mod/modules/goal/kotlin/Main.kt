@@ -48,7 +48,7 @@ class Main : Module() {
         val adds by setting("adds", "key.keyboard.b", Kind.Key.MENU)
         Menus.key.listen { press ->
             if (press.key != adds || press.stack.isEmpty) return@listen
-            Chats.tell(Pointed.turn(press.stack) ?: return@listen)
+            Chats.tell(Pointed.turn(press.stack, press.menu) ?: return@listen)
             press.isUsed = true
         }
         command("goals", "your goals; add 80 Flawless Ruby, remove or first", { typed ->

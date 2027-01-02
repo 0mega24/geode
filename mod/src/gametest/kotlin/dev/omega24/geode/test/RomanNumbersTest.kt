@@ -55,7 +55,7 @@ class RomanNumbersTest : FabricClientGameTest {
             context.command("theme roman off")
             shown(context, fake, "roman", ALL.keys, ALL.values)
             context.command("theme roman reset")
-            listOf("scoreboard", "tablist", "boss", "menu").forEach { context.command("$it reset") }
+            listOf("scoreboard", "tablist", "boss", "menu").forEach { context.command("$it on") }
         }
     }
 

@@ -37,7 +37,7 @@ internal fun Scope.completion() {
         Sacks.all.entries
             .filter { it.value > 0 }
             .sortedByDescending { it.value }
-            .map { (id, count) -> Hint(id.replace('-', ':'), "${grouped(count)} in the sacks") }
+            .map { (id, count) -> Hint(id.replace('-', ':'), "${grouped(count)} in sacks") }
             .fit(typed)
     }
     Chats.hint(this, "viewrecipe") { typed ->

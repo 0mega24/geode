@@ -131,7 +131,7 @@ class SettingsListTest : FabricClientGameTest {
 
         show("highlights names What?! is this, ghost #FF88CC")
         end()
-        click("Add a mob")
+        click("Add mob")
         Fits.screen(context, "list-writing")
         type("zealot")
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot pink")
@@ -140,10 +140,10 @@ class SettingsListTest : FabricClientGameTest {
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
         end()
         // The window ends in the middle of the row: the page goes there, or it would take no letters.
-        val (_, middle) = Fits.find(context, "Add a mob")
+        val (_, middle) = Fits.find(context, "Add mob")
         context.input.resizeWindow(1920, middle.toInt() + 3 * BELOW)
         context.settle()
-        click("Add a mob")
+        click("Add mob")
         // Another size of the window builds the screen again, and you still write in the same cell.
         context.input.typeChars("lur")
         context.input.resizeWindow(1900, middle.toInt() + 3 * BELOW)
@@ -164,7 +164,7 @@ class SettingsListTest : FabricClientGameTest {
         saved("highlights.names", "What?! is this, ghost #FF88CC, zealot old one pink")
 
         show("wheel entries Sacks = /sacks, no command")
-        click("Add an entry")
+        click("Add entry")
         type("Hub")
         type("/hub")
         saved("wheel.entries", "Sacks = /sacks, no command, Hub = /hub")
@@ -174,7 +174,7 @@ class SettingsListTest : FabricClientGameTest {
         check("\"wheel.entries\"" !in configDir.resolve("settings.json").readText()) { "it is not as it came" }
 
         show("rules tabs Waves = wave")
-        click("Add a tab")
+        click("Add tab")
         context.takeScreenshot("list-example")
         Fits.find(context, "Trades = /lowball|selling/ public > /ac")
         type("Trades = selling > /ac")

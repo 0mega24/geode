@@ -96,10 +96,10 @@ class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: ()
         const val REACH = 2
 
         /** How large the pet is beside you: in the upper corner of the window it is clear of your head. */
-        const val PET = 0.45f
+        const val PET = 0.41f
 
         /** From its middle to its top at the highest, in its own size. It only turns: a head that tips comes down on yours. */
-        const val HALF = 0.5f
+        const val HALF = 0.43f
 
         /** From the middle of somebody to the middle of the head. */
         const val FACE = 0.74f

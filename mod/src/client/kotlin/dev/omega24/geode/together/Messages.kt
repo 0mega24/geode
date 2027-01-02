@@ -113,7 +113,10 @@ object Messages {
     /** The id of a message of mine, and why the server does not take it. */
     fun answer(event: JsonElement): Pair<String, String> {
         val data = event.field("data")
-        return data.text("id") to (data.asJsonObject["why"]?.takeIf { it.isJsonPrimitive }?.asString ?: "")
+        return data.text("id") to data.asJsonObject["why"]
+            ?.takeIf { it.isJsonPrimitive }
+            ?.asString
+            .orEmpty()
     }
 
     fun word(json: JsonElement) = json.text("word", RANDOM)

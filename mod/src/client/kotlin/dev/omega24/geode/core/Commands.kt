@@ -19,7 +19,7 @@ object Commands {
         next: (List<String>) -> List<String> = { emptyList() },
         run: (String) -> String,
     ) {
-        require(words.putIfAbsent(word, Word(help, next, run)) == null) { "/geode $word exists already" }
+        require(words.putIfAbsent(word, Word(help, next, run)) == null) { "/geode $word already exists" }
     }
 
     fun remove(word: String) {
@@ -31,7 +31,7 @@ object Commands {
         val word = line.substringBefore(' ')
         if (word == "help") return words.entries.joinToString("\n") { "§b/geode ${it.key} §7${it.value.help}" }
         return words[word]?.run?.invoke(line.substringAfter(' ', "").trim())
-            ?: "§cUnknown: $word. §7See /geode help"
+            ?: "§cUnknown command: $word. §7See /geode help"
     }
 
     /** What can stand at the end of [line], where its last word may be half typed. */

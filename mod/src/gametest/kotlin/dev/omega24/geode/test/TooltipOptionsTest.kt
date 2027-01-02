@@ -92,7 +92,7 @@ class TooltipOptionsTest : FabricClientGameTest {
 
     /** Takes the row of the enchants, the fifth, to the second place. */
     private fun drag(context: ClientGameTestContext, name: String) {
-        val rows = listOf("Enchants", "Gem slots", "Boosters", "Stats").map { Fits.find(context, it) }
+        val rows = listOf("Enchants", "Gemstone slots", "Boosters", "Stats").map { Fits.find(context, it) }
         context.shot("$name-before")
 
         fun go(to: Pair<Double, Double>) = context.input.setCursorPos(to.first, to.second)

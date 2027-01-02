@@ -32,7 +32,6 @@ import net.minecraft.client.gui.screens.Screen
 
 /** What you get while you play, per hour or in total. */
 class Main : Module() {
-    override val title = "Session rates"
     override val screen: (Screen?) -> Screen = { parent ->
         TableScreen(recent, source.value == "npc" || source.value == "both", parent)
     }
@@ -41,18 +40,18 @@ class Main : Module() {
 
     override fun Scope.start() {
         lateinit var rates: Rates
-        val shown = switch("shown", "Show the running session", false)
-        val items = setting("items", "Items at most", 3, Kind.Number(0..8)) { rates.read() }
-        val view = setting("view", "Show per", "hour", VIEWS) { rates.read() }
+        val shown = switch("shown", false)
+        val items = setting("items", 3, Kind.Number(0..8)) { rates.read() }
+        val view = setting("view", "per hour", VIEWS) { rates.read() }
         val unit =
-            setting("unit", "Count items as", "received", UNITS) { rates.read() }
-        val levels = switch("levels", "Time to next collection level") { rates.read() }
-        val coins = setting("coins", "Coins from", "npc", COINS) { rates.read() }
+            setting("unit", "received", UNITS) { rates.read() }
+        val levels = switch("levels") { rates.read() }
+        val coins = setting("coins", "npc", COINS) { rates.read() }
         source = coins
-        val kills = setting("kills", "Mobs at most", 1, Kind.Number(0..5)) { rates.read() }
-        val procs = setting("procs", "Procs at most", 3, Kind.Number(0..8)) { rates.read() }
-        val latest = setting("recent", "Recent drops at most", 0, Kind.Number(0..8)) { rates.read() }
-        val next by setting("next", "Next view key", "key.keyboard.u", Kind.Key)
+        val kills = setting("kills", 1, Kind.Number(0..5)) { rates.read() }
+        val procs = setting("procs", 3, Kind.Number(0..8)) { rates.read() }
+        val latest = setting("recent", 0, Kind.Number(0..8)) { rates.read() }
+        val next by setting("next", "key.keyboard.u", Kind.Key)
         rates = Rates(
             object : Options {
                 override val items by items
@@ -87,7 +86,7 @@ class Main : Module() {
                 spent.add(if (Menus.title.isEmpty()) Boards.place.area else Spent.MENUS)
             }
         }
-        command("times", "where the time of this session went") { spent.list() }
+        command("times", "time spent in this session") { spent.list() }
         val sessions = Sessions()
 
         fun renew() {
@@ -101,9 +100,9 @@ class Main : Module() {
         fun begin(): String {
             renew()
             shown.value = true
-            return "§7Your session starts now. §f/geode session stop§7 ends it"
+            return "§7Session started. §f/geode session stop§7 ends it"
         }
-        val pause by setting("pause", "Start and pause session key", "", Kind.Key)
+        val pause by setting("pause", "", Kind.Key)
         GameEvents.key.listen {
             if (it == pause && Boards.place.inSkyBlock) Chats.tell(if (shown.value) pause(rates) else begin())
         }
@@ -116,13 +115,13 @@ class Main : Module() {
         fun table(parent: Screen?): String {
             val game = Minecraft.getInstance()
             game.schedule { game.gui.setScreen(screen(parent)) }
-            return "§7Opening the items of this session"
+            return "§7Opening session items"
         }
         rates.offers = {
             val all = PartAction("All items") { table(Minecraft.getInstance().gui.screen()) }
             listOf(view.turned(), all, PartAction("New session", asks = true, run = ::renew))
         }
-        val help = "what you got; table, start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
+        val help = "session drops; table, start, stop, pause, name Rubies, new, compare 1 2, remove 3, drop Coal"
         command("session", help, ::next) { line ->
             val rest = line.substringAfter(' ', "").trim()
             when (line.substringBefore(' ')) {
@@ -141,7 +140,7 @@ class Main : Module() {
                 "stop" -> {
                     sessions.save()
                     shown.value = false
-                    "§7The session is over. §f/geode session§7 has all of them"
+                    "§7Session ended. §f/geode session§7 lists all"
                 }
 
                 "pause" -> {
@@ -149,11 +148,11 @@ class Main : Module() {
                 }
 
                 "name" -> {
-                    if (rest.isEmpty()) "§cWhich name?" else "§7It is §f$rest§7 now".also { sessions.call(rest) }
+                    if (rest.isEmpty()) "§cMissing name" else "§7Renamed to §f$rest§7".also { sessions.call(rest) }
                 }
 
                 "new" -> {
-                    "§7A new session. The old one is kept".also {
+                    "§7New session started; old one kept".also {
                         renew()
                     }
                 }
@@ -182,12 +181,12 @@ class Main : Module() {
         Kills.killed.listen(slain::add)
         GameEvents.tick.listen { if (ticks % MINUTE == 0) slain.save() }
         onStop(slain::save)
-        val log by switch("log", "Log to geode/events")
+        val log by switch("log")
         val events = EventLog()
         Session.gained.listen { if (log) events.add(it) }
         GameEvents.tick.listen { if (ticks % MINUTE == 0) events.save() }
         onStop(events::save)
-        command("kills", "the mobs you killed on this profile since Geode counts; a name shows only those") {
+        command("kills", "mobs you killed on this profile; a name filters them") {
             slain.list(it)
         }
         show(rates)
@@ -202,21 +201,21 @@ class Main : Module() {
     private fun pause(rates: Rates): String {
         Session.isPaused = !Session.isPaused
         rates.read()
-        return if (Session.isPaused) "§7The session is paused" else "§7The session goes on"
+        return if (Session.isPaused) "§7Session paused" else "§7Session resumed"
     }
 
     private fun list(all: List<Run>) = all.take(LISTED).withIndex().joinToString("\n") { (i, run) ->
         val most = run.totals.entries
             .maxByOrNull { it.value.hour ?: 0.0 }
             ?.let { " §8${it.key} ${it.value.hour?.let(::short) ?: "-"}/h" }
-        "§b$i §f${run.title} §7${Times.minutes(run.busy)}${most.orEmpty()}" + if (i == 0) " §8runs" else ""
+        "§b$i §f${run.title} §7${Times.minutes(run.busy)}${most.orEmpty()}" + if (i == 0) " §8running" else ""
     }
 
     private fun compare(all: List<Run>, typed: String): String {
         val numbers = typed.split(' ').filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: -1 }
         val old = all.getOrNull(numbers.firstOrNull() ?: 1)
         val new = all.getOrNull(numbers.getOrNull(1) ?: 0)
-        if (old == null || new == null) return "§cWhich? §f/geode session§7 has the numbers; 0 is the one that runs"
+        if (old == null || new == null) return "§cWhich number? §f/geode session§7 lists them; 0 is the current one"
         return "§f${old.title} §8> §f${new.title}\n" +
             Run.compare(old, new).joinToString("\n").ifEmpty { "§7Nothing yet" }
     }
@@ -224,13 +223,13 @@ class Main : Module() {
     private fun remove(sessions: Sessions, typed: String): String {
         val run = typed.toIntOrNull()?.takeIf { it > 0 }?.let(sessions.all()::getOrNull) ?: return "§cWhich number?"
         sessions.remove(run)
-        return "§f${run.title} §7is gone"
+        return "§f${run.title} §7removed"
     }
 
     private fun drop(typed: String, unit: String): String {
         val units = Units(SkyItems.catalog)
         val isGone = Session.remove { units.isIn(it, typed, unit) }
-        return if (isGone) "§f$typed §7is out of this session" else "§cNothing in this session has that name"
+        return if (isGone) "§f$typed §7removed from session" else "§cNo item with this name"
     }
 
     private companion object {
@@ -240,7 +239,7 @@ class Main : Module() {
     }
 }
 
-private val VIEWS = Kind.Choice(listOf("hour", "minute", "total", "both"))
+private val VIEWS = Kind.Choice(listOf("per hour", "per minute", "total", "both"))
 private val UNITS = Kind.Choice(listOf("received", "raw", "enchanted", "coins"))
 private val COINS = Kind.Choice(listOf("npc", "purse", "both", "off"))
 
@@ -341,7 +340,7 @@ private class Rates(private val options: Options, private val recent: Recent) : 
         val hour = tally.perHour(total)
         return when (options.view) {
             "total" -> look.number(total)
-            "minute" -> hour?.let { "${look.number(it / 60)}/m" }
+            "per minute" -> hour?.let { "${look.number(it / 60)}/m" }
             "both" -> look.number(total) + hour?.let { " §8${look.number(it)}/h" }.orEmpty()
             else -> hour?.let { "${look.number(it)}/h" }
         }

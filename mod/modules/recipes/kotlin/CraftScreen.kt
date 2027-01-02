@@ -172,7 +172,7 @@ class CraftScreen(
                 button("-") { change(amount - 1) },
                 wide(centred(row(grouped(amount))), NUMBER),
                 button("+") { change(amount + 1) },
-                button("Most I can: ${grouped(most)}") { change(most) },
+                button("Can craft: ${grouped(most)}") { change(most) },
             ),
         )
     }
@@ -252,7 +252,7 @@ class CraftScreen(
         if (needsHome) add(button("Warp home for the chest") { Chats.send("/is") })
         val isGoal = Goals.find(SkyItems.name(id)) != null
         add(
-            button(if (isGoal) "Is one of your goals" else "Add to my goals") {
+            button(if (isGoal) "In your goals" else "Add to goals") {
                 if (!isGoal) Goals.add(Goal(SkyItems.name(id), amount))
                 read()
             },

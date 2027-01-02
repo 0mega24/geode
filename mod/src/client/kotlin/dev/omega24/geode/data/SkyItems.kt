@@ -62,7 +62,7 @@ object SkyItems {
         CompletableFuture
             .runAsync {
                 val repo = NeuRepo(dataDir)
-                Perf.work("Reading the items", repo::read)?.let { publish(it, mine) }
+                Perf.work("Loading items", repo::read)?.let { publish(it, mine) }
                 repo.update()?.let { publish(it, mine) }
             }.exceptionally {
                 log.error("The item data did not load", it)

@@ -28,7 +28,7 @@ object Ideas {
         val (sacked, others) = kinds.partition { it[0].thing.isForSack }
         val sacks = sacked.map { piles ->
             val thing = piles[0].thing
-            Idea("${thing.name} into the sack", stacks(piles.size) + frees(piles.size), piles.size, setOf(thing.kind))
+            Idea("${thing.name} to sacks", stacks(piles.size) + frees(piles.size), piles.size, setOf(thing.kind))
         }
         val halves = others.filter { spare(it) > 0 }
         val merge = if (halves.isEmpty()) {
@@ -39,7 +39,7 @@ object Ideas {
             listOf(
                 Idea(
                     "Merge split stacks",
-                    "$parts part stacks, frees $free",
+                    "$parts partial stacks, frees $free",
                     free,
                     halves.map { it[0].thing.kind }.toSet(),
                 ),

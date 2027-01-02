@@ -1,37 +1,40 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.SettingPlaces
+
 /**
  * What you can place and turn off on a card, in the order that fits most items as Hypixel
  * writes them. Each stands for one or more [sections].
  */
-enum class Area(val title: String, val sections: Set<Section>, val start: When = When.ALWAYS) {
-    NOTE("That you can reclaim it", setOf(Section.NOTE)),
-    LOOK("Name of the skin or dye", setOf(Section.LOOK)),
-    TIER("Kind and tier", setOf(Section.TIER), When.ALT),
-    STATS("Stats", setOf(Section.STATS)),
-    BOOSTERS("Boosters", setOf(Section.BOOSTERS)),
-    GEMS("Gem slots", setOf(Section.GEMS)),
-    ENCHANTS("Enchants", setOf(Section.ENCHANTS)),
-    LIMIT("Rules of the game", setOf(Section.LIMIT), When.ALT),
-    ABILITIES("Abilities", setOf(Section.ABILITY)),
-    PARTS("Installed parts", setOf(Section.PART)),
-    HELP("Help for parts", setOf(Section.HELP), When.ALT),
-    BONUSES("Bonuses", setOf(Section.BONUS)),
-    TEXT("Descriptions", setOf(Section.BUILT_IN, Section.TEXT, Section.OTHER)),
-    COUNTERS("Counters and levels", setOf(Section.METER)),
-    CLICKS("What a click does", setOf(Section.ACTION)),
+enum class Area(val sections: Set<Section>, val start: When = When.ALWAYS) {
+    NOTE(setOf(Section.NOTE)),
+    LOOK(setOf(Section.LOOK)),
+    TIER(setOf(Section.TIER), When.ALT),
+    STATS(setOf(Section.STATS)),
+    BOOSTERS(setOf(Section.BOOSTERS)),
+    GEMS(setOf(Section.GEMS)),
+    ENCHANTS(setOf(Section.ENCHANTS)),
+    LIMIT(setOf(Section.LIMIT), When.ALT),
+    ABILITIES(setOf(Section.ABILITY)),
+    PARTS(setOf(Section.PART)),
+    HELP(setOf(Section.HELP), When.ALT),
+    BONUSES(setOf(Section.BONUS)),
+    TEXT(setOf(Section.BUILT_IN, Section.TEXT, Section.OTHER)),
+    COUNTERS(setOf(Section.METER)),
+    CLICKS(setOf(Section.ACTION)),
 
     /** It has a key of its own, and a switch for each thing that it can say. */
-    ADVICE("What you can do", setOf(Section.YOURS, Section.ADVICE)),
-    REFORGE("That you can reforge it", setOf(Section.REFORGE), When.ALT),
-    NEEDS("What you still need", setOf(Section.NEEDS)),
-    SOULBOUND("Soulbound", setOf(Section.SOULBOUND), When.ALT),
-    FOOT("Rarity and type", setOf(Section.RARITY)),
-    COST("What a shop wants", setOf(Section.VALUE)),
-    DATE("The day you got it", setOf(Section.DATE), When.ALT),
+    ADVICE(setOf(Section.YOURS, Section.ADVICE)),
+    REFORGE(setOf(Section.REFORGE), When.ALT),
+    NEEDS(setOf(Section.NEEDS)),
+    SOULBOUND(setOf(Section.SOULBOUND), When.ALT),
+    FOOT(setOf(Section.RARITY)),
+    COST(setOf(Section.VALUE)),
+    DATE(setOf(Section.DATE), When.ALT),
     ;
 
     val id = name.lowercase()
+    val title get() = SettingPlaces.name("tooltips.$id")
 
     companion object {
         /** The head stays on top, and the help goes with the parts. */

@@ -27,7 +27,6 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 
 /** Fills the list of what is due, and tells you when it is time. */
 class Main : Module() {
-    override val title = "Timers"
     override val help = "/geode timer 30m Tea"
 
     private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
@@ -37,32 +36,30 @@ class Main : Module() {
     private val kinds = HashMap<String, Told>()
 
     override fun Scope.start() {
-        val own by setting("own", "Your timers", Weight.BIG.word, Weight.KIND)
-        val forge by setting("forge", "Forge ready", Weight.SMALL.word, Weight.KIND)
-        val cakes by setting("cakes", "Century Cakes run out", Weight.SMALL.word, Weight.KIND)
-        val minions by setting("minions", "Minions", Weight.SMALL.word, Weight.KIND)
-        val hours by setting("hours", "Minion check after", 12, Kind.Number(2..72, 2, " h"))
+        val own by setting("own", Weight.BIG.word, Weight.KIND)
+        val forge by setting("forge", Weight.SMALL.word, Weight.KIND)
+        val cakes by setting("cakes", Weight.SMALL.word, Weight.KIND)
+        val minions by setting("minions", Weight.SMALL.word, Weight.KIND)
+        val hours by setting("hours", 12, Kind.Number(2..72, 2, " h"))
         val full by setting(
             Minions.FULL,
-            "A minion is full. It learns the time from two looks",
             Weight.SMALL.word,
             Weight.KIND,
         )
-        val part by setting("fill", "Minion full at", 90, Kind.Number(30..100, 10, " %"))
+        val part by setting("fill", 90, Kind.Number(30..100, 10, " %"))
         val upgrade by setting(
             Minions.UPGRADE,
-            "You have what a minion needs for its next tier",
             Weight.SMALL.word,
             Weight.KIND,
         )
-        val buffs by setting("buffs", "God Potion and Booster Cookie", Weight.SMALL.word, Weight.KIND)
-        val effects by setting("effects", "Other effects run out", Weight.SMALL.word, Weight.KIND)
-        val daily by setting("daily", "Daily quest ready", Weight.SMALL.word, Weight.KIND)
-        val mining by setting("mining", "Mining event ends", Weight.SMALL.word, Weight.KIND)
-        val seconds by setting("seconds", "Mining event: warn before end", 30, Kind.Number(10..120, 10, " s"))
-        val minutes by setting("minutes", "Events: warn before start", 5, Kind.Number(0..30, 1, " min"))
-        val next by setting("next", "Next timers on the screen (0 = none)", 0, Kind.Number(0..8))
-        val events = Event.entries.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
+        val buffs by setting("buffs", Weight.SMALL.word, Weight.KIND)
+        val effects by setting("effects", Weight.SMALL.word, Weight.KIND)
+        val daily by setting("daily", Weight.SMALL.word, Weight.KIND)
+        val mining by setting("mining", Weight.SMALL.word, Weight.KIND)
+        val seconds by setting("seconds", 30, Kind.Number(10..120, 10, " s"))
+        val minutes by setting("minutes", 5, Kind.Number(0..30, 1, " min"))
+        val next by setting("next", 0, Kind.Number(0..8))
+        val events = Event.entries.associateWith { setting(it.key, it.weight.word, Weight.KIND) }
         var isFresh = false
         GameEvents.world.listen { isFresh = false }
         GameEvents.packet.listen { packet ->
@@ -141,7 +138,7 @@ class Main : Module() {
             soon.set(emptyList())
             showNext()
         }
-        command("timer", "what is due; 30m Tea starts your own, stop Tea ends it", ::next) { run(it) }
+        command("timer", "your timers; 30m Tea starts one, stop Tea ends it", ::next) { run(it) }
     }
 
     private fun read(line: String, now: Long) {
@@ -186,7 +183,7 @@ class Main : Module() {
 
     private fun minions(weight: Weight, now: Long) {
         val full = Countdowns.all.filter { it.kind == Minions.FULL && it.at <= now }
-        val head = "Check on your minions"
+        val head = "Check your minions"
         Alerts.raise("§e$head", weight)
         val line = if (full.isEmpty()) {
             ChatLine(About.TO_DO, head)
@@ -214,8 +211,8 @@ class Main : Module() {
     private fun text(due: Due, now: Long): String {
         val left = Times.write((due.at - now + 999) / 1000 * 1000)
         return when (due.kind) {
-            CAKES -> "§d${due.name} §eran out"
-            Minions.UPGRADE -> "§e${due.name}§f: you have what the next tier needs"
+            CAKES -> "§d${due.name} §eended"
+            Minions.UPGRADE -> "§e${due.name}§f: ready to upgrade"
             MINING, Buffs.POTION, Buffs.COOKIE, Effects.KIND -> "§b${due.name} §eends in $left"
             Daily.KIND -> "§b${due.name} §eis open again"
             in EVENTS -> if (due.at > now) "§b${due.name} §ein $left" else "§b${due.name} §enow"
@@ -235,13 +232,13 @@ class Main : Module() {
         if (line.substringBefore(' ') == "stop") {
             val name = line.substringAfter(' ', "").trim()
             val due = Countdowns.all.firstOrNull { it.kind == OWN && it.name.equals(name, ignoreCase = true) }
-                ?: return "§cNo timer $name of yours"
+                ?: return "§cNo timer named $name"
             Countdowns.remove(due.id)
-            return "§f${due.name} §7is off"
+            return "§f${due.name} §7stopped"
         }
-        val (time, name) = START.matchEntire(line)?.destructured ?: return "§cSuch as: /geode timer 30m Tea"
-        val length = Times.read(time)?.takeIf { it in 1000..LONGEST } ?: return "§cFrom 1s to 30d"
-        val title = name.trim().ifEmpty { "Timer of $time" }
+        val (time, name) = START.matchEntire(line)?.destructured ?: return "§cExample: /geode timer 30m Tea"
+        val length = Times.read(time)?.takeIf { it in 1000..LONGEST } ?: return "§cUse 1s to 30d"
+        val title = name.trim().ifEmpty { "$time timer" }
         Countdowns.put(Due("$OWN.${title.lowercase()}", title, now + length))
         return "§f$title §7in ${Times.write(length)}"
     }
@@ -261,7 +258,7 @@ class Main : Module() {
     }
 
     private companion object {
-        const val NOTHING = "§7Nothing is due. §f/geode timer 30m Tea§7 starts one"
+        const val NOTHING = "§7No timers. §f/geode timer 30m Tea§7 starts one"
         const val OWN = "own"
         const val CAKES = "cakes"
         const val MINIONS = "minions"

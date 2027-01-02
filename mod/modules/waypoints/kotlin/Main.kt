@@ -20,8 +20,7 @@ import net.minecraft.world.phys.HitResult
 
 /** Places of your own, in groups that you can share. */
 class Main : Module() {
-    override val title = "Saved waypoints"
-    override val help = "/geode waypoint. Reads what other mods copy, and coordinates"
+    override val help = "/geode waypoint. Imports waypoints from other mods and coordinates"
 
     private lateinit var groups: Groups
 
@@ -38,22 +37,20 @@ class Main : Module() {
         groups = Groups(dataDir.resolve("waypoints.json"))
         val arrive by setting(
             "arrive",
-            "Arrival distance",
             5,
             Kind.Number(2..10, 1, " blocks"),
         )
-        val through by switch("through", "See them through blocks")
+        val through by switch("through")
         val names = Form.entries.associate { it.word to it.title }
         val copies by setting(
             "form",
-            "Copy waypoints for",
             Form.SKYBLOCKER.word,
             Kind.Choice(names.keys.toList(), names = names),
         )
         form = { Form.entries.first { it.word == copies } }
         var ticks = 0
 
-        command("waypoint", "your own places on this island", ::next) { run(it) }
+        command("waypoint", "your waypoints on this island", ::next) { run(it) }
         GameEvents.world.listen {
             turns.clear()
             shown = emptyList()
@@ -89,7 +86,7 @@ class Main : Module() {
     private fun move(name: String, to: (Int) -> Int): String {
         val all = here.filter { it.ordered && it.shown && it.points.isNotEmpty() }
         val group = if (name.isEmpty()) all.firstOrNull() else all.firstOrNull { it.name.equals(name, true) }
-        if (group == null) return "§cNo group in order ${name.ifEmpty { "is shown" }} here"
+        if (group == null) return "§cNo ordered group ${name.ifEmpty { "is shown" }} here"
         val turn = Math.floorMod(to(turns[group.name] ?: 0), group.points.size)
         turns[group.name] = turn
         return "§f${group.name}§7: to §f${group.points[turn].name}§7, ${turn + 1} of ${group.points.size}"
@@ -169,7 +166,7 @@ class Main : Module() {
     }
 
     private fun buttons(): Component {
-        val line = Component.empty().append(Theme.paint("§7Places on this island"))
+        val line = Component.empty().append(Theme.paint("§7Waypoints on this island"))
         for ((word, title) in listOf("import" to "Paste", "export" to "Copy for ${form().title}")) {
             val click = ClickEvent.RunCommand("/geode waypoint $word")
             line.append(Theme.paint(" §8[§a$title§8]").copy().withStyle { it.withClickEvent(click) })
@@ -178,14 +175,14 @@ class Main : Module() {
     }
 
     private fun list(): String {
-        if (here.isEmpty()) return "§7No places here. §f/geode waypoint add <name>§7 makes one where you stand"
+        if (here.isEmpty()) return "§7No waypoints here. §f/geode waypoint add <name>§7 adds one at your position"
         return here.joinToString("\n") { group ->
             val notes = listOfNotNull(
                 "hidden".takeIf { !group.shown },
                 "in order".takeIf { group.ordered },
-                "new places go here".takeIf { group.name == target() },
+                "new waypoints go here".takeIf { group.name == target() },
             )
-            "§f${group.name} §7${group.points.size} places" +
+            "§f${group.name} §7${group.points.size} waypoints" +
                 if (notes.isEmpty()) "" else notes.joinToString(", ", " §8")
         }
     }
@@ -203,8 +200,8 @@ class Main : Module() {
     }
 
     private fun add(name: String): String {
-        val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
-        if (target() == null) choose("My places")
+        val at = Minecraft.getInstance().player?.blockPosition() ?: return "§cLocation unknown"
+        if (target() == null) choose("My waypoints")
         val group = find(target()!!)!!
         val point = Point(name.ifEmpty { "${group.points.size + 1}" }, at)
         groups.change { all -> all.map { if (it === group) it.copy(points = it.points + point) else it } }
@@ -215,15 +212,15 @@ class Main : Module() {
         val group = here
             .sortedByDescending { it.name == target() }
             .firstOrNull { group -> group.points.any { it.name.equals(name, ignoreCase = true) } }
-            ?: return "§cNo place $name here"
+            ?: return "§cNo waypoint $name here"
         val point = group.points.last { it.name.equals(name, ignoreCase = true) }
         groups.change { all -> all.map { if (it === group) it.copy(points = it.points - point) else it } }
-        return "§f${point.name} §7is gone from §f${group.name}"
+        return "§f${point.name} §7removed from §f${group.name}"
     }
 
     private fun go(name: String): String {
         val point = here.flatMap { it.points }.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?: return "§cNo place $name here"
+            ?: return "§cNo waypoint $name here"
         Waypoints.mark(point.name, point.at, untilThere = true)
         return "§7To §f${point.name}§7. /geode go stop ends it"
     }
@@ -232,14 +229,15 @@ class Main : Module() {
         if (name.isEmpty()) return "§cWhich group?"
         val known = find(name)
         chosen = known?.name ?: name
-        if (known != null) return "§7New places go to §f${known.name}"
+        if (known != null) return "§7New waypoints go to §f${known.name}"
         groups.change { it + Group(name, island) }
-        return "§7Made §f$name§7; new places go there"
+        return "§7Created §f$name§7; new waypoints go there"
     }
 
     private fun color(rest: String): String {
         val color =
-            COLORS[rest.substringAfterLast(' ').lowercase()] ?: return "§cA colour of: ${COLORS.keys.joinToString()}"
+            COLORS[rest.substringAfterLast(' ').lowercase()]
+                ?: return "§cColor must be one of: ${COLORS.keys.joinToString()}"
         return change(rest.substringBeforeLast(' ')) { group ->
             group.copy(color = color, points = group.points.map { it.copy(color = null) })
         }
@@ -250,25 +248,23 @@ class Main : Module() {
         // The way back for a mistake.
         copy(Form.SKYBLOCKER.write(listOf(group)))
         groups.change { all -> all.filter { it !== group } }
-        return "§f${group.name} §7is gone. It is in your clipboard: §f/geode waypoint import§7 brings it back"
+        return "§f${group.name} §7deleted and copied. §f/geode waypoint import§7 restores it"
     }
 
     private fun import(): String {
-        val feet = Minecraft.getInstance().player?.blockPosition() ?: return "§cYou are nowhere"
+        val feet = Minecraft.getInstance().player?.blockPosition() ?: return "§cLocation unknown"
         val found = try {
             Formats.read(Minecraft.getInstance().keyboardHandler.clipboard, Formats.Here(island, feet))
-        } catch (e: Formats.Unread) {
-            return "§c${e.message}"
         } catch (e: Exception) {
             log.info("The clipboard has no waypoints: {}", e.message)
-            return "§cNo waypoints in your clipboard. §7Copy them in the other mod first, or coordinates from the chat"
+            return "§cNo waypoints in clipboard. §7Copy them from another mod or chat first"
         }
         val new = found.groups
         groups.change { all ->
             new.fold(all) { sum, group -> sum + group.copy(name = free(group, sum)) }
         }
         val elsewhere = new.map { it.island }.filter { it != island }.distinct()
-        return "§7Added §f${new.sumOf { it.points.size }} places §7from ${found.form} in ${new.size} groups" +
+        return "§7Added §f${new.sumOf { it.points.size }} waypoints §7from ${found.form} in ${new.size} groups" +
             if (elsewhere.isEmpty()) "" else ", also for ${elsewhere.joinToString()}"
     }
 
@@ -281,13 +277,13 @@ class Main : Module() {
 
     private fun export(name: String): String {
         val out = if (name.isEmpty()) here else listOf(find(name) ?: return "§cNo group $name here")
-        if (out.isEmpty()) return "§cNo places here"
+        if (out.isEmpty()) return "§cNo waypoints here"
         val form = form()
         if (form.holdsOne && out.size > 1) {
             return "§c${form.title} takes one group at a time. §7/geode waypoint export ${out.first().name}"
         }
         copy(form.write(out))
-        return "§f${out.sumOf { it.points.size }} places §7are in your clipboard, for Geode and ${form.title}"
+        return "§f${out.sumOf { it.points.size }} waypoints §7are in your clipboard, for Geode and ${form.title}"
     }
 
     private fun copy(text: String) {

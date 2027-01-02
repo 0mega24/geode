@@ -13,16 +13,14 @@ import net.minecraft.network.chat.ClickEvent
 
 /** How each line of the chat comes, how wide it is, and what a click on it does. */
 class Main : Module() {
-    override val title = "Chat lines"
-
     override fun Scope.start() {
-        val motion = setting("motion", "New lines slide in", OFF, Style.MOTION.kind) { ChatMotion.speed = speed(it) }
+        val motion = setting("motion", OFF, Style.MOTION.kind) { ChatMotion.speed = speed(it) }
         ChatMotion.speed = speed(motion.value)
-        val fit = switch("fit", "Fit centered text and dividers") { ChatBox.fits = it }
+        val fit = switch("fit") { ChatBox.fits = it }
         ChatBox.fits = fit.value
-        val takes by switch("id", "A click writes the profile ID", false)
-        val isMarked by switch("markdown", "Bold, italic and struck words", false)
-        val hasEmotes by switch("emotes", "Emotes of Hypixel as signs", false)
+        val takes by switch("id", false)
+        val isMarked by switch("markdown", false)
+        val hasEmotes by switch("emotes", false)
         Chats.heard.listen { message ->
             if (!isMarked && !hasEmotes) return@listen
             if (PlayerChat.read(message.plain) == null) return@listen

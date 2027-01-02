@@ -78,14 +78,14 @@ func TestFriendsGather(t *testing.T) {
 	p := players(t, 4)
 	anna, ben, cleo, stranger := p[0], p[1], p[2], p[3]
 	anna.goal("done", 1, "set", wanting("512", 1))
-	anna.goal("done", 1, "report", 100)
 	anna.sees(`joined "512", 0 joined `)
+	anna.goal("done", 1, "report", 100)
 	ben.sees(`invited "512"`)
 	ben.goal("refused", 1, "report", 9)
 
 	ben.goal("done", 1, "join", nil)
-	ben.goal("done", 1, "report", 140)
 	ben.sees(`joined "512", 0 joined 100, 1 joined `)
+	ben.goal("done", 1, "report", 140)
 	anna.sees(`joined "512", 0 joined , 1 joined 140`)
 
 	anna.goal("done", 1, "set", wanting("600", 2))

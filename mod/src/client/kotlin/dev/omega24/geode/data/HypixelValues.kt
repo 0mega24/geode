@@ -56,7 +56,7 @@ object HypixelValues {
     fun report(): String {
         val used = (changes.keys - problems.keys).sorted().map { "§a$it" }
         val left = problems.toSortedMap().map { (key, why) -> "§c$key §7$why" }
-        return (used + left).joinToString("\n").ifEmpty { "§7All values are as they came with Geode" }
+        return (used + left).joinToString("\n").ifEmpty { "§7No values changed" }
     }
 
     /** The first group and so on are read by number, so a new pattern needs as many of them as the old one. */

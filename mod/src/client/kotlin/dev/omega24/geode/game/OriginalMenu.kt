@@ -94,7 +94,7 @@ object OriginalMenu {
             // Nobody pressed a key, so nothing may be sent.
             game.gui.setScreen(null)
             (screen as? StandsFor)?.command?.let {
-                Chats.tell("§cThis page is broken. §f$it §copens the menu of Hypixel")
+                Chats.tell("§cThis page is broken. §f$it §copens the vanilla menu")
             }
         }
     }

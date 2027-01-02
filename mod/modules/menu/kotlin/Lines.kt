@@ -31,7 +31,7 @@ class Entry(
         state == MenuItemState.DONE -> "§adone"
         state == MenuItemState.NEW && (share ?: 0f) == 0f -> "§b§lNEW"
         share != null -> "§f${(share * 100).roundToInt()}%"
-        state == MenuItemState.CHOSEN -> "§bchosen"
+        state == MenuItemState.CHOSEN -> "§bselected"
         state == MenuItemState.LOCKED -> "§8locked"
         else -> ""
     }
@@ -136,7 +136,7 @@ class Lines private constructor(
         private const val TITLE_SLOT = 4
         private const val SKILLS = "Skills"
         private const val REWARDS = "§9Rewards"
-        private const val SAYS = "The whole text at the side"
+        private const val SAYS = "Full lore at side"
 
         /** Menus of one kind share what you chose for them. */
         private val KINDS = listOf(

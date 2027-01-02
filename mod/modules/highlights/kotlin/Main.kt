@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
@@ -34,27 +35,26 @@ import net.minecraft.world.phys.Vec3
 
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
-    override val title = "Highlights"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val line by switch("line", "Outline")
-        val body by setting("body", "Fill", "own", Kind.Choice(DETAIL.keys.toList())) {
+        val line by switch("line")
+        val body by setting("body", VANILLA, Kind.Choice(DETAIL.keys.toList())) {
             TintedMobs.detail = DETAIL.getValue(it)
         }
         TintedMobs.detail = DETAIL.getValue(body)
-        val boss by setting("boss", "Your slayer boss", "pink", COLOR)
-        val mini by setting("mini", "Slayer minibosses", "aqua", COLOR)
-        val starred by setting("starred", "Starred mobs in dungeons", "yellow", COLOR)
-        val keys by setting("keys", "Wither and blood keys", "red", COLOR)
-        val automatons by setting("automatons", "Automatons", "yellow", COLOR)
-        val tasks by setting("tasks", "Mobs of your commissions", "green", COLOR)
-        val titanium by setting("titanium", "Titanium", "off", COLOR)
-        val mushrooms by setting("mushrooms", "Glowing mushrooms", "yellow", COLOR)
-        val treasures by setting("treasures", "Frozen treasure", "aqua", COLOR)
-        val corpses by setting("corpses", "Mineshaft corpses", "aqua", COLOR)
-        val corpseMarks by switch("corpseMarks", "Mark the corpses that you have seen")
-        val carpets by switch("carpets", "Carpets in mithril")
+        val boss by setting("boss", "pink", COLOR)
+        val mini by setting("mini", "aqua", COLOR)
+        val starred by setting("starred", "yellow", COLOR)
+        val keys by setting("keys", "red", COLOR)
+        val automatons by setting("automatons", "yellow", COLOR)
+        val tasks by setting("tasks", "green", COLOR)
+        val titanium by setting("titanium", "off", COLOR)
+        val mushrooms by setting("mushrooms", "yellow", COLOR)
+        val treasures by setting("treasures", "aqua", COLOR)
+        val corpses by setting("corpses", "aqua", COLOR)
+        val corpseMarks by switch("corpseMarks")
+        val carpets by switch("carpets")
         val recolor = ores()
         val finds = Finds()
         val seen = Corpses()
@@ -74,7 +74,7 @@ class Main : Module() {
             finds.clear()
             seen.clear()
         }
-        command("finds", "how many rare blocks you see now") { "${finds.seen.size}" }
+        command("finds", "rare blocks in sight") { "${finds.seen.size}" }
         var ticks = 0
         GameEvents.tick.listen {
             if (++ticks % EVERY != 0) return@listen
@@ -94,7 +94,7 @@ class Main : Module() {
             }
         }
         var own: Map<String, Int>
-        val list by setting("names", "More mobs", "", MOBS) { own = read(it) }
+        val list by setting("names", "", MOBS) { own = read(it) }
         own = read(list)
         val lit = Int2IntOpenHashMap()
         val outlined = Int2IntOpenHashMap()
@@ -131,14 +131,14 @@ class Main : Module() {
 
         fun now(entity: Entity) = lit.get(entity.id).let { if (it == RAINBOW) Theme.rainbow() else it }
         glow(outlined)
-        look(TintedMobs::color) { if (body == "own") 0 else now(it) }
+        look(TintedMobs::color) { if (body == VANILLA) 0 else now(it) }
     }
 
     /** What is to be done twice a second. */
     private fun Scope.ores(): () -> Unit {
-        val blocks by setting("blocks", "Blocks of your commissions", "off", BLOCKS)
-        val dye by setting("blockColor", "Color of these blocks", DyeColor.PINK.serializedName, DYES)
-        val plain by setting("plain", "True colors of blocks key", "", Kind.Key)
+        val blocks by setting("blocks", "off", BLOCKS)
+        val dye by setting("blockColor", DyeColor.PINK.serializedName, DYES)
+        val plain by setting("plain", "", Kind.Key)
         var isPlain = false
         GameEvents.key.listen { if (it == plain) isPlain = !isPlain }
         onStop { BlockLooks.show(emptyMap()) }
@@ -195,14 +195,17 @@ class Main : Module() {
         const val WASHED = 0.55f
         const val CARPET = 0.07
         const val EDGE = 0.15
-        const val GRAY = "color, others gray"
+        const val GRAY = "others gray"
         val BLOCKS = Kind.Choice(listOf("off", "color", GRAY))
-        val DYES = Kind.Choice(DyeColor.entries.map { it.serializedName }.filter { "gray" !in it })
+        val DYES = Kind.Choice(
+            DyeColor.entries.map { it.serializedName }.filter { "gray" !in it },
+            names = mapOf("light_blue" to "light blue"),
+        )
         val COLOR = Kind.Choice(Theme.names + "rainbow" + "off")
-        val MOBS = ListSetting("Add a mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
+        val MOBS = ListSetting("Add mob", Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }, "pink")
 
         /** How much of the light and shade of the mob stays. */
-        val DETAIL = linkedMapOf("own" to 1f, "soft" to 0.55f, "flat" to 0.12f)
+        val DETAIL = linkedMapOf(VANILLA to 1f, "soft" to 0.55f, "flat" to 0.12f)
 
         fun color(name: String) = if (name == "rainbow") RAINBOW else Theme.named(name)
 

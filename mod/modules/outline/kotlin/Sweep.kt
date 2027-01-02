@@ -68,9 +68,9 @@ class Sweep {
     fun missing() {
         val island = Boards.place.island
         if (island.isEmpty() || ++waited < PATIENCE || !told.add(island)) return
-        val why = if (isOff) "Sweep does nothing here" else "Sweep is not known. §fOpen /stats"
+        val why = if (isOff) "Sweep does nothing here" else "Sweep unknown. §fOpen /stats"
         log.info("No logs lit on {}: {}", island, why.plain)
-        Chats.tell("§7No logs lit: $why")
+        Chats.tell("§7No logs highlighted: $why")
     }
 
     companion object {

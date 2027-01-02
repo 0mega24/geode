@@ -107,7 +107,7 @@ class Rules(private val path: Path) {
 
     fun report() =
         if (all.isEmpty()) {
-            "§7No rules yet. Such as: §f/geode rule add slain by > hide"
+            "§7No rules yet. Example: §f/geode rule add slain by > hide"
         } else {
             all.withIndex().joinToString("\n") { (i, rule) -> "§7${i + 1}. $rule" }
         }
@@ -116,19 +116,19 @@ class Rules(private val path: Path) {
         val rule = try {
             Rule.parse(line)
         } catch (e: java.util.regex.PatternSyntaxException) {
-            return "§cThat pattern is broken: ${e.description}"
+            return "§cBroken pattern: ${e.description}"
         }
         if (rule == null) {
-            return "§cSay it like this: slain by > hide. Also: > text <new text>, > note, > alert, and then: from guild"
+            return "§cFormat: slain by > hide. Also > text <new text>, > note, > alert, and from guild"
         }
         save(all + rule)
         return "§7Rule ${all.size}: $rule"
     }
 
     fun remove(number: Int?): String {
-        val rule = all.getOrNull((number ?: 0) - 1) ?: return "§cThere is no such rule"
+        val rule = all.getOrNull((number ?: 0) - 1) ?: return "§cNo such rule"
         save(all - rule)
-        return "§7Gone: $rule"
+        return "§7Removed: $rule"
     }
 
     private fun save(new: List<Rule>) {

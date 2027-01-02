@@ -5,7 +5,7 @@ import dev.omega24.geode.data.HypixelValues
 
 /** What you do not want to see in front of the words of a player. */
 object Names {
-    val RANKS = Kind.Choice(listOf("full", "colour"))
+    val RANKS = Kind.Choice(listOf("full", "color"))
     val CHANNELS = Kind.Choice(listOf("full", "short"))
 
     private val LEVEL by HypixelValues.pattern("chat.level")

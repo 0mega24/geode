@@ -5,6 +5,7 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
@@ -23,110 +24,98 @@ import net.minecraft.network.chat.Component
 
 /** The menus of Hypixel and your inventory in the look of the rest. The slots stay the real ones. */
 class Main : Module() {
-    override val title = "Menus"
-
     override fun Scope.start() {
         // After InventoryScale of Devonian (GPL-3.0).
         val size by setting(
             "size",
-            "Menu size",
-            "game",
-            Kind.Choice(listOf("game", "1", "2", "3", "4", "5", "6")),
+            VANILLA,
+            Kind.Choice(listOf(VANILLA, "1", "2", "3", "4", "5", "6")),
         ) {
             Minecraft.getInstance().resizeGui()
         }
         look(WorldRenderTweaks::menuScale) { size.toIntOrNull() }
 
-        val look by switch("look", "Menus as cards")
+        val look by switch("look")
         Style.menus(this, settings)
-        val panes by switch("panes", "Hide glass panes")
-        val numbers = setting("numbers", "Roman numerals as numbers", true, Kind.Switch) { RomanLevels.isNumber = it }
+        val panes by switch("panes")
+        val numbers = setting("numbers", true, Kind.Switch) { RomanLevels.isNumber = it }
         RomanLevels.isNumber = numbers.value
         onStop { RomanLevels.isNumber = false }
         val sky by setting(
             "skyLook",
-            "SkyBlock menu",
             "you",
-            Kind.Choice(listOf("you", "map", "list", "chest")),
+            Kind.Choice(listOf("you", "map", "list", VANILLA)),
         ) { (Minecraft.getInstance().gui.screen() as? GeodeMenu)?.changed(isSure = true) }
-        val shops by switch("shops", "Shops")
-        val lists by switch("lists", "Commissions, slayer and quests")
-        val claimKeys by switch("claimKeys", "1 to 4 claim a commission")
-        val tips by switch("tips", "How to do a commission")
+        val shops by switch("shops")
+        val lists by switch("lists")
+        val claimKeys by switch("claimKeys")
+        val tips by switch("tips")
         val bag by setting(
             "inventory",
-            "Inventory",
             "dark",
-            Kind.Choice(listOf("game", "light", "dark")),
+            Kind.Choice(listOf(VANILLA, "light", "dark")),
         )
-        val bagSide = setting("bagSide", "Inventory side bar", true, Kind.Switch)
-        val previewPet by switch("previewPet", "Pet in player preview")
-        val previewOver by switch("previewOver", "Held item outside preview frame")
-        val craft by switch("craft", "Crafting grid in the inventory", false)
-        val outfits by switch("outfits", "Wardrobe and loadouts")
-        val empty = setting("emptySets", "Show empty wardrobe slots", false, Kind.Switch)
-        val view = setting("sets", "Show first", "pinned", Kind.Choice(listOf("pinned", "all")))
+        val bagSide = setting("bagSide", true, Kind.Switch)
+        val previewPet by switch("previewPet")
+        val previewOver by switch("previewOver")
+        val craft by switch("craft", false)
+        val outfits by switch("outfits")
+        val empty = setting("emptySets", false, Kind.Switch)
+        val view = setting("sets", "pinned", Kind.Choice(listOf("pinned", "all")))
         val edit by setting(
             "edit",
-            "Edit sets",
             "one",
-            Kind.Choice(listOf("one", "columns", "models", "chest")),
+            Kind.Choice(listOf("one", "columns", "models", VANILLA)),
         )
-        val pen by switch("pen", "+ in place of Edit", false)
-        val other by setting("otherSets", "Armor and equipment command", "/loadouts", Kind.Text)
+        val pen by switch("pen", false)
+        val other by setting("otherSets", "/loadouts", Kind.Text)
         val pets by setting(
             "pets",
-            "Pets",
             "grid",
-            Kind.Choice(listOf("grid", "list", "chest")),
+            Kind.Choice(listOf("grid", "list", VANILLA)),
         )
-        val petLevel = setting("petLevel", "Level of a pet or skill past its highest", PetInfo.TRUE, PetInfo.LEVEL)
-        val trees by switch("trees", "Whole Heart of the Mountain and Forest")
+        val petLevel = setting("petLevel", PetInfo.TRUE, PetInfo.LEVEL)
+        val trees by switch("trees")
         val perks by setting(
             "perks",
-            "Perk details",
             "side",
-            Kind.Choice(listOf("side", "names", "mouse")),
+            Kind.Choice(listOf("side", "names", "hover")),
         )
-        val powers by switch("powers", "Accessory powers")
-        val minions by switch("minions", "Minions")
-        val anvil by switch("anvil", "Anvil")
-        val stash by switch("stash", "Stash")
+        val powers by switch("powers")
+        val minions by switch("minions")
+        val anvil by switch("anvil")
+        val stash by switch("stash")
         val seen = Outfits()
-        val details = setting("details", "Side text in menus", "", ListSetting("", known = Lines.NAMES))
+        val details = setting("details", "", ListSetting("", known = Lines.NAMES))
         val rewards by setting(
             "rewards",
-            "Claimed rewards",
             "chat",
             Kind.Choice(listOf("chat", "beside", "both", "off")),
         )
         val list by setting(
             "itemList",
-            "Item list (REI)",
             "items",
             Kind.Choice(listOf("items", "all")),
         )
         val beside by setting(
             "beside",
-            "Right side of the inventory",
-            "jumps",
-            Kind.Choice(listOf("jumps", "loadouts", "off")),
+            "shortcuts",
+            Kind.Choice(listOf("shortcuts", "loadouts", "off")),
         )
         val jumps by setting(
             "jumps",
-            "Jumps at the right, in this order",
             Jump.ALL,
             ListSetting("", known = Jump.NAMES),
         )
-        val links by setting("buttons", "Buttons in the inventory", BUTTONS, ListSetting("Add a button", isPair = true))
-        val names by switch("buttonNames", "Names on the buttons", false)
-        val strip = setting("strip", "Buttons below the inventory", true, Kind.Switch)
-        val drawn = setting("pictures", "Pictures of buttons", "items", Kind.Choice(listOf("items", "drawn"))) {
+        val links by setting("buttons", BUTTONS, ListSetting("Add button", isPair = true))
+        val names by switch("buttonNames", false)
+        val strip = setting("strip", true, Kind.Switch)
+        val drawn = setting("pictures", "items", Kind.Choice(listOf("items", "drawn"))) {
             GeodeTextures.isDrawn = it == "drawn"
         }
         GeodeTextures.isDrawn = drawn.value == "drawn"
-        val fights by switch("fightButtons", "Jumps, loadouts and buttons in dungeons and Kuudra", false)
-        val cursor by switch("cursor", "Keep mouse position")
+        val fights by switch("fightButtons", false)
+        val cursor by switch("cursor")
         val style = Style(
             { panes },
             { sky },
@@ -165,7 +154,7 @@ class Main : Module() {
         Menus.skin(this, any = true) { menu, inventory, title ->
             if (look) GeodeMenu(style, menu, inventory, title) else null
         }
-        Menus.skinBag(this) { player -> if (bag == "game") null else Bag(style, bag == "light", player) }
+        Menus.skinBag(this) { player -> if (bag == VANILLA) null else Bag(style, bag == "light", player) }
         Menus.listBeside(this) { list == "all" || WITH_ITEMS.matches(it) }
         // Before the menu is laid out, which needs what is read here.
         Menus.filled.listen(seen::read)

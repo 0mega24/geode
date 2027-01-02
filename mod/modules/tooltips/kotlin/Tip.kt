@@ -94,8 +94,8 @@ class Tip(
         val hasWhole = options.wholeKey.isNotEmpty() && said(written.whole) != said(written.short)
         val hasAdvice = options.adviceKey.isNotEmpty() && onShift.isNotEmpty()
         val hints = listOfNotNull(
-            if (hasWhole) "§f${Keys.name(options.wholeKey)}§8 all of it" else null,
-            if (hasAdvice) "§f${Keys.name(options.adviceKey)}§8 what you can do" else null,
+            if (hasWhole) "§f${Keys.name(options.wholeKey)}§8 full tooltip" else null,
+            if (hasAdvice) "§f${Keys.name(options.adviceKey)}§8 details" else null,
         )
         return if (!options.hasHint || hints.isEmpty()) null else hints.joinToString("   ")
     }

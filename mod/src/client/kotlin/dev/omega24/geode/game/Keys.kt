@@ -45,7 +45,7 @@ object Keys {
     /** Why [key] cannot be the key of a setting of this [kind]; null when it can. */
     fun refusal(kind: Kind<*>, key: String) = if (acts(kind)) refusal(key) else null
 
-    fun refusal(key: String) = control(key)?.let { "${name(key)} is \"$it\" in the game" }
+    fun refusal(key: String) = control(key)?.let { "${name(key)} is bound to \"$it\"" }
 
     /** What else the game and other mods do with [key]. Keys for creative mode and debugging do nothing on a server. */
     fun mappings(key: String) = Minecraft.getInstance().options.keyMappings.filter {
@@ -63,7 +63,9 @@ object Keys {
 
     /** The settings that have a key which acts while you walk, each with its name. */
     fun ours() = Modules.all().filter { it.isOn }.flatMap { info ->
-        info.settings.filter { acts(it.kind) }.map { "${it.title} (${SettingPlaces.title(info.switch)})" to it }
+        info.settings.filter { acts(it.kind) }.map {
+            "${SettingPlaces.title(it)} (${SettingPlaces.title(info.switch)})" to it
+        }
     }
 
     fun title(mapping: KeyMapping): String = Component.translatable(mapping.name).string

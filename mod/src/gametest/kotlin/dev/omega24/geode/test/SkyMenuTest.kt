@@ -153,7 +153,7 @@ class SkyMenuTest : FabricClientGameTest {
     /** With the mouse on a button. Its tooltip lies on the page, so nobody looks at the texts. */
     private fun lit() {
         context.window(SIZES[0].first, SIZES[0].second, SIZES[0].third)
-        for ((look, name) in listOf("you" to "Pets", "map" to "The Barn", "chest" to "")) {
+        for ((look, name) in listOf("you" to "Pets", "map" to "The Barn", "vanilla" to "")) {
             context.command("menu skyLook $look")
             open(0)
             if (name.isEmpty()) {
@@ -250,7 +250,7 @@ class SkyMenuTest : FabricClientGameTest {
 
     private companion object {
         const val MENU = "SkyBlock Menu"
-        val LOOKS = listOf("you", "map", "list", "chest")
+        val LOOKS = listOf("you", "map", "list", "vanilla")
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1440, 6))
 
         /** Too narrow for four columns. */

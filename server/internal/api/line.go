@@ -92,7 +92,7 @@ func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
 	defer stop(nil)
 	defer context.AfterFunc(p.Closing, func() { stop(p.Closing.Err()) })() //nolint:contextcheck // the end of the server ends each line
 	defer context.AfterFunc(p.Moving, func() {                             //nolint:contextcheck // as above
-		time.AfterFunc(rand.N(LeaveWithin), func() { stop(errMoved) })
+		time.AfterFunc(rand.N(LeaveWithin), func() { stop(errMoved) }) //nolint:gosec // no secret, only a spread
 	})()
 	go func() { stop(l.hear(ctx)) }()
 	err = l.tell(ctx)

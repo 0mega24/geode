@@ -1,14 +1,12 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
+	"net"
 	"os"
-	"os/exec"
-	"strconv"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -16,64 +14,42 @@ import (
 )
 
 const (
-	// takeOverTime is for a start with new tables in it.
-	takeOverTime = time.Minute
-	// readyAt names the file to which a new server writes that it is ready.
-	readyAt = "GEODE_READY"
-	isReady = "ready"
 	// reusePort is SO_REUSEPORT of Linux, which package syscall does not name.
 	reusePort = 0xf
 	// theJobs is the lock of Postgres for who does the jobs.
 	theJobs = 40_630
 )
 
-// takeOver starts this version beside the one that runs, whose process is MAINPID. Both listen at the same address. Only
-// when the new one is ready the old one sends its players over and ends. Else the old one goes on as if nothing was.
-func takeOver(ctx context.Context) error {
-	old, err := strconv.Atoi(os.Getenv("MAINPID"))
-	if err != nil || old <= 1 {
-		return errors.New("MAINPID must be the process of the running server")
+// takeOver is for a server that is ready. In an update the one before still runs: it hears somebody at the door, and that
+// says it all. From then on this one is at the door, and calls leave when the next one comes. The folder is that of the
+// systemd unit, for the same user only; without one there are no updates with two.
+func takeOver(ctx context.Context, leave func()) error {
+	folder := os.Getenv("RUNTIME_DIRECTORY")
+	if folder == "" {
+		return nil
 	}
-	program, err := os.Executable()
+	door := filepath.Join(folder, "door")
+	if old, err := net.Dial("unix", door); err == nil { //nolint:noctx,gosec // a local socket never waits
+		_ = old.Close()
+		slog.Info("the server before this one sends its players over")
+	}
+	// What is left of one that is gone must not be in the way.
+	if err := os.Remove(door); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // our own folder
+		return err
+	}
+	l, err := (&net.ListenConfig{}).Listen(ctx, "unix", door)
 	if err != nil {
 		return err
 	}
-	in, out, err := os.Pipe()
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	cmd := exec.Command(program) //nolint:gosec,noctx // it is this program, and it lives on
-	cmd.Stdout, cmd.Stderr, cmd.ExtraFiles = os.Stdout, os.Stderr, []*os.File{out}
-	cmd.Env = append(os.Environ(), readyAt+"=3") // the first of ExtraFiles
-	err = cmd.Start()
-	_ = out.Close()
-	if err != nil {
-		return err
-	}
-	defer context.AfterFunc(ctx, func() { _ = in.Close() })()
-	_ = in.SetReadDeadline(time.Now().Add(takeOverTime))
-	if said := bufio.NewScanner(in); !said.Scan() || said.Text() != isReady {
-		_ = cmd.Process.Kill()
-		return fmt.Errorf("the new server does not start, and the old one goes on: %w", errors.Join(said.Err(), cmd.Wait()))
-	}
-	notify(fmt.Sprintf("MAINPID=%d", cmd.Process.Pid))
-	slog.Info("the new server takes over", "old", old, "new", cmd.Process.Pid)
-	return syscall.Kill(old, syscall.SIGUSR1)
-}
-
-// ready tells who started this server that it listens.
-func ready() {
-	notify("READY=1")
-	file, err := strconv.Atoi(os.Getenv(readyAt))
-	if err != nil {
-		return
-	}
-	out := os.NewFile(uintptr(file), readyAt)
-	defer out.Close()
-	if _, err := fmt.Fprintln(out, isReady); err != nil {
-		slog.Error("nobody hears that we are ready", "err", err)
-	}
+	l.(*net.UnixListener).SetUnlinkOnClose(false) //nolint:forcetypeassert // it is one; the file is that of the next one by then
+	context.AfterFunc(ctx, func() { _ = l.Close() })
+	go func() {
+		if next, err := l.Accept(); err == nil {
+			_ = next.Close()
+			leave()
+		}
+	}()
+	return nil
 }
 
 // shareAddress lets the next version listen at the same address. Only a process of the same user can.

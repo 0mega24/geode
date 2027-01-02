@@ -1,6 +1,5 @@
 // Command geode-server is where players meet, and the home server of its owner. `geode-server jobs` is the child that it
-// starts for prices and the owner's profile, and `geode-server take-over` puts this version in the place of the one that
-// runs. All settings are environment variables; secrets are files named by them.
+// starts for prices and the owner's profile. All settings are environment variables; secrets are files named by them.
 package main
 
 import (
@@ -42,11 +41,8 @@ var silent = 90 * time.Second
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	do := run
-	switch {
-	case slices.Equal(os.Args[1:], []string{"jobs"}):
+	if slices.Equal(os.Args[1:], []string{"jobs"}) {
 		do = runJobs
-	case slices.Equal(os.Args[1:], []string{"take-over"}):
-		do = takeOver
 	}
 	err := do(ctx)
 	stop()
@@ -84,8 +80,8 @@ func run(ctx context.Context) error {
 	// The rest ends with the server too, not only with a signal, so the pools are not closed under it.
 	ctx, end := context.WithCancel(ctx)
 	// The next version is there: the jobs are its own now, and the players go over.
-	moving, stay := signal.NotifyContext(ctx, syscall.SIGUSR1)
-	defer stay()
+	moving, leave := context.WithCancel(ctx)
+	defer leave()
 	var wait sync.WaitGroup
 	defer wait.Wait()
 	defer end()
@@ -111,7 +107,7 @@ func run(ctx context.Context) error {
 	} else {
 		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")
 	}
-	return serve(ctx, moving, servers)
+	return serve(ctx, moving, leave, servers)
 }
 
 func forPlayers(ctx, moving context.Context, pool *pgxpool.Pool, address string, accounts []string) (*api.Players, error) {
@@ -153,7 +149,7 @@ func listener(address string, h http.Handler) *http.Server {
 
 // serve ends all servers when ctx ends or one of them fails. When the players are moving it listens no more, and gives them
 // the time to go.
-func serve(ctx, moving context.Context, servers []*http.Server) error {
+func serve(ctx, moving context.Context, leave func(), servers []*http.Server) error {
 	failed := make(chan error, len(servers))
 	for _, s := range servers {
 		l, err := (&net.ListenConfig{Control: shareAddress}).Listen(ctx, "tcp", s.Addr)
@@ -163,7 +159,10 @@ func serve(ctx, moving context.Context, servers []*http.Server) error {
 		go func() { failed <- s.Serve(l) }()
 		slog.Info("listening", "address", s.Addr)
 	}
-	ready()
+	notify("READY=1")
+	if err := takeOver(ctx, leave); err != nil {
+		return err
+	}
 	go watchdog(ctx, servers[0].Addr)
 	select {
 	case err := <-failed:

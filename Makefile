@@ -35,7 +35,7 @@ ifneq ($(wildcard .git),)
 $(shell [ "$$(git config core.hooksPath)" = scripts/hooks ] || git config core.hooksPath scripts/hooks)
 endif
 
-NOUNS := code copies files format full game java kotlin pack publish record rules scripts server services together types words
+NOUNS := back code copies files format full game java kotlin pack publish record rules scripts server services together types words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):

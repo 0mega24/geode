@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -71,8 +69,11 @@ func (g *steady) hear(ctx context.Context, conn *websocket.Conn) {
 	}
 }
 
-// write may fail when the line has just ended; then all is said again over the next one.
+// write may fail when there is no line; then all is said again over the next one.
 func (g *steady) write(ctx context.Context, topic, kind string, data any) {
+	if g.conn == nil {
+		return
+	}
 	text, _ := json.Marshal(map[string]any{"v": bus.Version, "topic": topic, "kind": kind, "data": data})
 	_ = g.conn.Write(ctx, websocket.MessageText, text)
 }
@@ -91,37 +92,10 @@ func (g *steady) count() int {
 	return len(g.knows)
 }
 
-// systemd hears which process is the server.
-func systemd(t *testing.T) (address string, server func() int) {
-	t.Helper()
-	address = filepath.Join(t.TempDir(), "notify")
-	conn, err := net.ListenPacket("unixgram", address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
-	pids := make(chan int, 10)
-	go func() {
-		for text := make([]byte, 100); ; {
-			n, _, err := conn.ReadFrom(text)
-			if err != nil {
-				return
-			}
-			var pid int
-			if _, err := fmt.Sscanf(string(text[:n]), "MAINPID=%d", &pid); err == nil {
-				t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
-				pids <- pid
-			}
-		}
-	}()
-	return address, func() int { return <-pids }
-}
-
 // Two play while the server is updated, and then set back. Each ends up with all that both saw, at each moment somebody
 // answers, and no line ends but for the move.
 func TestAnUpdateUnderTwoPlayers(t *testing.T) {
-	address, newServer := systemd(t)
-	s := startServer(t, 2, "NOTIFY_SOCKET="+address)
+	s := startServer(t, 2, "RUNTIME_DIRECTORY="+t.TempDir())
 	ctx, stop := context.WithCancel(t.Context())
 	var all sync.WaitGroup
 	defer all.Wait()
@@ -162,13 +136,13 @@ func TestAnUpdateUnderTwoPlayers(t *testing.T) {
 
 	running := s.process.Pid
 	for move, what := range []string{"the update", "the way back"} {
-		take := s.command("take-over")
-		take.Env = append(take.Env, fmt.Sprintf("MAINPID=%d", running))
-		if err := take.Run(); err != nil {
+		next := s.command()
+		if err := next.Start(); err != nil {
 			t.Fatal(what, err)
 		}
+		t.Cleanup(func() { _ = next.Process.Kill(); _ = next.Wait() })
 		old := running
-		running = newServer()
+		running = next.Process.Pid
 		talk(func() bool { return lost() == int32(2*(move+1)) && bothKnow() })
 		eventually(t, "the old server ends", func() bool { return !runs(old) })
 		if !runs(running) {
@@ -176,10 +150,10 @@ func TestAnUpdateUnderTwoPlayers(t *testing.T) {
 		}
 	}
 
-	bad := s.command("take-over")
-	bad.Env = append(bad.Env, fmt.Sprintf("MAINPID=%d", running), "GEODE_TOKEN_FILE=/nowhere")
+	bad := s.command()
+	bad.Env = append(bad.Env, "GEODE_TOKEN_FILE=/nowhere")
 	if err := bad.Run(); err == nil {
-		t.Error("a version that does not start takes over")
+		t.Error("a bad version runs")
 	}
 	talk(func() bool { return said == 24 && bothKnow() })
 	if lost() != 4 || !runs(running) {

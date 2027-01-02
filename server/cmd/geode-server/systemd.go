@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -28,10 +29,11 @@ func notify(state string) {
 // watchdog gives systemd a sign of life as long as the server answers a request. What the answer says does not matter:
 // a new start of the server brings no lost database back.
 func watchdog(ctx context.Context, address string) {
-	if os.Getenv("NOTIFY_SOCKET") == "" {
+	micros, err := strconv.ParseInt(os.Getenv("WATCHDOG_USEC"), 10, 64)
+	if err != nil || micros <= 0 {
 		return
 	}
-	const every = 20 * time.Second // WatchdogSec is 60; a server that took over does not learn it
+	every := time.Duration(micros) * time.Microsecond / 3
 	client := http.Client{Timeout: every}
 	for tick := time.NewTicker(every); ; {
 		r, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+"/healthz", nil) //nolint:gosec // our own address

@@ -44,9 +44,9 @@ in
     };
   testScript = ''
     units = ["geode-server", "geode-web", "postgresql", "grafana", "prometheus"]
-    for unit in units:
+    for unit in units[1:]:
         machine.wait_for_unit(unit)
-    for port in [8079, 3000, 9090]:
+    for port in [8077, 8079, 3000, 9090]:
         machine.wait_for_open_port(port)
 
     machine.succeed("curl -sf 127.0.0.1:8079 | grep '<title>'")
@@ -61,7 +61,10 @@ in
 
 
     def started():
-        return {unit: machine.succeed(f"systemctl show -P MainPID {unit}") for unit in units}
+        # The unit of the server has another name with each version.
+        every = {unit: machine.succeed(f"systemctl show -P MainPID '{unit}*' --state=running") for unit in units}
+        assert len(every["geode-server"].split()) == 1, f"one server: {every}"
+        return every
 
 
     # Somebody asks the server all the time, and it always listens.
@@ -78,13 +81,14 @@ in
         for way in [f"/run/booted-system/specialisation/{part}", "/run/booted-system"]:
             before = started()
             machine.succeed(f"{way}/bin/switch-to-configuration test")
-            machine.wait_for_unit(part)
+            if part == "geode-server":
+                machine.wait_until_fails(f"test -e /proc/{before[part].strip()}", timeout=30)
+            else:
+                machine.wait_for_unit(part)
             after = started()
             anew = [unit for unit in units if before[unit] != after[unit]]
             assert anew == [part], f"a new {part} starts anew: {anew}"
-            if part == "geode-server":
-                machine.wait_until_fails(f"test -e /proc/{before[part].strip()}", timeout=30)
-                assert machine.succeed(status) == "401", "the server answers after the change"
+            assert machine.succeed(status) == "401", "the server answers after the change"
     machine.fail("test -e /tmp/refused")
   '';
 }

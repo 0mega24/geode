@@ -64,6 +64,50 @@ let
     SystemCallArchitectures = "native";
     SystemCallFilter = [ "@system-service" ];
   };
+  serverUnit = {
+    description = "Geode server";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    requires = [ "postgresql.target" ];
+    after = [
+      "network-online.target"
+      "postgresql.target"
+    ];
+    unitConfig.X-StopOnRemoval = false; # NixOS leaves the old one to us
+    environment = {
+      GEODE_LISTEN_HOME = cfg.server.listen;
+      GEODE_LISTEN_PLAYERS = cfg.server.players.listen;
+      GEODE_PROXIES = toString cfg.server.players.proxies;
+      GEODE_DB = "postgres:///${user}?host=/run/postgresql";
+      GEODE_TOKEN_FILE = "%d/token";
+      GOMEMLIMIT = "450MiB"; # below MemoryMax, so Go cleans up in time
+    }
+    // lib.optionalAttrs (cfg.server.players.address != null) {
+      GEODE_ADDRESS = cfg.server.players.address;
+    }
+    // lib.optionalAttrs (cfg.server.hypixel.keyFile != null) {
+      GEODE_HYPIXEL_KEY_FILE = "%d/hypixel-key";
+    };
+    serviceConfig = hardening // {
+      ExecStart = lib.getExe cfg.server.package;
+      User = user;
+      Group = user;
+      LoadCredential = lib.mapAttrsToList (name: file: "${name}:${toString file}") credentials;
+      EnvironmentFile = lib.filter (file: file != null) [
+        cfg.server.hypixel.playerFile
+        cfg.server.players.file
+      ];
+      Type = "notify";
+      WatchdogSec = 60;
+      Restart = "on-failure";
+      RestartSec = 5;
+      MemoryMax = "512M";
+      RuntimeDirectory = "geode"; # where the next one knocks
+      RuntimeDirectoryPreserve = true;
+      SyslogIdentifier = "geode-server";
+      OOMPolicy = "continue"; # the jobs go first, and the server starts them again
+    };
+  };
 in
 {
   options.services.geode = {
@@ -169,51 +213,12 @@ in
       };
       users.groups.${user} = { };
 
-      systemd.services.geode-server = {
-        description = "Geode server";
-        # A new version starts beside the old one and takes its place. Only a new token, sandbox or limit of memory needs
-        # a real restart.
-        reloadIfChanged = true;
-        wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        requires = [ "postgresql.target" ];
-        after = [
-          "network-online.target"
-          "postgresql.target"
-        ];
-        environment = {
-          GEODE_LISTEN_HOME = cfg.server.listen;
-          GEODE_LISTEN_PLAYERS = cfg.server.players.listen;
-          GEODE_PROXIES = toString cfg.server.players.proxies;
-          GEODE_DB = "postgres:///${user}?host=/run/postgresql";
-          GEODE_TOKEN_FILE = "%d/token";
-          GOMEMLIMIT = "450MiB"; # below MemoryMax, so Go cleans up in time
-        }
-        // lib.optionalAttrs (cfg.server.players.address != null) {
-          GEODE_ADDRESS = cfg.server.players.address;
-        }
-        // lib.optionalAttrs (cfg.server.hypixel.keyFile != null) {
-          GEODE_HYPIXEL_KEY_FILE = "%d/hypixel-key";
-        };
-        serviceConfig = hardening // {
-          ExecStart = lib.getExe cfg.server.package;
-          ExecReload = "${lib.getExe cfg.server.package} take-over";
-          NotifyAccess = "all"; # the new one is no child of the old one
-          User = user;
-          Group = user;
-          LoadCredential = lib.mapAttrsToList (name: file: "${name}:${toString file}") credentials;
-          EnvironmentFile = lib.filter (file: file != null) [
-            cfg.server.hypixel.playerFile
-            cfg.server.players.file
-          ];
-          Type = "notify";
-          WatchdogSec = 60;
-          Restart = "on-failure";
-          RestartSec = 5;
-          MemoryMax = "640M"; # two for some seconds
-          OOMPolicy = "continue"; # the jobs go first, and the server starts them again
-        };
-      };
+      # Each version and each setting has a unit with a name of its own. So a switch starts the new one beside the old one,
+      # which ends by itself when the new one is ready, and goes on when that never happens. See takeOver in update.go.
+      systemd.services."geode-server-${
+        builtins.substring 0 8 (builtins.hashString "sha256" (builtins.toJSON serverUnit))
+      }" =
+        serverUnit;
     })
 
     (mkIf cfg.web.enable {

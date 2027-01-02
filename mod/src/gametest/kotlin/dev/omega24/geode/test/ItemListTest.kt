@@ -22,6 +22,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl
+import net.minecraft.world.item.ItemStack
 
 /** The item list after a change of the server while it loads, and the wheel over it. */
 class ItemListTest : FabricClientGameTest {
@@ -32,7 +33,7 @@ class ItemListTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bVillage", PURSE, BITS)
             listOf("recipes off", "recipes on").forEach(context::command)
-            waitFor(context, { "no items" }) { SkyItems.catalog != null && isWhole() }
+            waitFor(context, { "no items" }) { isWhole() && isSkyBlock() }
             wheel(context)
             serverChange(context, world)
         }
@@ -59,7 +60,7 @@ class ItemListTest : FabricClientGameTest {
         context.settle()
         open(context)
         context.shot("list-after-server-change")
-        waitFor(context, { "the list still loads: ${notice()}" }) { isWhole() }
+        waitFor(context, { "the list still loads: ${notice()}" }) { isWhole() && isSkyBlock() }
         context.settle()
         context.shot("list-after-reload")
         context.setScreen { null }
@@ -92,7 +93,7 @@ class ItemListTest : FabricClientGameTest {
         check(wrong.isEmpty()) { wrong.joinToString("\n") }
         context.setScreen { null }
         context.command("recipes on")
-        waitFor(context, { "no items" }) { SkyItems.catalog != null && isWhole() }
+        waitFor(context, { "no items" }) { isWhole() && isSkyBlock() }
     }
 
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
@@ -110,8 +111,11 @@ class ItemListTest : FabricClientGameTest {
 
     private fun isRunning() = ReloadManagerImpl.countRunningReloadTasks() > 0
 
-    private fun isWhole() = !isRunning() && notice().isEmpty() &&
-        EntryRegistry.getInstance().size() > 0
+    private fun isWhole() = !isRunning() && notice().isEmpty()
+
+    private fun isSkyBlock() = EntryRegistry.getInstance().entryStacks.anyMatch {
+        (it.value as? ItemStack)?.let(SkyItems::id) == "ASPECT_OF_THE_END"
+    }
 
     private fun notice() = REIRuntimeImpl
         .getInstance()

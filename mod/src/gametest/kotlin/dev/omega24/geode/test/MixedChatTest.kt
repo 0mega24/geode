@@ -26,6 +26,7 @@ class MixedChatTest : FabricClientGameTest {
             claims()
             cooldown()
             levels()
+            gains()
             for ((width, height) in SIZES) {
                 context.window(width * SCALE, height * SCALE, SCALE)
                 hearts()
@@ -109,6 +110,23 @@ class MixedChatTest : FabricClientGameTest {
         context.command("chat milestones reset")
     }
 
+    /** What a level gave stands behind it, and each sign of a stat is as small as its name. */
+    private fun gains() {
+        context.window(2576, 1415, 4)
+        LEVEL.forEach(fake::chat)
+        fake.chat("§a+5 Kill Combo §3+5☯ Combat Wisdom")
+        context.settle()
+        context.takeScreenshot("chat-level-gains")
+        val said = "Zombie Villager bestiary 4 > 5: +3 Magic Find, +3 Strength, +2% coins, +50% XP Orbs, +1 SkyBlock XP"
+        waitFor(context, { "${messages().take(4)}" }) {
+            messages().take(2).let { said in it && "Combat Wisdom" in it[0] }
+        }
+        val high = context.on { game ->
+            listOf("☯", "A").map { (game.font.prepareText(it, 0f, 0f, -1, false, 0).bounds() ?: error(it)).height() }
+        }
+        check(high[0] <= high[1]) { "the sign of Wisdom and a letter are $high high" }
+    }
+
     /** The ground of the chat ends before the hearts of the game, or above them. */
     private fun hearts() = context.on { game ->
         val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight
@@ -167,6 +185,17 @@ class MixedChatTest : FabricClientGameTest {
             "    §8+§b1 SkyBlock XP",
         )
 
+        val LEVEL = listOf(
+            "§f                                  §6§lBESTIARY",
+            "§f                         §b§lZombie Villager §7§8IV §8➡§b §bV",
+            "§f                                  §6§lREWARDS",
+            "§f                      §8+§a3 Zombie Villager §b\uE01A Magic Find",
+            "§f                       §8+§a3 Zombie Villager §c\uE00D Strength",
+            "§f                          §8+§62% §aZombie Villager §7coins",
+            "§f                    §a+50% §7chance for extra §aXP Orbs",
+            "§f                               §8+§b1 SkyBlock XP",
+            "§3§l" + "▬".repeat(64),
+        )
         val WATCHDOG = listOf(
             "§4[WATCHDOG ANNOUNCEMENT]",
             "§fWatchdog has banned §c§l3,318§f players in the last 7 days.",

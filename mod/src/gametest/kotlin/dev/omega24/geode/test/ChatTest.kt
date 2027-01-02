@@ -61,7 +61,6 @@ class ChatTest : FabricClientGameTest {
             moving()
             reading()
             people()
-            levels()
             fights()
             chests()
             context.command("timers on")
@@ -219,10 +218,7 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "pc " + "a wave ".repeat(LONG).trim() }
 
         open()
-        val (x, y) = Fits.find(context, "Players")
-        context.input.setCursorPos(x, y)
-        context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
-        context.settle()
+        Fits.press(context, "Players", InputConstants.MOUSE_BUTTON_RIGHT)
         check(context.on { OpenTabs.beside } == setOf(ChatTab.PLAYERS)) { "beside: ${OpenTabs.beside}" }
         check(lines().any { "not seen at all" in it } && lines().none { "Stash" in it }) { "both: ${lines()}" }
         context.takeScreenshot("chat-tabs-both")
@@ -394,20 +390,6 @@ class ChatTest : FabricClientGameTest {
         context.settle()
     }
 
-    /** What a level gave stands behind it, and each sign of a stat is as small as its name. */
-    private fun levels() {
-        atOnce(*LEVEL.toTypedArray())
-        fake.chat("§a+5 Kill Combo §3+5☯ Combat Wisdom")
-        context.settle()
-        context.takeScreenshot("chat-level-gains")
-        val said = "Zombie Villager bestiary 4 > 5: +3 Magic Find, +3 Strength, +2% coins, +50% XP Orbs, +1 SkyBlock XP"
-        waitFor(context, { "${lines().take(4)}" }) { said in lines() && lines().any { "Combat Wisdom" in it } }
-        val high = context.on { game ->
-            listOf("☯", "A").map { (game.font.prepareText(it, 0f, 0f, -1, false, 0).bounds() ?: error(it)).height() }
-        }
-        check(high[0] <= high[1]) { "the sign of Wisdom and a letter are $high high" }
-    }
-
     /** Potions, abilities and an event level are one short line, and nobody near you has died. */
     private fun fights() {
         context.command("chat deaths near")
@@ -520,17 +502,6 @@ class ChatTest : FabricClientGameTest {
         const val HITS = 13
         const val READ = 9
 
-        val LEVEL = listOf(
-            "§f                                  §6§lBESTIARY",
-            "§f                         §b§lZombie Villager §7§8IV §8➡§b §bV",
-            "§f                                  §6§lREWARDS",
-            "§f                      §8+§a3 Zombie Villager §b\uE01A Magic Find",
-            "§f                       §8+§a3 Zombie Villager §c\uE00D Strength",
-            "§f                          §8+§62% §aZombie Villager §7coins",
-            "§f                    §a+50% §7chance for extra §aXP Orbs",
-            "§f                               §8+§b1 SkyBlock XP",
-            "§3§l" + "▬".repeat(64),
-        )
         val FIGHTS = listOf(
             "§a§lBUFF! §fYou were splashed by §b[MVP§c+§b] Stranger §fwith §r§cStrength VIII§r§f! " +
                 "Press TAB or type /effects to view your active effects!",

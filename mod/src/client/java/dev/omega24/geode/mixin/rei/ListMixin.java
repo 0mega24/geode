@@ -53,7 +53,8 @@ abstract class ListMixin {
             GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
         Rectangle at = getBounds();
         if (REIRuntime.getInstance().isOverlayVisible()) {
-            if (at.contains(mouseX, mouseY) && geode$scrolls()) HotReloader.mixinCalls.listScrolls();
+            if (at.contains(mouseX, mouseY) && geode$scrolls())
+                HotReloader.mixinCalls.listScrolls();
             HotReloader.mixinCalls.listDraws(
                     graphics, ItemListElement.CARD, at.x, at.y, at.width, at.height, false);
         }

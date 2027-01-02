@@ -173,6 +173,9 @@ func (s *Service) Forget(ctx context.Context, me string, too func(context.Contex
 	concerns := map[string][]string{}
 	return concerns, pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		in, db := &Service{Pool: tx, Plays: s.Plays}, q.New(tx)
+		if err := db.LockAccount(ctx, me); err != nil {
+			return err
+		}
 		ids, err := in.Mine(ctx, me)
 		if err != nil {
 			return err

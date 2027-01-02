@@ -40,7 +40,7 @@ internal class SignIn(
 
     /** [mayJoin] comes before Mojang is asked, and throws when it must not be. Only then the server hears who plays. */
     fun ask(mayJoin: () -> Unit): String {
-        val asked = ask("/v1/login", BodyPublishers.noBody())
+        val asked = ask("/v1/login", BodyPublishers.noBody(), REFUSED)
         val word = Messages.word(asked)
         behind = Messages.behind(asked)
         if (behind.isNotEmpty() && behind != signed.behind) {
@@ -49,10 +49,16 @@ internal class SignIn(
         mayJoin()
         player.join(Messages.join(address.authority.lowercase(), word))
         val check = Messages.check(player.name, player.id, word, wasIn)
-        return Messages.token(ask("/v1/login/check", BodyPublishers.ofString("$check"))).also { wasIn = true }
+        val ends = if (wasIn) REFUSED + DELETED else REFUSED
+        return Messages.token(ask("/v1/login/check", BodyPublishers.ofString("$check"), ends)).also { wasIn = true }
     }
 
-    private fun ask(path: String, body: HttpRequest.BodyPublisher): JsonElement {
+    /** What the status in [ends] mean only our server can say. Any other page on its address may answer with the same. */
+    private fun ask(
+        path: String,
+        body: HttpRequest.BodyPublisher,
+        ends: Map<Int, Pair<ConnectionState, String>>,
+    ): JsonElement {
         val request = HttpRequest
             .newBuilder(address.resolve(path))
             .timeout(ANSWER)
@@ -60,17 +66,15 @@ internal class SignIn(
             .build()
         val answer = http.send(request, BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_ANSWER))
         val status = answer.statusCode()
-        ENDS[status]?.let { (state, why) -> throw SignInEnded(state, why) }
+        ends[status]?.let { (state, why) -> throw SignInEnded(state, why) }
         if (status !in GOOD) throw IOException("the server answers $status")
         return Messages.parse(answer.body())
     }
 
     private companion object {
         val GOOD = 200..299
-        val ENDS = mapOf(
-            UNKNOWN to (ConnectionState.REFUSED to "the server does not let this account in"),
-            410 to (ConnectionState.DELETED to "all about this account was deleted"),
-        )
+        val REFUSED = mapOf(UNKNOWN to (ConnectionState.REFUSED to "the server does not let this account in"))
+        val DELETED = mapOf(410 to (ConnectionState.DELETED to "all about this account was deleted"))
         const val LONGEST_ANSWER = 64L * 1024
     }
 }

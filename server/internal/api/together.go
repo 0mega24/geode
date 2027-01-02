@@ -28,6 +28,7 @@ const (
 	mineAMinute   = 30       // of one token; a line that breaks again and again comes back about 10 times
 	loginsAMinute = 20       // requests of one address, and a sign-in needs two
 	siteAMinute   = 100      // the same for a whole site with IPv6: one person can have thousands of homes in it
+	askedBySite   = 1200     // the requests of such a site, whatever they are for
 	mostSaid      = 16 << 10 // bytes of a sign-in
 )
 
@@ -36,7 +37,6 @@ const (
 type Players struct {
 	Pool    *pgxpool.Pool
 	Proxies []string // whose word about the address of a caller counts
-	Behind  string   // the company that stands before this server and can read all, such as Cloudflare
 	Login   *login.Service
 	Bus     *bus.Bus
 	Party   *party.Rooms
@@ -52,7 +52,7 @@ func IsName(behind string) bool { return company.MatchString(behind) }
 
 func (p *Players) Handler() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.Recoverer, headers, p.caller(), perMinute(asksAMinute, home))
+	r.Use(middleware.Recoverer, headers, p.caller(), perMinute(asksAMinute, home), perMinute(askedBySite, site))
 	p.together(r)
 	return r
 }
@@ -82,7 +82,7 @@ func (p *Players) together(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(perMinute(loginsAMinute, home), perMinute(siteAMinute, site))
 		r.Post("/v1/login", func(w http.ResponseWriter, _ *http.Request) {
-			write(w, map[string]string{"word": p.Login.Word(), "behind": p.Behind})
+			write(w, map[string]string{"word": p.Login.Word(), "behind": p.Login.Behind})
 		})
 		r.Post("/v1/login/check", p.signIn)
 	})

@@ -17,6 +17,7 @@ import com.google.crypto.tink.util.Bytes
 import com.google.crypto.tink.util.SecretBytes
 import com.google.gson.JsonParser
 import dev.omega24.geode.together.GoalKeys
+import dev.omega24.geode.together.PcCard
 import dev.omega24.geode.together.PcKeys
 import dev.omega24.geode.together.bytes
 import dev.omega24.geode.together.text
@@ -29,6 +30,7 @@ class PcKeysTest {
     private val anna = PcKeys()
     private val ben = PcKeys()
     private val eve = PcKeys()
+    private val mojang = FakeMojang()
 
     /** The vector for X25519, HKDF-SHA256 and AES-256-GCM in HpkeTestUtil of Tink 1.24.0 (Apache-2.0). */
     @Test
@@ -141,7 +143,26 @@ class PcKeysTest {
         }
     }
 
+    @TestFactory
+    fun `whose a PC is`() = table(
+        Case("his", BEN to mojang.chatKey(BEN), true),
+        Case("his, and the chat key ran out a year ago", BEN to mojang.chatKey(BEN, DATE - 365L * 86_400_000), true),
+        Case("signed by another player", BEN to mojang.chatKey(ANNA), false),
+        Case("signed by another Mojang", BEN to FakeMojang().chatKey(BEN), false),
+    ) { (account, chat) ->
+        val card = requireNotNull(PcKeys().card(account, chat))
+        assertEquals(
+            mojang.gameTakes(account, card.proof),
+            runCatching { PcCard.check(account, card, mojang.chatKey(ANNA)) }.isSuccess,
+            "as the game",
+        )
+        runCatching { PcCard.check(account, card, mojang.chatKey(ANNA)) }.isSuccess
+    }
+
     private companion object {
+        const val ANNA = "00000000-0000-4000-8000-00000000000a"
+        const val BEN = "00000000-0000-4000-8000-00000000000b"
+        const val DATE = 1_798_700_000_000
         val TINK: Configuration = RegistryConfiguration.get()
         val OPEN: SecretKeyAccess = InsecureSecretKeyAccess.get()
     }

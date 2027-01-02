@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.DungeonRoom
 import dev.omega24.geode.game.DungeonRooms
 import dev.omega24.geode.game.DungeonRooms.dungeonRooms
 import dev.omega24.geode.game.RoomCell
@@ -13,6 +14,8 @@ import net.minecraft.core.BlockPos
 class DungeonRoomsTest : FabricClientGameTest {
     private val door = BlockPos(15, 69, 3)
     private val middle = BlockPos(15, 69, 15)
+
+    private fun where(room: DungeonRoom?) = room?.run { listOf(id, turn, cornerX, cornerZ) }
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
@@ -28,7 +31,7 @@ class DungeonRoomsTest : FabricClientGameTest {
             val scope = Scope("test")
 
             fun see(name: String, room: MadeRoom?) =
-                waitFor(context, { "$name: ${DungeonRooms.here}" }) { DungeonRooms.here == room?.room }
+                waitFor(context, { "$name: ${DungeonRooms.here}" }) { where(DungeonRooms.here) == where(room?.room) }
 
             listOf(small, large).forEach(MadeRoom::build)
             small.stand(door, middle)

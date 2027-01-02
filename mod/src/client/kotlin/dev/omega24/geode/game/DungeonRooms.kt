@@ -84,13 +84,13 @@ object DungeonRooms {
         Util.backgroundExecutor(),
     )
 
+    /** A file that cannot be read stays so: after a fault there is no second try in this dungeon. */
     private fun search(from: CompletableFuture<RoomPlans>, cell: RoomCell, blocks: List<NearBlock>) {
         isSearching = true
         from
             .thenApplyAsync({ it.find(cell, blocks) }, Util.backgroundExecutor())
             .whenCompleteAsync({ room: DungeonRoom?, error: Throwable? ->
                 if (from !== plans) return@whenCompleteAsync
-                // A file that cannot be read stays so: no second try in this dungeon.
                 isSearching = error != null
                 if (error != null) log.error("The room of the dungeon was not found", error)
                 if (room != null) found(room)

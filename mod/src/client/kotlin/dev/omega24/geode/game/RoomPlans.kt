@@ -99,21 +99,21 @@ class RoomPlans(private val all: List<RoomPlan>) {
             "black_terracotta",
         )
 
-        private class Names(val name: String, val odin: String?)
+        private class RoomNames(val name: String, val odin: String?)
 
         private fun open(file: String) =
             requireNotNull(RoomPlans::class.java.getResourceAsStream("/assets/geode/dungeon/$file")) { "no $file" }
 
         fun read(): RoomPlans {
-            val names: Map<String, Names> = open("rooms.json").reader().use {
-                Gson().fromJson(it, object : TypeToken<Map<String, Names>>() {}.type)
+            val names: Map<String, RoomNames> = open("rooms.json").reader().use {
+                Gson().fromJson(it, object : TypeToken<Map<String, RoomNames>>() {}.type)
             }
             return DataInputStream(InflaterInputStream(open("rooms.bin")).buffered()).use { file ->
                 RoomPlans(List(file.readUnsignedShort()) { file.plan(names) })
             }
         }
 
-        private fun DataInputStream.plan(names: Map<String, Names>): RoomPlan {
+        private fun DataInputStream.plan(names: Map<String, RoomNames>): RoomPlan {
             val id = readUTF()
             val kind = readUTF()
             val size = RoomSize(readUnsignedByte(), readUnsignedByte(), readUnsignedByte(), readUnsignedByte())

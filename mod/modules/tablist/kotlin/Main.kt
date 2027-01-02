@@ -8,6 +8,7 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.CardRows
@@ -35,6 +36,7 @@ class Main : Module() {
         val panel = Panel(pace)
         hide(VanillaHudElements.PLAYER_LIST)
         ScreenTextReader.tabRead.listen { panel.changed() }
+        TrueLevels.changed.listen { panel.changed() }
         Boards.placeChanged.listen { panel.changed() }
         Theme.changed.listen { panel.changed() }
         GameEvents.world.listen { pace.clear() }
@@ -152,7 +154,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
                     // The effects are not in the list but below it.
                     if (effects.isEmpty()) effects else listOf(Cards.head("Effects")) + effects,
                 )
-        val info = tab.info.map(CardRow::of).filter { it.left != "§fServer" }
+        val info = tab.info.map { Cards.line(it) }.filter { it.left != "§fServer" }
         val ends = IntArray(COLUMNS) { TOP }
         for (card in cards + listOf(listOf(Cards.head("Island")) + info)) {
             if (card.size < 2 && card

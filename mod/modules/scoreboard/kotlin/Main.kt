@@ -7,11 +7,13 @@ import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Party
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.ListPart
@@ -76,6 +78,7 @@ class Main : Module() {
         hide(VanillaHudElements.SCOREBOARD)
         ScreenTextReader.sidebarRead.listen { board.changed() }
         ScreenTextReader.tabRead.listen { board.changed() }
+        TrueLevels.changed.listen { board.changed() }
         Boards.placeChanged.listen { board.changed() }
         Theme.changed.listen { board.changed() }
         show(board)
@@ -297,7 +300,13 @@ private class Board(private val sources: Sources, private val options: Options) 
             } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
                 Cards.powder(line.text) == null
             ) {
-                val row = if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+                val row = if (": " in
+                    line.text
+                ) {
+                    CardRow.of(RomanLevels.inNumbers(line.text))
+                } else {
+                    CardRow(line.text.trim())
+                }
                 if (line.kind == SidebarLineKind.OBJECTIVE) row.command = "/quests"
                 if (line.kind == SidebarLineKind.UNKNOWN) row.unknown = line.text.plain.trim()
                 group += row.withGain()
@@ -307,7 +316,7 @@ private class Board(private val sources: Sources, private val options: Options) 
     }
 
     /** What goes on on the island, without the sign behind it that only the resource pack of Hypixel has. */
-    private fun info(tab: TabList, island: String) = tab.info.map { CardRow.of(it.replace(SIGN, "")) }.filter { row ->
+    private fun info(tab: TabList, island: String) = tab.info.map { Cards.line(it.replace(SIGN, "")) }.filter { row ->
         row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
             (island == "Hub" || "Fairy Souls" !in row.left)
     }

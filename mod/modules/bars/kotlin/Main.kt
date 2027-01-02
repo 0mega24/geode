@@ -5,9 +5,12 @@ import dev.omega24.geode.core.ListSetting
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.ActionBar
+import dev.omega24.geode.game.Capped
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Skills
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
 import dev.omega24.geode.hud.PartKind
@@ -125,15 +128,18 @@ private class SkillGain : HudPart("skill", Zone.MIDDLE, 2) {
 
     fun read(bar: ActionBar) {
         val skill = bar.skill ?: return
-        val level = Skills.read(skill, ScreenTextReader.tab.skillLevel(skill.name))
-        Skills.keep(skill.name)
+        val written = ScreenTextReader.tab.skillLevel(skill.name)
+        val level = Skills.read(skill, written)
+        val way = TrueLevels.way(Capped.SKILL)
+        val isFull = level?.amount != null && way == LevelWay.WRITTEN
         // Pink for a level that Hypixel does not give you, because the skill ends before it.
-        val number = level?.let { " ${if (it.over) "§d" else "§f"}${it.level}" }.orEmpty()
+        val color = if (level?.amount == null || isFull) "§f" else "§d"
+        val number = level?.let { " $color" + LevelWay.write("${written ?: it.level}", it.level, way) }.orEmpty()
         val new = Theme.paint("§7${skill.name}$number", look.ink)
         if (new != label) filled = 0f
         label = new
         gain = "+${look.numbers(skill.gain)}"
-        share = ((level?.percent ?: skill.percent ?: 0f) / 100).coerceIn(0f, 1f)
+        share = if (isFull) 1f else ((level?.percent ?: skill.percent ?: 0f) / 100).coerceIn(0f, 1f)
         ticksLeft = SHOWN_TICKS
     }
 

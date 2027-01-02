@@ -58,6 +58,7 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
 import dev.omega24.geode.game.TrimFolder
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -220,6 +221,7 @@ class Geode : MixinCalls {
             Style.changed()
             ChatBox.redraw()
         }
+        TrueLevels.start(core, settings)
         DropDown.start()
         PartMenu.start()
         ChatButtons.start()

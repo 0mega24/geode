@@ -63,7 +63,7 @@ menu.size=Menu size
 menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
 > Menu background
 ## Menu styles
-menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Level past max | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
+menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Level past max | menu.skillLevel=Skill level | menu.dungeonLevel=Dungeon level | menu.gardenLevel=Garden level | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
 menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid | menu.previewPet=Pet in player preview | menu.previewOver=Held item outside preview frame
 > Inventory buttons | Item pickup log
@@ -187,6 +187,8 @@ damage | damage.style=Damage number style | hand.hit=Mob hit tint | hand.hitStre
 boss.slayer=Slayer boss bar | scoreboard.slayer=Slayer quest on scoreboard | highlights.boss=Highlight your slayer boss | highlights.mini=Highlight slayer minibosses | alerts.boss=Slayer boss alert | alerts.miniboss=Slayer miniboss alert
 ## Dungeons
 dungeons | dungeons.secrets=Secrets in this room | dungeons.score=Dungeon score | dungeons.next=Next step | chat.runs=End of run message | dungeons.looks=Appearance | dungeons.nextLooks=Appearance: next step | highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons + dungeons.without=Hidden lines | dungeons.hidden=Hide on islands | dungeons.least=Minimum size | dungeons.column=Screen side | dungeons.way=When space is limited | dungeons.menus=Show in menus | dungeons.nextHidden=Hide on islands: next step | dungeons.nextLeast=Minimum size: next step
+## Dungeon puzzles
+dungeons.weirdos=Three Weirdos solver | dungeons.ticTacToe=Tic Tac Toe solver | dungeons.beams=Creeper Beams solver | dungeons.water=Water Board solver | dungeons.blaze=Blaze solver | dungeons.quiz=Quiz solver | dungeons.boulder=Boulder solver | dungeons.iceFill=Ice Fill solver | dungeons.icePath=Ice Path solver | dungeons.maze=Teleport Maze solver
 ## Drops
 alerts.rareDrop=Rare drop alert | alerts.rareFind=Drop alert from rarity | alerts.orb=Power orb expiry alert
 > Item beams

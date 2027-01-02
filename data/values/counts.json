@@ -54,6 +54,35 @@
       "Healer"
     ]
   },
+  "garden_xp": {
+    "match": "^\\s+\\+([\\d,]+) Garden Experience$",
+    "yes": [
+      "    +210 Garden Experience"
+    ]
+  },
+  "crops_menu": {
+    "match": "^Crop Milestones$",
+    "yes": [
+      "Crop Milestones"
+    ]
+  },
+  "crop_total": {
+    "match": "^Total: ([\\d,]+)$",
+    "yes": [
+      "Total: 36,967,397"
+    ]
+  },
+  "capped_tab": {
+    "match": "^\\s*(\\w[\\w ]*?)(?: (\\d+): \\S+|: ([IVXLC\\d]+)(?: \\([\\d.]+%\\))?)\\s*$",
+    "yes": [
+      " Catacombs 50: MAX",
+      " Foraging 54: 146.5%",
+      "Garden Level: XV"
+    ],
+    "no": [
+      " Server: m123a"
+    ]
+  },
   "collections": [
     "Cactus",
     "Carrot",

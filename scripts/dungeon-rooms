@@ -14,8 +14,8 @@ from pathlib import Path
 
 OUT = Path(__file__).parent.parent / "mod/src/client/resources/assets/geode/dungeon"
 
-# Skyblocker has the switch of its room in the name.
-TITLES = {"blaze-room-1-high": "Higher Blaze", "blaze-room-1-low": "Lower Blaze"}
+# Skyblocker calls them by the door, Odin by the blazes: under it they are in the room that Skyblocker calls high.
+TITLES = {"blaze-room-1-high": "Lower Blaze", "blaze-room-1-low": "Higher Blaze"}
 
 # Where the names differ. Found by the places of their secrets; rooms that could be two stay out.
 ODIN = {

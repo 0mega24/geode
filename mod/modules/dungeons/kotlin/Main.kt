@@ -19,7 +19,7 @@ import dev.omega24.geode.hud.show
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** A run of the Catacombs for somebody who is new there: secrets of the room, the score, and what to do next. */
+/** A run of the Catacombs for somebody who is new there: secrets of the room, the score, what to do next, and the puzzles. */
 class Main : Module() {
     private var run: Run? = null
 
@@ -56,6 +56,8 @@ class Main : Module() {
         Theme.changed.listen { step.set("") }
         show(card)
         show(step)
+        val isOn = Puzzle.entries.associateWith { switch(it.setting) }
+        PuzzleRooms { isOn.getValue(it).value }.start(this)
     }
 }
 

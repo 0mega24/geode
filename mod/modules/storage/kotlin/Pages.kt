@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.Canvas
@@ -10,7 +11,7 @@ import dev.omega24.geode.hud.light
 import dev.omega24.geode.module.storage.Size.Companion.PAD
 import dev.omega24.geode.module.storage.Size.Companion.SLOT
 import dev.omega24.geode.ui.Clicks
-import net.minecraft.network.chat.Component
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
 
 /** Draws pages of the storage, and what the mouse does on them. */
@@ -90,7 +91,8 @@ class Pages(private val view: View, private val search: Search, clicks: Clicks) 
         }
         if (!over(panel.x, panel.y, panel.width, panel.height)) return
         if (mouseY < panel.y + panel.size.head && panel.head != panel.name) {
-            graphics.setTooltipForNextFrame(font, Component.literal(panel.name), mouseX, mouseY)
+            val head = ScreenRectangle(panel.x, panel.y, panel.width, panel.size.head)
+            BesidePage.ofLine(head).show(graphics, panel.name)
         }
         // The menu itself lights the slots of the open page and tells what is in them.
         if (panel.isLive || !panel.isKnown) return

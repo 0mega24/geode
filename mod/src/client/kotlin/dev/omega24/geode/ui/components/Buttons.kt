@@ -16,7 +16,6 @@ import dev.omega24.geode.ui.Pick
 import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.closed
 import dev.omega24.geode.ui.dropDownWidth
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
@@ -107,7 +106,7 @@ fun StyledComponents.button(
 fun StyledComponents.choice(setting: Setting<String>, changed: () -> Unit): Box {
     val kind = setting.kind as Kind.Choice
     val names = kind.choices.map { Theme.paint(kind.name(it)) }
-    val (now, tip) = kind.choices.indexOf(setting.value) to PageTip(SettingPlaces.title(setting))
+    val (now, tip) = kind.choices.indexOf(setting.value) to WordTip(SettingPlaces.title(setting))
     return dropDown(Theme.paint(kind.name(setting.value)), dropDownWidth(names), tip) {
         Picks(names.map(::Pick), now) {
             setting.value = kind.choices[it]
@@ -161,16 +160,20 @@ fun StyledComponents.rail(rail: Rail, height: Int, hasNames: Boolean = false): B
 private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolean): FinishedLayout {
     val picture = ItemPicture()
     val title = Component.literal(press.title)
-    val tip = Tip { graphics, x, y -> graphics.setTooltipForNextFrame(Minecraft.getInstance().font, title, x, y) }
     val side = RAIL * unit
     val hasTip = press.slot == null && !hasName
-    val frame = Frame(wide, side, Press(tip.takeIf { hasTip }, press.slot, press.click)) { width, height, isLit ->
-        val isBright = isLit || press.isChosen
-        key(width, height, isLit, press.isChosen)
-        val edge = (height - Picture.SIDE) / 2
-        picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
-        val y = (height - LayoutBuilder.LETTER) / 2
-        if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
-    }
+    val frame =
+        Frame(wide, side, Press(WordTip(press.title).takeIf { hasTip }, press.slot, press.click)) {
+            width,
+            height,
+            isLit,
+            ->
+            val isBright = isLit || press.isChosen
+            key(width, height, isLit, press.isChosen)
+            val edge = (height - Picture.SIDE) / 2
+            picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
+            val y = (height - LayoutBuilder.LETTER) / 2
+            if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
+        }
     return FinishedLayout(listOf(frame.mark), wide, side)
 }

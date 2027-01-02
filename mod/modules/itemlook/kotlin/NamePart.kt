@@ -8,10 +8,10 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.slots
-import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -75,7 +75,7 @@ class NamePart(wheel: PageWheel) {
     private fun StyledComponents.formats() = FORMATS.map { (format, title) ->
         val letter = Component.literal(title.take(1)).withStyle(format)
         val isOn = marked().run { isNotEmpty() && all { format in it.formats } }
-        button(SQUARE, SQUARE, Press(wordTip(title)) { field.change { toggled(it, format) } }, isOn) { isLit ->
+        button(SQUARE, SQUARE, Press(WordTip(title)) { field.change { toggled(it, format) } }, isOn) { isLit ->
             val x = (SQUARE - font.width(letter) + 1) / 2
             text(letter, x, (SQUARE - font.lineHeight) / 2 + 1, if (isLit || isOn) Theme.text else Theme.quiet)
         }

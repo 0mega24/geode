@@ -10,11 +10,11 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
-import dev.omega24.geode.ui.components.PageTip
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.plate
 import net.minecraft.client.Minecraft
@@ -80,7 +80,7 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
             warp == found.firstOrNull() -> MenuItemState.CHOSEN
             else -> null
         }
-        val tip = PageTip(lock.ifEmpty { "Click sends /warp ${warp.word}" })
+        val tip = WordTip(lock.ifEmpty { "Click sends /warp ${warp.word}" })
         return plate(row(if (lock.isEmpty()) warp.title else "§7${warp.title}"), state, Press(tip) { go(warp.word) })
     }
 

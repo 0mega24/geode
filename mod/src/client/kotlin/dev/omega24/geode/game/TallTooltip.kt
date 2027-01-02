@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.util.Util
 import kotlin.math.roundToInt
@@ -20,9 +22,18 @@ import kotlin.math.roundToInt
  * items, and the wheel is the same.
  */
 object TallTooltip {
-    /** Draws the tooltip with these texts; false leaves it to the game. The texts of other mods are among them. */
+    /**
+     * Draws the tooltip with these texts; false leaves it to the game. The texts of other mods are among them. That of a
+     * button stands [BesidePage], all others at the mouse.
+     */
     fun interface Card {
-        fun draw(graphics: GuiGraphicsExtractor, texts: List<FormattedCharSequence>, x: Int, y: Int): Boolean
+        fun draw(
+            graphics: GuiGraphicsExtractor,
+            texts: List<FormattedCharSequence>,
+            beside: BesidePage?,
+            x: Int,
+            y: Int,
+        ): Boolean
     }
 
     /**
@@ -79,12 +90,21 @@ object TallTooltip {
             wasTall = false
         }
 
-    fun draw(graphics: GuiGraphicsExtractor, lines: List<ClientTooltipComponent>, x: Int, y: Int): Boolean {
+    /** Only those at the mouse and ours: any other [positioner] is of another mod, which knows why. */
+    fun draw(
+        graphics: GuiGraphicsExtractor,
+        lines: List<ClientTooltipComponent>,
+        positioner: ClientTooltipPositioner,
+        x: Int,
+        y: Int,
+    ): Boolean {
         val card = card.takeIf { isOn } ?: return false
+        val beside = positioner as? BesidePage
+        if (beside == null && positioner !is DefaultTooltipPositioner) return false
         // A picture among the lines, such as a bundle, only the game can draw.
         val texts = lines.map { (it as? TooltipTextAccessor)?.`geode$text`() ?: return false }
         var isDrawn = false
-        Perf.run(owner ?: return false, Cost.FRAME) { isDrawn = card.draw(graphics, texts, x, y) }
+        Perf.run(owner ?: return false, Cost.FRAME) { isDrawn = card.draw(graphics, texts, beside, x, y) }
         return isDrawn
     }
 

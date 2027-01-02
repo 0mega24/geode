@@ -5,7 +5,6 @@ import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.row
-import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -18,11 +17,6 @@ private const val AROUND = 3
 
 /** Something with a name that leads somewhere, where there is little room. */
 class Tag(val stack: ItemStack, val name: String, val isChosen: Boolean = false, val click: () -> Unit)
-
-/** The game says [words] at the mouse. */
-fun wordTip(words: String) = Tip { graphics, x, y ->
-    graphics.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal(words), x, y)
-}
 
 /** All with names of one size: the one that the longest needs. */
 fun StyledComponents.alike(all: List<Tag>, isLow: Boolean = false): List<Box> {
@@ -46,7 +40,7 @@ private fun StyledComponents.tag(tag: Tag, high: Int, longest: Int) = Box(LEAST_
     val isCut = builder.width(ink) * size > free
     val name = if (isCut) cut(ink, free / size) else ink
     val picture = ItemPicture()
-    val press = Press(wordTip(tag.name).takeIf { isCut }, click = tag.click)
+    val press = Press(WordTip(tag.name).takeIf { isCut }, click = tag.click)
     val frame = Frame(room, high * unit, press) { width, height, isLit ->
         when {
             !isLow -> row(width, height, isLit, MenuItemState.CHOSEN.takeIf { tag.isChosen })

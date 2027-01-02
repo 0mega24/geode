@@ -2,6 +2,7 @@ package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.coded
@@ -105,13 +106,19 @@ class Tip(
         line.pieces().any { (_, style) -> style.isObfuscated || style.isStrikethrough }
 
     /** False when these [texts] are not those of this item. What is not ours is of other mods, and stands below. */
-    fun draw(graphics: GuiGraphicsExtractor, texts: List<FormattedCharSequence>, x: Int, y: Int): Boolean {
+    fun draw(
+        graphics: GuiGraphicsExtractor,
+        texts: List<FormattedCharSequence>,
+        beside: BesidePage?,
+        x: Int,
+        y: Int,
+    ): Boolean {
         if (!isOurs(texts)) return false
         val others = others(texts)
         val said = others.map { Paint.text(it) } // A mod may make its lines anew in every frame.
         if (said != this.others) card = make?.invoke(others)
         this.others = said
-        show(graphics, card ?: return false, x, y)
+        show(graphics, card ?: return false, beside, x, y)
         return true
     }
 
@@ -131,21 +138,29 @@ class Tip(
     private fun squeezed(text: FormattedCharSequence) = Paint.text(text).string.filterNot(Char::isWhitespace)
 
     /**
-     * Beside the mouse, where there is room. The server sends an item again while you read, but the slot stays: it is
+     * Where a button wants it, else beside the mouse, where there is room. The server sends an item again while you read, but the slot stays: it is
      * the key of how far you scrolled. With another key down it is another text, which starts at its top.
      */
-    private fun show(graphics: GuiGraphicsExtractor, card: Card, mouseX: Int, mouseY: Int) {
+    private fun show(graphics: GuiGraphicsExtractor, card: Card, beside: BesidePage?, mouseX: Int, mouseY: Int) {
         val window = Minecraft.getInstance().window
         val scale = window.guiScale
         val room = TallTooltip.room(window.guiScaledHeight)
+        val (width, height) = listOf(card.width, card.height).map { (it + scale - 1) / scale }
+        val (x, y) = beside?.place(window.guiScaledWidth, room, width, height)?.let { it.x * scale to it.y * scale }
+            ?: atMouse(card, mouseX, mouseY, room)
+        val key = listOf(Menus.pointed ?: card.texts.firstOrNull()?.string, sight?.hasAlt, sight?.hasShift)
+        val (at, most) = card.draw(graphics, x, y, key)
+        TallTooltip.seen?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width))
+    }
+
+    private fun atMouse(card: Card, mouseX: Int, mouseY: Int, room: Int): Pair<Int, Int> {
+        val window = Minecraft.getInstance().window
+        val scale = window.guiScale
         val edge = Layout.EDGE * scale
         val right = (mouseX + BESIDE) * scale
         val hasRoom = right + card.width <= window.guiScaledWidth * scale - edge
         val x = if (hasRoom) right else maxOf(edge, (mouseX - BESIDE) * scale - card.width)
-        val y = ((mouseY - BESIDE) * scale).coerceIn(edge, maxOf(edge, room * scale - edge - card.height))
-        val key = listOf(Menus.pointed ?: card.texts.firstOrNull()?.string, sight?.hasAlt, sight?.hasShift)
-        val (at, most) = card.draw(graphics, x, y, key)
-        TallTooltip.seen?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width))
+        return x to ((mouseY - BESIDE) * scale).coerceIn(edge, maxOf(edge, room * scale - edge - card.height))
     }
 
     private companion object {

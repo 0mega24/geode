@@ -35,7 +35,7 @@ class TrimFrames private constructor(val count: Int, private val shown: List<Sho
                 ?.getSection(AnimationMetadataSection.TYPE)
                 ?.orElse(null)
         } catch (e: JsonParseException) {
-            throw IOException("${besides(picture)} is not as the game has it", e)
+            throw IOException("${besides(picture)} cannot be read", e)
         }
 
         /** The frames lie under each other, each half as high as it is wide. One that is not there is left out. */

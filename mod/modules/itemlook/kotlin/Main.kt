@@ -21,7 +21,7 @@ class Main : Module() {
     override fun Scope.start() {
         ItemLooks.isUsed = true
         switch("glint") { ItemLooks.hasGlint = it }.let { ItemLooks.hasGlint = it.value }
-        switch("moves") { ItemLooks.hasMoves = it }.let { ItemLooks.hasMoves = it.value }
+        ItemLooks.hasMoves = switch("moves") { ItemLooks.hasMoves = it }.value
         onStop {
             ItemLooks.isUsed = false
             ItemLooks.hasGlint = true

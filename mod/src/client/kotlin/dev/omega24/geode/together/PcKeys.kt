@@ -1,27 +1,38 @@
 package dev.omega24.geode.together
 
+import com.google.crypto.tink.Aead
+import com.google.crypto.tink.HybridDecrypt
+import com.google.crypto.tink.HybridEncrypt
+import com.google.crypto.tink.InsecureSecretKeyAccess
+import com.google.crypto.tink.Key
+import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.PublicKeySign
+import com.google.crypto.tink.PublicKeyVerify
+import com.google.crypto.tink.RegistryConfiguration
+import com.google.crypto.tink.TinkJsonProtoKeysetFormat
+import com.google.crypto.tink.TinkProtoKeysetFormat
+import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.aead.AesGcmParameters
+import com.google.crypto.tink.hybrid.HpkeParameters
+import com.google.crypto.tink.hybrid.HpkePrivateKey
+import com.google.crypto.tink.hybrid.HpkePublicKey
+import com.google.crypto.tink.hybrid.HybridConfig
+import com.google.crypto.tink.signature.Ed25519Parameters
+import com.google.crypto.tink.signature.Ed25519PrivateKey
+import com.google.crypto.tink.signature.Ed25519PublicKey
+import com.google.crypto.tink.signature.SignatureConfig
+import com.google.crypto.tink.util.Bytes
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
-import java.security.KeyPair
-import java.security.KeyPairGenerator
-import java.security.PrivateKey
 import java.security.PublicKey
-import java.security.SecureRandom
 import java.security.Signature
-import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import java.util.UUID
-import javax.crypto.Cipher
-import javax.crypto.KDF
-import javax.crypto.KeyAgreement
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.HKDFParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 /** A signature with a chat key. [mojangs] says that [key] belonged to the account [until] then, in milliseconds since 1970. */
 class Proof(val until: Long, val key: ByteArray, val mojangs: ByteArray, val signature: ByteArray)
@@ -63,7 +74,7 @@ class PcCard private constructor(val account: String, val pc: String, val signs:
                 .array()
             val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(proof.key))
             require(chat.isMojangs(theirs, proof.mojangs)) { "Mojang did not sign this chat key" }
-            require(isSigned("SHA256withRSA", key, said(account, card.pc, card.signs), proof.signature)) {
+            require(isSigned(key, said(account, card.pc, card.signs), proof.signature)) {
                 "the chat key did not sign this PC"
             }
             PcCard(account, card.pc, card.signs)
@@ -74,136 +85,136 @@ class PcCard private constructor(val account: String, val pc: String, val signs:
 /** What was in a seal, and the key that signed it. */
 class Unsealed(val signs: String, val body: String)
 
+/** The keys of a goal, which all who are in it have. The newest seals, and the old ones open what was said before. */
+class GoalKeys private constructor(private val all: KeysetHandle) {
+    constructor() : this(fresh(KeysetHandle.newBuilder()))
+
+    private val aead get() = all.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+
+    fun next(): GoalKeys = known {
+        GoalKeys(fresh(KeysetHandle.newBuilder(all).apply { while (size() >= MOST) deleteAt(0) }))
+    }
+
+    fun text(): String = known { TinkProtoKeysetFormat.serializeKeyset(all, InsecureSecretKeyAccess.get()) }.text()
+
+    fun lock(open: ByteArray, what: String): ByteArray = aead.encrypt(open, what.toByteArray())
+
+    fun unlock(locked: ByteArray, what: String): ByteArray = aead.decrypt(locked, what.toByteArray())
+
+    companion object {
+        private const val MOST = 16
+        private val KIND = AesGcmParameters
+            .builder()
+            .setKeySizeBytes(32)
+            .setIvSizeBytes(12)
+            .setTagSizeBytes(16)
+            .setVariant(AesGcmParameters.Variant.TINK)
+            .build()
+
+        init {
+            AeadConfig.register()
+        }
+
+        private fun fresh(keys: KeysetHandle.Builder) = keys
+            .addEntry(KeysetHandle.generateEntryFromParameters(KIND).withRandomId().makePrimary())
+            .build()
+
+        /** Somebody else wrote it, so it may hold keys of any kind. */
+        fun read(text: String): GoalKeys = known {
+            val all = TinkProtoKeysetFormat.parseKeyset(text.bytes(), InsecureSecretKeyAccess.get())
+            val isGood = all.size() <= MOST && (0..<all.size()).all { all.getAt(it).key.parameters == KIND }
+            require(isGood) { "bad keys of a goal" }
+            GoalKeys(all)
+        }
+    }
+}
+
 /**
  * The keys of this PC. The private halves never leave it, so a new PC has new ones. What it seals is signed first and then
- * locked, and it opens only as what it was sealed for.
+ * locked, and it opens only as what it was sealed for. All of it is done by Tink, and for one PC alone as RFC 9180 says.
  */
-class PcKeys private constructor(private val locks: KeyPair, private val signs: KeyPair) {
-    constructor() : this(pair(X), pair(ED))
+class PcKeys private constructor(private val locks: KeysetHandle, private val signs: KeysetHandle) {
+    constructor() : this(KeysetHandle.generateNew(LOCKS), KeysetHandle.generateNew(SIGNS))
 
-    constructor(saved: JsonElement) : this(read(saved, "locks", X), read(saved, "signs", ED))
+    constructor(saved: JsonElement) : this(read(saved, "locks"), read(saved, "signs"))
 
-    val pc = locks.public.encoded.text()
+    val pc = (locks.primary.key as HpkePrivateKey).publicKey.publicKeyBytes.toByteArray().text()
+    private val signer = (signs.primary.key as Ed25519PrivateKey).publicKey.publicKeyBytes.toByteArray()
 
     fun save(): JsonElement = JsonObject().apply {
-        for ((name, pair) in listOf("locks" to locks, "signs" to signs)) {
-            addProperty(name, pair.public.encoded.text())
-            addProperty("$name private", pair.private.encoded.text())
+        for ((name, keys) in listOf("locks" to locks, "signs" to signs)) {
+            add(name, JsonParser.parseString(TinkJsonProtoKeysetFormat.serializeKeyset(keys, InsecureSecretKeyAccess.get())))
         }
     }
 
     /** Null while Mojang gives no chat key. */
-    fun card(account: String, chat: ChatKey) = PcCard.write(account, pc, signs.public.encoded.text(), chat)
+    fun card(account: String, chat: ChatKey) = PcCard.write(account, pc, signer.text(), chat)
 
-    fun seal(body: String, what: String, key: SecretKey) = (key.name() + lock(signed(body, what), what, key)).text()
+    fun seal(body: String, what: String, keys: GoalKeys): String = known { keys.lock(signed(body, what), what).text() }
 
     /** For one PC alone. */
     fun sealFor(pc: String, body: String, what: String): String = known {
-        val once = pair(X)
-        val from = once.public.encoded
-        (from + lock(signed(body, what), what, agreed(once.private, public(X, pc.bytes()), from + pc.bytes()))).text()
+        val theirs = alone(HpkePublicKey.create(LOCKS, Bytes.copyFrom(pc.bytes()), null))
+        theirs
+            .getPrimitive(RegistryConfiguration.get(), HybridEncrypt::class.java)
+            .encrypt(signed(body, what), what.toByteArray())
+            .text()
     }
 
-    fun openMine(text: String, what: String): Unsealed = known {
-        val all = text.bytes()
-        val from = all.copyOf(PUBLIC)
-        val key = agreed(locks.private, public(X, from), from + locks.public.encoded)
-        unsigned(unlock(all.drop(PUBLIC), what, key), what)
+    fun openMine(text: String, what: String): Unsealed = known { unsigned(unlock(text, what), what) }
+
+    /** Only the lock: what was in it may be of anybody. */
+    fun unlock(text: String, what: String): ByteArray = known {
+        locks
+            .getPrimitive(RegistryConfiguration.get(), HybridDecrypt::class.java)
+            .decrypt(text.bytes(), what.toByteArray())
     }
 
     private fun signed(body: String, what: String): ByteArray {
-        val signature = Signature.getInstance(ED).run {
-            initSign(signs.private)
-            update(said(what, body))
-            sign()
-        }
-        return signs.public.encoded + signature + body.toByteArray()
+        val signature = signs
+            .getPrimitive(RegistryConfiguration.get(), PublicKeySign::class.java)
+            .sign(said(what, body))
+        return signer + signature + body.toByteArray()
     }
 
     companion object {
-        private const val X = "X25519"
-        private const val ED = "Ed25519"
-        private const val PUBLIC = 44
+        private const val PUBLIC = 32
         private const val SIGNATURE = 64
-        private const val NONCE = 12
-        private const val TAG_BITS = 128
-        private const val KEY = 32
-        private const val NAME = 8
-        private val random = SecureRandom()
+        private val LOCKS = HpkeParameters
+            .builder()
+            .setVariant(HpkeParameters.Variant.NO_PREFIX)
+            .setKemId(HpkeParameters.KemId.DHKEM_X25519_HKDF_SHA256)
+            .setKdfId(HpkeParameters.KdfId.HKDF_SHA256)
+            .setAeadId(HpkeParameters.AeadId.AES_256_GCM)
+            .build()
+        private val SIGNS = Ed25519Parameters.create(Ed25519Parameters.Variant.NO_PREFIX)
 
-        /** A key for all who are in a goal. */
-        fun goalKey(): SecretKey = goalKey(ByteArray(KEY).also(random::nextBytes))
-
-        fun goalKey(bytes: ByteArray): SecretKey {
-            require(bytes.size == KEY) { "bad key of a goal" }
-            return SecretKeySpec(bytes, "AES")
+        init {
+            HybridConfig.register()
+            SignatureConfig.register()
         }
 
         /** Opens what [seal] made with one of the [keys]. */
-        fun open(text: String, what: String, keys: List<SecretKey>): Unsealed = known {
-            val all = text.bytes()
-            val name = all.copyOf(NAME)
-            val key = requireNotNull(keys.find { it.name().contentEquals(name) }) { "no key for the $what" }
-            unsigned(unlock(all.drop(NAME), what, key), what)
-        }
-
-        private fun SecretKey.name() = derive(encoded, "geode name".toByteArray()).encoded.copyOf(NAME)
+        fun open(text: String, what: String, keys: GoalKeys): Unsealed =
+            known { unsigned(keys.unlock(text.bytes(), what), what) }
 
         private fun said(what: String, body: String) = "geode\n$what\n$body".toByteArray()
 
         private fun unsigned(all: ByteArray, what: String): Unsealed {
-            val signs = all.copyOf(PUBLIC)
-            val body = all.drop(PUBLIC + SIGNATURE).decodeToString()
-            val signature = all.copyOfRange(PUBLIC, PUBLIC + SIGNATURE)
-            require(isSigned(ED, public(ED, signs), said(what, body), signature)) { "a wrong signature" }
-            return Unsealed(signs.text(), body)
+            require(all.size >= PUBLIC + SIGNATURE) { "a seal is too short" }
+            val signer = all.copyOf(PUBLIC)
+            val body = all.decodeToString(PUBLIC + SIGNATURE)
+            alone(Ed25519PublicKey.create(Bytes.copyFrom(signer)))
+                .getPrimitive(RegistryConfiguration.get(), PublicKeyVerify::class.java)
+                .verify(all.copyOfRange(PUBLIC, PUBLIC + SIGNATURE), said(what, body))
+            return Unsealed(signer.text(), body)
         }
 
-        private fun lock(open: ByteArray, what: String, key: SecretKey): ByteArray {
-            val nonce = ByteArray(NONCE).also(random::nextBytes)
-            return nonce + cipher(Cipher.ENCRYPT_MODE, key, nonce, what).doFinal(open)
-        }
+        private fun alone(key: Key) =
+            KeysetHandle.newBuilder().addEntry(KeysetHandle.importKey(key).withRandomId().makePrimary()).build()
 
-        private fun unlock(locked: ByteArray, what: String, key: SecretKey) =
-            cipher(Cipher.DECRYPT_MODE, key, locked.copyOf(NONCE), what).doFinal(locked.drop(NONCE))
-
-        private fun cipher(mode: Int, key: SecretKey, nonce: ByteArray, what: String) =
-            Cipher.getInstance("AES/GCM/NoPadding").apply {
-                init(mode, key, GCMParameterSpec(TAG_BITS, nonce))
-                updateAAD(what.toByteArray())
-            }
-
-        private fun agreed(mine: PrivateKey, theirs: PublicKey, both: ByteArray): SecretKey {
-            val secret = KeyAgreement.getInstance(X).run {
-                init(mine)
-                doPhase(theirs, true)
-                generateSecret()
-            }
-            return derive(secret, "geode ring".toByteArray() + both)
-        }
-
-        private fun derive(from: ByteArray, use: ByteArray) = KDF
-            .getInstance("HKDF-SHA256")
-            .deriveKey("AES", HKDFParameterSpec.ofExtract().addIKM(from).thenExpand(use, KEY))
-
-        private fun pair(kind: String) = KeyPairGenerator.getInstance(kind).generateKeyPair()
-
-        private fun public(kind: String, bytes: ByteArray) =
-            KeyFactory.getInstance(kind).generatePublic(X509EncodedKeySpec(bytes))
-
-        private fun read(saved: JsonElement, name: String, kind: String): KeyPair {
-            val file = saved.asJsonObject
-            val private = PKCS8EncodedKeySpec(file["$name private"].asString.bytes())
-            return KeyPair(
-                public(kind, file[name].asString.bytes()),
-                KeyFactory.getInstance(kind).generatePrivate(private),
-            )
-        }
-
-        private fun ByteArray.drop(size: Int): ByteArray {
-            require(this.size >= size) { "a seal is too short" }
-            return copyOfRange(size, this.size)
-        }
+        private fun read(saved: JsonElement, name: String) =
+            TinkJsonProtoKeysetFormat.parseKeyset("${saved.asJsonObject[name]}", InsecureSecretKeyAccess.get())
     }
 }
 
@@ -213,8 +224,8 @@ private fun <T> known(open: () -> T): T = try {
     throw IllegalArgumentException("a seal does not open", e)
 }
 
-private fun isSigned(how: String, by: PublicKey, text: ByteArray, signature: ByteArray) =
-    Signature.getInstance(how).run {
+private fun isSigned(by: PublicKey, text: ByteArray, signature: ByteArray) =
+    Signature.getInstance("SHA256withRSA").run {
         initVerify(by)
         update(text)
         verify(signature)

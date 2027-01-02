@@ -273,7 +273,7 @@ func TestWhoAsksHearsNothing(t *testing.T) {
 	if n := stranger.quiet(before); n != 0 {
 		t.Errorf("the stranger heard %d times that Ben plays", n)
 	}
-	stranger.pcs("  ")
+	stranger.pcs(" ")
 
 	ben.goal("done", 1, "take", nil)
 	ben.sees("invited 512")

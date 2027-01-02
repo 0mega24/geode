@@ -5,12 +5,16 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.together.GoalCounting
+import dev.omega24.geode.together.GoalKeys
 import dev.omega24.geode.together.GoalMembership
 import dev.omega24.geode.together.LockedGoals
 import dev.omega24.geode.together.Messages
 import dev.omega24.geode.together.PcCard
 import dev.omega24.geode.together.PcKeys
 import dev.omega24.geode.together.SharedGoals
+import dev.omega24.geode.together.Wanted
+import dev.omega24.geode.together.bytes
+import dev.omega24.geode.together.text
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -42,9 +46,19 @@ class LockedGoalsTest {
         fun hears(change: (JsonObject) -> Unit = {}) =
             runCatching { safe.hear(Messages.lockedGoal(server.tells(this).also { change(it["data"].asJsonObject) })) }
 
-        fun says() {
-            generateSequence { safe.next(0, 0) }.take(20).forEach { server.take(id, it.kind, it.data) }
+        fun says() = says(20).forEach { server.take(id, it.kind, it.data) }
+
+        fun says(most: Int) = generateSequence { safe.next(0, 0) }.take(most).toList()
+
+        /** The keys of the goal, as somebody has them who was in it. */
+        fun goalKeys() = GoalKeys.read(Messages.ring(safe.save().asJsonObject[GOAL]).second)
+
+        /** What this one tells of their part that opens with these [keys]. */
+        fun tellsWhoHas(keys: GoalKeys) = says(20).filter { it.kind == "report" }.mapNotNull {
+            runCatching { PcKeys.open(it.data.asString, "report $GOAL $id", keys).body }.getOrNull()
         }
+
+        fun state() = goals.all.singleOrNull()?.state
     }
 
     /** As the real server: it keeps what it gets, and gives each what is theirs. */
@@ -64,6 +78,10 @@ class LockedGoalsTest {
                     wanted = data.asJsonObject["wanted"].asString
                     states.putIfAbsent(from, "joined")
                     data.asJsonObject["invite"].asJsonArray.forEach { states.putIfAbsent(it.asString, "invited") }
+                    data.asJsonObject["out"].asJsonArray.map { it.asString }.forEach {
+                        states -= it
+                        reports -= it
+                    }
                 }
 
                 "report" -> {
@@ -247,7 +265,7 @@ class LockedGoalsTest {
         trick("a goal that is no seal", { it.addProperty("wanted", "QUJD") }, listOf(147, 40)),
         trick("another maker", { it.addProperty("maker", BEN) }, listOf(147, 40)),
         trick("her PC is another one", { it["pcs"].asJsonObject.add(ANNA, JsonArray()) }, listOf(140, 40)),
-        trick("keys of its own", { it.addProperty("ring", ringOfAStranger()) }, listOf(140, 40)),
+        trick("keys of its own", { it.addProperty("ring", ringOfAStranger()) }, listOf(147, 40)),
     ) { change ->
         val fresh = LockedGoalsTest()
         fresh.together()
@@ -267,6 +285,171 @@ class LockedGoalsTest {
     private fun ringOfAStranger(): String {
         val (round, keys) = Messages.ring(anna.safe.save().asJsonObject[GOAL])
         return PcKeys().sealFor(ben.keys.pc, "${Messages.ring(round.toInt(), keys)}", "ring $GOAL ${ben.keys.pc}")
+    }
+
+    /** The host has an account of their own, and the server says that the goal is theirs. */
+    private fun JsonObject.takeOver(eve: Friend, to: Friend, keys: GoalKeys, round: Int) {
+        val wanted = Wanted(GoalCounting.GAINED, mapOf(ITEM to 512L), setOf(EVE, to.id), DATE + 1000)
+        addProperty("maker", EVE)
+        addProperty("state", "joined")
+        addProperty("wanted", eve.keys.seal("${Messages.json(wanted)}", "wanted $GOAL", keys))
+        addProperty("round", round)
+        addProperty("ring", ring(eve, to, keys, round))
+        this["pcs"].asJsonObject.add(EVE, JsonArray().apply { add(requireNotNull(eve.safe.card())) })
+    }
+
+    private fun ring(from: Friend, to: Friend, keys: GoalKeys, round: Int) =
+        from.keys.sealFor(to.keys.pc, "${Messages.ring(round, keys.text())}", "ring $GOAL ${to.keys.pc}")
+
+    @Test
+    fun `the host cannot take a goal over`() {
+        together()
+        val keys = GoalKeys()
+        ben.hears { it.takeOver(Friend(EVE), ben, keys, 9) }
+        ben.goals.gained(ITEM, 3)
+        assertEquals(listOf<String>(), ben.tellsWhoHas(keys))
+        talk(anna, ben)
+        assertEquals(listOf(143L, 100L), anna.shown(), "and the friends go on")
+    }
+
+    @Test
+    fun `the host cannot say that I joined`() {
+        ben.signsIn()
+        server.states[BEN] = "joined"
+        val keys = GoalKeys()
+        ben.hears { it.takeOver(Friend(EVE), ben, keys, 1) }
+        ben.goals.gained(ITEM, 3)
+        assertEquals(GoalMembership.INVITED, ben.state())
+        assertEquals(listOf<String>(), ben.tellsWhoHas(keys))
+    }
+
+    @Test
+    fun `a new PC knows by my own report that I am in it, or asks me`() {
+        together()
+        server.take(BEN, "report", ben.keys.seal("{}", "report $GOAL $BEN", ben.goalKeys()).let(::JsonPrimitive))
+        val new = Friend(BEN).signsIn()
+        talk(anna, new)
+        assertEquals(GoalMembership.INVITED, new.state(), "that is no report")
+        new.goals.join(GOAL)
+        new.says()
+        assertEquals(GoalMembership.JOINED, new.state())
+        ben.goals.sayAllAgain()
+        talk(anna, ben)
+        val newer = Friend(BEN).signsIn()
+        talk(anna, newer)
+        assertEquals(listOf(140L, 40L), newer.shown())
+    }
+
+    @Test
+    fun `who left reads nothing more, also together with the host`() {
+        together()
+        val old = ben.goalKeys()
+        val (round, wanted) = server.round to server.wanted
+        val ring = server.rings.getValue(ANNA to anna.keys.pc)
+        server.take(BEN, "leave", JsonObject())
+        talk(anna, ben)
+        anna.goals.gained(ITEM, 5)
+        assertEquals(listOf<String>(), anna.tellsWhoHas(old))
+
+        anna.hears {
+            it.addProperty("round", round)
+            it.addProperty("wanted", wanted)
+            it.addProperty("ring", ring)
+        }
+        anna.goals.gained(ITEM, 7)
+        assertEquals(listOf<String>(), anna.tellsWhoHas(old), "an old ring again")
+
+        val keys = GoalKeys()
+        val body = old.unlock(wanted.bytes(), "wanted $GOAL")
+        anna.hears {
+            it.addProperty("round", 9)
+            it.addProperty("wanted", keys.lock(body, "wanted $GOAL").text())
+            it.addProperty("ring", ring(ben, anna, keys, 9))
+        }
+        anna.goals.gained(ITEM, 7)
+        assertEquals(listOf<String>(), anna.tellsWhoHas(keys), "keys of his own")
+    }
+
+    @Test
+    fun `who is put out gets no keys and counts no more, whatever the server says`() {
+        together()
+        anna.goals.putOut(GOAL, BEN)
+        talk(anna, ben)
+        assertEquals(listOf(100L, 100L), anna.shown())
+        assertTrue(server.rings.keys.all { it.first == ANNA }, "${server.rings.keys}")
+        server.states[BEN] = "joined"
+        server.reports[BEN] = JsonPrimitive(ben.keys.seal(MUCH, "report $GOAL $BEN", ben.goalKeys()))
+        talk(anna)
+        assertEquals(listOf(100L, 100L), anna.shown())
+        assertTrue(server.rings.keys.all { it.first == ANNA }, "${server.rings.keys}")
+        assertEquals(setOf(ANNA), anna.goals.all.single().members.keys)
+    }
+
+    private fun bad(name: String, change: LockedGoalsTest.() -> Unit) = Case(name, change, listOf(141L, 101L))
+
+    /** Cleo is in the goal and gives the others keys that are no good. They go on without her, and come to rest. */
+    @TestFactory
+    fun `a member cannot stop the goal`() = table(
+        bad("rings that open for nobody") { rings { "QUJD" } },
+        bad("rings for some only") { server.rings.keys.removeIf { it.first != ANNA } },
+        bad("rings for nobody") { server.rings.clear() },
+        bad("keys that do not go on from ours") { GoalKeys().let { keys -> rings { to -> ring(ben, to, keys, server.round) } } },
+        bad("good ones for one, none for the other") {
+            val keys = anna.goalKeys().next(server.wanted)
+            rings { to -> if (to == anna) ring(ben, to, keys, server.round) else "QUJD" }
+        },
+        bad("others for each") {
+            rings { to -> ring(ben, to, anna.goalKeys().next(server.wanted), server.round) }
+        },
+        bad("sixteen that push ours out") {
+            val keys = generateSequence(GoalKeys()) { it.next() }.take(16).last()
+            rings { to -> ring(ben, to, keys, server.round) }
+        },
+    ) { change ->
+        LockedGoalsTest().run {
+            together()
+            change()
+            anna.goals.gained(ITEM, 1)
+            repeat(3) { talk(anna, ben) }
+            // In the last case nobody can know it. It ends when the maker puts her out, as then there are new keys.
+            server.states[EVE] = "joined"
+            server.rings[EVE to "x"] = "x"
+            repeat(3) { talk(anna, ben) }
+            val round = server.round
+            anna.goals.gained(ITEM, 0)
+            talk(anna, ben)
+            assertEquals(round, server.round, "they come to rest")
+            assertEquals(anna.shown()?.first(), ben.shown()?.first())
+            anna.shown()
+        }
+    }
+
+    private fun rings(ring: (Friend) -> String) {
+        server.round += 1
+        for (one in listOf(anna, ben)) server.rings[one.id to one.keys.pc] = ring(one)
+    }
+
+    @Test
+    fun `a PC that the server does not take gets its keys once`() {
+        together()
+        val other = PcKeys()
+        server.cards.getValue(BEN)[other.pc] = requireNotNull(other.card(BEN, mojang.chatKey(BEN))?.let(Messages::json))
+        val said = List(10) {
+            anna.hears()
+            anna.says(20).count { it.kind == "keys" }
+        }
+        assertEquals(1, said.sum())
+        anna.safe.sayAllAgain()
+        anna.hears()
+        assertEquals(1, anna.says(20).count { it.kind == "keys" }, "and once more over a new line")
+    }
+
+    @Test
+    fun `a huge part of somebody does not break the sum`() {
+        together()
+        server.reports[BEN] = JsonPrimitive(ben.keys.seal(MUCH, "report $GOAL $BEN", ben.goalKeys()))
+        talk(anna)
+        assertEquals(listOf(140L, 100L), anna.shown())
     }
 
     /** The server would like a key, and names a PC of its own for it. */
@@ -309,5 +492,6 @@ class LockedGoalsTest {
         const val BEN = "00000000-0000-4000-8000-00000000000b"
         const val EVE = "00000000-0000-4000-8000-00000000000e"
         const val DATE = 1_798_700_000_000
+        const val MUCH = """{"at":0,"totals":{"$ITEM":${Long.MAX_VALUE}},"chests":{}}"""
     }
 }

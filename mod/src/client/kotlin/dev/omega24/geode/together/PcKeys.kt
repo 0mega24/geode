@@ -5,6 +5,7 @@ import com.google.crypto.tink.HybridDecrypt
 import com.google.crypto.tink.HybridEncrypt
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.Key
+import com.google.crypto.tink.KeyStatus
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.PublicKeySign
 import com.google.crypto.tink.PublicKeyVerify
@@ -87,15 +88,27 @@ private fun <T : Any> KeysetHandle.tool(kind: Class<T>): T = getPrimitive(Regist
 /** What was in a seal, and the key that signed it. */
 class Unsealed(val signs: String, val body: String)
 
-/** The keys of a goal, which all who are in it have. The newest seals, and the old ones open what was said before. */
-class GoalKeys private constructor(private val all: KeysetHandle) {
-    constructor() : this(fresh(KeysetHandle.newBuilder()))
+/** The keys of a goal, which all who are in it have. The newest is the last: it seals, and the old ones open what was said before. */
+class GoalKeys private constructor(private val keys: List<Key>) {
+    constructor() : this(listOf(fresh()))
 
-    private val aead get() = all.tool(Aead::class.java)
-
-    fun next(): GoalKeys = known {
-        GoalKeys(fresh(KeysetHandle.newBuilder(all).apply { while (size() >= MOST) deleteAt(0) }))
+    private val all = known {
+        keys
+            .fold(KeysetHandle.newBuilder()) { all, key ->
+                all.addEntry(KeysetHandle.importKey(key).apply { if (key === keys.last()) makePrimary() })
+            }.build()
     }
+    private val aead = known { all.tool(Aead::class.java) }
+
+    /** With a new one. What is [needed] can still be opened. */
+    fun next(needed: String? = null) = few(keys + fresh(), needed)
+
+    /** Opens what either opens, and seals as before. */
+    fun with(others: GoalKeys, needed: String?) =
+        few(others.keys.dropLast(1) + keys.dropLast(1) + others.keys.last() + keys.last(), needed)
+
+    /** Whether who has these goes on from the newest of [others]. */
+    fun goOnFrom(others: GoalKeys) = keys.any { it.equalsKey(others.keys.last()) }
 
     fun text(): String = known {
         TinkProtoKeysetFormat.serializeKeyset(all, InsecureSecretKeyAccess.get(), RegistryConfiguration.get())
@@ -119,18 +132,25 @@ class GoalKeys private constructor(private val all: KeysetHandle) {
             AeadConfig.register()
         }
 
-        private fun fresh(keys: KeysetHandle.Builder) = keys
-            .addEntry(KeysetHandle.generateEntryFromParameters(KIND).withRandomId().makePrimary())
-            .build()
+        private fun fresh() = known { KeysetHandle.generateNew(KIND, RegistryConfiguration.get()).primary.key }
 
-        /** Somebody else wrote it, so it may hold keys of any kind. */
+        /** The oldest go, but not the one that sealed what is [needed]. Tink writes its number behind the first byte. */
+        private fun few(all: List<Key>, needed: String?): GoalKeys {
+            val single = all.asReversed().distinctBy { it.idRequirementOrNull }.asReversed()
+            val kept = needed?.let { ByteBuffer.wrap(it.bytes(), 1, Int.SIZE_BYTES).int }
+            val old = single.filter { it.idRequirementOrNull != kept }.take(maxOf(0, single.size - MOST))
+            return GoalKeys(single - old.toSet())
+        }
+
+        /** Somebody else wrote it, so it may hold keys of any kind, or none that seals. */
         fun read(text: String): GoalKeys = known {
             val all =
                 TinkProtoKeysetFormat
                     .parseKeyset(text.bytes(), InsecureSecretKeyAccess.get(), RegistryConfiguration.get())
-            val isGood = all.size() <= MOST && (0..<all.size()).all { all.getAt(it).key.parameters == KIND }
-            require(isGood) { "bad keys of a goal" }
-            GoalKeys(all)
+            require(all.size() <= MOST) { "too many keys of a goal" }
+            val entries = (0..<all.size()).map(all::getAt)
+            require(entries.all { it.status == KeyStatus.ENABLED && it.key.parameters == KIND }) { "bad keys of a goal" }
+            GoalKeys(entries.sortedBy { it.isPrimary }.map { it.key }).also { it.lock(ByteArray(0), "") }
         }
     }
 }
@@ -238,6 +258,8 @@ private fun <T> known(open: () -> T): T = try {
     open()
 } catch (e: GeneralSecurityException) {
     throw IllegalArgumentException("a seal does not open", e)
+} catch (e: RuntimeException) {
+    throw IllegalArgumentException(e.message, e)
 }
 
 private fun isSigned(by: PublicKey, text: ByteArray, signature: ByteArray) =

@@ -3,8 +3,8 @@
   "package": "dev.omega24.geode.test.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "CulledMixin",
     "GizmosMixin",
+    "NamesMixin",
     "PaintMixin",
     "PointerMixin",
     "SectionsAccessor",

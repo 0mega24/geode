@@ -229,7 +229,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     /** What stands over each pet, the nearest first. */
     private fun tags(): List<String?> {
         val here = checkNotNull(Minecraft.getInstance().player).position()
-        return nameTags().sortedBy { here.distanceToSqr(it.x, it.y, it.z) }.map { it.nameTag?.string }
+        return WorldTexts.names.sortedBy { here.distanceToSqr(it.x, it.y, it.z) }.map { it.nameTag?.string }
     }
 
     private fun texts(picture: String): List<String> {

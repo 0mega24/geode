@@ -2,18 +2,7 @@ package dev.omega24.geode.test
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.entity.state.EntityRenderState
 import kotlin.math.abs
-
-/** All names over heads in the last picture. */
-fun nameTags(): List<EntityRenderState> = Minecraft
-    .getInstance()
-    .gameRenderer
-    .gameRenderState()
-    .levelRenderState
-    .entityRenderStates
-    .filter { it.nameTag != null }
 
 /** With "Name tag size" the gaps between the lines over a mob grow as the letters do, and the lowest line stays. */
 class NameTagTest : FabricClientGameTest {
@@ -47,7 +36,7 @@ class NameTagTest : FabricClientGameTest {
 
     /** Where the game will draw the lines, the lowest first. */
     private fun heights() =
-        nameTags().mapNotNull { state -> state.nameTagAttachment?.let { state.y + it.y } }.sorted()
+        WorldTexts.names.mapNotNull { state -> state.nameTagAttachment?.let { state.y + it.y } }.sorted()
 
     private companion object {
         /** As far apart as Hypixel hangs them. */

@@ -438,8 +438,11 @@ class Geode : MixinCalls {
 
     override fun trim(stack: ItemStack, trim: ArmorTrim?) = ItemLooks.trim(stack, trim)
 
-    override fun trimTexture(stack: ItemStack, layer: EquipmentClientInfo.LayerType, usual: PalettedTextureManager.Handle) =
-        ItemLooks.trimTexture(stack, layer, usual)
+    override fun trimTexture(
+        stack: ItemStack,
+        layer: EquipmentClientInfo.LayerType,
+        usual: PalettedTextureManager.Handle,
+    ) = ItemLooks.trimTexture(stack, layer, usual)
 
     override fun isSameItem(old: ItemStack, now: ItemStack) = WorldRenderTweaks.isSame(old, now)
 

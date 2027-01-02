@@ -30,17 +30,18 @@ class TrimPart(private val page: PageWheel, private val stack: () -> ItemStack) 
 
     /** What the picture in a slot shows is the material that is nearest to the middle of them. */
     private fun paint(colors: List<Int>) {
+        val pattern = pattern ?: return
         val near = materials.minBy { Wardrobe.distance(it.color, colors[colors.size / 2]) }
         ItemLooks.change(stack()) { copy(trim = "$pattern ${near.id}", trimColors = colors) }
     }
 
-    private fun wear(pattern: String?, material: Choice, colors: List<Int>?) {
+    private fun wear(pattern: String, material: Choice, colors: List<Int>?) {
         ItemLooks.change(stack()) { copy(trim = "$pattern ${material.id}", trimColors = colors) }
         page.renew()
     }
 
     fun StyledComponents.trims(): Box {
-        if (pattern == null) return text("§7This server has no trims")
+        val pattern = pattern ?: return text("§7This server has no trims")
         val isOwn = look.trimColors != null
         val chosen = materials.takeUnless { isOwn }?.find { it.id == now.getOrNull(1) }
         return groups(

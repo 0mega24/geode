@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.function.Function;
 
-/** The picture of a trim on worn armor. The first lookup in the method is that of the armor itself. */
+/**
+ * The picture of a trim on worn armor. The first lookup in the method is that of the armor itself.
+ */
 @Mixin(EquipmentLayerRenderer.class)
 abstract class TrimTextureMixin {
     @WrapOperation(

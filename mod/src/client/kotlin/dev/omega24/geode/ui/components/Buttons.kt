@@ -184,7 +184,13 @@ private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolea
             val isBright = isLit || press.isChosen
             key(width, height, isLit, press.isChosen)
             val edge = (height - Picture.SIDE) / 2
-            val sign = if (press.title.startsWith("Next")) ">" else if (press.title.startsWith("Previous")) "<" else null
+            val sign = when (press.title) {
+                "Next Page" -> ">"
+                "Previous Page" -> "<"
+                "Scroll Up" -> "^"
+                "Scroll Down" -> "v"
+                else -> null
+            }
             when {
                 SideSketch.look == "now" ->
                     picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)

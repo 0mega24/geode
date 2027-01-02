@@ -11,6 +11,12 @@ import java.util.List;
 
 @Mixin(ChatComponent.class)
 public interface ChatAccessor {
+    @SuppressWarnings("DoNotCallSuggester")
+    @Accessor("BOTTOM_MARGIN")
+    static int geode$bottom() {
+        throw new AssertionError();
+    }
+
     @Accessor("allMessages")
     List<GuiMessage> geode$all();
 

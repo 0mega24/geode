@@ -34,7 +34,7 @@ class Main : Module() {
             ChatBox.split = ChatBox.Split.entries.first { it.word == word }
         }
         ChatBox.split = ChatBox.Split.entries.first { it.word == split.value }
-        onStop { ChatBox.split = ChatBox.Split.TABS }
+        onStop { ChatBox.split = ChatBox.Split.TOP }
         look()
         val stack by switch("stack")
         val next by switch("next", false)

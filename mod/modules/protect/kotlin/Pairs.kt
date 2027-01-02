@@ -78,11 +78,14 @@ private class Waiting {
             menu = Minecraft.getInstance().gui.screen()
         }
 
-    /** At the mouse, wherever that is; the items tell nothing meanwhile. */
+    /**
+     * At the mouse, wherever that is; the items tell nothing meanwhile. The word before the key is small, or a tooltip
+     * would read `Press V` as level 5.
+     */
     fun tell(graphics: GuiGraphicsExtractor, key: String) {
         val game = Minecraft.getInstance()
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
-        BesidePage.atMouse(graphics, "Press ${Keys.name(key)} on the other slot", x, y)
+        BesidePage.atMouse(graphics, "Now press ${Keys.name(key)} on the other slot", x, y)
     }
 }
 

@@ -180,7 +180,7 @@ class WheelTest : FabricClientGameTest {
         context.input.setCursorPos(x, y)
         context.settle()
         context.shot("warp-locked")
-        check("Potato VI" in Fits.frame(context)) { "the barn does not say what it needs" }
+        check("Potato 6" in Fits.frame(context)) { "the barn does not say what it needs" }
         sent.clear()
         click(context, "Hub")
         check(sent == listOf("warp hub")) { "a click sent $sent" }

@@ -196,6 +196,19 @@ class SettingsScreenTest : FabricClientGameTest {
         sees("Bar style")
     }
 
+    /** The lines right below another one that have no word of their own, such as "All fish" below "Fish". */
+    private fun echoes(): List<String> {
+        fun words(line: Thing) = line.words.lowercase().split(Regex("\\W+")).toSet() - "all"
+        val lines = Fits.measure(context).things.filter { it.words.isNotBlank() }
+        return lines
+            .filter { line ->
+                lines.any { above ->
+                    abs(line.at.left - above.at.left) < above.at.height && line.at.top > above.at.top &&
+                        line.at.top < above.at.bottom + above.at.height / 2 && (words(line) - words(above)).isEmpty()
+                }
+            }.map { it.words }
+    }
+
     /** Home, each topic, the search and the changed ones stand in one place, and no second line says the first again. */
     private fun steady() {
         // The group that is open is in none of the topics that are read.
@@ -221,18 +234,8 @@ class SettingsScreenTest : FabricClientGameTest {
                 click(topic.title)
                 note(topic.title)
                 context.takeScreenshot("settings-steady-${topic.title}-$size")
-                val words = Fits.measure(context).things.map { it.words.replace(" ", "") }
-                val twice = words
-                    .filter { it.length > 2 }
-                    .groupingBy { it }
-                    .eachCount()
-                    .filterValues { it > 1 }
-                    .keys
-                if (topic.title !=
-                    away
-                ) {
-                    check((twice - topic.title.replace(" ", "")).isEmpty()) { "${topic.title}: said twice: $twice" }
-                }
+                val echoes = echoes()
+                check(echoes.isEmpty()) { "${topic.title}: says the line above it again: $echoes" }
             }
             val home = places.getValue("home")
             val others = places.filterValues { it.isOff(home) }

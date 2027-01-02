@@ -13,21 +13,8 @@ object NameTags {
     private const val COLUMN = 0.1
     private const val TALLEST = 8.0
 
-    private var isPicture = false
-
-    /** What [draw] shows is a picture on a page, and a name tag is no part of that. */
-    fun without(draw: () -> Unit) {
-        isPicture = true
-        try {
-            draw()
-        } finally {
-            isPicture = false
-        }
-    }
-
     /** [at] is where the tag of [entity] hangs, from its feet; the lowest line of a tag stays there. */
-    fun place(entity: Entity, at: Vec3): Vec3? {
-        if (isPicture) return null
+    fun place(entity: Entity, at: Vec3): Vec3 {
         val size = WorldRenderTweaks.nameSize()
         if (size == 1f || entity !is ArmorStand) return at
         val own = entity.y + at.y

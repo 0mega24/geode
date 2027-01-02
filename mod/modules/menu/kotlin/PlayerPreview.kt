@@ -2,7 +2,6 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Doll
-import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Cards
@@ -67,20 +66,18 @@ class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: ()
         size: Int,
         low: Float,
         figure: Figure,
-    ) = NameTags.without {
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
-            this,
-            field.left(),
-            field.top(),
-            field.right(),
-            field.bottom(),
-            size,
-            low,
-            figure.mouseX.toFloat(),
-            figure.mouseY.toFloat(),
-            who,
-        )
-    }
+    ) = InventoryScreen.extractEntityInInventoryFollowsMouse(
+        this,
+        field.left(),
+        field.top(),
+        field.right(),
+        field.bottom(),
+        size,
+        low,
+        figure.mouseX.toFloat(),
+        figure.mouseY.toFloat(),
+        who,
+    )
 
     /** A pet of SkyBlock is a head that floats, so it is somebody unseen who wears it. */
     private fun pet(): Doll? {

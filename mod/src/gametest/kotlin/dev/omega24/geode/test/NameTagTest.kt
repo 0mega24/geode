@@ -33,7 +33,8 @@ class NameTagTest : FabricClientGameTest {
                 ) { "at $size % they hang at $now, not $wanted" }
             }
             context.setScreen(::SettingsScreen)
-            check(heights(context).isEmpty()) { "name tags shine through the settings" }
+            context.settle()
+            check(context.on { heights() }.isEmpty()) { "name tags shine through the settings" }
             context.setScreen { null }
         }
     }

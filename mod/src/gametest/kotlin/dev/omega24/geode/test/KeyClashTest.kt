@@ -75,7 +75,7 @@ class KeyClashTest : FabricClientGameTest {
             choose(key)
             check(saved() == null) { "it took ${saved()}" }
             val said = Fits.all(context)
-            check("is \"$control\" in the game" in said) { "nothing about $control: $said" }
+            check("is bound to \"$control\"" in said) { "nothing about $control: $said" }
         }
     }
 
@@ -95,7 +95,7 @@ class KeyClashTest : FabricClientGameTest {
     private fun commands() {
         for (line in listOf("storage key key.keyboard.s", "hotkey add s /craft", "hotkey add alt+space /craft")) {
             val answer = run(line)
-            check(answer.startsWith("§c") && "in the game" in answer) { "$line: $answer" }
+            check(answer.startsWith("§c") && "is bound to" in answer) { "$line: $answer" }
         }
         // It acts only while a menu is open, where nobody walks.
         listOf("wiki key key.keyboard.s", "wiki key reset").forEach(context::command)

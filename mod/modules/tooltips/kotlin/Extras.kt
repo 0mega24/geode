@@ -34,7 +34,7 @@ class Extras(private val options: Options, private val writer: Writer, private v
     /** What you can do with it. */
     fun advice(tip: Tooltip, item: Item): List<Block> {
         val bare = Item(listOf("") + tip.stack.lore, item.data)
-        return missing(tip.stack) + sources("shift", tip, item) + writer.advice(bare, options)
+        return missing(tip.stack) + sources("with Shift", tip, item) + writer.advice(bare, options)
     }
 
     private fun missing(stack: ItemStack): List<Block> {
@@ -54,7 +54,7 @@ class Extras(private val options: Options, private val writer: Writer, private v
     }
 
     private fun color(stack: ItemStack) =
-        stack.get(DataComponents.DYED_COLOR)?.let { "§7Colour §f#%06X".format(it.rgb() and 0xFFFFFF) }
+        stack.get(DataComponents.DYED_COLOR)?.let { "§7Color §f#%06X".format(it.rgb() and 0xFFFFFF) }
 
     private fun quality(data: CompoundTag): String? {
         val boost = data.getIntOr("baseStatBoostPercentage", 0).takeIf { it > 0 } ?: return null

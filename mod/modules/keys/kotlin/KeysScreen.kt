@@ -103,7 +103,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     }
 
     private fun StyledComponents.head(): Box {
-        val add = button("Add a key") {
+        val add = button("Add key") {
             set(binds.keys + Bind())
             isNew = true
             open(binds.keys.lastIndex)
@@ -114,7 +114,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
             page.renew()
         }
         val buttons = listOfNotNull(import.takeIf { Main.commandKeys != null }, add)
-        val words = ends(row("Keybinds"), row("§7One key press sends one command."))
+        val words = ends(row("Keybinds"), row("§7Each key sends a command."))
         return headline(words, beside(*buttons.toTypedArray()))
     }
 
@@ -155,7 +155,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
             open(binds.keys.size + binds.words.size - 1)
         }
         val all = words.mapIndexed { i, (word, line) -> word(binds.keys.size + i, word, line) }
-        return rows(listOf(pictured(row("§eShort commands"), add)) + all)
+        return rows(listOf(pictured(row("§eCommand aliases"), add)) + all)
     }
 
     /** What else has the key of [bind], and why it may do nothing. */
@@ -176,19 +176,19 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     }
 
     private fun StyledComponents.key(index: Int, bind: Bind, clash: Clash, caps: Box): Box {
-        val what = row(if (bind.line.isEmpty()) "§8write a command" else "§b${bind.line}")
+        val what = row(if (bind.line.isEmpty()) "§8type a command" else "§b${bind.line}")
         val place = row(if (clash.wrong == null) "§7${bind.place.title}" else "§cdoes nothing")
         val line = pictured(caps, ends(what, place))
         if (index != row) return line(index, line)
         val places = Bind.Place.entries.map { one ->
             button(one.title, bind.place == one) { change(bind.copy(place = one)) }
         }
-        val ways = listOf("sends it" to false, "writes it in the chat" to true).map { (title, isWritten) ->
+        val ways = listOf("sends it" to false, "types in chat" to true).map { (title, isWritten) ->
             button(title, bind.isWritten == isWritten) { change(bind.copy(isWritten = isWritten)) }
         }
         val parts = listOfNotNull(
             line,
-            written("/command or a chat line; a | b takes turns") { set(binds.keys - bind) },
+            written("/command or chat message; a | b alternates") { set(binds.keys - bind) },
             flow(places),
             flow(ways),
             clash.wrong?.let { text("§c$it") },
@@ -202,7 +202,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
         val ways = Bind.Winner.entries.map { one ->
             button(one.title, bind.winner == one) { change(bind.copy(winner = one)) }
         }
-        return listOf(text("§cThe game uses it for $title. Who gets it:"), flow(ways))
+        return listOf(text("§cVanilla key for $title. Which wins:"), flow(ways))
     }
 
     private fun StyledComponents.word(index: Int, word: String, line: String): Box {

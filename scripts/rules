@@ -22,12 +22,12 @@ LIMITS = {
     "card-or-text": 0,
     "theme-only": 39,
     "own-regex": 19,
-    "server-text": 47,
+    "server-text": 39,
     "item-by-name": 31,
     "silent-catch": 5,
     "blocking": 40,
     "no-real-line": 55,
-    "untested-module": 1,
+    "untested-module": 0,
     "fixed-wait": 197,
     "own-clock": 4,
     "shortcut": 3,
@@ -102,11 +102,14 @@ def scan(root):
         main = [f for f in own if f.endswith("/Main.kt")]
         return (main or own or [f"mod/modules/{module}"])[0]
 
+    places = "".join(read(root, "data/settings/places.txt").values())
+    names = dict(re.findall(r"(?:^|[|+] )([\w.]+)=([^|+\n]*[^|+\n ])", places, re.M))
     settings = [
-        (f.split("/")[2], m[1].strip('"'), m[2], f, line_of(t, m.start()))
+        (module, m[1], names.get(f"{module}.{m[1]}", m[1]), f, line_of(t, m.start()))
         for f, t in src.items()
         if f.startswith("mod/modules/")
-        for m in re.finditer(r'\b(?:setting|switch|option|Trigger)\(\s*([\w".]+)\s*,\s*"([^"]*)"', t)
+        for module in [f.split("/")[2]]
+        for m in re.finditer(r'\b(?:setting|switch|option|Trigger)\(\s*"(\w+)"', t)
     ]
     groups = collections.defaultdict(list)
     titles = collections.defaultdict(list)
@@ -207,7 +210,7 @@ def scan(root):
     def untested():
         named = "".join(tests.values())
         for m in modules:
-            if not re.search(rf'(?i)"{m}[."]|module\.{m}\b', named):
+            if not re.search(rf'(?i)"{m}[ ."]|module\.{m}\b', named):
                 yield head(m), 1, f"no test names the module {m}"
 
     server_text = (

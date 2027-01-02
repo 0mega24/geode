@@ -23,8 +23,6 @@ import net.minecraft.util.Util
 
 /** The Glacite Tunnels and the Mineshafts: ice on the screen while you get cold, corpses, times and pity. */
 class Main : Module() {
-    override val title = "Glacite and mineshafts"
-
     private val cold = Cold(Dates::now)
     private var ice = 0f
     private var last = 0L
@@ -34,11 +32,11 @@ class Main : Module() {
     private val isInside get() = Boards.place.island == "Mineshaft"
 
     override fun Scope.start() {
-        val tell by setting("cold", "You get cold", Weight.BIG.word, Weight.KIND)
-        val limit by setting("limit", "Tell me at this cold", 50, Kind.Number(5..95, 5))
+        val tell by setting("cold", Weight.BIG.word, Weight.KIND)
+        val limit by setting("limit", 50, Kind.Number(5..95, 5))
         Boards.sidebarChanged.listen { lines ->
             if (cold.read(lines.map { it.plain }, limit)) {
-                Alerts.raise("§bYour cold is at ${cold.degrees}", Weight.of(tell))
+                Alerts.raise("§bCold: ${cold.degrees}", Weight.of(tell))
             }
             stay?.cold(cold.degrees, Dates.now())
         }
@@ -47,13 +45,13 @@ class Main : Module() {
         freeze()
         visit()
         show(card())
-        command("mineshafts", "your mineshafts and corpses, and what was in them") { book.list() }
+        command("mineshafts", "your mineshafts, corpses and loot") { book.list() }
     }
 
     private fun Scope.freeze() {
-        val shows by switch("ice", "Ice on the screen when cold")
-        val from by setting("from", "Ice starts at this cold", 25, Kind.Number(0..95, 5))
-        val most by setting("most", "Strongest ice", 100, Kind.Number(10..100, 10, "%"))
+        val shows by switch("ice")
+        val from by setting("from", 25, Kind.Number(0..95, 5))
+        val most by setting("most", 100, Kind.Number(10..100, 10, "%"))
         look(WorldRenderTweaks::ice) {
             val now = Util.getNanos()
             val seconds = ((now - last) / 1e9f).coerceIn(0f, LONGEST)
@@ -66,7 +64,7 @@ class Main : Module() {
 
     /** From the moment you come in until the world changes. */
     private fun Scope.visit() {
-        val entry by setting("entry", "Which mineshaft you are in", Weight.SMALL.word, Weight.KIND)
+        val entry by setting("entry", Weight.SMALL.word, Weight.KIND)
 
         fun leave() {
             stay = null
@@ -84,17 +82,17 @@ class Main : Module() {
     }
 
     private fun Scope.card(): NoteCard {
-        val corpses by switch("corpses", "Corpses, open and in all")
-        val time by switch("time", "Time until the entrance caves in, then how long you are there")
-        val frozen by switch("frozen", "Time until you freeze")
-        val pity by switch("pity", "Pity for the next mineshaft")
-        val warns by setting("caveSoon", "The entrance caves in soon", Weight.SMALL.word, Weight.KIND)
+        val corpses by switch("corpses")
+        val time by switch("time")
+        val frozen by switch("frozen")
+        val pity by switch("pity")
+        val warns by setting("caveSoon", Weight.SMALL.word, Weight.KIND)
         val card = NoteCard("glacite", 5)
         var second = 0L
 
         fun inside(stay: Stay, now: Long): List<String> {
             if (stay.isClosing(now)) {
-                Alerts.raise("§eThe entrance caves in in ${Times.write(stay.entrance(now))}", Weight.of(warns))
+                Alerts.raise("§eEntrance collapses in ${Times.write(stay.entrance(now))}", Weight.of(warns))
             }
             val all = if (corpses) Corpse.read(Boards.tab.map { it.plain }) else emptyMap()
             return all.map { (corpse, count) -> corpse.row(count.first, count.second) } + listOfNotNull(

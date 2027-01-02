@@ -158,7 +158,7 @@ class LinkTest {
         val link = link(address, 1, Player("P1", account(1)) {}, "w".repeat(43))
         link.enter(PartyRun("m1", setOf(account(2))))
         eventually("the good one is taken") { link.facts.value(found(1)) == 4 }
-        assertEquals(wrong.size, logs.count { "left out" in it })
+        assertEquals(wrong.size, logs.count { "Skipped" in it })
     }
 
     @Test
@@ -318,7 +318,7 @@ class LinkTest {
         assertEquals(listOf(), stranger.facts.pings, "the stranger sees no ping")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
         assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
-        assertEquals(listOf(), logs.filter { "left out" in it || "understand" in it })
+        assertEquals(listOf(), logs.filter { "Skipped" in it || "Unreadable" in it })
     }
 
     @Test
@@ -397,7 +397,7 @@ class LinkTest {
         knows(2, 246, 140, "back again")
         assertEquals(listOf(), goals[2].all, "the stranger sees nothing")
         goals[2].join(id)
-        eventually("the stranger is refused") { logs.any { it.startsWith("P3: The server does not take") } }
+        eventually("the stranger is refused") { logs.any { it.startsWith("P3: Server rejected this") } }
         assertEquals(listOf(), goals[2].all)
         goals[0].end(id)
         state(2, null)

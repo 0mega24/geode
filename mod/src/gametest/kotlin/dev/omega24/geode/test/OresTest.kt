@@ -42,7 +42,7 @@ class OresTest : FabricClientGameTest {
         context.command("highlights blocks color")
         shot("hollows-color", RUBY to PINK_GLASS)
         check(BlockLooks.redrawn in 1..MOST_PARTS) { "${BlockLooks.redrawn} parts were drawn anew for one wall" }
-        context.command("highlights blocks color, others gray")
+        context.command("highlights blocks others gray")
         val gray =
             arrayOf(RUBY to PINK_GLASS, AMBER to Blocks.STAINED_GLASS.gray(), MITHRIL to Blocks.WOOL.gray())
         shot("hollows-gray", *gray)

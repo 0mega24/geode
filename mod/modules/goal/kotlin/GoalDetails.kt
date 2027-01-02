@@ -49,10 +49,10 @@ internal class GoalDetails(
     private val onRemove: (Goal) -> Unit,
 ) {
     fun StyledComponents.all(goal: Goal?): Box {
-        if (goal == null) return text("§7Write on top what you work for")
+        if (goal == null) return text("§7Type the item above")
         val parts = listOfNotNull(
             pictured(picture(picture(goal)), text("$goal")),
-            pictured(row("§7Amount"), field(amount, "such as 2x64")).takeIf { canCount(goal) },
+            pictured(row("§7Amount"), field(amount, "e.g. 2x64")).takeIf { canCount(goal) },
             progress(goal).takeIf { goal.kind != GoalKind.NOTE },
             ways(goal).takeIf { goal.kind == GoalKind.ITEM },
             needed(goal),
@@ -83,7 +83,7 @@ internal class GoalDetails(
     }
 
     private fun unknown(goal: Goal) =
-        if (goal.kind == GoalKind.POWDER) "Go to the Dwarven Mines once to count" else "The purse was not seen yet"
+        if (goal.kind == GoalKind.POWDER) "Go to the Dwarven Mines once to count" else "Purse not seen yet"
 
     private fun StyledComponents.ways(goal: Goal) = flow(
         listOf("Count all you have" to null, "Count from now on" to 0.0).map { (title, start) ->
@@ -105,7 +105,7 @@ internal class GoalDetails(
             "Still needed",
             parts.map { part ->
                 val new = Goal(catalog.items[part.id]?.let(catalog::nameOf) ?: part.id, part.wanted)
-                val press = Press(PageTip("Add as a goal: $new")) {
+                val press = Press(PageTip("Add goal: $new")) {
                     Goals.add(new)
                     choose(new)
                 }

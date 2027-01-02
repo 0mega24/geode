@@ -132,7 +132,7 @@ object Goals {
     fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind) {
         GoalKind.ITEM -> {
             id(goal)?.let(Owned::places).orEmpty().map {
-                (if (it.shelf == null && it.name == "here") "With you" else it.name) to it.count
+                (if (it.shelf == null && it.name == "here") "Inventory" else it.name) to it.count
             }
         }
 

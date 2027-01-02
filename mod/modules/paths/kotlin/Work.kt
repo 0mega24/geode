@@ -127,7 +127,7 @@ object Work {
      */
     fun next(typed: String): String {
         if (Routes.map !in MAPS) return "§cOnly in the Dwarven Mines and the Glacite Tunnels"
-        val feet = Minecraft.getInstance().player?.position() ?: return "§cYou are nowhere"
+        val feet = Minecraft.getInstance().player?.position() ?: return "§cLocation unknown"
         val all = ScreenTextReader.tab.commissions.filter { it.name.contains(typed, ignoreCase = true) }
         if (all.isEmpty()) return "§cNo such commission in the tab list"
         val (done, open) = all.partition { it.percent >= 100 }
@@ -153,7 +153,7 @@ object Work {
 
     fun toEmissary(): String {
         val work = ScreenTextReader.tab.commissions
-        if (work.none { it.percent >= 100 }) return "§7No commission is done"
+        if (work.none { it.percent >= 100 }) return "§7No commission completed"
         val far = Minecraft.getInstance().player?.let { Routes.distances(it.position()) }
         return toNearest(emissaries(work, Routes.spots()), far ?: return "§7The map is not ready yet")
             ?: "§7No emissary on this map"

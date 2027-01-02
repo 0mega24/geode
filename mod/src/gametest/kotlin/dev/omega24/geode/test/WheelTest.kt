@@ -266,8 +266,8 @@ class WheelTest : FabricClientGameTest {
         }
         context.window(1920, 1056, 3)
         open(context)
-        // "Add a key", then Alt and N, then the command.
-        click(context, "Add a key")
+        // "Add key", then Alt and N, then the command.
+        click(context, "Add key")
         context.shot("keys-waits")
         context.input.holdKey(InputConstants.KEY_LALT)
         context.waitTick()

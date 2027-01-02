@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.Alert
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Chats
@@ -33,14 +34,12 @@ import net.minecraft.network.chat.Style as TextStyle
 
 /** The only place where alerts get their look and sound. */
 class Main : Module() {
-    override val title = "Alerts"
-
     override fun Scope.start() {
-        val sound by switch("sound", "Sound")
-        val seconds by setting("seconds", "Shown for", 3, Kind.Number(1..10, unit = " s"))
-        val titles by setting("titles", "Hypixel titles", "small", TITLES)
+        val sound by switch("sound")
+        val seconds by setting("seconds", 3, Kind.Number(1..10, unit = " s"))
+        val titles by setting("titles", "small", TITLES)
         look(WorldRenderTweaks::titleSize) {
-            if (titles == "normal") {
+            if (titles == VANILLA) {
                 1f
             } else if (titles == "small") {
                 SMALL_TITLE
@@ -48,8 +47,8 @@ class Main : Module() {
                 0f
             }
         }
-        val fuel by setting("fuel", "Low drill fuel", Weight.SMALL.word, Weight.KIND)
-        val again by setting("wormAgain", "Worms can spawn again", Weight.SMALL.word, Weight.KIND)
+        val fuel by setting("fuel", Weight.SMALL.word, Weight.KIND)
+        val again by setting("wormAgain", Weight.SMALL.word, Weight.KIND)
         var worm = 0L
         var ticks = 0
         var isLow = false
@@ -57,19 +56,19 @@ class Main : Module() {
             if (++ticks % 20 != 0) return@listen
             if (worm > 0 && Dates.now() - worm > WORMS) {
                 worm = 0
-                Alerts.raise("§eWorms can come again", Weight.of(again))
+                Alerts.raise("§eWorms can spawn again", Weight.of(again))
             }
             val left = game.player?.mainHandItem?.fuel ?: return@listen
             if (left < LOW_FUEL && !isLow) Alerts.raise("§eDrill fuel at §c${(left * 100).toInt()}%", Weight.of(fuel))
             isLow = left < LOW_FUEL
         }
-        val bite by switch("bite", "Fish bite sound", false)
+        val bite by switch("bite", false)
         bites { bite }
-        val orb by setting("orb", "Power orb runs out", Weight.SMALL.word, Weight.KIND)
+        val orb by setting("orb", Weight.SMALL.word, Weight.KIND)
         orbs { Weight.of(orb) }
         // In the order of the patterns.
-        val weights = Triggers.CHAT.associateWith { setting(it.key, it.title, it.weight.word, Weight.KIND) }
-        val least by setting("rareFind", "Rare finds from rarity", "epic", RareFinds.LEAST)
+        val weights = Triggers.CHAT.associateWith { setting(it.key, it.weight.word, Weight.KIND) }
+        val least by setting("rareFind", "epic", RareFinds.LEAST)
         val drops = weights.entries.first { it.key.key == "rareDrop" }.value
         val finds = RareFinds()
         val banner = Banner { seconds * 1000L }
@@ -101,7 +100,7 @@ private const val SMALL_TITLE = 0.4f
 /** 30 seconds, and one until the worm is there. After ScathaMining of NoFrills (GPL-3.0). */
 private const val WORMS = 31_000L
 private const val LOW_FUEL = 0.1f
-private val TITLES = Kind.Choice(listOf("normal", "small", "off"))
+private val TITLES = Kind.Choice(listOf(VANILLA, "small", "off"))
 
 /** The big ones: in the middle, well above the crosshair. */
 private class Banner(private val lifetime: () -> Long) : HudPart("alerts", Zone.ALERT, 0) {

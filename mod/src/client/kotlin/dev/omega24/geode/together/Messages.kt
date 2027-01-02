@@ -116,7 +116,10 @@ object Messages {
     /** The id of a message of mine, and why the server does not take it. */
     fun answer(event: JsonElement): Pair<String, String> {
         val data = event.field("data")
-        return data.text("id") to (data.asJsonObject["why"]?.takeIf { it.isJsonPrimitive }?.asString ?: "")
+        return data.text("id") to data.asJsonObject["why"]
+            ?.takeIf { it.isJsonPrimitive }
+            ?.asString
+            .orEmpty()
     }
 
     fun word(json: JsonElement) = json.text("word", RANDOM)
@@ -167,7 +170,7 @@ object Messages {
             requireNotNull(data.field("round").whole()?.takeIf { it in 0..Int.MAX_VALUE }) { "bad round" }.toInt(),
             data.asJsonObject["ring"]?.let { data.text("ring") },
             data.byAccount("ringed") { pcs -> texts(pcs, Int.MAX_VALUE).toSet() },
-            data.asJsonObject["pcs"]?.let { data.byAccount("pcs") { it.list(MOST_PCS).map(::card) } },
+            data.asJsonObject["pcs"]?.let { _ -> data.byAccount("pcs") { it.list(MOST_PCS).map(::card) } },
         )
     }
 

@@ -203,7 +203,7 @@ object ChatButtons {
             at(0f, ChatMotion.input()) { text(target, end, screen.height - INPUT, color) }
             end -= 2 * LEFT
         }
-        val word = prompt?.answer?.let { "a click says ${it.words}" }
+        val word = prompt?.answer?.let { "click: ${it.words}" }
             ?: ChatBox.channel()?.takeIf { target == null }?.let { "to $it" }
             ?: return
         val x = end - font.width(word)

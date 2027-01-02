@@ -207,7 +207,7 @@ class LockedGoals(
     private fun <T> orLog(what: String, read: () -> T): T? = try {
         read()
     } catch (e: IllegalArgumentException) {
-        log("$what is left out: ${e.message}")
+        log("$what is left out: ${e.message.orEmpty()}")
         null
     }
 

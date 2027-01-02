@@ -13,15 +13,14 @@ import dev.omega24.geode.hud.Theme
 
 /** Your own list of what to do with a message. The idea and the options are from Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val title = "Chat rules"
     override val help = "/geode rule add slain by > hide"
 
     override fun Scope.start() {
         val rules = Rules(configDir.resolve("chat-rules.json"))
-        val hidden = setting("hide", "Hide messages", "", Hidden.ROWS) { text -> ChatBox.hidden = Hidden.ofMods(text) }
+        val hidden = setting("hide", "", Hidden.ROWS) { text -> ChatBox.hidden = Hidden.ofMods(text) }
         ChatBox.hidden = Hidden.ofMods(hidden.value)
         val tabs = OwnTabs()
-        val own = setting("tabs", "Chat tabs", "", OwnTabs.ROWS) { text -> OpenTabs.own = tabs.read(text) }
+        val own = setting("tabs", "", OwnTabs.ROWS) { text -> OpenTabs.own = tabs.read(text) }
         OpenTabs.own = tabs.read(own.value)
         onStop {
             ChatBox.hidden = emptyList()

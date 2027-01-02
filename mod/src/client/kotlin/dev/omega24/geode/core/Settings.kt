@@ -156,6 +156,9 @@ class Settings(
     }
 }
 
+/** The one word, in each choice, for what the game or Hypixel has itself. */
+const val VANILLA = "vanilla"
+
 /** What a setting can hold, how you type it and what stands in the file. */
 sealed class Kind<T : Any> {
     /** All values, when there are only a few. */
@@ -186,16 +189,15 @@ sealed class Kind<T : Any> {
     }
 
     /**
-     * One of [choices], or what you can only write and [also] takes. [old] has what they were called before,
-     * and [names] what you read where the value itself says too little.
+     * One of [choices], or what you can only write and [also] takes. [names] has what you read where the value itself
+     * says too little.
      */
     class Choice(
         override val choices: List<String>,
-        private val old: Map<String, String> = emptyMap(),
         private val names: Map<String, String> = emptyMap(),
         private val also: (String) -> Boolean = { false },
     ) : Kind<String>() {
-        override fun parse(text: String) = (old[text] ?: text).takeIf { it in choices || also(it) }
+        override fun parse(text: String) = text.takeIf { it in choices || also(it) }
 
         fun name(value: String) = names[value] ?: value
     }
@@ -299,8 +301,8 @@ class Setting<T : Any> internal constructor(
     var isLayout = false
         internal set
 
-    /** The heading that it stands under on the page of the module; empty for none. */
-    var group = ""
+    /** Whether one that is [isLayout] is on the page of the module too. */
+    var hasRow = false
         internal set
 
     /** As you type it behind the name of the module. */
@@ -319,7 +321,7 @@ class Setting<T : Any> internal constructor(
     val shown get() = kind.show(current)
 
     /** What you set it with: also for one that can leave it to others. */
-    internal val control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
+    val control: Kind<*> get() = (kind as? Kind.Own<*>)?.of ?: kind
 
     /** What counts now, when this one leaves it to others. */
     fun now() = (kind as? Kind.Own<*>)?.now?.invoke() ?: shown

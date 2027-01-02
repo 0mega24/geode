@@ -3,13 +3,13 @@ package dev.omega24.geode.hud
 /** Fixed places on the screen. Parts in one zone stack and zones do not touch, so nothing can overlap. */
 enum class Zone(val title: String) {
     /** Top to bottom in the top left corner, for things that come and go. There is room for three lines. */
-    CORNER("top left corner"),
+    CORNER("top left"),
 
     /** Top to bottom at the left edge, below the corner. */
     LEFT("left column"),
 
     /** Bottom to top in the middle. */
-    MIDDLE("middle, at the bottom"),
+    MIDDLE("bottom middle"),
 
     /** Bottom to top at the right edge. */
     RIGHT("bottom right"),

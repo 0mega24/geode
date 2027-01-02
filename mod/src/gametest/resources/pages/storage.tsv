@@ -5,7 +5,7 @@ slot	your own slots	items go in and out as in the chest	-	0	Screens.kt:92
 click	a page that is not open	opens it with its command; the mouse stays where it is	-	0	Pages.kt:87
 see	a page that was open before	as it was, at once	-	0	Board.kt:105
 text	not opened	a page that was never seen	-	0	Pages.kt:104
-text	Open your storage once: /storage. Geode remembers each page that you open.	while nothing is known	-	0	Board.kt:373
+text	Open /storage once; Geode saves each page you open.	while nothing is known	-	0	Board.kt:373
 hover	an item of any page	its tooltip	-	0	Pages.kt:99
 hover	a name that is cut	the whole name	-	0	Pages.kt:92
 right	the name of a page	a field for a name of your own; an empty one gives the old name back	-	0	Board.kt:363

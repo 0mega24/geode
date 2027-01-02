@@ -5,6 +5,7 @@ import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.MovedSettings
 import dev.omega24.geode.core.OldDefaults
+import dev.omega24.geode.core.RenamedValues
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.SplitSetting
@@ -113,7 +114,7 @@ class SettingsTest {
         json(before).also { SwitchesOfRows("old", mapOf("chat" to "chat", "F3" to "debug")).move(it) }.toString()
     }
 
-    /** Also as `on` and `off`, which it was before; without a value it is the first way. */
+    /** Also as a switch, which it was before; without a value it is the first way. */
     @TestFactory
     fun `the pet level of tooltips is the one of menus, unless you had them apart`() = table(
         """{"tooltips.petLevel":"100","menu.petLevel":"100"}""" gives """{"menu.petLevel":"100"}""",
@@ -126,10 +127,19 @@ class SettingsTest {
         """{"tooltips.petLevel":"100"}""" gives """{"tooltips.petLevel":"100"}""",
     ) { before ->
         file.writeText(before)
-        val new = Settings(file, moved = listOf(PetInfo.JOINED)).all()
+        val new = Settings(file, moved = listOf(RenamedValues.ALL, PetInfo.JOINED)).all()
         assertEquals(new, json(file.readText()))
         new.entrySet().sortedBy { it.key }.joinToString(",", "{", "}") { (key, value) -> "\"$key\":$value" }
     }
+
+    @TestFactory
+    fun `what you picked keeps its meaning when it gets another name`() = table(
+        """{"gamehud.cross":"as in the game"}""" gives """{"gamehud.cross":"vanilla"}""",
+        """{"menu.pets":"chest","menu.size":"3"}""" gives """{"menu.pets":"vanilla","menu.size":"3"}""",
+        """{"menu.petLevel":false}""" gives """{"menu.petLevel":"100"}""",
+        """{"tooltips.shines":true}""" gives """{"tooltips.shines":"mythic"}""",
+        """{"wiki.reader":"game"}""" gives """{"wiki.reader":"game"}""",
+    ) { before -> json(before).also(RenamedValues.ALL::move).toString() }
 
     private fun json(text: String) = JsonParser.parseString(text).asJsonObject
 

@@ -3,6 +3,7 @@ package dev.omega24.geode.hud
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
@@ -56,24 +57,24 @@ object Style {
     private const val ONE_COLOR = "one color"
 
     /** Where a value stands in a row of a card. */
-    private const val EDGE_WORD = "at the edge"
-    const val BESIDE = "behind the name"
-    const val BEFORE = "before the name"
+    private const val EDGE_WORD = "at edge"
+    const val BESIDE = "after name"
+    const val BEFORE = "before name"
 
     val SIZE = Trait("size", "Size", Kind.Choice(listOf("small", "normal", "large"))) { "normal" }
-    val CARD = Trait("card", "Card behind it", Kind.Switch) { true }
-    val SOLID = Trait("solid", "How solid the card is", Kind.Number(0..100, 5, "%")) { 100 }
-    val EDGE = Trait("edge", "Thin edge", Kind.Switch) { true }
-    val FADE = Trait("fade", "Border fades to", Kind.Choice(listOf(ONE_COLOR) + Theme.names)) { ONE_COLOR }
-    val CORNERS = Trait("corners", "Round corners", Kind.Number(0..3)) { 3 }
+    val CARD = Trait("card", "Background", Kind.Switch) { true }
+    val SOLID = Trait("solid", "Background opacity", Kind.Number(0..100, 5, "%")) { 100 }
+    val EDGE = Trait("edge", "Background border", Kind.Switch) { true }
+    val FADE = Trait("fade", "Border gradient", Kind.Choice(listOf(ONE_COLOR) + Theme.names)) { ONE_COLOR }
+    val CORNERS = Trait("corners", "Rounded corners", Kind.Number(0..3)) { 3 }
     val SHADOW = Trait("shadow", "Text shadow", Kind.Switch) { Theme.hasShadow }
-    val NUMBERS = Trait("numbers", "Numbers", Kind.Choice(listOf("full", "short"))) { "full" }
-    val CLOCK = Trait("hours", "Clock", Kind.Choice(listOf("24 h", "12 h"))) { "24 h" }
+    val NUMBERS = Trait("numbers", "Number format", Kind.Choice(listOf("full", "short"))) { "full" }
+    val CLOCK = Trait("hours", "Time format", Kind.Choice(listOf("24 h", "12 h"))) { "24 h" }
     val MINUTES = Trait("minutes", "SkyBlock minutes", Kind.Choice(listOf("every ten", "each"))) { "every ten" }
-    val VALUES = Trait("values", "Values in lists", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
-    val MOTION = Trait("motion", "Movement", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
+    val VALUES = Trait("values", "Value position", Kind.Choice(listOf(EDGE_WORD, BESIDE, BEFORE))) { EDGE_WORD }
+    val MOTION = Trait("motion", "Animations", Kind.Choice(listOf("off", "fast", "normal", "slow"))) { "normal" }
     val GROUND =
-        Trait("ground", "Card color", Kind.Tint(Theme.names) { ARGB.opaque(Theme.card) }) { Kind.Tint.OF_THEME }
+        Trait("ground", "Background color", Kind.Tint(Theme.names) { ARGB.opaque(Theme.card) }) { Kind.Tint.OF_THEME }
     val INK = Trait("ink", "Text color", Kind.Tint(Theme.names) { Theme.text }) { Kind.Tint.OF_THEME }
 
     /** All lists have these two, and of the other kinds only some parts. */
@@ -138,7 +139,6 @@ object Style {
     fun start(scope: Scope, settings: Settings) {
         val all = Looks(emptyMap()) { listOf(everywhere, theme) }
         val own = (ALL - OWN).map { it.setting(scope, settings, scope.name, "", all) }
-        own.forEach { it.group = "Shared" }
         everywhere = level(own, "")
         for (kind in PartKind.entries) {
             val word = kind.name.lowercase()
@@ -146,7 +146,7 @@ object Style {
             val rows = (if (kind == PartKind.LIST) ALL else ALL - WIDE - TALL)
                 .map { it.setting(scope, settings, scope.name, word, looks) }
             kinds[kind] = level(rows, word)
-            fold(scope, settings, "${scope.name}.${word}Looks", kind.title, rows).group = "By kind"
+            fold(scope, settings, "${scope.name}.${word}Looks", rows)
         }
         version++
         scope.onStop {
@@ -161,7 +161,7 @@ object Style {
         val rows =
             (of(emptyMap()) - SIZE - OWN - BEHIND.keys).map { it.setting(scope, settings, scope.name, "", menuLook) }
         menus = level(rows, "")
-        fold(scope, settings, "${scope.name}.looks", "Look", rows)
+        fold(scope, settings, "${scope.name}.looks", rows)
         version++
         scope.onStop {
             menus = NOTHING
@@ -174,12 +174,11 @@ object Style {
         scope: Scope,
         settings: Settings,
         key: String,
-        title: String,
         rows: List<Setting<*>>,
         on: ((String) -> List<Setting<*>>)? = null,
     ): Setting<String> {
         rows.forEach { it.isFolded = true }
-        return settings.add(key, title, "", Kind.Fold(rows, on)).also { scope.onStop(it::forget) }
+        return settings.add(key, SettingPlaces.name(key), "", Kind.Fold(rows, on)).also { scope.onStop(it::forget) }
     }
 
     /** Says what [rows] have, which are named after [word] and the trait. */

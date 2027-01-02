@@ -2,6 +2,7 @@ package dev.omega24.geode.game
 
 import com.google.common.collect.MapMaker
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.dataDir
@@ -17,13 +18,17 @@ import java.util.Optional
 
 /** How you alone see one item. What is null stays as the server sent it. */
 data class ItemLook(
-    val name: String? = null,
+    val name: List<NameLetter>? = null,
     val dye: Int? = null,
     val trim: String? = null,
     val glint: Boolean? = null,
     val model: String? = null,
 ) {
     @Transient private var built: ArmorTrim? = null
+
+    @delegate:Transient private val drawn by lazy { name?.let(::DrawnName) }
+
+    fun name() = drawn?.now()
 
     /** `pattern material`; null while the world does not know them. */
     fun trim(): ArmorTrim? {
@@ -41,10 +46,9 @@ data class ItemLook(
 
 /** Own names, dyes, trims and models for single items, by their id. After CustomItems of SkyOcean, own code. */
 object ItemLooks {
-    private val file = SafeFile(dataDir.resolve("item-looks.json"))
+    private val file by lazy { SafeFile(dataDir.resolve("item-looks.json")) }
     private val looks: MutableMap<String, ItemLook> by lazy {
-        val type = object : TypeToken<LinkedHashMap<String, ItemLook>>() {}.type
-        file.read { GSON.fromJson<LinkedHashMap<String, ItemLook>>(it, type) ?: LinkedHashMap() } ?: LinkedHashMap()
+        file.read(::parse) ?: LinkedHashMap()
     }
 
     // The game copies items all the time, but the copies share this one object.
@@ -66,13 +70,25 @@ object ItemLooks {
         found.clear()
     }
 
-    fun save() = file.write(GSON.toJson(looks))
+    fun change(stack: ItemStack, new: ItemLook.() -> ItemLook) = set(stack, (of(stack) ?: ItemLook()).new())
 
-    fun name(stack: ItemStack, name: Component): Component =
-        of(stack)?.name?.let {
-            dev.omega24.geode.hud.Theme
-                .paint(it)
-        } ?: name
+    fun save() = file.write(write(looks))
+
+    /** A name was one text with `§` codes before each letter had a color of its own. */
+    fun parse(text: String): MutableMap<String, ItemLook> {
+        val all = JsonParser.parseString(text).asJsonObject
+        for (look in all.asMap().values.map { it.asJsonObject }) {
+            val coded = look.get("name")?.takeIf { it.isJsonPrimitive } ?: continue
+            val name = dev.omega24.geode.hud.Theme
+                .paint(coded.asString)
+            look.add("name", GSON.toJsonTree(name.letters))
+        }
+        return GSON.fromJson(all, object : TypeToken<LinkedHashMap<String, ItemLook>>() {}.type)
+    }
+
+    fun write(looks: Map<String, ItemLook>): String = GSON.toJson(looks)
+
+    fun name(stack: ItemStack, name: Component): Component = of(stack)?.name() ?: name
 
     fun glint(stack: ItemStack, glint: Boolean) = (of(stack)?.glint ?: glint) && (hasGlint || !Boards.place.inSkyBlock)
 

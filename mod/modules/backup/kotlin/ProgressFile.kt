@@ -120,7 +120,7 @@ object ProgressFile {
             all
         }
     } catch (e: ZipException) {
-        throw IOException("it is no file of export", e)
+        throw IOException("not an export file", e)
     }
 
     private fun isKnown(name: String): Boolean {
@@ -138,7 +138,7 @@ object ProgressFile {
             broken(e)
         }
         if (version != VERSION) {
-            throw IOException(if (version == null) "it is no file of export" else "it is from a newer Geode")
+            throw IOException(if (version == null) "not an export file" else "it is from a newer Geode")
         }
     }
 

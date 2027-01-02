@@ -21,22 +21,19 @@ import net.minecraft.world.item.ItemStack
 
 /** Keeps items from being dropped, sold, salvaged or traded. The menus are those of Skyblocker (LGPL-3.0). */
 class Main : Module() {
-    override val title = "Item and slot lock"
-
     override fun Scope.start() {
         LockedItems.start()
         onStop(LockedItems::stop)
-        val itemKey by setting("itemKey", "Lock item key", "key.keyboard.v", Kind.Key)
-        val slotKey by setting("slotKey", "Lock slot key", "key.keyboard.y", Kind.Key)
+        val itemKey by setting("itemKey", "key.keyboard.v", Kind.Key)
+        val slotKey by setting("slotKey", "key.keyboard.y", Kind.Key)
         val pairKey by setting(
             "pairKey",
-            "Pair slots key",
             "key.keyboard.b",
             Kind.Key.MENU,
         )
-        val inDungeons by switch("dungeons", "Drop key in dungeons")
+        val inDungeons by switch("dungeons")
 
-        val coop by switch("coop", "Confirm /coopadd")
+        val coop by switch("coop")
         var asked = ""
         var until = 0L
         Chats.commanding.listen { command ->
@@ -47,7 +44,9 @@ class Main : Module() {
             until = now + SURE
             command.isStopped = true
             Chats
-                .tell("§cThis gives §f${command.line.substringAfter(' ')}§c all that you own. §7Send it again to do it")
+                .tell(
+                    "§cThis gives §f${command.line.substringAfter(' ')}§c everything you own. §7Send again to confirm",
+                )
         }
 
         // Before the locks, which look at the swap as well.
@@ -107,14 +106,14 @@ class Main : Module() {
     private fun keep(stack: ItemStack) {
         if (stack.isEmpty) return
         val answer = when (LockedItems.toggle(stack)) {
-            true -> "§aKept: "
-            false -> "§7Not kept any more: "
-            null -> "§cHas no number of its own, lock the slot instead: "
+            true -> "§aLocked: "
+            false -> "§7Unlocked: "
+            null -> "§cNo unique ID, lock the slot instead: "
         }
         Chats.tell(Theme.paint(answer).copy().append(stack.hoverName))
     }
 
-    private fun lock(slot: Int) = Chats.tell(if (LockedItems.toggleSlot(slot)) "§aSlot locked" else "§7Slot open")
+    private fun lock(slot: Int) = Chats.tell(if (LockedItems.toggleSlot(slot)) "§aSlot locked" else "§7Slot unlocked")
 
     private companion object {
         const val SURE = 15_000L

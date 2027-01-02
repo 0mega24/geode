@@ -3,6 +3,7 @@ package dev.omega24.geode.module.gamehud
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.GameHud
@@ -22,22 +23,20 @@ import net.minecraft.util.ARGB
 
 /** The HUD of the game itself: where its bars stand, its crosshair, and what of it you do not want to see. */
 class Main : Module() {
-    override val title = "Hotbar, XP bar and crosshair"
-
     override fun Scope.start() {
         show(GamePart("Hotbar", setOf(VanillaHudElements.HOTBAR), top = 22, height = 22))
         show(GamePart("XP bar", LEVEL_BAR, top = 36, height = 12))
         show(GamePart("Action bar", setOf(VanillaHudElements.OVERLAY_MESSAGE), top = 72, height = 9))
 
-        whileOn("effects", "Hide effect icons") { hide(VanillaHudElements.MOB_EFFECTS) }
-        val bag = switch("bag", "Hide effects in the inventory") { GameHud.hidesEffects = it }
+        whileOn("effects") { hide(VanillaHudElements.MOB_EFFECTS) }
+        val bag = switch("bag") { GameHud.hidesEffects = it }
         GameHud.hidesEffects = bag.value
         onStop { GameHud.hidesEffects = true }
-        whileOn("itemName", "Hide held item name") { hide(VanillaHudElements.HELD_ITEM_TOOLTIP) }
+        whileOn("itemName") { hide(VanillaHudElements.HELD_ITEM_TOOLTIP) }
         crosshair()
         val jump = JumpBar()
         show(jump)
-        whileOn("jump", "Upright horse jump bar") {
+        whileOn("jump") {
             jump.isOn = true
             onStop { jump.isOn = false }
             redraw(VanillaHudElements.INFO_BAR) { graphics, draw ->
@@ -53,7 +52,7 @@ class Main : Module() {
     }
 
     private fun Scope.pulse() {
-        val least by setting("pulseFrom", "Hotbar animation from", 5, Kind.Number(1..50, 1, "%"))
+        val least by setting("pulseFrom", 5, Kind.Number(1..50, 1, "%"))
         val own = part()
 
         fun use(look: String) {
@@ -70,7 +69,7 @@ class Main : Module() {
                 }
             }
         }
-        val look = setting("pulse", "Hotbar animation", OFF, Kind.Choice(listOf(OFF) + PULSES), ::use)
+        val look = setting("pulse", OFF, Kind.Choice(listOf(OFF) + PULSES), ::use)
         use(look.value)
     }
 
@@ -83,19 +82,19 @@ class Main : Module() {
             if (look.isOfGame) return
             own.redraw(VanillaHudElements.CROSSHAIR) { graphics, draw -> look.draw(graphics, draw) }
         }
-        val shape = setting("cross", "Crosshair", AS_GAME, Kind.Choice(listOf(AS_GAME) + Crosshair.SHAPES)) {
+        val shape = setting("cross", VANILLA, Kind.Choice(listOf(VANILLA) + Crosshair.SHAPES)) {
             look.shape = it
             use()
         }
-        val color = setting("crossColor", "Crosshair color", AS_GAME, COLORS) {
+        val color = setting("crossColor", VANILLA, COLORS) {
             look.color = Theme.named(it)
             use()
         }
-        val size = setting("crossSize", "Crosshair size", 100, Kind.Number(50..300, 25, "%")) {
+        val size = setting("crossSize", 100, Kind.Number(50..300, 25, "%")) {
             look.percent = it
             use()
         }
-        val third = switch("crossThird", "Crosshair in third person", false) {
+        val third = switch("crossThird", false) {
             look.inThird = it
             use()
         }
@@ -116,11 +115,11 @@ class Main : Module() {
             if (color == GREEN && hasOutline) return
             own.redraw(VanillaHudElements.EXPERIENCE_LEVEL) { graphics, _ -> level(graphics, color, hasOutline) }
         }
-        val chosen = setting("level", "Level number color", AS_GAME, COLORS) {
+        val chosen = setting("level", VANILLA, COLORS) {
             color = Theme.named(it) ?: GREEN
             use()
         }
-        val outline = switch("outline", "Level number outline") {
+        val outline = switch("outline") {
             hasOutline = it
             use()
         }
@@ -144,18 +143,17 @@ class Main : Module() {
     }
 
     /** What [start] does counts only while the switch is on. */
-    private fun Scope.whileOn(name: String, title: String, start: Scope.() -> Unit) {
+    private fun Scope.whileOn(name: String, start: Scope.() -> Unit) {
         val own = part()
-        val setting = switch(name, title, false) { if (it) own.start() else own.stop() }
+        val setting = switch(name, false) { if (it) own.start() else own.stop() }
         if (setting.value) own.start()
     }
 
     private companion object {
         const val OFF = "off"
-        const val SHAKE = "color and shake"
+        const val SHAKE = "color, shake"
         val PULSES = listOf("color", SHAKE)
-        const val AS_GAME = "as in the game"
-        val COLORS = Kind.Choice(listOf(AS_GAME) + Theme.names)
+        val COLORS = Kind.Choice(listOf(VANILLA) + Theme.names)
         val LEVEL_BAR = setOf(
             VanillaHudElements.INFO_BAR,
             VanillaHudElements.INFO_BAR_FOREGROUND,

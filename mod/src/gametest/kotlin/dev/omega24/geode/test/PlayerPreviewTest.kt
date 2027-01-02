@@ -3,6 +3,7 @@ package dev.omega24.geode.test
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.hud.Cards
+import dev.omega24.geode.loader.Clock
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
@@ -11,12 +12,14 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.awt.Color
 import java.awt.image.BufferedImage
+import java.util.function.LongSupplier
 import javax.imageio.ImageIO
 import kotlin.math.abs
 
 /** You in the inventory and in the SkyBlock menu: your pet beside you, the sword beyond the frame, each when you want it. */
 class PlayerPreviewTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
+    private val faults = mutableListOf<String>()
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
@@ -25,7 +28,7 @@ class PlayerPreviewTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             val replay = Replay(context, world, fake, recorded("menus.jsonl"))
-            listOf("recipes off", "recipes on", "menu skyLook you").forEach(context::command)
+            listOf("recipes off", "recipes on", "menu skyLook you", "menu pictures drawn").forEach(context::command)
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             fake.tab("Area: §bHub", "Profile: §aApple", " ", "§6§lPet:", " §7[Lvl 100] §6Bal", " §b§lMAX LEVEL")
             fake.give(0, ItemStack(Items.DIAMOND_SWORD))
@@ -48,7 +51,8 @@ class PlayerPreviewTest : FabricClientGameTest {
                 picture("inventory-$name-both", pet = true, sword = true)
                 context.setScreen { null }
             }
-            listOf("skyLook", "previewPet", "previewOver").forEach { context.command("menu $it reset") }
+            check(faults.isEmpty()) { "the pet lies on you, in pixels: $faults" }
+            listOf("skyLook", "pictures", "previewPet", "previewOver").forEach { context.command("menu $it reset") }
         }
     }
 
@@ -56,27 +60,39 @@ class PlayerPreviewTest : FabricClientGameTest {
         waitFor(context, { "no menu is open" }) { Minecraft.getInstance().gui.screen() is AbstractContainerScreen<*> }
         context.input.setCursorPos(1.0, 1.0)
         val plain = picture("$name-plain", pet = false, sword = false)
-        // You breathe and what you wear shines.
-        val noise = differs(plain, picture("$name-plain", pet = false, sword = false), plain.width)
-        val changed = differs(plain, picture("$name-pet", pet = true, sword = false), plain.width)
+        // You breathe and what you wear shines. In the right third names shine.
+        val noise = differs(plain, picture("$name-plain", pet = false, sword = false), plain.width * 2 / 3)
+        val changed = differs(plain, picture("$name-pet", pet = true, sword = false), plain.width * 2 / 3)
         check(changed > 2 * noise) { "$name: the pet changes $changed pixels, $noise change without it" }
-        for (corner in 0..3) apart(name, corner)
+        val (width, height) = context.on { it.window.width to it.window.height }
+        val parts = if (name.endsWith("small")) PARTS else 1
+        for ((side, x) in listOf("left" to 1, "right" to width - 1)) {
+            apart("$name-$side", x, List(parts + 1) { 1 + it * (height - 2) / parts })
+        }
     }
 
-    /** Your head turns to the mouse, and the pet is clear of it in each corner of the window. */
-    private fun apart(name: String, corner: Int) {
-        val (width, height) = context.computeOnClient<Pair<Int, Int>, RuntimeException> {
-            it.window.width to it.window.height
-        }
-        context.input.setCursorPos(1.0 + corner % 2 * (width - 2), 1.0 + corner / 2 * (height - 2))
-        picture("$name-corner$corner", pet = true, sword = false)
-        val you = picture("$name-corner$corner-you", pet = false, sword = false)
+    /**
+     * Your head turns to the mouse, and stands highest with it a little above or below you. The pet is clear of it with
+     * the mouse at each of [heights], also at the two ends of its way.
+     */
+    private fun apart(name: String, x: Int, heights: List<Int>) {
+        fun mouse(y: Int) = context.input.setCursorPos(x.toDouble(), y.toDouble())
+        mouse(heights.first())
         seen(false)
-        val nobody = picture("$name-corner$corner-nobody", pet = false, sword = false)
-        val alone = picture("$name-corner$corner-alone", pet = true, sword = false)
+        val nobody = picture("$name-nobody", pet = false, sword = false)
+        val clock = Clock.date
+        val pet = ENDS.flatMap { end ->
+            Clock.date = LongSupplier { clock.asLong / FLOATS * FLOATS + end }
+            changed(nobody, picture("$name-alone$end", pet = true, sword = false))
+        }
+        Clock.date = clock
         seen(true)
-        val touches = changed(nobody, alone).intersect(changed(nobody, you)).size
-        check(touches == 0) { "$name, corner $corner: the pet lies on you with $touches pixels" }
+        for (y in heights) {
+            mouse(y)
+            val you = changed(nobody, picture("$name-you$y", pet = false, sword = false))
+            val touches = pet.intersect(you).size
+            if (touches > 0) faults += "$name at $y: $touches"
+        }
     }
 
     private fun seen(isSeen: Boolean) =
@@ -116,6 +132,13 @@ class PlayerPreviewTest : FabricClientGameTest {
         abs(one.red - other.red) + abs(one.green - other.green) + abs(one.blue - other.blue)
 
     private companion object {
+        /** The steps of the mouse from the top of the small window to its bottom; its pictures are the quick ones. */
+        const val PARTS = 12
+
+        /** Milliseconds for the pet to go up and down once, and when it is at its two ends. */
+        const val FLOATS = 3000L
+        val ENDS = listOf(750L, 2250L)
+
         /** From the middle of the headline to where it starts, in pixels of the game. */
         const val HEADLINE = 15
 

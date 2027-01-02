@@ -158,7 +158,7 @@ class LiveTest : FabricClientGameTest {
         ClientReceiveMessageEvents.GAME.register { text, _ -> said += text.string }
         swap(context)
         context.settle()
-        check(said.size == 1 && said[0].startsWith("New code: Geode ")) { "the chat says $said" }
+        check(said.size == 1 && said[0].startsWith("New version: Geode ")) { "the chat says $said" }
     }
 
     private fun change(jar: ByteArray, with: (String, ByteArray) -> ByteArray?): ByteArray {

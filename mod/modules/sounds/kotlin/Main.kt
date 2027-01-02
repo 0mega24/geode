@@ -2,6 +2,7 @@ package dev.omega24.geode.module.sounds
 
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -16,13 +17,12 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val title = "Sounds"
     override val help = "/geode last-sounds"
 
     override fun Scope.start() {
-        val foraging by switch("foraging", "Mute phantoms and falling trees", false)
+        val foraging by switch("foraging", false)
         var list: Loudness
-        val text = setting("muted", "Mute or change the volume", "", Loudness.ROWS) {
+        val text = setting("muted", "", Loudness.ROWS) {
             list = Loudness(it)
             refresh()
         }
@@ -38,12 +38,12 @@ class Main : Module() {
         }
         Boards.placeChanged.listen { refresh() }
         onStop(::refresh)
-        command("last-sounds", "the sounds you just heard, with what was there; a click mutes one") {
+        command("last-sounds", "the sounds you just heard; click to mute one") {
             val heard = WorldRenderTweaks.lastSounds.entries.reversed()
             heard.forEach { (name, at) -> Chats.tell(line(name, source(at))) }
             if (heard.isEmpty()) "§7Nothing yet" else ""
         }
-        command("volume", "of a sound in percent, such as entity.phantom 30; 100 is as usual") { words ->
+        command("volume", "of a sound in percent, such as entity.phantom 30; 100 is vanilla") { words ->
             val (name, percent) = words.substringBeforeLast(' ') to words.substringAfterLast(' ', "").toIntOrNull()
             if (percent == null || !Loudness.ROWS.read(name).isRead) return@command "§7/geode volume entity.phantom 30"
             val others = Loudness.ROWS.split(text.value).filter { Loudness.ROWS.read(it).first != name }
@@ -66,7 +66,7 @@ class Main : Module() {
 
     private fun line(name: String, source: String): Component {
         val line = Component.empty().append(Theme.paint("§f$name" + if (source.isEmpty()) "" else " §7$source"))
-        for ((word, percent) in listOf("mute" to 0, "half" to 50, "louder" to 200, "usual" to 100)) {
+        for ((word, percent) in listOf("mute" to 0, "half" to 50, "louder" to 200, VANILLA to 100)) {
             val click = ClickEvent.RunCommand("/geode volume $name $percent")
             line.append(Theme.paint(" §8[§a$word§8]").copy().withStyle { it.withClickEvent(click) })
         }

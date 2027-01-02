@@ -21,7 +21,7 @@ object LockedItems {
     private const val ANY_HUNTING_BOX = "hunting box"
     private val HUNTING_BOX by HypixelValues.pattern("items.hunting_box")
 
-    private val file = SafeFile(dataDir.resolve("kept.json"), "No item and no slot is locked now")
+    private val file = SafeFile(dataDir.resolve("kept.json"), "No items or slots locked")
 
     // Read at once and not when the first item is asked for, so you hear of a broken file before you drop something.
     private val data = file.read { Gson().fromJson(it, LockedSlots::class.java) ?: LockedSlots() } ?: LockedSlots()

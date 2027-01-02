@@ -3,6 +3,7 @@ package dev.omega24.geode.hud
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Setting
+import dev.omega24.geode.core.SettingPlaces
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.log
 import dev.omega24.geode.game.Boards
@@ -34,7 +35,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     /** The rows that the Move HUD screen does not have beside the place, or where it says when the part shows. */
     val style get() = rows - (listOf(card, size) + Style.AWAY.map(::of)).filterNotNull().toSet()
     private val fold = Style
-        .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", "Look", rows, ::on)
+        .fold(scope, settings, "${scope.name}.${Style.name(prefix, "looks")}", rows, ::on)
         .also { it.isLayout = true }
 
     /** The row of [trait], when the part has that. */
@@ -42,22 +43,22 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     /** How it gives way when there is no room. A kind with only one way has no choice. */
     val way: Setting<String>? = part.kind.ways.takeIf { it.size > 1 && part.hasForms }?.let { ways ->
-        add("way", "When there is no room", ways.first().word, Kind.Choice(ways.map(ShrinkStep::word)))
+        add("way", ways.first().word, Kind.Choice(ways.map(ShrinkStep::word)))
     }
     val least: Setting<String>? =
-        if (part.kind.shrinks) add("least", "Smallest size", "small", Kind.Choice(listOf("small", "size"))) else null
+        if (part.kind.shrinks) add("least", "small", Kind.Choice(listOf("small", "size"))) else null
     val canShrink get() = least?.value == "small"
 
     /** Only what stands in a column can go to the other one. */
     val column: Setting<String>? = COLUMNS[part.home]?.let {
-        add("column", "Column", it, Kind.Choice(listOf("left", "right")))
+        add("column", it, Kind.Choice(listOf("left", "right")))
     }
 
     /** The place in its column, or -1 for where Geode puts it. */
-    val row: Setting<Int> = add("row", "Place in the column, from the top", -1, Kind.Number(-1..30))
+    val row: Setting<Int> = add("row", -1, Kind.Number(-1..30))
 
     /** Where you put it on the screen, as [HudPosition] writes it; empty while it stands in its column. */
-    val place: Setting<String> = add("place", "Place on the screen, empty for its column", "", Kind.Text)
+    val place: Setting<String> = add("place", "", Kind.Text)
     private var read = "" to null as HudPosition?
     val free: HudPosition? get() {
         val text = standing
@@ -101,7 +102,7 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     }
 
     private fun placeOn(island: String) = places.getOrPut(island) {
-        add("place@${word(island)}", place.title, "", Kind.Text).also {
+        add("place@${word(island)}", "", Kind.Text).also {
             it.isFolded = true
             if (island == at) here = it
         }
@@ -113,24 +114,24 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
     }
 
     val menus =
-        if (part.hasMenuChoice) add("menus", "Stay while a menu is open", part.inMenus, Kind.Switch) else null
+        if (part.hasMenuChoice) add("menus", part.inMenus, Kind.Switch) else null
 
     /** The names of the lines that you hid. */
     val without: Setting<String>? =
-        if ((part as? ListPart)?.hidesLines == true) add("without", "Hidden lines", "", LINES) { restyle() } else null
+        if ((part as? ListPart)?.hidesLines == true) add("without", "", LINES) { restyle() } else null
 
     /** Islands with commas between, or [NOWHERE]. */
-    val hidden = add("hidden", "Islands where it is hidden", "", HIDDEN)
+    val hidden = add("hidden", "", HIDDEN)
 
     init {
         // What the editor cannot change has no place in the settings either.
         if (part.home != Zone.STRIP && part.home != Zone.OVER) {
             for (setting in listOfNotNull(fold, way, least, column, menus, without, hidden)) {
-                setting.group = "HUD: ${part.title}"
+                setting.hasRow = true
             }
         } else {
             // It stands where it is, but it looks as you like.
-            fold.group = "HUD: ${part.title}"
+            fold.hasRow = true
         }
     }
 
@@ -199,12 +200,12 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
 
     private fun <T : Any> add(
         name: String,
-        title: String,
         default: T,
         kind: Kind<T>,
         changed: () -> Unit = { Hud.changed(part) },
     ): Setting<T> {
-        val setting = settings.add("${scope.name}.${Style.name(prefix, name)}", title, default, kind) { changed() }
+        val key = "${scope.name}.${Style.name(prefix, name)}"
+        val setting = settings.add(key, SettingPlaces.name(key), default, kind) { changed() }
         setting.isLayout = true
         scope.onStop(setting::forget)
         return setting
@@ -241,8 +242,8 @@ class Layout(private val settings: Settings, private val scope: Scope, private v
             "Dark Auction",
             "Jerry's Workshop",
         )
-        internal val LINES = RowsKind("Add a line")
-        private val HIDDEN = RowsKind("Add an island", fits = { it == NOWHERE || it in ISLANDS })
+        internal val LINES = RowsKind("Add line")
+        private val HIDDEN = RowsKind("Add island", fits = { it == NOWHERE || it in ISLANDS })
         private val COLUMNS = mapOf(Zone.LEFT to "left", Zone.CORNER to "left", Zone.NOTES to "right")
     }
 }

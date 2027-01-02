@@ -50,5 +50,5 @@ object TabWriter {
         false
     }
 
-    private const val NOBODY = "nobody has written to you yet"
+    private const val NOBODY = "no messages yet"
 }

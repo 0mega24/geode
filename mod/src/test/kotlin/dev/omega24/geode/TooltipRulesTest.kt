@@ -210,10 +210,7 @@ class TooltipRulesTest {
         private val random = Random(seed)
         val window = Window.ALL.random(random)
         val options = Options().apply {
-            groups.values
-                .flatten()
-                .filter { it.id !in FIXED }
-                .forEach(::pick)
+            all.filter { it.id !in FIXED }.forEach(::pick)
         }
 
         @Suppress("UNCHECKED_CAST")

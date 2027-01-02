@@ -38,7 +38,7 @@ class HollowsTest : FabricClientGameTest {
         go(513, 513)
         fake.give(0, item(Items.COMPASS, "WISHING_COMPASS", "Wishing Compass"))
         fake.select(0)
-        val tip = "outside of the nucleus"
+        val tip = "outside the Crystal Nucleus"
         check(Fits.says(context, tip)) { "not '$tip': ${Fits.all(context)}" }
         fake.chat("  §5§lCRYSTAL NUCLEUS LOOT BUNDLE ")
         fake.chat("    §9☠ Fine Onyx Gemstone §8x2")

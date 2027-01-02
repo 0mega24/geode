@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.GameEvents
@@ -14,21 +15,20 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
-    override val title = "Light and visibility"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val light by setting("light", "Brightness boost", 100, Kind.Number(0..1000, 50, "%"))
-        val time by setting("time", "Time of day", "real", Kind.Choice(TIMES.keys.toList()))
-        val front by switch("front", "Front view with F5", false)
+        val light by setting("light", 100, Kind.Number(0..1000, 50, "%"))
+        val time by setting("time", VANILLA, Kind.Choice(TIMES.keys.toList()))
+        val front by switch("front", false)
         look(WorldRenderTweaks::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(WorldRenderTweaks::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
         look(WorldRenderTweaks::hasFrontView) { front }
-        val fire by setting("fire", "Fire overlay", 50, Kind.Number(0..100, 10, "%"))
+        val fire by setting("fire", 50, Kind.Number(0..100, 10, "%"))
         look(WorldRenderTweaks::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
-        val clear by switch("clear", "Clear water and lava")
+        val clear by switch("clear")
         look(WorldRenderTweaks::isClear) { clear && Boards.place.inSkyBlock }
-        val glide by setting("teleport", "Smooth teleports", 0, Kind.Number(0..250, 25, " ms"))
+        val glide by setting("teleport", 0, Kind.Number(0..250, 25, " ms"))
         val jump = Glide()
         GameEvents.used.listen { slot ->
             val stack = Minecraft
@@ -44,7 +44,7 @@ class Main : Module() {
     private companion object {
         val TELEPORT by HypixelValues.pattern("items.teleport")
         val TIMES = linkedMapOf(
-            "real" to -1L,
+            VANILLA to -1L,
             "sunrise" to 23_000L,
             "day" to 1_000L,
             "noon" to 6_000L,

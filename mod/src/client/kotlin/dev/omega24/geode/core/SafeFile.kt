@@ -36,7 +36,7 @@ class SafeFile(private val path: Path, loss: String = "") {
             log.error("{} cannot be read", path, e)
             isBroken = true
             // Later on it is you who writes in it right now, so it stays until something else is saved.
-            if (isFirst) tryMoveAside() else news += "§c${path.name} cannot be read. §7What you had before still counts"
+            if (isFirst) tryMoveAside() else news += "§c${path.name} cannot be read. §7Your previous settings stay"
             null
         }
     }
@@ -56,7 +56,7 @@ class SafeFile(private val path: Path, loss: String = "") {
         moveAside()
     } catch (e: IOException) {
         log.error("{} could not be moved aside", path, e)
-        news += "§c${path.name} cannot be read, and not be moved either. §7It is still there: §f$path$end"
+        news += "§c${path.name} cannot be read or moved. §7It is still at: §f$path$end"
     }
 
     private fun moveAside() {
@@ -67,7 +67,7 @@ class SafeFile(private val path: Path, loss: String = "") {
         path.moveTo(to)
         isBroken = false
         log.warn("{} is kept as {}", path, to)
-        news += "§c${path.name} was broken. §7It is kept as §f${to.toList().takeLast(3).joinToString("/")}$end"
+        news += "§c${path.name} was broken. §7Saved a copy as §f${to.toList().takeLast(3).joinToString("/")}$end"
     }
 
     companion object {

@@ -43,7 +43,7 @@ class Jump private constructor(
 /** What you reach from the inventory. One press is one command. */
 class Quicks(private val style: Style) {
     private val hasSide = style.hasQuick() && !style.hasCraft()
-    private val jumps = if (hasSide && style.beside() == "jumps") Jump.of(style.jumps()) else emptyList()
+    private val jumps = if (hasSide && style.beside() == "shortcuts") Jump.of(style.jumps()) else emptyList()
 
     /** Jumps or loadouts, where the crafting grid was. */
     val beside = when {

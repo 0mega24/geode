@@ -82,7 +82,7 @@ class Bag(
     ) { if (isLight) field() else groups(headline("Inventory"), field()) }
 
     private fun folds() = listOfNotNull(
-        fold(Items.WRITABLE_BOOK, "Stats at the side", style.bagSide),
+        fold(Items.WRITABLE_BOOK, "Side stats", style.bagSide),
         fold(Items.STONE_BUTTON, "Buttons below", style.strip).takeIf { lines.isNotEmpty() },
     )
 

@@ -21,8 +21,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 
 /** Health, defense and mana inside the strip, with the skill XP that you just got. */
 class Main : Module() {
-    override val title = "Health, Mana and skill XP"
-
     override fun Scope.start() {
         ScreenTextReader.ownBars(this)
         hide(
@@ -34,12 +32,12 @@ class Main : Module() {
             VanillaHudElements.INFO_BAR_FOREGROUND,
             VanillaHudElements.EXPERIENCE_LEVEL,
         )
-        val icons by switch("icons", "Health and mana icons", false)
-        val style by setting("style", "Bar style", "line", Kind.Choice(BarLook.STYLES))
-        val number by setting("number", "Numbers", "above", Kind.Choice(listOf("above", "inside", "off")))
-        val thick by setting("height", "Bar height", 3, Kind.Number(1..8))
-        val wide by setting("width", "Bar width", 68, Kind.Number(40..120, 4))
-        val effects by switch("effects", "Poison and wither color")
+        val icons by switch("icons", false)
+        val style by setting("style", "line", Kind.Choice(BarLook.STYLES))
+        val number by setting("number", "above", Kind.Choice(listOf("above", "inside", "off")))
+        val thick by setting("height", 3, Kind.Number(1..8))
+        val wide by setting("width", 68, Kind.Number(40..120, 4))
+        val effects by switch("effects")
         var together = Piece.ALL
 
         fun bars(piece: Piece? = null) = Bars(
@@ -52,11 +50,11 @@ class Main : Module() {
         val pieces = Piece.entries.map(::bars)
         var all = listOf(bars)
         val skill = SkillGain()
-        val wantsExtras by switch("extras", "Vitality, healing, air and pressure")
-        val riftTime by switch("riftTime", "Rift time")
-        val speed by switch("speed", "Speed when it changes", false)
+        val wantsExtras by switch("extras")
+        val riftTime by switch("riftTime")
+        val speed by switch("speed", false)
         val extras = Extras({ wantsExtras }, { together != Piece.IN_PANEL }, { speed }, { riftTime }, { bars.now })
-        val more = setting("more", "More numbers", "", MORE) { extras.pick(it) }
+        val more = setting("more", "", MORE) { extras.pick(it) }
         extras.pick(more.value)
         onStop { ScreenTextReader.ownsTrueDefense = false }
         ScreenTextReader.actionBarChanged.listen {
@@ -64,7 +62,7 @@ class Main : Module() {
             skill.read(it)
             extras.read(it)
         }
-        val instantMana by switch("instantMana", "Instant mana use")
+        val instantMana by switch("instantMana")
         GameEvents.used.listen { if (instantMana) all.forEach(Bars::used) }
         GameEvents.world.listen {
             all.forEach(Bars::leave)
@@ -85,7 +83,7 @@ class Main : Module() {
             all = own + bars
             own.ifEmpty { all }.forEach { parts.show(it) }
         }
-        put(setting("together", "Keep together", Piece.ALL, Kind.Choice(Piece.KEPT), ::put).value)
+        put(setting("together", Piece.ALL, Kind.Choice(Piece.KEPT), ::put).value)
         show(skill)
         show(extras)
     }
@@ -96,7 +94,7 @@ class Main : Module() {
     }
 
     private companion object {
-        val MORE = ListSetting("Add a number", known = Extras.MORE)
+        val MORE = ListSetting("Add number", known = Extras.MORE)
     }
 
     /** Until our health is known, those of the game are all there is. */

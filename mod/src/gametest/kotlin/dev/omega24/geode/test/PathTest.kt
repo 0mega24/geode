@@ -5,6 +5,10 @@ import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.game.Blocks
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Brush
+import dev.omega24.geode.game.PathDrawing
+import dev.omega24.geode.game.PathLook
+import dev.omega24.geode.game.PathStyle
 import dev.omega24.geode.game.Route
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Waypoints
@@ -12,6 +16,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.core.BlockPos
+import net.minecraft.gizmos.Gizmos
+import net.minecraft.gizmos.LineGizmo
+import net.minecraft.gizmos.SimpleGizmoCollector
+import net.minecraft.util.ARGB
 
 /** The way to a waypoint: around walls over real blocks, and over the map of an island to a soul or a commission. */
 class PathTest : FabricClientGameTest {
@@ -27,6 +35,7 @@ class PathTest : FabricClientGameTest {
             fake = FakeSkyBlock(context, world)
             world.server.runCommand("gamerule spectators_generate_chunks true")
             blocks()
+            nearYou()
             souls()
             rift()
             mines()
@@ -55,6 +64,25 @@ class PathTest : FabricClientGameTest {
         check(walk in 40..80) { "the walk is $walk blocks" }
         context.command("go stop")
         waitFor(context, { "the way stayed" }) { Waypoints.walk == null }
+    }
+
+    /** The thin line begins right in front of you, but not in your eyes. */
+    private fun nearYou() = context.on { game ->
+        val feet = game.player!!.position()
+        val eye = feet.add(0.0, 1.62, 0.0)
+        val drawn = SimpleGizmoCollector()
+        Gizmos.withCollector(drawn).use {
+            PathDrawing(Brush(game, game.level!!, eye), PathStyle.LINE, PathLook(-1, 64.0, 7f, false, false, 1.35))
+                .draw(feet, listOf(feet, feet.add(0.0, 0.0, 30.0)), 1)
+        }
+        val lines = drawn.drainGizmos().map { it.gizmo() as LineGizmo }
+
+        fun seen(ahead: Double) = lines
+            .filter { feet.z + ahead in it.start.z..it.end.z }
+            .maxOfOrNull { ARGB.alpha(it.color) / 255.0 } ?: 0.0
+        check(seen(0.02) == 0.0) { "it is in your eyes: ${seen(0.02)}" }
+        check(seen(0.7) > 0.5) { "before your feet you see ${seen(0.7)} of it" }
+        check(seen(3.0) > 0.85) { "ahead you see ${seen(3.0)} of it" }
     }
 
     private fun souls() {

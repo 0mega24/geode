@@ -19,15 +19,12 @@ import java.util.Optional
 
 /** Links that you can click, and the picture behind one. After ChatLinks of Firmament (GPL-3.0). */
 class Main : Module() {
-    override val title = "Links and pictures"
-
     override fun Scope.start() {
-        val pictures by switch("pictures", "Picture preview", false)
+        val pictures by switch("pictures", false)
         val hosts by setting(
             "hosts",
-            "Hosts of pictures",
             "i.imgur.com, cdn.discordapp.com, media.discordapp.net",
-            ListSetting("Add a host"),
+            ListSetting("Add host"),
         )
         val cache = Pictures()
         onStop(cache::close)

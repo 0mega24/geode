@@ -67,7 +67,7 @@ object Routes {
         graph = null
         if (file == null) return
         CompletableFuture
-            .supplyAsync({ Perf.work("Reading the map $file") { read(file) } }, worker)
+            .supplyAsync({ Perf.work("Loading map $file") { read(file) } }, worker)
             .whenCompleteAsync({ found: Graph?, error: Throwable? ->
                 if (error != null) log.error("The map {} could not be read", file, error)
                 if (map == file) graph = found

@@ -32,7 +32,6 @@ import net.minecraft.world.phys.Vec3
 
 /** Works out where to go from what the tools of the Crystal Hollows tell you. */
 class Main : Module() {
-    override val title = "Crystal Nucleus"
     override val onByDefault get() = false
 
     private val detector = Detector()
@@ -47,9 +46,9 @@ class Main : Module() {
     private var hint = ""
 
     override fun Scope.start() {
-        val metal by switch("detector", "Metal detector treasure")
-        val wish by switch("compass", "Wishing Compass target")
-        val tips by switch("tips", "Compass tips")
+        val metal by switch("detector")
+        val wish by switch("compass")
+        val tips by switch("tips")
         places()
         var before = Vec3.ZERO
         var still = 0
@@ -68,7 +67,7 @@ class Main : Module() {
             val metres = (bar.notes + bar.rest).firstNotNullOfOrNull { TREASURE.find(it) } ?: return@listen
             detector.measure(before, metres.groupValues[1].toDouble(), middle ?: middle() ?: return@listen)
             show()
-            if (detector.misses == 2) Chats.tell("§eGeode does not know this place. Go where the metres get fewer")
+            if (detector.misses == 2) Chats.tell("§eUnknown spot. Walk where the distance drops")
         }
         Chats.heard.listen { message ->
             if (message.plain.startsWith("You found ")) {
@@ -95,12 +94,12 @@ class Main : Module() {
             forget()
         }
         waypoints { signs }
-        command("runs", "your runs of the Crystal Nucleus and what they gave") { runs.list() }
+        command("runs", "your Crystal Nucleus runs and loot") { runs.list() }
     }
 
     private fun Scope.places() {
-        val map by switch("map", "Map of the Hollows", false)
-        val shows by switch("places", "Signs at places you found")
+        val map by switch("map", false)
+        val shows by switch("places")
 
         fun feet() = Minecraft.getInstance().player?.blockPosition()
         Boards.settled.listen { if (it.island == HollowsMap.HOLLOWS) places.enter(it.area, feet() ?: return@listen) }
@@ -133,9 +132,9 @@ class Main : Module() {
         val isHeld = Boards.place.island == HollowsMap.HOLLOWS && me.mainHandItem.skyId == COMPASS
         val new = when {
             !isHeld -> ""
-            Zone.of(me.eyePosition) == Zone.NUCLEUS -> "§eUse the compass outside of the nucleus"
-            compass.isTooNear(me.eyePosition) -> "§eWalk 8 blocks to the side before the next use"
-            compass.isWaiting -> "§aFar enough for the next use"
+            Zone.of(me.eyePosition) == Zone.NUCLEUS -> "§eUse the compass outside the Crystal Nucleus"
+            compass.isTooNear(me.eyePosition) -> "§eWalk 8 blocks sideways, then use it again"
+            compass.isWaiting -> "§aFar enough, use it again"
             else -> ""
         }
         if (new != hint && new.isNotEmpty()) Alerts.raise(new, Weight.SMALL)
@@ -171,15 +170,15 @@ class Main : Module() {
             Compass.Answer.NONE -> {}
 
             Compass.Answer.AGAIN -> {
-                Chats.tell("§7Use it once more from another place, best 20 blocks to the side")
+                Chats.tell("§7Use it again about 20 blocks sideways")
             }
 
             Compass.Answer.TOO_NEAR -> {
-                Chats.tell("§eToo near to the first place. Walk to the side and use it again")
+                Chats.tell("§eToo close. Walk sideways and use it again")
             }
 
             Compass.Answer.MISSED -> {
-                Chats.tell("§eThe lines do not meet. Use it once more from another place")
+                Chats.tell("§eLines don't cross. Use it again elsewhere")
             }
 
             Compass.Answer.FOUND -> {

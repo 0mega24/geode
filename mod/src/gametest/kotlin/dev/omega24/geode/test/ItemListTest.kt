@@ -1,7 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.RecipeViewer
 import dev.omega24.geode.rei.Rei
 import io.netty.channel.Channel
 import io.netty.channel.ChannelHandlerContext
@@ -11,7 +11,6 @@ import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.api.common.registry.ReloadStage
 import me.shedaniel.rei.impl.client.REIRuntimeImpl
 import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl
-import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.PaginatedEntryListWidget
 import me.shedaniel.rei.impl.common.plugins.PluginManagerImpl
 import me.shedaniel.rei.impl.common.plugins.ReloadManagerImpl
@@ -94,37 +93,14 @@ class ItemListTest : FabricClientGameTest {
         context.setScreen { null }
         context.command("recipes on")
         waitFor(context, { "no items" }) { SkyItems.catalog != null && isWhole() }
-        tall(context)
     }
-
-    private fun tall(context: ClientGameTestContext) {
-        for ((size, window) in SIZES) {
-            val (width, height, scale) = window
-            context.window(width, height, scale)
-            open(context)
-            TallTooltip.seen = { most = maxOf(most, it.most) }
-            for (i in 0 until context.on { items().size }) {
-                val at = context.on { items()[i].bounds }
-                context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
-                context.settle()
-                most = 0
-                context.settle()
-                if (most > 0) println("ITEMLIST tall $size ${context.on { items()[i].currentEntry.asFormattedText().string }}: $most")
-            }
-            TallTooltip.seen = null
-            context.setScreen { null }
-        }
-        context.window(1920, 1056, 3)
-    }
-
-    @Volatile private var most = 0
-
-    private fun items() = list().children().filterIsInstance<EntryListStackEntry>().filter { !it.currentEntry.isEmpty }
 
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
 
     private fun open(context: ClientGameTestContext) {
+        waitFor(context, { "a screen is open" }) { Minecraft.getInstance().gui.screen() == null }
         context.input.pressKey { it.keyInventory }
+        waitFor(context, { "no list" }) { RecipeViewer.hasList() }
         context.settle()
     }
 

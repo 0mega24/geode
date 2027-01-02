@@ -10,6 +10,11 @@ import kotlin.test.assertTrue
 
 /** All limits depend on these numbers. */
 class PerfTest {
+    @Test
+    fun `the report of perf can be written`() {
+        check("slowest 1% " in Perf.report()) { Perf.report() }
+    }
+
     private fun work() {
         val end = System.nanoTime() + 20_000_000
         while (System.nanoTime() < end) Thread.onSpinWait()

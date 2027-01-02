@@ -39,17 +39,17 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     private val plain = if (style == PathStyle.LINE) THIN else STEEP
 
     /**
-     * From [from], and then the points from [next] on, and to [end] where the way leads to it. Near that it begins nearer
+     * From [from], and then the points from [next] on, and to [goal] where the way leads to it. Near that it begins nearer
      * to you, so a piece of it always stays.
      */
-    fun draw(from: Vec3, points: List<Vec3>, next: Int, end: Vec3?) {
+    fun draw(from: Vec3, points: List<Vec3>, next: Int, goal: Vec3?) {
         val height = when (style) {
             PathStyle.LINE -> look.height
             PathStyle.EDGED -> look.height.coerceAtMost(WAIST)
             PathStyle.BAND, PathStyle.ARROWS -> LOW
         }
-        val whole = bend(raise(from, points, next, height), end, height)
-        val skip = if (end == null) style.starts else style.starts.coerceAtMost(length(whole) / 3)
+        val whole = bend(raise(from, points, next, height), goal, height)
+        val skip = if (goal == null) style.starts else style.starts.coerceAtMost(length(whole) / 3)
         val line = ahead(whole, skip)
         var gone = 0.0
         for ((start, end) in line.zipWithNext()) {

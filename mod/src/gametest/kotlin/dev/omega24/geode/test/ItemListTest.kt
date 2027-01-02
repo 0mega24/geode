@@ -163,7 +163,15 @@ class ItemListTest : FabricClientGameTest {
 
         context.window(854, 480, 2)
         fake.menu("Your Skills", (9..44).associateWith { long })
-        context.input.setCursorPos(854 / 2.0, 480 / 2.0)
+        context.shot("page-long")
+        val row = (100..380 step 8).firstOrNull { down ->
+            context.input.setCursorPos(854 / 2.0, down.toDouble())
+            context.settle()
+            tip = null
+            context.settle()
+            context.on { tip } != null
+        }
+        check(row != null) { "no row has a tooltip" }
         check(turn() == 0) { "over a page of ours that scrolls the tooltip has the wheel" }
         check(withAlt() > 0) { "with Alt over a page of ours the tooltip does not move" }
         context.shot("page-long-tooltip")

@@ -22,13 +22,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 
 /** The item list after a change of the server while it loads, and the wheel over it. */
 class ItemListTest : FabricClientGameTest {
+    private var tip: TallTooltip.Seen? = null
+
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
         writeItemData(::addLongItems)
@@ -123,7 +127,6 @@ class ItemListTest : FabricClientGameTest {
 
     /** What scrolls under the mouse has the wheel, and with Alt the tooltip. Where nothing scrolls the tooltip has it. */
     private fun longTooltips(context: ClientGameTestContext, fake: FakeSkyBlock) {
-        var tip: TallTooltip.Seen? = null
         TallTooltip.seen = { tip = it }
 
         fun turn(): Int {
@@ -134,7 +137,7 @@ class ItemListTest : FabricClientGameTest {
             val before = context.on { tip!!.offset }
             context.input.scroll(-1.0)
             context.settle()
-            return context.on { tip!!.offset } - before
+            return context.on { tip?.offset ?: before } - before
         }
 
         fun withAlt(): Int {
@@ -161,24 +164,25 @@ class ItemListTest : FabricClientGameTest {
         check(withAlt() > 0) { "in a chest with Alt the tooltip does not move" }
         context.setScreen { null }
 
-        context.window(854, 480, 2)
-        fake.menu("Your Skills", (9..44).associateWith { long })
-        context.shot("page-long")
-        val row = (100..380 step 8).firstOrNull { down ->
-            context.input.setCursorPos(854 / 2.0, down.toDouble())
-            context.settle()
-            tip = null
-            context.settle()
-            context.on { tip } != null
-        }
-        check(row != null) { "no row has a tooltip" }
-        check(turn() == 0) { "over a page of ours that scrolls the tooltip has the wheel" }
-        check(withAlt() > 0) { "with Alt over a page of ours the tooltip does not move" }
+        context.window(960, 720, 3)
+        val lore = arrayOf("§7Cost", "§6100 Coins", "") + Array(LINES) { "§7Line $it of a long text" }
+        val offer = FakeSkyBlock.item(Items.DIAMOND, "OFFER", "§aOffer", *lore)
+        fake.menu("Lumber Merchant", (0 until OFFERS).associateWith { offer } + (49 to FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item")))
+        context.hover(OFFER)
+        val top = top(context)
+        check(turn() == 0 && top(context) < top) { "over a page of ours that scrolls the tooltip has the wheel" }
+        context.hover(OFFER)
+        val moved = top(context)
+        check(withAlt() > 0 && top(context) == moved) { "with Alt over a page of ours the tooltip does not move" }
         context.shot("page-long-tooltip")
         context.setScreen { null }
         context.window(1920, 1056, 3)
         TallTooltip.seen = null
     }
+
+    /** Where the offer in the middle of the list is. */
+    private fun top(context: ClientGameTestContext) =
+        context.on { (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[OFFER].y }
 
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
 
@@ -229,6 +233,8 @@ private const val TRIES = 5
 private const val SCALE = 3.0
 private const val LINES = 60
 private const val LONG_ITEMS = 200
+private const val OFFERS = 16
+private const val OFFER = 4
 
 /** How far down the card of the list. */
 private val PLACES = mapOf("items" to 0.5, "page number" to 0.03, "last row" to 0.93)

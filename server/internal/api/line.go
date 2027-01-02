@@ -118,16 +118,17 @@ func (l *line) hear(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		l.heard.Store(time.Now().UnixMilli())
 		var e bus.Event
 		if json.Unmarshal(text, &e) != nil || e.V != bus.Version || len(e.ID) > mostID {
 			_ = l.conn.Close(websocket.StatusPolicyViolation, errNonsense.Error())
 			return errNonsense
 		}
+		wait := l.p.Bus.Spend(l.id, cost(e))
+		l.heard.Store(time.Now().Add(wait).UnixMilli()) // who has to wait is not silent
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(l.p.Bus.Spend(l.id, cost(e))):
+		case <-time.After(wait):
 		}
 		l.answer(e, l.take(ctx, e))
 	}

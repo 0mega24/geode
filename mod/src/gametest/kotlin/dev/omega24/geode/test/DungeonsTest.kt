@@ -6,8 +6,17 @@ import dev.omega24.geode.hud.Hud
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.core.component.DataComponents
+import net.minecraft.network.protocol.game.ClientboundMapItemDataPacket
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.saveddata.maps.MapDecoration
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes
+import net.minecraft.world.level.saveddata.maps.MapId
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData
+import java.util.Optional
 
-/** A dungeon in a made room: the card, the line with what to do next, and the end of the run in the chat. */
+/** A dungeon in a made room: the card, the map, the line with what to do next, and the end of the run in the chat. */
 class DungeonsTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
@@ -19,6 +28,11 @@ class DungeonsTest : FabricClientGameTest {
             fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage")
             fake.tab("Area: §bHub")
+            // The third field from the left in the second row of the map.
+            world.server.runCommand("tp @p -120 ~ -152")
+            context.waitTick()
+            world.connection.waitForClientboundPackets()
+            world.connection.waitForChunksDownload()
             build(world)
             context.window(2576, 1415, 4)
             context.whole()
@@ -29,18 +43,49 @@ class DungeonsTest : FabricClientGameTest {
             context.takeScreenshot("dungeon-before")
             context.command("dungeons on")
             run("Fighting", 12, 80, "3/7")
-            wait("the card and the line") { shown() == PARTS }
+            wait("the card and the line") { shown() == setOf("dungeons", "next") }
+            val map = MadeMap(fake)
+            map.send()
+            wait("the map too") { shown() == PARTS }
             wait("the secrets only once") { ScreenTextReader.left?.string?.contains("Secrets") == false }
             says("3/7 secrets", "4 secrets left in this room")
+            // The game tells of a recipe for the map.
+            context.on { it.gui.toastManager().clear() }
             context.takeScreenshot("dungeon")
+            grows(map)
             context.command("dungeons next off")
             fake.actionBar(bar("4/7"))
+            wait("no line") { shown() == setOf("dungeons", "rooms") }
+            context.command("dungeons map off")
             wait("only the card") { shown() == setOf("dungeons") }
             context.command("dungeons next on")
+            context.command("dungeons map on")
             end()
+            wait("no map after the end") { "rooms" !in shown() }
             fake.sidebar(" §7⏣ §bDungeon Hub")
             wait("empty after the dungeon") { shown().isEmpty() }
         }
+    }
+
+    /** With a bow in the hand there is an arrow in the slot of the map, and the map goes on. A score screen is none. */
+    private fun grows(map: MadeMap) {
+        fun width() = context.on {
+            Hud.taken.entries
+                .first { it.key.name == "rooms" }
+                .value
+                .width()
+        }
+        val before = width()
+        fake.give(8, ItemStack(Items.ARROW))
+        map.room(4, 1, MadeMap.BROWN)
+        map.send()
+        wait("wider by a room") { width() > before }
+        val after = width()
+        map.score()
+        context.settle()
+        check(width() == after) { "the score screen is a map" }
+        context.on { it.gui.toastManager().clear() }
+        context.takeScreenshot("dungeon-bow")
     }
 
     private fun shown() = Hud.drawn.keys
@@ -98,7 +143,7 @@ class DungeonsTest : FabricClientGameTest {
     }
 
     private companion object {
-        val PARTS = setOf("dungeons", "next")
+        val PARTS = setOf("dungeons", "next", "rooms")
         val END = listOf(
             "§a§l" + "▬".repeat(64),
             "§f                        §cThe Catacombs §8- §eEntrance",
@@ -109,6 +154,77 @@ class DungeonsTest : FabricClientGameTest {
             "§f                       §8+§3231.4 Berserk Experience",
             "§f                 §8+§357.9 Mage Experience §b(Team Bonus)",
             "§a§l" + "▬".repeat(64),
+        )
+    }
+}
+
+/** The map item of a dungeon with some rooms in it, a mate in one of them, and you. */
+private class MadeMap(private val fake: FakeSkyBlock) {
+    private val colors = ByteArray(SIDE * SIDE)
+
+    init {
+        room(0, 0, GREEN)
+        room(1, 0, BROWN, WHITE)
+        room(2, 0, BROWN)
+        fill(at(2) - GAP, at(0), GAP, SIZE, BROWN)
+        room(0, 1, BROWN, GREEN)
+        room(0, 2, BROWN)
+        room(1, 2, BROWN)
+        fill(at(0), at(2) - GAP, SIZE, GAP, BROWN)
+        fill(at(1) - GAP, at(2), GAP, SIZE, BROWN)
+        room(1, 1, PURPLE, GREEN)
+        room(2, 1, BROWN)
+        room(3, 1, GREY, BLACK)
+        room(2, 2, PINK)
+        room(2, 3, GREY, BLACK)
+        fill(at(1) - GAP, at(0) + 6, GAP, 6, BROWN)
+        fill(at(3) - GAP, at(1) + 6, GAP, 6, BLACK)
+        for ((x, y, color) in DOORS) fill(at(x) + 6, at(y) - GAP, 6, GAP, color)
+        fake.give(8, ItemStack(Items.FILLED_MAP).apply { set(DataComponents.MAP_ID, ID) })
+    }
+
+    fun room(x: Int, y: Int, color: Int, sign: Int = color) {
+        fill(at(x), at(y), SIZE, SIZE, color)
+        fill(at(x) + 7, at(y) + 7, 4, 4, sign)
+    }
+
+    fun send() = send(colors)
+
+    fun score() = send(ByteArray(SIDE * SIDE) { GREEN.toByte() })
+
+    private fun send(colors: ByteArray) {
+        val marks = listOf(
+            MapDecoration(MapDecorationTypes.FRAME, -12, -50, 8, Optional.empty()),
+            MapDecoration(MapDecorationTypes.BLUE_MARKER, -12, -100, 4, Optional.empty()),
+        )
+        val patch = MapItemSavedData.MapPatch(0, 0, SIDE, SIDE, colors.copyOf())
+        fake.send(ClientboundMapItemDataPacket(ID, 0, false, marks, patch))
+    }
+
+    private fun at(field: Int) = 5 + field * (SIZE + GAP)
+
+    private fun fill(left: Int, top: Int, width: Int, height: Int, color: Int) {
+        for (y in top until top + height) colors.fill(color.toByte(), y * SIDE + left, y * SIDE + left + width)
+    }
+
+    companion object {
+        const val BROWN = 63
+        private const val GREEN = 30
+        private const val WHITE = 34
+        private const val PURPLE = 66
+        private const val PINK = 82
+        private const val GREY = 85
+        private const val BLACK = 119
+        private const val SIDE = 128
+        private const val SIZE = 18
+        private const val GAP = 4
+        private val ID = MapId(1000)
+        private val DOORS = listOf(
+            Triple(0, 1, BROWN),
+            Triple(1, 1, PURPLE),
+            Triple(2, 1, BROWN),
+            Triple(2, 2, PINK),
+            Triple(2, 3, GREY),
         )
     }
 }

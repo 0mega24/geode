@@ -55,8 +55,10 @@ object Goals {
 
     fun canReach(goal: Goal) = !goal.kind.isLevel || goal.amount <= most(goal.item)
 
-    /** The highest level of [name]; no end for one that has none that is known. */
-    fun most(name: String) = Slayers.of(name)?.most ?: Progress.most(name) ?: Long.MAX_VALUE
+    /** The highest level of [name]; no end for one that has none that is known, or that goes on past it. */
+    fun most(name: String) = Slayers.of(name)?.most
+        ?: Progress.most(name)?.takeIf { TrueLevels.of(name) == null }
+        ?: Long.MAX_VALUE
 
     /** A goal for the same item takes the place of the old one. */
     fun add(goal: Goal) {

@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
@@ -37,7 +37,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
             waitFor(context, { "no item data" }) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
-            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
+            for ((way, shown) in LevelWay.KIND.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
                 context.command("menu petLevel $way")
                 context.command("menu pets list")
                 fake.menu("(1/1) Pets", pets())
@@ -84,10 +84,10 @@ class PetLevelMenuTest : FabricClientGameTest {
     /** Each skill with a number, and with all that it has past its highest level or past the one that you may have. */
     private fun skills(fake: FakeSkyBlock) {
         val ways = mapOf(
-            PetInfo.TRUE to listOf("Mining 71", "Taming 69", "Foraging 55"),
-            PetInfo.REST to listOf("Mining 60+11", "Taming 50+19", "Foraging 54+1"),
-            PetInfo.BOTH to listOf("Mining 60 (71)", "Taming 50 (69)", "Foraging 54 (55)"),
-            PetInfo.WRITTEN to listOf("Mining 60", "Taming 50", "Foraging 54"),
+            LevelWay.TRUE to listOf("Mining 71", "Taming 69", "Foraging 55"),
+            LevelWay.REST to listOf("Mining 60+11", "Taming 50+19", "Foraging 54+1"),
+            LevelWay.BOTH to listOf("Mining 60 (71)", "Taming 50 (69)", "Foraging 54 (55)"),
+            LevelWay.WRITTEN to listOf("Mining 60", "Taming 50", "Foraging 54"),
         )
         for ((way, names) in ways) {
             context.command("menu petLevel $way")
@@ -109,7 +109,7 @@ class PetLevelMenuTest : FabricClientGameTest {
 
     /** The mouse goes to the button once: each pick is at once in the menu, and the button stays where it is. */
     private fun button(fake: FakeSkyBlock) {
-        context.command("menu petLevel ${PetInfo.TRUE}")
+        context.command("menu petLevel ${LevelWay.TRUE}")
         for ((width, look) in listOf(480 to "grid", 480 to "list", 320 to "grid", 320 to "list")) {
             context.window(width * SCALE, if (width == 480) 792 else 720, SCALE)
             context.command("menu pets $look")
@@ -147,7 +147,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     private fun settings() {
         for (width in listOf(640, 480, 320)) {
             context.window(width * SCALE, if (width == 320) 720 else width * SCALE * 11 / 20, SCALE)
-            context.command("menu petLevel ${PetInfo.WRITTEN}")
+            context.command("menu petLevel ${LevelWay.WRITTEN}")
             context.setScreen(::SettingsScreen)
             context.input.typeChars("pet level past the maximum")
             val all = texts("settings $width")
@@ -160,14 +160,14 @@ class PetLevelMenuTest : FabricClientGameTest {
     /** Who had another way in tooltips keeps it, with a row for it. After a reset it follows the menus again. */
     private fun apart(fake: FakeSkyBlock) {
         context.window(480 * SCALE, 792, SCALE)
-        listOf("menu pets grid", "menu petLevel ${PetInfo.TRUE}", "tooltips off").forEach(context::command)
+        listOf("menu pets grid", "menu petLevel ${LevelWay.TRUE}", "tooltips off").forEach(context::command)
         val file = configDir.resolve("settings.json")
         val old = JsonParser.parseString(file.readText()).asJsonObject
-        old.addProperty("tooltips.petLevel", PetInfo.REST)
-        old.addProperty("menu.petLevel", PetInfo.BOTH)
+        old.addProperty("tooltips.petLevel", LevelWay.REST)
+        old.addProperty("menu.petLevel", LevelWay.BOTH)
         file.writeText(old.toString())
         waitFor(context, { "the file is not read" }) {
-            Modules.all().flatMap { it.settings }.any { it.key == "menu.petLevel" && it.shown == PetInfo.BOTH }
+            Modules.all().flatMap { it.settings }.any { it.key == "menu.petLevel" && it.shown == LevelWay.BOTH }
         }
         context.command("tooltips on")
         context.setScreen(::SettingsScreen)
@@ -197,7 +197,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             world.server.runCommand("execute at @p rotated as @p run summon armor_stand ^ ^1 ^$far $tag")
         }
         context.command("gear on")
-        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
+        for ((way, shown) in LevelWay.KIND.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
             context.command("menu petLevel $way")
             for (gear in listOf("on", "off")) {
                 context.command("gear pet $gear")
@@ -222,7 +222,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         ) = waitFor(context, { "$why: the lines over the pets are ${tags()}" }) {
             WorldTexts.names.any(isNew) && tags() == listOf("[Lv147] Bal", "[Lv100] Bal")
         }
-        context.command("menu petLevel ${PetInfo.TRUE}")
+        context.command("menu petLevel ${LevelWay.TRUE}")
         shows("in sight") { it is ArmorStandRenderState }
         WorldTexts.isCulled = true
         shows("behind a wall") { it !is ArmorStandRenderState }

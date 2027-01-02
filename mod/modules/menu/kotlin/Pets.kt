@@ -3,6 +3,7 @@ package dev.omega24.geode.module.menu
 import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Rarity
@@ -46,9 +47,9 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
         val press = Press(slot = slot)
 
         fun title(how: String) = stack.hoverName.coded
-            .replaceFirst("[Lvl $level]", "[Lvl ${PetInfo.level(level, real, how)}]")
+            .replaceFirst("[Lvl $level]", "[Lvl ${LevelWay.write(level, real, how)}]")
 
-        fun number(how: String) = (if (share == null) "§6" else "§7") + PetInfo.level(level, real, how)
+        fun number(how: String) = (if (share == null) "§6" else "§7") + LevelWay.write(level, real, how)
     }
 
     private val pets = slots.map(::Pet)
@@ -71,7 +72,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
 
     /** What has a level in it takes the room that it needs in the widest way, or the button would leave the mouse. */
     private fun inEachWay(box: (how: String) -> Box) =
-        PetInfo.LEVEL.choices.let { ways -> steady(ways.map(box), ways.indexOf(screen.style.petLevel.value)) }
+        LevelWay.KIND.choices.let { ways -> steady(ways.map(box), ways.indexOf(screen.style.petLevel.value)) }
 
     private fun StyledComponents.long(pet: Pet) = inEachWay {
         line(pet.stack, LineText(pet.name, pet.number(it), share = pet.share), pet.state, pet.press)

@@ -5,6 +5,7 @@ import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.PetLevels
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Rarity
 import net.minecraft.nbt.CompoundTag
@@ -38,7 +39,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val isPet = item.id == "PET"
         val written = item.lines.asReversed().firstNotNullOfOrNull { Rarity.read(it.plain) }
         val rarity = written ?: if (isPet) PetInfo(item.data).rarity(item.lines[0]) else null
-        val hasLevel = isPet && options.petLevel != PetInfo.WRITTEN
+        val hasLevel = isPet && options.petLevel != LevelWay.WRITTEN
         val past = rarity?.takeIf { hasLevel }?.let { PetInfo(item.data).past(catalog()?.pets, it) }
         val dye = if (options.hasDyeColors) dye(item) else null
         val gives = if (options.hasGemStats) gives(item) else emptyList()
@@ -121,7 +122,7 @@ class Writer(private val enchants: Enchants, private val catalog: () -> Catalog?
         val level = PET_LEVEL.find(text)?.groupValues?.get(1)
         return when {
             block.section == Section.NAME && level != null && level != "${past.level}" -> {
-                val name = head.replaceFirst("[Lvl $level]", "[Lvl ${PetInfo.level(level, past.level, how)}]")
+                val name = head.replaceFirst("[Lvl $level]", "[Lvl ${LevelWay.write(level, past.level, how)}]")
                 block.copy(lines = listOf(name) + if (isWhole) listOf("§8$text") else emptyList())
             }
 

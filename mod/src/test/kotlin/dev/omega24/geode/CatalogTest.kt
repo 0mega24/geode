@@ -135,6 +135,13 @@ class CatalogTest {
         assertEquals(10, catalog.recipesFor("CRIMSON_CHESTPLATE").count { it.kind == RecipeKind.STARS })
         assertEquals(emptySet(), catalog.museum)
         assertEquals(null, catalog.pets)
+        assertEquals(
+            50,
+            catalog.levels
+                .getValue("Catacombs")
+                .at(569_809_640.0)
+                .level,
+        )
     }
 
     @Test

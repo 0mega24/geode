@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.core.Kind
-import dev.omega24.geode.game.PetInfo
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.Rarity
 import kotlin.reflect.KProperty
 
@@ -94,7 +94,7 @@ class Options {
     var hasDyeColors by switch("dyeColors")
 
     /** As the setting of the menus has it, so it is none of these. */
-    var petLevel = PetInfo.TRUE
+    var petLevel = LevelWay.TRUE
 
     init {
         shows(Area.LOOK, Area.NOTE)

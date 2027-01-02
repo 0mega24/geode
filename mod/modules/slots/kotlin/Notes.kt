@@ -2,6 +2,8 @@ package dev.omega24.geode.module.slots
 
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.LevelWay
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
@@ -21,7 +23,14 @@ object Notes {
     private fun rule(menu: String? = null, read: (ItemStack) -> Note?) = Rule(menu?.let(::Regex), read)
 
     fun of(menu: String, stack: ItemStack): Note? =
-        RULES.firstNotNullOfOrNull { if (it.menu?.containsMatchIn(menu) == false) null else it.read(stack) }
+        past(menu, stack)
+            ?: RULES.firstNotNullOfOrNull { if (it.menu?.containsMatchIn(menu) == false) null else it.read(stack) }
+
+    /** A level past the highest one. There is no room for both. */
+    private fun past(menu: String, stack: ItemStack): Note? {
+        val seen = TrueLevels.read(menu, stack)?.takeIf { TrueLevels.way(it.kind) != LevelWay.WRITTEN }
+        return seen?.past?.let { Note("${it.level}", seen.isMost) }
+    }
 
     private val PET by HypixelValues.pattern("items.pet_or_equip")
     private val TIER = Regex("""^[\w '-]+ ([IVXLCDM]+|\d+)(?: ✯)?$""")

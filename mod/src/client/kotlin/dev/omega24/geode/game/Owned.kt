@@ -45,7 +45,7 @@ object Owned {
     }
 
     /** Without the [place], or without so [many] that you wear: the wardrobe has those too. */
-    internal fun besides(all: List<HeldAt>, place: String?, many: Int): List<HeldAt> {
+    fun besides(all: List<HeldAt>, place: String?, many: Int): List<HeldAt> {
         if (place != null) return all.filter { it.name != place || it.shelf != null }
         val worn = all.firstOrNull { it.isBag } ?: return all
         return all.mapNotNull { one ->

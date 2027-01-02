@@ -90,6 +90,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
+import net.hypixel.modapi.fabric.event.HypixelModAPICallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -144,6 +145,9 @@ class Geode : MixinCalls {
         }
         SwappableListener.of(ClientPlayConnectionEvents.DISCONNECT).register { _, game ->
             game.execute { GameEvents.world.send(null) }
+        }
+        SwappableListener.of(HypixelModAPICallback.EVENT).register { packet ->
+            Minecraft.getInstance().execute { GameEvents.hypixel.send(packet) }
         }
         // The chat closes itself after the command, and would take the screen with it.
         Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }

@@ -71,6 +71,10 @@ repositories {
         forRepository { maven("https://maven.shedaniel.me") }
         filter { includeGroup("me.shedaniel.cloth") }
     }
+    exclusiveContent {
+        forRepository { maven("https://repo.hypixel.net/repository/Hypixel/") }
+        filter { includeGroup("net.hypixel") }
+    }
 }
 
 dependencies {
@@ -88,6 +92,13 @@ dependencies {
         "clientImplementation"(library) { isTransitive = false }
         testImplementation(library) { isTransitive = false }
         include(library)
+    }
+
+    // Hypixel's own messages say which server you are on and who is in your party (MIT). The game takes the second from the first.
+    "clientImplementation"("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
+    include("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
+    for (set in listOf("clientCompileOnly", "gametestCompileOnly", "testImplementation")) {
+        set("net.hypixel:mod-api:1.0.3") { isTransitive = false }
     }
 
     // The same files as in the pack. The mod also runs without them.

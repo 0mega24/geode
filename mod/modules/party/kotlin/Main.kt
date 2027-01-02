@@ -10,6 +10,7 @@ import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Channel
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.LookedAt
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.PlayerChat
@@ -22,8 +23,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
@@ -59,14 +58,10 @@ class Main : Module() {
             return if (Chats.send("/${COMMANDS.getValue(to)} ${Coordinates.write(at)}")) "" else "§cNot sent"
         }
 
-        /** A far place too, as it is what you see and not what you reach. */
         fun point(word: String): String {
-            val game = Minecraft.getInstance()
-            val player = game.player ?: return "§cLocation unknown"
-            val hit = player.pick(FAR, 1f, false) as? BlockHitResult
-            if (hit == null || hit.type == HitResult.Type.MISS) return "§cNothing there within ${FAR.toInt()} blocks"
+            val at = LookedAt.block() ?: return LookedAt.NOTHING
             val note = word.ifEmpty { "look here" }
-            val line = "/${COMMANDS.getValue(to)} ${Coordinates.write(hit.blockPos)} $note"
+            val line = "/${COMMANDS.getValue(to)} ${Coordinates.write(at)} $note"
             return if (Chats.send(line)) "" else "§cNot sent"
         }
 
@@ -137,7 +132,6 @@ class Main : Module() {
     private companion object {
         val BLOCKED = ListSetting("Add player")
         const val ARRIVED = 6.0
-        const val FAR = 120.0
         val COMMANDS = linkedMapOf("party" to "pc", "guild" to "gc", "co-op" to "cc", "all" to "ac")
     }
 }

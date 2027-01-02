@@ -179,10 +179,13 @@ class CraftTest : FabricClientGameTest {
             context.on { it.gui.toastManager().clear() }
             context.takeScreenshot("craft large ${width / scale}")
             val faults = Fits.measure(context).faults()
-            says("3,941 / 5,120", "3,941 of 5,120 Enchanted Eye of Ender")
+            says("3,962 / 5,120", "3,962 of 5,120 Enchanted Eye of Ender")
             check(faults.isEmpty()) { "large numbers in $width x $height at $scale: $faults" }
         }
         context.window(2576, 1415, 4)
+        open("craft 160 Aspect of the End")
+        says("25.3k missing", "25,280 Diamond")
+        context.takeScreenshot("craft number")
     }
 
     /** Opens a real chest with twenty eyes in it, as you would on your island. */

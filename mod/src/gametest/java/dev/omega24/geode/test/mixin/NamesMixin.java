@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,7 +33,7 @@ abstract class NamesMixin {
             return;
         }
         var state = new EntityRenderState();
-        state.entityType = entity.getType();
+        state.entityType = EntityTypes.INTERACTION;
         state.isInvisible = true;
         state.nameTag = entity.getDisplayName();
         state.nameTagAttachment =

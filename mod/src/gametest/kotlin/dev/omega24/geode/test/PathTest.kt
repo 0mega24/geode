@@ -108,7 +108,7 @@ class PathTest : FabricClientGameTest {
 
     private fun end(name: String, goal: BlockPos, far: Int) {
         world.server.runCommand("gamemode spectator @p")
-        world.server.runCommand("tp @p 0.5 -60 ${goal.z - far}.5 facing ${goal.x}.5 ${goal.y + 0.5} ${goal.z}.5")
+        world.server.runCommand("tp @p 0.5 -60 ${goal.z - far}.5 facing ${goal.x}.5 ${goal.y - 1.5} ${goal.z}.5")
         context.on { Waypoints.clear() }
         context.settle()
         context.on { Waypoints.mark("Chest", goal) }

@@ -128,6 +128,7 @@ object OwnPet {
     private fun findTag(game: Minecraft, written: String, name: String) {
         val player = game.player ?: return
         val world = game.level ?: return
+
         fun isNear(stand: ArmorStand) = player.distanceToSqr(stand) < NEAR
         val mine = world
             .entitiesForRendering()

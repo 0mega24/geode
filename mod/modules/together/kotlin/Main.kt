@@ -56,15 +56,19 @@ class Main : Module() {
     var sharing: Sharing? = null
         private set
 
+    /** Goals wait for the items, as no other word of a player gets in. */
+    var lacksItems = false
+        private set
+
     /** What came of your last wish about your data. */
     var answer = emptyList<String>()
         private set
 
     override fun Scope.start() {
         val address by setting("address", "", Kind.Text) { isNew = true }
-        val secrets by setting("secrets", PARTY, WITH) { isNew = true }
-        val shownPings by setting("pings", PARTY, WITH) { isNew = true }
-        val goals by setting("goals", PARTY, WITH) { isNew = true }
+        val secrets by setting("secrets", PARTY, WITH)
+        val shownPings by setting("pings", PARTY, WITH)
+        val goals by setting("goals", PARTY, WITH)
         val ping by setting("ping", "", Kind.Key)
         isNew = true
         mayAsk = game.player != null
@@ -79,9 +83,13 @@ class Main : Module() {
         }
         GameEvents.tick.listen {
             if (game.player == null) return@listen
-            val choices = Choices(secrets == PARTY, shownPings == PARTY, goals == PARTY)
-            if (isNew && !isDeleting) renew(address)
-            if (sharing == null && !isDeleting) share(choices)
+            val hasItems = SkyItems.catalog != null
+            lacksItems = goals == PARTY && !hasItems
+            if (!isDeleting) {
+                if (isNew) renew(address)
+                val choices = Choices(secrets == PARTY, shownPings == PARTY, goals == PARTY && hasItems)
+                if (sharing?.choices != choices) share(choices)
+            }
             tick()
         }
         GameEvents.key.listen { if (it == ping) point().takeIf(String::isNotEmpty)?.let(Chats::tell) }
@@ -124,11 +132,11 @@ class Main : Module() {
         mayAsk = true
     }
 
-    /** Goals need the items first, as no other word of a player gets in. */
     private fun share(choices: Choices) {
+        sharing?.close()
+        sharing = null
         val (server, kept) = (server ?: return) to (kept?.takeIf { it.isAllowed } ?: return)
-        if (choices.isNothing || (choices.hasGoals && SkyItems.catalog == null)) return
-        sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
+        if (!choices.isNothing) sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
     }
 
     private fun ask() {

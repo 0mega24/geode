@@ -45,7 +45,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
 
     private fun StyledComponents.state(): Box {
         if (main.server == null) return text("§7No server yet. Its address goes into the settings")
-        val sharing = main.sharing ?: return text("§7You share nothing now, or the items are still loading")
+        val sharing = main.sharing ?: return text("§7You share nothing now")
         val facts = sharing.line.facts
         val state = when {
             sharing.line.state == ConnectionState.TOGETHER -> "§aConnected"
@@ -61,6 +61,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
                 text(state),
                 text("§7Party: §f${party.joinToString()}"),
                 text("§7Secrets in this run: §f${facts.count("secret")}").takeIf { sharing.choices.hasSecrets },
+                text("§7Shared goals wait for the items, which Recipes loads").takeIf { main.lacksItems },
             ),
         )
     }

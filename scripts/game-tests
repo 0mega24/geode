@@ -35,6 +35,7 @@ TOOL = "is a tool and checks nothing"
 # No tests of this command, and why.
 OTHERS = {
     **dict.fromkeys(("Bench", "TestClock", "Studio", "Shared", "TooltipFilm", "RecordTest"), TOOL),
+    "TwoGamesTest": "needs a server and a second game: scripts/two-games",
     "SpeedTest": "needs the PC alone: make LOWPRIO=0 test game ARGS=-Ponly=SpeedTest",
 }
 # Known as red, so not in `all`. A line goes when its test is green again.
@@ -154,7 +155,7 @@ def display(card, libs):
 class TestGame(shared.Game):
     """One game with its tests. What it prints tells which test it is at."""
 
-    def __init__(self, name, tests, base, card):
+    def __init__(self, name, tests, base, card, options=(), player=()):
         super().__init__(name)
         self.card, self.started = card, time.monotonic()
         self.tests, self.began, self.results = tests, {}, {}
@@ -175,7 +176,11 @@ class TestGame(shared.Game):
         words = [f"-Dgeode.modules={self.folder}/modules" if "-Dgeode.modules=" in it else it for it in words]
         # The last of two options counts, so these stand behind those of the build.
         main = words.index("-cp")
-        words[main:main] = [*JAVA, *more, f"-Dgeode.only={','.join(tests)}"]
+        words[main:main] = [*JAVA, *more, *options, f"-Dgeode.only={','.join(tests)}"]
+        if player:
+            # The one of the build has only a name.
+            del words[words.index("--username") : words.index("--username") + 2]
+            words += player
         call = ["nice", "-n", "19", *before, java, *words]
         mark = shared.new_mark(self.folder)
         with self.log.open("w") as log:

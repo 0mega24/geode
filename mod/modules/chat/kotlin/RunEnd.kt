@@ -40,7 +40,7 @@ class RunEnd(private val now: () -> Long = Dates::now) {
 
     private fun name(head: MatchResult): String {
         val (master, floor) = head.destructured
-        return (if (master.isEmpty()) "" else "Master ") + (roman(floor)?.let { "Floor $it" } ?: "Entrance")
+        return (if (master.isEmpty()) "" else "Master ") + (if (roman(floor) == null) "Entrance" else "Floor $floor")
     }
 
     /** The block that ended without a divider; null when there is none. With [isOver] the next run may tell its end. */

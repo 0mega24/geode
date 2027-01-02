@@ -6,8 +6,8 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.math.ceil
 
 /**
- * Where the line that you write stands: right below the lines of the chat, which are where the game has them or above what
- * is at the bottom. Nothing of the HUD moves when you open the chat.
+ * Where the line that you write stands: right below the lines of the chat, over the status bar or beside the hearts of the
+ * game. Nothing of the HUD moves when you open the chat.
  */
 object ChatInput {
     /** From the bottom of the screen to where it stands on. */
@@ -25,6 +25,9 @@ object ChatInput {
     /** Where the open chat ends, from the top of the screen. Parts that it covers ask for it before it is known anew. */
     private var bottom = 0
 
+    /** The same for where the line ends. */
+    private var end = Int.MAX_VALUE
+
     /** Where it starts. Counting the tabs takes time, so nobody asks while the chat is closed. */
     internal val top get() = (bottom - wanted).coerceAtLeast(HudPositions.GAP)
 
@@ -34,21 +37,39 @@ object ChatInput {
         right = Int.MAX_VALUE
     }
 
+    /** Whether it takes the place of the status bar. */
+    internal val isOnStrip get() = ChatBox.isOurs && ChatBox.isOpen && Hud.hasStrip && floor < Hud.STRIP_HEIGHT
+
     /**
-     * Looked at in each frame, also while the chat is closed: it must not jump in the first one that it is open. What
-     * starts left of its end is below all of it, and the rest is beside the line.
+     * Looked at in each frame, also while the chat is closed: it must not jump in the first one that it is open. The lines
+     * are above what starts left of their end, and the line that you write is beside that where it has the room.
      */
-    internal fun look(height: Int) {
+    internal fun look(frame: HudFrame) {
+        val height = frame.height
         var overPlaced = 0
         for ((part, at) in Hud.drawn) {
             if (isUnder(part, at, height)) overPlaced = maxOf(overPlaced, height - at.top() + HudPositions.GAP)
         }
         overParts = maxOf(if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0, ChatRoom.overMiddle, overPlaced)
-        val least = if (Hud.hasStrip) Hud.STRIP_HEIGHT - BELOW else ChatRoom.ofGame - HIGH
-        floor = if (ChatBox.isOurs) maxOf(least, ChatRoom.overStaying, overPlaced) else overParts
-        right = ChatRoom.right
-        for ((part, at) in Hud.drawn) if (isBeside(part, at, height)) right = minOf(right, at.left() - HudPositions.GAP)
+        floor = if (ChatBox.isOurs && fitsBelow(overParts, frame)) overParts - HIGH else overParts
         bottom = height - floor
+        val beside = lefts(frame, floor).filter { it >= ChatRoom.ENOUGH_WIDE }
+        right = beside.minOrNull() ?: Int.MAX_VALUE
+        end = right
+    }
+
+    /** Whether it has enough room below the lines, when these stand on [parts] of this height. */
+    internal fun fitsBelow(parts: Int, frame: HudFrame) =
+        parts >= HIGH && lefts(frame, parts - HIGH).all { it >= ChatRoom.ENOUGH_WIDE }
+
+    /** Where it has to end for each thing at its height that stays, when it stands on [floor]. */
+    private fun lefts(frame: HudFrame, floor: Int): List<Int> {
+        val (top, low) = frame.height - floor - HIGH to frame.height - floor
+        val ofGame = Hud.drawn.filterKeys { it is GamePart && it.holdsChat }.values
+        val parts = Hud.taken.filterKeys { !it.givesWayToChat && it.zone !in HudDrawing.UNDER_CHAT }.values
+        return (ChatRoom.bars(frame) + ofGame + parts)
+            .filter { it.height() > 0 && it.top() < low && it.bottom() > top }
+            .map { it.left() - HudPositions.GAP }
     }
 
     /** The open chat with [lines] of this height, the tabs and the line that you write. */
@@ -84,17 +105,17 @@ object ChatInput {
     /** A bar of the game near the bottom, or a part that you put so low that all of the open chat is above it. */
     private fun isUnder(part: HudPart, at: ScreenRectangle, height: Int): Boolean {
         if (at.left() - HudPositions.GAP >= ChatRoom.wide || at.height() == 0) return false
-        if (part is GamePart && part.isOfGame) return at.top() > height / 2
+        if (part is GamePart && part.isOfGame) return part.holdsChat && at.top() > height / 2
         return part.layout.free != null && at.top() > height / 2 && at.top() >= all(heightOfGame) + 2 * HudPositions.GAP
     }
 
-    private fun isBeside(part: HudPart, at: ScreenRectangle, height: Int) =
-        at.bottom() > height - floor - HIGH && at.top() < height - floor &&
-            part.zone != Zone.OVER && at.left() - HudPositions.GAP >= ChatRoom.wide
-
     /** Whether the open chat needs the room of a part that stands [at] this place. */
-    internal fun covers(at: ScreenRectangle) = ChatBox.isOurs && ChatBox.isTall &&
-        at.left() - HudPositions.GAP < ChatBox.right && at.top() < bottom && at.bottom() > top
+    internal fun covers(at: ScreenRectangle): Boolean {
+        if (!ChatBox.isOurs || !ChatBox.isTall) return false
+        val left = at.left() - HudPositions.GAP
+        val isOnLines = left < ChatBox.right && at.top() < bottom - HIGH && at.bottom() > top
+        return isOnLines || (left < minOf(ChatBox.right, end) && at.top() < bottom && at.bottom() > bottom - HIGH)
+    }
 
     /** The line that you write, with its ground. */
     internal const val HIGH = 14

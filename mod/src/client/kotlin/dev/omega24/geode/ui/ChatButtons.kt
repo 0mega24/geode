@@ -119,14 +119,17 @@ object ChatButtons {
 
     /** Of the world and what the game has on it, only what is behind the chat. */
     private fun Canvas.blur(screen: Screen) {
-        val (top, low) = screen.height - ChatInput.HIGH to screen.height - BESIDE
-        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, low - ChatInput.top)
+        val (top, low) = screen.height - ChatInput.HIGH to low(screen)
+        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, top - ChatInput.top)
         val line =
-            ScreenRectangle(chat.right(), top, (screen.width - BESIDE - chat.right()).coerceAtLeast(0), low - top)
+            ScreenRectangle(0, top, maxOf(screen.width - BESIDE, minOf(screen.width, chat.right())), low - top)
         if (MenuBlur.ask(WorldRenderTweaks.menuBlur(), listOf(chat, line)) == 0) return
         graphics.nextStratum()
         graphics.blurBeforeThisStratum()
     }
+
+    /** Where its ground ends: in place of the status bar it goes down to the edge. */
+    private fun low(screen: Screen) = screen.height + if (ChatInput.isOnStrip) ChatInput.floor else -BESIDE
 
     /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
     private fun isStuck(screen: Screen, event: KeyEvent) = event.isConfirmation && TabWriter.isStuck &&
@@ -174,8 +177,11 @@ object ChatButtons {
         val line = screen.height - ChatInput.HIGH
         fill(0, line - ChatInput.overLine, ChatBox.right, ChatInput.overLine, ground)
         val end = screen.width - BESIDE
+        val right = minOf(screen.width, ChatBox.right)
         fill(0, line, BESIDE, ChatInput.HIGH - BESIDE, ground)
-        if (end < ChatBox.right) fill(end, line, ChatBox.right - end, ChatInput.HIGH - BESIDE, ground)
+        if (end < right) fill(end, line, right - end, ChatInput.HIGH - BESIDE, ground)
+        val below = screen.height - BESIDE
+        fill(0, below, maxOf(end, right), low(screen) - below, ground)
     }
 
     /** The name of each box above its lines. */
@@ -240,7 +246,7 @@ object ChatButtons {
         val search = search()
         val tabs = inRow(row) + listOfNotNull(list(OpenTabs.listed(row)), search)
         val top = OpenTabs.top(screen.height - ChatInput.HIGH) + 1
-        val end = minOf(screen.width, ChatBox.right) - LEFT
+        val end = ChatBox.right - LEFT
 
         fun widths(size: Float) = tabs.map { ceil(font.width(it.title) * size).toInt() + it.sign }
         val size = if (ChatTab.wide(widths(1f)) <= end - LEFT) 1f else MenuTheme.small(guiScale)

@@ -155,6 +155,11 @@ object ChatBox {
     /** When a line came that you did not have yet; null for one from before. */
     internal fun came(line: GuiMessage.Line) = ChatChanges.came(line) ?: arrived[line.parent().addedTime]
 
+    /** Whether the closed chat shows something now. */
+    internal val hasNewLines get() = lines.`geode$lines`().firstOrNull()?.let {
+        game.gui.hud.guiTicks - it.parent().addedTime < ChatMotion.GONE
+    } == true
+
     /** The last time that one came. */
     internal val newest get() = arrived.lastEntry()?.value ?: 0L
 

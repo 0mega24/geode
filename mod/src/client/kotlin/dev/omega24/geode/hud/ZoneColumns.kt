@@ -57,6 +57,7 @@ internal object ZoneColumns {
             if (zone == Zone.RIGHT) rightTop = at.top() - HudPositions.GAP
             Hud.taken[entry.part] = at
             if (zone != Zone.ALERT && ChatInput.covers(at)) continue
+            if (entry.part.givesWayToChat && ChatRoom.lines(frame.height)?.overlaps(at) == true) continue
             Perf.run(entry.scope, Cost.FRAME) { frame.draw(entry, at) }
         }
     }
@@ -98,7 +99,8 @@ internal object ZoneColumns {
             span(frame, zone),
             if (zone == Zone.LOW) ChatRoom.middleLeft - HudPositions.GAP - Hud.MARGIN else Int.MAX_VALUE,
             if (menu == null) taken else taken + menu,
-            { width -> across(frame, zone, width) },
+            { if (zone == Zone.MIDDLE) besideClosed(frame, it) else across(frame, zone, it.width) },
+            { if (zone == Zone.MIDDLE && ChatBox.isOurs && it.part.kind == PartKind.PASSING) ChatBox.usualHeight else 0 },
             { zone != Zone.MIDDLE || it.part.kind == PartKind.PASSING || leavesChat(frame, it) },
         )
         val shown = entries.filter { !it.isNested && (it.isShown || it.isSample) }
@@ -150,6 +152,16 @@ internal object ZoneColumns {
             Zone.RIGHT, Zone.NOTES -> frame.width - width - Hud.MARGIN
             Zone.STRIP, Zone.GAME, Zone.OVER -> 0
         }
+    }
+
+    /** What gives way to the chat stands at its right, where it has the room. */
+    private fun besideClosed(frame: HudFrame, entry: PlacedPart) =
+        if (entry.part.givesWayToChat) besideClosed(frame, entry.width) else across(frame, Zone.MIDDLE, entry.width)
+
+    fun besideClosed(frame: HudFrame, width: Int): Int {
+        val usual = across(frame, Zone.MIDDLE, width)
+        val beside = maxOf(usual, ChatBox.right + HudPositions.GAP)
+        return if (ChatBox.isOurs && beside + width <= middleRight) beside else usual
     }
 
     /** A call stands beside the open chat where it has the room. */

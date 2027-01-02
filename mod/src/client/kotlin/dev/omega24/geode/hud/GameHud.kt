@@ -20,6 +20,9 @@ class GamePart(
     override val height: Int,
 ) : HudPart(title.lowercase().replace(" ", ""), Zone.GAME, top) {
     private val isLine = VanillaHudElements.OVERLAY_MESSAGE in shows
+
+    /** Whether the chat goes by it. On the status bar the line goes by the chat, as it comes and goes. */
+    internal val holdsChat get() = isOfGame && !(isLine && Hud.hasStrip)
     private val first = shows.first()
     override val width get() = if (isLine) GameHud.lineWidth else GameHud.WIDE
     override val visible get() = if (isLine) width > 0 else !VanillaHud.covers(first)
@@ -303,8 +306,10 @@ object GameHud {
         val top = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
             ?: ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
+                .let { ChatRoom.beside(it, graphics.guiWidth()) }
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
-        val around = Hud.taken.values + listOfNotNull(name.takeIf { !isName })
+        val chat = ChatRoom.lines(graphics.guiHeight())?.takeIf { want.left() < it.right() }
+        val around = Hud.taken.values + listOfNotNull(name.takeIf { !isName }, chat)
         if (want != text.want || around != text.around) {
             text.want = want
             text.around = around

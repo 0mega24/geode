@@ -5,6 +5,7 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.SeenCounts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -95,7 +96,7 @@ class GoalsTest : FabricClientGameTest {
         open()
         click("Wolf Slayer")
         Fits.find(context, "Open the Slayer menu once to count")
-        context.takeScreenshot("goals-unknown")
+        picture("goals-unknown")
         context.setScreen { null }
         val wolf =
             item(
@@ -122,14 +123,19 @@ class GoalsTest : FabricClientGameTest {
         have("Wolf Slayer", 7)
         open()
         click("Wolf Slayer")
-        context.takeScreenshot("goals-families")
+        picture("goals-families")
         context.input.setCursorPos(1.0, 1.0)
         open()
         context.input.typeChars("wolf")
         context.settle()
-        context.takeScreenshot("goals-search-wolf")
+        picture("goals-search-wolf")
         Fits.find(context, "Slayer boss")
         context.setScreen { null }
+    }
+
+    private fun picture(name: String) {
+        context.on { it.gui.toastManager().clear() }
+        context.takeScreenshot(name)
     }
 
     private fun have(name: String, count: Long?) {
@@ -141,8 +147,10 @@ class GoalsTest : FabricClientGameTest {
         val before = context.on { Goals.all }
         play("Apple")
         waitFor(context, { "another profile has ${Goals.all}" }) { Goals.all.isEmpty() }
+        check(context.on { SeenCounts.of("Wolf Slayer") } == null) { "another profile has the same level" }
         play("Mango")
         waitFor(context, { "${Goals.all} in place of $before" }) { Goals.all == before }
+        have("Wolf Slayer", 7)
     }
 
     /** Every way to add, change and take away a goal, as you would do it with the mouse. */

@@ -271,7 +271,7 @@ object Goals {
 
     /** With what came since the last time: items, commissions, runs and bosses, each by its name. */
     fun counted(goal: Goal, news: Tally, catalog: Catalog?): Goal {
-        val before = goal.got ?: return goal
+        val before = goal.got ?: if (goal.kind.isCounted) 0.0 else return goal
         val name = goal.kind.named(goal.item)
         return goal.copy(got = before + if (name == null) got(goal, news, catalog) else news.total(name))
     }

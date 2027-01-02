@@ -102,7 +102,8 @@ internal class GoalDetails(
     private fun unknown(goal: Goal) = when (goal.kind) {
         GoalKind.POWDER -> "Go to the Dwarven Mines once to count"
         GoalKind.SLAYER -> "Open the Slayer menu once to count"
-        else -> "Purse not seen yet"
+        GoalKind.COINS -> "Purse not seen yet"
+        GoalKind.ITEM, GoalKind.COMMISSIONS, GoalKind.RUNS, GoalKind.SLAYER_BOSS, GoalKind.NOTE -> ""
     }
 
     private fun ago(at: Long) = (Dates.now() - at).let { if (it < MINUTE) "just now" else "${Times.minutes(it)} ago" }

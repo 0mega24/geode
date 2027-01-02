@@ -142,6 +142,7 @@ class GoalsTest {
         Goal("Synthetic Heart", 10, 1.0) gives 3.0,
         Goal("Commissions", 20, 1.0) gives 4.0,
         Goal("nucleus runs", 25, 4.0) gives 5.0,
+        Goal("nucleus runs", 25) gives 1.0,
         Goal("Sven Packmaster", 25, 4.0) gives 5.0,
         Goal("Revenant Horror", 25, 4.0) gives 4.0,
         Goal("Mining Pumpkin", 10, 1.0) gives 1.0,

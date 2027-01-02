@@ -112,6 +112,9 @@ class MenuPage(
     /** Where the card is, in pixels of the game. */
     val card get() = whole?.main?.at?.inGame() ?: ScreenRectangle.empty()
 
+    /** Where all of it is, with its rail and its sides. */
+    val place get() = ScreenRectangle(left, card.top(), right - left, card.height())
+
     /** Where the page begins at the left, with its rail. */
     val left get() = whole?.still?.minOfOrNull { it.x }?.floorDiv(scale) ?: 0
 

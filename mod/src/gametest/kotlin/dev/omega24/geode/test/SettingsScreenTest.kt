@@ -12,9 +12,11 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.math.abs
 
 /** `/geode` opens the settings, and a player gets to each of the six tasks with three clicks and without the search. */
 class SettingsScreenTest : FabricClientGameTest {
@@ -34,6 +36,7 @@ class SettingsScreenTest : FabricClientGameTest {
             search()
             look()
             changed()
+            steady()
             editor()
             pictures()
             previews(world)
@@ -192,6 +195,56 @@ class SettingsScreenTest : FabricClientGameTest {
         check(shown("bars style") == before) { "after Reset it is ${shown("bars style")}" }
         sees("Bar style")
     }
+
+    /** Home, each topic, the search and the changed ones stand in one place, and no second line says the first again. */
+    private fun steady() {
+        // The group that is open is in none of the topics that are read.
+        val away = SettingPlaces.topics.last().title
+        open(SettingPlaces.all.last { it.topic == away }.key)
+        for ((size, width, scale) in SIZES) {
+            context.window(width, width * 9 / 16, scale)
+            val places = mutableMapOf<String, ScreenRectangle>()
+
+            fun note(page: String) {
+                context.settle()
+                places[page] = context.on { (it.gui.screen() as SettingsScreen).place }
+            }
+            open(null)
+            note("home")
+            click("Changed")
+            note("changed")
+            open(null)
+            context.input.typeChars("health bar")
+            note("search")
+            for (topic in SettingPlaces.topics) {
+                open(null)
+                click(topic.title)
+                note(topic.title)
+                context.takeScreenshot("settings-steady-${topic.title}-$size")
+                val words = Fits.measure(context).things.map { it.words.replace(" ", "") }
+                val twice = words
+                    .filter { it.length > 2 }
+                    .groupingBy { it }
+                    .eachCount()
+                    .filterValues { it > 1 }
+                    .keys
+                if (topic.title !=
+                    away
+                ) {
+                    check((twice - topic.title.replace(" ", "")).isEmpty()) { "${topic.title}: said twice: $twice" }
+                }
+            }
+            val home = places.getValue("home")
+            val others = places.filterValues { it.isOff(home) }
+            check(others.isEmpty()) { "$size: home is at $home, but $others" }
+        }
+        context.window(1920, 1056, 3)
+    }
+
+    /** A page that is drawn smaller ends on pixels of the window that are not whole ones of the game. */
+    private fun ScreenRectangle.isOff(other: ScreenRectangle) =
+        listOf(left() - other.left(), right() - other.right(), top() - other.top(), bottom() - other.bottom())
+            .any { abs(it) > 1 }
 
     /** A right click on a part in the editor opens its settings, and Done leads back to the editor. */
     private fun editor() {

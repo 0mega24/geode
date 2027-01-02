@@ -67,6 +67,9 @@ class OriginalTest : FabricClientGameTest {
                 }
                 there("Inventory") { context.on { it.gui.setScreen(InventoryScreen(it.player!!)) } }
             }
+            listOf("Vanilla menu" to null, "Go Back" to "Go Back").forEach { (words, name) ->
+                beside(replay, words, name)
+            }
             under()
             goesOn()
             safe()
@@ -109,6 +112,32 @@ class OriginalTest : FabricClientGameTest {
         check(back is StandsFor) { "$name: no way back from $back" }
         check(carried() == Items.COMPASS) { "$name: on the way back the mouse lost its item and has ${carried()}" }
         fake.carry(ItemStack.EMPTY)
+        close()
+    }
+
+    /** What a button at the left says has our look, and stands between it and the edge of the window. */
+    private fun beside(replay: Replay, words: String, button: String?) {
+        context.window(1920, 1053, 3)
+        check(replay.show("menu", "Heart of the Mountain")) { "the menu is not recorded" }
+        waitFor(context, { "the page is not ours" }) { screen() is StandsFor }
+        val at = context.on { game ->
+            val slot =
+                (screen() as AbstractContainerScreen<*>).menu.slots.firstOrNull { it.item.hoverName.string == button }
+            slot?.let { it.index to field(screen() as AbstractContainerScreen<*>, "leftPos") + it.x }
+                ?: (null to checkNotNull(OriginalButton.place(checkNotNull(game.gui.screen()))).left())
+        }
+        check(button == null || at.first != null) { "there is no $button" }
+        at.first?.let(context::hover) ?: context.pointOriginal()
+        var tip: TallTooltip.Seen? = null
+        context.on { TallTooltip.seen = { tip = it } }
+        context.settle()
+        context.on { TallTooltip.seen = null }
+        context.takeScreenshot("beside $words")
+        val sides = checkNotNull(tip?.sides) { "$words is not in our look" }
+        check(sides.first >= 0 && sides.last <= at.second * 3) {
+            "$words stands at $sides, the button at ${at.second * 3}"
+        }
+        check(words in Fits.frame(context)) { "the button does not say $words" }
         close()
     }
 

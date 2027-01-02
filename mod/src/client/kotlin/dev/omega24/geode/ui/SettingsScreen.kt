@@ -67,6 +67,9 @@ class SettingsScreen(private val parent: Screen? = null) :
     private var page = page()
     private val isSearch get() = search.value.isNotBlank()
 
+    /** Where all of it stands. */
+    val place get() = page.place
+
     /** Where the small HUD is on home. */
     val picture get() = page.hole?.let(::small)
 

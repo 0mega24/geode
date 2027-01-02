@@ -11,12 +11,12 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.PetInfo
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents

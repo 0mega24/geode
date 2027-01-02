@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.wiki
 
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Shape

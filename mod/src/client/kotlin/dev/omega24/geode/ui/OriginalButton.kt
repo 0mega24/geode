@@ -1,8 +1,8 @@
 package dev.omega24.geode.ui
 
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.StandsFor
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space

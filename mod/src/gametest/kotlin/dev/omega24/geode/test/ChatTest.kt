@@ -4,13 +4,13 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatInput
 import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.hud.ChatRoom
 import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.OpenTabs
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.mixin.ChatAccessor
 import dev.omega24.geode.ui.TabWriter
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest

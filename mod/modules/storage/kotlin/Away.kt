@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.core.grouped
-import dev.omega24.geode.game.BesidePage
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme

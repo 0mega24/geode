@@ -7,8 +7,8 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.StandsFor
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Waypoints
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.ui.OriginalButton
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext

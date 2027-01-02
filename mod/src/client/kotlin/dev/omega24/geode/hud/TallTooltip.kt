@@ -1,9 +1,10 @@
-package dev.omega24.geode.game
+package dev.omega24.geode.hud
 
 import dev.omega24.geode.core.Cost
 import dev.omega24.geode.core.Perf
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.mixin.TooltipTextAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents

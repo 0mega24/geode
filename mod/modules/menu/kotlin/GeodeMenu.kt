@@ -2,7 +2,6 @@ package dev.omega24.geode.module.menu
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.data.HypixelValues
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
@@ -11,6 +10,7 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.around

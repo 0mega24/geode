@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.game.BesidePage
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.key

@@ -1,6 +1,6 @@
 package dev.omega24.geode.ui.components
 
-import dev.omega24.geode.game.BesidePage
+import dev.omega24.geode.hud.BesidePage
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack

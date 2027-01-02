@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.game.BesidePage
+import dev.omega24.geode.hud.BesidePage
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import org.joml.Vector2i
 import org.junit.jupiter.api.TestFactory

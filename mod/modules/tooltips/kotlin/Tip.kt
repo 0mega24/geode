@@ -2,11 +2,11 @@ package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.styled
+import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.ui.components.pieces
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor

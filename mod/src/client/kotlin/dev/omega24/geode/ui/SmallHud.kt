@@ -2,7 +2,7 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.core.SettingGroup
 import dev.omega24.geode.core.SettingPlaces
-import dev.omega24.geode.game.BesidePage
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud

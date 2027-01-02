@@ -1,5 +1,6 @@
-package dev.omega24.geode.game
+package dev.omega24.geode.hud
 
+import dev.omega24.geode.game.Menus
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -22,7 +23,7 @@ class BesidePage(private val at: ScreenRectangle, private val page: ScreenRectan
 
     private fun show(graphics: GuiGraphicsExtractor, lines: List<Component>) {
         val font = Minecraft.getInstance().font
-        val room = graphics.guiWidth() - 2 * (EDGE + FRAME)
+        val room = graphics.guiWidth() - 2 * (Space.NEAR + FRAME)
         val texts = lines.flatMap { if (font.width(it) <= room) listOf(it.visualOrderText) else font.split(it, room) }
         graphics.setTooltipForNextFrame(font, texts, this, at.left(), at.top(), false)
     }
@@ -33,23 +34,23 @@ class BesidePage(private val at: ScreenRectangle, private val page: ScreenRectan
 
     /** The left top of one with this [width] and [height] in a window that is so [wide] and [high]. */
     fun place(wide: Int, high: Int, width: Int, height: Int): Vector2i {
-        fun inside(from: Int, size: Int, room: Int) = from.coerceIn(EDGE, maxOf(EDGE, room - EDGE - size))
-
-        fun List<Int>.fitting(size: Int, room: Int) = firstOrNull { inside(it, size, room) == it }
         val level = inside(at.top() + (at.height() - height) / 2, height, high)
-        val sides = listOf(page.left() - GAP - width, page.right() + GAP)
+        val sides = around(page.left(), page.right(), width)
         val isLeft = at.left() - page.left() < page.right() - at.right()
         (if (isLeft) sides else sides.reversed()).fitting(width, wide)?.let { return Vector2i(it, level) }
-        val rows = listOf(page.top() - GAP - height, page.bottom() + GAP, at.bottom() + GAP, at.top() - GAP - height)
+        val rows = around(page.top(), page.bottom(), height) + around(at.top(), at.bottom(), height).reversed()
         return Vector2i(inside(at.left(), width, wide), rows.fitting(height, high) ?: level)
     }
 
+    /** Where one of this [size] begins before [from], and after [to]. */
+    private fun around(from: Int, to: Int, size: Int) = listOf(from - Space.APART - size, to + Space.APART)
+
+    private fun inside(from: Int, size: Int, room: Int) =
+        from.coerceIn(Space.NEAR, maxOf(Space.NEAR, room - Space.NEAR - size))
+
+    private fun List<Int>.fitting(size: Int, room: Int) = firstOrNull { inside(it, size, room) == it }
+
     companion object {
-        private const val GAP = 4
-
-        /** From the window. */
-        private const val EDGE = 2
-
         /** What the game draws around the words. */
         private const val FRAME = 4
         private const val FAR = 10_000

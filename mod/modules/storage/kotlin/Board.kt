@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.storage
 
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.StorageContents
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
@@ -18,7 +18,6 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack

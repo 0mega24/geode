@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.protect
 
 import dev.omega24.geode.core.Scope
-import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import net.minecraft.client.Minecraft

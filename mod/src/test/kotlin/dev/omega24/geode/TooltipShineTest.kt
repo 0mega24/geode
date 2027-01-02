@@ -1,8 +1,8 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.module.tooltips.Chroma
 import dev.omega24.geode.module.tooltips.Options
 import dev.omega24.geode.module.tooltips.SHINES

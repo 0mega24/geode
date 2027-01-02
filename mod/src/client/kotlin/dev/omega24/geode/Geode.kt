@@ -52,7 +52,6 @@ import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.StorageContents
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
 import dev.omega24.geode.game.TrimFolder
@@ -68,6 +67,7 @@ import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion

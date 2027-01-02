@@ -40,7 +40,6 @@ class GoalsTest : FabricClientGameTest {
             slayers()
             families()
             others()
-            examples()
             profiles()
             screen()
             sizes()
@@ -228,22 +227,6 @@ class GoalsTest : FabricClientGameTest {
         open()
         click("Heart of the Mountain")
         picture("goals-others")
-        context.setScreen { null }
-        context.on { Goals.change { before } }
-    }
-
-    /** What can be a goal stands on the page while you look for nothing, and a press writes the example. */
-    private fun examples() {
-        val before = context.on { Goals.all }
-        context.on { Goals.change { emptyList() } }
-        open()
-        picture("goals-examples")
-        click("Slayer levels")
-        check(Fits.says(context, "Wolf Slayer 7")) { "the example is not found: ${Fits.all(context)}" }
-        check(Fits.says(context, "What can be a goal", wanted = false)) { "the examples are still there" }
-        picture("goals-example-pressed")
-        click("Wolf Slayer 7")
-        check(context.on { "${Goals.all}" } == "[Wolf Slayer 7]") { "added ${Goals.all}" }
         context.setScreen { null }
         context.on { Goals.change { before } }
     }

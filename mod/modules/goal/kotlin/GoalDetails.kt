@@ -32,11 +32,9 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.bar
 import dev.omega24.geode.ui.components.button
-import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.picture
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.components.EditBox
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -74,17 +72,15 @@ internal fun share(goal: Goal, have: Long?) = ((have ?: 0).toDouble() / goal.amo
 
 /** The chosen goal: how far it is, where you have it, what is missing for it and what you can do. */
 internal class GoalDetails(
-    private val amount: EditBox,
+    private val amount: AmountField,
     private val choose: (Goal) -> Unit,
     private val onRemove: (Goal) -> Unit,
 ) {
-    fun StyledComponents.all(goal: Goal?): Box {
-        if (goal == null) return text("§7Type a goal above or pick an example")
+    fun StyledComponents.title(goal: Goal) = groups(pictured(picture(picture(goal)), text("$goal")))
+
+    fun StyledComponents.all(goal: Goal): Box {
         val parts = listOfNotNull(
-            pictured(picture(picture(goal)), text("$goal")),
-            pictured(row(if (goal.kind.isLevel) "§7Level" else "§7Amount"), field(amount, "e.g. 2x64")).takeIf {
-                canCount(goal)
-            },
+            with(amount) { all(goal) }.takeIf { canCount(goal) },
             progress(goal).takeIf { goal.kind != GoalKind.NOTE },
             ways(goal).takeIf { goal.kind == GoalKind.ITEM },
             needed(goal),
@@ -96,7 +92,7 @@ internal class GoalDetails(
     /** A note with the name of an item becomes a goal for it as soon as it has a number. */
     private fun canCount(goal: Goal) = goal.kind != GoalKind.NOTE || SkyItems.catalog?.idOf(goal.item) != null
 
-    private fun StyledComponents.progress(goal: Goal): Box {
+    fun StyledComponents.progress(goal: Goal): Box {
         val have = Goals.have(goal) ?: return text("§e${unknown(goal)}")
         val share = share(goal, have)
         val time = timeLeft(goal, have)?.let { "§7$it left" }.orEmpty()

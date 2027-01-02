@@ -97,7 +97,7 @@
   "roman_speech": "And|As|But|Can|Could|Did|Do|Have|How|If|May|Maybe|Now|Once|Should|Since|So|Sometimes|That|Then|Thought|Though|Today|Until|What|When|Where|While|Why|Will|Would|Yes|No",
   "roman_after": "after|and|are|at|books?|by|during|for|from|gift|has|in|into|is|of|on|or|to|until|was|with",
   "roman_level": {
-    "match": "(?=[IVXL]|C[IVXLC])(?:(?<=(?<![\\d.])[A-Z][\\w'’-]{0,30} (?:§.){0,4})|(?<=(?:(?:Tier|Level|Floor|Milestone):|Mk\\.) (?:§.){0,4})|(?<=[➜➡] ?(?:§.){0,4})|(?<=^|[ (]|§.)(?=[IVXLC]+ ?(?:§.)*[➜➡])|(?<=\\((?:§.){0,4})(?=[IVXLC]+(?:§.)*\\)))(?<!(?:{items.roman_names}) (?:§.){0,4})(?!I(?![\\w'’-])(?:(?<=\\b(?:{items.roman_speech}) I)| (?!(?:{items.roman_after})\\b)[a-z]))C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\\w'’-])",
+    "match": "(?=[IVXL]|C[IVXLC])(?:(?<=(?:(?<=§.)|(?<![\\d.]))[A-Z][\\w'’-]{0,30} (?:§.){0,4})|(?<=(?:(?:Tier|Level|Floor|Milestone):|Mk\\.) (?:§.){0,4})|(?<=[➜➡] ?(?:§.){0,4})|(?<=^|[ (]|§.)(?=[IVXLC]+ ?(?:§.)*[➜➡])|(?<=\\((?:§.){0,4})(?=[IVXLC]+(?:§.)*\\)))(?<!(?:{items.roman_names}) (?:§.){0,4})(?!I(?![\\w'’-])(?:(?<=\\b(?:{items.roman_speech}) I)| (?!(?:{items.roman_after})\\b)[a-z]))C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\\w'’-])",
     "yes": [
       "Mining LX",
       "Level XXXIV Rewards:",

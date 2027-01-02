@@ -29,6 +29,10 @@ class NewWords(val from: Int, val until: Int, val words: String)
 object RomanLevels {
     /** Whether the player wants to read them as numbers. */
     var isNumber = false
+        set(new) {
+            field = new
+            TextReplacements.forget()
+        }
     private val LEVEL by HypixelValues.pattern("items.roman_level")
     private val known = ConcurrentHashMap<String, List<NewWords>>()
     private const val MOST = 4096

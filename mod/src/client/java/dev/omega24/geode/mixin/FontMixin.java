@@ -7,6 +7,7 @@ import dev.omega24.geode.loader.HotReloader;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -43,6 +44,10 @@ abstract class FontMixin {
     @WrapMethod(method = "width(Lnet/minecraft/network/chat/FormattedText;)I")
     private int geode$width(FormattedText text, Operation<Integer> width) {
         if (!HotReloader.mixinCalls.changesWords()) return width.call(text);
-        return ((Font) (Object) this).width(Language.getInstance().getVisualOrder(text));
+        return ((Font) (Object) this)
+                .width(
+                        text instanceof Component line
+                                ? line.getVisualOrderText()
+                                : Language.getInstance().getVisualOrder(text));
     }
 }

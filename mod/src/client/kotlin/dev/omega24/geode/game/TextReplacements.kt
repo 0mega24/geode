@@ -3,11 +3,15 @@ package dev.omega24.geode.game
 import dev.omega24.geode.core.Scope
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import java.util.concurrent.ConcurrentHashMap
 
 /** Other words on the screen than the game has. Only what is drawn changes, so all that reads the text still sees it. */
 object TextReplacements {
     private var find: ((String) -> String?)? = null
     private val known = HashMap<String, String>()
+
+    /** The game keeps a finished text as long as it stays the same, so each is worked out once and not in each frame. */
+    private val drawn = ConcurrentHashMap<FormattedCharSequence, FormattedCharSequence>()
 
     val isOn get() = find != null || RomanLevels.isNumber
 
@@ -21,7 +25,10 @@ object TextReplacements {
         }
     }
 
-    fun forget() = known.clear()
+    fun forget() {
+        known.clear()
+        drawn.clear()
+    }
 
     fun change(text: String): String {
         val find = find ?: return text
@@ -41,6 +48,13 @@ object TextReplacements {
 
     /** Here levels become numbers too. A [String] has no style: somebody types it, or it is ours. */
     fun change(text: FormattedCharSequence): FormattedCharSequence {
+        if (!isOn) return text
+        drawn[text]?.let { return it }
+        if (drawn.size >= MOST) drawn.clear()
+        return changed(text).also { drawn[text] = it }
+    }
+
+    private fun changed(text: FormattedCharSequence): FormattedCharSequence {
         val find = find
         val hasLevel = RomanLevels.isNumber && text !is AsWritten && NumeralSearch().isIn(text)
         if (find == null && !hasLevel) return text

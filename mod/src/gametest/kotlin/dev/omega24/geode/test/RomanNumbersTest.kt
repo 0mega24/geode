@@ -72,9 +72,12 @@ class RomanNumbersTest : FabricClientGameTest {
         fake.send(ClientboundSetTitleTextPacket(Component.literal("§cFloor VII")))
         PreparedTexts.forget()
         Texts.forget()
-        context.input.holdKey { it.keyPlayerList }
         context.settle()
         context.shot("roman-$name")
+        // The list of players lies over the side bar.
+        context.input.holdKey { it.keyPlayerList }
+        context.settle()
+        context.shot("roman-$name-tab")
         context.input.releaseKey { it.keyPlayerList }
         context.setScreen { ChatScreen(TYPED, false) }
         context.settle()

@@ -105,8 +105,8 @@ internal class Around(
     /** How wide a part may be. */
     val width: Int,
     val taken: Collection<ScreenRectangle>,
-    /** Where a part of this width stands from the left. */
-    val x: (Int) -> Int,
+    /** Where a part stands from the left. */
+    val x: (PlacedPart) -> Int,
     /** Whether a part leaves the others the room that they need beside it. */
     val leaves: (PlacedPart) -> Boolean,
 )
@@ -193,7 +193,7 @@ internal class Column(private val zone: Zone) {
             val width = entry.width
             val room = (if (isUpward) y - span.first else span.last - y).coerceAtLeast(0)
             val top = if (isUpward) y - entry.height else y
-            val want = ScreenRectangle(around.x(width), top, width, entry.height)
+            val want = ScreenRectangle(around.x(entry), top, width, entry.height)
             entry.part.across = (around.width / entry.scale).toInt() - 2 * entry.part.beyond
             val least = if (!isLast) {
                 want.height()
@@ -201,7 +201,11 @@ internal class Column(private val zone: Zone) {
                 entry.part.least?.let { minOf(want.height(), ceil(it * entry.scale).toInt()) } ?: want.height()
             }
             val isFree = entry.height <= room && others.none(want::overlaps)
-            val at = if (isFree) {
+            val chat = ScreenRectangle(0, y - ChatBox.usualHeight, ChatBox.right, ChatBox.usualHeight)
+            val isOnChat = isFree && isAboveChat(entry) && chat.overlaps(want)
+            val at = if (isOnChat) {
+                HudPositions.clear(want, true, span.first, y, want.height(), others + chat) ?: want
+            } else if (isFree) {
                 want
             } else if (isStrict) {
                 null
@@ -214,11 +218,15 @@ internal class Column(private val zone: Zone) {
             } ?: want.takeIf { isLast && entry.part.kind == PartKind.CALL }?.let(ZoneColumns::headline)
             if (at != null) {
                 others += at
-                y = if (isUpward) at.top() - GAP else at.bottom() + GAP
+                if (!isOnChat) y = if (isUpward) at.top() - GAP else at.bottom() + GAP
             }
             at
         }
     }
+
+    /** What comes and goes in the middle stands above the lines of the chat, as long as there is room. */
+    private fun isAboveChat(entry: PlacedPart) =
+        zone == Zone.MIDDLE && ChatBox.isOurs && entry.part.kind == PartKind.PASSING
 
     private companion object {
         /** How often to look whether parts that gave way have room again, and how long that has to be so. */

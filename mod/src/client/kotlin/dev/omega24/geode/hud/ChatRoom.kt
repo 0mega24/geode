@@ -1,6 +1,5 @@
 package dev.omega24.geode.hud
 
-import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
@@ -14,10 +13,6 @@ object ChatRoom {
     /** Where the lowest line of the bottom left ends, from the bottom. */
     var lowBottom = Hud.STRIP_HEIGHT
         internal set
-
-    /** Where the chat has to end, from the left edge of the screen. */
-    var right = Int.MAX_VALUE
-        private set
 
     /** Whether it has only the room that the parts at its side leave, and that may be none. */
     var isTight = false
@@ -40,40 +35,38 @@ object ChatRoom {
     internal var overMiddle = 0
         private set
 
-    /**
-     * The same for the open chat. On the status bar it goes over what only tells a number or comes and goes, and that is
-     * away for so long.
-     */
-    internal var overStaying = 0
-        private set
-
     /** What the middle, and the hotbar and hearts of the game, leave for it: all that is beside them, else what is above. */
     internal fun besideMiddle(frame: HudFrame, entries: List<PlacedPart>) {
-        val bars = bars(frame)
-        val blocks = bars + entries.mapNotNull { block(frame, it) }
+        val (away, staying) = entries.partition { it.part.givesWayToChat }
+        val there = bars(frame) + staying.mapNotNull { Hud.taken[it.part] }
+        val hearts = GameHud.hearts(frame.width, frame.height)
+        overMiddle = there
+            .filter { it.left() - HudPositions.GAP < wide }
+            .maxOfOrNull {
+                if (it == hearts) GameHud.heartsHigh() + 1 else frame.height - it.top() + HudPositions.GAP
+            } ?: 0
+        val blocks = there + away.mapNotNull { block(frame, it) }
         val (low, others) = blocks.partition { it.left() - HudPositions.GAP < ENOUGH_WIDE }
         lowFloor = low.maxOfOrNull { frame.height - it.top() + HudPositions.GAP } ?: 0
         middleLeft = others.minOfOrNull { it.left() } ?: frame.width
-        val (under, beside) = blocks.partition { it.left() - HudPositions.GAP < wide }
-        right = (beside.minOfOrNull { it.left() } ?: frame.width) - HudPositions.GAP
-        overMiddle = over(frame.height, under)
-        overStaying = if (Hud.hasStrip) {
-            val staying = bars + entries.filterNot { it.part.givesWayToChat }.mapNotNull { block(frame, it) }
-            over(frame.height, staying.filter { it.left() - HudPositions.GAP < wide })
-        } else {
-            overMiddle
-        }
     }
 
     /** The chat goes over what starts before this. */
     internal val wide get() = if (ChatBox.isOurs) ChatBox.right else ENOUGH_WIDE
 
-    /** What comes and goes keeps its room, as far as the chat is not smaller for it than in the game. */
-    private fun over(height: Int, under: List<ScreenRectangle>): Int {
-        val (away, there) = under.partition { it.top() >= height }
-        val now = there.maxOfOrNull { height - it.top() + HudPositions.GAP } ?: 0
-        val spare = height - now - belowCrosshair(height) - ChatBox.usualHeight
-        return now + away.sumOf { it.height() + HudPositions.GAP }.coerceIn(0, spare.coerceAtLeast(0))
+    /** Where the chat has lines now, with the one that you write, from which the parts in the middle keep off; null without any. */
+    internal fun lines(height: Int): ScreenRectangle? {
+        if (!ChatBox.isOurs || !(ChatBox.isTall || ChatBox.hasNewLines)) return null
+        val low = height - if (ChatBox.isOpen) ChatInput.floor else lowBottom
+        val top = if (ChatBox.isOpen) ChatInput.top else low - ChatBox.usualHeight
+        return ScreenRectangle(0, top, wide + HudPositions.GAP, maxOf(low - top, 0))
+    }
+
+    /** A text of the game that would be [at] the [lines] is at their right, where it has the room. */
+    internal fun beside(at: ScreenRectangle, lines: ScreenRectangle?, width: Int): ScreenRectangle {
+        val left = lines?.right() ?: return at
+        if (at.left() >= left || left + at.width() > width - Hud.MARGIN) return at
+        return ScreenRectangle(left, at.top(), at.width(), at.height())
     }
 
     /** How far down the closed chat starts at least: where it reaches the crosshair it stays below that. */
@@ -86,17 +79,13 @@ object ChatRoom {
     internal fun closedTop(height: Int) =
         maxOf(height - lowBottom - ChatBox.usualHeight, belowCrosshair(height)) - HudPositions.GAP
 
-    /** From the bottom of the screen to the lowest line in the game. */
-    internal val ofGame get() = ChatAccessor.`geode$bottom`()
-
     /**
-     * The closed chat is where the game has it, or above [parts] of this height. Where there is room for the line that you
-     * write, that stays free, so no message moves when you open the chat.
+     * The closed chat stands right on [parts] of this height. Only where the line that you write has no room beside them
+     * that stays free above them, so no message moves when you open the chat.
      */
-    internal fun standOn(parts: Int, height: Int) {
-        val spare = height - parts - belowCrosshair(height) - ChatBox.usualHeight
-        lowBottom = maxOf(lowBottom, parts)
-        if (ChatBox.isOurs) lowBottom = maxOf(lowBottom, ofGame, parts + spare.coerceIn(0, ChatInput.HIGH))
+    internal fun standOn(parts: Int, frame: HudFrame) {
+        val line = if (ChatBox.isOurs && !ChatInput.fitsBelow(parts, frame)) ChatInput.HIGH else 0
+        lowBottom = maxOf(lowBottom, parts + line)
     }
 
     /** What the game has at the bottom itself; it gives way to nothing. */
@@ -108,21 +97,20 @@ object ChatRoom {
         return GameHud.block(frame.width, frame.height - strip, !VanillaHud.covers(VanillaHudElements.INFO_BAR))
     }
 
-    /** What stands in the strip takes nothing here, and one that comes and goes keeps its side free. */
+    /** One that comes and goes keeps its side free. */
     private fun block(frame: HudFrame, entry: PlacedPart): ScreenRectangle? {
         val part = entry.part
-        if (entry.isNested || frame.isCovered || !part.layout.isHere) return null
-        Hud.taken[part]?.let { return it }
+        if (part.kind != PartKind.PASSING || frame.isCovered || !part.layout.isHere) return null
         val own = frame.size(part, part.fullWidth)
-        if (own <= 0 || part.kind != PartKind.PASSING) return null
-        val high = frame.size(part, part.fullHeight)
-        return ScreenRectangle(ZoneColumns.across(frame, Zone.MIDDLE, own), frame.height, own, high)
+        if (own <= 0) return null
+        return ScreenRectangle(ZoneColumns.besideClosed(frame, own), frame.height, own, 0)
     }
 
     /** It stands between the parts that you put at its side, as low as it can and never on the crosshair. */
-    internal fun betweenPlaced(screenBottom: Int) {
+    internal fun betweenPlaced(frame: HudFrame) {
+        val screenBottom = frame.height
         isTight = false
-        standOn(ChatInput.overParts, screenBottom)
+        standOn(ChatInput.overParts, frame)
         if (Hud.placed.isEmpty() || !ChatBox.isOurs || ChatBox.isTall) return
         val bottom = screenBottom - lowBottom
         val there = Hud.placed

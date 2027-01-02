@@ -105,7 +105,7 @@ class ServerConnection(
         speaking.withLock {
             greeted = null
             facts.sayAllAgain()
-            goals?.sayAllAgain()
+            locked?.sayAllAgain()
         }
         val open = connect(pass)
         try {
@@ -219,14 +219,17 @@ class ServerConnection(
         }
     }
 
+    /** Nothing may be thrown out of here: Java would end the line, and the next one brings the same message again. */
     private fun hear(text: String, pass: String) {
         try {
-            val event = Messages.parse(text)
-            val (topic, kind) = Messages.topicAndKind(event)
-            when (topic) {
-                "party" -> hearParty(kind, event)
-                "goal" -> hearGoal(kind, event)
-                "me" -> hearAnswer(kind, event, pass)
+            known {
+                val event = Messages.parse(text)
+                val (topic, kind) = Messages.topicAndKind(event)
+                when (topic) {
+                    "party" -> hearParty(kind, event)
+                    "goal" -> hearGoal(kind, event)
+                    "me" -> hearAnswer(kind, event, pass)
+                }
             }
         } catch (e: IllegalArgumentException) {
             log("Skipped a server message: ${e.message}")
@@ -243,6 +246,7 @@ class ServerConnection(
     private fun hearGoal(kind: String, event: JsonElement) {
         when (kind) {
             "goal" -> locked?.hear(Messages.lockedGoal(event))
+            "asked" -> Messages.asked(event).let { (id, maker) -> locked?.asked(id, maker) }
             "end" -> locked?.ended(Messages.goalId(event))
         }
     }

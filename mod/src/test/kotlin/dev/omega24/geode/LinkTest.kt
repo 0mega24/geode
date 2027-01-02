@@ -11,6 +11,7 @@ import dev.omega24.geode.together.LockedGoals
 import dev.omega24.geode.together.PartyFacts
 import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.PcKeys
+import dev.omega24.geode.together.Ping
 import dev.omega24.geode.together.Player
 import dev.omega24.geode.together.Say
 import dev.omega24.geode.together.ServerConnection
@@ -101,6 +102,17 @@ class FactsTest {
         after("a member left", { take(told) }, { enter(here.copy(party = setOf(account(1)))) }, result = listOf(1, 3)),
         after("a room of nobody", { see(secret(1, "My House")) }, result = listOf(0, 0)),
     ) { steps -> after(steps).run { listOf(value(secret(1)), value(found(1))) } }
+
+    @Test
+    fun `one member cannot fill the world with marks`() {
+        fun ping(from: Int, x: Int) = Ping(account(from), x, 0, 0, 0)
+        val facts = after(emptyList())
+        (1..9).forEach { facts.take("m1", ping(2, it)) }
+        facts.take("m1", ping(1, 20))
+        assertEquals(listOf(7, 8, 9, 20), facts.pings.map { it.x })
+        facts.believe(account(2), false)
+        assertEquals(listOf(20), facts.pings.map { it.x })
+    }
 
     @TestFactory
     fun `what is still to say`(): List<DynamicTest> {
@@ -351,6 +363,7 @@ class LinkTest {
             goals
                 .mapIndexed { n, goal -> LockedGoals(goal, keys[n], chats.chatKey(account(n + 1)), { 0 }) }
                 .toMutableList()
+        safes[1].party = setOf(account(1))
 
         fun play(n: Int) = link(server.address, n, mojang.player(n), goals = safes[n - 1])
             .also { it.enter(PartyRun("m$n", setOf())) }
@@ -401,8 +414,13 @@ class LinkTest {
         goals[2].join(id)
         eventually("the stranger is refused") { logs.any { it.startsWith("P3: Server rejected this") } }
         assertEquals(listOf(), goals[2].all)
-        goals[0].end(id)
+        goals[2].make(GoalCounting.GAINED, mapOf("LEATHER" to 1), setOf(account(2)))
+        state(3, GoalMembership.JOINED)
+        goals[0].putOut(id, account(2))
         state(2, null)
+        knows(1, 106, 106, "without the one put out")
+        safes[1].party = setOf(account(3))
+        state(2, GoalMembership.INVITED)
     }
 
     /** All that the server keeps of one of two players, and then nothing. */
@@ -416,6 +434,7 @@ class LinkTest {
         val tokens = ConcurrentHashMap<Int, String>()
         val games = listOf(7, 8).map { n ->
             val locked = LockedGoals(goals[n - 7], PcKeys(), chats.chatKey(account(n)), { 0 })
+            locked.party = setOf(account(7))
             ServerConnection(
                 server.address,
                 mojang.player(n),

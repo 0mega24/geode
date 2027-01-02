@@ -4,7 +4,8 @@
 scripts/two-games              the whole way; ends with 1 at the first thing that one of them does not see
 scripts/two-games <folder>     and a film of both, side by side, as <folder>/two-games.mp4
 
-Under them the server of main is updated to the one of this branch and set back, and a job crashes, hangs and fills its memory. Mojang is one of our own
+Under them the server of main is updated to the one of this branch and set back, and a job crashes, hangs and fills its
+memory. While no server is online the first tables may be rewritten; then both servers are of this branch. Mojang is one of our own
 on this PC: it knows the two accounts, and gives each a chat key as the real one does.
 """
 
@@ -233,14 +234,22 @@ def play(players, servers, old, new, bad, chapter):
     both(players, "geode together on", f"geode together address http://127.0.0.1:{servers.port}")
     both(players, "sees What goes to this server", "click Yes, share", "geode together ping key.keyboard.g")
     both(players, f"party mini12AB {' '.join(WHO.values())}", page, "sees Connected")
-    chapter("A secret, a ping and a goal")
+    chapter("A secret and a ping")
     anna.do("secret Altar/1")
     both(players, "sees Secrets in this run: 1", "close")
     anna.do("press key.keyboard.g")
     anna.do("marks Player1")
     ben.do("marks Party member")
-    anna.do("goal 512 Diamond", page, "click Share 512 Diamond with your party", "sees End for all")
-    ben.do(page, "sees Invitation from", "click Join", "sees Leave", "gain 140 Diamond")
+    chapter("Anna mutes Ben, and puts him out of her goal")
+    share = "Share 512 Diamond with your party"
+    anna.do("goal 512 Diamond", page, "click Mute", "sees Unmute", "click Unmute", f"click {share}", "sees End for all")
+    ben.do(page, "sees Invitation from", "click Join", "sees Leave")
+    anna.do("click Put out", "sees Really put out", "click Really put out", "misses ut out")
+    ben.do("misses Leave")
+    anna.do("click End for all", f"sees {share}")
+    chapter("A goal of both")
+    anna.do(f"click {share}", "sees End for all")
+    ben.do("sees Invitation from", "click Join", "sees Leave", "gain 140 Diamond")
     anna.do("gain 100 Diamond")
     both(players, "sees 240/512")
     chapter("The server is updated")
@@ -302,6 +311,9 @@ def main(words):
     tests.shared.GAMES = run
     print(f"Logs and pictures: {run}")
     main_has = tests.git("merge-base", "origin/main", "HEAD")
+    if tests.git("diff", "--name-only", main_has, "HEAD", "--", "server/migrations/00001_start.sql"):
+        print("The first tables are others than on main, so both servers are of this branch")
+        main_has = "HEAD"
     (run / "main").mkdir()
     code = subprocess.run(["git", "archive", main_has, "server"], cwd=HERE, check=True, capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(run / "main")], input=code, check=True)

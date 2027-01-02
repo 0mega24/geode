@@ -50,6 +50,9 @@ object Messages {
     private const val MOST_HEIGHT = 4096
     private const val MOST_FACTS = 2000
     private const val MOST_ITEMS = 32
+
+    /** So that no sum of all members gets too large to count. */
+    private const val MOST_AMOUNT = 1_000_000_000_000
     private const val MOST_PCS = 4
 
     /** All whom a maker ever asked. */
@@ -150,6 +153,9 @@ object Messages {
         addProperty("z", ping.z)
     }
 
+    /** A goal that somebody asks me for, and who. */
+    fun asked(event: JsonElement) = goalId(event) to event.field("data").text("maker", ACCOUNT)
+
     /** A goal of several players, still locked. A member without a report has none that is new. */
     fun lockedGoal(event: JsonElement): LockedGoal {
         topicAndKind(event)
@@ -234,6 +240,10 @@ object Messages {
         add("rings", all)
     }
 
+    /** Which PCs get keys of which round. */
+    fun given(keys: JsonElement): Map<String, Int> =
+        keys.field("rings").asJsonArray.associate { it.text("pc") to keys.field("round").asInt }
+
     fun goalId(event: JsonElement) = event.text("topic").removePrefix("goal/").also {
         require(ACCOUNT.matches(it)) { "bad topic" }
     }
@@ -278,7 +288,7 @@ object Messages {
         require(json.isJsonObject && json.asJsonObject.size() <= MOST_ITEMS) { "bad items" }
         return json.asJsonObject.asMap().mapValues { (item, value) ->
             val amount = value.whole()
-            require(ITEM.matches(item) && amount != null && amount >= 0) { "bad item" }
+            require(ITEM.matches(item) && amount != null && amount in 0..MOST_AMOUNT) { "bad item" }
             amount
         }
     }
@@ -303,9 +313,15 @@ object Messages {
         all.apply { addProperty(item, amount) }
     }
 
-    fun setGoal(counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) = JsonObject().apply {
+    fun setGoal(
+        counts: GoalCounting,
+        items: Map<String, Long>,
+        invite: Set<String>,
+        out: Set<String> = emptySet(),
+    ) = JsonObject().apply {
         add("wanted", wanted(counts, items))
         add("invite", texts(invite))
+        add("out", texts(out))
     }
 
     private fun wanted(counts: GoalCounting, items: Map<String, Long>) = JsonObject().apply {

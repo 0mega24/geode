@@ -131,6 +131,12 @@ class SharedGoals(
         counted[id]?.let { put(id, it.goal.counts, items, invite) }
     }
 
+    /** Only for the maker. What they gained goes too, and they cannot come back by themselves. */
+    @Synchronized
+    fun putOut(id: String, account: String) {
+        counted[id]?.goal?.let { ask(id, "set", Messages.setGoal(it.counts, it.items, emptySet(), setOf(account))) }
+    }
+
     private fun put(id: String, counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) =
         ask(id, "set", Messages.setGoal(counts, items, invite))
 

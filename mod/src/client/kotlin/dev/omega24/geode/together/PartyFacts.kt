@@ -79,7 +79,7 @@ class PartyFacts(private val me: String, private val now: () -> Long = Dates::no
 
     private fun keep(ping: Ping) {
         told += ping
-        if (told.size > MOST_PINGS) told.removeFirst()
+        if (told.count { it.from == ping.from } > MOST_PINGS) told.remove(told.first { it.from == ping.from })
     }
 
     /** What the party points at now, the newest last. */
@@ -102,6 +102,9 @@ class PartyFacts(private val me: String, private val now: () -> Long = Dates::no
         .filter { it.kind == kind }
         .distinct()
         .size
+
+    @Synchronized
+    fun believes(member: String) = member !in off
 
     @Synchronized
     fun believe(member: String, yes: Boolean) {
@@ -136,6 +139,8 @@ class PartyFacts(private val me: String, private val now: () -> Long = Dates::no
 
     private companion object {
         const val PING_LASTS = 2 * 60 * 1000L
-        const val MOST_PINGS = 32
+
+        /** Of one player. */
+        const val MOST_PINGS = 3
     }
 }

@@ -191,6 +191,16 @@ DELETE FROM login_words WHERE until < now();
 -- name: SharedGoals :many
 SELECT goal::text FROM shared_goal_members WHERE account = @account::text::uuid ORDER BY goal;
 
+-- name: KnownSharedGoals :many
+-- Without those that somebody asks for and the game has not taken: who asks hears nothing of the one they ask.
+SELECT goal::text FROM shared_goal_members WHERE account = @account::text::uuid AND state <> 'asked' ORDER BY goal;
+
+-- name: DropOldestAsked :exec
+DELETE FROM shared_goal_members m WHERE m.account = @account::text::uuid AND m.state = 'asked' AND m.goal NOT IN (
+  SELECT n.goal FROM shared_goal_members n WHERE n.account = @account::text::uuid AND n.state = 'asked'
+  ORDER BY n.asked_at DESC, n.goal LIMIT @most::int
+);
+
 -- name: SharedGoal :one
 SELECT id::text AS id, maker::text AS maker, wanted, round, started_at FROM shared_goals WHERE id = @id::text::uuid;
 
@@ -264,7 +274,7 @@ SELECT json_build_object(
 -- name: SharedGoalPCs :many
 SELECT p.account::text AS account, p.card FROM player_pcs p
 JOIN shared_goal_members m ON m.account = p.account
-WHERE m.goal = @goal::text::uuid ORDER BY p.account, p.pc;
+WHERE m.goal = @goal::text::uuid AND m.state <> 'asked' ORDER BY p.account, p.pc;
 
 -- name: SharedGoalRings :many
 SELECT account::text AS account, pc, ring FROM shared_goal_rings WHERE goal = @goal::text::uuid ORDER BY account, pc;
@@ -282,5 +292,5 @@ DELETE FROM shared_goal_rings WHERE goal = @goal::text::uuid;
 -- Only for a PC of somebody who is in the goal, and the first one stays.
 INSERT INTO shared_goal_rings (goal, account, pc, ring)
 SELECT m.goal, m.account, p.pc, @ring FROM shared_goal_members m JOIN player_pcs p ON p.account = m.account
-WHERE m.goal = @goal::text::uuid AND m.account = @account::text::uuid AND m.state <> 'left' AND p.pc = @pc
+WHERE m.goal = @goal::text::uuid AND m.account = @account::text::uuid AND m.state IN ('invited', 'joined') AND p.pc = @pc
 ON CONFLICT DO NOTHING;

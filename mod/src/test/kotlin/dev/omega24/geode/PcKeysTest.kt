@@ -11,11 +11,14 @@ import com.google.crypto.tink.aead.AesGcmParameters
 import com.google.crypto.tink.hybrid.HpkeParameters
 import com.google.crypto.tink.hybrid.HpkePrivateKey
 import com.google.crypto.tink.hybrid.HpkePublicKey
+import com.google.crypto.tink.proto.KeyStatusType
+import com.google.crypto.tink.proto.Keyset
 import com.google.crypto.tink.util.Bytes
 import com.google.crypto.tink.util.SecretBytes
 import com.google.gson.JsonParser
 import dev.omega24.geode.together.GoalKeys
 import dev.omega24.geode.together.PcKeys
+import dev.omega24.geode.together.bytes
 import dev.omega24.geode.together.text
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -79,11 +82,13 @@ class PcKeysTest {
 
     @Test
     fun `new keys open the last sixteen`() {
-        val all = generateSequence(GoalKeys(), GoalKeys::next).take(17).toList()
+        val all = generateSequence(GoalKeys()) { it.next() }.take(17).toList()
         val sealed = all.map { anna.seal("140", "report", it) }
         val opens = sealed.map { text -> runCatching { PcKeys.open(text, "report", all.last()) }.isSuccess }
         assertEquals(List(17) { it > 0 }, opens)
         assertEquals(null, runCatching { PcKeys.open(sealed.last(), "report", all.first()) }.getOrNull())
+        val longer = generateSequence(all.first()) { it.next(sealed.first()) }.take(30).last()
+        assertEquals("140", PcKeys.open(sealed.first(), "report", longer).body, "what is still needed")
     }
 
     private fun keys(size: Int, variant: AesGcmParameters.Variant): String {
@@ -102,6 +107,12 @@ class PcKeysTest {
             ).text()
     }
 
+    private fun changed(change: (Keyset.Builder) -> Keyset.Builder) =
+        change(Keyset.parseFrom(GoalKeys().next().text().bytes()).toBuilder()).build().toByteArray().text()
+
+    private fun Keyset.Builder.first(change: (Keyset.Key.Builder) -> Keyset.Key.Builder) =
+        setKey(0, change(getKey(0).toBuilder()))
+
     /** A member writes the keys for the others, so they may be anything. */
     @TestFactory
     fun `which keys of a goal are taken`() = table(
@@ -109,8 +120,26 @@ class PcKeysTest {
         Case("shorter ones", keys(16, AesGcmParameters.Variant.TINK), false),
         Case("without a name", keys(32, AesGcmParameters.Variant.NO_PREFIX), false),
         Case("no keys", "QUJD", false),
+        Case("the newest is the second", changed { it }, true),
+        Case("unknown status", changed { it.first { key -> key.setStatus(KeyStatusType.UNKNOWN_STATUS) } }, false),
+        Case("destroyed", changed { it.first { key -> key.setStatus(KeyStatusType.DESTROYED) } }, false),
+        Case("switched off", changed { it.first { key -> key.setStatus(KeyStatusType.DISABLED) } }, false),
+        Case("no newest", changed { it.setPrimaryKeyId(1) }, false),
+        Case("empty", changed { it.clearKey() }, false),
+        Case(
+            "without a length",
+            changed { it.first { key -> key.setKeyData(key.keyData.toBuilder().clearValue()) } },
+            false,
+        ),
         Case("nothing", "", false),
-    ) { text -> runCatching { GoalKeys.read(text) }.isSuccess }
+    ) { text ->
+        try {
+            GoalKeys.read(text)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
 
     private companion object {
         val TINK: Configuration = RegistryConfiguration.get()

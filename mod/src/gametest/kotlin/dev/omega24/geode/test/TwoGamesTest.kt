@@ -75,8 +75,9 @@ class TwoGamesTest : FabricClientGameTest {
             "press" -> context.input.pressKey(InputConstants.getKey(rest))
             "click" -> click(rest)
             "close" -> context.setScreen { null }
-            "sees" -> sees(rest) { Fits.all(context) }
-            "marks" -> sees(rest) { context.on { Waypoints.names.joinToString() } }
+            "sees" -> sees({ rest in it }) { Fits.all(context) }
+            "misses" -> sees({ rest !in it }) { Fits.all(context) }
+            "marks" -> sees({ rest in it }) { context.on { Waypoints.names.joinToString() } }
             "end" -> Unit
             else -> error("no such word")
         }
@@ -95,11 +96,11 @@ class TwoGamesTest : FabricClientGameTest {
         GameEvents.hypixel.send(ClientboundPartyInfoPacket(2, true, members))
     }
 
-    private fun sees(words: String, look: () -> String) {
+    private fun sees(isThere: (String) -> Boolean, look: () -> String) {
         val end = System.nanoTime() + LONGEST_S * 1_000_000_000
         var all = look()
-        while (words !in all) {
-            check(System.nanoTime() < end) { "not in: $all" }
+        while (!isThere(all)) {
+            check(System.nanoTime() < end) { "not so: $all" }
             picture()
             all = look()
         }

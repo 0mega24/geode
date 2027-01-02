@@ -89,6 +89,8 @@ func TestFriendsGather(t *testing.T) {
 	anna.goal("done", 1, "set", wanting("512", 1))
 	anna.sees("joined 512, 0 joined ")
 	anna.goal("done", 1, "report", "100")
+	ben.sees("asked ")
+	ben.goal("done", 1, "take", nil)
 	ben.sees("invited 512")
 	ben.goal("refused", 1, "report", "9")
 
@@ -98,7 +100,7 @@ func TestFriendsGather(t *testing.T) {
 	anna.sees("joined 512, 0 joined , 1 joined 140")
 
 	anna.goal("done", 1, "set", wanting("600", 2))
-	cleo.sees("invited 600")
+	cleo.sees("asked ")
 	cleo.goal("done", 1, "join", nil)
 	cleo.sees("joined 600, 0 joined 100, 1 joined 140, 2 joined ")
 
@@ -150,7 +152,7 @@ func TestLimitsOfGoals(t *testing.T) {
 	anna.goal("done", 1, "set", wanting("1", 91, 92, 93, 94, 95, 96, 97))
 	anna.goal("done", 1, "set", wanting("1", 1, 2, 3, 4, 5, 6, 7))
 	anna.goal("refused", 1, "set", wanting("1", 8))
-	p[7].sees("invited 1")
+	p[7].sees("asked ")
 	p[8].sees("")
 	for n := 2; n <= 20; n++ {
 		anna.goal("done", n, "set", wanting("1"))
@@ -199,6 +201,7 @@ func TestKeysOfAGoal(t *testing.T) {
 	anna, ben, stranger := p[0], p[1], p[3]
 	anna.uses("done", "a")
 	anna.goal("done", 1, "set", wanting("512", 1))
+	ben.goal("done", 1, "take", nil)
 	anna.goal("done", 1, "keys", keys(1, "0 a one", "1 b early", "3 s stranger"))
 	anna.ring(`1 "one" 0a`)
 
@@ -250,6 +253,111 @@ func (g *game) pcs(want string) {
 	})
 }
 
+// quiet waits for what is on its way, and says how often the game was told of a goal since before.
+func (g *game) quiet(before int32) int32 {
+	g.t.Helper()
+	g.goal("refused", 99, "join", nil) // all that was before it has been told by then
+	return g.heard.Load() - before
+}
+
+// Who asks a player to join learns nothing of them, as long as their game does not know who asks.
+func TestWhoAsksHearsNothing(t *testing.T) {
+	url := start(t, 2)
+	stranger, ben := join(t, url, 0, nil).plays(), join(t, url, 1, nil)
+	stranger.goal("done", 1, "set", wanting("512", 1))
+	stranger.sees("joined 512, 0 joined ")
+	before := stranger.heard.Load()
+	ben.plays().uses("done", "b")
+	ben.sees("asked ")
+	ben.uses("done", "b2")
+	if n := stranger.quiet(before); n != 0 {
+		t.Errorf("the stranger heard %d times that Ben plays", n)
+	}
+	stranger.pcs(" ")
+
+	ben.goal("done", 1, "take", nil)
+	ben.sees("invited 512")
+	stranger.pcs(" 1b1b2")
+	ben.goal("done", 1, "join", nil)
+	stranger.sees("joined 512, 0 joined , 1 joined ")
+	ben.goal("done", 1, "take", nil)
+	ben.sees("joined 512, 0 joined , 1 joined ")
+	before = stranger.heard.Load()
+	ben.uses("done", "b2")
+	if n := stranger.quiet(before); n != 0 {
+		t.Errorf("%d times the same again", n)
+	}
+}
+
+func TestPutOut(t *testing.T) {
+	p := players(t, 3)
+	anna, ben, cleo := p[0], p[1], p[2]
+	anna.uses("done", "a")
+	ben.uses("done", "b")
+	anna.goal("done", 1, "set", wanting("512", 1, 2))
+	ben.goal("done", 1, "take", nil)
+	ben.goal("done", 1, "join", nil)
+	cleo.goal("done", 1, "join", nil)
+	ben.goal("done", 1, "report", "7")
+	anna.goal("done", 1, "keys", keys(1, "0 a one", "1 b two"))
+	anna.sees("joined 512, 0 joined , 1 joined 7, 2 joined ")
+
+	out := shared.Goal{Wanted: "512 without Ben", Invite: []string{}, Out: []string{ben.id}}
+	ben.goal("refused", 1, "set", out)
+	cleo.goal("refused", 1, "set", out)
+	anna.goal("done", 1, "set", out)
+	ben.sees("")
+	anna.sees("joined 512 without Ben, 0 joined , 2 joined ")
+	anna.ring(`1 "one" 0a 1b`)
+	ben.goal("refused", 1, "join", nil)
+	anna.goal("done", 1, "keys", keys(2, "0 a three", "1 b four"))
+	anna.ring(`2 "three" 0a`)
+	out.Out = []string{anna.id}
+	anna.goal("refused", 1, "set", out)
+}
+
+// A card that names two PCs is one for the server and another for the games, unless all read what the server wrote.
+func TestCardWithTwoNames(t *testing.T) {
+	g := players(t, 1)[0]
+	g.goal("done", 1, "set", wanting("w"))
+	g.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(`{"pc":"A","signs":"s","PC":"B","more":1}`)})
+	if got := <-g.said; got.Kind != "done" {
+		t.Fatal(got.Kind)
+	}
+	g.pcs("0B")
+	g.lock.Lock()
+	defer g.lock.Unlock()
+	card := string(g.goals["goal/"+goalID(1)].PCs[g.id][0])
+	if strings.Contains(card, `"A"`) || strings.Contains(card, "more") || !strings.Contains(card, `"signs"`) {
+		t.Error(card)
+	}
+}
+
+// So many strangers can ask as they like: who plays still has the newest.
+func TestOldestAskedGoes(t *testing.T) {
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	s := &shared.Service{Pool: pool, Plays: func(string) bool { return true }}
+	for n := range 60 {
+		if _, err := s.Put(t.Context(), goalID(n), playerID(n/20), wanting("w", 9)); err != nil {
+			t.Fatal(err)
+		}
+		if n == 2 {
+			if _, err := s.Take(t.Context(), goalID(n), playerID(9)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	ids, err := s.Mine(t.Context(), playerID(9))
+	if err != nil || len(ids) != 51 {
+		t.Fatal(len(ids), err)
+	}
+	for n, want := range map[int]bool{2: true, 9: false, 10: true, 59: true} {
+		if slices.Contains(ids, goalID(n)) != want {
+			t.Errorf("goal %d: %v", n, !want)
+		}
+	}
+}
+
 // Ben sees all that is kept of him, and when he wants it gone no table knows him, while Anna goes on.
 func TestOwnData(t *testing.T) {
 	pool := pgtest.As(t, pgtest.New(t), pg.Players)
@@ -258,6 +366,7 @@ func TestOwnData(t *testing.T) {
 	anna.uses("done", "a")
 	ben.uses("done", "b")
 	anna.goal("done", 1, "set", wanting("512", 1))
+	ben.goal("done", 1, "take", nil)
 	anna.goal("done", 1, "keys", keys(1, "0 a one", "1 b two"))
 	ben.goal("done", 1, "join", nil)
 	ben.goal("done", 1, "report", "his 7")

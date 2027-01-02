@@ -44,6 +44,7 @@ class Sharing(val server: URI, private val kept: Kept, mojang: Mojang, val choic
 
     /** Only for a new place or party, as the line tries again then with a server that did not let you in. */
     fun enter(place: PartyRun?) {
+        locked?.party = place?.party.orEmpty()
         val new = if (choices.tellsParty) place else place?.copy(party = emptySet())
         if (new == run) return
         run = new

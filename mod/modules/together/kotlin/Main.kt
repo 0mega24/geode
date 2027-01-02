@@ -160,7 +160,7 @@ class Main : Module() {
     fun nameOf(account: String): String {
         val info = game.connection?.getPlayerInfo(UUID.fromString(account))
         if (info != null) names[account] = info.profile.name()
-        return names[account] ?: "Party member"
+        return names[account] ?: if (account in party) "Party member" else "Somebody"
     }
 
     fun agree() {

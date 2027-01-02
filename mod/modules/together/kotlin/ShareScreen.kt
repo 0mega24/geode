@@ -8,6 +8,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.together.GoalCounting
 import dev.omega24.geode.together.GoalMembership
+import dev.omega24.geode.together.PartyFacts
 import dev.omega24.geode.together.ServerConnection.ConnectionState
 import dev.omega24.geode.together.SharedGoal
 import dev.omega24.geode.together.SharedGoals
@@ -28,6 +29,9 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
     CoversHud {
     /** You pressed once to delete all; the second time does it. */
     private var isSure = false
+
+    /** The goal and the account that you pressed once to put out. */
+    private var out: Pair<String, String>? = null
     private val page = MenuPage(
         widths = WIDTH..WIDTH,
         still = StillParts(top = { headline("Sharing", main.server?.let { "§b${it.authority}" }.orEmpty()) }),
@@ -53,17 +57,20 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             facts.run == null -> "§7Starts when Hypixel says that you are on SkyBlock"
             else -> "§eThe server does not answer. What you find is sent later"
         }
-        val party = main.party
-            .map(main::nameOf)
-            .ifEmpty { listOf("nobody") }
+        val party = main.party.map { member(facts, it) }.ifEmpty { listOf(text("§7Party: §fnobody")) }
         return rows(
-            listOfNotNull(
-                text(state),
-                text("§7Party: §f${party.joinToString()}"),
+            listOf(text(state)) + party + listOfNotNull(
                 text("§7Secrets in this run: §f${facts.count("secret")}").takeIf { sharing.choices.hasSecrets },
                 text("§7Shared goals wait for the items, which Recipes loads").takeIf { main.lacksItems },
             ),
         )
+    }
+
+    /** What a muted member finds and points at is left out, until the game starts anew. */
+    private fun StyledComponents.member(facts: PartyFacts, account: String): Box {
+        val isHeard = facts.believes(account)
+        val name = row("§7Party: ${if (isHeard) "§f" else "§8"}${main.nameOf(account)}")
+        return headed(name, button(if (isHeard) "Mute" else "Unmute") { facts.believe(account, !isHeard) })
     }
 
     /** An invitation counts only while who sent it is in your party. */
@@ -108,7 +115,26 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             line(SkyItems.stack(item), LineText(SkyItems.name(item), "$have${short(amount.toDouble())}", share = share))
         }
         val head = row(words + who.joinToString(transform = main::nameOf))
-        return rows(listOf(headed(head, beside(*buttons.toTypedArray()))) + items)
+        val members = if (isMine) {
+            goal.members.keys
+                .minus(goals.me)
+                .map { putOut(goals, goal, it) }
+        } else {
+            emptyList()
+        }
+        return rows(listOf(headed(head, beside(*buttons.toTypedArray()))) + items + members)
+    }
+
+    private fun StyledComponents.putOut(goals: SharedGoals, goal: SharedGoal, account: String): Box {
+        val isSure = out == goal.id to account
+        val words = if (isSure) "§cReally put out" else "Put out"
+        return headed(
+            row("§7${main.nameOf(account)}"),
+            button(words, isChosen = isSure) {
+                if (isSure) goals.putOut(goal.id, account)
+                out = (goal.id to account).takeIf { !isSure }
+            },
+        )
     }
 
     private fun StyledComponents.data(): Box? {

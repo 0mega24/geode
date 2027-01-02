@@ -1,6 +1,9 @@
 package dev.omega24.geode.test
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.RecipeViewer
 import dev.omega24.geode.rei.Rei
 import io.netty.channel.Channel
@@ -28,13 +31,15 @@ import net.minecraft.world.item.ItemStack
 class ItemListTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
-        writeItemData()
+        writeItemData(::addLongItems)
         context.window(1920, 1056, 3)
         context.worldBuilder().create().use { world ->
-            FakeSkyBlock(context, world).sidebar(" §7⏣ §bVillage", PURSE, BITS)
+            val fake = FakeSkyBlock(context, world)
+            fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
             listOf("recipes off", "recipes on").forEach(context::command)
             waitFor(context, { "no items" }) { isWhole() && isSkyBlock() }
             wheel(context)
+            longTooltips(context, fake)
             serverChange(context, world)
         }
     }
@@ -101,6 +106,72 @@ class ItemListTest : FabricClientGameTest {
         waitFor(context, { "no items" }) { isWhole() && isSkyBlock() }
     }
 
+    /** More than one page of items whose tooltips are longer than the screen. */
+    private fun addLongItems(files: JsonObject) {
+        val lore = JsonArray().apply { repeat(LINES) { add("§7Line $it of a long text") } }
+        for (i in 0 until LONG_ITEMS) {
+            val item = files.getAsJsonObject("items/DIAMOND.json").deepCopy()
+            val id = "LONG_ITEM_$i"
+            item.addProperty("internalname", id)
+            item.addProperty("displayname", "§aA Long Item $i")
+            item.addProperty("nbttag", item["nbttag"].asString.replace("\"DIAMOND\"", "\"$id\""))
+            item.add("lore", lore)
+            listOf("vanilla", "recipe").forEach(item::remove)
+            files.add("items/$id.json", item)
+        }
+    }
+
+    /** What scrolls under the mouse has the wheel, and with Alt the tooltip. Where nothing scrolls the tooltip has it. */
+    private fun longTooltips(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        var tip: TallTooltip.Seen? = null
+        TallTooltip.seen = { tip = it }
+
+        fun turn(): Int {
+            context.settle()
+            tip = null
+            context.settle()
+            check(context.on { tip!!.most } > 0) { "the tooltip is not long" }
+            val before = context.on { tip!!.offset }
+            context.input.scroll(-1.0)
+            context.settle()
+            return context.on { tip!!.offset } - before
+        }
+
+        fun withAlt(): Int {
+            context.input.holdAlt()
+            return turn().also { context.input.releaseAlt() }
+        }
+        open(context)
+        val (x, y) = context.on {
+            list().page = 0
+            list().updateEntriesPosition()
+            val card = ScreenOverlayImpl.getInstance().bounds
+            card.centerX * SCALE to card.centerY * SCALE
+        }
+        context.input.setCursorPos(x, y)
+        check(turn() == 0 && context.on { list().page } == 1) { "over the list the tooltip has the wheel" }
+        check(withAlt() > 0 && context.on { list().page } == 1) { "with Alt over the list the tooltip does not move" }
+        context.shot("list-long-tooltip")
+        context.setScreen { null }
+
+        val long = context.on { SkyItems.stack("LONG_ITEM_0") }
+        fake.menu("Chest", mapOf(13 to long), 3)
+        context.hover(13)
+        check(turn() > 0) { "in a chest the tooltip does not move" }
+        check(withAlt() > 0) { "in a chest with Alt the tooltip does not move" }
+        context.setScreen { null }
+
+        context.window(854, 480, 2)
+        fake.menu("Your Skills", (9..44).associateWith { long })
+        context.input.setCursorPos(854 / 2.0, 480 / 2.0)
+        check(turn() == 0) { "over a page of ours that scrolls the tooltip has the wheel" }
+        check(withAlt() > 0) { "with Alt over a page of ours the tooltip does not move" }
+        context.shot("page-long-tooltip")
+        context.setScreen { null }
+        context.window(1920, 1056, 3)
+        TallTooltip.seen = null
+    }
+
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
 
     private fun open(context: ClientGameTestContext) {
@@ -148,6 +219,8 @@ class ItemListTest : FabricClientGameTest {
 
 private const val TRIES = 5
 private const val SCALE = 3.0
+private const val LINES = 60
+private const val LONG_ITEMS = 200
 
 /** How far down the card of the list. */
 private val PLACES = mapOf("items" to 0.5, "page number" to 0.03, "last row" to 0.93)

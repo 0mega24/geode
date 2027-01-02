@@ -7,6 +7,7 @@ import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.OwnSlots
 import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.SlotUse
+import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
@@ -74,6 +75,9 @@ abstract class Plan(protected val screen: GeodeMenu) {
 
     /** The wheel of the mouse; true when something moved. */
     open fun scroll(by: Int) = false
+
+    /** Whether the wheel clicks an arrow of the server; a page of ours says by itself that it scrolls. */
+    open val hasArrow get() = false
 
     /** Whether it draws its slots by itself. */
     open val isWhole get() = false
@@ -369,6 +373,7 @@ class GeodeMenu(
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {
                 with(plan) { canvas.draw() }
+                if (plan.hasArrow && plan.card?.containsPoint(mouseX, mouseY) == true) TallTooltip.giveWay()
                 with(rail) { canvas.draw() }
             }
             with(side) { canvas.draw(plan.edge ?: (leftPos - rail.width), topPos, hoveredSlot?.item) }

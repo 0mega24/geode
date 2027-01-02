@@ -2,7 +2,9 @@ package dev.omega24.geode
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import dev.omega24.geode.module.recorder.DungeonTape
 import dev.omega24.geode.module.recorder.Tape
+import net.minecraft.core.BlockPos
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.StandardWatchEventKinds
@@ -69,5 +71,28 @@ class TapeTest {
         assertFalse(wants(1), "the same gem again tells nothing")
         assertFalse(wants(0), "what people say is only counted")
         tape.close()
+    }
+
+    @Test
+    fun `the blocks around you can be read back`() {
+        val middle = BlockPos(-20, 70, -33)
+
+        fun block(at: BlockPos) = if (at.y < 70) {
+            "stone_bricks"
+        } else if (at == middle.east(3).north()) {
+            "chest"
+        } else {
+            "air"
+        }
+        val box = DungeonTape.box(middle, ::block)
+        val names = box.getAsJsonArray("names").map { it.asString }
+        val (x, y, z) = box.getAsJsonArray("from").map { it.asInt }
+        val side = 2 * DungeonTape.REACH + 1
+        val blocks = box.get("blocks").asString
+        assertEquals(side * side * side, blocks.length)
+        blocks.forEachIndexed { i, letter ->
+            val at = BlockPos(x + i % side, y + i / side / side, z + i / side % side)
+            assertEquals(block(at), names[letter - '0'], "$at")
+        }
     }
 }

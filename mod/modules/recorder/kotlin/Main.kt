@@ -27,6 +27,7 @@ import net.minecraft.network.protocol.game.ClientboundBossEventPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
+import net.minecraft.network.protocol.game.ClientboundMapItemDataPacket
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
@@ -85,6 +86,7 @@ class Main : Module() {
         val wantsPackets by switch("packets")
         val packets = Packets(tape, privacy)
         GameEvents.packet.listen { if (!paused && wantsPackets) packets.read(it) }
+        dungeon()
         var all = 0
         GameEvents.tick.listen {
             if (++all % MINUTE != 0) return@listen
@@ -108,6 +110,14 @@ class Main : Module() {
         }
         GameEvents.tick.listen { if (!paused) tick(it) }
         GameEvents.hud.listen { mark(it, game) }
+    }
+
+    private fun Scope.dungeon() {
+        val dungeon = DungeonTape(tape)
+        val isInside = { !paused && Boards.place.island == "Catacombs" }
+        GameEvents.packet.listen { if (it is ClientboundMapItemDataPacket && isInside()) dungeon.map(it) }
+        GameEvents.tick.listen { if (isInside()) dungeon.tick(it) }
+        GameEvents.world.listen { dungeon.leave() }
     }
 
     private fun packet(packet: Packet<*>) {

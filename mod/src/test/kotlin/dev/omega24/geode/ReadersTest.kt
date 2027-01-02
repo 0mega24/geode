@@ -44,6 +44,7 @@ class ReadersTest {
         Case("drill fuel", Ask("$FUEL     §a300\uE008") { it.notes }, listOf(FUEL)),
         Case("true defense", Ask("§a300❈ Defense     §f69\uE027") { it.trueDefense }, 69),
         Case("true defense for others", Ask("§f69\uE027") { it.notes }, listOf("§f69\uE027")),
+        Case("secrets", Ask("§a300❈ Defense     §73/7 Secrets") { it.secrets }, NowAndMax(3, 7)),
         Case("vitality", Ask(DEEP) { it.vitality }, NowAndMax(111, 130)),
         Case("pressure", Ask(DEEP) { it.pressure }, 40),
     ) { it.about(ActionBar.read(it.line)) }

@@ -444,6 +444,34 @@ class CompactTest {
         assertEquals(listOf(TOAST + sunflowers, TOAST + worms), blocks(Compact { Show.TOAST }, sunflower + worm + line))
     }
 
+    private val run = listOf(
+        "§f                        §cThe Catacombs §8- §eEntrance",
+        "§f                 Team Score: §a206 §f(§eB§f) §d§l(NEW RECORD!)",
+        "§f                  §c☠ §eDefeated §cThe Watcher §ein §a08m 50s",
+        "§f                             §6> §e§lEXTRA STATS §6<",
+        "§f                       §8+§3237 Catacombs Experience",
+        "§f                       §8+§3231.4 Berserk Experience",
+        "§f                 §8+§357.9 Mage Experience §b(Team Bonus)",
+        line,
+    )
+
+    @TestFactory
+    fun `the end of a dungeon is one line`() = table(
+        Case("as recorded", run, listOf(OVER)),
+        Case("asked for again, it is all there", run + run, listOf(OVER) + run.dropLast(1)),
+        Case("without its divider", run.dropLast(1), listOf(OVER)),
+        Case(
+            "a floor of the Master Mode",
+            listOf(
+                "§f               §cMaster Mode The Catacombs §8- §eFloor V",
+                "§f                 Team Score: §a300 §f(§6S+§f)",
+                line,
+            ),
+            listOf("§cMaster Floor 5 300 S+ §8- §bstats"),
+        ),
+        Case("a form that nobody knows", run.take(1) + line, run.take(1) + line),
+    ) { blocks(Compact(), it) }
+
     /** What stands in the chat at the end. A block with another form is there as it came. */
     private fun blocks(reader: Compact, lines: List<String>): List<String> {
         val seen = ArrayList<String>()
@@ -983,6 +1011,8 @@ class CompactTest {
     ) { (show, line) -> said(Compact { if (it == Topic.SAFARI) show else it.default }.read(line)) }
 
     private companion object {
+        const val OVER = "§cEntrance 206 B in 08m 50s§8: §fCatacombs XP §7x237§8, §fBerserk XP §7x231§8, " +
+            "§fMage XP §7x57 §8- §dnew record §8- §bstats"
         const val TOAST = "toast: "
         const val REWARD = "§eUnclaimed event reward§8: §f1 §8- §bclaim"
         val EVENT_REWARD = listOf(

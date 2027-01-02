@@ -1,0 +1,96 @@
+{
+  "floor": {
+    "match": "The Catacombs \\((E|[FM][1-7])\\)",
+    "yes": [" ⏣ The Catacombs (E)", " ⏣ The Catacombs (F7)"],
+    "no": [" ⏣ Dungeon Hub"]
+  },
+  "cleared": {
+    "match": "^Cleared: (\\d+)%",
+    "yes": ["Cleared: 80% (214)"]
+  },
+  "keys": {
+    "match": "^Keys: ■ ([✓✗]) ■ (\\d+)x",
+    "yes": ["Keys: ■ ✗ ■ 0x", "Keys: ■ ✓ ■ 1x"]
+  },
+  "elapsed": {
+    "match": "^Time Elapsed: (.+)$",
+    "yes": ["Time Elapsed: 01m 46s"]
+  },
+  "starting": {
+    "match": "^Starting in: ",
+    "yes": ["Starting in: 0:05"]
+  },
+  "room_id": {
+    "match": "^\\d\\d/\\d\\d/\\d\\d \\S+ (-?\\d+,-?\\d+)$",
+    "yes": ["01/01/27 lobby-1 166,-524"],
+    "no": ["01/01/27 lobby-1"]
+  },
+  "secrets": {
+    "match": "^Secrets Found: (\\d+)$",
+    "yes": ["Secrets Found: 15"],
+    "no": ["Secrets Found: 71.4%"]
+  },
+  "secret_share": {
+    "match": "^Secrets Found: ([\\d.]+)%$",
+    "yes": ["Secrets Found: 71.4%", "Secrets Found: 100%"],
+    "no": ["Secrets Found: 15"]
+  },
+  "crypts": {
+    "match": "^Crypts: (\\d+)$",
+    "yes": ["Crypts: 4"]
+  },
+  "rooms": {
+    "match": "^Completed Rooms: (\\d+)$",
+    "yes": ["Completed Rooms: 14"],
+    "no": ["Opened Rooms: 15"]
+  },
+  "deaths": {
+    "match": "^Team Deaths: (\\d+)$",
+    "yes": ["Team Deaths: 0"]
+  },
+  "puzzle": {
+    "match": "^(?:\\?\\?\\?|\\w[\\w -]*): \\[([✦✔✖])\\]",
+    "yes": ["???: [✦]", "Water Board: [✔]", "Creeper Beams: [✦]"],
+    "no": ["Puzzles: (2)"]
+  },
+  "blood_open": {
+    "match": "^The BLOOD DOOR has been opened!$",
+    "yes": ["The BLOOD DOOR has been opened!"]
+  },
+  "blood_done": {
+    "match": "^\\[BOSS\\] The Watcher: You have proven yourself\\. You may pass\\.$",
+    "yes": ["[BOSS] The Watcher: You have proven yourself. You may pass."]
+  },
+  "wither_opened": {
+    "match": "^\\w+ opened a WITHER door!$",
+    "yes": ["Somebody opened a WITHER door!"]
+  },
+  "wither_locked": {
+    "match": "^\\[SKULL\\] Wither Skull: You need a Wither Key to open this door!$",
+    "yes": ["[SKULL] Wither Skull: You need a Wither Key to open this door!"]
+  },
+  "mimic": {
+    "match": "^Party > .*: .*\\bMimic (?:dead|killed)!?$",
+    "yes": ["Party > [MVP+] Somebody: Mimic dead!"]
+  },
+  "prince": {
+    "match": "^A Prince falls\\. \\+1 Bonus Score$|^Party > .*: .*\\bPrince (?:dead|killed)!?$",
+    "yes": ["A Prince falls. +1 Bonus Score", "Party > Somebody: Prince dead!"]
+  },
+  "bat": {
+    "match": "^A Bat has been slain\\. \\+1 Bonus Score$|^Party > .*: .*\\bBat (?:dead|killed)!?$",
+    "yes": ["A Bat has been slain. +1 Bonus Score", "Party > Somebody: Bat dead!"]
+  },
+  "over": {
+    "match": "^\\s+Team Score: (\\d+) \\((\\S+)\\)( \\(NEW RECORD!\\))?",
+    "yes": ["                 Team Score: 206 (B) (NEW RECORD!)", "       Team Score: 300 (S+)"]
+  },
+  "over_time": {
+    "match": "^\\s+☠ Defeated .+ in ((?:\\d+h )?(?:\\d+m )?\\d+s)",
+    "yes": ["                  ☠ Defeated The Watcher in 08m 50s"]
+  },
+  "team_bonus": {
+    "match": " ?(?:§.)*\\(Team Bonus\\)",
+    "yes": ["+57.9 Mage Experience (Team Bonus)"]
+  }
+}

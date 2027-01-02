@@ -638,7 +638,8 @@ class EditorTest : FabricClientGameTest {
         fake.sidebar(*SIDEBAR)
         everySetting()
         // No test has music, a horse or a list of favourite items, and here the grid and the bars take the place of the game's.
-        val unseen = empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar")
+        // The two of a dungeon are in DungeonsTest.
+        val unseen = empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar", "dungeons", "next")
         check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)
@@ -863,11 +864,14 @@ class EditorTest : FabricClientGameTest {
         val area = Hud.area(game.window.guiScaledWidth, game.window.guiScaledHeight)
         val seen = Hud.drawn.getValue(part(name))
         val now = placedSize(part(name), seen)
-        val others = Hud.taken.values + seen
-        for (y in area.top()..area.bottom() - now.height() step 4) {
+
+        // A line that is empty later has a frame of this height.
+        fun high(rect: ScreenRectangle) = maxOf(rect.height(), 18)
+        val others = Hud.taken.values.map { ScreenRectangle(it.position(), it.width(), high(it)) } + seen
+        for (y in area.top()..area.bottom() - high(now) step 4) {
             for (x in area.left()..area.right() - now.width() step 4) {
-                val wide = ScreenRectangle(x - 5, y - 5, now.width() + 10, now.height() + 10)
-                if (others.none(wide::overlaps)) return at(now, x, y)
+                val room = ScreenRectangle(x - 5, y - 5, now.width() + 10, high(now) + 10)
+                if (others.none(room::overlaps)) return at(now, x, y)
             }
         }
         error("no room for $name")

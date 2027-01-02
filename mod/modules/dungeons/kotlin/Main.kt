@@ -1,0 +1,102 @@
+package dev.omega24.geode.module.dungeons
+
+import dev.omega24.geode.core.Dates
+import dev.omega24.geode.core.Module
+import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.plain
+import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.NoteCard
+import dev.omega24.geode.hud.PartKind
+import dev.omega24.geode.hud.PartStyle
+import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.hud.Zone
+import dev.omega24.geode.hud.show
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+
+/** A run of the Catacombs for somebody who is new there: secrets of the room, the score, and what to do next. */
+class Main : Module() {
+    private var run: Run? = null
+
+    override fun Scope.start() {
+        val secrets by switch("secrets")
+        val score by switch("score")
+        val next by switch("next")
+        val card = NoteCard("dungeons", 0)
+        val step = NextLine()
+
+        fun write() {
+            val now = run
+            card.set(now?.let { ScoreCard.rows(it, secrets, score) }.orEmpty())
+            step.set(now?.takeIf { next }?.let(NextStep::of).orEmpty())
+        }
+        Boards.settled.listen { place ->
+            val floor = Floor.of(place.area)
+            if (floor != run?.floor && place.area.isNotEmpty()) run = floor?.let(::Run)
+            run?.read(Boards.tab.map { it.plain }, Boards.sidebar.map { it.plain })
+            Minecraft.getInstance().player?.let { run?.stand(it.x, it.z) }
+            write()
+        }
+        ScreenTextReader.actionBarChanged.listen {
+            run?.bar(it, Dates.now())
+            ScreenTextReader.ownsSecrets = secrets && run != null
+            write()
+        }
+        onStop { ScreenTextReader.ownsSecrets = false }
+        Chats.heard.listen { run?.hear(it.plain) }
+        GameEvents.world.listen {
+            run = null
+            write()
+        }
+        Theme.changed.listen { step.set("") }
+        show(card)
+        show(step)
+    }
+}
+
+object ScoreCard {
+    /** As `left|right`. */
+    fun rows(run: Run, hasSecrets: Boolean, hasScore: Boolean): List<String> {
+        val secrets = run.secrets?.takeIf { hasSecrets }
+        val score = run.score?.takeIf { hasScore }
+        val color = if (secrets != null && secrets.now >= secrets.max) "§a" else "§f"
+        return listOfNotNull(
+            secrets?.let { "§7This room|$color${it.now}§7/${it.max} secrets" },
+            score?.let { "§7Score|§e${it.total} ${it.letter.word}" },
+        ) + if (score == null || run.isOver) emptyList() else missing(score)
+    }
+
+    /** Two things in a row, as more do not fit. */
+    private fun missing(score: Score): List<String> {
+        val missing = score.missing ?: return emptyList()
+        val name = "§7For ${score.letter.next?.word.orEmpty()}"
+        if (missing.isEmpty()) return listOf("$name|§8not in this run")
+        return missing.chunked(2).mapIndexed { i, two -> "${if (i == 0) name else ""}|§f${two.joinToString()}" }
+    }
+}
+
+private class NextLine : HudPart("next", Zone.MIDDLE, 3) {
+    override val title get() = "Next step"
+    override val kind get() = PartKind.VALUE
+    private var words = ""
+    private var painted: PartStyle? = null
+    private var text: Component = Component.empty()
+
+    fun set(words: String) {
+        if (words == this.words && look === painted) return
+        this.words = words
+        painted = look
+        text = Theme.paint("§e$words", look.ink)
+    }
+
+    override val visible get() = words.isNotEmpty()
+    override val width get() = Minecraft.getInstance().font.width(text)
+    override val height get() = 9
+
+    override fun Canvas.draw() = text(text, 0, 0)
+}

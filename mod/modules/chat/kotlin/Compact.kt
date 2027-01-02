@@ -31,6 +31,7 @@ enum class Topic(val default: Show = Show.SMALL) {
     COMMISSIONS,
     MILESTONES,
     EVENTS,
+    RUNS,
     EXP,
     DAILY,
     PETS,
@@ -125,6 +126,7 @@ class Compact(
     private val loot = Loot()
     private val crystals = Crystals()
     private val ending = Ending()
+    private val runs = RunEnd()
     private val contest = Contest()
     private val levels = Levels()
     private val soul = FoundSoul(souls)
@@ -132,6 +134,7 @@ class Compact(
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
         event(coded)?.let { return it }
+        run(coded)?.let { return it }
         level(coded)?.let { return it }
         block(coded)?.let { return it }
         val chests = wanted(Topic.CHESTS)
@@ -162,6 +165,12 @@ class Compact(
         val show = wanted(Topic.EVENTS)
         if (show == Show.FULL) return null
         return ending.read(coded)?.let { if (show == Show.HIDDEN) Hide else it.of(Topic.EVENTS) }
+    }
+
+    private fun run(coded: String): Result? {
+        val show = wanted(Topic.RUNS)
+        if (show == Show.FULL) return null
+        return runs.read(coded)?.let { if (show == Show.HIDDEN) Hide else it.of(Topic.RUNS) }
     }
 
     private fun level(coded: String): Result? {
@@ -235,6 +244,7 @@ class Compact(
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
         ending.late(isOver)?.takeIf { wanted(Topic.EVENTS) != Show.HIDDEN }?.of(Topic.EVENTS)
+            ?: runs.late(isOver)?.takeIf { wanted(Topic.RUNS) != Show.HIDDEN }?.of(Topic.RUNS)
             ?: levels.late(isOver)?.takeIf { wanted(Topic.MILESTONES) != Show.HIDDEN }?.of(Topic.MILESTONES)
             ?: contest.late(isOver)?.takeIf { wanted(Topic.REWARDS) != Show.HIDDEN }?.of(Topic.REWARDS)
             ?: loot.late(isOver)?.let {

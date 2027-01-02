@@ -80,17 +80,27 @@ fun StyledComponents.link(words: String, click: () -> Unit): Box {
 fun StyledComponents.button(words: String, isChosen: Boolean = false, isMain: Boolean = false, click: () -> Unit) =
     button(Theme.paint(words), buttonWidth(words), if (isMain) MAIN else BUTTON, isChosen, Press(click = click))
 
-private fun StyledComponents.buttonWidth(words: String) =
-    builder.width(Theme.paint(words)) * unit + 2 * Space.EDGE * unit
+private fun StyledComponents.buttonWidth(words: String) = builder.width(Theme.paint(words)) + 2 * Space.EDGE
 
-private fun StyledComponents.button(text: Component, need: Int, high: Int, isChosen: Boolean, press: Press): Box {
-    val art: Canvas.(Int, Int, Boolean) -> Unit = { width, height, isLit ->
-        val isBright = isLit || isChosen
-        key(width, height, isLit, isChosen)
-        val color = if (isBright) Theme.text else Theme.quiet
-        text(text, (width - font.width(text) + 1) / 2, (height - LayoutBuilder.LETTER) / 2, color)
+private fun StyledComponents.button(text: Component, wide: Int, high: Int, isChosen: Boolean, press: Press) =
+    button(wide, high, press, isChosen) { isLit ->
+        val color = if (isLit || isChosen) Theme.text else Theme.quiet
+        text(text, (wide - font.width(text) + 1) / 2, (high - LayoutBuilder.LETTER) / 2, color)
     }
-    return Box(need) { FinishedLayout(listOf(Frame(need, high * unit, press, art).mark), need, high * unit) }
+
+/** One with [art] of its own on it. All is in pixels of the game. */
+fun StyledComponents.button(
+    wide: Int,
+    high: Int,
+    press: Press,
+    isChosen: Boolean = false,
+    art: Canvas.(isLit: Boolean) -> Unit,
+): Box {
+    val frame = Frame(wide * unit, high * unit, press) { width, height, isLit ->
+        key(width, height, isLit, isChosen)
+        art(isLit)
+    }
+    return Box(wide * unit) { FinishedLayout(listOf(frame.mark), wide * unit, high * unit) }
 }
 
 /** A [setting] on the page that it is about, which says what is on now and opens the list of all; then [changed]. */

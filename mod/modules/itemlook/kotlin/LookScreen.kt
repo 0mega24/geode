@@ -4,6 +4,7 @@ import dev.omega24.geode.game.Doll
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.MenuItemState
+import dev.omega24.geode.game.TrimFolder
 import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
@@ -28,6 +29,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.DyedItemColor
+import java.nio.file.Path
 
 /**
  * One of your items at the left, as you see it with all that you change at the right. After the screen of Skyblocker
@@ -45,6 +47,7 @@ class LookScreen(private val parent: Screen?) :
     private val name = NamePart(wheel)
     private val trim = TrimPart(wheel) { stack }
     private var doll: Doll? = null
+    private var seen = TrimFolder.OWN.changes
     private val color = ColorPicker(
         wheel,
         Colored(
@@ -85,7 +88,8 @@ class LookScreen(private val parent: Screen?) :
     }
 
     override fun Canvas.draw() {
-        if (isOld) page.renew()
+        if (isOld || seen != TrimFolder.OWN.changes) page.renew()
+        seen = TrimFolder.OWN.changes
         isOld = false
         page.draw(this, this@LookScreen)
     }
@@ -160,7 +164,7 @@ class LookScreen(private val parent: Screen?) :
         val new = when (topic) {
             Topic.NAME -> look.copy(name = null)
             Topic.DYE -> look.copy(dye = null)
-            Topic.TRIM -> look.copy(trim = null, trimColors = null)
+            Topic.TRIM -> look.copy(trim = null, trimColors = null, trimFile = null)
             Topic.GLINT -> look.copy(glint = null)
             Topic.MODEL -> look.copy(model = null)
         }
@@ -186,6 +190,14 @@ class LookScreen(private val parent: Screen?) :
         wheel.release()
         name.release()
         return super.mouseReleased(event)
+    }
+
+    /** Pictures of a trim, which the item has on at once. */
+    override fun onFilesDrop(files: List<Path>) {
+        if (!fits(Topic.TRIM)) return
+        chosen = Topic.TRIM
+        trim.take(files)
+        page.restart()
     }
 
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)

@@ -55,6 +55,7 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
+import dev.omega24.geode.game.TrimFolder
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -195,6 +196,7 @@ class Geode : MixinCalls {
         val values = listOf(dataDir, configDir).map { it.resolve("values").createDirectories() }
         HypixelValues.load(values)
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
+        watcher.watch(TrimFolder.OWN.path) { TrimFolder.OWN.changed() }
         Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)

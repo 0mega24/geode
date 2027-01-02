@@ -217,10 +217,12 @@ class SettingsScreenTest : FabricClientGameTest {
         for ((size, width, scale) in SIZES) {
             context.window(width, width * 9 / 16, scale)
             val places = mutableMapOf<String, ScreenRectangle>()
+            val heads = mutableMapOf<String, List<Pair<Double, Double>>>()
 
             fun note(page: String) {
                 context.settle()
                 places[page] = context.on { (it.gui.screen() as SettingsScreen).place }
+                if (page != "home") heads[page] = listOf("Home", "Changed").map { Fits.find(context, it) }
             }
             open(null)
             note("home")
@@ -228,6 +230,8 @@ class SettingsScreenTest : FabricClientGameTest {
             note("changed")
             open(null)
             context.input.typeChars("health bar")
+            context.settle()
+            context.takeScreenshot("settings-steady-search-$size")
             note("search")
             for (topic in SettingPlaces.topics) {
                 open(null)
@@ -240,6 +244,7 @@ class SettingsScreenTest : FabricClientGameTest {
             val home = places.getValue("home")
             val others = places.filterValues { it.isOff(home) }
             check(others.isEmpty()) { "$size: home is at $home, but $others" }
+            check(heads.values.distinct().size == 1) { "$size: Home and Changed jump: $heads" }
         }
         context.window(1920, 1056, 3)
     }

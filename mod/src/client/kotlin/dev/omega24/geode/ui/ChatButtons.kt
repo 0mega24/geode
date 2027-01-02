@@ -261,16 +261,11 @@ object ChatButtons {
         button("", place.left(), place.top(), place.width(), place.height(), tab.isOpen) { tab.open(place) }
         val isLit = tab.isOpen || over(place.left(), place.top(), place.width(), place.height())
         val color = if (isLit) Theme.text else Theme.quiet
-        val left = place.left() + (place.width() - tab.sign - ceil(font.width(tab.title) * size).toInt() + 1) / 2
+        val wide = ceil(font.width(tab.title) * size).toInt()
+        val left = place.left() + (place.width() - tab.sign - wide + 1) / 2
         val top = place.top() + (place.height() - ceil(LETTER * size).toInt()) / 2
         at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, color) }
-        if (tab.hasList) {
-            arrow(
-                place.right() - (place.width() - tab.sign) / 4 - ARROW,
-                place.top() + place.height() / 2,
-                color,
-            )
-        }
+        if (tab.hasList) arrow(left + wide + tab.sign - ARROW, place.top() + place.height() / 2, color)
     }
 
     /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */

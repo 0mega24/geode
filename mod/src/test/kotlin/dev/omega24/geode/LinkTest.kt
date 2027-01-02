@@ -106,8 +106,10 @@ class FactsTest {
     @Test
     fun `one member cannot fill the world with marks`() {
         fun ping(from: Int, x: Int) = Ping(account(from), x, 0, 0, 0)
-        val facts = after(List(9) { n -> { take("m1", ping(2, n)) } } + { take("m1", ping(1, 20)) })
-        assertEquals(listOf(6, 7, 8, 20), facts.pings.map { it.x })
+        val facts = after(emptyList())
+        (1..9).forEach { facts.take("m1", ping(2, it)) }
+        facts.take("m1", ping(1, 20))
+        assertEquals(listOf(7, 8, 9, 20), facts.pings.map { it.x })
         facts.believe(account(2), false)
         assertEquals(listOf(20), facts.pings.map { it.x })
     }

@@ -385,7 +385,8 @@ class LockedGoalsTest {
         assertEquals(setOf(ANNA), anna.goals.all.single().members.keys)
     }
 
-    private fun bad(name: String, change: LockedGoalsTest.() -> Unit) = Case(name, change, listOf(141L, 101L))
+    private fun bad(name: String, change: LockedGoalsTest.() -> Unit): Case<LockedGoalsTest.() -> Unit, List<Long>?> =
+        Case(name, change, listOf(141L, 101L))
 
     /** Cleo is in the goal and gives the others keys that are no good. They go on without her, and come to rest. */
     @TestFactory

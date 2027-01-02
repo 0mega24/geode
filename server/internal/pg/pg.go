@@ -3,6 +3,7 @@ package pg
 
 import (
 	"context"
+	"io/fs"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -29,8 +30,13 @@ func Open(ctx context.Context, address, role string, most int32) (*pgxpool.Pool,
 	return pgxpool.NewWithConfig(ctx, config)
 }
 
-// Migrate brings the tables up to date, as the user who owns them.
+// Migrate brings the tables up to date, as the user who owns them. Tables that are newer than this version stay as they are.
 func Migrate(ctx context.Context, address string) error {
+	return MigrateTo(ctx, address, migrations.FS)
+}
+
+// MigrateTo takes the changes of the tables from any folder; a test may have those of a later version.
+func MigrateTo(ctx context.Context, address string, tables fs.FS) error {
 	pool, err := pgxpool.New(ctx, address)
 	if err != nil {
 		return err
@@ -38,7 +44,7 @@ func Migrate(ctx context.Context, address string) error {
 	defer pool.Close()
 	db := stdlib.OpenDBFromPool(pool)
 	defer db.Close()
-	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	p, err := goose.NewProvider(goose.DialectPostgres, db, tables)
 	if err != nil {
 		return err
 	}

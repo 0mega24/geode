@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -15,6 +16,9 @@ import (
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/shared"
 )
+
+// LeaveWithin spreads the players who go over to the next version, so they do not all come at once.
+const LeaveWithin = 5 * time.Second
 
 const (
 	loginsAMinute = 20       // requests of one address, and a sign-in needs two
@@ -31,6 +35,7 @@ type Players struct {
 	Party   *party.Rooms
 	Shared  *shared.Service
 	Closing context.Context // ends the lines when the server stops
+	Moving  context.Context // ends them one by one, as the next version is there
 }
 
 func (p *Players) Handler() http.Handler {

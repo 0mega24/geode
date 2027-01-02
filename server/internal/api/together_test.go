@@ -65,7 +65,7 @@ func startBoth(t *testing.T, players int) (url, short string) {
 	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, list)
 	lines := bus.New()
 	h := (&Players{
-		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing,
+		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing, Moving: closing,
 	}).Handler()
 	at := func(limit time.Duration) string {
 		s := httptest.NewUnstartedServer(h)

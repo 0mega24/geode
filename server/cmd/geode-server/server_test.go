@@ -80,6 +80,7 @@ type server struct {
 	players string
 	log     string // a file
 	process *os.Process
+	env     []string
 }
 
 func startServer(tb testing.TB, players int, settings ...string) *server {
@@ -95,17 +96,11 @@ func startServer(tb testing.TB, players int, settings ...string) *server {
 	}
 	home, open := freeAddress(tb), freeAddress(tb)
 	s := &server{t: tb, db: pgtest.New(tb), home: "http://" + home, players: "http://" + open, log: filepath.Join(dir, "log")}
-	log, err := os.Create(s.log)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	defer log.Close()
-	cmd := exec.Command(os.Args[0])
-	cmd.Stderr = log
-	cmd.Env = append(os.Environ(), isServer+"=1", "GEODE_DB="+s.db, "GEODE_TOKEN_FILE="+secret,
+	s.env = append(os.Environ(), isServer+"=1", "GEODE_DB="+s.db, "GEODE_TOKEN_FILE="+secret,
 		"GEODE_LISTEN_HOME="+home, "GEODE_LISTEN_PLAYERS="+open, "GEODE_ADDRESS="+open,
 		"GEODE_PLAYERS="+strings.Join(ids, " "), "HTTPS_PROXY=http://127.0.0.1:1")
-	cmd.Env = append(cmd.Env, settings...)
+	s.env = append(s.env, settings...)
+	cmd := s.command()
 	if err := cmd.Start(); err != nil {
 		tb.Fatal(err)
 	}
@@ -126,6 +121,18 @@ func startServer(tb testing.TB, players int, settings ...string) *server {
 		return answer.StatusCode == http.StatusOK
 	})
 	return s
+}
+
+func (s *server) command(args ...string) *exec.Cmd {
+	s.t.Helper()
+	log, err := os.OpenFile(s.log, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	s.t.Cleanup(func() { _ = log.Close() })
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Stderr, cmd.Env = log, s.env
+	return cmd
 }
 
 func (s *server) logged() string {

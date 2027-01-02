@@ -6,6 +6,7 @@ import dev.omega24.geode.game.Gained
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Session
+import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.together.Fact
 import dev.omega24.geode.together.Finds
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -74,7 +75,8 @@ class TwoGamesTest : FabricClientGameTest {
             "press" -> context.input.pressKey(InputConstants.getKey(rest))
             "click" -> click(rest)
             "close" -> context.setScreen { null }
-            "sees" -> sees(rest)
+            "sees" -> sees(rest) { Fits.all(context) }
+            "marks" -> sees(rest) { context.on { Waypoints.names.joinToString() } }
             "end" -> Unit
             else -> error("no such word")
         }
@@ -93,13 +95,13 @@ class TwoGamesTest : FabricClientGameTest {
         GameEvents.hypixel.send(ClientboundPartyInfoPacket(2, true, members))
     }
 
-    private fun sees(words: String) {
+    private fun sees(words: String, look: () -> String) {
         val end = System.nanoTime() + LONGEST_S * 1_000_000_000
-        var all = Fits.all(context)
+        var all = look()
         while (words !in all) {
             check(System.nanoTime() < end) { "not in: $all" }
             picture()
-            all = Fits.all(context)
+            all = look()
         }
     }
 

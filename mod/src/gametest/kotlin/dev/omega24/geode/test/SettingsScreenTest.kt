@@ -204,7 +204,7 @@ class SettingsScreenTest : FabricClientGameTest {
             .filter { line ->
                 lines.any { above ->
                     abs(line.at.left - above.at.left) < above.at.height && line.at.top > above.at.top &&
-                        line.at.top < above.at.bottom + above.at.height / 2 && (words(line) - words(above).toSet()).isEmpty()
+                        line.at.top < above.at.bottom + above.at.height / 2 && words(above).containsAll(words(line))
                 }
             }.map { it.words }
     }

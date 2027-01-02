@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/time/rate"
 
-	"github.com/0mega24/geode/server/internal/limit"
 	"github.com/0mega24/geode/server/internal/q"
 )
 
@@ -64,7 +64,7 @@ type Service struct {
 	allowed map[string]bool
 	client  *http.Client
 	key     []byte
-	asks    *limit.Minute
+	asks    *rate.Limiter
 }
 
 // Key signs the words. All servers on one database share it, so a sign-in goes on over a new start.
@@ -79,7 +79,7 @@ func Key(ctx context.Context, db *q.Queries) ([]byte, error) {
 func New(db *q.Queries, key []byte, address, mojang string, accounts []string) *Service {
 	s := &Service{
 		db: db, address: address, mojang: mojang, allowed: map[string]bool{}, key: key,
-		asks: limit.New(asksAMinute),
+		asks: rate.NewLimiter(rate.Every(time.Minute/asksAMinute), asksAMinute),
 		client: &http.Client{
 			Timeout:       5 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -134,7 +134,7 @@ func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	if !good || !name.MatchString(c.Name) || !s.allowed[c.ID] {
 		return Token{}, ErrNo
 	}
-	if s.asks.Over("") {
+	if !s.asks.Allow() {
 		return Token{}, ErrSilent
 	}
 	fresh, err := s.use(ctx, c.Word, end)

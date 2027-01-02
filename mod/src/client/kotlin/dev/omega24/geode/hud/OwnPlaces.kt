@@ -74,12 +74,8 @@ internal object OwnPlaces {
         rooms.forEachIndexed { i, room -> asking[i].room = room }
     }
 
-    /** The open chat needs its side, as it does without a placed part. */
-    private fun isBehindChat(room: ScreenRectangle) =
-        ChatBox.isOurs && ChatBox.isTall && room.left() < ChatBox.right
-
     private fun draw(frame: HudFrame, entry: PlacedPart, room: ScreenRectangle) {
-        if (isBehindChat(room)) return
+        if (ChatInput.covers(room)) return
         Hud.taken[entry.part] = room
         val place = entry.wish?.place
         if (place == null || !entry.isThere) return

@@ -4,11 +4,11 @@ self:
 let
   token = "a-token-of-the-test-that-is-long-enough";
   password = "a password of the test";
-  # Another path in the store, as a new version has.
+  # Another path in the store, as a new version has. No links: Grafana loads no file that one leads out of its folder.
   renewed =
     package:
     pkgs.runCommand "renewed" { inherit (package) meta passthru; } ''
-      cp -rs ${package} $out
+      cp -r ${package} $out
     '';
 in
 {
@@ -38,6 +38,11 @@ in
       };
       specialisation = new {
         geode-server.server.package = lib.mkForce (renewed parts.server.package);
+        tables.server.package = lib.mkForce (
+          parts.server.package.overrideAttrs {
+            postPatch = "printf -- '-- +goose Up\nDELETE FROM tokens;\n' > migrations/99999_wrong.sql";
+          }
+        );
         geode-web.web.package = lib.mkForce (renewed parts.web.package);
         grafana.charts.grafana = lib.mkForce (renewed parts.charts.grafana);
       };
@@ -54,8 +59,7 @@ in
     answers = [machine.succeed(status), machine.succeed(status + " -H 'Authorization: Bearer ${token}'")]
     assert answers == ["401", "200"], f"the page passes /v1 on, without a token and with one: {answers}"
     asked = "curl -s -u 'admin:${password}' 127.0.0.1:3000/api/datasources/uid/geode-postgres/health"
-    health = machine.succeed(asked)
-    assert '"OK"' in health, f"Grafana reads the database: {health}"
+    machine.succeed(f"{asked} | grep '\"OK\"'")  # it reads the database
     machine.wait_until_succeeds("curl -sf '127.0.0.1:9090/api/v1/query?query=up' | grep '\"1\"'", timeout=90)
 
 
@@ -89,6 +93,30 @@ in
             anew = [unit for unit in units if before[unit] != after[unit]]
             assert anew == [part], f"a new {part} starts anew: {anew}"
             assert machine.succeed(status) == "401", "the server answers after the change"
+            # It runs for a while before it gives up, so only an answer says that it is well.
+            machine.wait_until_succeeds(f"{asked} | grep '\"OK\"'", timeout=120)
+            assert after == started(), "all go on"
     machine.fail("test -e /tmp/refused")
+
+    # A version with a wrong change of the tables, and the way back to the copy that it saved.
+    def signed_in():
+        return machine.succeed("sudo -u geode psql -Atc 'SELECT count(*) FROM tokens'").strip()
+
+
+    machine.succeed("sudo -u geode psql -c \"INSERT INTO tokens VALUES (gen_random_uuid(), 'a', now())\"")
+    before = started()["geode-server"].strip()
+    machine.succeed("/run/booted-system/specialisation/tables/bin/switch-to-configuration test")
+    machine.wait_until_fails(f"test -e /proc/{before}", timeout=30)
+    assert signed_in() == "0", "the wrong change is there"
+    machine.succeed(
+        "systemctl stop 'geode-server-*'",
+        "sudo -u postgres dropdb --force geode",  # Grafana holds a line
+        "sudo -u postgres createdb --owner=geode geode",
+        "sudo -u geode pg_restore --single-transaction --dbname=geode /var/lib/geode/tables-*.dump",
+        "/run/booted-system/bin/switch-to-configuration test",
+    )
+    machine.wait_for_open_port(8077)
+    assert signed_in() == "1", "all is back"
+    machine.fail("sudo -u nobody ls /var/lib/geode")
   '';
 }

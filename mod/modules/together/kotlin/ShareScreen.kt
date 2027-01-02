@@ -136,7 +136,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             },
         )
         val about = "§7Delete all takes it from the server and from this PC. " +
-            "The goals that you made end, and sharing is off"
+            "The goals that you made end, and sharing is off. A copy from before an update keeps it for up to 30 days"
         return list(
             "What the server has of you",
             listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) },

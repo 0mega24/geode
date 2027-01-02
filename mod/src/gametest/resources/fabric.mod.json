@@ -66,6 +66,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SightTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.OresTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.MinesTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.DungeonsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.HollowsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.BlurTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SavedWaypointsTest" },

@@ -32,6 +32,12 @@
       "+6.3 Foraging (24/750)"
     ]
   },
+  "secrets": {
+    "match": "^(\\d+)/(\\d+) Secrets$",
+    "yes": [
+      "0/7 Secrets"
+    ]
+  },
   "true_defense": {
     "match": "^(\\d[\\d,]*)(?:\\uE027|❂)(?: True Defense)?$",
     "yes": [

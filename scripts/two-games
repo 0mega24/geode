@@ -226,6 +226,8 @@ def both(players, *all_words):
 def play(players, servers, old, new, bad, chapter):
     anna, ben = players
     page = "geode party-share"
+    # It takes a game a while to start, and the film begins behind that.
+    both(players, "close")
     chapter("Both say yes")
     servers.go_to(old)
     both(players, "geode together on", f"geode together address http://127.0.0.1:{servers.port}")

@@ -157,7 +157,7 @@ class Main : Module() {
                 kept.forget()
                 Chats
                     .tell(
-                        "§eThe server has nothing of you any more, as after Delete all on another PC. Now this PC has nothing either",
+                        "§eThe server has nothing of you any more: you deleted all on another PC, or did not play for 30 days. This PC forgot it too",
                     )
                 mayAsk = false
             }

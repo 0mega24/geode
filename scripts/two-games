@@ -242,9 +242,9 @@ def play(players, servers, old, new, bad, chapter):
     ben.do("marks Party member")
     chapter("Anna mutes Ben, and puts him out of her goal")
     share = "Share 512 Diamond with your party"
-    anna.do("goal 512 Diamond", page, "click Mute", "sees Unmute", "click Unmute", f"click {share}", "sees End for all")
+    anna.do("goal 512 Diamond", page, "click Mute", "sees Unmute", "click Unmute", f"click {share}", "sees , asked")
     ben.do(page, "sees Invitation from", "click Join", "sees Leave")
-    anna.do("click Put out", "sees Really put out", "click Really put out", "misses ut out")
+    anna.do("misses , asked", "click Put out", "sees Really put out", "click Really put out", "misses ut out")
     ben.do("misses Leave")
     anna.do("click End for all", f"sees {share}")
     chapter("A goal of both")

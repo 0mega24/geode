@@ -76,9 +76,10 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         return headed(name, button(if (isHeard) "Mute" else "Unmute") { facts.believe(account, !isHeard) })
     }
 
-    /** An invitation counts only while who sent it is in your party. */
+    /** An invitation counts only while who sent it is in your party. A goal that you joined on another PC is none. */
     private fun StyledComponents.goals(goals: SharedGoals): Box {
-        val all = goals.all.filter { it.state != GoalMembership.INVITED || it.maker in main.party }
+        val all =
+            goals.all.filter { it.state != GoalMembership.INVITED || it.maker in main.party || goals.isElsewhere(it) }
         return list("Shared goals", all.map { goal(goals, it) } + listOfNotNull(offer(goals)))
     }
 
@@ -99,17 +100,13 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         val isIn = goal.state == GoalMembership.JOINED
         val isMine = goal.maker == goals.me
         val who = if (isIn) goal.members.keys - goals.me else setOf(goal.maker)
+        val no = if (goals.isElsewhere(goal)) "Leave" else "No"
         val buttons = when {
             goals.isAsking(goal.id) -> listOf(row("§7waits for the server"))
             isMine -> listOf(button("End for all") { goals.end(goal.id) })
             isIn -> listOf(button("Leave") { goals.leave(goal.id) })
             goal.state == GoalMembership.LEFT -> listOf(button("Join again") { goals.join(goal.id) })
-            else -> listOf(button("No") { goals.leave(goal.id) }, button("Join") { goals.join(goal.id) })
-        }
-        val words = when (goal.state) {
-            GoalMembership.INVITED -> "§eInvitation from "
-            GoalMembership.JOINED -> if (who.isEmpty()) "§7With nobody yet" else "§7With "
-            GoalMembership.LEFT -> "§8You left "
+            else -> listOf(button(no) { goals.leave(goal.id) }, button("Join") { goals.join(goal.id) })
         }
         val items = goal.items.map { (item, amount) ->
             val now = goals.progress(goal.id, item)
@@ -124,22 +121,28 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             val value = "$have${short(amount.toDouble())}"
             line(SkyItems.stack(item), LineText(name, value, share = share, exact = exact))
         }
-        val head = row(words + who.joinToString(transform = main::nameOf))
+        val head = row(wordsOf(goals, goal, who) + who.joinToString(transform = main::nameOf))
         val members = if (isMine) {
-            goal.members.keys
-                .minus(goals.me)
-                .map { putOut(goals, goal, it) }
+            (goal.members.keys - goals.me + goal.asked).map { putOut(goals, goal, it) }
         } else {
             emptyList()
         }
         return rows(listOf(headed(head, beside(*buttons.toTypedArray()))) + items + members)
     }
 
+    private fun wordsOf(goals: SharedGoals, goal: SharedGoal, who: Set<String>) = when {
+        goals.isElsewhere(goal) -> "§eJoined on another PC, with "
+        goal.state == GoalMembership.INVITED -> "§eInvitation from "
+        goal.state == GoalMembership.LEFT -> "§8You left "
+        who.isEmpty() -> "§7With nobody yet"
+        else -> "§7With "
+    }
+
     private fun StyledComponents.putOut(goals: SharedGoals, goal: SharedGoal, account: String): Box {
         val isSure = out == goal.id to account
         val words = if (isSure) "§cReally put out" else "Put out"
         return headed(
-            row("§7${main.nameOf(account)}"),
+            row("§7${main.nameOf(account)}${if (account in goal.asked) "§8, asked" else ""}"),
             button(words, isChosen = isSure) {
                 if (isSure) goals.putOut(goal.id, account)
                 out = (goal.id to account).takeIf { !isSure }

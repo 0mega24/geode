@@ -107,6 +107,9 @@ class GoalKeys private constructor(private val keys: List<Key>) {
     fun with(others: GoalKeys, needed: String?) =
         few(others.keys.dropLast(1) + keys.dropLast(1) + others.keys.last() + keys.last(), needed)
 
+    /** Enough to know whether others go on from these. */
+    fun newest() = GoalKeys(keys.takeLast(1))
+
     /** Whether who has these goes on from the newest of [others]. */
     fun goOnFrom(others: GoalKeys) = keys.any { it.equalsKey(others.keys.last()) }
 

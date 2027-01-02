@@ -1,13 +1,16 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/0mega24/geode/server/internal/q"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -330,6 +333,63 @@ func TestCardWithTwoNames(t *testing.T) {
 	card := string(g.goals["goal/"+goalID(1)].PCs[g.id][0])
 	if strings.Contains(card, `"A"`) || strings.Contains(card, "more") || !strings.Contains(card, `"signs"`) {
 		t.Error(card)
+	}
+}
+
+// With a new chat key each day or two the card of a PC is another one and says the same. The server takes it only once in 30
+// days, and the others hear of it with something else or over their next line.
+func TestNewSignatureIsNoNews(t *testing.T) {
+	p := players(t, 2)
+	maker, ben := p[0], p[1]
+	day := (24 * time.Hour).Milliseconds()
+	card := func(signs, signature, kept string, until int64, news int32) {
+		before := maker.heard.Load()
+		data := fmt.Sprintf(`{"pc":"b","signs":%q,"signature":%q,"until":%d}`, signs, signature, until)
+		ben.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(data)})
+		if got := <-ben.said; got.Kind != "done" {
+			t.Fatal(got.Kind)
+		}
+		if n := maker.quiet(before); n != news {
+			t.Errorf("%s: the maker heard %d times of Ben, not %d", signature, n, news)
+		}
+		if _, text := ben.ask("GET", "/v1/me", ""); !strings.Contains(text, `"signature":"`+kept+`"`) {
+			t.Errorf("%s: %q is not kept in %s", signature, kept, text)
+		}
+	}
+	maker.goal("done", 1, "set", wanting("w", 1))
+	maker.quiet(0)
+	card("s", "one", "one", 0, 0)
+	ben.goal("done", 1, "take", nil)
+	maker.quiet(0)
+	card("s", "two", "one", 29*day, 0)
+	card("s", "three", "three", 30*day, 0)
+	card("another", "four", "four", 31*day, 1)
+}
+
+// A second PC signs in while the first one deletes all.
+func TestSignInDuringADelete(t *testing.T) {
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	url, _ := startOn(t, pool, 1)
+	g := join(t, url, 0, nil)
+	s := &shared.Service{Pool: pool, Plays: func(string) bool { return true }}
+	var word struct{ Word string }
+	_, text := g.ask("POST", "/v1/login", "")
+	if err := json.Unmarshal([]byte(text), &word); err != nil {
+		t.Fatal(err)
+	}
+	deleting, status := make(chan bool), make(chan int, 1)
+	go func() {
+		<-deleting
+		got, _ := g.ask("POST", "/v1/login/check", fmt.Sprintf(`{"name":"P0","id":%q,"word":%q,"again":true}`, g.id, word.Word))
+		status <- got
+	}()
+	_, err := s.Forget(t.Context(), g.id, func(ctx context.Context, tx pgx.Tx) error {
+		close(deleting)
+		time.Sleep(time.Second)
+		return q.New(tx).EndToken(ctx, g.id)
+	})
+	if got := <-status; err != nil || got != http.StatusGone {
+		t.Error("the other PC is in again:", got, err)
 	}
 }
 

@@ -326,7 +326,8 @@ class SightTest : FabricClientGameTest {
     /** Seen once, a corpse keeps its mark behind a wall, until you open it. One that you never saw has none. */
     private fun corpse() {
         fake.tab("Area: §bMineshaft")
-        context.command("highlights on")
+        // It would count this corpse for good, also for a test after this one.
+        listOf("glacite off", "highlights on").forEach(context::command)
 
         fun body(at: String, helmet: String) = at(
             "summon armor_stand $at {NoGravity:1b,equipment:{head:{id:\"minecraft:lapis_block\",count:1," +
@@ -349,7 +350,7 @@ class SightTest : FabricClientGameTest {
         at("fill ~-4 ~ ~4 ~4 ~3 ~4 minecraft:air")
         marks("Tungsten corpse")
         at("kill @e[type=!player]")
-        context.command("highlights off")
+        listOf("highlights off", "glacite on").forEach(context::command)
     }
 
     private fun menu() {

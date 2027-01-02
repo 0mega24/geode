@@ -13,6 +13,7 @@ import dev.omega24.geode.module.storage.Size.Companion.SLOT
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
+import kotlin.math.roundToInt
 
 /** Draws pages of the storage, and what the mouse does on them. */
 class Pages(private val view: View, private val search: Search, clicks: Clicks) : Clickable by clicks {

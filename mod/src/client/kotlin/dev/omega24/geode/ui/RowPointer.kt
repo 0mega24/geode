@@ -55,7 +55,7 @@ object RowPointer {
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
         val row = at(x, y) ?: return
         val card = Hud.drawn.getValue(part(x, y) ?: return)
-        pointed.send(PointedRow(row, graphics, ScreenRectangle(card.left(), y - ROW / 2, card.width(), ROW)))
+        pointed.send(PointedRow(row, graphics, ScreenRectangle(card.left(), y - HIGH / 2, card.width(), HIGH)))
     }
 
     internal fun isFree(screen: Screen?) = screen is ChatScreen || screen is AbstractContainerScreen<*>
@@ -81,5 +81,5 @@ object RowPointer {
     }
 
     /** As high as a line of the card. */
-    private const val ROW = 10
+    private const val HIGH = 10
 }

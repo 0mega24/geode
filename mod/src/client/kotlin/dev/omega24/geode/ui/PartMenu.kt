@@ -65,7 +65,7 @@ object PartMenu {
     private fun Canvas.draw(screen: Screen, at: Chosen) {
         val choices = actions(screen, at).map { one ->
             val isAsked = one.asks && asked == one.name
-            (if (isAsked) "Sure?" else one.name) to {
+            MenuRow(if (isAsked) "Sure?" else one.name) {
                 asked = ""
                 if (one.asks && !isAsked) {
                     asked = one.name
@@ -76,7 +76,7 @@ object PartMenu {
             }
         }
         val x = minOf(at.x - 6, screen.width - SmallMenu.width(choices) - 2)
-        with(SmallMenu(x, SmallMenu.top(at.y, choices.size, screen.height), choices)) { draw(clicks) }
+        with(SmallMenu(x, SmallMenu.top(at.y, choices, screen.height), choices)) { draw(clicks) }
     }
 
     private fun actions(screen: Screen, at: Chosen): List<PartAction> {

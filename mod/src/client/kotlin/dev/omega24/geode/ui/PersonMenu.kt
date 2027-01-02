@@ -9,7 +9,7 @@ import java.util.Optional
 
 /** What a right click on a line can do with the person who wrote it. Each choice is one press and one command. */
 internal object PersonMenu {
-    fun choices(name: String, line: Component): List<Pair<String, () -> Unit>> {
+    fun choices(name: String, line: Component): List<MenuRow> {
         if (name == Minecraft.getInstance().user.name) return emptyList()
         val profile = profile(name, line)?.let { listOf("Profile" to it) }.orEmpty()
         val commands = profile + listOf(
@@ -19,8 +19,8 @@ internal object PersonMenu {
             "Add friend" to "/friend add $name",
             "Ignore" to "/ignore add $name",
         )
-        return listOf("Message" to { Chats.write("/msg $name ") }) +
-            commands.map { (title, command) -> title to { Chats.send(command) } }
+        return listOf(MenuRow("Message") { Chats.write("/msg $name ") }) +
+            commands.map { (title, command) -> MenuRow(title) { Chats.send(command) } }
     }
 
     /** Hypixel opens it by the id and not by the name, and has it in the click of most lines. */

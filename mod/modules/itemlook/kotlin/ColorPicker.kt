@@ -2,7 +2,10 @@ package dev.omega24.geode.module.itemlook
 
 import dev.omega24.geode.game.DrawnName
 import dev.omega24.geode.game.letters
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
+import dev.omega24.geode.ui.Pick
+import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.ColorWheel
 import dev.omega24.geode.ui.components.Press
@@ -10,8 +13,10 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.WheelColor
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.controls
+import dev.omega24.geode.ui.components.dropDown
 import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.wordTip
+import dev.omega24.geode.ui.dropDownWidth
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.TextColor
@@ -31,7 +36,16 @@ class PageWheel(val renew: () -> Unit) {
 class Colored(val now: () -> Int?, val usual: () -> Int, val set: (Int?) -> Unit, val blend: Blended? = null)
 
 /** A thing that can have a gradient, from its first part to its last, and whether that moves, which [told] explains. */
-class Blended(val set: (List<Int>) -> Unit, val isMoving: () -> Boolean, val move: (Boolean) -> Unit, val told: String)
+class Blended(
+    val set: (List<Int>) -> Unit,
+    val isNow: (List<Int>) -> Boolean,
+    val isMoving: () -> Boolean,
+    val move: (Boolean) -> Unit,
+    val told: String,
+)
+
+/** The [title] of what stands below, with a [button] for it. */
+fun StyledComponents.headed(title: String, button: Box) = headed(row("§e$title"), button)
 
 /**
  * The colors of the game and ready gradients with one click. The wheel and your own gradient come in their place, so
@@ -47,16 +61,10 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
 
     fun StyledComponents.colors(): Box {
         val blend = thing.blend ?: return groups(single(), wheel(color()))
-        val ends = flow(
-            listOf(
-                animate(blend),
-                toggle("Custom", Shown.OWN) { blend.set(own) },
-            ),
-        )
-        val color = ends(row("§eColor"), toggle("Color wheel", Shown.WHEEL))
-        val gradient = ends(row("§eGradient"), ends)
+        val color = headed("Color", toggle("Color wheel", Shown.WHEEL))
+        val gradient = headed("Gradient", beside(animate(blend), gradients(blend), gap = Space.APART))
         return when (shown) {
-            Shown.READY -> groups(rows(color, single()), rows(gradient, ready(blend)))
+            Shown.READY -> groups(rows(color, single()), gradient)
             Shown.WHEEL -> rows(color, wheel(color()))
             Shown.OWN -> rows(gradient, flow(stops(blend)), wheel(stopColor(blend)))
         }
@@ -74,11 +82,8 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
         }
     }
 
-    private fun StyledComponents.toggle(title: String, way: Shown, opened: () -> Unit = {}) =
-        button(title, shown == way) {
-            shown = if (shown == way) Shown.READY else way
-            if (shown == way) opened()
-        }
+    private fun StyledComponents.toggle(title: String, way: Shown) =
+        button(title, shown == way) { shown = if (shown == way) Shown.READY else way }
 
     private fun StyledComponents.wheel(color: WheelColor) =
         controls({ ColorWheel.SIZE }) { clicks, _ -> with(page.wheel) { wheel(color, clicks, 0, 0) } }
@@ -96,17 +101,22 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
         CODES.size,
     )
 
-    /** Each name shows what it does to a name. */
-    private fun StyledComponents.ready(blend: Blended) = slots(
-        Theme.gradients.map { (title, colors) ->
+    /** Each name shows what it does to a name. The last one is your own. */
+    private fun StyledComponents.gradients(blend: Blended): Box {
+        val ready = Theme.gradients.entries.toList()
+        val names = ready.map { (title, colors) ->
             val letters = Component.literal(title).letters.run { gradient(indices, colors) }
-            val text = letters.fold(Component.empty()) { all, letter -> all.append(letter.component()) }
-            button(WIDE, HIGH, Press { blend.set(colors) }) {
-                text(text, (WIDE - font.width(text) + 1) / 2, (HIGH - font.lineHeight) / 2 + 1)
+            letters.fold(Component.empty()) { all, letter -> all.append(letter.component()) }
+        } + Component.literal("Custom")
+        val now = if (shown == Shown.OWN) ready.size else ready.indexOfFirst { blend.isNow(it.value) }
+        return dropDown(names.getOrNull(now) ?: Component.literal("None"), dropDownWidth(names)) {
+            Picks(names.map(::Pick), now) { i ->
+                shown = if (i == ready.size) Shown.OWN else Shown.READY
+                blend.set(ready.getOrNull(i)?.value ?: own)
+                page.renew()
             }
-        },
-        ACROSS,
-    )
+        }
+    }
 
     /** The colors of your own gradient; the wheel has the chosen one. */
     private fun StyledComponents.stops(blend: Blended): List<Box> {
@@ -136,9 +146,10 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
     private fun color() = WheelColor(
         { thing.now()?.let { Theme.write(ARGB.opaque(it)) }.orEmpty() },
         { ARGB.opaque(thing.usual()) },
+        hasDefault = thing.blend != null,
     ) { text -> thing.set(Theme.named(text)?.let(ARGB::transparent)) }
 
-    private fun stopColor(blend: Blended) = WheelColor({ Theme.write(own[stop]) }, { own[stop] }) { text ->
+    private fun stopColor(blend: Blended) = WheelColor({ Theme.write(own[stop]) }, { own[stop] }, false) { text ->
         Theme.named(text)?.let { color ->
             own = own.mapIndexed { i, old -> if (i == stop) color else old }
             blend.set(own)
@@ -152,8 +163,6 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
         const val TALL = 16
         const val ANIMATE = 54
         const val NARROW = 11
-        const val WIDE = 42
-        const val ACROSS = 5
         const val MOST = 8
         val CODES = ChatFormatting.entries.filter { it <= ChatFormatting.WHITE }
 

@@ -57,7 +57,7 @@ abstract class PageMixin {
         }
     }
 
-    /** REI turns a page for each event: a touchpad sends many small ones, a fast wheel a large one. */
+    /** REI turns a page per event: a touchpad sends many small ones, a fast wheel a large one. */
     @WrapMethod(method = "mouseScrolled")
     private boolean geode$wheel(
             double x, double y, double sideways, double by, Operation<Boolean> turn) {

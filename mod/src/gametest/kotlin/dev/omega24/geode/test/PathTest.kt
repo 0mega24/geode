@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.game.Blocks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.PathDrawing
 import dev.omega24.geode.game.PathLook
 import dev.omega24.geode.game.PathStyle
@@ -105,18 +106,48 @@ class PathTest : FabricClientGameTest {
         }
         val first = context.on { Waypoints.goal!!.at }
         fly(text(first.below()))
+        use(first)
         fake.chat("SOUL! You found a Fairy Soul!")
-        waitFor(context, { "the same soul again" }) { Waypoints.goal.let { it != null && it.at != first } }
+        waitFor(context, { "after $first the goal is ${Waypoints.goal?.at}" }) {
+            Waypoints.goal.let { it != null && it.at != first }
+        }
         check("§f1§7/§f81" in context.command("soul")) { context.command("soul") }
+        soulAgain()
         search()
-        context.command("souls off")
     }
+
+    /** The line comes back after a click without an answer and after another goal, but not when you end it. */
+    private fun soulAgain() {
+        fun isBack(why: String, soul: BlockPos) =
+            waitFor(context, { "$why: the goal is ${Waypoints.goal?.at}, not $soul" }) { Waypoints.goal?.at == soul }
+
+        val soul = context.on { Waypoints.goal!!.at }
+        use(soul)
+        isBack("no answer", soul)
+        val chest = soul.above(20)
+        context.on { Waypoints.mark("Chest", chest) }
+        looks()
+        use(chest)
+        isBack("the chest is open", soul)
+        context.command("go stop")
+        looks()
+        check(context.on { Waypoints.goal } == null) { "the way that you ended is back" }
+        context.command("soul next")
+        isBack("asked for", soul)
+    }
+
+    private fun use(at: BlockPos) {
+        context.on { GameEvents.usedBlock.send(at) }
+        looks()
+    }
+
+    /** The souls look each half second where the way leads. */
+    private fun looks() = repeat(4) { context.settle() }
 
     private fun rift() {
         isAt("§dThe Rift", " §7ф §dWyld Woods")
         map("the_rift")
-        context.command("souls on")
-        waitFor(context, { "no soul" }) { Waypoints.goal != null }
+        waitFor(context, { "no soul on a new island" }) { Waypoints.goal != null }
         fly("-15 91 94")
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context, { Commands.run("soul") }) { "§f1§7/§f52" in Commands.run("soul") }

@@ -174,14 +174,15 @@ class TooltipFilm : FabricClientGameTest {
         rest(0.8)
         glide(OPTIONS, 700.0)
         repeat(100) {
-            if (row("Stats without Alt", "+") == null) {
+            if (row("Stats without Alt", "columns") == null) {
                 context.input.scroll(-1.0)
                 rest(0.08)
             }
         }
         rest(0.5)
-        // Through all of them to the last one, the list.
-        repeat(4) { press(row("Stats without Alt", "+")!!, 0.4) }
+        press(row("Stats without Alt", "columns")!!)
+        rest(0.5)
+        press(texts.last { it.first == "list" }.second)
         rest(0.8)
         look(4.0)
         open()
@@ -210,8 +211,9 @@ class TooltipFilm : FabricClientGameTest {
         rest(1.5)
         press(row("Order without Alt", "Reset")!!)
         rest(1.0)
-        // After the last one comes the first.
-        press(row("Stats without Alt", "+")!!)
+        press(row("Stats without Alt", "list")!!)
+        rest(0.5)
+        press(texts.last { it.first == "columns" }.second)
         rest(1.0)
         press(row("Enchants", "always")!!)
         rest(1.5)

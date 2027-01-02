@@ -8,6 +8,7 @@ import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
+import dev.omega24.geode.ui.dropDown
 import dev.omega24.geode.ui.options.CellWriter.ListCell
 import dev.omega24.geode.ui.options.RowMover.Companion.GRIP
 import dev.omega24.geode.ui.options.RowMover.Companion.ROW
@@ -17,7 +18,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
 /** An order or a list: its rows, what you can do to each of them, and the way back to how it came. */
-internal class RowList(private val keys: KeyPicker) {
+internal class RowList(private val keys: KeyPicker, private val picked: (change: () -> Unit) -> Unit) {
     /** A row that is there: [at] is its place, [y] where it is drawn. */
     private class Row(val cell: ListCell, val read: ListSetting.SettingRow, val y: Int, val color: Int) {
         val setting get() = cell.setting
@@ -140,21 +141,24 @@ internal class RowList(private val keys: KeyPicker) {
     private fun Canvas.cell(clicks: Clickable, cell: ListCell, value: String, at: ScreenRectangle, color: Int) =
         with(cells) { cell(clicks, cell, value, at, color) }
 
-    /** What belongs to the name, such as a colour, and a step to both sides of it. */
+    /** What belongs to the name: a colour or a word from a list, or a number with a step to both sides of it. */
     private fun Canvas.second(clicks: Clickable, row: Row, of: Kind<*>, x: Int, width: Int) {
         val (y, value) = row.y to row.read.second
-        val name = if (of is Kind.Choice && isColors(of)) colorName(value) else Component.literal(value)
+
+        fun set(new: String) = values.change(row.setting, row.at, row.kind.write(row.read.first, new))
+        if (of is Kind.Choice) {
+            val at = ScreenRectangle(x, y, width - Space.NEAR, ROW - Space.NEAR)
+            return dropDown(clicks, at, choiceName(of, value)) { picks(of, value) { new -> picked { set(new) } } }
+        }
+        val name = Component.literal(value)
         text(name, x + (width - font.width(name)) / 2, y + 2)
         for ((sign, by, left) in listOf(Triple("-", -1, x), Triple("+", 1, x + width - STEP))) {
             text(sign, left + 3, y + 2, if (clicks.over(left, y, STEP, ROW - Space.NEAR)) Theme.text else Theme.quiet)
-            clicks.spot(left, y, STEP, ROW) {
-                values.change(row.setting, row.at, row.kind.write(row.read.first, stepped(of, value, by)))
-            }
+            clicks.spot(left, y, STEP, ROW) { set(stepped(of, value, by)) }
         }
     }
 
     private fun stepped(of: Kind<*>, value: String, by: Int): String {
-        if (of is Kind.Choice) return of.after(value, by)
         if (of !is Kind.Number) return value
         return "${((of.parse(value) ?: 0) + by * of.step).coerceIn(of.range)}${of.unit}"
     }

@@ -104,7 +104,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         context.command("menu numbers reset")
     }
 
-    /** The mouse goes to the button once: each click takes the next way, and nothing moves away from under it. */
+    /** The mouse goes to the button once: each pick is at once in the menu, and the button stays where it is. */
     private fun button(fake: FakeSkyBlock) {
         context.command("menu petLevel ${PetInfo.TRUE}")
         for ((width, look) in listOf(480 to "grid", 480 to "list", 320 to "grid", 320 to "list")) {
@@ -118,14 +118,26 @@ class PetLevelMenuTest : FabricClientGameTest {
                 val all = texts("button $look $width ${i + 1}")
                 check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
                 val at = Fits.find(context, NAMES[i])
-                check(abs(at.first - start.first) <= 2 * SCALE && at.second == start.second) {
+                context.input.setCursorPos(at.first, at.second)
+                check(abs(at.first - start.first) <= WIDEST * SCALE && at.second == start.second) {
                     "$look, $width: the button went from $start to $at"
                 }
-                context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+                pick(NAMES[(i + 1) % NAMES.size])
             }
             check("147" in texts("button $look $width again")) { "after the last way it is not the first one again" }
             fake.closeMenu()
         }
+    }
+
+    /** Opens the list with the mouse on the button, and takes [name] from it. */
+    private fun pick(name: String) {
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
+        val (x, y) = Fits.find(context, name)
+        context.input.setCursorPos(x, y)
+        context.settle()
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.settle()
     }
 
     /** The settings page has the same words, and none is cut. */
@@ -240,6 +252,9 @@ class PetLevelMenuTest : FabricClientGameTest {
         const val BAL = 10
         const val SCALE = 3
         const val STRENGTH = 40
+
+        /** The names stand at the left of the button, so their middles are not the same. */
+        const val WIDEST = 20
         const val OWN = "Pet level"
         val NAMES = listOf("true level", "100 +extra", "100 (true)", "SkyBlock level")
     }

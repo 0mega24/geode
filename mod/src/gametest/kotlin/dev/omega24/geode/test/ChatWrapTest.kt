@@ -57,6 +57,9 @@ class ChatWrapTest : FabricClientGameTest {
         check(rows().all { !it.isBar && (it.start == 0 || it.words.isBlank()) }) { "not at the left: ${rows()}" }
         context.command("chatlines loud reset")
         check(rows().count { it.isBar } == 3) { "the bars do not come back" }
+        fake.chat("§8[§b201§8] §b[MVP§c+§b] Stranger§f: \u200Clook at me")
+        waitFor(context, { "${rows()}" }) { rows().any { "look at me" in it.words } }
+        check(rows().count { it.isBar } == 3) { "a player writes a loud line: ${rows()}" }
     }
 
     /** A row of the chat, and from where to where it has letters. */

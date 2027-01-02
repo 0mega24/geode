@@ -35,7 +35,9 @@ internal object ChatSplit {
         return if (isLoud) loud(font, text, above?.let { isLoud(it.parent()) } == true) else split(message.with(text))
     }
 
-    private fun isLoud(message: GuiMessage) = LOUD in message.content.string
+    /** A player can write that sign too. */
+    private fun isLoud(message: GuiMessage) =
+        LOUD in message.content.string && ChatBox.source(message) != ChatBox.Source.PLAYERS
 
     /** Two loud ones share what is between them. */
     private fun loud(font: Font, text: Component, isBelowOther: Boolean): List<FormattedCharSequence> {

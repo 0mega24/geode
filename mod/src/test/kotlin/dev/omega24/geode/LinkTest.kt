@@ -410,12 +410,12 @@ class LinkTest {
     @EnabledIfEnvironmentVariable(named = "GEODE_TEST_SERVER", matches = ".+")
     fun `you see what is kept of you, and it goes`() {
         val mojang = Mojang().also(open::add)
-        val server = Server(mojang.address, (1..2).map(::account)).also(open::add)
+        val server = Server(mojang.address, listOf(7, 8).map(::account)).also(open::add)
         val chats = FakeMojang()
-        val goals = (1..2).map { SharedGoals(account(it), { true }, { 0 }) }
+        val goals = listOf(7, 8).map { SharedGoals(account(it), { true }, { 0 }) }
         val tokens = ConcurrentHashMap<Int, String>()
-        val games = (1..2).map { n ->
-            val locked = LockedGoals(goals[n - 1], PcKeys(), chats.chatKey(account(n)), { 0 })
+        val games = listOf(7, 8).map { n ->
+            val locked = LockedGoals(goals[n - 7], PcKeys(), chats.chatKey(account(n)), { 0 })
             ServerConnection(
                 server.address,
                 mojang.player(n),
@@ -425,22 +425,22 @@ class LinkTest {
                 locked = locked,
             ).also(open::add).also { it.enter(PartyRun("m$n", setOf())) }
         }
-        val _ = goals[0].make(GoalCounting.GAINED, mapOf("LEATHER" to 512), setOf(account(2)))
+        val _ = goals[0].make(GoalCounting.GAINED, mapOf("LEATHER" to 512), setOf(account(8)))
 
         fun seen(n: Int) = OwnData(server.address, tokens.getValue(n)).read()
-        eventually("2 is invited") { goals[1].all.size == 1 }
+        eventually("8 is invited") { goals[1].all.size == 1 }
         assertEquals(
-            listOf("§7Your account: §f${account(2)}", "§7Keys of your PCs: §f1", "§7Shared goals: §f1, made by you: 0"),
-            OwnData.words(seen(2)).filter { "Signed" !in it && "part" !in it },
+            listOf("§7Account: §f${account(8)}", "§7Keys of your PCs: §f1", "§7Shared goals: §f1, made by you: 0"),
+            OwnData.words(seen(8)).filter { "Signed" !in it && "gained" !in it },
         )
-        assertTrue("made by you: 1" in OwnData.words(seen(1)).joinToString())
+        assertTrue("made by you: 1" in OwnData.words(seen(7)).joinToString())
 
         games[0].close()
-        OwnData(server.address, tokens.getValue(1)).delete()
-        val error = assertFailsWith<IOException> { seen(1) }
+        OwnData(server.address, tokens.getValue(7)).delete()
+        val error = assertFailsWith<IOException> { seen(7) }
         assertEquals("the server answers 401", error.message)
         eventually("the goal is gone for the other too") { goals[1].all.isEmpty() }
-        assertTrue("Shared goals: §f0" in OwnData.words(seen(2)).joinToString())
+        assertTrue("Shared goals: §f0" in OwnData.words(seen(8)).joinToString())
     }
 
     private fun link(

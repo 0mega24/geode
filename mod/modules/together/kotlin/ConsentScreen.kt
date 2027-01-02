@@ -56,23 +56,23 @@ class ConsentScreen(private val main: Main, private val server: URI, private val
 
         val ABOUT = listOf(
             "What goes to this server" to listOf(
-                "Your name and account. Mojang confirms them; your password and your Minecraft token never go there",
+                "Who you are: your name and account. Mojang confirms them; your password and your Minecraft token never go there",
                 "While you play SkyBlock: the name of the Hypixel server and the accounts in your party",
                 "The dungeon secrets that you find, and the blocks that you ping",
                 "For shared goals: what you gained, locked with keys that only the members have",
                 "As with every website, your IP address",
             ),
             "What it is for" to listOf(
-                "Your party sees your secrets and pings in the same run, and the members of a goal add up what they gained",
+                "The party sees your secrets and pings in the same run, and the members of a goal add up what they gained",
             ),
             "Who can read it" to listOf(
-                "Your party, and the members of each goal that you join",
+                "The party, and the members of each goal that you join",
                 "Who runs the server can read all but the content of goals. They see who is in a goal, and when it changes",
             ),
             "How long it stays" to listOf(
                 "Secrets and pings are never saved",
-                "Your sign-in lasts 30 days. Goals and the keys of your last 4 PCs stay until you delete them",
-                "§f/geode share§7 shows what is there, saves a copy, deletes all of it and stops. Off in the settings stops it too",
+                "The sign-in lasts 30 days. Goals and the keys of your last 4 PCs stay until you delete them",
+                "§f/geode party-share§7 shows what is there, saves a copy, deletes all of it and stops. Off in the settings stops it too",
             ),
         )
 

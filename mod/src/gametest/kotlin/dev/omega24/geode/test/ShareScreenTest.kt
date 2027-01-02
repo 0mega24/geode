@@ -68,9 +68,9 @@ class ShareScreenTest : FabricClientGameTest {
     private fun page(file: String) {
         val kept = dataDir.fileSystem.getPath(file)
         check(kept.exists()) { "the yes is not kept" }
-        context.command("share")
+        context.command("party-share")
         sees("The server does not answer")
-        sees("Your data")
+        sees("What the server has of you")
         click("Delete all")
         sees("Really delete all")
         check(Modules.isRunning("together")) { "one press was enough" }

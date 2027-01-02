@@ -44,11 +44,11 @@ class OwnData(private val server: URI, private val token: String) {
             val goals = all["goals"].asJsonArray.map { it.asJsonObject }
             val pcs = all["pcs"].asJsonArray.size()
             listOf(
-                "Your account" to all["account"].asString,
+                "Account" to all["account"].asString,
                 "Signed in until" to (all["signedInUntil"].takeUnless(JsonElement::isJsonNull)?.let(::date) ?: "no"),
                 "Keys of your PCs" to "$pcs",
                 "Shared goals" to "${goals.size}, made by you: ${goals.count { it["isMine"].asBoolean }}",
-                "Your part in them, locked" to "${goals.count { !it["report"].isJsonNull }}",
+                "What you gained for them, locked" to "${goals.count { !it["report"].isJsonNull }}",
             ).map { (name, value) -> "§7$name: §f${value.replace("§", "")}" }
         } catch (e: RuntimeException) {
             throw IllegalArgumentException("an answer that Geode cannot read", e)

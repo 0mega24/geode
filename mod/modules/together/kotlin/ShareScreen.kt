@@ -121,8 +121,8 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
                 onClose()
             },
         )
-        val about = "§7What the server keeps of you. Delete all takes it from the server and from this PC, ends the goals that you made and turns sharing off"
-        return list("Your data", listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) })
+        val about = "§7Delete all takes it from the server and from this PC, ends the goals that you made and turns sharing off"
+        return list("What the server has of you", listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) })
     }
 
     private companion object {

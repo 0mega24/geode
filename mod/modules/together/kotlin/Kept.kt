@@ -6,7 +6,6 @@ import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import dev.omega24.geode.core.SafeFile
 import java.net.URI
-import java.net.URISyntaxException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
@@ -14,17 +13,12 @@ import kotlin.io.path.deleteIfExists
 /** The server as a player writes it; `https://` may be left out. Null for what is none, or would send all of it open. */
 fun serverOf(text: String): URI? {
     val line = text.trim().lowercase().removeSuffix("/")
-    val uri = try {
-        URI(if ("://" in line) line else "https://$line")
-    } catch (_: URISyntaxException) {
-        return null
-    }
-    val isHere = uri.scheme == "http" && uri.host in HERE
-    val isOnlyServer = uri.userInfo == null && uri.path.isNullOrEmpty() && uri.query == null && uri.fragment == null
-    return uri.takeIf { it.host != null && isOnlyServer && (isHere || it.scheme == "https") }
+    val whole = if ("://" in line) line else "https://$line"
+    return whole.takeIf(SERVER::matches)?.let(::URI)?.takeIf { it.host != null }
 }
 
-private val HERE = setOf("localhost", "127.0.0.1", "[::1]")
+/** Without locks only to this PC. */
+private val SERVER = Regex("""(https://[a-z0-9.-]+|http://(localhost|127\.0\.0\.1|\[::1]))(:\d{1,5})?""")
 
 /**
  * What belongs to one server: your yes, the sign-in, the keys of this PC and the goals. Another server begins with

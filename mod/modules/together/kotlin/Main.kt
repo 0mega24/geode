@@ -30,7 +30,7 @@ import kotlin.io.path.writeText
 
 /** Secrets, pings and goals with your party, over a server that somebody hosts and you name. Nothing goes there before your yes. */
 class Main : Module() {
-    override val help = "/geode share"
+    override val help = "/geode party-share"
     override val onByDefault get() = false
     override val screen = ::page
 
@@ -87,7 +87,7 @@ class Main : Module() {
         Finds.seen.listen { fact -> sharing?.takeIf { it.choices.hasSecrets }?.line?.see(fact) }
         Session.gained.listen { if (it.kind == "item") sharing?.gained(it.name, it.amount.toLong()) }
         waypoints { points }
-        command("share", "what you share with your party, and your data") {
+        command("party-share", "what you share with your party, and your data") {
             game.schedule { game.gui.setScreen(page(null)) }
             ""
         }
@@ -131,7 +131,7 @@ class Main : Module() {
 
     private fun ask() {
         asks = mayAsk
-        if (!mayAsk) Chats.tell("§eSharing waits for your answer: §f/geode share")
+        if (!mayAsk) Chats.tell("§eSharing waits for your answer: §f/geode party-share")
     }
 
     private fun tick() {

@@ -55,6 +55,10 @@ object TallTooltip {
     private var isTall = false
     private var wasTall = false
 
+    /** The same for what scrolls under the mouse. */
+    private var isOverList = false
+    private var wasOverList = false
+
     /** Tests hear here where a tooltip is. */
     var seen: ((Seen) -> Unit)? = null
 
@@ -77,6 +81,8 @@ object TallTooltip {
             offset = 0f
             isTall = false
             wasTall = false
+            isOverList = false
+            wasOverList = false
         }
 
     fun draw(graphics: GuiGraphicsExtractor, lines: List<ClientTooltipComponent>, x: Int, y: Int): Boolean {
@@ -138,11 +144,18 @@ object TallTooltip {
     fun frame() {
         wasTall = isTall
         isTall = false
+        wasOverList = isOverList
+        isOverList = false
+    }
+
+    /** Whatever scrolls under the mouse says so in each frame. The wheel is for that then, and with Alt for the tooltip. */
+    fun giveWay() {
+        isOverList = true
     }
 
     /** Returns true when the wheel belongs to the tooltip, also at its end: the menu below must not move then. */
     fun wheel(by: Double): Boolean {
-        if (!wasTall) return false
+        if (!wasTall || (wasOverList && !Minecraft.getInstance().hasAltDown())) return false
         val sensitivity = Minecraft
             .getInstance()
             .options

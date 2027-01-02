@@ -295,8 +295,7 @@ class ChatTest : FabricClientGameTest {
         context.on { game -> input(game)?.value = "" }
         context.setScreen { null }
         for (name in listOf("chatlines motion", "chatlines id", "chat profile", "chat lines")) {
-            context
-                .command("$name reset")
+            context.command("$name reset")
         }
     }
 

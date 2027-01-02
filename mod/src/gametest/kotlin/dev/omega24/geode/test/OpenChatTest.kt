@@ -108,7 +108,8 @@ class OpenChatTest : FabricClientGameTest {
         val isOnBar = context.on { Hud.hasStrip && low == Hud.STRIP_HEIGHT }
         check(isOnBar || "on" !in where || "small" in where) { "$where: the chat ends at $low and not on the bar" }
         val after = parts()
-        val under = context.on { game -> before.filterValues { isOnBar && it.bottom() > game.window.guiScaledHeight - low } }
+        val under =
+            context.on { game -> before.filterValues { isOnBar && it.bottom() > game.window.guiScaledHeight - low } }
         check(after.keys.none { it in under }) { "$where: the line that you write is on $under" }
         val moved = (before - under.keys).keys.filter { before[it] != after[it] }
         check(moved.isEmpty()) { "$where: opening the chat moves $moved: $before to $after" }

@@ -21,8 +21,8 @@ class GamePart(
 ) : HudPart(title.lowercase().replace(" ", ""), Zone.GAME, top) {
     private val isLine = VanillaHudElements.OVERLAY_MESSAGE in shows
 
-    /** Whether the chat goes by it. On the status bar the line goes by the chat, as it comes and goes. */
-    internal val holdsChat get() = isOfGame && !(isLine && Hud.hasStrip)
+    /** Whether the chat goes by it. The line goes by the chat, as it comes and goes. */
+    internal val holdsChat get() = isOfGame && !isLine
     private val first = shows.first()
     override val width get() = if (isLine) GameHud.lineWidth else GameHud.WIDE
     override val visible get() = if (isLine) width > 0 else !VanillaHud.covers(first)
@@ -50,6 +50,11 @@ object GameHud {
     /** From the bottom of the screen to the top of what stands over the hearts: armor, or a second row of them. */
     private const val HEARTS = 49
     private const val TEN_HEARTS = 81
+
+    /** The game puts more than two rows of hearts closer together, but at least [HEARTS_CLOSEST] from one to the next. */
+    private const val HEARTS_HIGH = 10
+    private const val HEARTS_CLOSEST = 3
+    private const val TEN_HEARTS_HEALTH = 20f
 
     /** Those that the game has above its bars. They go up when a bar gets larger. */
     internal val ABOVE = setOf(
@@ -128,6 +133,23 @@ object GameHud {
         return ScreenRectangle((width - WIDE) / 2, height - high, if (isAlone) TEN_HEARTS else WIDE, high)
     }
 
+    /** From the bottom of the screen to the top of the hearts that are there now, without the armor above them. */
+    internal fun heartsHigh(): Int {
+        val player = Minecraft.getInstance().player
+        if (!hasHearts || player == null) return 0
+        val rows = ceil((maxOf(player.maxHealth, player.health) + player.absorptionAmount) / TEN_HEARTS_HEALTH).toInt()
+        val apart = maxOf(HEARTS_HIGH - (rows - 2), HEARTS_CLOSEST)
+        return HEARTS - HEARTS_HIGH + rise + (rows - 1).coerceAtLeast(0) * apart
+    }
+
+    /** As in the game the lines of the chat may be where the armor is, and then that is away. */
+    private fun isUnderChat(vanilla: Identifier, graphics: GuiGraphicsExtractor): Boolean {
+        if (vanilla != VanillaHudElements.ARMOR_BAR) return false
+        val top = graphics.guiHeight() - heartsHigh() - HEARTS_HIGH
+        val armor = ScreenRectangle((graphics.guiWidth() - WIDE) / 2, top, TEN_HEARTS, TEXT_HEIGHT)
+        return ChatRoom.lines(graphics.guiHeight())?.overlaps(armor) == true
+    }
+
     val hasHearts get() = Minecraft.getInstance().gameMode?.canHurtPlayer() == true &&
         !VanillaHud.covers(VanillaHudElements.HEALTH_BAR)
 
@@ -169,7 +191,7 @@ object GameHud {
         val drawn = ours(vanilla, graphics, draw)
         val entry = byId[vanilla]
         val part = entry?.part as? GamePart
-        if (part?.isAway == true) return
+        if (part?.isAway == true || isUnderChat(vanilla, graphics)) return
         if (vanilla == VanillaHudElements.HELD_ITEM_TOOLTIP && EditedHud.panel != null) return
         isFlat = part?.look?.hasShadow == false
         val text = texts[vanilla]
@@ -294,7 +316,9 @@ object GameHud {
     private fun beside(id: Identifier, text: GameText, scale: Float, graphics: GuiGraphicsExtractor, draw: Runnable) {
         val game = Minecraft.getInstance()
         val player = game.player
-        if ((Hud.taken.isEmpty() && scale == 1f && rise == 0) || player == null) {
+        val lines = ChatRoom.lines(graphics.guiHeight())
+        val isAlone = Hud.taken.isEmpty() && lines == null && rise == 0
+        if ((isAlone && scale == 1f) || player == null) {
             text.at = null
             return draw.run()
         }
@@ -306,9 +330,9 @@ object GameHud {
         val top = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
             ?: ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
-                .let { ChatRoom.beside(it, graphics.guiWidth()) }
+                .let { ChatRoom.beside(it, lines, graphics.guiWidth()) }
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
-        val chat = ChatRoom.lines(graphics.guiHeight())?.takeIf { want.left() < it.right() }
+        val chat = lines?.takeIf { want.left() < it.right() }
         val around = Hud.taken.values + listOfNotNull(name.takeIf { !isName }, chat)
         if (want != text.want || around != text.around) {
             text.want = want

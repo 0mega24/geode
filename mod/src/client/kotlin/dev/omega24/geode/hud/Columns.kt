@@ -107,8 +107,6 @@ internal class Around(
     val taken: Collection<ScreenRectangle>,
     /** Where a part stands from the left. */
     val x: (PlacedPart) -> Int,
-    /** How high the lines of the chat are that a part goes above, as long as there is room. */
-    val chat: (PlacedPart) -> Int,
     /** Whether a part leaves the others the room that they need beside it. */
     val leaves: (PlacedPart) -> Boolean,
 )
@@ -203,8 +201,8 @@ internal class Column(private val zone: Zone) {
                 entry.part.least?.let { minOf(want.height(), ceil(it * entry.scale).toInt()) } ?: want.height()
             }
             val isFree = entry.height <= room && others.none(want::overlaps)
-            val chat = ScreenRectangle(0, y - around.chat(entry), ChatBox.right, around.chat(entry))
-            val isOnChat = isFree && chat.height() > 0 && chat.overlaps(want)
+            val chat = ScreenRectangle(0, y - ChatBox.usualHeight, ChatBox.right, ChatBox.usualHeight)
+            val isOnChat = isFree && isAboveChat(entry) && chat.overlaps(want)
             val at = if (isOnChat) {
                 HudPositions.clear(want, true, span.first, y, want.height(), others + chat) ?: want
             } else if (isFree) {
@@ -225,6 +223,10 @@ internal class Column(private val zone: Zone) {
             at
         }
     }
+
+    /** What comes and goes in the middle stands above the lines of the chat, as long as there is room. */
+    private fun isAboveChat(entry: PlacedPart) =
+        zone == Zone.MIDDLE && ChatBox.isOurs && entry.part.kind == PartKind.PASSING
 
     private companion object {
         /** How often to look whether parts that gave way have room again, and how long that has to be so. */

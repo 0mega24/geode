@@ -58,6 +58,7 @@ class ChatSizeTest : FabricClientGameTest {
             }
             all("many")
             clicks()
+            hearts()
             counts()
             boxes()
             level(world)
@@ -84,12 +85,44 @@ class ChatSizeTest : FabricClientGameTest {
         if (gap > NEXT) wrong += "$where: $gap from $above to the topmost message"
     }
 
+    /** Right above the hearts of the game and no higher than there, and the line above the hotbar goes out of its way. */
+    private fun hearts() {
+        for (part in listOf("strip", "grid", "bars")) context.command("$part off")
+        for (name in listOf("user", "large")) {
+            window(name)
+            fake.chat("§7Now with hearts, in $name")
+            fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
+            context.settle()
+            onHearts("$name, closed")
+            opened { onHearts("$name, open") }
+        }
+        context.command("bars on")
+    }
+
+    private fun onHearts(where: String) {
+        context.takeScreenshot("chat-size-hearts-${where.replace(", ", "-")}")
+        val (low, hasHearts) = context.on { ChatBox.bottom() to GameHud.hasHearts }
+        if (!hasHearts || low != OF_GAME) wrong += "$where: the chat ends at $low, hearts: $hasHearts"
+        val at = context.on {
+            Hud.drawn.entries
+                .firstOrNull { it.key.name == "actionbar" }
+                ?.value
+        }
+        val lines = context.on {
+            val high = ChatBox.height(ChatComponent.getHeight(1.0))
+            ScreenRectangle(0, it.window.guiScaledHeight - low - high, ChatBox.right, high)
+        }
+        if (at?.overlaps(lines) == true) wrong += "$where: $lines lies on the action bar at $at"
+    }
+
     /** You click through the tabs, and none goes away below the mouse; they come down when you leave them or write. */
     private fun clicks() {
         for (name in listOf("user", "640")) {
             window(name)
             repeat(FEW) { fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: word $it in $name") }
             opened {
+                context.on { OpenTabs.heard.unseen.clear() }
+                context.settle()
                 val high = Fits.find(context, "All")
                 for (tab in listOf("Players", "Party", "Party", "All", "Party")) {
                     Fits.press(context, tab, InputConstants.MOUSE_BUTTON_LEFT)
@@ -156,7 +189,9 @@ class ChatSizeTest : FabricClientGameTest {
     }
 
     private fun beside(how: String) = context.on {
-        val level = Hud.drawn.entries.firstOrNull { (part, _) -> part.name == "experience" }?.value
+        val level = Hud.drawn.entries
+            .firstOrNull { (part, _) -> part.name == "experience" }
+            ?.value
         val low = ChatBox.bottom()
         if (low != Hud.STRIP_HEIGHT || level == null || level.left() < ChatBox.right) {
             wrong += "$how: the chat ends at $low and ${ChatBox.right}, the level is at $level"
@@ -273,7 +308,7 @@ class ChatSizeTest : FabricClientGameTest {
         val cross = ScreenRectangle(wide / 2 - 7, high / 2 - 7, 15, 15)
         val own = mapOf(
             "the crosshair" to cross.takeIf { !ChatBox.isOpen },
-            "the hearts" to GameHud.hearts(wide, high),
+            "the hearts" to ScreenRectangle(wide / 2 - 91, high - 39, 81, 9).takeIf { GameHud.hasHearts },
             "the hotbar" to ScreenRectangle(wide / 2 - 91, high - 22, 182, 22).takeIf { Hud.hasHotbar },
         )
         val parts = Hud.drawn.filterValues { it.height() > 0 }.mapKeys { it.key.name } + own
@@ -305,6 +340,7 @@ class ChatSizeTest : FabricClientGameTest {
             "640" to Triple(1920, 1053, 3),
             "480" to Triple(1440, 792, 3),
             "320" to Triple(960, 720, 3),
+            "large" to Triple(2576, 1446, 6),
         )
         val BARS = mapOf("bar" to "on", "hotbar" to "off")
         const val MANY = 30
@@ -318,6 +354,9 @@ class ChatSizeTest : FabricClientGameTest {
         const val AT_END = 32
 
         const val LEVEL = 42
+
+        /** From the bottom of the screen to the lowest line in the game. */
+        const val OF_GAME = 40
 
         /** In pixels of the window. */
         const val NEAR = 16

@@ -39,9 +39,12 @@ object ChatRoom {
     internal fun besideMiddle(frame: HudFrame, entries: List<PlacedPart>) {
         val (away, staying) = entries.partition { it.part.givesWayToChat }
         val there = bars(frame) + staying.mapNotNull { Hud.taken[it.part] }
+        val hearts = GameHud.hearts(frame.width, frame.height)
         overMiddle = there
             .filter { it.left() - HudPositions.GAP < wide }
-            .maxOfOrNull { frame.height - it.top() + HudPositions.GAP } ?: 0
+            .maxOfOrNull {
+                if (it == hearts) GameHud.heartsHigh() + 1 else frame.height - it.top() + HudPositions.GAP
+            } ?: 0
         val blocks = there + away.mapNotNull { block(frame, it) }
         val (low, others) = blocks.partition { it.left() - HudPositions.GAP < ENOUGH_WIDE }
         lowFloor = low.maxOfOrNull { frame.height - it.top() + HudPositions.GAP } ?: 0
@@ -51,18 +54,18 @@ object ChatRoom {
     /** The chat goes over what starts before this. */
     internal val wide get() = if (ChatBox.isOurs) ChatBox.right else ENOUGH_WIDE
 
-    /** Where the chat on the status bar has lines now, from which the parts in the middle keep off; null without any. */
+    /** Where the chat has lines now, from which the parts in the middle keep off; null without any. */
     internal fun lines(height: Int): ScreenRectangle? {
-        if (!ChatBox.isOurs || !Hud.hasStrip || !(ChatBox.isTall || ChatBox.hasNewLines)) return null
+        if (!ChatBox.isOurs || !(ChatBox.isTall || ChatBox.hasNewLines)) return null
         val low = height - lowBottom
         val top = if (ChatBox.isOpen) ChatInput.top else low - ChatBox.usualHeight
         return ScreenRectangle(0, top, wide + HudPositions.GAP, maxOf(low - top, 0))
     }
 
-    /** A text of the game that would be [at] the lines is at their right, where it has the room. */
-    internal fun beside(at: ScreenRectangle, width: Int): ScreenRectangle {
-        val left = wide + HudPositions.GAP
-        if (!ChatBox.isOurs || !Hud.hasStrip || at.left() >= left || left + at.width() > width - Hud.MARGIN) return at
+    /** A text of the game that would be [at] the [lines] is at their right, where it has the room. */
+    internal fun beside(at: ScreenRectangle, lines: ScreenRectangle?, width: Int): ScreenRectangle {
+        val left = lines?.right() ?: return at
+        if (at.left() >= left || left + at.width() > width - Hud.MARGIN) return at
         return ScreenRectangle(left, at.top(), at.width(), at.height())
     }
 

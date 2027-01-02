@@ -25,9 +25,6 @@ object ChatInput {
     /** Where the open chat ends, from the top of the screen. Parts that it covers ask for it before it is known anew. */
     private var bottom = 0
 
-    /** The same for where the line ends. */
-    private var end = Int.MAX_VALUE
-
     /** Where it starts. Counting the tabs takes time, so nobody asks while the chat is closed. */
     internal val top get() = (bottom - wanted).coerceAtLeast(HudPositions.GAP)
 
@@ -53,14 +50,13 @@ object ChatInput {
         overParts = maxOf(if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0, ChatRoom.overMiddle, overPlaced)
         floor = if (ChatBox.isOurs && fitsBelow(overParts, frame)) overParts - HIGH else overParts
         bottom = height - floor
-        val beside = lefts(frame, floor).filter { it >= ChatRoom.ENOUGH_WIDE }
+        val beside = lefts(frame, floor).filter { it >= ENOUGH_TO_WRITE }
         right = beside.minOrNull() ?: Int.MAX_VALUE
-        end = right
     }
 
     /** Whether it has enough room below the lines, when these stand on [parts] of this height. */
     internal fun fitsBelow(parts: Int, frame: HudFrame) =
-        parts >= HIGH && lefts(frame, parts - HIGH).all { it >= ChatRoom.ENOUGH_WIDE }
+        parts >= HIGH && lefts(frame, parts - HIGH).all { it >= ENOUGH_TO_WRITE }
 
     /** Where it has to end for each thing at its height that stays, when it stands on [floor]. */
     private fun lefts(frame: HudFrame, floor: Int): List<Int> {
@@ -121,11 +117,14 @@ object ChatInput {
         if (!ChatBox.isOurs || !ChatBox.isTall) return false
         val left = at.left() - HudPositions.GAP
         val isOnLines = left < ChatBox.right && at.top() < bottom - HIGH && at.bottom() > top
-        return isOnLines || (left < minOf(ChatBox.right, end) && at.top() < bottom && at.bottom() > bottom - HIGH)
+        return isOnLines || (left < minOf(ChatBox.right, right) && at.top() < bottom && at.bottom() > bottom - HIGH)
     }
 
     /** The line that you write, with its ground. */
     internal const val HIGH = 14
+
+    /** With less it stands above what is at its side. */
+    private const val ENOUGH_TO_WRITE = 100
 
     /** The ground of that line ends so far above its end. */
     internal const val BELOW = 2

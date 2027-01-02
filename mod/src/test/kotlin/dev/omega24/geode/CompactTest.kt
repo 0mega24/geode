@@ -1012,7 +1012,7 @@ class CompactTest {
 
     private companion object {
         const val OVER = "§cEntrance 206 B in 08m 50s§8: §f+237 Catacombs XP§8, §f+231 Berserk XP§8, " +
-            "§f+57 Mage XP §8- §dnew record §8- §bstats"
+            "§f+58 Mage XP §8- §dnew record §8- §bstats"
         const val TOAST = "toast: "
         const val REWARD = "§eUnclaimed event reward§8: §f1 §8- §bclaim"
         val EVENT_REWARD = listOf(

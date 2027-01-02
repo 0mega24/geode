@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.contents.objects.AtlasSprite
 import net.minecraft.resources.Identifier
+import kotlin.math.roundToLong
 
 /** What a line of Geode is about, with the colour of its head and an item of the game as its picture. */
 enum class About(val color: Char, val picture: String) {
@@ -39,7 +40,7 @@ data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, v
 
     /** XP is one amount, and not so many of a thing. */
     val text get() = when {
-        name.endsWith(" XP") && !name.startsWith("+") -> "§$color+$amount $name"
+        name.substringAfterLast(' ') == "XP" && !name.startsWith("+") -> "§$color+$amount $name"
         amount == "1" -> "§$color$name"
         else -> "§$color$name §7x$amount"
     }
@@ -87,11 +88,11 @@ data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, v
                 ?.get(1)
                 ?.single()
             val number = before.ifEmpty { after.ifEmpty { "1" } }
-            val count = readNumber(number + thousands) ?: return null
+            val count = readNumber(number + thousands)?.roundToLong() ?: return null
             return Thing(
                 name.removeSuffix(" Gemstone").replace("Gemstone ", "Gem ").replace(EXPERIENCE, "XP"),
                 color?.takeIf { it in RARITIES && !PLENTY.containsMatchIn(name) } ?: 'f',
-                count.toLong(),
+                count,
                 if (thousands.isEmpty()) grouped(count) else number + thousands,
             )
         }

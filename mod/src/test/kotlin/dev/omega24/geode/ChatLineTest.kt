@@ -14,6 +14,8 @@ class ChatLineTest {
         "§8+§325,000 Mining Experience" gives "§f+25,000 Mining XP",
         "§a1,000 Fishing Skill Exp" gives "§f+1,000 Fishing XP",
         "§8- §3+7.5k Mining Exp" gives "§f+7.5k Mining XP",
+        "§8+§357.9 Mage Experience" gives "§f+58 Mage XP",
+        "§8+§3500 Experience" gives "§f+500 XP",
         "§8+§fEnchanted Book (§dFlowstate I§f)" gives "§dFlowstate I",
         "§8+§aDwarven O's Ore Oats" gives "§aDwarven O's Ore Oats",
         "an §9Enchanted Mithril" gives "§9Enchanted Mithril",

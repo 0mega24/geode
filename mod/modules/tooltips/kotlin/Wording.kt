@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.joined
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 
@@ -8,12 +9,6 @@ private const val NUMBERS = "+-0123456789"
 
 /** Whether it starts with a number, as the stats of a part do. */
 fun isNumber(line: String) = line.plain.trim().first() in NUMBERS
-
-/** In fewer lines: each goes on with the next one unless [isApart] says of both that they are two. */
-private fun joined(lines: List<String>, isApart: (String, String) -> Boolean) =
-    lines.fold(emptyList<String>()) { all, line ->
-        if (all.isEmpty() || isApart(all.last(), line)) all + line else all.dropLast(1) + "${all.last()} $line"
-    }
 
 /** A list goes on in the next line. */
 fun commas(lines: List<String>) = joined(lines) { above, _ -> !above.endsWith(',') }

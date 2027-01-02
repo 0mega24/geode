@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.core.unbroken
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.game.RomanLevels
@@ -148,5 +149,5 @@ fun steady(all: List<Box>, shown: Int) = Box(all.maxOf { it.need }, all.maxOf { 
 /** All about one thing, for the side of a page. */
 fun StyledComponents.details(stack: ItemStack, title: String, lines: List<String>): Box {
     val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(RomanLevels.inNumbers(title)))
-    return groups(head, builder.stack(lines.map { text(RomanLevels.inNumbers(it), isSmall = true) }))
+    return groups(head, builder.stack(unbroken(lines).map { text(RomanLevels.inNumbers(it), isSmall = true) }))
 }

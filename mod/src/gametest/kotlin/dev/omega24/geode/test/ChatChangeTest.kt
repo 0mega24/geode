@@ -108,7 +108,10 @@ class ChatChangeTest : FabricClientGameTest {
 
     /** Both lines of a soul come with each one, and here the guide never told how many you have. */
     private fun souls() {
-        context.on { it.gui.hud.chat.clearMessages(true) }
+        context.on {
+            it.gui.hud.chat
+                .clearMessages(true)
+        }
         val others = listOf(
             "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
             "§cWarning! The instance will close in 10s.",

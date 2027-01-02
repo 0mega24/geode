@@ -121,7 +121,8 @@ object ChatButtons {
     private fun Canvas.blur(screen: Screen) {
         val (top, low) = screen.height - ChatInput.HIGH to screen.height - BESIDE
         val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, low - ChatInput.top)
-        val line = ScreenRectangle(chat.right(), top, (screen.width - BESIDE - chat.right()).coerceAtLeast(0), low - top)
+        val line =
+            ScreenRectangle(chat.right(), top, (screen.width - BESIDE - chat.right()).coerceAtLeast(0), low - top)
         if (MenuBlur.ask(WorldRenderTweaks.menuBlur(), listOf(chat, line)) == 0) return
         graphics.nextStratum()
         graphics.blurBeforeThisStratum()

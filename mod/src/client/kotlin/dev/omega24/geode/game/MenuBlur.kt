@@ -1,7 +1,6 @@
 package dev.omega24.geode.game
 
 import com.mojang.blaze3d.buffers.Std140Builder
-import com.mojang.blaze3d.buffers.Std140SizeCalculator
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator
@@ -85,7 +84,7 @@ object MenuBlur {
         cuts: List<ScreenRectangle>,
     ) {
         val encoder = RenderSystem.getDevice().createCommandEncoder()
-        encoder.createRenderPass({ "Geode blur" }, colorTextureView!!, Optional.empty()).use { pass ->
+        encoder.createRenderPass({ "Geode blur" }, checkNotNull(colorTextureView), Optional.empty()).use { pass ->
             pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
             RenderSystem.bindDefaultUniforms(pass)
             pass.setUniform("Blur", reach)
@@ -108,8 +107,10 @@ object MenuBlur {
         val scale = Minecraft.getInstance().window.guiScale
         val around = if (level == 0) 0 else AROUND
         return places.mapNotNull {
-            val (left, low) = (it.left() * scale shr level) - around to (main.height - it.bottom() * scale shr level) - around
-            val (wide, high) = (it.width() * scale shr level) + 2 * around to (it.height() * scale shr level) + 2 * around
+            val (left, low) = (it.left() * scale shr level) - around to
+                (main.height - it.bottom() * scale shr level) - around
+            val (wide, high) = (it.width() * scale shr level) + 2 * around to
+                (it.height() * scale shr level) + 2 * around
             ScreenRectangle(left, low, wide, high).intersection(whole)
         }
     }
@@ -127,7 +128,10 @@ object MenuBlur {
         val spread = strength + 0.5f
         val reach = 1 + (spread / SPREADS[halvings - 1] - 1) / SPREAD_OF_REACH
         return MemoryStack.stackPush().use {
-            val bytes = Std140Builder.onStack(it, Std140SizeCalculator().putFloat().get()).putFloat(reach).get()
+            val bytes = Std140Builder.onStack(it, Float.SIZE_BYTES).run {
+                putFloat(reach)
+                get()
+            }
             RenderSystem.getDevice().createBuffer({ "Geode blur" }, GpuBuffer.USAGE_UNIFORM, bytes)
         }
     }

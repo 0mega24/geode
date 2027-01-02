@@ -31,12 +31,12 @@ class SecretHuntTest {
 
     private fun SecretHunt.row() = next(from)?.let { number ->
         "$number: " + steps(number).joinToString(" > ") { (place, mark) -> "$place ${mark.task.word}" }
-    }
+    } ?: "nothing"
 
     private val wall = BlockPos(10, 70, 10)
     private val lever = BlockPos(12, 70, 10)
 
-    private val happens = mapOf<String, SecretHunt.() -> Any>(
+    private val happens = mapOf<String, SecretHunt.() -> List<Int>>(
         "far bat" to { died(BlockPos(0, 75, 0)) },
         "bat" to { died(BlockPos(25, 75, 25)) },
         "wall" to { look(mark(wall), isGone = true, isOn = false) },
@@ -50,19 +50,19 @@ class SecretHuntTest {
     /** What happens one after the other, and what is then to do. */
     @TestFactory
     fun `what is done goes, and the next is that of the recorded order and then the nearest`() = table(
-        "" gives "3: 1 Kill bat",
-        "far bat" gives "3: 1 Kill bat",
-        "bat" gives "1: 1 Blow up > 2 Lever > 3 Chest",
-        "bat, wall" gives "1: 2 Lever > 3 Chest",
-        "bat, lever on, lever on" gives "1: 1 Blow up > 2 Lever > 3 Chest",
-        "bat, lever on, lever off" gives "1: 1 Blow up > 3 Chest",
-        "bat, chest" gives "4: 1 Click skull",
-        "bat, chest, skull" gives "2: 1 Blow up > 2 Grab item",
-        "bat, chest, skull, item" gives null,
+        "" gives "3: 1 Kill bat, taken []",
+        "far bat" gives "3: 1 Kill bat, taken []",
+        "bat" gives "1: 1 Blow up > 2 Lever > 3 Chest, taken [3]",
+        "bat, wall" gives "1: 2 Lever > 3 Chest, taken [3]",
+        "bat, lever on, lever on" gives "1: 1 Blow up > 2 Lever > 3 Chest, taken [3]",
+        "bat, lever on, lever off" gives "1: 1 Blow up > 3 Chest, taken [3]",
+        "bat, chest" gives "4: 1 Click skull, taken [3, 1]",
+        "bat, chest, skull" gives "2: 1 Blow up > 2 Grab item, taken [3, 1, 4]",
+        "bat, chest, skull, item" gives "nothing, taken [3, 1, 4, 2]",
     ) { all ->
         val hunt = room
-        for (name in all.split(", ").filter(String::isNotEmpty)) happens.getValue(name)(hunt)
-        hunt.row()
+        val taken = all.split(", ").filter(String::isNotEmpty).flatMap { happens.getValue(it)(hunt) }
+        "${hunt.row()}, taken $taken"
     }
 
     @Test

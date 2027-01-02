@@ -8,6 +8,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.Slayers
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
 import dev.omega24.geode.game.skyId
@@ -22,7 +23,9 @@ object Pointed {
      * price for the same powder is a new goal, not the end of the old one.
      */
     fun turn(stack: ItemStack): String? {
-        val (name, amount) = price(stack.lore.takeIf { stack.skyId.isEmpty() }.orEmpty())
+        val lore = stack.lore.takeIf { stack.skyId.isEmpty() }.orEmpty()
+        val (name, amount) = price(lore)
+            ?: level(lore)
             ?: (name(stack) ?: return null) to null
         val old = Goals.find(name)
         if (old != null && (amount == null || amount == old.amount)) {
@@ -40,6 +43,14 @@ object Pointed {
         val name = GoalKind.entries.flatMap { it.names }.firstOrNull { it.equals(coin, ignoreCase = true) }
         name?.let { it to (readNumber(count)?.toLong() ?: 0) }
     }
+
+    /** The next level of a slayer; null for one that has them all. */
+    fun level(lore: List<String>): Pair<String, Long>? =
+        Slayers
+            .menuLevel(lore)
+            ?.let { (name, now) -> Goal(name, now + 1) }
+            ?.takeIf(Goals::canReach)
+            ?.run { item to amount }
 
     /** An item, or what only has its name, such as one that the museum does not have yet. */
     private fun name(stack: ItemStack): String? {

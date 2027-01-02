@@ -1,4 +1,55 @@
 {
   "miniboss": "^MINIBOSS! An? (.+) spawned!$",
-  "boss": "^SLAYER BOSS! The \\W*(.+) spawned!$"
+  "boss": "^SLAYER BOSS! The \\W*(.+) spawned!$",
+  "menu": {
+    "match": "^Slayer$",
+    "yes": [
+      "Slayer"
+    ],
+    "no": [
+      "Slayer Recipes",
+      "Wolf Slayer"
+    ]
+  },
+  "menu_level": {
+    "match": "^(\\w+ Slayer): LVL (\\d+)$",
+    "yes": [
+      "Wolf Slayer: LVL 7",
+      "Zombie Slayer: LVL 5"
+    ],
+    "no": [
+      "Glacite Walker Slayer: 40%",
+      "Requires Blaze Slayer 1."
+    ]
+  },
+  "complete": {
+    "match": "^\\s*SLAYER QUEST COMPLETE!$",
+    "yes": [
+      "  SLAYER QUEST COMPLETE!"
+    ],
+    "no": [
+      "  SLAYER QUEST STARTED!",
+      "  NICE! SLAYER BOSS SLAIN!"
+    ]
+  },
+  "level": {
+    "match": "^\\s+(?:LVL UP! ➜ )?(\\w+ Slayer) LVL (\\d+)(?: - .+)?\\s*$",
+    "yes": [
+      "   Wolf Slayer LVL 7 - Next LVL in 123,456 XP!",
+      "   Zombie Slayer LVL 9 - LVL MAXED OUT!",
+      "  LVL UP! ➜ Wolf Slayer LVL 8"
+    ],
+    "no": [
+      "[MVP+] Somebody:  Wolf Slayer LVL 7",
+      "Wolf Slayer LVL"
+    ]
+  },
+  "kinds": [
+    "Zombie, Revenant Horror, 9",
+    "Spider, Tarantula Broodfather, 9",
+    "Wolf, Sven Packmaster, 9",
+    "Enderman, Voidgloom Seraph, 9",
+    "Blaze, Inferno Demonlord, 9",
+    "Vampire, Riftstalker Bloodfiend, 5"
+  ]
 }

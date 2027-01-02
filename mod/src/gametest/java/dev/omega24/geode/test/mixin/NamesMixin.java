@@ -32,6 +32,8 @@ abstract class NamesMixin {
             return;
         }
         var state = new EntityRenderState();
+        state.entityType = entity.getType();
+        state.isInvisible = true;
         state.nameTag = entity.getDisplayName();
         state.nameTagAttachment =
                 entity.getAttachments()

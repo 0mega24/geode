@@ -260,8 +260,8 @@ def play(players, servers, old, new, bad, chapter):
     chapter("Ben sees what is kept of him, and deletes it")
     servers.go_to(new)
     both(players, "sees Connected")
-    ben.do("click Show", "sees made by you: 0", "click Delete all", "click Really delete all", "sees You share nothing")
-    anna.do("sees Secrets in this run: 6")
+    ben.do("click Show", "sees made by you: 0", "click Delete all", "click Really delete all", "sees Sharing is off")
+    anna.do("sees 110/512", "sees Secrets in this run: 6")
     chapter("The end")
     both(players, "end")
 

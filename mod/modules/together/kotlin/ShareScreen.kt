@@ -44,7 +44,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     private fun StyledComponents.state(): Box {
-        if (main.server == null) return text("§7No server yet. Its address goes into the settings")
+        if (main.server == null) return text("§7Sharing is off or has no server. Both are in the settings")
         val sharing = main.sharing ?: return text("§7You share nothing now")
         val facts = sharing.line.facts
         val state = when {

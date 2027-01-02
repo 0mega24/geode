@@ -27,6 +27,11 @@ object WorldDrawing {
         onStop { entries -= entry }
     }
 
+    /** All that the modules have for this frame. */
+    fun draw(brush: Brush) {
+        for (entry in entries) Perf.run(entry.scope, Cost.FRAME) { entry.draw(brush) }
+    }
+
     /** Texts are only there while [hasTexts]: under a page they would shine through its own. */
     internal fun start(hasTexts: () -> Boolean) =
         SwappableListener.of(LevelExtractionEvents.END_EXTRACTION).register {
@@ -34,9 +39,7 @@ object WorldDrawing {
             val game = Minecraft.getInstance()
             val eye = game.gameRenderer.mainCamera().position()
             val brush = Brush(game, game.level ?: return@register, eye, hasTexts())
-            game.levelRenderer.collectPerFrameRenderThreadGizmos().use {
-                for (entry in entries) Perf.run(entry.scope, Cost.FRAME) { entry.draw(brush) }
-            }
+            game.levelRenderer.collectPerFrameRenderThreadGizmos().use { draw(brush) }
         }
 }
 

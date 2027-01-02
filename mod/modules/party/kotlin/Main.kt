@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3
 /** Places that people write become waypoints, and what a party member asks for becomes a button for you. */
 class Main : Module() {
     override val help = "/geode coords, /geode ping"
+    override val commands = listOf("coords", "ping")
 
     private class Shared(val point: Waypoint, val until: Long) {
         private var wasAway = false

@@ -20,10 +20,8 @@ class Main : Module() {
     override fun Scope.start() {
         val light by setting("light", 100, Kind.Number(0..1000, 50, "%"))
         val time by setting("time", VANILLA, Kind.Choice(TIMES.keys.toList()))
-        val front by switch("front", false)
         look(WorldRenderTweaks::light) { if (Boards.place.inSkyBlock) light / 100f else 0f }
         look(WorldRenderTweaks::skyTime) { if (Boards.place.inSkyBlock) TIMES.getValue(time) else -1 }
-        look(WorldRenderTweaks::hasFrontView) { front }
         val fire by setting("fire", 50, Kind.Number(0..100, 10, "%"))
         look(WorldRenderTweaks::fire) { if (Boards.place.inSkyBlock) fire / 100f else 1f }
         val clear by switch("clear")

@@ -2,17 +2,15 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/shared"
@@ -20,8 +18,7 @@ import (
 
 const (
 	loginsAMinute = 20       // requests of one address, and a sign-in needs two
-	mostSaid      = 16 << 10 // bytes; 32 members and 20 facts have about 4 KB
-	slowest       = 10 * time.Second
+	mostSaid      = 16 << 10 // bytes of a sign-in
 )
 
 // Players is what the games of players ask, on an address that is open to the internet. Their token opens nothing of the
@@ -30,9 +27,10 @@ type Players struct {
 	Pool    *pgxpool.Pool
 	Proxies []string // whose word about the address of a caller counts
 	Login   *login.Service
+	Bus     *bus.Bus
 	Party   *party.Rooms
 	Shared  *shared.Service
-	Closing context.Context // ends the long answers when the server stops
+	Closing context.Context // ends the lines when the server stops
 }
 
 func (p *Players) Handler() http.Handler {
@@ -40,7 +38,6 @@ func (p *Players) Handler() http.Handler {
 	r.Use(middleware.Recoverer, headers, p.caller())
 	r.Get("/healthz", health(p.Pool))
 	p.together(r)
-	p.sharedGoals(r)
 	return r
 }
 
@@ -76,8 +73,7 @@ func (p *Players) together(r chi.Router) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	r.Post("/v1/party", p.player(p.say))
-	r.Get("/v1/party", p.player(p.listen))
+	r.Get("/v1/bus", p.player(p.line))
 }
 
 func (p *Players) signIn(w http.ResponseWriter, r *http.Request) {
@@ -117,62 +113,4 @@ func (p *Players) player(next func(http.ResponseWriter, *http.Request, string)) 
 		}
 		next(w, r, id)
 	}
-}
-
-func (p *Players) say(w http.ResponseWriter, r *http.Request, id string) {
-	r.Body = http.MaxBytesReader(w, r.Body, mostSaid)
-	var s party.Say
-	if !read(w, r, &s) {
-		return
-	}
-	switch err := p.Party.Say(id, s); {
-	case errors.Is(err, party.ErrFast):
-		w.Header().Set("Retry-After", "1")
-		http.Error(w, err.Error(), http.StatusTooManyRequests)
-	case err != nil:
-		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-	default:
-		w.WriteHeader(http.StatusNoContent)
-	}
-}
-
-// listen is one long answer of server-sent events. The limits of the server for a whole answer do not fit it, so each
-// write has its own.
-func (p *Players) listen(w http.ResponseWriter, r *http.Request, id string) {
-	control := http.NewResponseController(w)
-	send := func(line string) error {
-		if err := control.SetWriteDeadline(time.Now().Add(slowest)); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprint(w, line, "\n\n"); err != nil {
-			return err
-		}
-		return control.Flush()
-	}
-	if err := control.SetReadDeadline(time.Time{}); err != nil {
-		fail(w, r, err)
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-store")
-	if send(": hello") != nil {
-		return
-	}
-	token := bearer(r)
-	ctx, stop := context.WithCancel(r.Context())
-	defer stop()
-	defer context.AfterFunc(p.Closing, stop)() //nolint:contextcheck // the end of the server ends each long answer
-	_ = p.Party.Listen(ctx, id, func(told party.Told) error {
-		text, err := json.Marshal(told)
-		if err != nil {
-			return err
-		}
-		return send("data: " + string(text))
-	}, func() error {
-		// A token can be taken back while its player listens.
-		if _, err := p.Login.Account(ctx, token); err != nil {
-			return err
-		}
-		return send(": still here")
-	})
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/api"
+	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pg"
@@ -126,8 +127,9 @@ func forPlayers(ctx context.Context, pool *pgxpool.Pool, address string, account
 			return nil, fmt.Errorf("GEODE_PROXIES: %w", err)
 		}
 	}
+	lines := bus.New()
 	return &api.Players{
-		Pool: pool, Proxies: proxies, Login: in, Party: party.New(),
+		Pool: pool, Proxies: proxies, Login: in, Bus: lines, Party: party.New(lines.Wake),
 		Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: ctx,
 	}, nil
 }

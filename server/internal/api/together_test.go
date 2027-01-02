@@ -4,12 +4,14 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +19,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
+
+	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pg"
@@ -29,6 +34,11 @@ func playerID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d"
 
 // shortLimit is for a whole answer. Only the test of the long answer has it: a busy machine needs longer for any.
 const shortLimit = 300 * time.Millisecond
+
+func TestMain(m *testing.M) {
+	keepalive, silence = 300*time.Millisecond, 3*time.Second
+	os.Exit(m.Run())
+}
 
 func start(t *testing.T, players int) string {
 	t.Helper()
@@ -53,8 +63,9 @@ func startBoth(t *testing.T, players int) (url, short string) {
 	pool := pgtest.As(t, pgtest.New(t), pg.Players)
 	closing, end := context.WithCancel(context.Background())
 	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, list)
+	lines := bus.New()
 	h := (&Players{
-		Pool: pool, Login: in, Party: party.New(), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing,
+		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing,
 	}).Handler()
 	at := func(limit time.Duration) string {
 		s := httptest.NewUnstartedServer(h)
@@ -75,10 +86,14 @@ type game struct {
 	party  []string
 	client *http.Client
 	lock   sync.Mutex
+	conn   *websocket.Conn
 	saw    map[string]int
 	told   map[string]int
 	from   map[string]bool
-	breaks atomic.Int32 // how often the network was lost
+	pings  []party.Ping
+	goals  map[string]shared.View // with the reports that came before
+	said   chan bus.Event         // done, refused, later and ended
+	breaks atomic.Int32           // how often the line was lost
 }
 
 func (g *game) ask(method, path, body string) (int, string) {
@@ -97,11 +112,22 @@ func (g *game) ask(method, path, body string) (int, string) {
 	return answer.StatusCode, text.String()
 }
 
+func (g *game) dial(ctx context.Context) (*websocket.Conn, *http.Response, error) {
+	conn, answer, err := websocket.Dial(ctx, g.url+"/v1/bus", &websocket.DialOptions{
+		HTTPClient: g.client, HTTPHeader: http.Header{"Authorization": {"Bearer " + g.token}},
+	})
+	if err == nil {
+		conn.SetReadLimit(1 << 20)
+	}
+	return conn, answer, err
+}
+
 func join(t *testing.T, url string, n int, party []string) *game {
 	t.Helper()
 	g := &game{
 		t: t, url: url, id: playerID(n), party: party, client: &http.Client{},
-		saw: map[string]int{}, told: map[string]int{}, from: map[string]bool{},
+		saw: map[string]int{}, told: map[string]int{}, from: map[string]bool{}, goals: map[string]shared.View{},
+		said: make(chan bus.Event, 1000),
 	}
 	var word struct{ Word string }
 	_, text := g.ask("POST", "/v1/login", "")
@@ -117,60 +143,122 @@ func join(t *testing.T, url string, n int, party []string) *game {
 	return g
 }
 
-func (g *game) say(facts ...party.Fact) int {
-	text, err := json.Marshal(party.Say{Schema: 1, Server: "m1", Party: g.party, Facts: append([]party.Fact{}, facts...)})
+func data(t *testing.T, value any) json.RawMessage {
+	t.Helper()
+	text, err := json.Marshal(value)
 	if err != nil {
-		g.t.Fatal(err)
+		t.Fatal(err)
 	}
-	status, _ := g.ask("POST", "/v1/party", string(text))
-	return status
+	return text
 }
 
-// see says a fact until the server has it, as a lost message is sent again. One that is refused never gets there.
+func (g *game) here() bus.Event {
+	return bus.Event{V: 1, Topic: "here", Kind: "party", Data: data(g.t, party.Here{Server: "m1", Party: append([]string{}, g.party...)})}
+}
+
+func saw(t *testing.T, facts ...party.Fact) bus.Event {
+	t.Helper()
+	return bus.Event{V: 1, Topic: "party", Kind: "fact", Data: data(t, party.Seen{Facts: facts})}
+}
+
+// say sends it over the line that is there now. It may get lost, as on a real line.
+func (g *game) say(events ...bus.Event) {
+	g.lock.Lock()
+	conn := g.conn
+	g.lock.Unlock()
+	if conn == nil {
+		return
+	}
+	for _, e := range events {
+		_ = conn.Write(g.t.Context(), websocket.MessageText, data(g.t, e))
+	}
+}
+
 func (g *game) see(f party.Fact) {
 	g.lock.Lock()
 	g.saw[f.Kind+" "+f.Key] = max(g.saw[f.Kind+" "+f.Key], f.Value)
 	g.lock.Unlock()
-	for g.t.Context().Err() == nil {
-		switch status := g.say(f); status {
-		case http.StatusNoContent:
-			return
-		case 0, http.StatusTooManyRequests:
-			time.Sleep(5 * time.Millisecond)
-		default:
-			g.t.Errorf("%s says %v: %d", g.id, f, status)
-			return
-		}
-	}
+	g.say(saw(g.t, f))
 }
 
-// listen comes back each time the line breaks.
-func (g *game) listen(ctx context.Context) {
+// play comes back each time the line breaks, and says again where it is and what it saw, as the mod does.
+func (g *game) play(ctx context.Context) {
 	for ctx.Err() == nil {
-		r, _ := http.NewRequestWithContext(ctx, http.MethodGet, g.url+"/v1/party", nil)
-		r.Header.Set("Authorization", "Bearer "+g.token)
-		answer, err := g.client.Do(r)
+		conn, _, err := g.dial(ctx)
 		if err != nil {
 			continue
 		}
-		lines := bufio.NewScanner(answer.Body)
-		lines.Buffer(nil, 1<<20)
-		for lines.Scan() {
-			text, is := strings.CutPrefix(lines.Text(), "data: ")
-			var told party.Told
-			if !is || json.Unmarshal([]byte(text), &told) != nil {
-				continue
-			}
-			g.lock.Lock()
-			g.from[told.From] = true
-			for _, f := range told.Facts {
-				g.told[f.Kind+" "+f.Key] = max(g.told[f.Kind+" "+f.Key], f.Value)
-			}
-			g.lock.Unlock()
+		g.lock.Lock()
+		g.conn = conn
+		again := []bus.Event{g.here()}
+		for key, value := range g.saw {
+			kind, name, _ := strings.Cut(key, " ")
+			again = append(again, saw(g.t, party.Fact{Scope: "dungeon", Kind: kind, Key: name, Value: value}))
 		}
-		answer.Body.Close()
+		g.lock.Unlock()
+		g.say(again...) //nolint:contextcheck // the test ends each line itself
+		for {
+			_, text, err := conn.Read(ctx)
+			if err != nil {
+				break
+			}
+			var e bus.Event
+			if err := json.Unmarshal(text, &e); err != nil {
+				g.t.Error(err)
+			}
+			g.hear(e)
+		}
+		_ = conn.CloseNow()
 		g.breaks.Add(1)
 	}
+}
+
+func (g *game) hear(e bus.Event) {
+	g.lock.Lock()
+	defer g.lock.Unlock()
+	switch {
+	case e.Topic == "me" && e.Kind != "goals":
+		g.said <- e
+	case e.Kind == "fact":
+		var told party.Told
+		_ = json.Unmarshal(e.Data, &told)
+		g.from[e.From] = true
+		for _, f := range told.Facts {
+			g.told[f.Kind+" "+f.Key] = max(g.told[f.Kind+" "+f.Key], f.Value)
+		}
+	case e.Kind == "ping":
+		var p party.Ping
+		_ = json.Unmarshal(e.Data, &p)
+		g.from[e.From] = true
+		g.pings = append(g.pings, p)
+	case e.Kind == "end":
+		delete(g.goals, e.Topic)
+	case e.Kind == "goal":
+		var v shared.View
+		_ = json.Unmarshal(e.Data, &v)
+		for account, m := range v.Members {
+			if m.Report == nil {
+				m.Report = g.goals[e.Topic].Members[account].Report
+				v.Members[account] = m
+			}
+		}
+		g.goals[e.Topic] = v
+	}
+}
+
+// plays has a line until the test ends, and waits for the first one.
+func (g *game) plays() *game {
+	g.t.Helper()
+	ctx, stop := context.WithCancel(g.t.Context())
+	var line sync.WaitGroup
+	g.t.Cleanup(func() { stop(); line.Wait() })
+	line.Go(func() { g.play(ctx) })
+	eventually(g.t, "a line", func() bool {
+		g.lock.Lock()
+		defer g.lock.Unlock()
+		return g.conn != nil
+	})
+	return g
 }
 
 func (g *game) knows() map[string]int {
@@ -245,7 +333,7 @@ func TestFakeParty(t *testing.T) {
 	defer listeners.Wait()
 	defer stop()
 	for n, g := range append(slices.Clone(games), stranger) {
-		listeners.Go(func() { g.listen(ctx) })
+		listeners.Go(func() { g.play(ctx) })
 		facts := []party.Fact{{Scope: "dungeon", Kind: "found", Key: "Deathmite", Value: n + 1}}
 		for i, room := range []string{"Altar", "Deathmite", "Cathedral"} {
 			facts = append(facts, party.Fact{Scope: "dungeon", Kind: "secret", Key: fmt.Sprint(room, "/", (n+i)%4+1), Value: 1})
@@ -263,20 +351,6 @@ func TestFakeParty(t *testing.T) {
 				time.Sleep(rand.N(20 * time.Millisecond))
 			}
 		})
-	}
-	nonsense := &game{t: t, url: url, token: games[4].token, client: &http.Client{}}
-	for name, c := range map[string]struct {
-		body string
-		want int
-	}{
-		"10 MB of text": {`{"schema":1,"server":"` + strings.Repeat("a", 10<<20) + `"}`, http.StatusRequestEntityTooLarge},
-		"no JSON":       {`<script>`, http.StatusBadRequest},
-		"21 facts":      {`{"schema":1,"server":"m1","party":[],"facts":[{}` + strings.Repeat(",{}", 20) + `]}`, http.StatusUnprocessableEntity},
-	} {
-		// The server may close the line before 10 MB are through; then there is no status.
-		if got, text := nonsense.ask("POST", "/v1/party", c.body); got != c.want && got != 0 {
-			t.Errorf("%s: %d %s", name, got, text)
-		}
 	}
 	work.Wait()
 
@@ -311,8 +385,7 @@ func TestTokensStayApart(t *testing.T) {
 		}
 	}
 	for _, route := range []string{
-		"GET /v1/party", "POST /v1/party", "DELETE /v1/login", "GET /v1/shared", "PUT /v1/shared/1", "DELETE /v1/shared/1",
-		"PUT /v1/shared/1/me", "POST /v1/shared/1/me", "DELETE /v1/shared/1/me",
+		"GET /v1/bus", "DELETE /v1/login",
 	} {
 		method, path, _ := strings.Cut(route, " ")
 		for name, g := range map[string]*game{"owner": owner, "nobody": nobody} {
@@ -324,38 +397,170 @@ func TestTokensStayApart(t *testing.T) {
 	if got, _ := player.ask("DELETE", "/v1/login", ""); got != http.StatusNoContent {
 		t.Error("signing out:", got)
 	}
-	if got := player.say(); got != http.StatusUnauthorized {
+	if got, _ := player.ask("GET", "/v1/bus", ""); got != http.StatusUnauthorized {
 		t.Error("after signing out:", got)
 	}
 }
 
-// The limits of the server for a whole answer do not cut the long one. A busy machine may break a line early, so what
-// counts is that one line brings something new when it is twice as old as the limit. A line that is cut never does.
-func TestTheLongAnswerIsNotCut(t *testing.T) {
-	url, short := startBoth(t, 2)
+// The limits of the server for a whole answer do not cut a line.
+func TestTheLineIsNotCut(t *testing.T) {
+	_, short := startBoth(t, 2)
 	both := []string{playerID(0), playerID(1)}
-	a, b := join(t, url, 0, both), join(t, url, 1, both)
-	a.say()
-	a.url = short
-	ctx, stop := context.WithCancel(t.Context())
-	var listener sync.WaitGroup
-	defer listener.Wait()
-	defer stop()
-	listener.Go(func() { a.listen(ctx) })
-	said := 0
-	arrives := func() {
-		b.see(party.Fact{Scope: "dungeon", Kind: "secret", Key: fmt.Sprint([]string{"Altar", "Deathmite", "Cathedral"}[said%3], "/", said/3+1), Value: 1})
-		said++
-		eventually(t, "the fact arrives", func() bool { return len(a.knows()) == said })
+	a, b := join(t, short, 0, both).plays(), join(t, short, 1, both).plays()
+	time.Sleep(3 * shortLimit)
+	b.see(party.Fact{Scope: "dungeon", Kind: "secret", Key: "Altar/1", Value: 1})
+	eventually(t, "the fact arrives", func() bool { return len(a.knows()) == 1 })
+	if a.breaks.Load()+b.breaks.Load() != 0 {
+		t.Error("the line was cut")
 	}
-	for range 9 {
-		arrives()
-		before := a.breaks.Load()
-		time.Sleep(2 * shortLimit)
-		arrives()
-		if a.breaks.Load() == before {
-			return
+}
+
+// What is wrong is answered, and the line goes on. What is no message at all ends it.
+func TestNonsense(t *testing.T) {
+	url := start(t, 1)
+	g := join(t, url, 0, nil).plays()
+	message := func(topic, kind, data string) bus.Event {
+		return bus.Event{V: 1, ID: "1", Topic: topic, Kind: kind, Data: json.RawMessage(data)}
+	}
+	for name, c := range map[string]struct {
+		e    bus.Event
+		want string
+	}{
+		"21 facts":            {message("party", "fact", `{"facts":[{}`+strings.Repeat(",{}", 20)+`]}`), "refused"},
+		"facts that are none": {message("party", "fact", `"all of them"`), "refused"},
+		"a place far out":     {message("party", "ping", `{"x":99999999,"y":1,"z":1}`), "refused"},
+		"no server":           {message("here", "party", `{"party":[]}`), "refused"},
+		"a goal of nobody":    {message("goal/"+goalID(1), "join", `{}`), "refused"},
+		"no id of a goal":     {message("goal/1", "set", `{"wanted":{},"invite":[]}`), "refused"},
+		"a kind of later":     {message("party", "dance", `{}`), "done"},
+		"a topic of later":    {message("weather", "rain", `{}`), "done"},
+		"a fact of later":     {message("party", "fact", `{"facts":[{"scope":"moon","kind":"a","key":"b","value":1}]}`), "done"},
+	} {
+		g.say(c.e)
+		if got := <-g.said; got.Kind != c.want {
+			t.Errorf("%s: %s %s, want %s", name, got.Kind, got.Data, c.want)
 		}
 	}
-	t.Error("no line lived longer than the limit")
+	if g.breaks.Load() != 0 {
+		t.Error("the line broke")
+	}
+	for name, text := range map[string]string{
+		"no JSON": `<script>`, "another version": `{"v":2,"topic":"party","kind":"fact"}`,
+		"10 MB of text": `{"v":1,"topic":"` + strings.Repeat("a", 10<<20) + `"}`,
+	} {
+		conn, _, err := g.dial(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
+		_ = conn.Write(ctx, websocket.MessageText, []byte(text))
+		for err == nil {
+			_, _, err = conn.Read(ctx)
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			t.Error(name, "does not end the line")
+		}
+		stop()
+		_ = conn.CloseNow()
+	}
+}
+
+// A ping is for who is there: each of the party hears it once, a stranger and who comes later do not.
+func TestPing(t *testing.T) {
+	url := start(t, 4)
+	three := []string{playerID(0), playerID(1), playerID(2)}
+	a, b := join(t, url, 0, three).plays(), join(t, url, 1, three).plays()
+	stranger := join(t, url, 3, append(three, playerID(3))).plays()
+	for n, g := range []*game{a, b, stranger} {
+		g.see(party.Fact{Scope: "dungeon", Kind: "secret", Key: fmt.Sprint("Altar/", n+1), Value: 1})
+	}
+	b.see(party.Fact{Scope: "dungeon", Kind: "secret", Key: "Altar/4", Value: 1})
+	eventually(t, "the two hear each other", func() bool { return len(a.knows()) >= 2 && len(b.knows()) >= 3 })
+	here := party.Ping{X: 1, Y: 70, Z: -5}
+	a.say(bus.Event{V: 1, Topic: "party", Kind: "ping", From: playerID(2), Data: data(t, here)})
+	b.say(saw(t, party.Fact{Scope: "dungeon", Kind: "secret", Key: "Altar/5", Value: 1}))
+	pings := func(g *game) []party.Ping {
+		g.lock.Lock()
+		defer g.lock.Unlock()
+		return slices.Clone(g.pings)
+	}
+	eventually(t, "b hears the ping", func() bool { return len(pings(b)) > 0 })
+	late := join(t, url, 2, three).plays()
+	eventually(t, "who comes late has the facts", func() bool { return len(late.knows()) >= 3 })
+	here.Server = "m1"
+	if got := pings(b); !slices.Equal(got, []party.Ping{here}) {
+		t.Error("b heard", got)
+	}
+	if b.from[playerID(2)] {
+		t.Error("a game said that it is somebody else")
+	}
+	if n := len(pings(a)) + len(pings(stranger)) + len(pings(late)); n != 0 {
+		t.Error(n, "pings for who should hear none")
+	}
+}
+
+// One game reads nothing while 200 others talk to it. It holds up nobody, and when it is back it has all.
+func TestAGameThatDoesNotRead(t *testing.T) {
+	url := start(t, 3)
+	three := []string{playerID(0), playerID(1), playerID(2)}
+	a, b := join(t, url, 0, three).plays(), join(t, url, 1, three).plays()
+	deaf := join(t, url, 2, three)
+	conn, _, err := deaf.dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.Write(t.Context(), websocket.MessageText, data(t, deaf.here()))
+	var slow time.Duration
+	for n := range 200 {
+		began := time.Now()
+		key := fmt.Sprintf("%s/%d", []string{"Cathedral", "Layers", "Waterfall"}[n/8%3], n%8+1)
+		b.see(party.Fact{Scope: "dungeon", Kind: "secret", Key: key, Value: 1})
+		a.say(bus.Event{V: 1, Topic: "party", Kind: "ping", Data: data(t, party.Ping{X: n})})
+		if n < 24 {
+			eventually(t, "the fact arrives", func() bool { return len(a.knows()) == n+1 })
+			slow = max(slow, time.Since(began))
+		}
+	}
+	if slow > 2*time.Second {
+		t.Error("a fact took", slow)
+	}
+	_ = conn.CloseNow()
+	deaf.plays()
+	eventually(t, "the deaf one has all", func() bool { return len(deaf.knows()) == 24 })
+}
+
+func TestTheTokenIsTakenBack(t *testing.T) {
+	url := start(t, 1)
+	g := join(t, url, 0, nil)
+	conn, _, err := g.dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := g.ask("DELETE", "/v1/login", ""); got != http.StatusNoContent {
+		t.Error("signing out:", got)
+	}
+	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
+	defer stop()
+	_, _, _ = conn.Read(ctx) // its goals
+	_, text, err := conn.Read(ctx)
+	if err != nil || !strings.Contains(string(text), `"ended"`) {
+		t.Errorf("heard %q, %v", text, err)
+	}
+}
+
+// A game that is gone without a word gives its place back.
+func TestADeadLineEnds(t *testing.T) {
+	conn, _, err := join(t, start(t, 1), 0, nil).dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(silence + 3*keepalive) // who does not read answers no ping
+	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	defer stop()
+	for err == nil {
+		_, _, err = conn.Read(ctx)
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		t.Error("the line is still there")
+	}
 }

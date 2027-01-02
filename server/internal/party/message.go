@@ -14,9 +14,10 @@ import (
 
 // These stand in schema/together.schema.json too.
 const (
-	version     = 1
 	mostMembers = 32
 	mostFacts   = 20
+	edgeOfWorld = 30_000_000
+	mostHeight  = 4096
 )
 
 var (
@@ -32,36 +33,58 @@ type Fact struct {
 	Value int    `json:"value"`
 }
 
-// Say is what a player sends: where they are, whom they name, what they saw.
-type Say struct {
-	Schema int      `json:"schema"`
+// Here is where a player is, and whom they name.
+type Here struct {
 	Server string   `json:"server"`
 	Party  []string `json:"party"`
-	Facts  []Fact   `json:"facts"`
+}
+
+// Seen is what a player saw where they are.
+type Seen struct {
+	Facts []Fact `json:"facts"`
 }
 
 // Told is what a member hears. From is the account of the token, never a word of the sender.
 type Told struct {
+	From   string `json:"-"`
 	Server string `json:"server"`
-	From   string `json:"from"`
 	Facts  []Fact `json:"facts"`
 }
 
-func (s Say) check() error {
-	switch {
-	case s.Schema != version:
-		return fmt.Errorf("schema %d is not %d", s.Schema, version)
-	case !server.MatchString(s.Server):
-		return errors.New("bad server")
-	case s.Party == nil || len(s.Party) > mostMembers:
-		return fmt.Errorf("%d members, allowed are 0 to %d", len(s.Party), mostMembers)
-	case s.Facts == nil || len(s.Facts) > mostFacts:
-		return fmt.Errorf("%d facts, allowed are 0 to %d", len(s.Facts), mostFacts)
+// Ping is a place that a member points at, in blocks. Server is written here, not by the member.
+type Ping struct {
+	Server string `json:"server"`
+	X      int    `json:"x"`
+	Y      int    `json:"y"`
+	Z      int    `json:"z"`
+}
+
+// Check holds a ping to the world of the game.
+func (p Ping) Check() error {
+	if max(p.X, -p.X, p.Z, -p.Z) > edgeOfWorld || max(p.Y, -p.Y) > mostHeight {
+		return errors.New("a place outside of the world")
 	}
-	for _, id := range s.Party {
+	return nil
+}
+
+func (h Here) check() error {
+	switch {
+	case !server.MatchString(h.Server):
+		return errors.New("bad server")
+	case h.Party == nil || len(h.Party) > mostMembers:
+		return fmt.Errorf("%d members, allowed are 0 to %d", len(h.Party), mostMembers)
+	}
+	for _, id := range h.Party {
 		if !account.MatchString(id) {
 			return errors.New("a member is no account")
 		}
+	}
+	return nil
+}
+
+func (s Seen) check() error {
+	if len(s.Facts) == 0 || len(s.Facts) > mostFacts {
+		return fmt.Errorf("%d facts, allowed are 1 to %d", len(s.Facts), mostFacts)
 	}
 	return nil
 }

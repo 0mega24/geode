@@ -105,18 +105,17 @@ type Session struct {
 }
 
 type SharedGoal struct {
-	ID        pgtype.UUID     `json:"id"`
-	Maker     pgtype.UUID     `json:"maker"`
-	Owned     bool            `json:"owned"`
-	Items     json.RawMessage `json:"items"`
-	StartedAt time.Time       `json:"started_at"`
+	ID        pgtype.UUID `json:"id"`
+	Maker     pgtype.UUID `json:"maker"`
+	Wanted    []byte      `json:"wanted"`
+	StartedAt time.Time   `json:"started_at"`
 }
 
 type SharedGoalMember struct {
-	Goal    pgtype.UUID     `json:"goal"`
-	Account pgtype.UUID     `json:"account"`
-	State   string          `json:"state"`
-	Report  json.RawMessage `json:"report"`
+	Goal    pgtype.UUID `json:"goal"`
+	Account pgtype.UUID `json:"account"`
+	State   string      `json:"state"`
+	Report  []byte      `json:"report"`
 }
 
 type Stock struct {

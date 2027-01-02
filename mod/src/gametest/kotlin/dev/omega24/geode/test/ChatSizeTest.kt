@@ -1,8 +1,8 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.ChatBox
-import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
@@ -17,7 +17,7 @@ import kotlin.math.abs
 
 /**
  * The chat is never smaller than that of the game where the window has the room and there are messages for it. Its tabs
- * stand right above the topmost one, in the same place for each tab.
+ * stand right above the topmost one on each tab, but not while you are on them.
  */
 class ChatSizeTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
@@ -57,6 +57,7 @@ class ChatSizeTest : FabricClientGameTest {
                 context.on { "number ${MANY - 1} of" in "${ChatBox.line(0)}" }
             }
             all("many")
+            clicks()
             counts()
             boxes()
             level(world)
@@ -81,6 +82,36 @@ class ChatSizeTest : FabricClientGameTest {
         val (scale, topmost) = context.on { it.window.guiScale to ChatBox.boxes().first().first }
         val gap = topmost - Fits.find(context, above).second / scale
         if (gap > NEXT) wrong += "$where: $gap from $above to the topmost message"
+    }
+
+    /** You click through the tabs, and none goes away below the mouse; they come down when you leave them or write. */
+    private fun clicks() {
+        for (name in listOf("user", "640")) {
+            window(name)
+            repeat(FEW) { fake.chat("§9Party §8> §b[MVP§c+§b] Stranger§f: word $it in $name") }
+            opened {
+                val high = Fits.find(context, "All")
+                for (tab in listOf("Players", "Party", "Party", "All", "Party")) {
+                    Fits.press(context, tab, InputConstants.MOUSE_BUTTON_LEFT)
+                    val now = Fits.find(context, "All")
+                    if (now != high) wrong += "$name: the tabs go from $high to $now below the mouse, on $tab"
+                }
+                context.takeScreenshot("chat-size-$name-tab-held")
+                context.input.setCursorPos(0.0, 0.0)
+                context.settle()
+                context.takeScreenshot("chat-size-$name-tab-left")
+                isRightAbove("$name, the party", "All")
+                Fits.press(context, "All", InputConstants.MOUSE_BUTTON_LEFT)
+                context.input.setCursorPos(0.0, 0.0)
+                context.settle()
+                if (Fits.find(context, "All") != high) wrong += "$name: the tabs are not back at $high"
+                Fits.press(context, "Party", InputConstants.MOUSE_BUTTON_LEFT)
+                context.input.typeChars("on my way")
+                context.settle()
+                isRightAbove("$name, while you write", "All")
+                context.on { game -> input(game).value = "" }
+            }
+        }
     }
 
     private fun fewInBoxes() {
@@ -213,11 +244,6 @@ class ChatSizeTest : FabricClientGameTest {
             if (last.second != tabs.second) wrong += "$name: the tabs take more than one row"
             val end = context.on { (ChatBox.right - last.first / it.window.guiScale).toInt() }
             if (end > AT_END) wrong += "$name: the search stands $end before the end of the chat"
-            context.on { OpenTabs.only = ChatTab.PARTY }
-            context.settle()
-            val other = Fits.find(context, "All")
-            if (other != tabs) wrong += "$name, $lines: the tabs go from $tabs to $other in another tab"
-            context.on { OpenTabs.only = null }
         }
     }
 

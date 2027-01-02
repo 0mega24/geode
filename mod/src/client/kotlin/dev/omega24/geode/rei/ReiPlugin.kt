@@ -6,7 +6,6 @@ import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
@@ -30,7 +29,6 @@ import me.shedaniel.rei.api.client.registry.screen.ExclusionZones
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.client.view.ViewSearchBuilder
 import me.shedaniel.rei.api.common.entry.EntryStack
-import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.api.common.util.EntryStacks
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
@@ -87,11 +85,7 @@ class ReiPlugin(scope: Scope) :
             // Before you join a world there is nothing to fill.
             if (Minecraft.getInstance().level != null) Rei.reload()
         }
-        // REI starts when the server sends its recipes, and Hypixel sends none.
-        GameEvents.world.listen(scope) {
-            val isEmpty = EntryRegistry.getInstance().size() == 0
-            if (it != null && isEmpty && !PluginManager.areAnyReloading()) Rei.reload()
-        }
+        Rei.reloadInNewWorlds(scope)
     }
 
     /** Its keys for recipes and uses, in the menus where the list of REI does not stand and REI hears no key. */

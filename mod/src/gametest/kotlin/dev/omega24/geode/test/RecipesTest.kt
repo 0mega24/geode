@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
@@ -427,8 +428,8 @@ private const val GROUP = 14
 /** The card of the list ends so far above the strip. */
 private const val CARD_END = 2
 
-/** A few real files of the item data, or with -Pneu all of it. */
-internal fun writeItemData() {
+/** A few real files of the item data with a [change], or with -Pneu all of it. */
+internal fun writeItemData(change: (JsonObject) -> Unit = {}) {
     val zip = dataDir.createDirectories().resolve("neu.zip")
     System.getProperty("geode.neu")?.let {
         Path.of(it).copyTo(zip, overwrite = true)
@@ -446,6 +447,7 @@ internal fun writeItemData() {
         files.add("items/$id.json", gem)
     }
     files.getAsJsonObject("constants/parents.json").add(gems[0], JsonArray().apply { gems.drop(1).forEach(::add) })
+    change(files)
     ZipOutputStream(zip.outputStream()).use { out ->
         for ((name, json) in files.entrySet()) {
             out.putNextEntry(ZipEntry("repo/$name"))

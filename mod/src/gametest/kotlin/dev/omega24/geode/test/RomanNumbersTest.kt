@@ -33,6 +33,7 @@ class RomanNumbersTest : FabricClientGameTest {
         if (!isWanted(context)) return
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
+            context.window(2576, 1415, 4)
             // The numbers do not need the menus of Geode.
             context.command("menu off")
             fake.sidebar(" §7⏣ §bVillage", "Slayer Quest", "§4Revenant Horror IV", PURSE)

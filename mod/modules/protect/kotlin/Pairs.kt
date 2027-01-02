@@ -2,7 +2,6 @@ package dev.omega24.geode.module.protect
 
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
-import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.BesidePage
@@ -64,7 +63,7 @@ internal fun Scope.pairs(key: () -> String) {
             (slot == pointed || LockedItems.partner(slot) == pointed)
         val isFirst = slot == waiting.slot
         if (isFirst || isPair) view.graphics.frame(view.slot.x, view.slot.y, 16, Theme.green, 0x28)
-        if (isFirst) waiting.tell(view.graphics, key())
+        if (isFirst) waiting.tell(view.graphics)
     }
 }
 
@@ -78,14 +77,11 @@ private class Waiting {
             menu = Minecraft.getInstance().gui.screen()
         }
 
-    /**
-     * At the mouse, wherever that is; the items tell nothing meanwhile. The word before the key is small, or a tooltip
-     * would read `Press V` as level 5.
-     */
-    fun tell(graphics: GuiGraphicsExtractor, key: String) {
+    /** At the mouse, wherever that is; the items tell nothing meanwhile. Short enough for one line of a tooltip. */
+    fun tell(graphics: GuiGraphicsExtractor) {
         val game = Minecraft.getInstance()
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
-        BesidePage.atMouse(graphics, "Now press ${Keys.name(key)} on the other slot", x, y)
+        BesidePage.atMouse(graphics, "Same key, other slot", x, y)
     }
 }
 

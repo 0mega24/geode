@@ -127,9 +127,11 @@ class GameHudTest : FabricClientGameTest {
     /** The light lies on the slot that you hold, one pixel larger on each side: the hotbar is [row] of the grid. */
     private fun held(rows: String, row: Int) {
         context.command("grid rows $rows")
-        fake.select(4)
-        context.settle()
-        context.takeScreenshot("grid-held-$rows")
+        for (slot in listOf(0, 4, 8)) {
+            fake.select(slot)
+            context.settle()
+            context.takeScreenshot("grid-held-$rows-${slot + 1}")
+        }
         for (slot in 0..8) {
             fake.select(slot)
             val wanted = ScreenRectangle(slot * PITCH - 1, row * PITCH - 1, PITCH + 1, PITCH + 1)

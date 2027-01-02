@@ -445,19 +445,23 @@ class StyleTest : FabricClientGameTest {
 
     /** Without a key it does nothing. A slot that waits says so at the mouse, until Escape or until the menu closes. */
     private fun waits() {
-        fun says() = "press X on the other slot" in Fits.frame(context)
+        fun says() = "Same key, other slot" in Fits.frame(context)
 
         fun start() {
             context.hover(10)
-            context.input.pressKey(InputConstants.KEY_X)
+            context.input.pressKey(InputConstants.KEY_B)
             context.hover(12)
         }
         start()
         check(!says()) { "a slot waits without a key for that" }
-        context.command("protect pairKey key.keyboard.x")
+        context.command("protect pairKey key.keyboard.b")
         start()
-        context.takeScreenshot("pair-waits")
-        check(says()) { "nothing says that a slot waits: ${Fits.frame(context)}" }
+        for (scale in listOf(4, 3)) {
+            context.window(SMALL.first, SMALL.second, scale)
+            context.hover(12)
+            context.takeScreenshot("pair-waits-$scale")
+            check(says()) { "nothing says in one line that a slot waits: ${Fits.frame(context)}" }
+        }
         context.input.pressKey(InputConstants.KEY_ESCAPE)
         check(context.on { it.gui.screen() } != null) { "Escape closed the menu" }
         check(!says()) { "after Escape the slot still waits" }
